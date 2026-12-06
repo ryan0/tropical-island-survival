@@ -32,13 +32,15 @@ export interface PlantModels {
 }
 
 const SHAPE_SEED = 987654321;
+// (the flowers added to the broadleaf tree since have a stream of their own)
+const FLOWERS_SEED = 246813579;
 
 /**
  * The random numbers the plants' shapes and pictures are made with. Not the island's layout: the
  * same plants are built whatever the layout seed.
  */
-function createShapeRandom(): Random {
-  let state = SHAPE_SEED;
+function createShapeRandom(seed: number): Random {
+  let state = seed;
   return () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
@@ -51,13 +53,13 @@ function onlyShape(full: BufferGeometry): PlantModel {
 
 /** Every picture and model, made in the order that their one stream of random numbers expects. */
 export function createPlantModels(): PlantModels {
-  const random = createShapeRandom();
+  const random = createShapeRandom(SHAPE_SEED);
   const { leafAtlas, bark } = drawLeafPictures(random);
   return {
     leafAtlas,
     bark,
     beachShrub: beachShrub(random),
-    broadleafTree: broadleafTree(random),
+    broadleafTree: broadleafTree(random, createShapeRandom(FLOWERS_SEED)),
     scrubBush: scrubBush(random),
     rosette: rosette(random),
     screwPineLeaves: screwPineLeaves(random),

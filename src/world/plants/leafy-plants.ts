@@ -1,4 +1,4 @@
-import type { Triple } from '../../core/maths';
+import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { createPlantShape, type PlantModel } from './plant-shape';
 
@@ -77,11 +77,16 @@ const BROADLEAF_LIMBS: readonly Limb[] = [
   [-1.2, 4.2, 0.9, 1.1],
 ];
 
+// Its flowers are an orange no other plant on the islet has: a few small whorls of it over each
+// mass of leaves, made as the leaves' sprigs are and coloured.
+const CORDIA_ORANGE: Triple = [2.9, 1.15, 0.3];
+
 /**
- * Broadleaf tree: a small spreading tree, its trunk forking into limbs that bend out and then up,
- * each into its own mass of leaves.
+ * Broadleaf tree (Cordia, the islanders' carving wood): a small spreading tree, its trunk forking
+ * into limbs that bend out and then up, each into its own mass of leaves, with clusters of orange
+ * flowers over them. `flowersPlacedBy` is the flowers' own stream of random numbers.
  */
-export function broadleafTree(random: Random): PlantModel {
+export function broadleafTree(random: Random, flowersPlacedBy: Random): PlantModel {
   const tree = createPlantShape(random, { inLeafAtlas: true });
   tree.addStem({
     from: [0, -0.3, 0],
@@ -130,6 +135,17 @@ export function broadleafTree(random: Random): PlantModel {
       sprigSize: 0.22,
       reachBelowMiddle: 0.9,
     });
+    tree.addLeafMass(
+      {
+        centre: [x, y, z],
+        radii: [size * 1.06, size * 0.68, size * 1.06],
+        sprigs: Math.round(6 * size),
+        sprigSize: 0.085,
+        reachBelowMiddle: 0.25,
+        tint: CORDIA_ORANGE,
+      },
+      flowersPlacedBy,
+    );
   }
   return tree.model();
 }
@@ -258,6 +274,7 @@ export function treeHeliotrope(random: Random): PlantModel {
 // A grove tree's trunk is pale grey and smooth, and its leaves a soft green.
 const GROVE_BARK: Triple = [0.98, 1.04, 1.16];
 const GROVE_GREEN: Triple = [0.85, 1.0, 0.8];
+const GROVE_ROOTS = 5;
 // Its great limbs: where each ends, and the size of the mass of leaves it carries.
 const GROVE_LIMBS: readonly Limb[] = [
   [3.2, 9.6, 0.8, 2.5],
@@ -307,6 +324,20 @@ export function groveTree(random: Random): PlantModel {
     barkSpan: 0.03,
     sides: 7,
   });
+  // Roots run out over the ground from its foot, as a real one stands on a platform of them.
+  for (let root = 0; root < GROVE_ROOTS; root++) {
+    const angle = (root / GROVE_ROOTS) * FULL_TURN + 0.4;
+    const reach = 1.7 + 0.5 * Math.sin(root * 2.3);
+    tree.addStem({
+      from: [Math.cos(angle) * 0.45, 0.42, Math.sin(angle) * 0.45],
+      to: [Math.cos(angle) * reach, -0.3, Math.sin(angle) * reach],
+      fromRadius: 0.24,
+      toRadius: 0.07,
+      barkStart: 0.1,
+      shade: GROVE_BARK,
+      barkSpan: 0.03,
+    });
+  }
   for (const [i, [x, y, z, size]] of GROVE_LIMBS.entries()) {
     // Two of the limbs leave the trunk low, and the rest from its top. Each goes out and up in
     // three reaches, bowing a little to one side on the way: a straight one is a candlestick's.

@@ -2736,6 +2736,9 @@ nearly everything striking is native, so little needs borrowing. `ISLET.md` has 
 - **The palms** stand clear of the grove, are few in the salt at the hedge's front, and those by a beach lean
   out over the nearer water: the lagoon's leaned to sea before. **The grass** leaves the grove's floor bare.
   **The flowers** take their belt's colours: pink among the creepers, yellow under the hedge, white inland.
+- **The broadleaf tree flowers orange,** which makes a Cordia of it: a few small whorls over each mass of
+  leaves, made as the leaves' sprigs are and coloured (they are of the same picture, so they cost a few
+  dozen triangles and no draw). It is the one warm colour in the canopy, and it stands round home.
 - **The cost:** counted in five views before and after (`ISLET.md` has the table): level at home to within a
   hundredth, the east arm from the air a thirtieth more. Counts of some older kinds were cut to pay for the
   new.
@@ -2749,8 +2752,7 @@ made a candlestick of it, were given a bow, and its bark, cream in the sun, was 
 (it had lost its broadleaf shade to chance: they now stand near home by rule).
 
 *Known, and left:*
-- The grove's limbs all leave the trunk at two heights, and it has no roots showing: real ones stand on
-  platforms of root.
+- The grove's limbs all leave the trunk at two heights. (Roots run out from its foot since the last pass.)
 - The new trees have no flowers or fruit, and nothing nests in them.
 - Away from home the arms are as thin as they were ("fewer far from home" is unchanged): a real arm would be
   scrub from shore to shore.

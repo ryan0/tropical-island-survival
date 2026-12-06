@@ -54,7 +54,11 @@ export interface Stem {
 
 export interface PlantShape {
   addDarkCore(core: DarkCore): void;
-  addLeafMass(mass: LeafMass): void;
+  /**
+   * `placedBy` is a stream of random numbers of its own for the mass's sprigs, in place of the
+   * shape's: for a part added to a kind since, so that every shape made after it stays as it was.
+   */
+  addLeafMass(mass: LeafMass, placedBy?: Random): void;
   addStem(stem: Stem): void;
   addBladeCrown(crown: BladeCrown): void;
   model(): PlantModel;
@@ -129,8 +133,8 @@ export function createPlantShape(random: Random, { inLeafAtlas }: PlantShapeOpti
     addDarkCore: (core) => {
       addDarkCore(levels, core, inAtlas('core'));
     },
-    addLeafMass: (mass) => {
-      addLeafMass(levels, random, mass, inAtlas('leaf'));
+    addLeafMass: (mass, placedBy = random) => {
+      addLeafMass(levels, placedBy, mass, inAtlas('leaf'));
     },
     addStem: (stem) => {
       addStem(levels, stem, inAtlas('bark'));

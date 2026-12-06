@@ -95,7 +95,7 @@ castaway took from the real plant: nothing can be picked or cut yet.
 | Pandanus (`screwPine`) | *Pandanus tectorius* | groves of a few trees among the small trees and at the lagoon's edge | the dry season's food, and a paste that keeps for years; thatch that lasts fifteen; mats; spined leaves |
 | Scrub bush (`scrubBush`) | the looser scrub behind the hedge (stands for bay cedar and the hedge's other shrubs) | behind the hedge among the small trees; the lagoon's fringe | firewood |
 | Grove tree (`groveTree`), new | *Pisonia grandis*: a pale smooth trunk a metre through, a closed roof of soft leaves, nothing under it | the grove east of home, crown to crown, the smaller at its edge | little: soft, brittle wood; the seabirds' tree, and the guano under it; sticky seeds that kill small birds |
-| Broadleaf tree (`broadleafTree`) | stands for *Cordia subcordata* and *Guettarda speciosa* | round the home clearing, in the islet's middle | carving wood (Cordia); the best wood for the fire plough in the Marshalls (Guettarda) |
+| Broadleaf tree (`broadleafTree`) | *Cordia subcordata*, now with its orange flowers (it stands for *Guettarda speciosa* too, which has no model yet) | round the home clearing, in the islet's middle | carving wood (Cordia); the best wood for the fire plough in the Marshalls (Guettarda) |
 | Coconut palms (`palms.ts`) | *Cocos nucifera*, planted | the grove round home; a few in the salt at the hedge's front; none under the tall trees; those by a beach lean out over the nearer water, the sea or the lagoon | water, fat, cord, fuel, cups, thatch: the whole kit, read by the age of the nut |
 | Vine mat (`vineMat`) | beach morning glory and beach pea | the herb mat: out over the back of the ocean beach, further and wider the harder the sea beats; a thread behind the lagoon's | cord of a poor kind; remedies |
 | Grass (`grass.ts`) | bunchgrass (*Lepturus*) on the dunes, turf inland | as it was; none under the tall trees, whose floor is bare | |
@@ -107,19 +107,20 @@ castaway took from the real plant: nothing can be picked or cut yet.
 On the branch `islet-1-plants-by-zone`: the belts above; two new trees made from the leaf atlas and bark the
 island had (a stem and a mass of leaves may now carry a colour of their own, `plant-shape.ts`,
 `leaf-masses.ts`); every older kind placed afresh by belt; the palms and the grass taught the same belts; the
-flowers given their belts' colours.
+flowers given their belts' colours; and, with time left, orange flowers on the broadleaf tree and roots at the
+grove tree's foot.
 
 What a frame draws, the whole of it (the screen, the picture of what is under the sea and the shadows), counted
 before and after (`tools/look/frame-counts.ts`), in thousands of triangles and in draws:
 
 | View | Before | After |
 | --- | --- | --- |
-| From the sea, chest deep, facing home (the phone's late view) | 958 in 533 | 969 in 528 |
-| Inland from the ocean beach | 1079 in 509 | 1090 in 526 |
-| The home clearing | 897 in 435 | 878 in 439 |
+| From the sea, chest deep, facing home (the phone's late view) | 958 in 533 | 973 in 528 |
+| Inland from the ocean beach | 1079 in 509 | 1093 in 526 |
+| The home clearing | 897 in 435 | 879 in 439 |
 | The islet's middle, east of home | 880 in 335 | 796 in 323 |
 | From the lagoon, facing home | 940 in 315 | 905 in 310 |
-| Above the home shore | 911 in 521 | 906 in 518 |
+| Above the home shore | 911 in 521 | 909 in 518 |
 | The east arm from the air | 770 in 518 | 797 in 506 |
 
 Level from the two beaches to within a hundredth, less in the islet's middle and from the lagoon; the east
@@ -136,8 +137,8 @@ begun; the order is Ryan's to change.
 1. **Seabirds in the grove and on the heliotropes.** White terns and black noddies by the hundred in the tall
    trees, boobies on the heliotropes' crowns; none in the palms. The loudest, most alive thing a real islet
    has, and the reason its middle is rich: guano. Native.
-2. **Orange flowers on the broadleaf tree, and it becomes Cordia;** a second tree for Guettarda, whose white
-   flowers open at night and lie under it by morning. Native. Wood for carving, and for fire.
+2. **A second tree, for Guettarda,** whose white flowers open at night and lie under it by morning. (The
+   broadleaf tree has Cordia's orange flowers since 6 December.) Native. The best wood for fire.
 3. **Pemphis on rock:** grey, rigid, close-set, taken at a distance for a conifer, with nothing under it. It
    wants a rampart of reef rock or rubble on the shore, which the island's shape has not got. Native. Every
    hard tool: the husking stick, the digging stick, fish hooks.
