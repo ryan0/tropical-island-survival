@@ -114,11 +114,11 @@ before and after (`tools/look/frame-counts.ts`), in thousands of triangles and i
 
 | View | Before | After |
 |---|---|---|
-| From the sea, chest deep, facing home (the phone's late view) | 958 in 533 | 969 in 528 |
-| Inland from the ocean beach | 1079 in 509 | 1090 in 526 |
+| From the sea, chest deep, facing home (the phone's late view) | 958 in 533 | 971 in 528 |
+| Inland from the ocean beach | 1079 in 509 | 1092 in 526 |
 | The home clearing | 897 in 435 | 878 in 439 |
-| Above the home shore | 911 in 521 | 906 in 518 |
-| The east arm from the air | 770 in 518 | 797 in 506 |
+| Above the home shore | 911 in 521 | 908 in 518 |
+| The east arm from the air | 770 in 518 | 799 in 506 |
 
 Level at home to within a hundredth or so; the east arm, where heliotrope now stands, a thirtieth more. To hold
 it, some of the older kinds are fewer (the hedge's shrubs 480 to 425, scrub 200 to 115, broadleaf trees 46 to

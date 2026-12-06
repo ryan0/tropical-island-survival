@@ -256,7 +256,7 @@ export function treeHeliotrope(random: Random): PlantModel {
 }
 
 // A grove tree's trunk is pale grey and smooth, and its leaves a soft green.
-const GROVE_BARK: Triple = [1.3, 1.32, 1.36];
+const GROVE_BARK: Triple = [0.98, 1.04, 1.16];
 const GROVE_GREEN: Triple = [0.85, 1.0, 0.8];
 // Its great limbs: where each ends, and the size of the mass of leaves it carries.
 const GROVE_LIMBS: readonly Limb[] = [
@@ -308,24 +308,41 @@ export function groveTree(random: Random): PlantModel {
     sides: 7,
   });
   for (const [i, [x, y, z, size]] of GROVE_LIMBS.entries()) {
-    // Two of the limbs leave the trunk low, and the rest from its top.
+    // Two of the limbs leave the trunk low, and the rest from its top. Each goes out and up in
+    // three reaches, bowing a little to one side on the way: a straight one is a candlestick's.
     const fork = i === 1 || i === 3 ? lowFork : highFork;
-    const elbow: Triple = [x * 0.5, fork[1] + (y - fork[1]) * 0.55, z * 0.5];
+    const rise = y - fork[1];
+    const bow = i % 2 === 0 ? 0.35 : -0.35;
+    const knee: Triple = [x * 0.3 - z * 0.06 * bow, fork[1] + rise * 0.3, z * 0.3 + x * 0.06 * bow];
+    const elbow: Triple = [
+      x * 0.62 + z * 0.1 * bow,
+      fork[1] + rise * 0.68,
+      z * 0.62 - x * 0.1 * bow,
+    ];
     tree.addStem({
       from: fork,
-      to: elbow,
-      fromRadius: 0.24,
-      toRadius: 0.15,
+      to: knee,
+      fromRadius: 0.27,
+      toRadius: 0.2,
       barkStart: 0.3,
       shade: GROVE_BARK,
       barkSpan: 0.03,
       sides: 6,
     });
     tree.addStem({
+      from: knee,
+      to: elbow,
+      fromRadius: 0.2,
+      toRadius: 0.13,
+      barkStart: 0.4,
+      shade: GROVE_BARK,
+      barkSpan: 0.03,
+    });
+    tree.addStem({
       from: elbow,
       to: [x * 0.9, y - 0.5, z * 0.9],
-      fromRadius: 0.15,
-      toRadius: 0.07,
+      fromRadius: 0.13,
+      toRadius: 0.06,
       barkStart: 0.5,
       shade: GROVE_BARK,
       barkSpan: 0.03,

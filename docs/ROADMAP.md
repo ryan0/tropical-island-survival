@@ -2744,11 +2744,13 @@ nearly everything striking is native, so little needs borrowing. `ISLET.md` has 
 the hedge, the belt and the grove, and from the air (`node_modules/.cache/look/islet-6-dec/`, three sheets of
 pairs); six passes, of which the first two were colour (the heliotrope came out tan, then the grove lime: the
 leaf atlas's green is an olive, and a tint must be worked out from it and not guessed), one the grove's trunk
-(five flat sides and the bark's bands made a stack of rings of it), one the home clearing (it had lost its
-broadleaf shade to chance: they now stand near home by rule).
+(five flat sides and the bark's bands made a stack of rings of it; then its limbs, which were straight and
+made a candlestick of it, were given a bow, and its bark, cream in the sun, was greyed), one the home clearing
+(it had lost its broadleaf shade to chance: they now stand near home by rule).
 
 *Known, and left:*
-- The grove's limbs are straight and fork from two points: a candelabra more than a tree, from close under it.
+- The grove's limbs all leave the trunk at two heights, and it has no roots showing: real ones stand on
+  platforms of root.
 - The new trees have no flowers or fruit, and nothing nests in them.
 - Away from home the arms are as thin as they were ("fewer far from home" is unchanged): a real arm would be
   scrub from shore to shore.
