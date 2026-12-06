@@ -1,28 +1,10 @@
 import { ShaderChunk } from 'three';
 
-// How every lit shader reads the sun's shadows: three.js 0.128's own lines, changed in three
-// ways. Two are for the graphics driver of Ryan's phone, a Pixel 10, on which three.js's own
+// How every lit shader reads the sun's shadows: three.js 0.128's own lines, changed in four
+// ways. Three are for the graphics driver of Ryan's phone, a Pixel 10, on which three.js's own
 // took no shadow at all and, once they did, lost the graphics context
-// (docs/DEVICE_NOTES.md, "Shadows on the Pixel 10", 27 to 30 November 2026). All three hold for
+// (docs/DEVICE_NOTES.md, "Shadows on the Pixel 10", 27 to 30 November 2026). All four hold for
 // one lamp that casts, which is what the island has (src/sky/lights.ts).
-
-/**
- * Two ways of reading fewer shadows, each built into a lit material's shader only if the material
- * defines its name: for the debug panel to measure on the phone, where the reading of shadows
- * takes a chest-deep view of the island from 60 frames a second to 47 (6 December 2026:
- * docs/ROADMAP.md, "The next performance pass"). To be taken out once they have answered: the one
- * that pays becomes the island's way, or neither.
- */
-export const FEWER_SHADOWS_READ = {
-  /**
-   * A thing that takes no shadow reads none. three.js asks `takes ? read : 1`, and a driver may
-   * well do the reading whatever the answer; this puts the question in front of it as a branch.
-   * The palms take none, and are much of what a view of the island shows.
-   */
-  onlyWhereTaken: 'SHADOWS_READ_ONLY_WHERE_TAKEN',
-  /** Four readings for a soft edge and not nine: an edge one dot of the picture wide, not two. */
-  byFourReadings: 'SHADOWS_BY_FOUR_READINGS',
-} as const;
 
 /** The pieces of three.js's shaders that are changed. */
 export const SHADOW_READING_CHUNKS = [
@@ -37,18 +19,12 @@ export const SHADOW_READING_CHUNKS = [
 // prettier-ignore
 const NINE_READS = [
   '#if defined( SHADOWMAP_TYPE_PCF )',
-  'vec2 smT = 1.0 / shadowMapSize; vec2 smP = shadowCoord.xy * shadowMapSize;',
-  `#ifdef ${FEWER_SHADOWS_READ.byFourReadings}`,
-  'vec2 smG = fract( smP - 0.5 ); vec2 smO = ( floor( smP - 0.5 ) + 0.5 ) * smT;',
-  'shadow = mix( mix( texture2DCompare( shadowMap, smO, shadowCoord.z ), texture2DCompare( shadowMap, smO + vec2( smT.x, 0.0 ), shadowCoord.z ), smG.x ), mix( texture2DCompare( shadowMap, smO + vec2( 0.0, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smO + smT, shadowCoord.z ), smG.x ), smG.y );',
-  '#else',
-  'vec2 smF = fract( smP ); vec2 smC = ( floor( smP ) + 0.5 ) * smT;',
+  'vec2 smT = 1.0 / shadowMapSize; vec2 smP = shadowCoord.xy * shadowMapSize; vec2 smF = fract( smP ); vec2 smC = ( floor( smP ) + 0.5 ) * smT;',
   'vec3 smW = vec3( 1.0 - smF.x, 1.0, smF.x );',
   'float smA = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, - smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( 0.0, - smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, - smT.y ), shadowCoord.z ) ) );',
   'float smB = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, 0.0 ), shadowCoord.z ), texture2DCompare( shadowMap, smC, shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, 0.0 ), shadowCoord.z ) ) );',
   'float smD = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( 0.0, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, smT.y ), shadowCoord.z ) ) );',
   'shadow = dot( vec3( 1.0 - smF.y, 1.0, smF.y ), vec3( smA, smB, smD ) ) * 0.25;',
-  '#endif',
   '',
 ].join('\n');
 const SEVENTEEN_READS =
@@ -82,20 +58,29 @@ const ONE_PICTURE = [
 const FROM_THE_LIST = /getShadow\( directionalShadowMap\[ i \], /g;
 const BY_ITSELF = 'getShadow( directionalShadowMap, ';
 
-// (and, for the measuring: the question of whether a thing takes shadows put as a branch)
-const ASKED_OF_THE_SUN = 'shadow *= receiveShadow ? getShadow( directionalShadowMap, ';
-const ASKED_AS_A_BRANCH = [
-  `#ifdef ${FEWER_SHADOWS_READ.onlyWhereTaken}`,
-  'if ( receiveShadow )',
-  '#endif',
-  ASKED_OF_THE_SUN,
-].join('\n');
+// 4. A thing that takes no shadow reads none. three.js asks `takes ? the reading : 1`, and a
+// driver may do the reading whatever the answer. With the question put in front of it as a
+// branch, a view full of palms, which take none, was 1 to 1.7 ms a frame the quicker on that
+// phone (6 December 2026: only just more than chance, by the measure's own spread). It changes no
+// picture.
+const TAKEN_OR_ONE =
+  /shadow \*= receiveShadow \? (getShadow\( directionalShadowMap, [^;]*?\)) : 1\.0;/;
+const LIT_AND_TAKEN_OR_ONE =
+  /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap, [^;]*?\)) : 1\.0;/;
 
 /** (nothing is left unchanged silently: a three.js whose text is not as expected stops here) */
 function change(piece: string, from: string | RegExp, to: string): string {
   const found = typeof from === 'string' ? piece.includes(from) : piece.search(from) >= 0;
   if (!found) throw new Error(`three.js's shadow shaders have no "${String(from)}" to change`);
   return piece.replace(from, () => to);
+}
+
+/** The same, with what `from` caught in its brackets put where `to` says `$1`. */
+function changeKeeping(piece: string, from: RegExp, to: string): string {
+  if (piece.search(from) < 0) {
+    throw new Error(`three.js's shadow shaders have no "${String(from)}" to change`);
+  }
+  return piece.replace(from, to);
 }
 
 /**
@@ -109,16 +94,20 @@ export function readShadowsAsTheIslandDoes(): void {
   reading = change(reading, A_LIST_OF_PICTURES, ONE_PICTURE);
   ShaderChunk.shadowmap_pars_fragment = reading;
 
-  ShaderChunk.shadowmask_pars_fragment = change(
+  ShaderChunk.shadowmask_pars_fragment = changeKeeping(
     change(ShaderChunk.shadowmask_pars_fragment, FROM_THE_LIST, BY_ITSELF),
-    ASKED_OF_THE_SUN,
-    ASKED_AS_A_BRANCH,
+    TAKEN_OR_ONE,
+    'if ( receiveShadow ) shadow *= $1;',
   );
   // (the island's own materials are all Lambert, which this piece is no part of: it is changed so
   // that a material of another kind, if one is ever added, reads shadows as the rest do)
-  ShaderChunk.lights_fragment_begin = change(
-    change(ShaderChunk.lights_fragment_begin, LIT_AND_TAKING_BY_VECTORS, LIT_AND_TAKING_PLAINLY),
-    FROM_THE_LIST,
-    BY_ITSELF,
+  ShaderChunk.lights_fragment_begin = changeKeeping(
+    change(
+      change(ShaderChunk.lights_fragment_begin, LIT_AND_TAKING_BY_VECTORS, LIT_AND_TAKING_PLAINLY),
+      FROM_THE_LIST,
+      BY_ITSELF,
+    ),
+    LIT_AND_TAKEN_OR_ONE,
+    'if ( directLight.visible && receiveShadow ) directLight.color *= $1;',
   );
 }

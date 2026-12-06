@@ -1,12 +1,10 @@
-import {
-  BasicShadowMap,
-  PCFShadowMap,
-  type DirectionalLight,
-  type Material,
-  type Mesh,
-  type Scene,
-  type ShaderMaterial,
-  type WebGLRenderer,
+import type {
+  DirectionalLight,
+  Object3D,
+  Scene,
+  ShaderMaterial,
+  WebGLRenderer,
+  WebGLRenderTarget,
 } from 'three';
 import type { Breaker } from '../sea/breaker';
 import type { CrestLine } from '../sea/crest-line';
@@ -15,6 +13,7 @@ import type { SeaFloorPictures } from '../sea/sea-floor-pictures';
 import type { Body } from '../player/body';
 import type { Spray } from '../sea/spray';
 import type { Lights } from '../sky/lights';
+import { lightsConfig } from '../sky/lights-config';
 import type { Wake } from '../sea/wake';
 import type { UnderWaterPicture } from '../sea/under-water-picture';
 import type { Water } from '../sea/water';
@@ -29,7 +28,6 @@ import type { Terrain } from '../world/terrain';
 import type { AutomaticQuality } from './automatic-quality';
 import type { FrameMeter } from './frame-meter';
 import type { RecordedUnder } from './frame-recording';
-import { FEWER_SHADOWS_READ } from './shadow-reading';
 import { SEA_DRAINED, type SharedUniforms } from './shared-uniforms';
 import type { TestHooks } from './test-hooks';
 
@@ -405,67 +403,96 @@ export function shadersBuiltSoFar(renderer: WebGLRenderer): number {
   return newest + 1;
 }
 
-/** Every material of three.js's own kinds in the scene, which are the lit ones: each once. */
-function litMaterials(scene: Scene): Material[] {
-  const found = new Set<Material>();
-  scene.traverse((object) => {
-    const { material } = object as Mesh;
-    for (const one of Array.isArray(material) ? material : [material]) {
-      // (three.js's types say every mesh has one; a group has none)
-      if ((one as Material | undefined) !== undefined && !(one as ShaderMaterial).isShaderMaterial)
-        found.add(one);
-    }
-  });
-  return [...found];
+/**
+ * A condition for the frames to be recorded under: the things `find` gives take no shadow. They
+ * are still drawn and still cast; their shaders are as they were, and skip the reading
+ * (core/shadow-reading.ts, the fourth change).
+ */
+function takingNoShadow(name: string, find: () => readonly Object3D[]): RecordedUnder {
+  let taking: Object3D[] = [];
+  return {
+    name,
+    set(on) {
+      if (on) taking = find().filter((thing) => thing.receiveShadow);
+      for (const thing of taking) thing.receiveShadow = !on;
+    },
+  };
 }
 
-/** Has every lit material's shader built anew, with `name` defined or not. */
-function defineOnTheLit(scene: Scene, name: string, isDefined: boolean): void {
-  for (const material of litMaterials(scene)) {
-    material.defines = { ...material.defines, [name]: isDefined ? '' : false };
-    material.needsUpdate = true;
-  }
-}
+// (the shadows' picture at half its dots each way, for the measuring)
+const FEWER_DOTS = 1024;
 
 /**
- * What the reading of shadows costs, and what each way of reading fewer would save: conditions for
- * the frames to be recorded under in turn, from one spot (core/frame-recording.ts). The first and
- * the last are the island as it is: if they differ, something else changed meanwhile.
+ * Where the cost of shadows lies: conditions for the frames to be recorded under in turn, from
+ * one spot (core/frame-recording.ts). On Ryan's phone shadows cost a chest-deep view of the
+ * island 4 to 5 ms a frame, of which the number of readings is 1 to 1.7 (6 December 2026:
+ * docs/ROADMAP.md, "The next performance pass"); these say where the rest goes. With nothing
+ * taking a shadow no dot reads, but every shader is as it was: what is then still dearer than
+ * `no shadows` is the work that is not the reading (every corner's place in the lamp's picture,
+ * and one picture more for each shader). The first and the last are the island as it is: if they
+ * differ, something else changed meanwhile.
  */
 export function shadowCostsInTurn(
   renderer: WebGLRenderer,
-  scene: Scene,
-  skyLamp: DirectionalLight,
+  land: {
+    scene: Scene;
+    terrain: Pick<Terrain, 'tiles'>;
+    instanceCells: Pick<InstanceCells, 'meshesOf'>;
+    skyLamp: DirectionalLight;
+  },
 ): RecordedUnder[] {
   const asItIs = (): void => undefined;
+  const everything = (): Object3D[] => {
+    const found: Object3D[] = [];
+    land.scene.traverse((object) => found.push(object));
+    return found;
+  };
   return [
     { name: 'as it is', set: asItIs },
+    takingNoShadow('nothing takes a shadow', everything),
+    takingNoShadow('the ground takes none', () => land.terrain.tiles.children),
+    takingNoShadow('the plants take none', () => land.instanceCells.meshesOf('plants')),
     {
-      name: 'read only where taken',
+      // (the same box of the world in a quarter of the dots: its shadows are blunter, and their
+      // edges lifted half as far as they should be, which the measuring does not mind)
+      name: `picture of ${FEWER_DOTS} dots`,
       set(on) {
-        defineOnTheLit(scene, FEWER_SHADOWS_READ.onlyWhereTaken, on);
-      },
-    },
-    {
-      name: 'four readings',
-      set(on) {
-        defineOnTheLit(scene, FEWER_SHADOWS_READ.byFourReadings, on);
-      },
-    },
-    {
-      // (three.js's plainest shadows: one reading, and a hard edge)
-      name: 'one reading',
-      set(on) {
-        renderer.shadowMap.type = on ? BasicShadowMap : PCFShadowMap;
-        for (const material of litMaterials(scene)) material.needsUpdate = true;
+        const { shadow } = land.skyLamp;
+        shadow.mapSize.setScalar(on ? FEWER_DOTS : lightsConfig.shadows.mapSize);
+        // (three.js makes the picture again, at the size asked, when it next draws the shadows;
+        // its types say a lamp always has one)
+        const made = shadow as unknown as { map: WebGLRenderTarget | null };
+        made.map?.dispose();
+        made.map = null;
+        renderer.shadowMap.needsUpdate = true;
       },
     },
     {
       name: 'no shadows',
       set(on) {
-        skyLamp.castShadow = !on;
+        land.skyLamp.castShadow = !on;
       },
     },
+    { name: 'as it is, again', set: asItIs },
+  ];
+}
+
+/**
+ * What each stage of the water's colouring costs: the frames recorded with the colouring ended
+ * after each stage in turn (`waterStageSwitches`), from one spot. The screen shows no more than
+ * its own 60 frames a second, which hides what the later stages cost where the frame is quick:
+ * switch `more dots` on before asking.
+ */
+export function waterStagesInTurn(water: Water): RecordedUnder[] {
+  const asItIs = (): void => undefined;
+  return [
+    { name: 'as it is', set: asItIs },
+    ...waterStageSwitches(water).map((stage) => ({
+      name: `after ${stage.label}`,
+      set(on: boolean) {
+        stage.set(on);
+      },
+    })),
     { name: 'as it is, again', set: asItIs },
   ];
 }

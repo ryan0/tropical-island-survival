@@ -11,6 +11,7 @@ import {
   frameCostSwitches,
   shadersBuiltSoFar,
   shadowCostsInTurn,
+  waterStagesInTurn,
   placesToFlyTo,
   SEEN_THROUGH_WATER_HEADING,
   SEEN_THROUGH_WATER_SHOWN_BY,
@@ -440,9 +441,20 @@ const debugPanel = createDebugPanel(
           label: "record the shadows' costs in turn",
           run() {
             frameRecording.beginUnderEach(
-              shadowCostsInTurn(renderer, scene, lights.skyLamp),
+              shadowCostsInTurn(renderer, {
+                scene,
+                terrain,
+                instanceCells,
+                skyLamp: lights.skyLamp,
+              }),
               shutPanelUntilFramesAreFound(),
             );
+          },
+        },
+        {
+          label: "record the water's stages in turn",
+          run() {
+            frameRecording.beginUnderEach(waterStagesInTurn(water), shutPanelUntilFramesAreFound());
           },
         },
       ],

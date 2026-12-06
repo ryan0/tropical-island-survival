@@ -62,21 +62,25 @@ function addTufts(dependencies: GrassDependencies, look: Look, tufts: readonly T
   const { random, isInRock, instanceCells } = dependencies;
   const { heightShare, sunk, colourScale, clearOfRocks, reach, shownWithin } = grassConfig.tufts;
   const mesh = new InstancedMesh(look.shape, look.material, tufts.length);
-  tufts.forEach((tuft, index) => {
+  let standing = 0;
+  for (const tuft of tufts) {
     const { x, z, size, colour } = tuft;
     const turn = random() * FULL_TURN;
     const height = size * drawAmount(random, heightShare);
-    // None inside a rock: one there keeps its place, shrunk to nothing.
-    const scale = isInRock(x, z, clearOfRocks)
-      ? new Vector3(0, 0, 0)
-      : new Vector3(size, height, size);
-    mesh.setMatrixAt(index, tuftMatrix(x, tuft.ground - sunk, z, turn, scale));
+    // None inside a rock. (One there has drawn its numbers all the same, so that the others
+    // stand as they did; it was once kept at no size, a matrix of noughts, for which three.js's
+    // shader divides by nought in turning the normal.)
+    if (isInRock(x, z, clearOfRocks)) continue;
+    const scale = new Vector3(size, height, size);
+    mesh.setMatrixAt(standing, tuftMatrix(x, tuft.ground - sunk, z, turn, scale));
     const [red, green, blue] = colour;
     mesh.setColorAt(
-      index,
+      standing,
       new Color(red * colourScale[0], green * colourScale[1], blue * colourScale[2]),
     );
-  });
+    standing++;
+  }
+  mesh.count = standing;
   mesh.receiveShadow = true;
   instanceCells.split(mesh, { kind: 'plants', reach, shownWithin });
 }

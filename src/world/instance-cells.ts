@@ -46,6 +46,8 @@ export interface InstanceCells {
   /** A debug switch: draws a whole kind of thing, or leaves it out of the picture and the shadows. */
   show(kind: InstanceKind, isShown: boolean): void;
   isShown(kind: InstanceKind): boolean;
+  /** Every square's meshes of a kind, for the debug panel's measuring. */
+  meshesOf(kind: InstanceKind): readonly InstancedMesh[];
   /**
    * A cost switch: whether three.js sets every square's attributes once, and not again at each
    * draw (tools/three-patches-plugin.ts). It does, but for the switch.
@@ -227,6 +229,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       }
     },
     isShown: (kind) => !kindsLeftOut.has(kind),
+    meshesOf: (kind) => meshesOfKind[kind],
 
     get keepBindings() {
       return keepBindings;

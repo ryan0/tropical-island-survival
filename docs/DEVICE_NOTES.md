@@ -45,9 +45,9 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
     panel shuts, every frame of 24 s is kept, and the panel opens again saying how many came late, with a
     timeline of the late ones over the shadows' redrawings and the sea at the eye, and which switches were
     on: `core/frame-recording.ts`; for dips that come and go, which an eye on the frame rate cannot place;
-    and `record the shadows' costs in turn` records a few seconds under each of six ways of reading the
-    shadows, from one spot in one run, since two recordings made minutes apart differ in more than the
-    switch):
+    and `record the shadows' costs in turn` and `record the water's stages in turn` record a few seconds
+    under each of several conditions, from one spot in one run, since two recordings made minutes apart
+    differ in more than the switch):
     `more dots` draws half as many dots again each way,
     so that costs hidden by the screen's 60 frames a second can be read; hiding the plants, the rocks, the
     coral or the ground; the ground in the plain colour of its corners (`plain ground`); the sky in one colour; no shadows; hiding the wave mesh, the far sea, the
@@ -216,8 +216,12 @@ shadows, 30 s standing on the beach at 58 frames a second and 30 s through the o
 desktop every view is the same to the dot as before any of it.
 
 **What is not known.** Why the driver does any of these. Whether Chrome 159, which flushes before leaving a
-framebuffer for this driver's sake, changes anything. How many numbers our largest shaders hand from the
-vertex part to the fragment's: ANGLE will hold this driver to 60 from Chrome 160 on, and ours are not counted.
+framebuffer for this driver's sake, changes anything. (Not a worry, looked up on 6 December: the
+limit ANGLE puts on what this driver's vertex shaders may hand to their fragment shaders is 1024 numbers
+declared, `limitOutputVaryingsTo256AtCompileTime`, and all our shaders' and three.js's declarations together
+come to some hundred, of four numbers each at the most. A first form of that change, which held the driver to
+its own 60, was undone the day after it was made, and the 60 once written here came from it:
+<https://github.com/google/angle/commit/318948133839dcf445f6b39854538f776e3302b3>.)
 The phone's frame rate with shadows on the cost switches: every reading before 30 November was taken with
 none. (In the water, that evening, with shadows read: "generally is solid 60", with the dips it had before:
 `ROADMAP.md`, "The next performance pass".)

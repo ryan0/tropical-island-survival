@@ -85,7 +85,7 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
   on `main` as on this branch, and with that mended the island lost its graphics context.** Three faults
   of the Pixel 10's graphics driver, each worked round (`DEVICE_NOTES.md`, "Shadows on the Pixel 10", tells
   them and how they were found): every lit shader reads the sun's shadows by three.js's lines changed in
-  three ways (`core/shadow-reading.ts`, with one line of three.js itself, `tools/three-patches-plugin.ts`),
+  four ways (`core/shadow-reading.ts`, with one line of three.js itself, `tools/three-patches-plugin.ts`),
   and the ground's four big tiles are the layers of one picture, so that its shader reads the 13 pictures
   that phone is allowed and not 16 (`world/ground-tile-layers.ts`; Chrome from 159 would not have drawn the
   ground at all). **He has looked at the island as it now loads there (30 November): "no visual
@@ -3197,6 +3197,23 @@ thirteenth.
   smaller picture, or the corners' work.
 - His to say, when the numbers are in: what the phone is to hold. Automatic quality lets 47 frames a
   second stand (it steps down under 28).
+
+*Done of that, the same day* (branch `phone-shadows-cost`, stacked on `main` as he merged it that day):
+- **A thing that takes no shadow reads none** is the island's way (`core/shadow-reading.ts`, its fourth
+  change): eight views are the same to the dot. `four readings` and the hard edge are out of the shaders.
+- **`record the shadows' costs in turn` is now the second run:** as it is; nothing taking a shadow (no
+  dot reads, and every shader is as it was: what is then still dearer than `no shadows` is not the
+  reading); the ground alone taking none; the plants alone; the shadows' picture at 1024 dots; no
+  shadows; as it is, again. **Waiting on the phone**, from the spot of the first run (chest deep off the
+  home beach, facing the island).
+- **`record the water's stages in turn`,** new: the frames with the water's colouring ended after each
+  of its six stages, in one run from one spot. It is the reading the fourth part below has waited for,
+  and takes one press where it took six readings by eye; with `more dots` on first where the frame
+  rate is at the screen's 60.
+- The grass that stood inside rocks at no size is left out altogether (`world/plants/grass.ts`): 22
+  tufts that drew nothing, and had three.js's shader divide by nought.
+- Chrome's coming limit on what a vertex shader hands on is no worry (`DEVICE_NOTES.md`, "What is not
+  known": it is 1024 numbers, and the 60 once written there came from a change that was undone).
 
 *Built since* (the pictures are the same, eight views compared dot for dot; what each saves of the
 program's time is the profiler's on the desktop, twice over, and the phone's to confirm). **Together the

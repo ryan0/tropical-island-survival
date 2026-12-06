@@ -39,7 +39,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   bare rock. The three pictures laid over the sand and the sea bed's are the four layers of one picture
   (`src/world/ground-tile-layers.ts`), which keeps the ground's shader to the 13 pictures the phone allows. One
   lamp lights the scene, the sun's by day and the moon's by night (`src/sky/lights.ts`), and every lit shader
-  reads its shadows by three.js's lines changed in three ways, two of them for the phone's graphics driver
+  reads its shadows by three.js's lines changed in four ways, three of them for the phone's graphics driver
   (`src/core/shadow-reading.ts`); a full moon rises as
   the sun sets and crosses the sky through the night, among stars that are points, the bright ones in their
   real places, turning about the pole (`src/sky/stars.ts`).
