@@ -1,7 +1,7 @@
 import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { AtlasRegion } from './leaf-atlas';
-import type { BothLevels, Corner, Triangles } from './plant-triangles';
+import type { BothLevels, Corner, Shade, Triangles } from './plant-triangles';
 
 /**
  * A mass of foliage: sprigs of leaves set all over a ball, each a small card turned outwards and
@@ -14,6 +14,8 @@ export interface LeafMass {
   sprigSize: number;
   /** How far below the middle of the ball the sprigs go, from 0 to 1. */
   reachBelowMiddle: number;
+  /** The colour its leaves are, as a multiple of the atlas's green: left out for that green. */
+  tint?: Triple;
 }
 
 /** One sprig of a leaf mass, before it is drawn at its size. */
@@ -25,7 +27,7 @@ interface Sprig {
   size: number;
   /** The corner of the sprig's cell of the atlas. */
   cell: readonly [u: number, v: number];
-  shade: number;
+  shade: Shade;
   /** The normal it is lit with: the ball's surface where it sits, tipped up. */
   litAs: Triple;
 }
@@ -84,7 +86,10 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
     along: [bx * cr - tx * sr, by * cr - ty * sr, bz * cr - tz * sr],
     size,
     cell: [(cell & 1) * 0.5, (cell >> 1) * 0.5],
-    shade,
+    shade:
+      mass.tint === undefined
+        ? shade
+        : [shade * mass.tint[0], shade * mass.tint[1], shade * mass.tint[2]],
     // Every card is lit as if it were part of the ball's surface: that is what makes the mass
     // read as one rounded bush.
     litAs: [dx * 0.75, y * 0.6 + 0.5, dz * 0.75],

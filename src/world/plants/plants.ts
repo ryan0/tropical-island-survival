@@ -13,9 +13,10 @@ import {
   type Material,
   type Texture,
 } from 'three';
-import { FULL_TURN } from '../../core/maths';
+import { FULL_TURN, mix, smoothstep } from '../../core/maths';
 import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
+import type { IsletZones } from '../islet-zones';
 import type { GroundHeight, Landmarks } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
@@ -30,6 +31,8 @@ export interface PlantsDependencies {
   random: Random;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
+  /** Where a spot lies on the ring of land: the plants grow in belts that follow its shores. */
+  isletZones: IsletZones;
   /** Whether a point is inside a rock or within `margin` of one. */
   isInRock: IsInRock;
   /** The picture of one palm frond, for the fronds lying on the ground. */
@@ -49,11 +52,26 @@ interface PlantPart {
   shadowMaterial?: Material;
 }
 
+/** A spot of ground a plant is offered: where it is, and where that lies on the ring of land. */
+interface Spot {
+  x: number;
+  z: number;
+  /** The ground's height above still sea level. */
+  height: number;
+  /** Metres behind the back of the ocean beach, and of the lagoon's: negative on the beach. */
+  behindOcean: number;
+  behindLagoon: number;
+  /** How hard the sea's salt beats on its ocean shore, 0 in the lee to 1. */
+  exposure: number;
+  /** How much of the grove of tall trees stands over it, 0 to 1. */
+  grove: number;
+}
+
 interface PlantKind {
   config: PlantKindConfig;
   parts: PlantPart[];
   /** The size of one planted here, or 0 for none. It may draw random numbers, but only once the ground is the right height. */
-  sizeAt: (x: number, z: number, height: number) => number;
+  sizeAt: (spot: Spot) => number;
   chooseColour: (colour: Color) => void;
   /** For a kind that stands over the ground and drops its litter on it: what kind of crown it has. */
   crownKind?: CrownKind;
@@ -80,7 +98,7 @@ const CELL_SIZE = 32;
 const LEAF_CUTOFF = 0.5;
 
 export function createPlants(dependencies: PlantsDependencies): Plants {
-  const { random, groundHeight, landmarks, isInRock, instanceCells } = dependencies;
+  const { random, groundHeight, landmarks, isletZones, isInRock, instanceCells } = dependencies;
   const { kinds } = plantsConfig;
   const models = createPlantModels();
   const leafPicture = new CanvasTexture(models.leafAtlas);
@@ -126,18 +144,42 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const isOffGround = (height: number, [lowest, highest]: Range) =>
     height < lowest || height > highest;
 
+  // The belts, as so many metres behind the back of a beach (plants-config.ts, `belts`).
+  const { belts } = plantsConfig;
+  const between = ([inTheLee, mostExposed]: Range, exposure: number) =>
+    mix(inTheLee, mostExposed, exposure);
+  /** How much of a belt from `front` to `back` a spot so far in lies in, 0 to 1, its edges soft over `edge`. */
+  const inBelt = (metresIn: number, front: number, back: number, edge: number) =>
+    smoothstep(front - edge, front + edge, metresIn) *
+    (1 - smoothstep(back - edge, back + edge, metresIn));
+  const hedgeBegins = ({ exposure }: Spot) => between(belts.hedgeBegins, exposure);
+  const hedgeEnds = (spot: Spot) => hedgeBegins(spot) + between(belts.hedgeDeep, spot.exposure);
+  /** Pandanus stands in groves of a few trees: where this broad pattern runs high. */
+  const inPandanusGrove = (x: number, z: number) =>
+    Math.sin(x * 0.11 + 1.7 * Math.sin(z * 0.07)) * Math.sin(z * 0.13 + 0.5) > 0.3;
+
   // The order is the order they are planted in, which the stream of random numbers depends on.
   const plantKinds: PlantKind[] = [
     {
-      // The hedge: thick just behind the beach, thinning out inland.
+      // The hedge behind the ocean beach. Where the sea beats hardest its salt cuts the scrub
+      // into one ramp, knee high at the front and over a man's head at the back; in the lee it
+      // stands up from its front edge. Behind the lagoon's beach it is a fringe a few shrubs
+      // deep, and a few stand anywhere inland.
       config: kinds.beachShrub,
       crownKind: 'shrub',
       parts: [{ model: models.beachShrub, material: leaves, shadowMaterial: leafShadows }],
-      sizeAt(x, z, height) {
-        if (isOffGround(height, kinds.beachShrub.ground)) return 0;
-        const isInTheHedge = height < 2.7;
-        if (random() > (isInTheHedge ? 0.85 : 0.1) * fewerFarFromHome(x, z)) return 0;
-        return isInTheHedge ? 1.0 + random() * 1.5 : 0.8 + random() * 1.0;
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.beachShrub.ground)) return 0;
+        const front = hedgeBegins(spot);
+        const back = hedgeEnds(spot);
+        const inHedge = inBelt(spot.behindOcean, front, back, 1.5);
+        const inFringe = inBelt(spot.behindLagoon, 0.5, belts.lagoonFringe, 1) * (1 - inHedge);
+        const chance = Math.max(0.9 * inHedge, 0.55 * inFringe, 0.04 * (1 - spot.grove));
+        if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
+        if (inFringe > inHedge) return 0.9 + random() * 0.8;
+        const upTheRamp = smoothstep(front, back, spot.behindOcean);
+        const atTheFront = 0.75 + 0.6 * (1 - spot.exposure);
+        return mix(atTheFront, 1.9 + 0.5 * spot.exposure, upTheRamp) * (0.85 + random() * 0.3);
       },
       chooseColour(colour) {
         const brightness = 0.92 + random() * 0.3;
@@ -149,12 +191,16 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      // Small spreading trees at the edge of the woodland and round home, in the islet's middle.
       config: kinds.broadleafTree,
       crownKind: 'tree',
       parts: [{ model: models.broadleafTree, material: leaves, shadowMaterial: leafShadows }],
-      sizeAt(x, z, height) {
-        if (isOffGround(height, kinds.broadleafTree.ground)) return 0;
-        if (random() > 0.25 * fewerFarFromHome(x, z)) return 0;
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.broadleafTree.ground)) return 0;
+        const isInTheMiddle = spot.behindOcean > hedgeEnds(spot) + 3 && spot.behindLagoon > 5;
+        if (!isInTheMiddle || spot.grove > 0.2) return 0;
+        // (they are home's own shade: nearly all of them stand within a walk of the clearing)
+        if (random() > 0.25 * landmarks.nearHome(spot.x, spot.z) ** 3) return 0;
         return 0.9 + random() * 0.8;
       },
       chooseColour(colour) {
@@ -163,12 +209,17 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      // Looser scrub behind the hedge, among the small trees, and in the lagoon's fringe.
       config: kinds.scrubBush,
       crownKind: 'shrub',
       parts: [{ model: models.scrubBush, material: leaves, shadowMaterial: leafShadows }],
-      sizeAt(x, z, height) {
-        if (isOffGround(height, kinds.scrubBush.ground)) return 0;
-        if (random() > 0.3 * fewerFarFromHome(x, z)) return 0;
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.scrubBush.ground)) return 0;
+        const back = hedgeEnds(spot);
+        const behindTheHedge = inBelt(spot.behindOcean, back - 3, back + 10, 3);
+        const inFringe = inBelt(spot.behindLagoon, 2, belts.lagoonFringe + 3, 2);
+        const chance = Math.max(0.3 * behindTheHedge, 0.3 * inFringe) * (1 - spot.grove);
+        if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
         return 0.8 + random() * 1.0;
       },
       chooseColour(colour) {
@@ -177,15 +228,26 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      // Pandanus, in groves of a few trees: among the small trees behind the hedge, and at the
+      // lagoon's edge.
       config: kinds.screwPine,
       crownKind: 'tree',
       parts: [
         { model: models.screwPineLeaves, material: plainLeaves },
         { model: models.screwPineStems, material: bark },
       ],
-      sizeAt(x, z, height) {
-        if (isOffGround(height, kinds.screwPine.ground)) return 0;
-        if (random() > (height < 3 ? 0.5 : 0.15) * fewerFarFromHome(x, z)) return 0;
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.screwPine.ground)) return 0;
+        const amongSmallTrees = inBelt(
+          spot.behindOcean,
+          hedgeEnds(spot) - 4,
+          between(belts.smallTreesEnd, spot.exposure) + 2,
+          3,
+        );
+        const atTheLagoon = inBelt(spot.behindLagoon, 1, belts.lagoonFringe + 4, 2);
+        const where = Math.max(amongSmallTrees, atTheLagoon) * (1 - spot.grove);
+        const chance = inPandanusGrove(spot.x, spot.z) ? 0.6 : 0.04;
+        if (random() > chance * where * fewerFarFromHome(spot.x, spot.z)) return 0;
         return 0.7 + random() * 0.7;
       },
       chooseColour(colour) {
@@ -196,9 +258,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       config: kinds.rosette,
       parts: [{ model: models.rosette, material: plainLeaves }],
-      sizeAt(x, z, height) {
-        if (isOffGround(height, kinds.rosette.ground)) return 0;
-        if (random() > 0.5 * landmarks.nearHome(x, z)) return 0;
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.rosette.ground)) return 0;
+        if (spot.behindOcean < hedgeBegins(spot) + 4 || spot.grove > 0.5) return 0;
+        if (random() > 0.5 * landmarks.nearHome(spot.x, spot.z)) return 0;
         return 0.45 + random() * 0.6;
       },
       chooseColour(colour) {
@@ -214,7 +277,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       config: kinds.fallenFrond,
       parts: [{ model: models.fallenFrond, material: fallenFronds }],
-      sizeAt(x, z, height) {
+      sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.fallenFrond.ground)) return 0;
         const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.fronds);
         if (random() > chance * fewerFarFromHome(x, z)) return 0;
@@ -234,12 +297,17 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
-      // Thickest creeping out onto the back of the beach.
+      // The creepers: a mat of them out over the back of the ocean beach, further out and wider
+      // the harder the sea beats; a thread of them behind the lagoon's; a few under the scrub.
       config: kinds.vineMat,
       parts: [{ model: models.vineMat, material: plainLeaves }],
-      sizeAt(x, z, height) {
-        if (isOffGround(height, kinds.vineMat.ground)) return 0;
-        if (random() > (height < 2.4 ? 0.7 : 0.2) * fewerFarFromHome(x, z)) return 0;
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.vineMat.ground)) return 0;
+        const onto = between(belts.creepersOntoBeach, spot.exposure);
+        const onTheOceanBeach = inBelt(spot.behindOcean, -onto, hedgeBegins(spot) + 1.5, 1);
+        const onTheLagoonBeach = inBelt(spot.behindLagoon, -0.5, 1.5, 0.7);
+        const chance = Math.max(0.75 * onTheOceanBeach, 0.35 * onTheLagoonBeach, 0.06);
+        if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
         return 0.7 + random() * 0.8;
       },
       chooseColour(colour) {
@@ -251,7 +319,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // Scattered over the beach, thickest along the drift line and at the back where storms throw it.
       config: kinds.coralLump,
       parts: [{ model: models.coralLump, material: plainLeaves }],
-      sizeAt(x, z, height) {
+      sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.coralLump.ground)) return 0;
         const isWhereItGathers = height > 1.45 || (height > 0.75 && height < 0.95);
         if (random() > (isWhereItGathers ? 0.8 : 0.05) * landmarks.nearHome(x, z)) return 0;
@@ -270,7 +338,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       config: kinds.coconut,
       parts: [{ model: models.coconut, material: plainLeaves }],
-      sizeAt(x, z, height) {
+      sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.coconut.ground)) return 0;
         const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.nuts);
         if (random() > chance * fewerFarFromHome(x, z)) return 0;
@@ -292,7 +360,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       config: kinds.stump,
       parts: [{ model: models.stump, material: bark }],
-      sizeAt(x, z, height) {
+      sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.stump.ground)) return 0;
         if (random() > 0.1 * landmarks.nearHome(x, z)) return 0;
         return 0.8 + random() * 0.6;
@@ -300,6 +368,47 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour) {
         const brightness = 0.6 + random() * 0.25;
         colour.setRGB(brightness, brightness * 0.92, brightness * 0.82);
+      },
+    },
+    {
+      // The small trees of the beach top: a belt of them behind the hedge and up through its
+      // back, smaller towards the salt; and low round bushes of the same out among the creepers.
+      // It is the tree of the atoll's narrow arms, so it thins less away from home than the rest.
+      config: kinds.treeHeliotrope,
+      crownKind: 'tree',
+      parts: [{ model: models.treeHeliotrope, material: leaves, shadowMaterial: leafShadows }],
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.treeHeliotrope.ground)) return 0;
+        const front = hedgeBegins(spot);
+        const back = hedgeEnds(spot);
+        const inTheBelt =
+          inBelt(spot.behindOcean, front + 3, between(belts.smallTreesEnd, spot.exposure), 3) *
+          smoothstep(1, 4, spot.behindLagoon) *
+          (1 - spot.grove);
+        const amongCreepers = inBelt(spot.behindOcean, -2, front + 2, 1.5);
+        const chance = Math.max(inTheBelt, 0.1 * amongCreepers);
+        if (random() > chance * (0.4 + 0.6 * fewerFarFromHome(spot.x, spot.z))) return 0;
+        if (amongCreepers > inTheBelt) return 0.2 + random() * 0.16;
+        const grown = smoothstep(front + 3, back + 4, spot.behindOcean);
+        return mix(0.6, 1.15, grown) * (0.85 + random() * 0.3);
+      },
+      chooseColour(colour) {
+        const brightness = 0.86 + random() * 0.22;
+        colour.setRGB(brightness, brightness, brightness);
+      },
+    },
+    {
+      // The grove: its trees stand crown to crown, the smaller at its edge.
+      config: kinds.groveTree,
+      crownKind: 'tree',
+      parts: [{ model: models.groveTree, material: leaves, shadowMaterial: leafShadows }],
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.groveTree.ground) || spot.grove < 0.5) return 0;
+        return mix(0.72, 1.0, smoothstep(0.5, 1, spot.grove)) * (0.88 + random() * 0.3);
+      },
+      chooseColour(colour) {
+        const brightness = 0.84 + random() * 0.2;
+        colour.setRGB(brightness, brightness, brightness);
       },
     },
   ];
@@ -313,11 +422,25 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
 
   const crowns: Crown[] = [];
 
+  const spot: Spot = {
+    x: 0,
+    z: 0,
+    height: 0,
+    behindOcean: 0,
+    behindLagoon: 0,
+    exposure: 0,
+    grove: 0,
+  };
+  // (the ones of the kind being planted, for a kind that keeps its distance from its own)
+  const standing: { x: number; z: number; size: number }[] = [];
+
   function plant({ config, parts, sizeAt, chooseColour, crownKind }: PlantKind): void {
     const meshes = parts.map(
       (part) => new InstancedMesh(part.model.full, part.material, config.count),
     );
     const crownReach = CROWN_SHARE_OF_REACH * levelReachOf(parts[0].model);
+    const { apart } = config;
+    standing.length = 0;
     let planted = 0;
     for (let attempt = 0; attempt < config.tries && planted < config.count; attempt++) {
       const { x, z } = landmarks.ringPoint(random);
@@ -325,8 +448,22 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       const isNearHut =
         Math.hypot(x - landmarks.hut.x, z - landmarks.hut.z) < plantsConfig.clearOfHut;
       if (isNearHut || landmarks.pathDistance(x, z) < plantsConfig.clearOfPaths) continue;
-      const size = sizeAt(x, z, height);
+      spot.x = x;
+      spot.z = z;
+      spot.height = height;
+      spot.behindOcean = isletZones.behindOceanBeach(x, z);
+      spot.behindLagoon = isletZones.behindLagoonBeach(x, z);
+      spot.exposure = isletZones.exposure(x, z);
+      spot.grove = isletZones.grove(x, z);
+      const size = sizeAt(spot);
       if (size === 0) continue;
+      if (
+        apart !== undefined &&
+        standing.some(
+          (other) => Math.hypot(other.x - x, other.z - z) < (apart * (other.size + size)) / 2,
+        )
+      )
+        continue;
 
       tilt.set((random() - 0.5) * 0.12, random() * FULL_TURN, (random() - 0.5) * 0.12);
       turn.setFromEuler(tilt);
@@ -345,6 +482,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         mesh.setColorAt(planted, colour);
       }
       if (crownKind !== undefined) crowns.push({ x, z, reach: crownReach * size, kind: crownKind });
+      if (apart !== undefined) standing.push({ x, z, size });
       planted++;
     }
 
@@ -361,7 +499,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         simpler:
           model.simpler === null || config.simplerBeyond === 0
             ? null
-            : { shape: model.simpler, beyond: config.simplerBeyond, cellSize: CELL_SIZE },
+            : {
+                shape: model.simpler,
+                beyond: config.simplerBeyond,
+                cellSize: config.cellSize ?? CELL_SIZE,
+              },
       });
     });
   }

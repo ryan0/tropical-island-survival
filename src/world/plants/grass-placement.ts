@@ -44,12 +44,15 @@ export interface GrassPlacementDependencies {
   landmarks: Landmarks;
   sandbank: Point;
   isInRock: IsInRock;
+  /** Whether the grove of tall trees stands over a point: no grass grows in its shade. */
+  isUnderGrove: (x: number, z: number) => boolean;
 }
 
 interface TuftPlacer {
   random: Random;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
+  isUnderGrove: (x: number, z: number) => boolean;
   tufts: Record<TuftKind, Tuft[]>;
 }
 
@@ -141,6 +144,8 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
 
 /** Grass grows at a point if the ground there suits one of the kinds and it is not full. */
 function offer(placer: TuftPlacer, x: number, z: number): void {
+  // (none under the grove of tall trees, whose floor is bare in its shade)
+  if (placer.isUnderGrove(x, z)) return;
   const ground = placer.groundHeight(x, z);
   if (ground < land.lowestGround || ground > land.highestGround) return;
   const { hut } = placer.landmarks;
@@ -154,11 +159,12 @@ function offer(placer: TuftPlacer, x: number, z: number): void {
 
 /** The tufts of each kind on land: points on the whole ring, fewer far from home, then the sandbank. */
 export function placeTufts(dependencies: GrassPlacementDependencies): Record<TuftKind, Tuft[]> {
-  const { random, groundHeight, landmarks, sandbank } = dependencies;
+  const { random, groundHeight, landmarks, sandbank, isUnderGrove } = dependencies;
   const placer: TuftPlacer = {
     random,
     groundHeight,
     landmarks,
+    isUnderGrove,
     tufts: { turf: [], seedHeads: [], dune: [] },
   };
   for (let tries = 0; tries < land.pointsOnTheRing; tries++) {

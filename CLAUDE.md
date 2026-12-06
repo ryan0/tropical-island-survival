@@ -43,6 +43,12 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`src/core/shadow-reading.ts`); a full moon rises as
   the sun sets and crosses the sky through the night, among stars that are points, the bright ones in their
   real places, turning about the pole (`src/sky/stars.ts`).
+- The land's plants stand in belts that follow the shores, as a real atoll islet's do: creepers on the back of
+  the beach, a hedge the salt cuts into a ramp where the sea beats hardest, a belt of silver heliotrope and
+  pandanus, a grove of tall pale-trunked trees east of home, a fringe at the lagoon. A spot knows its belt by
+  how far it lies behind the back of each beach (`src/world/islet-zones.ts`), each kind has its rule
+  (`src/world/plants/plants.ts`), and `docs/ISLET.md` has what grows where, what it gave the people who
+  lived on it, and what to build next. Realism is where the plants start, and not a law.
 - The player has no body to see yet, but the world is marked by him: prints in dry sand
   (`src/player/footprints.ts`), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
   `src/shaders/shared/wake-shape.glsl`, gives the sea's surface its slope and the floor its light) and his own
@@ -234,5 +240,6 @@ they catch only what is broken; a test that fails there is named on the run's ow
 | `tools/look/README.md` | How to measure our pictures against the reference photos |
 | `docs/ROADMAP.md` | What comes next, in order; the breaking wave's rebuild; known weak points |
 | `docs/REEF.md` | What belongs in each region of the reef and lagoon, from research; the order of the reef's redesign; what a tide would take |
+| `docs/ISLET.md` | What grows in each belt of the land, from research; where each kind of plant stands and what it gave; what to build next |
 | `docs/DEVICE_NOTES.md` | What the phone taught us about shaders |
 | `docs/HISTORY.md` | Notes from builds 26-78: what changed and why |

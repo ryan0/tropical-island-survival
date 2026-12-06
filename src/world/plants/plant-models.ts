@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import type { Random } from '../../core/random';
 import { drawLeafPictures } from './leaf-atlas';
-import { beachShrub, broadleafTree, scrubBush } from './leafy-plants';
+import { beachShrub, broadleafTree, groveTree, scrubBush, treeHeliotrope } from './leafy-plants';
 import type { PlantModel } from './plant-shape';
 import { rosette, screwPineLeaves, screwPineStems } from './strap-leaved-plants';
 import { coconut, coralLump, fallenFrond, stump, vineMat } from './things-on-the-ground';
@@ -27,6 +27,8 @@ export interface PlantModels {
   stump: PlantModel;
   coralLump: PlantModel;
   coconut: PlantModel;
+  treeHeliotrope: PlantModel;
+  groveTree: PlantModel;
 }
 
 const SHAPE_SEED = 987654321;
@@ -65,5 +67,8 @@ export function createPlantModels(): PlantModels {
     stump: onlyShape(stump()),
     coralLump: onlyShape(coralLump()),
     coconut: onlyShape(coconut()),
+    // (the kinds added since come last, so that the older ones keep the shapes they had)
+    treeHeliotrope: treeHeliotrope(random),
+    groveTree: groveTree(random),
   };
 }

@@ -83,6 +83,7 @@ import { createSeaReach } from './sea/sea-reach';
 import { createInstanceCells } from './world/instance-cells';
 import { createKeptGroundHeight } from './world/kept-ground-height';
 import { createIslandShape } from './world/island-shape';
+import { createIsletZones } from './world/islet-zones';
 import { createLandmarks } from './world/landmarks';
 import { createFlowers } from './world/plants/flowers';
 import { createGrass } from './world/plants/grass';
@@ -217,10 +218,17 @@ const rocks = createRocks({
   uniforms,
   instanceCells,
 });
+const isletZones = createIsletZones(
+  island.groundHeight,
+  island.radius,
+  island.seaExposure,
+  windDirection(),
+);
 const palms = createPalms({
   random: randomStream('palms'),
   groundHeight: island.groundHeight,
   landmarks,
+  isletZones,
   sandbank: island.sandbank,
   isInRock: rocks.isInRock,
   uniforms,
@@ -233,6 +241,7 @@ createGrass({
   landmarks,
   sandbank: island.sandbank,
   isInRock: rocks.isInRock,
+  isUnderGrove: (x, z) => isletZones.grove(x, z) > 0.5,
   uniforms,
   instanceCells,
 });
@@ -240,6 +249,7 @@ const plants = createPlants({
   random: randomStream('plants'),
   groundHeight: island.groundHeight,
   landmarks,
+  isletZones,
   isInRock: rocks.isInRock,
   palmFrondPicture: palms.frondPicture,
   palmCrowns: palms.crowns,
@@ -253,6 +263,7 @@ createFlowers({
   groundHeight: island.groundHeight,
   isInRock: rocks.isInRock,
   landmarks,
+  isletZones,
 });
 createBeachFinds({
   scene,

@@ -98,6 +98,13 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
   number of readings is 1 to 1.7; the rest goes with shadows of any kind and is not yet placed ("The next
   performance pass", far below, has the numbers and the plan that follows). And still his to say: what to
   do about the older faceted ground.
+- **The islet's plants, by belt (6 December 2026; branch `islet-1-plants-by-zone`, for him to look at).** He
+  asked for the vegetation above the sea "to be more visually stunning and accurate to the biome as well as
+  support future gameplay", starting from realism without making it a law. Researched (`ISLET.md`, and the
+  report behind it), and a first sitting built: the plants stand in belts that follow the shores, with two new
+  trees, at the drawing cost they had ("The islet's plants, by belt", far below). **His eyes are to say**
+  whether it is the island he wants, on the desktop's before and after and on the phone; and the order of
+  what comes next is in `ISLET.md`, his to change.
 - *The standard is a person's eye, not a camera* (his words, 26 November 2026: `LOOK.md`, the standing
   rules).
 - *A third branch, `reef-3-coral-round-the-atoll`:* a few coral heads in each of the basins round the atoll,
@@ -2700,6 +2707,54 @@ The dark sand under the water at the feet at dusk is the light under water's, an
   3,217 objects where it held 2,405, each a mesh that three.js looks at every frame: **the program's time
   for a frame is the phone's to read.** The page opens no slower.
 - The debug panel flies to `west basin` too. The reef fish school round the new heads as round the old.
+
+## The islet's plants, by belt (6 December 2026)
+
+Ryan, stepping away for some hours: "I was actually thinking of starting to expand either on the vegetation
+above sea or underwater to be more visually stunning and accurate to the biome as well as support future
+gameplay", and, of the land first: "lets do the land"; "while we want to lean into realism generally it does
+not have to be a law". The plan he signed off: research; `ISLET.md`; today's plants placed afresh by zone, with
+two or three kinds that most change the island's look; the plants' drawing cost held where it was, since the
+phone runs late in the view they fill.
+
+*The research* (four helpers and a writer, about 45 minutes; `research/atoll-islet-land-plants.md`). What
+mattered most: salt sorts an islet's plants into rings that follow its shores; the windward shore is one ramp
+from the top of the beach and the lee a wall; the coconut skyline is planted, and an islet never lived on is a
+pale rim of heliotrope round a dark middle of Pisonia; about ten kinds of plant make a convincing islet;
+nearly everything striking is native, so little needs borrowing. `ISLET.md` has what we take from it.
+
+*Built* (stacked on `phone-shadows-cost`):
+- **A spot knows its belt** (`world/islet-zones.ts`): how far it lies behind the back of each beach, how hard
+  the sea's salt beats on its ocean shore, and whether the grove stands over it.
+- **Every kind placed afresh by belt** (`world/plants/plants.ts`; the belts' numbers in `plants-config.ts`):
+  the creepers out over the back of the ocean beach; the hedge a ramp where the sea beats hardest and upright
+  in the lee; scrub and pandanus behind it, the pandanus in groves; the broadleaf trees round home; a fringe
+  at the lagoon.
+- **Two new trees,** from the leaf atlas and the bark the island had: the tree heliotrope, a silver umbrella
+  along the top of the beach (and a low round bush of it among the creepers), and the grove tree, tall, pale
+  of trunk, crown to crown in a grove east of home with nothing under it but its own litter.
+- **The palms** stand clear of the grove, are few in the salt at the hedge's front, and those by a beach lean
+  out over the nearer water: the lagoon's leaned to sea before. **The grass** leaves the grove's floor bare.
+  **The flowers** take their belt's colours: pink among the creepers, yellow under the hedge, white inland.
+- **The cost:** counted in five views before and after (`ISLET.md` has the table): level at home to within a
+  hundredth, the east arm from the air a thirtieth more. Counts of some older kinds were cut to pay for the
+  new.
+
+*How it was judged:* seventeen views drawn before and after from the eye's height on both beaches, inside
+the hedge, the belt and the grove, and from the air (`node_modules/.cache/look/islet-6-dec/`, three sheets of
+pairs); six passes, of which the first two were colour (the heliotrope came out tan, then the grove lime: the
+leaf atlas's green is an olive, and a tint must be worked out from it and not guessed), one the grove's trunk
+(five flat sides and the bark's bands made a stack of rings of it), one the home clearing (it had lost its
+broadleaf shade to chance: they now stand near home by rule).
+
+*Known, and left:*
+- The grove's limbs are straight and fork from two points: a candelabra more than a tree, from close under it.
+- The new trees have no flowers or fruit, and nothing nests in them.
+- Away from home the arms are as thin as they were ("fewer far from home" is unchanged): a real arm would be
+  scrub from shore to shore.
+- Nothing was done for rock: there is no Pemphis because the shore has no rampart for it.
+- Reference photographs were not fetched: the two trees are from written descriptions.
+- **The phone has not seen it.**
 
 ## Later
 

@@ -56,7 +56,7 @@ export interface FrondTier {
 
 export const palmsConfig = {
   /** At most this many palms are planted, in at most this many tries; three more stand on the sandbank. */
-  count: 200,
+  count: 184,
   tries: 60000,
   /** They grow on ground between these heights. */
   ground: [1.5, 8],
@@ -75,6 +75,15 @@ export const palmsConfig = {
     [-4, -2],
     [1, 6],
   ],
+
+  /**
+   * None stands where more than this much of the grove of tall trees is over it (islet-zones.ts);
+   * and of the spots less than so many metres behind the back of the ocean beach, where the
+   * hedge takes the salt, this share are planted.
+   */
+  noneUnderGrove: 0.25,
+  saltFront: 5,
+  shareInSaltFront: 0.4,
 
   /** Ground lower than this is the edge of the beach. */
   beachBelow: 2.7,

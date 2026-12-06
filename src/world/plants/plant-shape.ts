@@ -4,7 +4,13 @@ import type { Random } from '../../core/random';
 import { addBladeCrown, type BladeCrown } from './blade-crowns';
 import type { AtlasRegion } from './leaf-atlas';
 import { addLeafMass, type LeafMass } from './leaf-masses';
-import { addBallTriangles, createTriangles, type BothLevels, type Corner } from './plant-triangles';
+import {
+  addBallTriangles,
+  createTriangles,
+  type BothLevels,
+  type Corner,
+  type Shade,
+} from './plant-triangles';
 
 // A plant shape collects the triangles of one kind of plant, part by part (a dark core, a mass of
 // leaves, a stem, a crown of blades), and writes each part twice: in full, and thinned out for
@@ -27,7 +33,7 @@ export interface DarkCore {
   rings: number;
 }
 
-/** A five-sided stem from one point to another. */
+/** A stem from one point to another: five-sided, or of as many sides as it says. */
 export interface Stem {
   from: Triple;
   to: Triple;
@@ -35,6 +41,15 @@ export interface Stem {
   toRadius: number;
   /** Where along the bark picture it starts. */
   barkStart: number;
+  /** How bright its bark is beside the plant's leaves, or its colour: 1 if left out. */
+  shade?: Shade;
+  /** A trunk thick enough to be walked up to wants more sides than a twig's five. */
+  sides?: number;
+  /**
+   * How much of the bark picture's length it takes: the usual three tenths show its bands, which
+   * a smooth-barked trunk wants next to none of.
+   */
+  barkSpan?: number;
 }
 
 export interface PlantShape {
@@ -81,22 +96,23 @@ function addDarkCore(
   });
 }
 
-function addStem(
-  { full, simpler }: BothLevels,
-  { from: [x0, y0, z0], to: [x1, y1, z1], fromRadius: r0, toRadius: r1, barkStart: v }: Stem,
-  region: AtlasRegion | undefined,
-): void {
-  for (let side = 0; side < 5; side++) {
-    const a0 = side * 1.2566;
-    const a1 = a0 + 1.2566;
+function addStem({ full, simpler }: BothLevels, stem: Stem, region: AtlasRegion | undefined): void {
+  const { from, to, fromRadius: r0, toRadius: r1, barkStart: v, shade = 1, sides = 5 } = stem;
+  const span = stem.barkSpan ?? 0.3;
+  const [x0, y0, z0] = from;
+  const [x1, y1, z1] = to;
+  const turn = FULL_TURN / sides;
+  for (let side = 0; side < sides; side++) {
+    const a0 = side * turn;
+    const a1 = a0 + turn;
     const c0 = Math.cos(a0);
     const s0 = Math.sin(a0);
     const c1 = Math.cos(a1);
     const s1 = Math.sin(a1);
-    const foot0: Corner = [x0 + c0 * r0, y0, z0 + s0 * r0, 0.1, v, c0, 0.2, s0];
-    const foot1: Corner = [x0 + c1 * r0, y0, z0 + s1 * r0, 0.2, v, c1, 0.2, s1];
-    const top1: Corner = [x1 + c1 * r1, y1, z1 + s1 * r1, 0.2, v + 0.3, c1, 0.2, s1];
-    const top0: Corner = [x1 + c0 * r1, y1, z1 + s0 * r1, 0.1, v + 0.3, c0, 0.2, s0];
+    const foot0: Corner = [x0 + c0 * r0, y0, z0 + s0 * r0, 0.1, v, c0, 0.2, s0, shade];
+    const foot1: Corner = [x0 + c1 * r0, y0, z0 + s1 * r0, 0.2, v, c1, 0.2, s1, shade];
+    const top1: Corner = [x1 + c1 * r1, y1, z1 + s1 * r1, 0.2, v + span, c1, 0.2, s1, shade];
+    const top0: Corner = [x1 + c0 * r1, y1, z1 + s0 * r1, 0.1, v + span, c0, 0.2, s0, shade];
     full.add(foot0, foot1, top1, region);
     simpler.add(foot0, foot1, top1, region);
     full.add(foot0, top1, top0, region);

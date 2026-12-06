@@ -152,3 +152,12 @@ the git tag `build-78`.
     git so they can be dropped in locally; `LOOK.md` describes them in words.
 30. **Claude Code does the work**, in cloud sessions against this repository or on Ryan's own sandboxed machine.
     Ryan reviews and merges.
+
+
+31. **The plants start from realism, and realism is not a law.** Ryan, 6 December 2026: "While we want to lean
+    into realism generally it does not have to be a law. We can pull vegetation from other similar biomes or
+    invent our own that fits if it would be aesthetic and enhance gameplay. We should prefer/start from realism
+    though." So a kind of plant is first looked for among what a central Pacific atoll really grows, and placed
+    as it really stands, in belts that follow the shores (`ISLET.md`); a borrowed or invented one is taken where
+    it looks better or gives the player something, and `ISLET.md` says how large a liberty it is. (The reef has
+    the same rule from 16 November: "Nature is the inspiration, not the rule".)

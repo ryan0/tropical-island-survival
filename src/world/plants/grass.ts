@@ -34,6 +34,8 @@ export interface GrassDependencies {
   sandbank: Point;
   /** Whether a point is inside a rock or within `margin` of one: no grass grows there. */
   isInRock: IsInRock;
+  /** Whether the grove of tall trees stands over a point: no grass grows in its shade. */
+  isUnderGrove: (x: number, z: number) => boolean;
   /** The uniforms every shader shares; the grass reads uTime and uWind when it is first drawn. */
   uniforms: Record<string, IUniform>;
   instanceCells: InstanceCells;

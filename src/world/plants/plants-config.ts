@@ -15,6 +15,13 @@ export interface PlantKindConfig {
   /** It is drawn with its simpler model from this distance on; 0 for a kind with only one model. */
   simplerBeyond: number;
   castsShadow: boolean;
+  /** No two of the kind stand nearer than this, for each of their sizes; left out for no rule. */
+  apart?: number;
+  /**
+   * The side of the squares its meshes are cut into, where the usual would make more draws of a
+   * kind that is few and large than the simpler shape drawn sooner saves.
+   */
+  cellSize?: number;
 }
 
 export const plantsConfig = {
@@ -33,20 +40,35 @@ export const plantsConfig = {
   clearOfHut: 6.5,
   clearOfPaths: 2.3,
 
+  /**
+   * The belts the plants grow in, in metres behind the back of a beach (islet-zones.ts,
+   * docs/ISLET.md). Each pair is for a shore in the lee and for one the sea beats on hardest:
+   * where the hedge of scrub begins and how deep it is; how far the creepers run out onto the
+   * beach in front of it; and where the belt of small trees ends. On the lagoon's side the whole
+   * of it is a fringe a few metres deep.
+   */
+  belts: {
+    hedgeBegins: [0.5, 3],
+    hedgeDeep: [5, 12],
+    creepersOntoBeach: [1.5, 4],
+    smallTreesEnd: [22, 26],
+    lagoonFringe: 5,
+  },
+
   kinds: {
     /** Rounded mounds of glossy paddle-leaved scrub (naupaka), packed into a hedge along the back of the beach. */
     beachShrub: {
-      count: 480,
+      count: 425,
       tries: 90000,
-      ground: [1.6, 9],
+      ground: [1.25, 9],
       reach: 3.5,
       shownWithin: 170,
-      simplerBeyond: 34,
+      simplerBeyond: 30,
       castsShadow: true,
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
-      count: 46,
+      count: 30,
       tries: 40000,
       ground: [2.5, 9],
       reach: 7,
@@ -56,19 +78,19 @@ export const plantsConfig = {
     },
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
     scrubBush: {
-      count: 200,
+      count: 115,
       tries: 60000,
-      ground: [2.0, 11],
+      ground: [1.5, 11],
       reach: 3.5,
       shownWithin: 170,
-      simplerBeyond: 34,
+      simplerBeyond: 30,
       castsShadow: true,
     },
     /** Pandanus: a forking stem on stilt roots, every branch ending in a mop of long drooping blades. */
     screwPine: {
-      count: 70,
+      count: 64,
       tries: 40000,
-      ground: [1.7, 6],
+      ground: [1.4, 6],
       reach: 4,
       shownWithin: 200,
       simplerBeyond: 40,
@@ -76,7 +98,7 @@ export const plantsConfig = {
     },
     /** Knee-high stars of strap leaves on the ground. */
     rosette: {
-      count: 420,
+      count: 360,
       tries: 60000,
       ground: [1.8, 10],
       reach: 2,
@@ -96,12 +118,12 @@ export const plantsConfig = {
     },
     /** A mat of creeping beach vine. */
     vineMat: {
-      count: 260,
+      count: 230,
       tries: 60000,
-      ground: [1.55, 8],
+      ground: [1.0, 8],
       reach: 2.5,
       shownWithin: 70,
-      simplerBeyond: 16,
+      simplerBeyond: 11,
       castsShadow: false,
     },
     /** Lumps of coral rock washed up on the beach. */
@@ -132,6 +154,34 @@ export const plantsConfig = {
       shownWithin: 200,
       simplerBeyond: 0,
       castsShadow: true,
+    },
+    /**
+     * Tree heliotrope: the silver-leaved umbrella of a tree that stands along the top of every
+     * atoll's beach, behind the hedge and through it; and a low round bush of it out among the
+     * creepers.
+     */
+    treeHeliotrope: {
+      count: 92,
+      tries: 60000,
+      ground: [1.1, 9],
+      reach: 5,
+      shownWithin: 320,
+      simplerBeyond: 40,
+      castsShadow: true,
+      apart: 5.5,
+      cellSize: 48,
+    },
+    /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
+    groveTree: {
+      count: 44,
+      tries: 60000,
+      ground: [1.6, 9],
+      reach: 8,
+      shownWithin: 520,
+      simplerBeyond: 55,
+      castsShadow: true,
+      apart: 6.2,
+      cellSize: 64,
     },
   } satisfies Record<string, PlantKindConfig>,
 } as const;

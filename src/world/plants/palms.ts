@@ -16,6 +16,7 @@ import {
 import { FULL_TURN } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
+import type { IsletZones } from '../islet-zones';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import type { Crown } from '../tree-cover-map';
@@ -42,6 +43,8 @@ export interface PalmsDependencies {
   random: Random;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
+  /** Where a spot lies on the ring of land (the plants' belts: plants.ts). */
+  isletZones: IsletZones;
   /** The middle of the sandbank in the lagoon, where three palms stand. */
   sandbank: Point;
   /** Whether a point is inside a rock or within `margin` of one. */
@@ -65,6 +68,8 @@ interface PalmSpot {
   z: number;
   /** The height of the ground there. */
   ground: number;
+  /** Whether the lagoon's beach is the nearer of the two: a palm leans out over the nearer water. */
+  isByLagoon: boolean;
 }
 
 /** One palm, placed: what its fronds need to know of it. */
@@ -107,7 +112,7 @@ function chooseKind(chance: number, kinds: readonly KindChance[]): TrunkKind {
 }
 
 function findSpots(dependencies: PalmsDependencies): PalmSpot[] {
-  const { random, groundHeight, landmarks, sandbank, isInRock } = dependencies;
+  const { random, groundHeight, landmarks, isletZones, sandbank, isInRock } = dependencies;
   const { count, tries, ground, apart, clearOfHut, clearOfPaths } = palmsConfig;
   const { hut } = landmarks;
   const spots: PalmSpot[] = [];
@@ -121,13 +126,22 @@ function findSpots(dependencies: PalmsDependencies): PalmSpot[] {
     if (Math.hypot(x - hut.x, z - hut.z) < clearOfHut) continue;
     if (landmarks.pathDistance(x, z) < clearOfPaths) continue;
     if (spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < apart)) continue;
+    // No coconut comes up in the shade of the grove, and few stand in the salt at the hedge's front.
+    if (isletZones.grove(x, z) > palmsConfig.noneUnderGrove) continue;
+    const behindOcean = isletZones.behindOceanBeach(x, z);
+    if (behindOcean < palmsConfig.saltFront && random() > palmsConfig.shareInSaltFront) continue;
 
-    spots.push({ x, z, ground: height });
+    spots.push({
+      x,
+      z,
+      ground: height,
+      isByLagoon: isletZones.behindLagoonBeach(x, z) < behindOcean,
+    });
   }
   for (const [fromMiddleX, fromMiddleZ] of palmsConfig.onTheSandbank) {
     const x = sandbank.x + fromMiddleX;
     const z = sandbank.z + fromMiddleZ;
-    spots.push({ x, z, ground: groundHeight(x, z) });
+    spots.push({ x, z, ground: groundHeight(x, z), isByLagoon: true });
   }
   // No palm grows through a rock. They are dropped only now, so that the rest stand where they
   // would without the rocks.
@@ -166,8 +180,12 @@ function placePalm(random: Random, spot: PalmSpot, index: number): Palm {
   let yaw = random() * FULL_TURN;
   const size = spread(random, trunk.size);
   if (kind === 'leaning' && isOnBeach) {
-    // It leans towards the sea: outwards from the island's middle.
-    yaw = -Math.atan2(spot.z, spot.x) + (random() - 0.5) * palmsConfig.seawardSpread;
+    // It leans out over the nearer water: outwards from the atoll's middle to the sea, inwards
+    // to the lagoon.
+    yaw =
+      -Math.atan2(spot.z, spot.x) +
+      (spot.isByLagoon ? FULL_TURN / 2 : 0) +
+      (random() - 0.5) * palmsConfig.seawardSpread;
   }
   const leanX = (random() - 0.5) * trunk.lean;
   const leanZ = (random() - 0.5) * trunk.lean;
