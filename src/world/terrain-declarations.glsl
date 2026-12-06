@@ -20,6 +20,15 @@ uniform float uGritAverage;   // the grit picture's average brightness (ground-g
 uniform float uWind;       // the wind's strength, 0 (none) to 1 (high)
 uniform float uLightNetShare; // how much of the net of light is drawn: 1 but for a debug switch
 uniform float uGroundSeenDotByDot; // 1, but 0 with the cost switch `ground by its corners` on
+// the player's own body, for his shadow (shaders/shared/own-shadow.glsl)
+uniform vec3 uBodyFoot;
+uniform vec3 uBodyHead;
+uniform float uOwnShadowShare;
+uniform float uWakeShare;
+// the wake of someone wading or swimming, which throws its own light on the floor (shaders/shared/wake-shape.glsl)
+uniform vec4 uWakeSteps[WAKE_STEPS];
+uniform vec4 uWakeWays[WAKE_STEPS];
+uniform vec4 uWader;
 uniform vec3 uCameraPosition;         // the camera's position
 uniform vec3 uSunDirection;      // the unit vector towards the sun
 uniform vec3 uSkyHorizon;         // the sky's colour at the horizon
@@ -33,10 +42,29 @@ uniform sampler2D uShoreRound;      // the shore in each direction from the cent
 uniform sampler2D uReefCover;       // what covers the reef's floor (reef-cover-picture.ts)
 uniform sampler2D uTurfPatterns;    // the turf's broad patterns (turf-picture.ts)
 uniform sampler2D uTreeCover;       // what stands over the ground (tree-cover-map.ts)
-uniform sampler2D uGravelTile;      // coral gravel and rubble, seen from above (ground-tiles.ts)
-uniform sampler2D uLitterTile;      // the trees' litter, likewise
-uniform sampler2D uLowPlantsTile;   // creepers and seedlings, likewise
-uniform sampler2D uSeaBed;          // the reef's hard floor and lived-in sand (sea-bed/sea-bed-picture.ts)
+
+// The ground's four big tiles: coral gravel and rubble seen from above, the trees' litter, creepers and seedlings
+// (ground-tiles.ts), and the reef's hard floor and lived-in sand (sea-bed/sea-bed-picture.ts). Where the browser
+// can, they are the four layers of one picture (ground-tile-layers.ts: a shader may read 13 pictures on Ryan's
+// phone, and with four apart this one read 16). Each is read through its function here and nowhere else.
+#ifdef GROUND_TILES_LAYERED
+// (as a plain picture is read, where nothing is said: this kind has to be told)
+precision lowp sampler2DArray;
+uniform sampler2DArray uGroundTiles;
+vec4 gravelTileAt(vec2 at) { return texture(uGroundTiles, vec3(at, GRAVEL_LAYER)); }
+vec4 litterTileAt(vec2 at) { return texture(uGroundTiles, vec3(at, LITTER_LAYER)); }
+vec4 lowPlantsTileAt(vec2 at) { return texture(uGroundTiles, vec3(at, LOW_PLANTS_LAYER)); }
+vec4 seaBedAt(vec2 at) { return texture(uGroundTiles, vec3(at, SEA_BED_LAYER)); }
+#else
+uniform sampler2D uGravelTile;
+uniform sampler2D uLitterTile;
+uniform sampler2D uLowPlantsTile;
+uniform sampler2D uSeaBed;
+vec4 gravelTileAt(vec2 at) { return texture2D(uGravelTile, at); }
+vec4 litterTileAt(vec2 at) { return texture2D(uLitterTile, at); }
+vec4 lowPlantsTileAt(vec2 at) { return texture2D(uLowPlantsTile, at); }
+vec4 seaBedAt(vec2 at) { return texture2D(uSeaBed, at); }
+#endif
 
 varying vec3 vGroundPosition;   // this point's position in the world
 // How far the place a dot's shadow is looked up at lies from the place its triangle has for it, in the shadow
@@ -59,6 +87,8 @@ uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
 #include "../shaders/shared/light-net"
 #include "../shaders/shared/light-under-sea"
 #include "../shaders/shared/seen-through-surface"
+#include "../shaders/shared/wake-shape"
+#include "../shaders/shared/own-shadow"
 
 // The noise the ground's own patterns are made of, 0 to 1 with one rise and fall to a cell of p, as noise() gives:
 // read from a picture of such noise (ground-noise.ts), where every call was worked out by arithmetic. On Ryan's

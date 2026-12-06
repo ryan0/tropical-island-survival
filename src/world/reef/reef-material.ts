@@ -1,3 +1,4 @@
+import { seaConfig } from '../../sea/sea-config';
 import { MeshLambertMaterial, type IUniform } from 'three';
 import { CAUSTICS_BRIGHTEST } from '../../shaders/caustics-texture';
 import { glslFloat, glslVec3 } from '../../shaders/defines';
@@ -18,6 +19,14 @@ const SHARED_UNIFORMS = [
   'uCameraPosition',
   'uWind',
   'uLightNetShare',
+  'uWakeSteps',
+  'uWakeWays',
+  'uWader',
+  'uBodyFoot',
+  'uBodyHead',
+  'uWakeShare',
+  'uOwnShadowShare',
+  'uSunDirection',
 ] as const;
 
 // Where the coral's surface is in the world, and which way it faces: the mottling, the surface's
@@ -46,6 +55,7 @@ export function createCoralMaterial(
   const [ridges, skin, warts] = surface.averages;
   material.defines = {
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
+    WAKE_STEPS: String(seaConfig.wake.steps),
     CORAL_SURFACE_SPAN: glslFloat(surface.span),
     CORAL_SURFACE_AVERAGES: glslVec3(ridges, skin, warts),
   };

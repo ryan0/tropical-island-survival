@@ -13,7 +13,8 @@
 //   openSea and the reef's zones (island-shape/shore.glsl); lagHi, lagEx, lagExposure, lagWave, lagFoam and LW_T
 //   (lagwave.glsl); the net of light's readings and lightOfNet (light-net.glsl). The shore's shape, the
 //   reef's cover, the turf's broad patterns, what stands over the ground and what lies on it, it reads from
-//   pictures (uShoreRound, uReefCover, uTurfPatterns, uTreeCover, uGravelTile, uLitterTile, uLowPlantsTile).
+//   pictures (uShoreRound, uReefCover, uTurfPatterns, uTreeCover, and the big tiles, read through gravelTileAt,
+//   litterTileAt, lowPlantsTileAt and seaBedAt).
 // Needs the defines REEF_MAP_SPAN (the side of the square about the atoll's centre that the
 //   reef's map covers), CLOUD_SHADE_SPAN_M, CAUSTICS_BRIGHTEST (caustics-texture.ts), and for each ground tile
 //   its span in metres and the share of it its things cover (GRAVEL_TILE_SPAN, GRAVEL_FULL_COVER and so on),
@@ -295,26 +296,26 @@ vec2 onGround = xz;
 // packed close, where a storm beach has cobbles. The two scales meet a little under the waterline, where
 // neither shows.)
 float asRubble = mix(1.0, RUBBLE_SCALE, step(RUBBLE_BELOW, waterDepth));
-vec4 gravelTile = texture2D(uGravelTile, onGround / (GRAVEL_TILE_SPAN * asRubble));
-vec4 litterTile = texture2D(uLitterTile,
+vec4 gravelTile = gravelTileAt(onGround / (GRAVEL_TILE_SPAN * asRubble));
+vec4 litterTile = litterTileAt(
   vec2(onGround.x * 0.8 - onGround.y * 0.6, onGround.x * 0.6 + onGround.y * 0.8) / LITTER_TILE_SPAN);
-vec4 lowPlantsTile = texture2D(uLowPlantsTile,
+vec4 lowPlantsTile = lowPlantsTileAt(
   vec2(onGround.x * 0.6 + onGround.y * 0.8, onGround.y * 0.6 - onGround.x * 0.8) / LOW_PLANTS_TILE_SPAN + 0.37);
 // (The stones and the litter are read once more, a shadow's length towards the sun: a thing that stands a
 // finger's breadth off the ground throws a shadow behind it and catches the light on its sunward edge, and
 // without that a painted stone is a stain. The shadow is longer the lower the sun.)
 vec2 shadowOfACentimetre = 0.01 * uSunDirection.xz / max(uSunDirection.y, LOWEST_SUN_FOR_SHADOWS);
 vec2 stonesSunward = onGround + shadowOfACentimetre * STONES_STAND * asRubble;
-vec4 gravelTileSunward = texture2D(uGravelTile, stonesSunward / (GRAVEL_TILE_SPAN * asRubble));
+vec4 gravelTileSunward = gravelTileAt(stonesSunward / (GRAVEL_TILE_SPAN * asRubble));
 // The sea bed's own picture (sea-bed/sea-bed-picture.ts): the reef's hard floor, as its light and dark, what covers
 // it and how high it stands, and the humps and pits of sand that is lived in. It is read once more a little
 // towards the sun, for the slope of each: what faces the sun is lit and what faces away is shaded.
 vec2 onSeaBed = laidTurned(onGround) / SEA_BED_SPAN;
-vec4 seaBed = texture2D(uSeaBed, onSeaBed);
-vec4 seaBedSunward = texture2D(uSeaBed, onSeaBed + laidTurned(towardsSun) * (SLOPE_READ_OVER / SEA_BED_SPAN));
+vec4 seaBed = seaBedAt(onSeaBed);
+vec4 seaBedSunward = seaBedAt(onSeaBed + laidTurned(towardsSun) * (SLOPE_READ_OVER / SEA_BED_SPAN));
 // (And once much finer, for the rock's grain close to: a dot of the picture is a finger's breadth, and a swimmer's
 // hand is nearer the floor than that can bear.)
-float rockGrain = texture2D(uSeaBed, onSeaBed * GRAIN_FINER + 0.31).r - SEA_BED_AVERAGES.r;
+float rockGrain = seaBedAt(onSeaBed * GRAIN_FINER + 0.31).r - SEA_BED_AVERAGES.r;
 // (From far off or high above, a picture's own marks show its repeat as a lattice over the whole reef: there
 // it fades to its averages, and the floor's broad patterns alone are left.)
 float floorBlurs = smoothstep(SEA_BED_SHOWS_WITHIN.x, SEA_BED_SHOWS_WITHIN.y, cameraDistance);
@@ -345,7 +346,7 @@ vec2 sandRipples = mix(
   ripplesReadWest,
   smoothstep(0.7, 0.9, abs(directionFromCentre) / HALF_TURN)) - 0.5;
 vec2 litterSunward = onGround + shadowOfACentimetre * LITTER_STANDS;
-vec4 litterTileSunward = texture2D(uLitterTile,
+vec4 litterTileSunward = litterTileAt(
   vec2(litterSunward.x * 0.8 - litterSunward.y * 0.6, litterSunward.x * 0.6 + litterSunward.y * 0.8) / LITTER_TILE_SPAN);
 
 // the net itself, read twice - the second time turned and finer - so that no repeat shows
@@ -902,12 +903,16 @@ if (waterDepth > 0.0) {
   float nearCentre = mix(NET_ON_OUTER_REEF, 1.0, exp(-length(groundPoint) * 0.012));
   float netLight = lightOfNet(smallWaves, lightNetRead, turnedLightNetRead, standingDepth,
     exp(-cameraDistance * 0.03))
-    * fadeIn * lagoonShallows * netInWind(uWind) * fadeWithDepth * notInSurf * uDaylight * nearCentre;
+    * fadeIn * lagoonShallows * netInWind(uWind) * fadeWithDepth * notInSurf * uDaylight * nearCentre
+    // (and the bright and dark lines a wader's own wake throws: shaders/shared/wake-shape.glsl)
+    + wakeLightAt(xz, standingDepth) * uDaylight;
   // (It is the sun's light: the sun alone is brightened by it, so that it is gone in a shadow, and under a cloud;
   // and a shadow under water is filled in a little: sunlight-under-water.ts.)
   netOfLight = netLight * sunThroughCloudHere;
   shadowFilledIn = shadowFilledAt(standingDepth);
 }
+// (the player's own shadow, on the land and on the sea floor: shaders/shared/own-shadow.glsl)
+sunPastBody = sunPastOwnBody(groundPoint);
 
 // A shadow on the ground is not as dark as the sun's absence alone would make it: the sunlit ground round it
 // throws light back into it, pale sand most of all. (In photographs the shade of a palm on coral sand is two thirds

@@ -136,8 +136,10 @@ the git tag `build-78`.
     stay GLSL in any language, and because types catch broken references while one shared scope becomes modules.
     A CPU-heavy system could later be Rust compiled to WebAssembly without changing the rest.
 26. **three.js stays at r128.** It stayed through the refactor because a newer version changes lighting and colour.
-    A trial of 0.187 on 15 November 2026 found the move cheap on the desktop, but its shadows lose the graphics
-    context on Ryan's phone (`DEVICE_NOTES.md`). To try again when three.js or the phone's driver has moved on.
+    A trial of 0.187 on 15 November 2026 found the move cheap on the desktop, but its shadows lost the graphics
+    context on Ryan's phone. The cause was found on 30 November (`DEVICE_NOTES.md`, "Shadows on the Pixel 10":
+    how three.js names a lamp's shadow picture to its shaders, in every version), and the island's shaders now
+    name it another way: a newer three.js can be tried again when one is wanted for its own sake.
 27. **Exactness is a tool, not the aim.** Through the first six steps of the refactor nothing visible changed,
     checked to the pixel against build 78's page. Since 14 November 2026 that build is a stepping stone:
     the aim is to simplify and improve on it. Every change is compared with the last merged build and shown

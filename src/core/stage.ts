@@ -1,7 +1,7 @@
 import { Fog, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { seaConfig } from '../sea/sea-config';
 import { useWaterAsFog, type IntoSeaPicture } from '../sea/water-as-fog';
-import { useSmootherShadowEdges } from './soft-shadows';
+import { readShadowsAsTheIslandDoes } from './shadow-reading';
 
 export interface Stage {
   renderer: WebGLRenderer;
@@ -58,7 +58,7 @@ export function createStage(errorMessage: HTMLElement, hint: HTMLElement): Stage
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SHARPEST));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
-  useSmootherShadowEdges();
+  readShadowsAsTheIslandDoes();
   const intoSeaPicture = useWaterAsFog();
 
   // A context the browser takes away (a driver fault, too little memory) stops the picture with no

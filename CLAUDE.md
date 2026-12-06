@@ -36,10 +36,18 @@ Ryan directs it and judges it on his phone; Claude writes it.
   land's broad patterns and a map of what stands over each spot (`src/world/tree-cover-map.ts`). The sea's
   floor is sand, rubble and rock by how much of each belongs in a place; the rock is a picture of reef
   pavement that the sand floods to a level (`src/world/sea-bed/`), and ground too steep for sand to lie on is
-  bare rock. One
-  lamp lights the scene, the sun's by day and the moon's by night (`src/sky/lights.ts`); a full moon rises as
+  bare rock. The three pictures laid over the sand and the sea bed's are the four layers of one picture
+  (`src/world/ground-tile-layers.ts`), which keeps the ground's shader to the 13 pictures the phone allows. One
+  lamp lights the scene, the sun's by day and the moon's by night (`src/sky/lights.ts`), and every lit shader
+  reads its shadows by three.js's lines changed in three ways, two of them for the phone's graphics driver
+  (`src/core/shadow-reading.ts`); a full moon rises as
   the sun sets and crosses the sky through the night, among stars that are points, the bright ones in their
   real places, turning about the pole (`src/sky/stars.ts`).
+- The player has no body to see yet, but the world is marked by him: prints in dry sand
+  (`src/player/footprints.ts`), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
+  `src/shaders/shared/wake-shape.glsl`, gives the sea's surface its slope and the floor its light) and his own
+  shadow (`src/player/body.ts`, `src/shaders/shared/own-shadow.glsl`), which is part of the sun's light as
+  every shader that colours inside three.js's Lambert has it (`src/shaders/sunlight-under-water.ts`).
 - A coral is known by its surface: a picture of real ones (`src/world/reef/coral-surface-picture.ts`) is read
   by the coral's shader, and each model says which surface it has. A coral head is one great boulder coral.
 - To an eye under water, the water between it and a thing takes the thing's colour with distance, red first
@@ -66,8 +74,13 @@ Ryan directs it and judges it on his phone; Claude writes it.
   goes fast, the wheel sets the pace, and a phone gets buttons for the same. Switched off, the player comes down
   where the eye was. `drain the sea` (or G) draws no water and marks the floor with lines of equal depth, a metre
   apart. A row of buttons flies the eye to the reef's places. To find where a slow frame goes, have Ryan read
-  the frame rate with the panel's cost switches on, one at a time (`docs/DEVICE_NOTES.md`): the test renderer's
-  timings have misled every time they were trusted.
+  the frame rate with the panel's cost switches on, one at a time, or press its `record the frames` with one
+  on, which keeps 24 s frame by frame and says what the late ones kept time with (`docs/DEVICE_NOTES.md`):
+  the test renderer's timings have misled every time they were trusted. What can be trusted here: counts of
+  what each frame
+  draws, frame by frame with the day running (they found the shadows' picture drawn afresh on every frame,
+  27 November 2026), and the browser's profiler for the program's own time (`docs/ROADMAP.md`, "The next
+  performance pass").
 - **Review goes in three steps.** Claude compares every change with the last merged build (`npm run compare`),
   looks at the pictures itself, and says which views changed, wanted or not; for a small change, and between
   passes at one thing, that is the whole review. Ryan looks at the before and after on the desktop
@@ -90,8 +103,17 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`tools/look/wade.ts`, `wade-flow.ts`): measured with the eye still, on 26 November, the wrong thing was
   softened; and measured over level sand alone, the same day, a floor that moved against the coral standing
   on it and rock that crawled on steep walls went unseen: look beside a thing and at a wall, from spots a
-  metre apart. A change to how something is drawn is made across the whole code,
-  not in the file in hand (`docs/CODE_STANDARDS.md`, "One owner for each effect").
+  metre apart. A fault that only the phone shows is drawn by itself on the phone, which answers in
+  words: a page of tests the dev server serves (`tools/phone/`), what the debug panel reads back from
+  the graphics card, and, for a fault that ends the page, the island run under one condition at a time
+  with how far it got written where the next load reads it (`docs/DEVICE_NOTES.md`, "Shadows on the
+  Pixel 10": five causes named from reading were wrong there, 27 to 30 November). Look up early whether
+  others have met it on that device. A trial changes one thing, and keeps a picture that shows it did:
+  two there did not do what their names said. And what a thing costs is measured from one spot in one
+  run, with the island as it is recorded before and after: two recordings made minutes apart differed in
+  place, view and weather as well as in the switch (6 December 2026; the panel's `record the shadows'
+  costs in turn` does it so). A change to how something is drawn is made across the
+  whole code, not in the file in hand (`docs/CODE_STANDARDS.md`, "One owner for each effect").
 - **Ryan commits, merges and deploys.** Edit freely and run safe commands. By default leave the work uncommitted
   on a branch for him to review; commits, merges, pushes and anything destructive are his. For a long sitting he
   has each time, when asked in its plan, had milestones committed and pushed to a work branch, so that he can
@@ -130,8 +152,16 @@ These come from bugs that only appeared on Ryan's phone. Details: `docs/DEVICE_N
   position is assembled, guarded `pow` and divisions, and a hard limit on how far a vertex may move.
 - Water meshes carry `position` and nothing else.
 - Read a mipmapped texture before a branch, never inside it.
-- Do not read a depth texture. three.js 0.187's shadows do, and they lose the phone's graphics context; that is why
-  three.js stays at 0.128. (Suspected, not proven.)
+- Name the shadows' picture to a shader by itself, never as three.js does, as a list of one picture: with the
+  list, the phone's driver loses the graphics context within seconds once more than one shader reads shadows (a
+  fault other three.js pages have there). `src/core/shadow-reading.ts` has every lit shader read them so, and
+  `tools/three-patches-plugin.ts` changes the one line of three.js that needs.
+- A fragment shader reads 13 pictures at most, the shadows' among them: Chrome holds the phone's driver to that,
+  and from version 159 will not build a shader that reads more. The ground's reads exactly 13; a test fails at
+  14 (`tests/shaders-compile.spec.ts`).
+- Ask "and" and "or" with `&&` and `||`, never by gathering comparisons into a vector (`bvec`) and asking `all`
+  or `any` of it: on the phone `all` says no to every point. (three.js 0.128's shadows asked so, and none showed
+  there.)
 - In a patched built-in material, use the shared camera uniform, not `cameraPosition`.
 - The shape of the island is defined once and shared by shaders and program. So is anything else both need.
 - The water shader knows the ground only as a formula, or a picture made from it (`src/sea/floor-height-picture.ts`);
@@ -155,7 +185,8 @@ into stills needs `ffmpeg`.
 
 ```
 npm run dev        # dev server
-npm run dev:phone  # the same, open to the phone on the home network: it prints a QR code to scan
+npm run dev:phone  # the same, open to the phone on the home network: it prints a QR code to scan, and a
+                   # second for the phone's own tests (tools/phone)
 npm run check      # types, lint, build, tests: what GitHub runs on every branch (about three minutes; four
                    # on the first run after a merge, which draws the reference build's pictures)
 npm run check:quick   # the same with a handful of the tests, for use while working (under a minute)

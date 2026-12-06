@@ -14,6 +14,7 @@ import { CAUSTICS_BRIGHTEST } from '../shaders/caustics-texture';
 import { glslFloat, glslVec2, glslVec3 } from '../shaders/defines';
 import { withColouring } from '../shaders/sunlight-under-water';
 import { createGroundGrit } from './ground-grit';
+import { createGroundTileLayers, GROUND_TILE_LAYERS } from './ground-tile-layers';
 import { createGroundNoise, createGroundRandoms } from './ground-noise';
 import type { GroundTiles } from './ground-tiles/ground-tiles';
 import type { GroundHeight, Landmarks, Point } from './landmarks';
@@ -45,6 +46,13 @@ const SHARED_UNIFORMS = [
   'uShoreRound',
   'uWind',
   'uLightNetShare',
+  'uWakeSteps',
+  'uWakeWays',
+  'uWader',
+  'uBodyFoot',
+  'uBodyHead',
+  'uWakeShare',
+  'uOwnShadowShare',
   'uGroundSeenDotByDot',
   'uCameraPosition',
   'uSunDirection',
@@ -127,24 +135,27 @@ function footpathStatements(landmarks: Landmarks): string {
 /** How far ground under water is lit as if level, and the depths between which that comes in. */
 const scatteredLight = { most: 0.7, fromDepth: 0.3, byDepth: 2.5 };
 
+// three.js looks a dot's shadow up at the place its triangle has for it. In the picture of what
+// is under the sea a dot of the ground shows another point (terrain-colour.glsl): the shadow is
+// looked up there, by the shift the colouring works out.
+// (It is read from three.js when the shader is made, not when this file is loaded: start-up
+// changes how three.js's shaders read shadows, core/shadow-reading.ts, after that.)
+const SHADOW_PLACE = 'vDirectionalShadowCoord[ i ]';
+function shadowWhereShown(): string {
+  const asThreeLooksItUp = ShaderChunk.shadowmask_pars_fragment;
+  if (!asThreeLooksItUp.includes(SHADOW_PLACE)) {
+    throw new Error("three.js no longer looks the sun's shadow up as expected");
+  }
+  return asThreeLooksItUp.replace(SHADOW_PLACE, `( ${SHADOW_PLACE} + groundShadowShift )`);
+}
+shadowWhereShown();
+
 /**
  * Under water the sun's light comes scattered by the surface and by the water itself, from all
  * round: a wall of the sea floor that faces away from the sun is not dark as it would be in air.
  * So ground more than a little under water is lit as if it lay more nearly level. (It runs after
  * three.js has the vertex's normal and before it lights it.)
  */
-// three.js looks a dot's shadow up at the place its triangle has for it. In the picture of what
-// is under the sea a dot of the ground shows another point (terrain-colour.glsl): the shadow is
-// looked up there, by the shift the colouring works out.
-const SHADOW_PLACE = 'vDirectionalShadowCoord[ i ]';
-if (!ShaderChunk.shadowmask_pars_fragment.includes(SHADOW_PLACE)) {
-  throw new Error("three.js no longer looks the sun's shadow up as expected");
-}
-const SHADOW_WHERE_SHOWN = ShaderChunk.shadowmask_pars_fragment.replace(
-  SHADOW_PLACE,
-  `( ${SHADOW_PLACE} + groundShadowShift )`,
-);
-
 const LIGHT_UNDER_WATER = `
   float lightScattered = ${glslFloat(scatteredLight.most)}
     * smoothstep(${glslFloat(scatteredLight.fromDepth)}, ${glslFloat(scatteredLight.byDepth)}, uSeaLevel - vGroundPosition.y);
@@ -189,6 +200,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     TERRAIN_FOOTPATHS: footpathStatements(landmarks),
 
     REEF_MAP_SPAN: glslFloat(reefConfig.mapSpan),
+    WAKE_STEPS: String(seaConfig.wake.steps),
     LAGOON_WIND_DIRECTION: glslVec2(windDirection[0], windDirection[1]),
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
@@ -198,6 +210,10 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     ...turfPictureDefines,
     SHORE_ROUND_FROM: glslFloat(seaConfig.shoreRoundPicture.radiusKeptFrom),
     TREE_COVER_SPAN: glslFloat(worldConfig.treeCoverMap.span),
+    GRAVEL_LAYER: glslFloat(GROUND_TILE_LAYERS.gravel),
+    LITTER_LAYER: glslFloat(GROUND_TILE_LAYERS.litter),
+    LOW_PLANTS_LAYER: glslFloat(GROUND_TILE_LAYERS.lowPlants),
+    SEA_BED_LAYER: glslFloat(GROUND_TILE_LAYERS.seaBed),
     GRAVEL_TILE_SPAN: glslFloat(groundTiles.gravel.span),
     LITTER_TILE_SPAN: glslFloat(groundTiles.litter.span),
     LOW_PLANTS_TILE_SPAN: glslFloat(groundTiles.lowPlants.span),
@@ -209,6 +225,17 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     SEA_BED_AVERAGES: `vec4(${seaBed.averages.map(glslFloat).join(',')})`,
     GRAVEL_AVERAGE_COLOUR: glslVec3(...groundTiles.gravel.averageColour),
   };
+  // The four big tiles, read as the four layers of one picture where the browser can
+  // (ground-tile-layers.ts says why).
+  const bigTiles = {
+    gravel: groundTiles.gravel.texture,
+    litter: groundTiles.litter.texture,
+    lowPlants: groundTiles.lowPlants.texture,
+    seaBed: seaBed.texture,
+  };
+  const tileLayers = dependencies.renderer.capabilities.isWebGL2
+    ? createGroundTileLayers(bigTiles)
+    : null;
   // The colouring runs inside three.js's own Lambert shader, so its lighting and shadows still apply.
   material.onBeforeCompile = (shader, renderer) => {
     for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
@@ -217,10 +244,13 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     shader.uniforms.uGroundRandoms = { value: groundRandoms };
     shader.uniforms.uReefCover = { value: reefCover };
     shader.uniforms.uTurfPatterns = { value: turfPatterns };
-    shader.uniforms.uGravelTile = { value: groundTiles.gravel.texture };
-    shader.uniforms.uLitterTile = { value: groundTiles.litter.texture };
-    shader.uniforms.uLowPlantsTile = { value: groundTiles.lowPlants.texture };
-    shader.uniforms.uSeaBed = { value: seaBed.texture };
+    if (tileLayers !== null) shader.uniforms.uGroundTiles = { value: tileLayers };
+    else {
+      shader.uniforms.uGravelTile = { value: bigTiles.gravel };
+      shader.uniforms.uLitterTile = { value: bigTiles.litter };
+      shader.uniforms.uLowPlantsTile = { value: bigTiles.lowPlants };
+      shader.uniforms.uSeaBed = { value: bigTiles.seaBed };
+    }
     // The lines of equal depth, drawn when the sea is drained, need to know how much the depth
     // changes across a pixel, which only WebGL 2 tells without asking.
     const canMeasureAcrossPixel = renderer.capabilities.isWebGL2
@@ -234,9 +264,12 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
       );
     shader.fragmentShader =
       canMeasureAcrossPixel +
+      (tileLayers !== null ? '#define GROUND_TILES_LAYERED\n' : '') +
       declarations +
       withColouring(
-        shader.fragmentShader.replace('#include <shadowmask_pars_fragment>', SHADOW_WHERE_SHOWN),
+        shader.fragmentShader.replace('#include <shadowmask_pars_fragment>', () =>
+          shadowWhereShown(),
+        ),
         // (Bare, the ground is its corners' colour with the grit: only the green of the grit's
         // picture is grit, ground-grit.ts.)
         `\n#ifndef TERRAIN_BARE\n${colourShader}\n#else\ndiffuseColor.rgb = diffuse * vColor * texelColor.g;\n#endif\n`,

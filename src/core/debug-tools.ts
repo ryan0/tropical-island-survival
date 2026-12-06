@@ -1,9 +1,21 @@
-import type { DirectionalLight, ShaderMaterial, WebGLRenderer } from 'three';
+import {
+  BasicShadowMap,
+  PCFShadowMap,
+  type DirectionalLight,
+  type Material,
+  type Mesh,
+  type Scene,
+  type ShaderMaterial,
+  type WebGLRenderer,
+} from 'three';
 import type { Breaker } from '../sea/breaker';
 import type { CrestLine } from '../sea/crest-line';
 import type { CrestPicture } from '../sea/crest-picture';
 import type { SeaFloorPictures } from '../sea/sea-floor-pictures';
+import type { Body } from '../player/body';
 import type { Spray } from '../sea/spray';
+import type { Lights } from '../sky/lights';
+import type { Wake } from '../sea/wake';
 import type { UnderWaterPicture } from '../sea/under-water-picture';
 import type { Water } from '../sea/water';
 import type { Player } from '../player/player';
@@ -16,6 +28,8 @@ import type { IslandShape } from '../world/island-shape';
 import type { Terrain } from '../world/terrain';
 import type { AutomaticQuality } from './automatic-quality';
 import type { FrameMeter } from './frame-meter';
+import type { RecordedUnder } from './frame-recording';
+import { FEWER_SHADOWS_READ } from './shadow-reading';
 import { SEA_DRAINED, type SharedUniforms } from './shared-uniforms';
 import type { TestHooks } from './test-hooks';
 
@@ -161,15 +175,19 @@ function defineOnTheSea(water: Water, define: string, isDefined: boolean): void 
 
 /** What the cost switches can leave out, or draw plainly, besides the water. */
 export interface LandToLeaveOut {
-  instanceCells: Pick<InstanceCells, 'show' | 'isShown'>;
+  instanceCells: Pick<InstanceCells, 'show' | 'isShown' | 'keepBindings' | 'setKeepBindings'>;
+  /** The scene, which the frame goes through once to work out where everything is. */
+  scene: { autoUpdate: boolean };
   terrain: Terrain;
   /** The sky dome's material. */
   sky: ShaderMaterial;
   skyLamp: DirectionalLight;
+  lights: Pick<Lights, 'redrawsShadowsFinely' | 'redrawShadowsFinely'>;
 }
 
 /** The heading over `frameCostSwitches`. */
-export const FRAME_COST_HEADING = 'what a frame costs: read the frame rate with one on';
+export const FRAME_COST_HEADING =
+  'what a frame costs: read the frame rate with one on, or record the frames with it';
 
 /**
  * Switches for finding where a slow frame goes on the phone, which nothing but the phone can say
@@ -180,13 +198,20 @@ export function frameCostSwitches(
   water: Water,
   uniforms: SharedUniforms,
   breaker: Breaker,
-  spray: Pick<Spray, 'throwFromCrest' | 'isThrownFromCrest'>,
+  spray: Pick<
+    Spray,
+    'throwFromCrest' | 'isThrownFromCrest' | 'lookAtEverySpot' | 'looksAtEverySpot'
+  >,
   quality: Pick<AutomaticQuality, 'drawMoreDots' | 'isDrawingMoreDots'>,
   land: LandToLeaveOut,
   underWaterPicture: Pick<
     UnderWaterPicture,
     'hasSofterCopies' | 'keepSofterCopies' | 'isCoveredDrawnTwice' | 'drawCoveredTwice'
   >,
+  ownMarks: {
+    wake: Pick<Wake, 'isMade' | 'make'>;
+    body: Pick<Body, 'throwsShadow' | 'throwShadow'>;
+  },
 ): DebugSwitch[] {
   const leaveOut = (kind: InstanceKind): DebugSwitch => ({
     label: `hide ${kind}`,
@@ -222,6 +247,24 @@ export function frameCostSwitches(
         underWaterPicture.keepSofterCopies(!on);
       },
       isOn: () => !underWaterPicture.hasSofterCopies,
+    },
+    {
+      // What the wader's own wake costs: the sea's surface, the ground, the rocks and the coral each
+      // look for its rings near him. With this on there is none to look for.
+      label: 'no wake',
+      set(on) {
+        ownMarks.wake.make(!on);
+      },
+      isOn: () => !ownMarks.wake.isMade,
+    },
+    {
+      // What the player's own shadow costs: the ground, the rocks and the coral each follow the sun's
+      // light back past his body, near him.
+      label: 'no shadow of his own',
+      set(on) {
+        ownMarks.body.throwShadow(!on);
+      },
+      isOn: () => !ownMarks.body.throwsShadow,
     },
     {
       // What it saves that the ground and the coral the sea's surface always covers are drawn into the
@@ -270,6 +313,34 @@ export function frameCostSwitches(
       isOn: () => !land.skyLamp.castShadow,
     },
     {
+      // What it saves in the program's own time that three.js sets the attributes of each square of
+      // plants, rocks and coral once: with this on it sets them again at every draw, as it did.
+      label: 'attributes set at every draw',
+      set(on) {
+        land.instanceCells.setKeepBindings(!on);
+      },
+      isOn: () => !land.instanceCells.keepBindings,
+    },
+    {
+      // And that the scene is gone through once a frame to work out where everything is: with this
+      // on, once for each of the frame's drawings, as it was.
+      label: 'places worked out at every drawing',
+      set(on) {
+        land.scene.autoUpdate = on;
+      },
+      isOn: () => land.scene.autoUpdate,
+    },
+    {
+      // What it saves that the shadows are redrawn for every third of a degree the sun turns: with this
+      // on they are redrawn for every twelfth, four to seven times a second, as they were. (And to
+      // see whether the shadows now move in steps that show.)
+      label: 'shadows redrawn finely',
+      set(on) {
+        land.lights.redrawShadowsFinely(on);
+      },
+      isOn: () => land.lights.redrawsShadowsFinely,
+    },
+    {
       label: 'hide wave mesh',
       set(on) {
         water.waveMesh.visible = !on;
@@ -285,6 +356,13 @@ export function frameCostSwitches(
     { label: 'breaker mesh', key: 'b', set: breaker.show, isOn: () => breaker.isShown },
     // (the spray along the breaking crest: read the frame rate beside a breaking wave with and without)
     { label: 'crest spray', set: spray.throwFromCrest, isOn: () => spray.isThrownFromCrest },
+    // (far from the breaking swell fewer spots are looked at for spray, each standing for more:
+    // this looks at them all, as it was, to compare the spray and the program's time)
+    {
+      label: 'spray looked for at every spot',
+      set: spray.lookAtEverySpot,
+      isOn: () => spray.looksAtEverySpot,
+    },
     // (what the wave mesh's points cost: no tile of it at its finest)
     { label: 'coarse wave mesh', set: water.drawWaveMeshCoarsely },
     {
@@ -317,6 +395,78 @@ export function frameCostSwitches(
       },
       isOn: () => water.waveMaterial.defines.WATER_SHORE_FROM_PICTURE !== '',
     },
+  ];
+}
+
+/** How many shaders the graphics card has been given since the page began (three.js numbers them). */
+export function shadersBuiltSoFar(renderer: WebGLRenderer): number {
+  let newest = -1;
+  for (const { id } of renderer.info.programs ?? []) newest = Math.max(newest, id);
+  return newest + 1;
+}
+
+/** Every material of three.js's own kinds in the scene, which are the lit ones: each once. */
+function litMaterials(scene: Scene): Material[] {
+  const found = new Set<Material>();
+  scene.traverse((object) => {
+    const { material } = object as Mesh;
+    for (const one of Array.isArray(material) ? material : [material]) {
+      // (three.js's types say every mesh has one; a group has none)
+      if ((one as Material | undefined) !== undefined && !(one as ShaderMaterial).isShaderMaterial)
+        found.add(one);
+    }
+  });
+  return [...found];
+}
+
+/** Has every lit material's shader built anew, with `name` defined or not. */
+function defineOnTheLit(scene: Scene, name: string, isDefined: boolean): void {
+  for (const material of litMaterials(scene)) {
+    material.defines = { ...material.defines, [name]: isDefined ? '' : false };
+    material.needsUpdate = true;
+  }
+}
+
+/**
+ * What the reading of shadows costs, and what each way of reading fewer would save: conditions for
+ * the frames to be recorded under in turn, from one spot (core/frame-recording.ts). The first and
+ * the last are the island as it is: if they differ, something else changed meanwhile.
+ */
+export function shadowCostsInTurn(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  skyLamp: DirectionalLight,
+): RecordedUnder[] {
+  const asItIs = (): void => undefined;
+  return [
+    { name: 'as it is', set: asItIs },
+    {
+      name: 'read only where taken',
+      set(on) {
+        defineOnTheLit(scene, FEWER_SHADOWS_READ.onlyWhereTaken, on);
+      },
+    },
+    {
+      name: 'four readings',
+      set(on) {
+        defineOnTheLit(scene, FEWER_SHADOWS_READ.byFourReadings, on);
+      },
+    },
+    {
+      // (three.js's plainest shadows: one reading, and a hard edge)
+      name: 'one reading',
+      set(on) {
+        renderer.shadowMap.type = on ? BasicShadowMap : PCFShadowMap;
+        for (const material of litMaterials(scene)) material.needsUpdate = true;
+      },
+    },
+    {
+      name: 'no shadows',
+      set(on) {
+        skyLamp.castShadow = !on;
+      },
+    },
+    { name: 'as it is, again', set: asItIs },
   ];
 }
 
@@ -361,6 +511,9 @@ export function seenThroughWaterSliders(uniforms: SharedUniforms): DebugSlider[]
     // (at 1 everything under shallow water shivers with the fine ripples, as before 26 November)
     level('fine ripples bend', uniforms.uFineRipplesBend, 1),
     level('light net', uniforms.uLightNetShare, 2),
+    // (the player's own marks: how strong his wake is and how dark his shadow, 1 as designed)
+    level('wake', uniforms.uWakeShare, 3),
+    level('own shadow', uniforms.uOwnShadowShare, 1.6),
   ];
 }
 

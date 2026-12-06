@@ -38,6 +38,13 @@ export const playerConfig = {
     pace: { perWheelNotch: 1.25, slowest: 0.1, fastest: 8 },
   },
 
+  /**
+   * The player's body, as far as anything yet shows of it: his shadow (body.ts). The top of his
+   * head stands `headOverEye` over his eye. Afloat he lies nearly level, `afloatLong` from head
+   * to foot, his feet trailing `feetUnder` deeper than his head.
+   */
+  body: { headOverEye: 0.12, afloatLong: 1.6, feetUnder: 0.35 },
+
   walking: {
     speed: 6.5,
     eyeHeight: 1.7,

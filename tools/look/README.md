@@ -127,7 +127,7 @@ HEAD`, with `node_modules` linked into it) in which three things are changed and
    if (uPictureDrawn > 0.5) gl_FragColor = vec4(behind.rg, 1.0, 1.0);
    ```
 
-3. `index.html`: the canvas's `filter` taken out, and `#vig` and `#glare` given `display: none`. They
+3. `index.html`: the canvas's `filter` taken out, and `#glare` given `display: none`. They
    change the colours the measure reads.
 4. The ground shows, dot by dot, another point than the one its triangle has for it
    (`terrain-colour.glsl`, "Where this point is"), and that is the point to colour it by: in

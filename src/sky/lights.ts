@@ -40,6 +40,14 @@ export interface Lights {
    */
   skyLamp: DirectionalLight;
   update(frame: LightsFrame): void;
+  /**
+   * A switch for comparing: the shadows redrawn for every twelfth of a degree the sun turns, as
+   * they once were, and not for every third.
+   */
+  readonly redrawsShadowsFinely: boolean;
+  redrawShadowsFinely(isFine: boolean): void;
+  /** How many times the shadows' picture has been asked to be drawn afresh, for the debug panel. */
+  readonly timesShadowsDrawn: number;
 }
 
 const { shadows, hemisphere, sun, moon: moonConfig } = lightsConfig;
@@ -167,13 +175,13 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
     drawnHalfWidth = half;
   }
 
-  function mustRedrawShadows(live: boolean, half: number, lampDirection: Vector3): boolean {
+  let redrawsFinely = false;
+  let timesShadowsDrawn = 0;
+  /** Whether the sun (or the moon) has turned far enough from where the shadows were drawn for. */
+  function hasLampTurned(lampDirection: Vector3): boolean {
     return (
-      !live ||
-      !drawnWasLive ||
-      half !== drawnHalfWidth ||
-      boxMiddle.distanceToSquared(drawnBoxMiddle) > shadows.moveThresholdSquared ||
-      lampDirection.dot(drawnLampDirection) < shadows.sunTurnCosine
+      lampDirection.dot(drawnLampDirection) <
+      (redrawsFinely ? shadows.sunTurnCosineOnceWas : shadows.sunTurnCosine)
     );
   }
 
@@ -181,18 +189,30 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
     const live = skyLamp.castShadow && skyLamp.intensity > sun.shadowsAbove;
     const half = boxHalfWidth();
     placeBoxAhead(half);
-    snapBoxToDots(half, lampDirection);
-    if (mustRedrawShadows(live, half, lampDirection)) {
+    // The box is snapped along the axes of the lamp the shadows were last drawn for, until the
+    // lamp has turned enough to draw them again. (It was snapped along the lamp's own axes of
+    // the moment: they turn with the sun, and carried the box with them, a hair's breadth a
+    // frame, a hundred metres and more from the atoll's centre. So the box was found to have
+    // moved, and the shadows were drawn afresh, on every frame or every third, by the time of
+    // day: every palm and bush near by, half as much again as a whole frame draws.)
+    const isDrawnAfresh =
+      !live || !drawnWasLive || half !== drawnHalfWidth || hasLampTurned(lampDirection);
+    snapBoxToDots(half, isDrawnAfresh ? lampDirection : drawnLampDirection);
+    const hasBoxMoved = boxMiddle.distanceToSquared(drawnBoxMiddle) > shadows.moveThresholdSquared;
+    if (isDrawnAfresh || hasBoxMoved) {
       if (half !== drawnHalfWidth) resizeShadowCamera(half);
       drawnBoxMiddle.copy(boxMiddle);
-      drawnLampDirection.copy(lampDirection);
+      if (isDrawnAfresh) drawnLampDirection.copy(lampDirection);
       skyLamp.target.position.copy(boxMiddle);
       skyLamp.position
-        .copy(lampDirection)
+        .copy(drawnLampDirection)
         .multiplyScalar(drawnHalfWidth * shadows.reachPerHalfWidth + shadows.reachExtra)
         .add(boxMiddle);
       // (a dark lamp's shadows are not redrawn; they are when it shines again)
-      if (live) renderer.shadowMap.needsUpdate = true;
+      if (live) {
+        renderer.shadowMap.needsUpdate = true;
+        timesShadowsDrawn++;
+      }
     }
     drawnWasLive = live;
   }
@@ -232,6 +252,15 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
       updateSkyLamp(frame, isMoons);
       updateShadows(isMoons ? frame.moonDirection : frame.sunDirection);
       updateAmbientLight(frame);
+    },
+    get redrawsShadowsFinely() {
+      return redrawsFinely;
+    },
+    redrawShadowsFinely(isFine) {
+      redrawsFinely = isFine;
+    },
+    get timesShadowsDrawn() {
+      return timesShadowsDrawn;
     },
   };
 }

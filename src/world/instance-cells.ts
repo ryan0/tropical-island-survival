@@ -46,6 +46,12 @@ export interface InstanceCells {
   /** A debug switch: draws a whole kind of thing, or leaves it out of the picture and the shadows. */
   show(kind: InstanceKind, isShown: boolean): void;
   isShown(kind: InstanceKind): boolean;
+  /**
+   * A cost switch: whether three.js sets every square's attributes once, and not again at each
+   * draw (tools/three-patches-plugin.ts). It does, but for the switch.
+   */
+  readonly keepBindings: boolean;
+  setKeepBindings(areKept: boolean): void;
 }
 
 interface Cell {
@@ -72,6 +78,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   const cells: Cell[] = [];
   const meshesOfKind: Record<InstanceKind, InstancedMesh[]> = { plants: [], rocks: [], coral: [] };
   const kindsLeftOut = new Set<InstanceKind>();
+  let keepBindings = true;
   const layersWhenShown = new Map<InstancedMesh, number>();
 
   /** One mesh of a square. It shares the vertex buffers of `shape` and, for the simpler level, the instance buffers of `full`. */
@@ -98,6 +105,8 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     mesh.position.copy(middle);
     mesh.updateMatrix();
     mesh.matrixAutoUpdate = false;
+    // (its shape object is its own, with its own instances: tools/three-patches-plugin.ts)
+    mesh.userData.keepsItsBindings = keepBindings;
     // three.js switches culling off for instanced meshes; a square has known bounds.
     mesh.frustumCulled = true;
     mesh.castShadow = whole.castShadow;
@@ -218,5 +227,15 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       }
     },
     isShown: (kind) => !kindsLeftOut.has(kind),
+
+    get keepBindings() {
+      return keepBindings;
+    },
+    setKeepBindings(areKept) {
+      keepBindings = areKept;
+      for (const meshes of Object.values(meshesOfKind)) {
+        for (const mesh of meshes) mesh.userData.keepsItsBindings = areKept;
+      }
+    },
   };
 }

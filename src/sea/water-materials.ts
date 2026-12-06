@@ -6,6 +6,7 @@ import breakerDepthFragmentShader from './breaker-depth.frag.glsl';
 import { breakerPath } from './breaker-shapes';
 import breakerVertexShader from './breaker.vert.glsl';
 import bandVertexShader from './lagoon-shore-band.vert.glsl';
+import { GENTLE_FLOOR_SPAN } from './gentle-floor-picture';
 import { seaConfig } from './sea-config';
 import { waterConfig } from './water-config';
 import fragmentShader from './water.frag.glsl';
@@ -127,6 +128,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     WATER_SWELL: openSeaLinesDefine(),
     LONG_SWELL_SLOPE: glslFloat((seaConfig.longSwell * 0.7) / OPEN_SEA_LINES_SPEED),
     REEF_MAP_SPAN: glslFloat(reefConfig.mapSpan),
+    WAKE_STEPS: String(seaConfig.wake.steps),
+    GENTLE_FLOOR_SPAN: glslFloat(GENTLE_FLOOR_SPAN),
+    GENTLE_FLOOR_FALLS: glslFloat(seaConfig.gentleFloorPicture.fallsNoFasterThan),
     OBSTACLE_FOAM_REACH: glslFloat(waterConfig.surfObstacles.foamReach),
     OBSTACLE_FOAM_REACH_BY_RADIUS: glslFloat(waterConfig.surfObstacles.foamReachByRadius),
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
@@ -186,6 +190,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
           ...defines,
           // (the ground's height read from its picture, where the graphics card could draw one)
           ...(uniforms.uFloorHeight.value === null ? {} : { WATER_FLOOR_FROM_PICTURE: '' }),
+          ...(uniforms.uGentleFloor.value === null ? {} : { WATER_HAS_GENTLE_FLOOR: '' }),
           WATER_SHORE_FROM_PICTURE: '',
           ...(dependencies.isPictureSoftened ? { WATER_PICTURE_HAS_SOFTER_COPIES: '' } : {}),
           UNDER_WATER_PICTURE_SHARE: glslFloat(seaConfig.underWaterPicture.shareOfScreen),

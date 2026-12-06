@@ -378,10 +378,14 @@ That is what a camera at the eye records, and what we draw to a twentieth of a d
 water is deep all the same is not the floor's place: it is the water's colour, which deepens with every
 metre (ours does as clear water's does: seen straight down, sand five metres down is 0.43 as bright as sand
 one metre down and has lost its red, where the arithmetic of clear water gives four to five tenths); the
-surface seen as a sheet of its own, with the sky in it, sliding over the floor as he moves; the far floor
-lost in that mirror, so that he sees the floor clearly only near his feet, where it is least raised; his own
-legs and shadow; and knowing how deep he stands. Of these ours lacks the last two outright, and shows the
-far floor further out than the photographs do when the smear is turned down. The debug panel's `raising`
+surface seen as a sheet of its own, with the sky in it, sliding over the floor as he moves; the far floor's
+detail lost in the ripples' smear, so that he sees the floor clearly only near his feet, where it is least
+raised; his own legs and shadow, and the wake he makes; and knowing how deep he stands. (Not, as was first
+said here, the far floor lost in the sky's mirror: measured against the law on 27 November, a sea in a
+breeze mirrors four tenths of the sky at most, and ours had mirrored six. Its share is the law's now, for an
+eye with no filter before it: a twentieth looking down at thirty degrees, a fifth at fifteen, a third at
+five. `ROADMAP.md`, "The feeling of depth: a plan", has the table.) His wake and his shadow are drawn since
+then; his body is not. The debug panel's `raising`
 slider sets how strongly the sea bends light, as a share of what water does: less than 1 is another liquid,
 drawn truly for what it is.
 

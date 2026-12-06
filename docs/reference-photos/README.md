@@ -17,6 +17,7 @@ licence and what it shows. `LOOK.md` says what was learned from them.
 | `sea-floor.md` | `reference-photos/sea-floor/` | Sand, ripples, rubble, pavement under water |
 | `sky-and-colour.md` | `reference-photos/sky-and-colour/` | Day sky, dusk, the night sky |
 | `low-eye-water.md` | `reference-photos/low-eye-water/` | Clear shallows from a low eye: swimming, wading, standing, from a kayak or boat |
+| `wading-wake.md` | `reference-photos/wading-wake/` | A wader's wake and his own shadow through shallow water: the V behind the legs, feet in thin water, rings from a step |
 
 Not from Commons, and so with no list here: `reference-photos/water-surface/` (seven pictures Ryan sent on 17
 November 2026: `LOOK.md`, "The water's surface", says what each shows) and `reference-photos/waves/` (videos

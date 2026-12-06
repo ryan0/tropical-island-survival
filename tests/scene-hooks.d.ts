@@ -60,8 +60,11 @@ interface SceneDebugHooks {
   scene: { traverse(visit: (object: SceneObject) => void): void };
   renderer: {
     compile(scene: object, camera: object): void;
+    /** The graphics context it draws through. */
+    getContext(): WebGLRenderingContext | WebGL2RenderingContext;
     info: {
-      programs: object[] | null;
+      /** The shaders it has built, each with the graphics card's own handle on it. */
+      programs: { program: WebGLProgram }[] | null;
       /** Whether the counts begin again at each drawing: three.js's own way. */
       autoReset: boolean;
       reset(): void;

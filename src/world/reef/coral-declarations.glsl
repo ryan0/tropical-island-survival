@@ -17,6 +17,16 @@ uniform float uDebugMode;
 uniform float uWind;
 // how much of the net of light is drawn: 1 but for a debug switch
 uniform float uLightNetShare;
+// the player's own body, for his shadow (shaders/shared/own-shadow.glsl)
+uniform vec3 uBodyFoot;
+uniform vec3 uBodyHead;
+uniform float uOwnShadowShare;
+uniform float uWakeShare;
+uniform vec3 uSunDirection;
+// the wake of someone wading or swimming (shaders/shared/wake-shape.glsl)
+uniform vec4 uWakeSteps[WAKE_STEPS];
+uniform vec4 uWakeWays[WAKE_STEPS];
+uniform vec4 uWader;
 // the camera's position: three.js does not fill in cameraPosition for a Lambert material
 uniform vec3 uCameraPosition;
 
@@ -30,4 +40,6 @@ varying vec3 vSurfaceFacing;
 // what the surface is like: the shares of the picture's three patterns (coral-shapes.ts)
 varying vec3 vSurfaceKind;
 
+#include "../../shaders/shared/wake-shape"
+#include "../../shaders/shared/own-shadow"
 #include "../../shaders/shared/seatint"

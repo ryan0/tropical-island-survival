@@ -70,3 +70,4 @@ rockColour = mix(rockColour, rockColour * WET_ROCK, wetness);
 diffuseColor.rgb = seaTint(rockColour, rockPoint, 1.0);
 netOfLight = netOfLightUnderSea(rockPoint, clamp(rockNormal.y, 0.0, 1.0));
 shadowFilledIn = shadowFilledUnderSea(rockPoint);
+sunPastBody = sunPastOwnBody(rockPoint);

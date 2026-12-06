@@ -35,21 +35,17 @@
       canvas {
         filter: contrast(1.07) saturate(1.14);
       }
-      #vig {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: 1;
-        background: radial-gradient(
-          ellipse at 50% 45%,
-          rgba(0, 0, 0, 0) 55%,
-          rgba(0, 0, 10, 0.34) 100%
-        );
-      }
       .pill,
       #joy,
       #hint {
         z-index: 2;
+      }
+      #wash {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0;
       }
       #glare {
         position: fixed;
@@ -296,7 +292,7 @@
         border-radius: 8px;
       }
       .debug-report {
-        white-space: pre-line;
+        white-space: pre-wrap;
       }
       .debug-switch {
         margin: 6px 6px 0 0;
@@ -355,7 +351,7 @@
     <button id="tod" class="pill">day</button>
     <div id="joy"><div id="knob"></div></div>
     <div id="hint">stick to walk<br />drag to look</div>
-    <div id="vig"></div>
+    <div id="wash"></div>
     <div id="glare"></div>
     <div id="title">
       <h1>LAGOON</h1>

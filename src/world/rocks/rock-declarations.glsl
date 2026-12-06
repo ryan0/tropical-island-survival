@@ -15,6 +15,16 @@ uniform float uTime;
 uniform float uWind;
 // how much of the net of light is drawn: 1 but for a debug switch
 uniform float uLightNetShare;
+// the player's own body, for his shadow (shaders/shared/own-shadow.glsl)
+uniform vec3 uBodyFoot;
+uniform vec3 uBodyHead;
+uniform float uOwnShadowShare;
+uniform float uWakeShare;
+uniform vec3 uSunDirection;
+// the wake of someone wading or swimming (shaders/shared/wake-shape.glsl)
+uniform vec4 uWakeSteps[WAKE_STEPS];
+uniform vec4 uWakeWays[WAKE_STEPS];
+uniform vec4 uWader;
 // the detail texture: red and green the slope of small waves, blue soft blotches, alpha a net of thin lines
 uniform sampler2D uDetail;
 // the caustics texture: the net of light on what lies under the water
@@ -24,4 +34,6 @@ uniform sampler2D uCaustics;
 varying vec3 vSurfacePosition;
 varying vec3 vSurfaceNormal;
 
+#include "../../shaders/shared/wake-shape"
+#include "../../shaders/shared/own-shadow"
 #include "../../shaders/shared/seatint"

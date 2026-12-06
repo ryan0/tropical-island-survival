@@ -42,6 +42,9 @@ export interface DebugSection {
 
 export interface DebugPanel {
   toggle: () => void;
+  readonly isOpen: boolean;
+  /** The names of the switches that are on. */
+  readonly switchesOn: string[];
 }
 
 // What the panel reports changes as the page runs (the frame rate, the quality steps taken), so
@@ -154,10 +157,12 @@ export function createDebugPanel(
         heading.textContent = section.heading;
         into.append(heading);
       }
-      for (const one of section.switches ?? []) into.append(switchButtons[switches.indexOf(one)]);
+      // (a section's buttons come before its switches: the one that records the frames is used
+      // with each of the switches under it)
       for (const { label, run } of section.actions ?? []) {
         into.append(button('debug-switch', label, run));
       }
+      for (const one of section.switches ?? []) into.append(switchButtons[switches.indexOf(one)]);
       for (const one of section.sliders ?? []) into.append(slider(one));
       if (place === 0) {
         for (const one of unfolding) element.append(switchButtons[switches.indexOf(one)]);
@@ -185,6 +190,12 @@ export function createDebugPanel(
       if (panel.hidden) return;
       writeReport();
       reporting = window.setInterval(writeReport, REPORTED_EVERY_MILLISECONDS);
+    },
+    get isOpen() {
+      return panel !== null && !panel.hidden;
+    },
+    get switchesOn() {
+      return switches.filter((_, index) => isOn(index)).map(({ label }) => label);
     },
   };
 }

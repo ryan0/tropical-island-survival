@@ -1,4 +1,4 @@
-import type { Fog, PerspectiveCamera, Scene } from 'three';
+import { Color, type Fog, type PerspectiveCamera, type Scene } from 'three';
 import { mix, pixelsPerMetreAtAMetre, smoothstep } from '../core/maths';
 import type { SharedUniforms } from '../core/shared-uniforms';
 import { createLightShafts, type LightShaftsFrame } from './light-shafts';
@@ -11,6 +11,8 @@ export interface UnderWaterDependencies {
   scene: Scene;
   camera: PerspectiveCamera;
   waves: WaveModel;
+  /** An element laid over the whole view: the water's wash as the eye passes through the surface. */
+  wash: HTMLElement;
   /**
    * The scene's fog. Under water it stands for the water between the eye and what it looks at
    * (water-as-fog.ts), in the water's own colour.
@@ -49,6 +51,15 @@ const JUST_UNDER = 0.02;
 const SHALLOWEST = 0.12;
 
 const config = seaConfig.underWater;
+const { crossing } = seaConfig;
+
+/** The nearest the camera draws at, for an eye so far from the sea's surface (seaConfig.crossing). */
+function drawsFromAt(fromSurface: number, usually: number): number {
+  for (const { within, from } of crossing.drawsFrom) {
+    if (fromSurface < within) return from;
+  }
+  return usually;
+}
 const [fogBeginsInAir, fogEndsInAir] = seaConfig.fogInAir;
 
 /**
@@ -56,7 +67,10 @@ const [fogBeginsInAir, fogEndsInAir] = seaConfig.fogInAir;
  * shafts of sunlight hang in it, and fine specks that show its depth as the eye moves.
  */
 export function createUnderWater(dependencies: UnderWaterDependencies): UnderWater {
-  const { scene, camera, waves, fog, uniforms } = dependencies;
+  const { scene, camera, waves, fog, uniforms, wash } = dependencies;
+  const usuallyDrawsFrom = camera.near;
+  const washColour = new Color();
+  let washShown = 0;
   const lightShafts = createLightShafts({ scene, uniforms });
   const lightShaftsFrame: LightShaftsFrame = {
     isCameraUnder: false,
@@ -87,6 +101,34 @@ export function createUnderWater(dependencies: UnderWaterDependencies): UnderWat
       mix(sandGreen, deepGreen, deep) * light,
       mix(sandBlue, deepBlue, deep) * light,
     );
+  }
+
+  /**
+   * The eye's passage through the surface (seaConfig.crossing): how near the camera draws, and
+   * the water's wash over the view. `eyeOverSurface` is less than nought under water.
+   */
+  function passThroughSurface(eyeOverSurface: number, isInWater: boolean): void {
+    const fromSurface = Math.abs(eyeOverSurface);
+    const near = isInWater ? drawsFromAt(fromSurface, usuallyDrawsFrom) : usuallyDrawsFrom;
+    if (camera.near !== near) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
+
+    const { above, below, most } = crossing.wash;
+    const shown = isInWater
+      ? most * (1 - smoothstep(0, eyeOverSurface > 0 ? above : below, fromSurface))
+      : 0;
+    // (the page is touched only while there is a wash, or one to take away)
+    if (shown === 0 && washShown === 0) return;
+
+    washShown = shown;
+    wash.style.opacity = shown.toFixed(3);
+    // (the page's colours are the screen's own, where the scene's are of the light itself)
+    wash.style.backgroundColor = washColour
+      .copy(uniforms.uUnderWaterColour.value)
+      .convertLinearToSRGB()
+      .getStyle();
   }
 
   return {
@@ -122,9 +164,15 @@ export function createUnderWater(dependencies: UnderWaterDependencies): UnderWat
         frame.pixelRatio * frame.viewHeight,
       );
       specks.update(specksFrame);
+
+      const eyeOverSurface = camera.position.y - surfaceHeight;
+      const isInWater = !frame.isSeaDrained && floorDepth > SHALLOWEST;
+      const isNearSurface = isInWater && eyeOverSurface < crossing.wash.above;
+      // (the water's colour is wanted by the wash a moment before the eye is under)
+      if (isCameraUnder || isNearSurface) colourTheWater(floorDepth, frame);
+      passThroughSurface(eyeOverSurface, isInWater);
       if (!isCameraUnder) return;
 
-      colourTheWater(floorDepth, frame);
       fog.color.copy(uniforms.uUnderWaterColour.value);
     },
   };

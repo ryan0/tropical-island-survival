@@ -72,9 +72,32 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
   fallen to about 50 frames a second. All five are worked on, **uncommitted on
   `reef-3-coral-round-the-atoll`** until he says. The phone is back at 60. The levels are his and set: the
   bending of light at the surface whole ("lets keep 1 and add the missing cues"), the smear whole, the fine
-  ripples' bending a quarter; the sliders are folded away behind the panel's `levels` switch. **Next, to
-  agree: "The feeling of depth: a plan"** (far below). And still his to say: what to do about the older
-  faceted ground.
+  ripples' bending a quarter; the sliders are folded away behind the panel's `levels` switch. **"The
+  feeling of depth: a plan"** (far below) is agreed and its first four parts built, uncommitted: the
+  vignette out, the mirror held to the law, the wader's wake (rebuilt once on research: "far too
+  regular"), his own shadow. Its fifth, his legs and arms, waits for his say on what the body should be.
+  Two faults he found by the way are mended (a streaked strip beyond the reef's ridge when the swell draws
+  back; sheets of water over the island's horns). **"The next performance pass"** (far below): in the
+  water the phone cycled between 50 and 60, and the first cause is found and mended, a fault: the shadows'
+  picture was drawn afresh on every frame or every third. The phone is to say what is left; of the rest
+  of the pass, listed there, the spray's part is built (29 November) and the others wait on his readings,
+  his eyes, or the shadows. **The phone has its shadows (30 November): on it nothing took one,
+  on `main` as on this branch, and with that mended the island lost its graphics context.** Three faults
+  of the Pixel 10's graphics driver, each worked round (`DEVICE_NOTES.md`, "Shadows on the Pixel 10", tells
+  them and how they were found): every lit shader reads the sun's shadows by three.js's lines changed in
+  three ways (`core/shadow-reading.ts`, with one line of three.js itself, `tools/three-patches-plugin.ts`),
+  and the ground's four big tiles are the layers of one picture, so that its shader reads the 13 pictures
+  that phone is allowed and not 16 (`world/ground-tile-layers.ts`; Chrome from 159 would not have drawn the
+  ground at all). **He has looked at the island as it now loads there (30 November): "no visual
+  differences/issues" at a first glance, and the frame rate "generally is solid 60 but occasionally/cyclically
+  dips especially when chest deep in ocean near shore".** His two recordings of the frames there (6
+  December, the debug panel's `record the frames`) say the frames are not late in a cycle but steadily, one
+  in four, in a chest-deep view of the island, and that with `no shadows` nearly none is: the reading of
+  shadows, on its face, and not their redrawing. **One run from one spot confirmed it the same day** (the
+  panel's `record the shadows' costs in turn`): shadows cost that view 4 to 5 ms a frame, of which the
+  number of readings is 1 to 1.7; the rest goes with shadows of any kind and is not yet placed ("The next
+  performance pass", far below, has the numbers and the plan that follows). And still his to say: what to
+  do about the older faceted ground.
 - *The standard is a person's eye, not a camera* (his words, 26 November 2026: `LOOK.md`, the standing
   rules).
 - *A third branch, `reef-3-coral-round-the-atoll`:* a few coral heads in each of the basins round the atoll,
@@ -1247,7 +1270,8 @@ anywhere else. Three steps, each of use without the next, in the order I would t
    skip that. Worth doing only if the phone shows the program's time, and not the graphics card's, is what
    holds the frame.
 
-Not proposed: a newer three.js for its batched meshes (its shadows lose the phone's graphics context); baking
+Not proposed: a newer three.js for its batched meshes (its shadows lost the phone's graphics context, for a
+cause found since: `DEVICE_NOTES.md`, "Shadows on the Pixel 10"); baking
 every kind into one mesh a square (the plants sway, and it is some 200 MB).
 
 Whatever is chosen, the rules for a new kind stay: it uses a material that exists (the leaf atlas, the plain
@@ -1822,7 +1846,7 @@ cucumbers, shells, clams off the heads); the fore reef's floor has only one phot
 with `more dots` on; the first thing to lower is the picture's anisotropic filtering, `mostAnisotropy` in
 `sea-bed-config.ts`, then the grain's reading, `ROCK_GRAIN`); how much longer the start-up is (perhaps a
 second; the lever is the picture's size); whether the rock and the ripples shimmer as the eye swims; and
-whether 16 pictures is within the phone's own limit (if it were not, some ground would come out black).
+whether 16 pictures is within the phone's own limit (if it were not, some ground would come out black). (Answered on 30 November: the phone says 13 and reads all 16 rightly, `DEVICE_NOTES.md`.)
 
 ### The same day, his second notes: how the water hides its floor, the drop-off, the ripples
 
@@ -2684,8 +2708,10 @@ The dark sand under the water at the feet at dusk is the light under water's, an
   set on the ground (`REEF.md`).
 - The tide. Interesting to Ryan (16 November 2026) but after the moon. What it would take, and what to keep to
   meanwhile so that it stays possible, is the last section of `REEF.md`.
-- A newer three.js. A trial of 0.187 was shelved on 15 November 2026: cheap on the desktop, but its shadows lose
-  the graphics context on Ryan's phone (`DEVICE_NOTES.md`). And a decision on WebGPU.
+- A newer three.js. A trial of 0.187 was shelved on 15 November 2026: cheap on the desktop, but its shadows lost
+  the graphics context on Ryan's phone. The cause is known since 30 November (`DEVICE_NOTES.md`, "Shadows on the
+  Pixel 10": how three.js names its shadow picture to a shader), and the island's way round it would serve a
+  newer three.js too. And a decision on WebGPU.
 - Sound beyond surf and crickets: wind, rain, the shore break.
 - Spray where the shore break lands.
 
@@ -2853,8 +2879,372 @@ after, each with the phone's frame rate read:
    player already keeps.
 5. *Small things afloat by the shore* (a leaf, a husk), which mark where the surface is. If wanted.
 
-Proposed: 1 to 3 in one sitting, since none of them needs a decision about what anything looks like; then 4,
-after he has said what the body should be.
+He agreed (the night of 26 November 2026): "yes lets remove the vignette. The order sounds good, though 4 we
+may add to the roadmap and save for later or else use a stand-in for now." So 4 waits, with what his body
+should look like still his to say; the shadow below is thrown by a stand-in for it.
+
+**Built, 0 to 3** (27 November 2026, small hours; uncommitted on `reef-3-coral-round-the-atoll`):
+
+- *0.* The darkened corners are gone from the page.
+- *1. The mirror, measured, was not what was expected.* It did not fall short at a low look: it was too
+  strong there, and absent nearer. Drawn as its own share and averaged by the angle of the look
+  (the sea's shader given `gl_FragColor = vec4(vec3(mirrors), 1.0)` in a scratch copy), over the lagoon in
+  the usual breeze, against the law for a rippled sea in winds of 2 and 5 m a second:
+
+  | below the horizon | 30° | 20° | 15° | 10° | 7° | 5° | 3° | 2° |
+  |---|---|---|---|---|---|---|---|---|
+  | the law, 2 to 5 m/s | 0.06 | 0.13 | 0.20 | 0.27 to 0.31 | 0.33 to 0.39 | 0.36 to 0.44 | 0.40 to 0.49 | 0.42 to 0.52 |
+  | ours, before | 0.00 | 0.00 | 0.03 | 0.31 | 0.57 | 0.64 | 0.64 | 0.62 |
+  | ours, now | 0.06 | 0.09 | 0.14 | 0.30 | 0.34 | 0.33 | 0.36 | 0.40 |
+
+  (Over the open sea it had been 0.6 to 0.8 from ten degrees down; in a low wind it is now 0.35 to 0.51, in
+  a high one 0.21 to 0.30.) Two things had been laid on Schlick's rule over the sittings, each to answer a
+  picture: over bright shallows the mirror was kept off the water until the eye looked far along it, and a
+  gust's patch was given half as much mirror again; and far off, where the ripples run together in a dot,
+  the surface went back to flat water's mirror. So clear water ended at a band where the mirror began.
+  Now the mirror's share is the law's (`water.frag.glsl`, `RIPPLES_SLOPES_SQUARED`): Fresnel's for light
+  that is not polarised, fitted within half a hundredth, for a surface as rough as Cox and Munk measured
+  the sea in such a wind, rougher in a gust's patch and smoother in a slick. **What that does to the look:**
+  a faint sheen of sky on the near water, where there was none; and far off less sky and more of the
+  water's own turquoise, since a sea in a breeze mirrors four tenths of the sky at most. **So this cue is
+  weaker than was told him**: the far floor is not lost in the mirror; its detail is lost in the ripples'
+  smear, and its tone stays. A gust's patch shows less than it did (it was a patch of deep blue; by the law
+  it differs little from the water round it over bright sand). His eyes are to say whether the lagoon has
+  lost anything by it; the old rule is in the commit before.
+- *2. The wake* (`sea/wake.ts`; its shape, rebuilt since, is `shaders/shared/wake-shape.glsl`). As first built: a ring starts from where he is at every
+  half metre he moves through water deeper than a hand, runs outward at 0.45 m a second and fades in a
+  couple of seconds; he goes faster than that, so the rings trail behind him in a V, and short ripples are
+  pushed before him. One shape, used three ways: the sea's surface takes its slope (it mirrors the sky and
+  bends what is under it), and the ground, the rocks and the coral take the bright and dark lines it throws
+  on them, which is how a ripple on clear water over sunlit sand is mostly seen. (As slope alone it could
+  hardly be seen, looking down into bright shallows.) Not yet: the lines' shift down-sun with depth.
+- *3. His own shadow* (`player/body.ts`, `shaders/shared/own-shadow.glsl`). His body is a rod from foot to
+  head, as wide at each height as a man is, upright while he stands or wades and level while he swims. For
+  each point of the ground, the rocks and the coral near him the sun's light is followed back: straight in
+  air, and for a point under the sea up through the water as the water bends it, and on from the surface.
+  It takes the sun's light as the shadows' own picture does (`sunlight-under-water.ts`), so it is no
+  darker where there is shade already, gone under a cloud, and filled in under water as every shadow is.
+  Not yet: on plants; by moonlight; on the water's own surface.
+- *Cost, for the phone to say:* the wake and the shadow are each a few dozen sums for every dot of ground,
+  rock, coral and (the wake) water within nine and twelve metres of him, in both drawings; nothing further
+  off. The cost switches `no wake` and `no shadow of his own` take each away.
+- **His eyes on them, the same night:** "This is looking a lot better I think." Then three notes, and two
+  things more:
+  - *"The ripples from the player are far too regular and need several rounds of iteration and more
+    research."* They are six perfect circles of evenly spaced ripples. Made fainter for now (a third less
+    steep, the light they throw halved), with a level of their own, `wake`, among the folded sliders; the
+    research is `docs/research/a-waders-wake.md` with photographs listed in
+    `docs/reference-photos/wading-wake.md`, and **the shape itself is still to be rebuilt on it, in
+    passes he looks at.**
+  - *"The shadow should be more spread out and less defined shape", and both "a bit fainter".* The figure
+    with a neck and a round head, sharply edged, is gone: the shadow is a broad plain shape with an edge a
+    hand wide at his feet, wider with distance and with depth, and takes six tenths of the sun's light at
+    its darkest (`own-shadow.glsl`; its level is `own shadow`).
+  - *"We should try to improve and clean up the transition from above to below water."* Drawn frame by
+    frame through a dive and a surfacing. **What was wrong:** the camera draws nothing nearer than 0.2 m,
+    so for three frames each way, while the eye was within a hand of the surface, the surface was cut
+    away along a hard level line across the screen: going down, the floor drawn dry and sharp on the
+    near side of it; coming up, flat colour over half the screen. And the look changed in one frame, with
+    nothing of water closing over the eyes. **A first pass** (`sea/under-water.ts`, `seaConfig.crossing`):
+    within a hand of the surface the camera draws from 3 cm, so the cut is on the screen for a frame at
+    most; and the water's own colour washes over the whole view as the eye meets the surface, gone 9 cm
+    over it and 30 cm under. Still to do, if he wants more of it: the waterline itself drawn across the
+    view while the eye is half in and half out (a swimmer's eye never is: it is held 20 cm over the
+    water), drops running off after surfacing, the sound.
+  - *"The lines on the crashing waves look unnatural."* The lines up a wave's face were as strong along the
+    whole wave and all of one spacing: a pleated curtain. Eased (`water.frag.glsl`, `FACE_LINES_TILT`,
+    `FACE_LINES_SHADE`, `FACE_LINES_BETWEEN`): half the tilt, a third of the shade, two patterns together,
+    and in stretches with clear glass between. **Still to do, and not small:** the face held against the
+    footage in `reference-photos/waves/` (what a real face shows: the sky, the floor through it, foam
+    drawn up it in a few threads), as a pass of its own.
+- **His second look** (27 November 2026, the small hours): the shadow "looks good, maybe slightly wider
+  towards base" (done: 21 cm each way at the feet, from 15); the dive "is good"; the wave's face "improved
+  but still will need refinement later", with the work on the waves; the wake and the shadow "do not
+  discernibly affect the fps". And two faults he found, with a third thing:
+  - *"Weirdness with the refraction at the drop-off where the waves crash":* a strip of the reef's rock afloat
+    on the deep beyond the ridge, streaked. Found by drawing a trough at the ridge from a low eye, and gone
+    with the raising at nought. **The cause was older than the night's work** (this morning's build has it):
+    where the swell has drawn back from the ridge, the surface reads the picture shifted, to where the sand
+    under a sheet of water was drawn (`A_SHEET_ON_THE_SAND`), and from a low eye that shift is 4 to 11 m
+    along the water. It was let go over half a metre of depth: on the ridge's seaward face that is two
+    metres, so the reading stood still or ran backwards as the dot went forwards. The floor was drawn out
+    into streaks, and beyond them the ridge was read a second time. **Mended, at the second try.** The
+    first let the shift go by how fast the water deepens across the dots of the screen, which the
+    graphics card reckons roughly and in squares of four dots: "seeing squares on the surface and
+    weirdness still" (his screen, the same night). Now: the shift is let go by how thick the water is
+    over the *gentle floor*, the ground with its steep places filled in so that it nowhere falls faster
+    than 1 in 4 (`sea/gentle-floor-picture.ts`: the graphics card makes it at start-up from the floor's
+    height picture, in five small drawings), which changes smoothly whichever way one looks. It is let go
+    over no more than a metre of that, so that a floor a metre and more down everywhere (the reef flat,
+    the lagoon's shelf) still does not heave under a swell; and so the shift itself is held to 1.3 m along
+    the water (`SHEET_SHIFTED_AT_MOST`, `water.frag.glsl`), which leaves wet rock under a sheet ten metres
+    from a wader read a metre or two from where it lies: little on the screen so far off, and nothing
+    tears. Drawn through a whole wave at the ridge's edge and from a wader's and a swimmer's eye: no
+    streaks, no second ridge. Beach, swash, reef flat and lagoon views are as they were.
+    (Three things tried on the way and dropped, each for what the picture showed: a picture of the gentle
+    floor made by the program at 2 m to a dot, between whose dots a ridge's edge was lost; letting go
+    over as many metres as the whole shift needs, which heaved the reef flat from a low eye; and reading
+    the floor's depth across the screen's dots.)
+  - *"Another bug with the water at the horns of the island":* sheets of water with straight edges hanging
+    over the horns. **The cause was mine, of 26 November:** the inlet's way in was given broad sides
+    ("The night's third part"), and they reached the lagoon's shore. The tips of both horns lie within
+    them and sank, by up to 1.9 m (14 of the places sampled there that are land on `main` were under the
+    sea); the sea, which knows the shore by its own rule (`shore.glsl`), went on running its waves up
+    beaches that were gone. **Mended:** the broad sides begin 28 m out from the lagoon's shore, and at the
+    shore the inlet is as narrow as on `main`: near the shore and on land the ground is `main`'s again to
+    the centimetre. The price: for that first stretch the two straight ledges are back. (To take them
+    away for good the inlet's own cut, `passChannel`, would have to wander, which the sea would then
+    follow: a change to the shore's shape, for the reef's next sitting.)
+  - *The wake, rebuilt on the research* (`shaders/shared/wake-shape.glsl`, which says what it is built on;
+    `docs/research/a-waders-wake.md`; twelve photographs, `docs/reference-photos/wading-wake.md`). Nothing
+    goes before him any more. Behind him are the two arms of a V, 19 degrees off his track, each a few
+    thin straight crests a hand and a half apart that keep pace with him, left as a packet to either
+    side at every step and drifting out at four tenths of his pace; the water between the arms is
+    crinkled; no two steps are alike, and a change of pace or heading breaks the crests. When he stops,
+    the arms run on past him and fade in two seconds. **Two liberties, for him to rule on:** the crests
+    are as far apart as a man's at a walk, where at the player's pace they would be metres apart; and
+    they are twice as steep as the research has them (0.15), since at its figure they can be made out
+    from straight above and not at all from his own eye, which is how the photographs taken from one
+    show it. Not yet: the smooth hollow round the legs, the bubbles a fast leg draws down, the uneven
+    rings of a step into thin water or of a stop, a swimmer's own (the research found nothing to go by).
+- **Waiting on him:** his eyes on the wake's new shape (its level is the folded slider `wake`), on the ridge
+  when the swell draws back, and on the horns; and for 4, what the body should be.
+
+**The next performance pass** (27 November 2026; he asked for a plan before the next milestone, and then
+read the phone for it). On the phone: "fairly consistently 60", but "the fps almost cycles between 50 and 60,
+especially in water, while usually solid 60 on shore and not too close to water".
+
+*His readings,* standing chest deep in the lagoon looking along the shore (frames a second; the program's
+own time for a frame):
+
+| | frames a second | program, ms |
+|---|---|---|
+| as it is | 47 to 60, most often 60 | 9.6 |
+| `hide coral` | 47 to 60, most always 60 | 9.6 |
+| `hide plants` | 60 | 8.7 |
+| `plain ground` | 52 to 60 | 9.4 |
+| `no shadows` | 57 to 60 | 9.6 |
+| no sea drawn (`hide wave mesh`, `hide far sea`) | 60 | 9.9 |
+| the cheapest sea (its colouring ended after the depth) | 60 | 10.2 to 11 |
+
+(Not read: the `reef-2-deeper-gardens` preview, and whether the dips keep time with the swell.)
+
+*What they say.* Coral costs nothing that shows. With no plants, or no sea, or the cheapest sea, it holds
+60: the frame is at the edge of what the phone draws in time, and any large thing taken away brings it
+back. And the program's own time is 9.6 ms of the 16.7 a frame has.
+
+*What came round: found, and it was a fault.* Counted here, frame by frame (what each frame draws, which
+the test renderer does say truly): **the shadows' picture was being drawn afresh on every third frame at
+mid-morning and in the afternoon, and on every frame early in the morning**: each time every palm and bush
+near by, 220 more draws and 500 thousand more triangles on a frame of 437 draws and 1,084 thousand. It is
+meant to be drawn only when the box of ground it covers moves or the sun has turned (`sky/lights.ts`). But
+the box was snapped to its grid along the axes of the sun of the moment, which turn with the sun and
+carried the box with them, a hair's breadth a frame, a hundred metres and more from the atoll's centre: so
+it was found to have moved. **Mended:** the box is snapped along the axes of the sun the shadows were last
+drawn for. And they are drawn afresh for every third of a degree the sun turns, where it was to have been a
+twelfth (`lights-config.ts`, `sunTurnCosine`): once in 0.7 to 2.3 seconds by the time of day, counted over
+600 frames at each of three, where it was 200 to 600 times. The cost switch `shadows redrawn finely` puts
+the twelfth back, to see whether the shadows' steps show (the top of a palm's shadow now moves a hand's
+breadth at a step). **To read on the phone:** the frame rate chest deep in the lagoon, and whether it
+still cycles.
+
+*Where the program's 9.6 ms goes,* by the browser's own profiler on the desktop, standing in the same
+place (`scratch`: an unminified build, 180 frames; the desktop takes 4.1 ms where the phone takes 9.6, and
+the shares should hold):
+
+| | share of the program's time |
+|---|---|
+| three.js handing the frame to the graphics card (`WebGLRenderer.render`) | 58% |
+| of that: each draw's own work, some 900 draws a frame in the two drawings | 37% |
+| and of that: setting every instanced mesh's attributes again at every draw (`three.module.js`, line 13844) | 19% |
+| of that: going through the scene's 3,200 objects, twice (`projectObject`, `updateMatrixWorld`) | 16% |
+| the wave model worked out in the program (`heightAt`), for the spray, the bubbles and the player | 18% |
+| of that: the island's ground formula (`hgt`) for each spot asked after | 13% |
+
+(The spray's throwing, from the reef, the crest and the rocks, is 19% with the wave heights it asks for.)
+
+(His own reading agrees with the first: `hide plants` took 265 draws and 0.9 ms away, 3.4 millionths of a
+second a draw.)
+
+*His next reading* (the same night, standing in a metre of water off the home beach, the panel open):
+"still getting the cycling": 45 frames a second, the slowest frame 50 ms, the program's time 10.7 ms. And
+**"the shadows do not render at all on the phone, though they work well on the desktop"**: the first thing
+to mend. A cause named from reading the code was wrong (a number added to where the ground looks its
+shadows up): the phone showed no change, and `main` as merged on the 20th shows none either, his word.
+**Found and mended on 30 November** (`DEVICE_NOTES.md`, "Shadows on the Pixel 10": three faults of the
+phone's graphics driver). Two things follow for this pass: the phone's readings above were all taken with
+no shadow read (nine readings of the lamp's picture for each lit dot, skipped), so the frame rate is to be
+read again now that shadows show; and the sixth part below, the shadows' own drawing, need wait no
+longer. He agreed the rest of the pass, "if they would not
+affect visual quality much".
+
+*His reading with shadows read* (30 November, chest deep off the home beach, x -71, z 162, the floor 1.1 m
+down, the panel open): "generally is solid 60 but occasionally/cyclically dips especially when chest deep
+in ocean near shore"; at that moment 47 frames a second, the slowest 34 ms, the program 6.2 ms (it was
+10.7), 229 draws and 510 thousand triangles onto the screen, and automatic quality settled without a
+step down (pixel ratio 1.5, shadows on). So the shadows' reading has not cost the phone its 60; the
+dips are as they were before any shadow was read.
+
+*What the dips keep time with: not named, and to be asked of the phone.* A frame rate read by eye cannot
+say, so the panel has a button for it, **`record the frames`** (`core/frame-recording.ts`): it shuts
+the panel, keeps every frame of 24 s (two of the swell's periods), and reports how many came late and a
+timeline, a mark for each 0.6 s, of the late frames above the shadows' redrawings, the sea's height at
+the eye and whether a wave is breaking there; and of the redrawings, how many a late frame followed
+within three frames, beside how often one follows any frame. It names the switches that were on, so
+with a cost switch on it says in numbers what that switch saves. Proved here under a stepped clock with
+late frames put in by hand: put in after each redrawing, 9 of 9 were laid to the redrawings; put in one
+frame in 97, 1 of 9. **Counted here at his spot, which the test renderer does say truly:**
+- the shadows' picture is drawn afresh 9 times in 24 s there, by day;
+- *the spray is not it:* its pool is full (all 2600 sprites) for some seconds of every swell, which
+  looked like a cause, but worked out sprite by sprite for a screen of the phone's size they cover at
+  most 0.15 of it looking out to sea, 0.02 on average, and nothing looking inland (they are far off, at
+  the reef's edge);
+- no wave breaks at the eye there (the wave model's lip and broken front are nought throughout), and
+  the sea at the eye moves 0.33 m.
+
+*His two recordings* (6 December, off the home beach, by day; "there may be other confusing factors
+such as weather, position etc, so be careful in your analysis"):
+
+| | as it is | with `no shadows` |
+|---|---|---|
+| where | x 5, z 175, floor 1.0 m down | x 6, z 183, floor 1.1 m down |
+| frames a second | 47.5 | 59.5 |
+| late, of the frames | 296 of 1139, in every 0.6 s of the 24 | 9 of 1430, all within one second |
+| slowest | 50 ms | 33.5 ms |
+| program, a frame; its slowest | 6.2 ms; 10.1 | 6.0 ms; 35.1, once |
+| shadows redrawn | 6 times; no late frame within 3 frames of any | not at all |
+| onto the screen | 224 draws, 468 thousand triangles throughout | 110 to 239 draws, 241 to 455 thousand |
+| afterwards, the panel open | 43 a second | 60 |
+
+*What they say.* **The dips are not a cycle: one frame in four is late, steadily,** which is a frame
+that takes the graphics card some 21 ms where the screen allows 16.6; the frame rate's label, an
+average over a second, wanders between 41 and 50 with it. Not the program (6 ms, never long). Not the
+redrawing of the shadows: six redrawings cannot make 296 late frames, and none was followed by one.
+Not the sea: no wave broke at the eye, and the late frames came alike at every height of it. **With
+`no shadows` the same kind of view held 60:** so, on its face, what `no shadows` takes away costs that
+view 4 ms a frame and more, and of that only the reading can be it, nine readings of the shadows'
+picture for every lit dot. (So the sixth part below, a lighter redrawing, is not what is wanted.)
+
+*What they do not say.* The two were made 8 m apart, and in the second what the screen drew changed
+during the recording (the eye turned, or moved), when is not known; the weather, which changes by
+itself in spells, was not noted. The loads at the end were alike, and so were the readings with the
+panel open. It is evidence, not proof. And which part of the reading costs is not known: the things
+that take shadows, or also those that take none (the palms: three.js asks `takes ? read : 1`, and a
+driver may do the reading whatever the answer).
+
+*Built for the next asking* (`core/frame-recording.ts`, `core/debug-tools.ts`): the recorder now says
+whether the eye moved or turned and what the screen drew, puts the screen's triangles on the timeline
+where they changed, counts the late frames at each of the eight frames after a redrawing, and names the
+wind, the cloud and the time of day. And a second button, **`record the shadows' costs in turn`**:
+from one spot in one run, 4.5 s under each of six conditions, a line for each (frames a second, late
+in 100, milliseconds a frame, shaders built anew for it):
+1. `as it is`;
+2. `read only where taken`: the question put as a branch in front of the reading
+   (`core/shadow-reading.ts`, `FEWER_SHADOWS_READ`), which changes no picture;
+3. `four readings`: a soft edge from four readings, one dot of the shadows' picture wide where nine
+   give two;
+4. `one reading`: three.js's plainest, a hard edge;
+5. `no shadows`;
+6. `as it is, again`: if it differs from the first, something else changed meanwhile.
+
+Proved here under a stepped clock, with one frame in four made late by hand: every condition read 48
+a second, 25 late in 100 and 20.8 ms, as put in; each was read back from the scene as set (34
+materials given each define, the edges' kind, the lamp), with 22 shaders built anew at each change and
+a picture kept of each; and the island as it loads is the same to the dot in eight views as before the
+shaders' text was rearranged for it. The condition under way is written where the next load reads it
+(`localStorage`), so that a page that ends in the run says under which: the panel's first line then.
+
+**What to do with the answer.** If the second condition gives the frames back, it becomes the island's
+way: no picture changes. If the third does, it is his eye's to say whether the crisper edge will do,
+everywhere or for the things whose shadows are dappled anyway. If only the fourth, a hard edge is for
+a phone that cannot keep up, as a step of automatic quality before shadows go altogether. If only the
+fifth, the cost is not in the readings and is looked for again. The two ways built into the shaders
+for the measuring are taken out once they have answered.
+
+*His run of the six in turn* (6 December, x -2, z 180, the floor 1.1 m down, by day, wind 0.66, cloud
+cover 1; the eye moved 0.0 m and turned 0°; the screen drew 225 draws and 431 thousand triangles
+throughout; three pauses of a second and more left out, the shaders' rebuilding):
+
+| | frames a second | late in 100 | ms a frame |
+|---|---|---|---|
+| as it is | 46.4 | 29 | 21.5 |
+| read only where taken | 50.4 | 19 | 19.8 |
+| four readings | 48.9 | 23 | 20.5 |
+| one reading | 50.4 | 19 | 19.8 |
+| no shadows | 59.9 | 0 | 16.7 |
+| as it is, again | 48.0 | 24 | 20.8 |
+
+*What it says.* From one spot, with nothing else changed: **shadows cost that view 4 to 5 ms a frame**
+(and perhaps more: 16.7 is the screen's own limit). **The number of readings is the lesser part of
+it:** nine readings to one gives back 1 to 1.7 ms, nine to four under 1. The two takings of the
+island as it is differ by 0.7 ms, so under 1 ms is not to be told from chance: `four readings` is
+within it, and `read only where taken` and `one reading`, at 1 to 1.7, are only just beyond it. **Some
+3 ms goes with shadows of any kind and comes back only with none,** and where it goes is not known.
+What `no shadows` takes away besides the readings: for every dot that reads at all, the first reaching
+into a picture of 16 megabytes at a place of its own (the other eight are its neighbours, and may come
+nearly free: that would fit the numbers, and is not shown); for every corner of every lit thing, its
+place in the lamp's picture worked out; and one picture more for each lit shader, the ground's
+thirteenth.
+
+*What follows* (the plan he asked for, 6 December):
+- `read only where taken` becomes the island's way: it changes no picture. `four readings` goes; a hard
+  edge is not worth its look for 1 ms.
+- **The 3 ms is looked for with a second run from one spot:** nothing taking a shadow, by the branch,
+  with the shaders as they are (if that gives the frames back, the cost is in the dots that read; if
+  not, in what stays, the corners' work or the picture); the ground alone taking none, and the plants;
+  the shadows' picture at 1024 dots; none; as it is, again.
+- Only then a mending, by what that says: fewer dots that read (not where no shadow can show), a
+  smaller picture, or the corners' work.
+- His to say, when the numbers are in: what the phone is to hold. Automatic quality lets 47 frames a
+  second stand (it steps down under 28).
+
+*Built since* (the pictures are the same, eight views compared dot for dot; what each saves of the
+program's time is the profiler's on the desktop, twice over, and the phone's to confirm). **Together the
+program's frame is a fifth shorter: 3.87 ms to 3.02 on the desktop,** which on the phone would be 10.7 to
+some 8.3.
+1. *The animals' ground heights kept* (`world/kept-ground-height.ts`). It was they, not the spray, that
+   had the island's formula worked out some 350 times a frame: every fish on the atoll, every crab and
+   butterfly, wherever the player is. They now read a grid of heights a metre apart, each worked out when
+   first asked after. 14% of the program's time.
+2. *Instanced meshes' attributes set once* (`tools/three-patches-plugin.ts`: one line of three.js changed
+   as it is built in, and as the dev server serves it; the build fails if the line is ever not found).
+   The cost switch `attributes set at every draw` puts it back. 5%: not the fifth foretold, most of which
+   was three.js's own check of each draw, which it still makes.
+3. *The scene gone through once a frame* (`scene.autoUpdate`, `main.ts`). The cost switch `places worked
+   out at every drawing` puts it back. 2%.
+
+*What is left, in the order proposed* (the seventh is built; the others not begun):
+4. *The sea's shader,* which is the graphics card's largest single piece of work in the water: **his
+   readings wanted**, the frame rate with `end the water's colouring after` at each of its stages in turn,
+   to say which stage costs.
+5. *Plants seen from the water.* 440 thousand triangles on the screen looking along the lagoon's shore:
+   their simpler shapes sooner, by the phone's say and his eyes.
+6. *The shadows' own drawing made lighter* (it is still half a frame's drawing, once a second or two): the
+   smallest plants cast shadows that cannot be seen from any distance. (It waited while the phone's
+   missing shadows were looked for; they are found, above.) To be judged on the phone, which now shows
+   them.
+7. *The spray's wave heights:* **built, 29 November 2026** (`sea/spray.ts`; `spray-config.ts`,
+   `aSpotStandsForOneMoreBeyond`). The wave model was asked about 218 spots on the reef and along the
+   crest on every frame, wherever the player stood. With the eye more than 70 m from the line where the
+   swell breaks a spot now stands for two, and more than 130 m for three: it is given their chances of
+   throwing, one after another. From the home beach a third of the spots are looked at. The program's
+   time for them, by the profiler at the home beach on the desktop: **0.68 ms a frame to 0.27, a tenth
+   of its frame.** As much is thrown: 25.66 droplets and puffs a frame against 25.77 with every spot
+   looked at, counted over 25 seconds of waves, and the surf from the beach looks the same
+   (`node_modules/.cache/look/perf-29-nov/spray-from-fewer-spots.png`). The cost switch `spray looked
+   for at every spot` puts it back. Two things learned in the measuring: over 10 seconds of waves the
+   two ways differed by up to 6% by chance alone, so spray is counted over 25; and a first version,
+   which multiplied a spot's chances up, threw 3 to 4% less (a spot where a lip landed no longer went
+   on to try the falling lip and the bore). What is left of the spray's time is the rocks in the surf,
+   each asked about on every frame (0.28 ms).
+   *Found by the way, and left alone:* the droplets' pool of 2600 is full at the peak of a set, when a
+   new droplet takes the place of one still in the air. With a pool of 8000 a quarter more are in the
+   air on average (1515 against 1211) and 6700 at the most. His to say, if the surf looks thin when a
+   set comes in; a larger pool is more points for the graphics card to draw.
+
+Not before readings where a reading is wanted: the test renderer's timings have misled every time they
+were trusted. (Counts of what is drawn, and the profiler's account of the program's own time, are not
+timings of the graphics card, and have not.)
 
 ## Performance: what is in place
 

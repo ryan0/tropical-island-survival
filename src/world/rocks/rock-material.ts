@@ -1,3 +1,4 @@
+import { seaConfig } from '../../sea/sea-config';
 import { MeshLambertMaterial, type IUniform } from 'three';
 import { CAUSTICS_BRIGHTEST } from '../../shaders/caustics-texture';
 import { glslFloat } from '../../shaders/defines';
@@ -14,6 +15,14 @@ const SHARED_UNIFORMS = [
   'uTime',
   'uWind',
   'uLightNetShare',
+  'uWakeSteps',
+  'uWakeWays',
+  'uWader',
+  'uBodyFoot',
+  'uBodyHead',
+  'uWakeShare',
+  'uOwnShadowShare',
+  'uSunDirection',
   'uDaylight',
   'uDetail',
   'uCaustics',
@@ -48,6 +57,7 @@ export function createRockMaterial(
     ROCK_BLEACH: glslFloat(surface.bleach),
     ROCK_BARNACLE: glslFloat(surface.barnacle),
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
+    WAKE_STEPS: String(seaConfig.wake.steps),
   };
   // The colouring runs inside three.js's own Lambert shader, so its lighting and shadows still apply.
   material.onBeforeCompile = (shader) => {

@@ -10,6 +10,14 @@ export const sprayConfig = {
   nearShoreline: 270,
   /** Spots on the reef sampled each frame for breaking water. */
   spotsSampled: 170,
+  /**
+   * With the eye far from the line where the swell breaks, fewer of the spots are looked at, and
+   * each stands for as many as it replaces: it is given their chances of throwing, one after
+   * another, so as much spray is thrown as ever, from fewer places in any one frame. A spot
+   * stands for one more for each of these distances the eye is beyond. (Asking the wave model
+   * about every spot, wherever the player stood, was a sixth of the program's time for a frame.)
+   */
+  aSpotStandsForOneMoreBeyond: [70, 130],
   /** Half of them lie round the stretch of reef the camera faces, this far ahead of it. */
   lookAhead: 30,
   /** How far round the reef the spots are spread: those ahead of the camera, and those beside. */

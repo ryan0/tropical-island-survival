@@ -1,4 +1,5 @@
-import { Color, Vector2, Vector3, type IUniform, type Texture } from 'three';
+import { Color, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
+import { noWakeSteps, noWakeWays } from '../sea/wake';
 import { waterConfig } from '../sea/water-config';
 import type { CloudUniforms } from '../sky/clouds';
 import type { SkyLightUniforms } from '../sky/sky-light';
@@ -18,6 +19,9 @@ export const SEA_DRAINED = 5;
  * own and no less; the broad ripples' bending; the smear; the net of light.)
  */
 const FINE_RIPPLES_BEND = 0.25;
+
+/** The height a body's ends are given when there is no body: so far down that nothing is near it. */
+export const NO_BODY = -1e5;
 
 /**
  * The one set of uniforms that every hand-written shader shares. The sky's light and the
@@ -53,6 +57,8 @@ export type SharedUniforms = Record<string, IUniform> &
     uBreakTimes: { value: Texture | null };
     /** The ground's height as a picture, where the graphics card can draw one (sea/floor-height-picture.ts). */
     uFloorHeight: { value: Texture | null };
+    /** The ground's height with its steep places filled in (sea/gentle-floor-picture.ts). */
+    uGentleFloor: { value: Texture | null };
     /** The shore in each direction from the centre, once it is made (sea/shore-round-picture.ts). */
     uShoreRound: { value: Texture | null };
     /** Where the main swell's crest lies, once it is made (sea/crest-picture.ts). */
@@ -80,9 +86,12 @@ export type SharedUniforms = Record<string, IUniform> &
      * fine ripples' slope that bends what is
      * under them, as the broad ripples' whole slope does: at 1 everything under shallow water
      * shivers, at nought it only sways. How much the fine ripples smear it, 1 as designed. And how
-     * much of the net of light there is on it, 1 as designed.
+     * much of the net of light there is on it, 1 as designed. And how strong the wader's own wake
+     * and his own shadow are drawn (sea/wake.ts, player/body.ts), 1 as designed.
      */
     uRaisingShare: { value: number };
+    uWakeShare: { value: number };
+    uOwnShadowShare: { value: number };
     uBendingShare: { value: number };
     uFineRipplesBend: { value: number };
     uSmearingShare: { value: number };
@@ -98,6 +107,21 @@ export type SharedUniforms = Record<string, IUniform> &
      * still sea's, lifted with a swimmer whom a wave lifts (sea/under-water-picture.ts sets it).
      */
     uEyeOverRaisingLevel: { value: number };
+    /**
+     * The wake of someone wading or swimming (sea/wake.ts, shaders/shared/wake-shape.glsl): each
+     * of his last steps' place (x, z), the moment it was made by the waves' clock, and its
+     * strength, 0 to 1; the way he was going at each (x, z, one long), his pace (m/s) and a
+     * number, 0 to 1, that makes it unlike the last; and where he is (x, z).
+     */
+    uWakeSteps: { value: Vector4[] };
+    uWakeWays: { value: Vector4[] };
+    uWader: { value: Vector4 };
+    /**
+     * The two ends of the player's body, for his shadow (player/body.ts,
+     * shaders/shared/own-shadow.glsl). With no body to throw one, the head lies far under the world.
+     */
+    uBodyFoot: { value: Vector3 };
+    uBodyHead: { value: Vector3 };
     /** The biggest things standing in the surf: x, z, radius. The water draws foam round them. */
     uSurfObstacles: { value: Vector3[] };
     /** A circle round each group of them that holds all its foam: x, z, radius (sea/surf-obstacles.ts). */
@@ -127,6 +151,7 @@ export function createSharedUniforms(
     uSeaFloor: { value: null },
     uBreakTimes: { value: null },
     uFloorHeight: { value: null },
+    uGentleFloor: { value: null },
     uShoreRound: { value: null },
     uCrests: { value: null },
     uBreakerShapes: { value: null },
@@ -137,12 +162,19 @@ export function createSharedUniforms(
     uDotOfPicture: { value: new Vector2(1, 1) },
     uPictureScale: { value: new Vector2(1, 1) },
     uRaisingShare: { value: 1 },
+    uWakeShare: { value: 1 },
+    uOwnShadowShare: { value: 1 },
     uBendingShare: { value: 1 },
     uFineRipplesBend: { value: FINE_RIPPLES_BEND },
     uSmearingShare: { value: 1 },
     uLightNetShare: { value: 1 },
     uGroundSeenDotByDot: { value: 1 },
     uEyeOverRaisingLevel: { value: 1 },
+    uWakeSteps: { value: noWakeSteps() },
+    uWakeWays: { value: noWakeWays() },
+    uWader: { value: new Vector4(0, 0, 0, 0) },
+    uBodyFoot: { value: new Vector3(0, NO_BODY, 0) },
+    uBodyHead: { value: new Vector3(0, NO_BODY, 0) },
     uSurfObstacles: { value: noObstacles },
     uSurfObstacleGroups: { value: noGroups },
     ...skyLight,

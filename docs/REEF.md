@@ -63,7 +63,9 @@ The shape and depth work. Ryan agreed items 1 to 6 on 16 November 2026 and they 
    walls steep. Built 26 November 2026: the shelf's edge has a second, finer wander, and the hole's walls
    were steep already. (The patch reefs were made clusters of flat-topped knolls of the ground, some 8 m
    across, and are broad domes again since the same evening, for the reason given under 7: the steep-sided,
-   flat-topped things are the coral heads, which are models.) And the way in from the inlet has broad, wandering sides: cut like the inlet itself, it was two
+   flat-topped things are the coral heads, which are models.) And the way in from the inlet has broad, wandering sides (out in the lagoon only, from 28 m off its shore:
+   reaching the shore, they sank the tips of the island's two horns, which the sea still took for beaches;
+   so for that first stretch the two ledges are back): cut like the inlet itself, it was two
    straight ledges of rock across the shelf.
 
 **The gardens deeper, with basins (Ryan, 26 November 2026):** "I would like the garden area between the

@@ -27,6 +27,9 @@ const float LAGOON_SHELF_DEPTH = 1.6;
 const float LAGOON_SHELF_WIDTH = 22.0;
 const float LAGOON_DEPTH = 3.8;
 const float PATCH_REEF_HEIGHT = 3.0;
+// How far out from the lagoon's shore the way in from the inlet begins to broaden, and is as broad as it gets (m).
+const float WAY_IN_BROADENS_FROM = 28.0;
+const float WAY_IN_BROAD_BY = 55.0;
 const float HOLE_DEPTH = 13.0;
 const float HOLE_RADIUS = 20.0;
 // The reef off the ocean beach, zone by zone (shore.glsl says where each begins; docs/REEF.md says what a real
@@ -509,9 +512,16 @@ float hgt(float x, float z) {
   // Its sides are broad, some fifteen degrees of the turn, and wander: cut as the inlet is cut through the
   // sandbar (passChannel), they were two straight ledges of bare rock across the lagoon's shelf, plain from the
   // air once the water was made clearer.
+  // (Broad only out in the lagoon, from WAY_IN_BROADENS_FROM metres off its shore: at the shore, and through the
+  // land, the inlet is as narrow as passChannel cuts it, which is what the sea's own knowledge of the shore goes
+  // by (shore.glsl). For a day the broad sides reached the shore: the tips of the island's two horns, which
+  // lie within them, sank four metres, the sea went on running its waves up beaches that were no longer
+  // there, and sheets of water hung in the air over the horns with straight edges.)
   float alongInlet = 0.5 + 0.5 * cos(direction - CHANNEL_DIRECTION - 0.05 * sin(distanceFromCentre * 0.05));
-  float wayIn = smoothstep(CHANNEL_EDGE - 0.022 + 0.008 * gardenMounds(x * 1.7 + 40.0, z * 1.7 - 90.0),
-    CHANNEL_EDGE + CHANNEL_EDGE_WIDTH, alongInlet);
+  float broadWayIn = smoothstep(CHANNEL_EDGE - 0.022 + 0.008 * gardenMounds(x * 1.7 + 40.0, z * 1.7 - 90.0),
+    CHANNEL_EDGE + CHANNEL_EDGE_WIDTH, alongInlet)
+    * smoothstep(WAY_IN_BROADENS_FROM, WAY_IN_BROAD_BY, fromShore);
+  float wayIn = max(passChannel(direction, distanceFromCentre, 0.0), broadWayIn);
   lagoonDepth = mix(lagoonDepth, max(lagoonDepth, LAGOON_DEPTH), wayIn);
   // The patch reefs: the tops of an uneven pattern of mounds, in the basin only. Broad mounds, which the
   // ground's squares can draw round; the steep-sided, flat-topped heads that stand on and among them are the

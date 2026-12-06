@@ -64,6 +64,14 @@ uniform float uIsShoreBand;
 uniform float uShoreBandShown;
 // The wind's strength: 0 none, 0.33 low, 0.66 medium, 1 high.
 uniform float uWind;
+// The wake of someone wading or swimming (wake.ts, shaders/shared/wake-shape.glsl): each of his last steps'
+// place (x, z), the moment it was made by uTime and its strength (nought for a step not yet made); the way he
+// was going at each, the pace its wake is drawn for and a number that makes it unlike the last; and where he is.
+uniform vec4 uWakeSteps[WAKE_STEPS];
+uniform vec4 uWakeWays[WAKE_STEPS];
+uniform vec4 uWader;
+// How strong the wake is drawn: 1, but for a debug slider.
+uniform float uWakeShare;
 // The 16 biggest things standing in the surf: x, z, radius. An empty place has a negative radius. They lie in four
 // groups of four neighbours, and round each group a circle (x, z, radius) that holds all its foam.
 uniform vec3 uSurfObstacles[16];
@@ -81,6 +89,8 @@ uniform sampler2D uShoreRound;
 // The ground's height as a picture (floor-height-picture.ts): read in place of the island's formula while
 // WATER_FLOOR_FROM_PICTURE is defined, which it is wherever the picture could be drawn.
 uniform sampler2D uFloorHeight;
+// The ground's height with its steep places filled in (gentle-floor-picture.ts), over GENTLE_FLOOR_SPAN metres.
+uniform sampler2D uGentleFloor;
 // The two sky pictures being blended, and how far from A to B (clouds.ts); the colours of cloud in the sun and in
 // shade.
 uniform sampler2D uSkyPictureFrom;
@@ -137,6 +147,7 @@ varying vec2 vWhiteMass;
 #include "../shaders/shared/raised-through-surface"
 #include "torn-edge"
 #include "foam-in-this-light"
+#include "../shaders/shared/wake-shape"
 
 // The picture of what is under the sea, read at its own dots, whatever softer copies of itself it keeps. (A
 // reading that takes its copy from how its place changes across the screen may not be made inside a branch,
@@ -272,10 +283,15 @@ const vec2 SMALL_RIPPLES_RUN = vec2(0.131, 0.072);
 const float RIPPLES_REPEAT = 1000.0;
 
 // The lines that run up a wave's face: how many times the detail texture goes round the atoll for them (one line
-// to some 20 cm of the wave's length), and how far they tilt the face.
+// to some 20 cm of the wave's length), how far they tilt the face and how much they shade it. And they come in
+// stretches: the least of them there is, between stretches, as a share of the most.
+// (At a tilt of 1.6 and a shade of 0.55, the same along the whole wave, the face was a pleated curtain: dark
+// bands a stride apart from end to end, where a real face is glass with a few fine lines drawn up it here and
+// there. Ryan, 27 November 2026: "they look unnatural". A first easing; the face against footage is still to do.)
 const float FACE_LINES_ROUND = 816.0 / FULL_TURN;
-const float FACE_LINES_TILT = 1.6;
-const float FACE_LINES_SHADE = 0.55;
+const float FACE_LINES_TILT = 0.8;
+const float FACE_LINES_SHADE = 0.2;
+const float FACE_LINES_BETWEEN = 0.15;
 // How much brighter the water is on a slope turned full to the sun than on one edge on to it.
 const float SUN_ON_SLOPES = 0.6;
 
@@ -287,18 +303,30 @@ const float STEEP_FOAM_FALLS = 1.4;
 const float PILED_LUMPS = 2.6;
 const float PILED_HOLLOWS = 0.22;
 
-// The mirrored sky begins to hide what is under a ripple's side where the eye looks this far along that side, and
-// hides all it can from the second number on (1 less the cosine of the angle from square on to it: 0.7 is 73
-// degrees, 0.96 is 88). (Nearer than that it hid the aqua of the shallows, which real water keeps for a long way
-// out.)
-const vec2 MIRROR_HIDES_FROM = vec2(0.7, 0.96);
-// (That is so where what lies under the surface is bright, in the sun: pale sand, or shallow water's own aqua. It
-// fades out between these depths, and with the daylight and under a cloud: over deep water, and at dusk, the
-// mirror is as strong as the angle makes it.)
-const vec2 MIRROR_DROWNED_OVER = vec2(1.0, 6.0);
-// How much more ruffled water mirrors than smooth, looked at from a middling angle: a gust is a patch of the
-// sky's deep blue on clear water. (At 0.3 the patches could hardly be told from the water between them.)
-const float RUFFLED_MIRRORS = 0.5;
+// How much of the sky the surface mirrors is the law's, as an eye with no filter before it sees it
+// (docs/research/seeing-through-water-from-a-low-eye.md has the law's tables and where these numbers are from).
+// Flat water mirrors a fiftieth of the light that meets it square on and all of it edge on; between, within a
+// half of a hundredth of the law for light that is not polarised, MIRRORED_SQUARE_ON and the rest of
+// (1 - c) * exp(-MIRROR_FALLS_OFF * c), c being the cosine of the angle from square on.
+const float MIRRORED_SQUARE_ON_FROM_ABOVE = 0.0204;
+const float MIRROR_FALLS_OFF = 5.22;
+// A sea in a breeze is rough with ripples too fine to draw, and far off with all its ripples: its far sides are
+// turned from the eye and hidden behind its near ones, and it never mirrors as flat water looked along would.
+// Measured by how steep its ripples are, squared and averaged: 0.003 in a calm, and as much more as the second
+// number in a wind of 1 (which is taken for 6 m a second: Cox and Munk's measure of the open sea, 0.005 for
+// every metre a second). Such a sea mirrors as flat water would that was looked at more squarely, by the third
+// number's share of that measure (it fits the law's table for a rippled sea within three hundredths). So in the
+// usual breeze the sea mirrors four tenths of the sky at most, where flat water would mirror nine.
+// (Before the law was held to, the mirror was Schlick's rule eased by the wind, with two things laid on it: over
+// bright shallows it was kept off the water until the eye looked far along it, and a gust's patch was given
+// half as much again. Measured, it mirrored nothing of the sky nearer than fifteen degrees below the horizon,
+// where the law has a fifth, and six tenths from seven degrees down, where the law has four: clear water
+// ended at a band where the mirror began.)
+const vec2 RIPPLES_SLOPES_SQUARED = vec2(0.003, 0.031);
+const float ROUGH_LOOKS_SQUARER = 0.83;
+// A gust's patch is rougher than the water round it and a slick smoother: by this much of the measure at the
+// least, and so much more for the pattern of the gusts (1 for the two together is the wind's own).
+const vec2 ROUGH_IN_GUSTS = vec2(0.3, 1.0);
 // With no wind the broad ripples keep this share of the slope they have in the usual breeze.
 const float NEVER_QUITE_STILL = 0.25;
 // How much of the middling ripples (the second reading) wholly sheltered water keeps.
@@ -376,6 +404,26 @@ const float OUTLINE_LOOKED_PAST = 4.0;
 // reads it from there. Only where the water is a sheet on the sand, thinner than the first of these (m), and
 // not at all where it is deeper than the second: read so under a swell, the whole floor would heave with it.
 const vec2 A_SHEET_ON_THE_SAND = vec2(0.15, 0.6);
+// How much steeper the small ripples are between the two arms of a wader's wake (wake-shape.glsl).
+const float WAKE_CRINKLES = 0.9;
+// But from a low eye that reading is shifted a long way: where the swell has drawn half a metre back from the
+// reef's ridge, by four metres along the water from a wader's eye, and ten from a swimmer's. Let go over the
+// half metre of depth above, on a floor that falls away, the reading stood still or ran backwards as the dot
+// went forwards: the floor was drawn out into streaks along the water's edge, and beyond them the ridge was
+// drawn a second time, as a strip afloat on the deep. So:
+// The shift is let go by how thick the water is over the gentle floor (gentle-floor-picture.ts: the ground
+// with its steep places filled in, over which the water's thickness never changes faster than
+// GENTLE_FLOOR_FALLS), over as many metres of that as keep the reading moving forwards at half the dot's own
+// pace or better: SHEET_LET_GO_BY_SHIFT times the shift (in metres along the water) times how fast that
+// thickness can change (the gentle floor's fall, and the surface's own slope).
+// But over no more than SHEET_LET_GO_OVER_AT_MOST metres of it, or a floor that lies a metre and more down
+// everywhere, far from any sheet, would heave with the swell (the reef flat does, and the lagoon's shelf). And
+// so the shift itself is no more than can be let go over that: SHEET_SHIFTED_AT_MOST metres along the water.
+// (That holds the far sheets back from a low eye: wet rock under a sheet ten metres from a wader is read a
+// metre or two from where it lies. It is little on the screen, so far off, and it does not tear.)
+const float SHEET_LET_GO_BY_SHIFT = 3.0;
+const float SHEET_LET_GO_OVER_AT_MOST = 1.0;
+const float SHEET_SHIFTED_AT_MOST = SHEET_LET_GO_OVER_AT_MOST / (SHEET_LET_GO_BY_SHIFT * GENTLE_FLOOR_FALLS);
 // Where the swell breaks the water is churned up and never quite clear: it is this much cloudier than clear
 // water (water-veil.glsl's hiddenByWater).
 const float CHURNED_CLOUDIER = 0.8;
@@ -835,6 +883,7 @@ void main() {
   // floor, sea-floor-pictures.ts). (Not the far sea, whose floor is not drawn. This is the water's own colour
   // only: how much it hides goes by the depth of the very thing behind it, below.)
   float liftOverSea = vWaterPosition.y - uSeaLevel;
+
   float sightLevel = max(length(towardsCamera.xz), 1e-3);
   float hasFloor = uIsFlatSheet < 0.5 || inLagoon > 0.5 ? 1.0 : 0.0;
   // (Under the far sea there is no floor to ask after: nothing is read there. The picture has no mipmaps, so it
@@ -903,7 +952,10 @@ void main() {
   // is drawn up it.
   vec4 faceLines = texture2D(uDetail, vec2(directionFromCentre * FACE_LINES_ROUND,
     (vWaterPosition.y - uSeaLevel) * 0.05 + metresOffBeach * 0.01 - uTime * 0.012));
-  float faceLine = (faceLines.r - 0.5) * awayFromSeam;
+  // (two of the reading's patterns together, so that no one spacing shows; and in stretches, by the broad
+  // ripples' own pattern: FACE_LINES_BETWEEN)
+  float faceLine = (0.6 * faceLines.r + 0.4 * faceLines.g - 0.5) * awayFromSeam
+    * mix(FACE_LINES_BETWEEN, 1.0, smoothstep(0.38, 0.66, ripplesLarge.b));
   float fallingStreak = faceLines.a * 0.6 + faceLines.b * 0.4;
   // Along the shore and up the water's height alike, for foam on steep water - the front of white water, the mass
   // a landed lip throws up - where the readings laid on from above would be smeared down it.
@@ -981,8 +1033,11 @@ void main() {
   // lies in the water in long lazy shapes.)
   // (And the small ripples are never steeper than SMALL_RIPPLES_STEEPEST times the usual: in a gale it is the
   // waves that grow, not the ripples on them.)
-  vec2 broadRipplesSlope = largeRipples * max(ruffling, NEVER_QUITE_STILL);
-  vec2 smallRipplesSlope = smallRipples * min(ruffling, SMALL_RIPPLES_STEEPEST);
+  // (With the wake of whoever is wading or swimming here: its crests mirror the sky and bend what is under them
+  // as the broad ripples do, and between its two arms the small ripples are so much the steeper: crinkled.)
+  vec4 wake = wakeAt(xz);
+  vec2 broadRipplesSlope = largeRipples * max(ruffling, NEVER_QUITE_STILL) + wake.xy;
+  vec2 smallRipplesSlope = smallRipples * min(ruffling, SMALL_RIPPLES_STEEPEST) * (1.0 + WAKE_CRINKLES * wake.w);
   vec2 surfaceSlope = broadRipplesSlope + smallRipplesSlope;
 
   // ---- Swell lines ----
@@ -1054,12 +1109,14 @@ void main() {
   float flatFacesEye = 1.0 - lookedAlong;
   float rippleFacesEye = clamp(dot(normal, towardsCamera), 0.0, 1.0);
   float facesEye = mix(flatFacesEye, rippleFacesEye, clamp(rippleFacesEye / max(flatFacesEye, 1e-3), 0.0, 1.0));
-  float turnedAway = clamp(1.0 - facesEye, 0.001, 1.0);
-  float turnedAwaySquared = turnedAway * turnedAway;
-  // (the fifth power, by multiplying: Schlick's rule)
-  float fresnel = 0.02 + 0.98 * turnedAwaySquared * turnedAwaySquared * turnedAway;
-  // (a calm sea is a true mirror at a low angle)
-  fresnel *= 1.0 - mix(0.40, 0.14, slick) * min(uWind * 2.3, 1.0) * fresnel;
+  // (RIPPLES_SLOPES_SQUARED, above: rougher in a gust's patch, smoother in a slick; in broad patches the size
+  // of the gusts themselves, the 37 m reading and the slow one together, so that neither's repeat shows)
+  float ruffled = (1.0 - slick) * (0.2 + 1.5 * ripplesLarge.b * (0.5 + windPatches.b));
+  float slopesSquared = RIPPLES_SLOPES_SQUARED.x
+    + RIPPLES_SLOPES_SQUARED.y * uWind * min(ROUGH_IN_GUSTS.x + ROUGH_IN_GUSTS.y * ruffled, 2.0);
+  float metSquarely = min(sqrt(facesEye * facesEye + ROUGH_LOOKS_SQUARER * slopesSquared), 1.0);
+  float fresnel = MIRRORED_SQUARE_ON_FROM_ABOVE
+    + (1.0 - MIRRORED_SQUARE_ON_FROM_ABOVE) * (1.0 - metSquarely) * exp(-MIRROR_FALLS_OFF * metSquarely);
   // (A ray mirrored a little way down into the water, off a ripple, is turned back up to the sky. One mirrored well
   // down - under a lip, or off a face seen from above - meets the sea: there the surface mirrors water like itself.)
   vec3 mirrored = reflect(-towardsCamera, normal);
@@ -1240,10 +1297,26 @@ void main() {
     // (the sand under a sheet of water that lies above or below the still sea: A_SHEET_ON_THE_SAND, above)
     // (measured from the level the raising takes the sea to lie at: the still sea's, but for a swimmer on a wave)
     float liftOverRaisingLevel = vWaterPosition.y - (cameraPosition.y - uEyeOverRaisingLevel);
-    float sheetFromStillSea = clamp(liftOverRaisingLevel, -LOWERED_OUT_OF_SEA_WITHIN, LOWERED_OUT_OF_SEA_WITHIN)
-      * (1.0 - smoothstep(A_SHEET_ON_THE_SAND.x, A_SHEET_ON_THE_SAND.y, waterDepth));
-    float drawnLower = sheetFromStillSea
+    float drawnLowerInFull = clamp(liftOverRaisingLevel, -LOWERED_OUT_OF_SEA_WITHIN, LOWERED_OUT_OF_SEA_WITHIN)
       * raisedShareAtSurface(dot(toCamera.xz, toCamera.xz), uEyeOverRaisingLevel, bentLeavingSea(uRaisingShare));
+    // How far along the water the reading would be shifted in full (the sand is drawn so much lower, or
+    // higher, as seen from an eye so far off and so high over it), and what is kept of that:
+    // SHEET_SHIFTED_AT_MOST, above.
+    float shiftedInFull = abs(drawnLowerInFull) * length(toCamera.xz) / max(toCamera.y + drawnLowerInFull, 0.05);
+    float shiftedBy = min(shiftedInFull, SHEET_SHIFTED_AT_MOST);
+    // (How thick the water is as the gentle floor has it. Its picture has no smaller copies of itself, and may
+    // be read here, inside a branch.)
+    #ifdef WATER_HAS_GENTLE_FLOOR
+    float overGentleFloor = min(waterDepth,
+      vWaterPosition.y - texture2D(uGentleFloor, xz / GENTLE_FLOOR_SPAN + 0.5).r);
+    #else
+    float overGentleFloor = waterDepth;
+    #endif
+    float surfaceSlopes = sqrt(max(1.0 - waveNormal.y * waveNormal.y, 0.0)) / max(waveNormal.y, 0.3);
+    float letGoOver = clamp(SHEET_LET_GO_BY_SHIFT * shiftedBy * (GENTLE_FLOOR_FALLS + surfaceSlopes),
+      A_SHEET_ON_THE_SAND.y - A_SHEET_ON_THE_SAND.x, SHEET_LET_GO_OVER_AT_MOST);
+    float drawnLower = drawnLowerInFull * (shiftedBy / max(shiftedInFull, 1e-4))
+      * (1.0 - smoothstep(A_SHEET_ON_THE_SAND.x, A_SHEET_ON_THE_SAND.x + letGoOver, overGentleFloor));
     vec3 hereAsSeen = (viewMatrix * vec4(vWaterPosition, 1.0)).xyz;
     vec3 sandAsDrawn = hereAsSeen - viewMatrix[1].xyz * drawnLower;
     onPicture += (sandAsDrawn.xy / max(-sandAsDrawn.z, 0.05) - hereAsSeen.xy / max(-hereAsSeen.z, 0.05))
@@ -1349,32 +1422,15 @@ void main() {
   glints *= cloudLight * cloudLight * mix(uSunThroughCloud, 1.0, smoothstep(0.04, 0.16, uSunDirection.y));
   // (a swell line's face is darker, its back lighter, from whatever angle it is seen: the tilt alone only shows at a
   // low angle)
-  // What the surface mirrors, and what that hides. A ripple's side that the eye looks far along shows the sky
-  // and not the floor, even in clear shallow water: there the mirror lies over the water, and both over the floor.
-  // A side the eye looks into more squarely lets the light up from a bright floor drown the mirror: there it only
-  // tints the water, and shallow water stays clear to its floor. `mirrorHides` goes from the one to the other,
-  // ripple by ripple: so near the eye a few streaks of sky lie on clear water, and far off it is all sky. And a
-  // film of water on the sand mirrors nothing.
-  float facetLookedAlong = 1.0 - facesEye;
-  float floorDrownsMirror = (1.0 - smoothstep(MIRROR_DROWNED_OVER.x, MIRROR_DROWNED_OVER.y, seenDepth))
-    * uDaylight * mix(0.5, 1.0, cloudLight);
-  float mirrorHides = mix(1.0, smoothstep(MIRROR_HIDES_FROM.x, MIRROR_HIDES_FROM.y, facetLookedAlong),
-    floorDrownsMirror) * smoothstep(0.05, 0.5, waterDepth);
+  // What the surface mirrors, and what that hides: the mirror lies over the water, and both over the floor, by
+  // as much of the light as the law has the surface mirror, ripple by ripple. So near the eye a few streaks of
+  // sky lie on clear water, a faint sheen of sky lies on all of it, and far off the sky has four tenths of it
+  // and the water and its floor the rest. And a film of water on the sand mirrors nothing: there the sky only
+  // tints the water.
+  float mirrorHides = smoothstep(0.05, 0.5, waterDepth);
   vec3 inMirror = mix(skyMirrored, waterColour, mirrorsTheSea);
   glints *= 1.0 - mirrorsTheSea;
-  // Ruffled water mirrors more of the sky than smooth water does when it is looked down on at a middling angle:
-  // the far sides of its ripples are turned nearly edge on to the eye. So a gust shows as a patch of the sky's
-  // deeper blue lying on clear water, and the slick beside it as a window to the floor. (Not looked along from far
-  // off, where smooth water is the better mirror.)
-  // (In broad patches, the size of the gusts themselves: the 37 m reading and the slow one together, so that
-  // neither's repeat shows. Broken up by the 14 m reading as well, the patches were blotches a few strides
-  // across, and the water was busy with them.)
-  float ruffled = (1.0 - slick) * (0.2 + 1.5 * ripplesLarge.b * (0.5 + windPatches.b))
-    * min(windOverUsual, 1.5);
-  // (Nor on a wave's face: a gust's patch of sky across it read as a smear of cloud on the wave.)
-  float ruffledMirrors = RUFFLED_MIRRORS * ruffled * (1.0 - smoothstep(0.9, 0.99, lookedAlong))
-    * (1.0 - smoothstep(0.02, 0.15, steep));
-  float mirrors = min(fresnel + ruffledMirrors, 1.0) * mirrorHides;
+  float mirrors = fresnel * mirrorHides;
   vec3 tinted = mix(waterColour, inMirror, fresnel * (1.0 - mirrorHides));
   float hides = 1.0 - (1.0 - opacity) * (1.0 - mirrors);
   vec3 seen = (tinted * opacity * (1.0 - mirrors) + inMirror * mirrors) / max(hides, 1e-3);

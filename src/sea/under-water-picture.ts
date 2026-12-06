@@ -221,7 +221,6 @@ export function createUnderWaterPicture(
   let areSofterCopiesKept = hasSofterCopies;
   let smearingWithCopies = uniforms.uSmearingShare.value;
   let isCoveredDrawnTwice = false;
-  const usuallyDrawsFrom = camera.near;
 
   // What shows through a crack between two of the sea's sheets, while the floor under them is
   // left out of the screen's drawing: the picture, straight behind the crack. Drawn after the
@@ -262,14 +261,6 @@ export function createUnderWaterPicture(
     else camera.layers.disable(ONLY_IN_PICTURE);
     ground.drawWhatSeaCovers(isDrawn);
     backing.visible = !isDrawn;
-  }
-
-  /** The nearest the camera draws at: nearer than usual for an eye low over the sea. */
-  function drawFrom(distance: number): void {
-    if (camera.near === distance) return;
-
-    camera.near = distance;
-    camera.updateProjectionMatrix();
   }
 
   return {
@@ -334,8 +325,6 @@ export function createUnderWaterPicture(
 
       const isDrawn = !isCameraUnderWater && !isSeaDrained;
       uniforms.uPictureDrawn.value = isDrawn ? 1 : 0;
-      const { within, drawsFrom } = config.eyeLowOverSea;
-      drawFrom(isDrawn && eyeOverSea < within ? drawsFrom : usuallyDrawsFrom);
       // (With no picture, the screen is all there is to draw what is under the sea.)
       drawWhatSeaCovers(true);
       if (!isDrawn) return;
@@ -372,6 +361,8 @@ export function createUnderWaterPicture(
         uniforms.uSeaLevel.value - config.backing.under,
         camera.position.z,
       );
+      // (moved between the frame's two drawings, when the scene's places are no longer worked out)
+      backing.updateMatrixWorld();
       intoSeaPicture.end();
       waterMaterials.show(true);
       renderer.setClearAlpha(clearAlpha);

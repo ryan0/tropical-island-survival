@@ -30,9 +30,18 @@ export const lightsConfig = {
     /** The sun straight overhead has no sideways direction; this is used instead. */
     overheadRight: [1, 0, 0],
     overheadLimit: 1e-6,
-    /** The map is redrawn when the box has moved further than this (squared) or the sun has turned past this cosine. */
+    /**
+     * The map is redrawn when the box has moved further than this (squared) or the sun has turned
+     * past this cosine: a third of a degree, in which the shadow of a palm's top moves a hand's
+     * breadth. (It was a twelfth of a degree, `sunTurnCosineOnceWas`, which a ten-minute day's sun
+     * turns through four to seven times a second: and each redrawing draws every palm and bush
+     * near by again, half as much again as a whole frame draws. On Ryan's phone the frame rate
+     * "almost cycled" between 50 and 60 in the water, where a frame has least to spare. The old
+     * figure is kept for the debug panel's switch, to compare the two.)
+     */
     moveThresholdSquared: 1e-4,
-    sunTurnCosine: 0.999999,
+    sunTurnCosine: 0.999983,
+    sunTurnCosineOnceWas: 0.999999,
   },
 
   hemisphere: {
