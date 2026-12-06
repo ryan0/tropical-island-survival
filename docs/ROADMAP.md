@@ -2749,7 +2749,13 @@ pairs); six passes, of which the first two were colour (the heliotrope came out 
 leaf atlas's green is an olive, and a tint must be worked out from it and not guessed), one the grove's trunk
 (five flat sides and the bark's bands made a stack of rings of it; then its limbs, which were straight and
 made a candlestick of it, were given a bow, and its bark, cream in the sun, was greyed), one the home clearing
-(it had lost its broadleaf shade to chance: they now stand near home by rule).
+(it had lost its broadleaf shade to chance: they now stand near home by rule). **Then against photographs,** which the plan
+had promised and which came last (38 from Wikimedia Commons, `reference-photos/islet-plants/`): they put
+both new trees right, the heliotrope from silver-grey to a pale green dome with cream flowers and the grove
+tree from one straight trunk under a dark roof to two or three crooked stems under a thin one (`ISLET.md`,
+"What the photographs corrected"; `node_modules/.cache/look/islet-6-dec/4-beside-the-photographs.png`).
+Shaping from a written description cost two passes that looking first would have saved: fetch the
+photographs before the first model is made.
 
 *Known, and left:*
 - The grove's limbs all leave the trunk at two heights. (Roots run out from its foot since the last pass.)
@@ -2757,7 +2763,7 @@ made a candlestick of it, were given a bow, and its bark, cream in the sun, was 
 - Away from home the arms are as thin as they were ("fewer far from home" is unchanged): a real arm would be
   scrub from shore to shore.
 - Nothing was done for rock: there is no Pemphis because the shore has no rampart for it.
-- Reference photographs were not fetched: the two trees are from written descriptions.
+- The hedge is mounds that grow up a ramp, not the one smooth shorn surface the photographs show.
 - **The phone has not seen it.**
 
 ## Later

@@ -115,16 +115,16 @@ before and after (`tools/look/frame-counts.ts`), in thousands of triangles and i
 
 | View | Before | After |
 | --- | --- | --- |
-| From the sea, chest deep, facing home (the phone's late view) | 958 in 533 | 973 in 528 |
-| Inland from the ocean beach | 1079 in 509 | 1093 in 526 |
-| The home clearing | 897 in 435 | 879 in 439 |
-| The islet's middle, east of home | 880 in 335 | 796 in 323 |
-| From the lagoon, facing home | 940 in 315 | 905 in 310 |
+| From the sea, chest deep, facing home (the phone's late view) | 958 in 533 | 974 in 528 |
+| Inland from the ocean beach | 1079 in 509 | 1097 in 526 |
+| The home clearing | 897 in 435 | 882 in 439 |
+| The islet's middle, east of home | 880 in 335 | 799 in 323 |
+| From the lagoon, facing home | 940 in 315 | 909 in 310 |
 | Above the home shore | 911 in 521 | 909 in 518 |
-| The east arm from the air | 770 in 518 | 797 in 506 |
+| The east arm from the air | 770 in 518 | 799 in 506 |
 
-Level from the two beaches to within a hundredth, less in the islet's middle and from the lagoon; the east
-arm, where heliotrope now stands, a thirtieth more. To hold
+Level from the two beaches to within a fiftieth, less in the islet's middle and from the lagoon; the east
+arm, where heliotrope now stands, a twenty-fifth more. To hold
 it, some of the older kinds are fewer (the hedge's shrubs 480 to 425, scrub 200 to 115, broadleaf trees 46 to
 30, rosettes 420 to 360, vine mats 260 to 230, palms 200 to 184) and three of them change to their simpler
 shapes a little sooner. **The phone's frame rate is the phone's to say.**
@@ -200,5 +200,23 @@ true borrowings, by how large a liberty each is:
 - The angle of the wind-cut ramp, and how far spray carries inland.
 - How the plants move in wind and catch the light: almost no source says.
 - Times for the fire plough, for digging a well, for shaping hardwood with shell.
-- Reference photographs were listed (pages on Wikimedia Commons, in the research's notes) and none was fetched:
-  the two new trees were shaped from the written descriptions.
+- Photographs of some things (`reference-photos/README.md`, `islet-plants.md`: 38 were fetched): a tree
+  heliotrope taller than a man on an atoll (Midway's are all shrubs); a Pisonia forest from inside on a
+  Pacific atoll at any size worth looking at (the good one is from a Great Barrier Reef cay, and its page
+  says only "Forest": it was taken for Pisonia by its look); a pandanus grove; coconuts leaning over a
+  lagoon; anything from the air.
+
+## What the photographs corrected
+
+The two new trees were first shaped from the written descriptions, and the photographs put both right:
+
+- **The tree heliotrope is a pale, fresh green, not grey.** "Silver" is its felt of hairs in some lights;
+  made silver-grey it was not the plant. It is a dome that hangs well down, not a flat umbrella, and its
+  crown is sprinkled with curled heads of cream flowers. (Made the hedge's own green it could not be told
+  from the hedge: it is kept a little paler and greyer than the photographs show, and that is a liberty.)
+- **A Pisonia grove is many crooked stems, not columns.** Each tree stands on two or three pale, smooth,
+  leaning stems from one foot, forking low; its roof is thin, a light green with the sky showing through,
+  and the floor is litter and flecks of sun. Ours had one straight trunk a metre through under a dark
+  closed roof.
+- **The hedge where the sea beats is one smooth ramp** of bright yellow-green down to the rubble (Caroline):
+  ours is mounds that grow up the ramp, which is the idea and not yet the smoothness.

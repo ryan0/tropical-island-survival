@@ -197,9 +197,13 @@ export function scrubBush(random: Random): PlantModel {
   return scrub.model();
 }
 
-// A heliotrope's leaves are felted with silver hairs: grey-green beside the hedge's gloss.
-const HELIOTROPE_SILVER: Triple = [1.24, 1.16, 1.58];
-// Its limbs: where each ends, and the size of the flat mass of leaves it carries.
+// A heliotrope's leaves are a pale green, lighter and a little greyer than the hedge's for their
+// felt of fine hairs (silver only in some lights: made grey they were not the plant, by the
+// photographs; made the hedge's own green they could not be told from it), and its crown is
+// sprinkled with curled heads of small cream flowers.
+const HELIOTROPE_PALE: Triple = [1.22, 1.26, 1.42];
+const HELIOTROPE_CREAM: Triple = [2.5, 2.05, 2.7];
+// Its limbs: where each ends, and the size of the mass of leaves it carries.
 const HELIOTROPE_LIMBS: readonly Limb[] = [
   [2.5, 3.3, 0.5, 1.45],
   [-2.2, 3.5, -1.0, 1.5],
@@ -211,10 +215,11 @@ const HELIOTROPE_LIMBS: readonly Limb[] = [
 
 /**
  * Tree heliotrope, the small tree of every atoll's beach top: a short, thick, leaning trunk that
- * forks low into limbs running out nearly level, each ending in a flat mass of big silver-green
- * rosettes, so that the whole is an umbrella wider than it is tall.
+ * forks low into limbs running out nearly level, each ending in a rounded mass of big pale
+ * rosettes that hangs well down, so that the whole is a dome wider than it is tall.
+ * `flowersPlacedBy` is its flowers' own stream of random numbers.
  */
-export function treeHeliotrope(random: Random): PlantModel {
+export function treeHeliotrope(random: Random, flowersPlacedBy: Random): PlantModel {
   const tree = createPlantShape(random, { inLeafAtlas: true });
   const fork: Triple = [0.35, 1.5, 0.15];
   tree.addStem({
@@ -245,37 +250,49 @@ export function treeHeliotrope(random: Random): PlantModel {
       shade: 1.15,
     });
     tree.addDarkCore({
-      centre: [x, y, z],
+      centre: [x, y - 0.1, z],
       radius: size * 0.6,
-      halfHeight: size * 0.22,
+      halfHeight: size * 0.3,
       segments: 5,
       rings: 3,
     });
     tree.addLeafMass({
-      centre: [x, y, z],
-      radii: [size, size * 0.42, size],
+      centre: [x, y - 0.1, z],
+      radii: [size, size * 0.56, size],
       sprigs: Math.round(33 * size),
       sprigSize: 0.32,
-      reachBelowMiddle: 0.45,
-      tint: HELIOTROPE_SILVER,
+      reachBelowMiddle: 0.7,
+      tint: HELIOTROPE_PALE,
     });
     tree.addLeafMass({
-      centre: [x, y - 0.05, z],
-      radii: [size * 0.62, size * 0.3, size * 0.62],
+      centre: [x, y - 0.15, z],
+      radii: [size * 0.62, size * 0.36, size * 0.62],
       sprigs: Math.round(9 * size),
       sprigSize: 0.28,
-      reachBelowMiddle: 0.8,
-      tint: HELIOTROPE_SILVER,
+      reachBelowMiddle: 0.9,
+      tint: HELIOTROPE_PALE,
     });
+    tree.addLeafMass(
+      {
+        centre: [x, y - 0.1, z],
+        radii: [size * 1.05, size * 0.6, size * 1.05],
+        sprigs: Math.round(7 * size),
+        sprigSize: 0.1,
+        reachBelowMiddle: 0.3,
+        tint: HELIOTROPE_CREAM,
+      },
+      flowersPlacedBy,
+    );
   }
   return tree.model();
 }
 
-// A grove tree's trunk is pale grey and smooth, and its leaves a soft green.
-const GROVE_BARK: Triple = [0.98, 1.04, 1.16];
-const GROVE_GREEN: Triple = [0.85, 1.0, 0.8];
+// A grove tree's trunks are pale grey and smooth, and its leaves a light green that the sky
+// shows through: its roof is thin.
+const GROVE_BARK: Triple = [1.12, 1.17, 1.28];
+const GROVE_GREEN: Triple = [0.98, 1.14, 0.86];
 const GROVE_ROOTS = 5;
-// Its great limbs: where each ends, and the size of the mass of leaves it carries.
+// Its limbs: where each ends, and the size of the mass of leaves it carries.
 const GROVE_LIMBS: readonly Limb[] = [
   [3.2, 9.6, 0.8, 2.5],
   [-2.9, 10.0, -1.5, 2.6],
@@ -284,123 +301,145 @@ const GROVE_LIMBS: readonly Limb[] = [
   [2.2, 11.0, 2.6, 2.2],
   [0.0, 11.9, 0.0, 2.9],
 ];
+// It stands on two or three stems from one foot, each crooked: where each leaves the ground, the
+// knee it bends at, the fork it ends in, how thick it is at its foot, and which limbs it carries.
+const GROVE_STEMS: readonly {
+  foot: Triple;
+  knee: Triple;
+  fork: Triple;
+  radius: number;
+  limbs: readonly number[];
+}[] = [
+  {
+    foot: [0.25, -0.4, 0.1],
+    knee: [0.75, 2.6, 0.5],
+    fork: [0.5, 5.4, 0.2],
+    radius: 0.5,
+    limbs: [0, 4, 5],
+  },
+  {
+    foot: [-0.3, -0.4, -0.25],
+    knee: [-1.1, 2.2, -0.9],
+    fork: [-1.0, 4.4, -1.5],
+    radius: 0.38,
+    limbs: [1, 2],
+  },
+  {
+    foot: [-0.15, -0.4, 0.4],
+    knee: [-0.5, 1.9, 1.3],
+    fork: [-0.9, 3.9, 1.7],
+    radius: 0.3,
+    limbs: [3],
+  },
+];
 
 /**
- * The grove tree of the islet's middle (Pisonia): a pale, smooth trunk a metre through, flared
- * at its foot, that forks into a few great limbs, the first of them low; and a crown of soft
- * leaves that closes with its neighbours' into one roof, with nothing but trunks under it.
+ * The grove tree of the islet's middle (Pisonia): two or three pale, smooth, crooked stems from
+ * one foot, each forking into limbs that bow as they rise; and a thin roof of soft light leaves
+ * that closes with its neighbours', with nothing under it but trunks and its own litter.
  */
 export function groveTree(random: Random): PlantModel {
   const tree = createPlantShape(random, { inLeafAtlas: true });
-  const lowFork: Triple = [0.12, 3.6, 0.04];
-  const highFork: Triple = [0.3, 5.4, 0.1];
-  tree.addStem({
-    from: [0, -0.4, 0],
-    to: [0.04, 0.8, 0.0],
-    fromRadius: 0.98,
-    toRadius: 0.58,
-    barkStart: 0,
-    shade: GROVE_BARK,
-    barkSpan: 0.03,
-    sides: 9,
-  });
-  tree.addStem({
-    from: [0.04, 0.8, 0.0],
-    to: lowFork,
-    fromRadius: 0.58,
-    toRadius: 0.46,
-    barkStart: 0.2,
-    shade: GROVE_BARK,
-    barkSpan: 0.03,
-    sides: 9,
-  });
-  tree.addStem({
-    from: lowFork,
-    to: highFork,
-    fromRadius: 0.46,
-    toRadius: 0.34,
-    barkStart: 0.5,
-    shade: GROVE_BARK,
-    barkSpan: 0.03,
-    sides: 7,
-  });
   // Roots run out over the ground from its foot, as a real one stands on a platform of them.
   for (let root = 0; root < GROVE_ROOTS; root++) {
     const angle = (root / GROVE_ROOTS) * FULL_TURN + 0.4;
     const reach = 1.7 + 0.5 * Math.sin(root * 2.3);
     tree.addStem({
-      from: [Math.cos(angle) * 0.45, 0.42, Math.sin(angle) * 0.45],
+      from: [Math.cos(angle) * 0.4, 0.4, Math.sin(angle) * 0.4],
       to: [Math.cos(angle) * reach, -0.3, Math.sin(angle) * reach],
-      fromRadius: 0.24,
+      fromRadius: 0.22,
       toRadius: 0.07,
       barkStart: 0.1,
       shade: GROVE_BARK,
       barkSpan: 0.03,
     });
   }
-  for (const [i, [x, y, z, size]] of GROVE_LIMBS.entries()) {
-    // Two of the limbs leave the trunk low, and the rest from its top. Each goes out and up in
-    // three reaches, bowing a little to one side on the way: a straight one is a candlestick's.
-    const fork = i === 1 || i === 3 ? lowFork : highFork;
-    const rise = y - fork[1];
-    const bow = i % 2 === 0 ? 0.35 : -0.35;
-    const knee: Triple = [x * 0.3 - z * 0.06 * bow, fork[1] + rise * 0.3, z * 0.3 + x * 0.06 * bow];
-    const elbow: Triple = [
-      x * 0.62 + z * 0.1 * bow,
-      fork[1] + rise * 0.68,
-      z * 0.62 - x * 0.1 * bow,
-    ];
+  for (const { foot, knee, fork, radius, limbs } of GROVE_STEMS) {
     tree.addStem({
-      from: fork,
+      from: foot,
       to: knee,
-      fromRadius: 0.27,
-      toRadius: 0.2,
-      barkStart: 0.3,
+      fromRadius: radius * 1.35,
+      toRadius: radius * 0.86,
+      barkStart: 0,
       shade: GROVE_BARK,
       barkSpan: 0.03,
-      sides: 6,
+      sides: 8,
     });
     tree.addStem({
       from: knee,
-      to: elbow,
-      fromRadius: 0.2,
-      toRadius: 0.13,
-      barkStart: 0.4,
+      to: fork,
+      fromRadius: radius * 0.86,
+      toRadius: radius * 0.66,
+      barkStart: 0.3,
       shade: GROVE_BARK,
       barkSpan: 0.03,
+      sides: 7,
     });
-    tree.addStem({
-      from: elbow,
-      to: [x * 0.9, y - 0.5, z * 0.9],
-      fromRadius: 0.13,
-      toRadius: 0.06,
-      barkStart: 0.5,
-      shade: GROVE_BARK,
-      barkSpan: 0.03,
-    });
-    tree.addDarkCore({
-      centre: [x, y, z],
-      radius: size * 0.62,
-      halfHeight: size * 0.36,
-      segments: 6,
-      rings: 3,
-    });
-    tree.addLeafMass({
-      centre: [x, y, z],
-      radii: [size, size * 0.6, size],
-      sprigs: Math.round(38 * size),
-      sprigSize: 0.43,
-      reachBelowMiddle: 0.55,
-      tint: GROVE_GREEN,
-    });
-    tree.addLeafMass({
-      centre: [x, y - 0.2, z],
-      radii: [size * 0.66, size * 0.42, size * 0.66],
-      sprigs: Math.round(9 * size),
-      sprigSize: 0.38,
-      reachBelowMiddle: 0.9,
-      tint: GROVE_GREEN,
-    });
+    for (const limb of limbs) {
+      const [x, y, z, size] = GROVE_LIMBS[limb];
+      // Each limb goes out and up in three reaches, bowing a little to one side on the way: a
+      // straight one is a candlestick's.
+      const rise = y - fork[1];
+      const outX = x - fork[0];
+      const outZ = z - fork[2];
+      const bow = limb % 2 === 0 ? 0.35 : -0.35;
+      const first: Triple = [
+        fork[0] + outX * 0.3 - outZ * 0.06 * bow,
+        fork[1] + rise * 0.3,
+        fork[2] + outZ * 0.3 + outX * 0.06 * bow,
+      ];
+      const second: Triple = [
+        fork[0] + outX * 0.62 + outZ * 0.1 * bow,
+        fork[1] + rise * 0.68,
+        fork[2] + outZ * 0.62 - outX * 0.1 * bow,
+      ];
+      const start = radius * 0.5;
+      tree.addStem({
+        from: fork,
+        to: first,
+        fromRadius: start,
+        toRadius: start * 0.76,
+        barkStart: 0.3,
+        shade: GROVE_BARK,
+        barkSpan: 0.03,
+        sides: 6,
+      });
+      tree.addStem({
+        from: first,
+        to: second,
+        fromRadius: start * 0.76,
+        toRadius: start * 0.5,
+        barkStart: 0.4,
+        shade: GROVE_BARK,
+        barkSpan: 0.03,
+      });
+      tree.addStem({
+        from: second,
+        to: [fork[0] + outX * 0.92, y - 0.5, fork[2] + outZ * 0.92],
+        fromRadius: start * 0.5,
+        toRadius: 0.06,
+        barkStart: 0.5,
+        shade: GROVE_BARK,
+        barkSpan: 0.03,
+      });
+      // (no dark heart to its masses of leaves: the sky shows through a real one's roof)
+      tree.addLeafMass({
+        centre: [x, y, z],
+        radii: [size, size * 0.55, size],
+        sprigs: Math.round(40 * size),
+        sprigSize: 0.43,
+        reachBelowMiddle: 0.55,
+        tint: GROVE_GREEN,
+      });
+      tree.addLeafMass({
+        centre: [x, y - 0.2, z],
+        radii: [size * 0.66, size * 0.4, size * 0.66],
+        sprigs: Math.round(10 * size),
+        sprigSize: 0.38,
+        reachBelowMiddle: 0.9,
+        tint: GROVE_GREEN,
+      });
+    }
   }
   return tree.model();
 }

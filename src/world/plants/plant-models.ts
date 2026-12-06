@@ -32,7 +32,8 @@ export interface PlantModels {
 }
 
 const SHAPE_SEED = 987654321;
-// (the flowers added to the broadleaf tree since have a stream of their own)
+// (the flowers of the broadleaf tree and of the heliotrope have streams of their own, so that a
+// change to either moves no other plant's shape)
 const FLOWERS_SEED = 246813579;
 
 /**
@@ -70,7 +71,7 @@ export function createPlantModels(): PlantModels {
     coralLump: onlyShape(coralLump()),
     coconut: onlyShape(coconut()),
     // (the kinds added since come last, so that the older ones keep the shapes they had)
-    treeHeliotrope: treeHeliotrope(random),
+    treeHeliotrope: treeHeliotrope(random, createShapeRandom(FLOWERS_SEED + 1)),
     groveTree: groveTree(random),
   };
 }
