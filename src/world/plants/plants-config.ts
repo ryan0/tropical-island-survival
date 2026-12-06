@@ -173,7 +173,7 @@ export const plantsConfig = {
     },
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
     groveTree: {
-      count: 44,
+      count: 25,
       tries: 60000,
       ground: [1.6, 9],
       reach: 8,

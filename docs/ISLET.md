@@ -113,14 +113,17 @@ What a frame draws, the whole of it (the screen, the picture of what is under th
 before and after (`tools/look/frame-counts.ts`), in thousands of triangles and in draws:
 
 | View | Before | After |
-|---|---|---|
-| From the sea, chest deep, facing home (the phone's late view) | 958 in 533 | 971 in 528 |
-| Inland from the ocean beach | 1079 in 509 | 1092 in 526 |
+| --- | --- | --- |
+| From the sea, chest deep, facing home (the phone's late view) | 958 in 533 | 969 in 528 |
+| Inland from the ocean beach | 1079 in 509 | 1090 in 526 |
 | The home clearing | 897 in 435 | 878 in 439 |
-| Above the home shore | 911 in 521 | 908 in 518 |
-| The east arm from the air | 770 in 518 | 799 in 506 |
+| The islet's middle, east of home | 880 in 335 | 796 in 323 |
+| From the lagoon, facing home | 940 in 315 | 905 in 310 |
+| Above the home shore | 911 in 521 | 906 in 518 |
+| The east arm from the air | 770 in 518 | 797 in 506 |
 
-Level at home to within a hundredth or so; the east arm, where heliotrope now stands, a thirtieth more. To hold
+Level from the two beaches to within a hundredth, less in the islet's middle and from the lagoon; the east
+arm, where heliotrope now stands, a thirtieth more. To hold
 it, some of the older kinds are fewer (the hedge's shrubs 480 to 425, scrub 200 to 115, broadleaf trees 46 to
 30, rosettes 420 to 360, vine mats 260 to 230, palms 200 to 184) and three of them change to their simpler
 shapes a little sooner. **The phone's frame rate is the phone's to say.**

@@ -25,6 +25,7 @@ import { lightLeavesFromBothSides } from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
 import { createPlantModels, type PlantModel } from './plant-models';
 import { plantsConfig, type PlantKindConfig } from './plants-config';
+import { worldConfig } from '../world-config';
 
 export interface PlantsDependencies {
   /** The stream that places the plants. (Their shapes come from a stream of their own.) */
@@ -75,6 +76,11 @@ interface PlantKind {
   chooseColour: (colour: Color) => void;
   /** For a kind that stands over the ground and drops its litter on it: what kind of crown it has. */
   crownKind?: CrownKind;
+  /**
+   * For a kind that grows in one stretch of the ring only: the directions from the atoll's
+   * centre its spots are tried between (radians). Tried all round, nearly every try would miss.
+   */
+  triedBetween?: readonly [from: number, to: number];
 }
 
 export interface Plants {
@@ -94,6 +100,9 @@ function levelReachOf(model: PlantModel): number {
 }
 
 const CELL_SIZE = 32;
+const DEGREE = FULL_TURN / 360;
+// The grove's trees are tried for between the grove's own directions and this many degrees beyond.
+const GROVE_TRIED_BEYOND = 3;
 /** A leaf is drawn where the leaf atlas is more opaque than this. */
 const LEAF_CUTOFF = 0.5;
 
@@ -146,6 +155,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
 
   // The belts, as so many metres behind the back of a beach (plants-config.ts, `belts`).
   const { belts } = plantsConfig;
+  const { grove } = worldConfig.isletZones;
   const between = ([inTheLee, mostExposed]: Range, exposure: number) =>
     mix(inTheLee, mostExposed, exposure);
   /** How much of a belt from `front` to `back` a spot so far in lies in, 0 to 1, its edges soft over `edge`. */
@@ -401,6 +411,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // The grove: its trees stand crown to crown, the smaller at its edge.
       config: kinds.groveTree,
       crownKind: 'tree',
+      triedBetween: [
+        (grove.fromDirection - GROVE_TRIED_BEYOND) * DEGREE,
+        (grove.toDirection + GROVE_TRIED_BEYOND) * DEGREE,
+      ],
       parts: [{ model: models.groveTree, material: leaves, shadowMaterial: leafShadows }],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.groveTree.ground) || spot.grove < 0.5) return 0;
@@ -434,7 +448,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // (the ones of the kind being planted, for a kind that keeps its distance from its own)
   const standing: { x: number; z: number; size: number }[] = [];
 
-  function plant({ config, parts, sizeAt, chooseColour, crownKind }: PlantKind): void {
+  function plant(kind: PlantKind): void {
+    const { config, parts, sizeAt, chooseColour, crownKind, triedBetween } = kind;
     const meshes = parts.map(
       (part) => new InstancedMesh(part.model.full, part.material, config.count),
     );
@@ -443,11 +458,14 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     standing.length = 0;
     let planted = 0;
     for (let attempt = 0; attempt < config.tries && planted < config.count; attempt++) {
-      const { x, z } = landmarks.ringPoint(random);
+      const { x, z } = landmarks.ringPoint(random, triedBetween);
       const height = groundHeight(x, z);
       const isNearHut =
         Math.hypot(x - landmarks.hut.x, z - landmarks.hut.z) < plantsConfig.clearOfHut;
       if (isNearHut || landmarks.pathDistance(x, z) < plantsConfig.clearOfPaths) continue;
+      // (most tries land in the sea or on the beach: where one lies on the ring is worked out only
+      // for those on ground the kind grows on, which every kind's own rule asks first too)
+      if (isOffGround(height, config.ground)) continue;
       spot.x = x;
       spot.z = z;
       spot.height = height;
