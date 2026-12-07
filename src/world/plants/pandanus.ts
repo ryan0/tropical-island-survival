@@ -93,10 +93,10 @@ const PROP_ROOTS = {
   /** From a thumb thick to a wrist. */
   thickness: [0.017, 0.04],
   /** How far out of the straight line a root bows, as a share of its length. */
-  bows: 0.07,
+  bows: 0.13,
   /** A root's top is this share of the trunk's thickness from its middle, well inside its bark; its foot this far under the ground. */
-  topInside: 0.35,
-  footUnder: 0.6,
+  topInside: 0.2,
+  footUnder: 0.9,
   /** Its bark's picture goes along it once in so many metres. */
   metresAlong: 0.25,
   /** From a branch, a root or two drops straight to the ground: from so far along the branch, so thick. */
@@ -107,17 +107,25 @@ const PROP_ROOTS = {
 export function pandanusRoots(): PlantModel {
   const roots = PROP_ROOTS;
   const { wood, run } = createWoodRuns(roots.metresAlong);
+  // A root begins at `within`, inside the wood it leaves, and comes out of it on its way down:
+  // begun at its own height and angle, its top was a cut end leaning on the trunk "like a stake".
   const root = (
+    within: Triple,
     top: Triple,
     bend: Triple,
     foot: Triple,
     thickness: number,
     isFromAfar: boolean,
   ) => {
-    // (a thin one in two lengths and a thick one in four, five-sided: they are many)
-    run([top, bend, foot], [thickness * 0.9, thickness, thickness * 1.08], 6, 1, undefined, {
-      lengthsAtMost: thickness > 0.024 ? 2 : 1,
-    });
+    // (a thin one in few lengths and a thick one in more: they are many)
+    run(
+      [within, top, bend, foot],
+      [thickness * 0.8, thickness * 0.9, thickness, thickness * 1.08],
+      6,
+      1,
+      undefined,
+      { lengthsAtMost: thickness > 0.024 ? 2 : 1 },
+    );
     if (!isFromAfar) return;
     // (from afar straight and three-sided)
     wood.addStem({
@@ -159,7 +167,8 @@ export function pandanusRoots(): PlantModel {
       (top[1] + foot[1]) / 2 + bow * 0.45,
       (top[2] + foot[2]) / 2 + outZ * bow + outX * sways,
     ];
-    root(top, bend, foot, thickness, k % 2 === 0);
+    const within: Triple = [leans, leavesAt + thickness * 6, 0];
+    root(within, top, bend, foot, thickness, k % 2 === 0);
   }
   const { branches, along, thickness } = roots.fromBranches;
   for (const branch of branches) {
@@ -169,9 +178,15 @@ export function pandanusRoots(): PlantModel {
       TRUNK.forks[1] + (y - TRUNK.forks[1]) * along * 0.6,
       TRUNK.forks[2] + (z - TRUNK.forks[2]) * along,
     ];
-    const foot: Triple = [top[0] * 1.5, -roots.footUnder, top[2] * 1.5];
-    const bend: Triple = [top[0] * 1.3, top[1] * 0.5, top[2] * 1.3];
-    root(top, bend, foot, thickness, true);
+    // (it comes down aslant, and bows)
+    const foot: Triple = [top[0] * 1.9 + 0.2, -roots.footUnder, top[2] * 1.9 - 0.15];
+    const bend: Triple = [top[0] * 1.55, top[1] * 0.55, top[2] * 1.3];
+    const within: Triple = [
+      top[0] - (x - TRUNK.forks[0]) * 0.08,
+      top[1] + 0.02,
+      top[2] - (z - TRUNK.forks[2]) * 0.08,
+    ];
+    root(within, top, bend, foot, thickness, true);
   }
   return wood.model();
 }
@@ -216,12 +231,15 @@ const LEAVES = {
 // where the greyed picture is tinted so, hanging close about the branch.
 const SKIRT = {
   toAHead: [22, 15, 26, 14, 19],
-  length: [0.75, 1.15],
+  // (ragged: no two leaves of a skirt alike in length, and no two skirts)
+  length: [0.45, 1.3],
   halfWidth: 0.03,
   /** How far from straight down they hang (radians). */
   hangsOut: [0.04, 0.3],
   tint: [1.9, 1.5, 1.3] as Triple,
-  lengths: 2,
+  lengths: 3,
+  /** Each skirt is this much of the full length, by its head. */
+  ofAHead: [1, 0.7, 1.15, 0.6, 0.85],
 };
 
 // The fruit: a head of wedge-shaped keys, each a knob, orange where ripe. It hangs in the
@@ -231,9 +249,9 @@ const FRUIT = {
   /** Half its width and half its length. */
   radii: [0.088, 0.112],
   hangs: 0.2,
-  around: 12,
-  rings: 7,
-  knobs: 0.16,
+  around: 14,
+  rings: 8,
+  knobs: 0.3,
   knob: [1, 0.62, 0.12] as Triple,
   between: [0.42, 0.26, 0.05] as Triple,
   atStalk: [0.45, 0.5, 0.16] as Triple,
@@ -266,6 +284,8 @@ interface Leaf {
   halfWidth: number;
   fold: number;
   droops: number;
+  /** A dead leaf is a flat strip, of half the triangles. */
+  isFlat: boolean;
   /** Where along it it is broken over; nowhere if null. */
   brokenAt: number | null;
   reads: { midrib: number; edge: number };
@@ -317,7 +337,10 @@ function addLeaf(into: Triangles, leaf: Leaf, lengths: number, widened: number):
       [at[0], at[1], at[2], u, leaf.reads.midrib, face[0], face[1], face[2], colour],
       edge(1),
     ];
-    if (previous !== null) {
+    if (previous !== null && leaf.isFlat) {
+      into.add(previous[0], previous[2], row[2]);
+      into.add(previous[0], row[2], row[0]);
+    } else if (previous !== null) {
       into.add(previous[0], previous[1], row[1]);
       into.add(previous[0], row[1], row[0]);
       into.add(previous[1], previous[2], row[2]);
@@ -431,6 +454,7 @@ export function pandanusLeaves(random: Random): PlantModel {
           (0.85 + 0.3 * random()),
         halfWidth: LEAVES.halfWidth,
         fold: LEAVES.fold,
+        isFlat: false,
         droops:
           (LEAVES.droops[0] + (LEAVES.droops[1] - LEAVES.droops[0]) * age) * (0.8 + 0.4 * random()),
         brokenAt: age > 0.4 && random() < LEAVES.broken ? 0.45 + 0.3 * random() : null,
@@ -468,11 +492,14 @@ export function pandanusLeaves(random: Random): PlantModel {
           Math.sin(hangsOut) * out[2],
         ]),
         faces: out,
-        length: SKIRT.length[0] + (SKIRT.length[1] - SKIRT.length[0]) * random(),
-        halfWidth: SKIRT.halfWidth,
-        fold: 0.15,
-        droops: 0.12,
-        brokenAt: null,
+        length:
+          (SKIRT.length[0] + (SKIRT.length[1] - SKIRT.length[0]) * random()) * SKIRT.ofAHead[which],
+        halfWidth: SKIRT.halfWidth * (0.7 + 0.6 * random()),
+        fold: 0,
+        isFlat: true,
+        // (limp: it curls in or out, and many are folded over part way down)
+        droops: -0.25 + 0.6 * random(),
+        brokenAt: random() < 0.5 ? 0.3 + 0.4 * random() : null,
         reads: PICTURE.dead,
         atFoot: straw,
         atTip: straw.map((c) => c * 0.8) as [number, number, number],

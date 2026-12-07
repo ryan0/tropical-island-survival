@@ -55,10 +55,10 @@ const PLAIN = plainSpotOf(CORDIA_LEAF.picture);
 /** One shape of spray in four is in flower. */
 const IN_FLOWER = 2;
 // (lengths as shares of the longest leaf's, stalk and all: a flower is a quarter of a leaf
-// across, a crinkled trumpet; a spray in flower has two, at its shoot's tip, standing so far
+// across, a crinkled trumpet; a spray in flower has one, at its shoot's tip, standing so far
 // above it)
 const FLOWER: Petals & { count: number; up: readonly [number, number] } = {
-  count: 2,
+  count: 1,
   petals: 6,
   long: 0.15,
   wide: 0.08,
@@ -66,8 +66,9 @@ const FLOWER: Petals & { count: number; up: readonly [number, number] } = {
   flares: 0.7,
   // (no brighter than white: a spray's picture is drawn no lighter than its lightest corner,
   // and with petals lighter than that, every spray in flower was a dark one)
-  petal: [1, 0.42, 0.05],
-  throat: [1, 0.66, 0.14],
+  // (apricot, not vermilion)
+  petal: [1, 0.56, 0.16],
+  throat: [1, 0.76, 0.3],
   up: [0.1, 0.2],
 };
 

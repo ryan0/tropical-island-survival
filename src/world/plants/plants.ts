@@ -848,7 +848,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.groveTree.ground) || spot.grove < 0.5) return 0;
-        return mix(0.72, 1.0, smoothstep(0.5, 1, spot.grove)) * (0.88 + random() * 0.3);
+        // (of nearly one height, so that their roofs meet: from 0.63 to 1.18 of it, a small
+        // tree's roof stood metres under its neighbour's with sky between)
+        return mix(0.86, 1.0, smoothstep(0.5, 1, spot.grove)) * (0.92 + random() * 0.2);
       },
       chooseColour(colour) {
         const brightness = 0.84 + random() * 0.2;

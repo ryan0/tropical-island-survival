@@ -75,12 +75,13 @@ export const plantsConfig = {
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
-    pisoniaLeaf: [0.86, 0.86, 0.66],
+    pisoniaLeaf: [0.9, 0.84, 0.7],
     // (measured against two photographs of the tree in sun: toned darker, its crown was half
     // as light as theirs and too green)
     cordiaLeaf: [1.05, 0.7, 0.81],
     // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
-    pandanusLeaf: [0.56, 0.64, 0.56],
+    // (a grey, bluish green)
+    pandanusLeaf: [0.5, 0.62, 0.6],
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
@@ -89,7 +90,7 @@ export const plantsConfig = {
    * leaves above it: they let it through, and from under a real roof the leaves glow.
    */
   /** The pandanus: the share of its trees that bear a fruit, and how much of the light on a leaf's far side shows through it. */
-  pandanus: { bearFruit: 0.4, through: [0.18, 0.24, 0.07] },
+  pandanus: { bearFruit: 0.4, through: [0.1, 0.14, 0.07] },
   lightInARoofsShade: 0.5,
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
@@ -110,7 +111,7 @@ export const plantsConfig = {
     // (a warm buff-grey. The light in a crown's shade is green and blue: toned grey, its trunks
     // were bone in the sun and a cold blue-grey out of it.)
     pisonia: {
-      tone: [0.8, 0.76, 0.7],
+      tone: [0.78, 0.76, 0.72],
       lightened: 1,
       broad: { across: 0.27, down: 0.19, share: 0.7 },
     },
@@ -123,13 +124,13 @@ export const plantsConfig = {
     },
     // (a pandanus's stem is a pale grey; its roots a little browner)
     pandanus: {
-      tone: [1, 0.9, 0.82],
-      lightened: 1.75,
+      tone: [1, 0.9, 0.8],
+      lightened: 1.55,
       broad: { across: 0.33, down: 0.21, share: 0.5 },
     },
     pandanusRoot: {
-      tone: [1, 0.93, 0.84],
-      lightened: 1.35,
+      tone: [1, 0.9, 0.78],
+      lightened: 1.55,
       broad: { across: 0.29, down: 0.23, share: 0.5 },
     },
   },
@@ -326,7 +327,8 @@ export const plantsConfig = {
     },
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
     groveTree: {
-      count: 25,
+      // (enough that their roofs close over the grove's floor)
+      count: 31,
       stands: { storey: 'tree', wood: 0.7, leaves: [4.5, 12], crownsMeet: true },
       tries: 60000,
       ground: [1.6, 9],

@@ -201,16 +201,18 @@ const CORDIA: RosetteTree = {
       // (a flared, knobbly foot)
       flutes: { count: 5, turn: 0.7, by: [0.9, 0.6, 0.12] },
     },
-    fork: [0.4, 1.85, -0.1],
+    fork: [0.42, 1.7, -0.1],
     carries: [
       [0, 5],
       [1, 2],
       [4, 6, 3],
     ],
-    forksOut: 0.42,
-    forksUp: 0.45,
+    // (its limbs go out nearly level before they rise, and they are crooked: rising evenly at
+    // half a right angle, they were a vase)
+    forksOut: 0.5,
+    forksUp: 0.26,
     radii: { first: [0.165, 0.135, 0.11], second: [0.095, 0.07, 0.048] },
-    wanders: 0.3,
+    wanders: 0.42,
     forks: { runsOn: 0.9, closesTo: 0.22, beginsInside: 1.1 },
     bark: { roundTrunk: 5, roundLimb: 3, metresAlong: 0.32, limbSides: 6 },
   },
@@ -228,11 +230,11 @@ const CORDIA: RosetteTree = {
     // (and of large sprays: its leaves are a hand's length and more)
     // (no larger: the rule of space measures a crown by its sprays' reach, and with larger
     // ones four of its thirty trees found no room)
-    toALimb: 72,
+    toALimb: 84,
     ofSize: 1.3,
     size: 0.39,
     reachBelowMiddle: 0.7,
-    inner: { share: 0.4, radii: 0.66, tint: [0.8, 0.84, 0.8], reachBelowMiddle: 0.9 },
+    inner: { share: 0.5, radii: 0.66, tint: [0.8, 0.84, 0.8], reachBelowMiddle: 0.9 },
     wood: {
       twigGroups: { round: 6, up: 2 },
       branchGroups: 3,
@@ -242,12 +244,13 @@ const CORDIA: RosetteTree = {
       // bluntly in brooms of them)
       thick: { stem: 0.048, branch: 0.03, twig: 0.015, tip: 0.009 },
       // (a pale grey, as its twigs are: darker, in the crown's shade they were black wires)
-      shade: [1.0, 1.06, 1.16],
+      shade: [0.74, 0.84, 1.0],
       rootedBelow: 0,
       footInwards: 0,
       twigsTurnUp: false,
       // (its twigs are grey and crooked, bare but at their ends)
-      twigsCrook: { by: 0.22, leaveOver: 0.6 },
+      // (no more: the rule of space measures a crown by its furthest twig)
+      twigsCrook: { by: 0.24, leaveOver: 0.6 },
       branchesFromAfar: true,
     },
     hasTwigs: true,
@@ -296,7 +299,7 @@ const GROVE_STEMS: readonly {
     fork: [0.5, 5.4, 0.2],
     radius: 0.33,
     limbs: [0, 4, 5],
-    ridges: [4, 0.4],
+    ridges: [6, 0.4],
   },
   {
     foot: [-0.4, 0.1, -0.35],
@@ -304,7 +307,7 @@ const GROVE_STEMS: readonly {
     fork: [-1.0, 4.4, -1.7],
     radius: 0.2,
     limbs: [1, 2],
-    ridges: [3, 1.9],
+    ridges: [5, 1.9],
   },
   {
     foot: [-0.25, 0.1, 0.55],
@@ -312,7 +315,7 @@ const GROVE_STEMS: readonly {
     fork: [-1.0, 3.9, 1.75],
     radius: 0.14,
     limbs: [3],
-    ridges: [3, 0.2],
+    ridges: [4, 0.2],
   },
 ];
 const GROVE_WOOD = {
@@ -324,7 +327,7 @@ const GROVE_WOOD = {
   // shapes pegged into it, it stood on claws.)
   stem: {
     thick: [1.9, 1.4, 1.08, 0.94, 0.74],
-    ridgedBy: [1.0, 0.6, 0.1],
+    ridgedBy: [0.8, 0.5, 0.1],
     shinAt: 0.24,
     underGround: 1,
     // (enough sides that a ridge is rounded: with twelve, each was a spike of two faces)
@@ -397,7 +400,8 @@ const GROVE: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'> = {
       forksAt: { branch: 0.45, twig: 0.92 },
       thick: { stem: 0.07, branch: 0.04, twig: 0.015, tip: 0.01 },
       // (pale, as its bark is: darker, its twigs were another tree's)
-      shade: [1.22, 1.28, 1.38],
+      // (grey: of the atlas's tan times a paler tan they were pink)
+      shade: [1.0, 1.16, 1.42],
       rootedBelow: 0,
       footInwards: 0,
       twigsTurnUp: false,
