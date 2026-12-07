@@ -534,6 +534,28 @@ so steeply that they read as bare ribs.
 than near ones until 19 November 2026.) Ryan, the same day: "the ground textures/cover do not look great", to be
 refined over a good number of passes against real references "for a more realistic and aesthetic look".
 
+### Leaves against photographs (7 December 2026)
+
+What the photographs measure, with the tools in a scratch folder that day (to be kept in `tools/look/` if they
+are used again): the dots of a picture that are leaf (far less blue than green, no less green than red), their
+mean, and that as a share of the same picture's sand.
+
+- **Over 24 photographs of islets at midday** the leaf dots have 1.05 to 1.37 of green to 1 of red (middle 1.18)
+  and 0.36 to 0.59 of blue to 1 of green (middle 0.49), and are 0.39 to 0.55 as light as the sand beside them.
+  Ours were as light, and too pure a green: 1.33 and 0.41.
+- **Palm crowns** in seven of them: 1.05 to 1.27 of green to red (middle 1.16); ours 1.32, now 1.14 to 1.27.
+- **Kind by kind, close:** naupaka 1.14 to 1.55 (its own green is right, and vivid); beach sunflower 1.5 to 1.56;
+  morning glory 1.04 to 1.13 (a yellow olive); bunchgrass 1.10 to 1.18 with three fifths as much blue as green
+  (grey); the fern 1.26; the pea 1.28 to 1.38; young palms about 1.17; the spider lily 1.18 to 1.30.
+- **A hedge of naupaka at midday beside its sand** (Midway, `midway-beach-top-plant-edge-midday`), its dots
+  sorted from dark to light and averaged in fifths: 22 46 3, 46 74 15, 62 91 29, 80 109 46, 128 153 105, with
+  the sand at 216. A fifth of it is nearly black (the inside, seen between the rosettes), and its lightest
+  fifth is whitened by the sky on its wax. Ours, after the undersides and the dark hearts: 15 26 7, 36 53 17,
+  57 84 26, 88 124 38, 127 177 84 with the sand at 230. What is left: the lightest fifth is still a purer green
+  than the photograph's (the far leaves have no shine of the sky; only those near the eye do).
+- The bench's light is mid-afternoon and warm: a kind measured there has less blue than the same kind at noon.
+  Green to red is the number to go by there.
+
 ## Sky and light
 
 *References:* towering white cumulus over the sea by day; a single cumulus lit orange and pink at dusk against

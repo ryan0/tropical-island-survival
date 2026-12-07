@@ -23,9 +23,13 @@ export const beachFindsConfig = {
     lightness: [0.75, 0.92],
   },
   pebbles: {
-    count: 250,
+    // (fewer, of more sides each: the same triangles)
+    count: 150,
     size: [0.4, 1.3],
-    /** Grey, a little warm. */
-    brightness: [0.25, 0.6],
+    /**
+     * Worn bits of coral, pale and a little warm: an atoll has no other stone. (Dark grey, they
+     * were a river's pebbles on white sand.)
+     */
+    brightness: [0.6, 0.9],
   },
 } as const;

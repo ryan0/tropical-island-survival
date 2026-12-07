@@ -89,7 +89,7 @@ export const plantsConfig = {
   tones: {
     naupakaLeaf: [0.55, 0.6, 0.28],
     // (its photograph is of a leaf with the sun behind it, a bright yellow-green)
-    crinum: [0.64, 0.72, 1],
+    crinum: [0.7, 0.77, 1],
     // (its photograph is in hard sun, its fibres near white)
     coconutHusk: [0.72, 0.7, 0.68],
     // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
@@ -183,7 +183,7 @@ export const plantsConfig = {
   // (from just beyond where a shrub's nearest rosettes begin to be drawn as their own leaves,
   // `rosettes.within`, to just within where those are full grown: a rosette's cup sinks under
   // its leaves over the same steps as they grow)
-  closeUpOpens: { from: 4.9, by: 3.2 },
+  closeUpOpens: { from: 4.1, by: 3.0 },
   /** The same for a tree, whose crown is looked up into from further off than a shrub is looked down on. */
   closeUpOpensOnATree: { from: 13, by: 8 },
   /**
@@ -214,8 +214,10 @@ export const plantsConfig = {
     gloss: {
       // (Half as broad again and a third weaker than it was: tight and strong, each leaf carried
       // a round white spot, "plastic", where a waxed leaf's shine is a soft band along it.)
-      sun: 0.4,
-      tightness: 24,
+      // (and again, on the third round's "round, plastic-looking highlight blobs": a leaf
+      // "glares in sheets")
+      sun: 0.28,
+      tightness: 11,
       whitened: 0.65,
       lampFor: [0.35, 1.0],
       sky: 0.07,
@@ -336,7 +338,7 @@ export const plantsConfig = {
     /** Lumps of coral rock washed up on the beach. */
     /** A dead bush: a shrub's bare bleached frame, at the hedge's front and in the scrub. */
     deadBush: {
-      count: 80,
+      count: 54,
       stands: { storey: 'shrub', wood: 0, leaves: [0, 0.9] },
       tries: 30000,
       ground: [1.2, 9],

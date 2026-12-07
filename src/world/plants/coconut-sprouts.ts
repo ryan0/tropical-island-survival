@@ -16,13 +16,14 @@ import { coconut, coconutFromAfar } from './things-on-the-ground';
 
 const SPROUT_LEAF: StrapLeaf = {
   // (above the sand the plant is set into: the nut's top)
-  springsFrom: 0.14,
+  springsFrom: 0.1,
   length: [0.42, 1.0],
-  width: [0.07, 0.15],
+  // (broad: narrow and folded nearly shut they were "grass blades")
+  width: [0.1, 0.2],
   rises: [1.5, 1.18],
   bendsOver: [0.12, 0.6],
-  // (folded nearly shut along its midrib)
-  channel: 0.85,
+  // (folded along its midrib)
+  channel: 0.5,
   footWidth: 0.3,
   widestAt: 0.6,
   oldTint: [
@@ -37,7 +38,7 @@ const SPROUT_LEAF: StrapLeaf = {
 };
 const SPROUT = {
   /** So many leaves near the eye and so many of them further off, each of so many lengths. */
-  leaves: [5, 3],
+  leaves: [4, 3],
   pieces: [4, 2],
   /**
    * A whole nut is this many times the nut's model, and is lifted this far (m): every plant is
@@ -45,7 +46,11 @@ const SPROUT = {
    * so deep showed only its back.
    */
   nut: 0.19,
-  nutLifted: 0.08,
+  // (and it is slimmer than a nut lately fallen, its husk shrunk, and lies a third in the sand:
+  // as round as the model and sitting on the sand it was "an upright egg" with the leaves out
+  // of its top)
+  nutsGirth: 0.7,
+  nutLifted: 0.0,
 } as const;
 /** The nut's model is this long from its middle to its stalk's end (things-on-the-ground.ts). */
 const NUTS_HALF_LENGTH = 0.95;
@@ -83,7 +88,7 @@ export function coconutSprout(createRandom: () => Random): PlantModel {
 export function sproutedNut(): PlantModel {
   const beside = (nut: BufferGeometry) =>
     nut
-      .scale(SPROUT.nut, SPROUT.nut, SPROUT.nut)
+      .scale(SPROUT.nut, SPROUT.nut * SPROUT.nutsGirth, SPROUT.nut * SPROUT.nutsGirth)
       .translate(NUTS_HALF_LENGTH * SPROUT.nut - 0.015, SPROUT.nutLifted, 0);
   return { full: beside(coconut()), simpler: beside(coconutFromAfar()) };
 }

@@ -28,18 +28,23 @@ const LILY = {
   leaves: 36,
   /** A leaf's length and its greatest width (m), the innermost and the outermost. */
   length: [0.62, 1.12],
-  width: [0.11, 0.155],
+  // (a hand wide and more: narrower and folded to a channel, they were "narrow daggers in a
+  // star like an agave")
+  width: [0.135, 0.19],
   /** How far it rises from level where it leaves the neck (radians), the innermost and the outermost. */
   rises: [1.45, 0.5],
   /** How far it has bent over by its tip (radians), the innermost and the outermost. */
   bendsOver: [0.55, 1.5],
   /** So many lengths to a leaf near the eye, and to one further off. */
-  pieces: [5, 3],
+  pieces: [4, 3],
   /** Its edges stand this share of its half width above its midrib: a channel. */
-  channel: 0.42,
+  channel: 0.26,
   /** Its width at its foot, as a share of its greatest, which it reaches this far along. */
   footWidth: 0.6,
-  widestAt: 0.4,
+  // (widest a third of the way along, and a long point from there: widest half way and blunt,
+  // a leaf was a paddle)
+  widestAt: 0.32,
+  tapers: 1.5,
   /** The outermost so many are old: what their colour is multiplied by at foot and tip, and how far they droop more. */
   old: 4,
   oldTint: [
@@ -54,9 +59,10 @@ const LILY = {
    */
   green: [1.0, 1, 1.75] as Triple,
   /** The stalk of flowers: where its head is (m), and its thickness. */
-  stalk: { head: [0.12, 0.86, 0.06] as Triple, radius: 0.012 },
+  // (stout, and over the leaves: at their height its head was "a white puff" among them)
+  stalk: { head: [0.14, 1.08, 0.07] as Triple, radius: 0.018 },
   /** The head of flowers: how far across (m), and what its picture's colours are multiplied by (white, where the leaves' tone would dim it). */
-  head: { across: 0.3, white: [1.56, 1.39, 1] as Triple },
+  head: { across: 0.36, white: [1.56, 1.39, 1] as Triple },
 } as const;
 
 const GOLDEN_ANGLE = 2.39996;
@@ -84,6 +90,8 @@ export interface StrapLeaf {
   shade: readonly [number, number];
   /** What a living leaf's colour is multiplied by. */
   green: Triple;
+  /** How it narrows from its widest to its tip: the lower the number, the longer the point (2.4 if left out, a blunt strap). */
+  tapers?: number;
   /** What its colour is multiplied by where it springs, fading out a third of the way along: a seedling palm's orange stalk. None if left out. */
   footTint?: Triple;
 }
@@ -128,7 +136,7 @@ export function addStrapLeaf(
       along < strap.widestAt
         ? strap.footWidth +
           (1 - strap.footWidth) * Math.sin(((along / strap.widestAt) * Math.PI) / 2)
-        : 1 - ((along - strap.widestAt) / (1 - strap.widestAt)) ** 2.4;
+        : 1 - ((along - strap.widestAt) / (1 - strap.widestAt)) ** (strap.tapers ?? 2.4);
     const half = (width / 2) * Math.max(0.02, widens);
     // The way its upper side faces: square to the way it runs, and up.
     const faces: Triple = [-Math.sin(slope) * outX, Math.cos(slope), -Math.sin(slope) * outZ];

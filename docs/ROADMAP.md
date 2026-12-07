@@ -3524,6 +3524,71 @@ spots (a scratch tool, not yet in `tools/look/`).
 - *Tried and taken out:* leaving out a bush's sprigs that lie inside its neighbouring mound (at arm's length
   they are what is seen between the leaves).
 
+**The second round** (two fresh critics on the build after all of the above, the stands and the small plants:
+both "no"). The stands' critic's worst: crowns "made of leaves you can count", "lit flat... like plastic...
+saturated lime or emerald" with "no dark inside"; the hedge "a row of separate blobs" on "a bright green
+lawn"; palms and umbrella trees "clones"; the pandanus (its furthest picture) "a few broad, stiff, uniformly
+dark straps" with "an orange checkerboard fruit"; nothing dead standing. The small plants' critic's: leaves
+"flat cards that glow"; "nothing grows out of the ground" (the fern "on thin black stilts", the lily "a fan
+on a post"); "everything is pristine"; "ragged edges... dashed pale rims"; the morning glory "small rounded
+leaves heaped in a pile on dead-straight red wires"; the fallen trunk "a log from a lumber yard", the nut "a
+cracked stone egg". What was done about them:
+
+- *Greens, measured* (`docs/LOOK.md`, "Leaves against photographs"). Over 24 photographs of islets at midday
+  the leaf dots have 1.18 of green to 1 of red and half as much blue as green; ours had 1.33 and two fifths.
+  Kind by kind it was the palms (1.32 against 1.16: their casts are now `deepGreen` and `yellowGreen` with
+  more red and blue), the painted mats of creeper (1.30 against 1.04 to 1.13 on four photographs of the
+  leaf), the fern, the pea, the young palm; the naupaka's own green was right. A tone above 1 does nothing (a
+  picture is toned by multiplying on a canvas).
+- *The hedge's light.* Against a hedge at midday beside its sand (Midway), ours was a fifth too light through
+  its middle tones. Painted red for one build, half of what is seen of a hedge from the beach is the backs of
+  its rosettes' cards: lit alike from both sides, they were as bright as its top. A bush's leaf now gives
+  back seven tenths of the light from its underside (`undersideOfABushsLeafGives`; not a tree's, whose roof
+  is seen from under and glows). And each hedge bush has a dark heart again (`NAUPAKA_HEART`,
+  `DarkCore` in `plant-shape.ts`): a ball of its own leaves in deep shade inside each larger mass, drawn
+  first, which is what shows between its rosettes from 8 m and beyond, as in every photograph; near the eye
+  it draws in to nothing by degrees, since there the eye looks in among the wood.
+- *The hedge as one bank.* 560 bushes for 425 (the count had been what stopped it); and among them the
+  painted mats no longer crowd a shrub's foot (it was the lawn), are olive as the photographs' leaves are,
+  and are thinned so the sand shows through (`THICKEST_MAT`).
+- *The pale dashed rims* on every leaf at arm's length were each rosette's card showing round the leaves
+  drawn over it (the card is lit as part of the bush's round, and brighter). Two causes named from reading
+  were wrong (the photograph's own edge; the renderer's smoothing of edges reading light off the leaf):
+  drawing the bush with its near cards gone showed it. Near the eye a card now sinks flatter under its
+  leaves, over the same steps as they grow (`cupSinksUnder`).
+- *The cutter* (`tools/plant-pictures/`) rounds a ragged edge (`smoothed`), paints out the sun's glints
+  (`withoutGlints`) and can cut to a leaf's outline where the leaf has others against it all round
+  (`withinALeafsOutline`). The morning glory's three leaves are cut again, each turned so that its midrib
+  lies across its cell, where the model folds it; the sunflower's cells are one whole leaf each (they were
+  discs of a leaf and pieces of its neighbours: "round leaves").
+- *The creepers* stand each leaf on a stalk from a stouter, browner runner, folded along its midrib.
+- *The spider lily* has three dozen leaves on a short pale neck; *the fern* sixteen smaller fronds on short
+  stalks, lit as leaves that let light through (one with its back to the sun was black); *a sprouted nut's*
+  leaves are orange where they leave the nut.
+- *Fallen nuts* wear a husk cut from a photograph (`pictures/coconut-husk.webp`, laid three times round a
+  nut). *Broken wood* is weathered grey-tan and breaks on a slant; a fallen trunk's foot is a dark knot.
+- *The pandanus* has 45 leaves to a head for 34, in a length fewer: the same triangles.
+- *Twigs* of the heliotrope and Cordia were "navy wires": their leaves' blue tint is on the whole part, and
+  is now taken back out of the wood's own colour.
+- *New kinds:* driftwood along the top of the beaches (90: a limb bleached silver, with crooked stubs) and
+  dead bushes at the hedge's front and in the scrub (54: a shrub's bare frame, grey). Both wear Pisonia's pale
+  bark.
+
+**The second performance pass** (the far off).
+
+- Each kind's simpler shape from nearer (hedge and scrub 22 m, heliotrope 24, Cordia 34, pandanus 22, palms
+  38): 3 to 7 in a hundred fewer triangles; nothing found in stills.
+- The sea floor beyond 90 m drawn coarser into the picture of what is under the sea (`orderFromAfar` in
+  `terrain-shape.ts`: no square cut in four but on a tile's rim, so that a tile drawn one way meets its
+  neighbour drawn the other with no gap): 3 to 5 in a hundred.
+- *A trade for the phone to judge* (a commit of its own): the shrubs in smaller squares (the hedge's of 14 m),
+  so that fewer bushes at once take their close-up shape, which is four fifths twigs; and a twig bowed in two
+  pieces, not three. 3 to 13 in a hundred fewer triangles for 4 to 7 in a hundred more draws (a draw costs
+  the program 3.4 millionths of a second, by the phone's own reading of 26 November).
+- *Measured and not found:* the hedge's dark hearts were hoped to save colouring what is behind them. A
+  count of the dots really coloured in a frame (those that pass the depth test in the frame's own order and
+  are not cut out) is 2.0 a dot at the hedge with or without them. They are kept for the look alone.
+
 **Lessons.** A critic's list changes more than it shortens, as before; what all three surveys agreed on was
 worth more than any one list. A thing's rank or amount shown through a soft threshold is a field of ghosts.
 The same tint that is right on average can be wrong in the sun (the heliotrope measured as its photographs

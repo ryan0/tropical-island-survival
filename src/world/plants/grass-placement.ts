@@ -117,6 +117,11 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
   if (soil > land.soilEdge && random() < land.leftOutAtSoilEdge) return;
 
   const { lushness, colour } = turfAt(x, z);
+  // In patches, where the ground is lush, as the mats of creeper are: dotted evenly over all the
+  // sand, the tufts were "identical upright grass tufts... dotted evenly over bare sand".
+  const [fewBelow, allAbove] = land.gathersWhereLush;
+  const inAPatch = Math.min(1, Math.max(0, (lushness - fewBelow) / (allAbove - fewBelow)));
+  if (random() > land.leastOutsideAPatch + (1 - land.leastOutsideAPatch) * inAPatch) return;
   const pick = random();
   const shade = drawAmount(random, turf.shade);
   // Drawn even for a tuft that turns out to be seed-head grass, which then takes a size of its own.

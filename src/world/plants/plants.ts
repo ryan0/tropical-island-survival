@@ -820,7 +820,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.rosette.ground)) return 0;
         if (spot.behindOcean < hedgeBegins(spot) + 4 || spot.grove > 0.5) return 0;
-        if (random() > 0.5 * landmarks.nearHome(spot.x, spot.z)) return 0;
+        // (in clumps a few steps across, as they were planted and as they spread: one here and
+        // one there over all the ground, they were "dotted evenly")
+        const inAClump =
+          Math.sin(spot.x * 0.37 + 2.2) * Math.sin(spot.z * 0.31 + 1.1) > 0.3 ? 1 : 0.08;
+        if (random() > 0.9 * inAClump * landmarks.nearHome(spot.x, spot.z)) return 0;
         return 0.45 + random() * 0.6;
       },
       chooseColour(colour) {
@@ -959,15 +963,16 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const behindTheHedge = inBelt(spot.behindOcean, back - 2, back + 8, 2) * (1 - spot.grove);
         const inFringe = inBelt(spot.behindLagoon, 1, belts.lagoonFringe, 1);
         const chance = Math.max(
-          (0.25 + 0.5 * spot.exposure) * atTheHedgesFront,
+          (0.1 + 0.3 * spot.exposure) * atTheHedgesFront,
           0.06 * behindTheHedge,
           0.05 * inFringe,
         );
         if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
-        return 0.7 + random() * 0.9;
+        return 0.55 + random() * 0.7;
       },
+      // (grey: as pale as the driftwood, a hedge's front was "a row of antlers")
       chooseColour(colour) {
-        const brightness = 0.8 + random() * 0.28;
+        const brightness = 0.62 + random() * 0.26;
         const buff = random() * random();
         colour.setRGB(
           brightness * (0.93 + 0.07 * buff),
@@ -1041,9 +1046,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const weathered = random() < plantsConfig.fallenFromPalms.shareOfNutsWeathered ? 1 : 0;
         const redness = random();
         colour.setRGB(
-          brightness * (weathered === 1 ? 0.98 : 1.0 + 0.1 * redness),
-          brightness * (weathered === 1 ? 1 : 0.72 - 0.06 * redness),
-          brightness * (weathered === 1 ? 1.02 : 0.46),
+          // (a nut lately fallen is an orange-brown: redder, it was "a red-orange ball")
+          brightness * (weathered === 1 ? 0.98 : 1.0 + 0.06 * redness),
+          brightness * (weathered === 1 ? 1 : 0.8 - 0.06 * redness),
+          brightness * (weathered === 1 ? 1.02 : 0.56),
         );
       },
     },

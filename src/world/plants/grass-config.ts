@@ -133,6 +133,12 @@ export const grassConfig = {
     bareSoil: 0.74,
     soilEdge: 0.6,
     leftOutAtSoilEdge: 0.7,
+    /**
+     * Tufts gather where the ground is lush: all of those offered where its lushness is over
+     * the second number, and this share of them where it is under the first.
+     */
+    gathersWhereLush: [0.3, 0.62],
+    leastOutsideAPatch: 0.18,
     /** The red and the blue of each tuft of turf or seed heads vary by this. */
     tint: { least: 0.95, spread: 0.1 },
   },

@@ -208,3 +208,30 @@ the git tag `build-78`.
     darkening it takes (`darkensBelow`), takes the sun part of the way round each leaf (`inShadeOfLeaves`),
     and, where the real tree's leaves stand along a shoot, has them do so (`alongAShoot`). The plants whose
     leaves are true whorls (naupaka, the heliotrope) keep theirs (7 December 2026).
+
+37. **Shadows are cast by each kind's simpler shape, at every distance.** A redrawing of the shadows' picture
+    drew every near square of plants in its full shape, 850 thousand triangles twice a second; drawn from the
+    simpler shapes it is 350, and a critic shown eight pairs unlabelled could not pick the cheaper
+    (`instance-cells.ts`). The picture's dots are a hand across: no leaf's own outline was ever in it
+    (7 December 2026).
+
+38. **A bush's leaf is darker underneath; a tree's is not.** Half of what is seen of a hedge from the beach is
+    the undersides of its rosettes, and lit alike from both sides they were as bright as its top: "an even
+    lime". A leaf of a bush gives back seven tenths of its light from underneath
+    (`undersideOfABushsLeafGives`), and each hedge bush has a dark heart inside it, which is what shows
+    between its rosettes. A tree's roof is looked up into, and glows: it keeps its light
+    (`lightInARoofsShade`). Measured, not judged by eye: the hedge's dots, sorted dark to light in fifths,
+    against a hedge at midday beside its sand (`docs/LOOK.md`, "Leaves against photographs"; 7 December 2026).
+
+39. **A kind's green is set from what its photographs measure, as a share of red to green, and a kind's
+    picture is toned no higher than 1.** A leaf picture is toned by multiplying on a canvas, which cannot
+    raise a colour: a tone above 1 did nothing, and two had been written. Where a picture wants a colour its
+    photograph lacks (a leaf photographed against the sun has next to no blue), the part carries a tint over
+    the plant's own colour (`tint` in `plants.ts`), and its wood's colour has that tint taken back out
+    (7 December 2026).
+
+40. **What a card shows must not stand where the thing itself is drawn.** A rosette's card bears a picture
+    of its leaves and is lit as part of the bush's round; near the eye the leaves themselves are drawn over
+    it, and the card showed round their edges as a line of pale dots. Near the eye the card sinks flatter
+    under its leaves, by the same steps as they grow (`cupSinksUnder`). The same will hold for any other
+    kind whose nearest are drawn finer over what is drawn for all of them (7 December 2026).

@@ -99,7 +99,7 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): void {
   });
   scatter({
     random: randomStream('shells'),
-    shape: placed(new SphereGeometry(0.04, 6, 4), [0, 0, 0], [1.1, 0.45, 0.8]),
+    shape: placed(new SphereGeometry(0.04, 7, 4), [0, 0, 0], [1.1, 0.45, 0.8]),
     count: shells.count,
     size: shells.size,
     lift: 0.006,
@@ -112,10 +112,12 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): void {
   });
   scatter({
     random: randomStream('pebbles'),
-    shape: placed(new SphereGeometry(0.05, 5, 4), [0, 0, 0], [1, 0.5, 0.8]),
+    // (of seven sides and half in the sand: of five and lying on it, a pebble at the feet was
+    // "a flat-shaded pentagon" that floated)
+    shape: placed(new SphereGeometry(0.05, 7, 5), [0, 0, 0], [1, 0.5, 0.8]),
     count: pebbles.count,
     size: pebbles.size,
-    lift: 0.01,
+    lift: 0,
     liesFlat: false,
     chooseColour(colour, random) {
       const brightness = within(random, pebbles.brightness);

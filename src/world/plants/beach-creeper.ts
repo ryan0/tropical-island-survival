@@ -25,8 +25,14 @@ interface Creeper {
   /** More leaves crowd the middle of the mat, within this far of it. */
   leavesAtTheMiddle: number;
   middleReach: number;
-  /** So many cards to a leaf: one, or a leaf of leaflets set round its stalk's end. */
+  /**
+   * So many cards to a leaf: one, or a leaf of three leaflets at its stalk's end, one straight
+   * on and one to each side, their tips outwards (the picture's leaflets have their tips at the
+   * right of their cells).
+   */
   leafletsToALeaf: number;
+  /** What a leaf's picture is multiplied by, where its photograph is darker than the leaf in the sun. */
+  leafShade: number;
   /** Half a leaf's (or leaflet's) width, in metres at the mat's own size; how high it is held; and how far it may lean from level, as a slope. */
   leafSize: readonly [smallest: number, largest: number];
   leafHeight: readonly [lowest: number, highest: number];
@@ -60,10 +66,13 @@ const MORNING_GLORY: Creeper = {
   leavesAtTheMiddle: 44,
   middleReach: 0.75,
   leafletsToALeaf: 1,
+  leafShade: 1,
   leafSize: [0.052, 0.08],
-  leafHeight: [0.03, 0.11],
-  leafLeans: 0.8,
-  leafFolds: 0.5,
+  // (low: a hand above the sand on its stalk, a leaf was "a lollipop on a pin", where the
+  // plant's lie close over the sand)
+  leafHeight: [0.012, 0.055],
+  leafLeans: 1.0,
+  leafFolds: 0.36,
   stalkWidth: 0.003,
   stalkShade: [0.62, 0.62, 0.36],
   flowers: 5,
@@ -88,6 +97,9 @@ const BEACH_PEA: Creeper = {
   leavesAtTheMiddle: 26,
   middleReach: 0.6,
   leafletsToALeaf: 3,
+  // (its photograph is under cloud: toned as high as a tone goes, its leaflets were "single
+  // dark ovals")
+  leafShade: 1.35,
   leafSize: [0.055, 0.08],
   leafHeight: [0.05, 0.16],
   leafLeans: 0.7,
@@ -108,6 +120,8 @@ const GROUND = 0.09;
 /** A flower is as bright as its photograph, which the leaves' tone would dim. */
 const FLOWER_SHADE = 1.5;
 const LEAF_CELLS = 3;
+/** A leaf's leaflets are this far apart round its stalk's end (radians). */
+const LEAFLETS_APART = 1.3;
 const FLOWER_CELL = 3;
 
 // (a picture's cells are counted from its top left, and its texture coordinates from its bottom left)
@@ -252,14 +266,17 @@ function creeperMat(random: Random, creeper: Creeper): PlantModel {
     for (let leaflet = 0; leaflet < leafletsToALeaf; leaflet++) {
       const size = leafSize[0] + random() * (leafSize[1] - leafSize[0]);
       const facing = leaning(random, creeper.leafLeans);
-      const turn = random() * FULL_TURN;
+      const anyTurn = random() * FULL_TURN;
       const cell = Math.floor(random() * LEAF_CELLS);
-      // (a leaf's leaflets stand round its stalk's end, each its own width out from it)
-      const way = firstWay + (leaflet / leafletsToALeaf) * FULL_TURN;
-      const out = leafletsToALeaf === 1 ? 0 : size * 0.95;
+      // (a leaf's leaflets stand at its stalk's end: one straight on, one to each side, each
+      // most of its own width out and its tip outwards)
+      const way = firstWay + (leaflet - (leafletsToALeaf - 1) / 2) * LEAFLETS_APART;
+      const out = leafletsToALeaf === 1 ? 0 : size * 0.85;
+      const turn = leafletsToALeaf === 1 ? anyTurn : -way + (anyTurn - Math.PI) * 0.06;
       const at: Triple = [x + Math.cos(way) * out, GROUND + height, z + Math.sin(way) * out];
       // (the lower leaves are in the shade of the higher)
-      const shade = (0.72 + 0.4 * (height / leafHeight[1])) * (0.88 + random() * 0.24);
+      const shade =
+        (0.72 + 0.4 * (height / leafHeight[1])) * (0.88 + random() * 0.24) * creeper.leafShade;
       addLeaf(full, at, size, facing, turn, cell, shade, creeper.leafFolds);
       // Further away: every second leaf, half as large again and level.
       if (leavesSoFar++ % 2 === 0) addLeaf(simpler, at, size * 1.5, [0, 1, 0], turn, cell, shade);

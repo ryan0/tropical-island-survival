@@ -156,7 +156,7 @@ const STUMP_BARK = {
 function splintered(th: number): number {
   // (a slanting break with a ragged edge: two great teeth were "a V-shaped notch", and many
   // even ones a crown)
-  return 0.13 * Math.sin(th + 1) + 0.04 * Math.sin(th * 5) + 0.03 * Math.sin(th * 7 + 2);
+  return 0.1 * Math.sin(th + 1) + 0.025 * Math.sin(th * 5) + 0.02 * Math.sin(th * 7 + 2);
 }
 
 /**
@@ -311,11 +311,12 @@ const DRIFTWOOD = {
   sides: [7, 4] as const,
   /** Along it from its butt: how far (m), its radius (m), and how far aside and up off the sand its middle lies. */
   limb: [
-    { along: -1.35, radius: 0.115, aside: 0, up: 0 },
-    { along: -0.7, radius: 0.1, aside: 0.09, up: 0.01 },
+    // (thick at its butt and thin at its end: of nearly one thickness it was "a smooth pipe")
+    { along: -1.35, radius: 0.14, aside: 0, up: 0 },
+    { along: -0.7, radius: 0.105, aside: 0.09, up: 0.01 },
     { along: 0, radius: 0.085, aside: 0.14, up: 0.03 },
-    { along: 0.7, radius: 0.068, aside: 0.02, up: 0.09 },
-    { along: 1.35, radius: 0.045, aside: -0.16, up: 0.2 },
+    { along: 0.7, radius: 0.06, aside: 0.02, up: 0.09 },
+    { along: 1.35, radius: 0.032, aside: -0.16, up: 0.2 },
   ],
   /** Its broken branches: the place on the limb each leaves from, which way round the limb and how far up from level it stands (radians), its length and its radius (m). */
   stubs: [
@@ -345,6 +346,7 @@ function addRoundWood(
   places: readonly { at: Triple; radius: number }[],
   sides: number,
   alongAtStart: number,
+  hasRaggedEnds = false,
 ): Corner[][] {
   const { bark, silver, underside } = DRIFTWOOD;
   let along = alongAtStart;
@@ -373,10 +375,15 @@ function addRoundWood(
       ];
       // (not turned on a lathe: it swells and narrows a little round it)
       const lumpy = radius * (1 + 0.07 * Math.sin(th * 3 + j * 1.9));
+      // (and where it broke it is not sawn: its rim runs on and back by as much as its thickness)
+      const isAnEnd = hasRaggedEnds && (j === 0 || j === places.length - 1);
+      const ragged = isAnEnd
+        ? radius * (0.7 * Math.sin(th * 2 + j) + 0.4 * Math.sin(th * 5 + 1)) * (j === 0 ? -1 : 1)
+        : 0;
       ring.push([
-        at[0] + out[0] * lumpy,
-        at[1] + out[1] * lumpy,
-        at[2] + out[2] * lumpy,
+        at[0] + out[0] * lumpy + rx * ragged,
+        at[1] + out[1] * lumpy + ry * ragged,
+        at[2] + out[2] * lumpy + rz * ragged,
         (a / sides) * bark.round,
         along * bark.alongAMetre,
         ...out,
@@ -401,7 +408,7 @@ function driftwoodOf(sides: number, hasStubs: boolean): BufferGeometry {
     at: [along, ground + radius * (1 - sunk) + up, aside] as Triple,
     radius,
   }));
-  const rings = addRoundWood(triangles, places, sides, 0);
+  const rings = addRoundWood(triangles, places, sides, 0, true);
   const last = places.length - 1;
   addEnd(triangles, [...rings[0]].reverse(), places[0].at, [-1, 0.2, 0], broken);
   addEnd(triangles, rings[last], places[last].at, [1, 0.3, 0], broken);
@@ -464,7 +471,7 @@ const DEAD_BUSH = {
   stemLeans: [0.3, 0.85] as const,
   forkTurns: 0.75,
   /** It forks so many times, into so many at each. */
-  forks: 2,
+  forks: 3,
   branchesAtAFork: [2, 3] as const,
   /** From afar it forks once, and its wood has fewer sides. */
   forksFromAfar: 1,

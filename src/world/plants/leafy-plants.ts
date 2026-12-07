@@ -22,7 +22,7 @@ const NAUPAKA = {
   cupped: 0.8,
   // (one closed roof of rosettes)
   shell: [0.9, 1.03],
-  cupSinksUnder: { flatter: 0.45, smaller: 0.88 },
+  cupSinksUnder: { flatter: 0.7, smaller: 0.86 },
 } as const;
 // Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
 // that come out of the ground, so that nothing hangs in the air. A mound's rosettes are gathered
@@ -68,9 +68,10 @@ const NAUPAKA_MASSES: readonly {
 // from the beach is then the dark inside of the bush, as in every photograph of one, and not
 // the lit leaves of its far side; and nothing behind the ball is coloured, which on a screen
 // full of hedge is most of the hedge. Near the eye it draws in to nothing (plant-shape.ts).
-// (and darker than the leaves' own deep shade: lit by the sun on its top, it showed between the
-// rosettes as green bars)
-const NAUPAKA_HEART = { forAMassOfShare: 0.2, ofItsMass: 0.66, shade: 0.5 } as const;
+// (Half as dark again, it was measured darker than the photographs' own darkest fifth, and
+// three critics named it: "shade goes to black holes", where "in their shade you can still see
+// stems and the leaves inside".)
+const NAUPAKA_HEART = { forAMassOfShare: 0.2, ofItsMass: 0.62, shade: 0.95 } as const;
 const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * factor, z * factor];
 
 /**
@@ -117,7 +118,7 @@ export function beachShrub(random: Random, grown: number): PlantModel {
 // leaves and one flower head.
 const SUNFLOWER_LEAVES = [0, 1, 2] as const;
 const SUNFLOWER_FLOWER = [3] as const;
-const SUNFLOWER_CLUMP = 0.105;
+const SUNFLOWER_CLUMP = 0.085;
 // (the leaves' tone would dim the yellow)
 const SUNFLOWER_YELLOW: Triple = [1.7, 1.6, 1.3];
 // A sprawl of mounds: each one's middle, its reach and its share of the leaves.
@@ -127,7 +128,7 @@ const SUNFLOWER_MOUNDS: readonly { centre: Triple; radii: Triple; share: number 
   { centre: [-0.85, 0.3, -0.7], radii: [0.85, 0.42, 0.85], share: 0.2 },
   { centre: [0.2, 0.25, -1.05], radii: [0.7, 0.36, 0.7], share: 0.14 },
 ];
-const SUNFLOWER_CLUMPS = 360;
+const SUNFLOWER_CLUMPS = 440;
 const SUNFLOWER_FLOWERS = 36;
 
 // Its stems are thin and green, scrambling up from the foot of each mound to every clump of

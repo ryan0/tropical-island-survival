@@ -251,24 +251,35 @@ export const sheets: Sheet[] = [
         from: 'beachPea',
         middle: [1282, 262],
         side: 400,
+        // (each leaflet turned so that its tip is at its cell's right: the model sets a leaf's
+        // three with their tips outwards, beach-creeper.ts)
+        turn: -90,
         kept: 'green-leaf',
-        within: [0.72, 0.98],
+        within: [0.98, 0.72],
+        smoothed: 2,
+        withoutGlints: true,
         into: cell(0),
       },
       {
         from: 'beachPea',
         middle: [236, 466],
         side: 580,
+        turn: 90,
         kept: 'green-leaf',
-        within: [0.7, 0.98],
+        within: [0.98, 0.7],
+        smoothed: 2,
+        withoutGlints: true,
         into: cell(1),
       },
       {
         from: 'beachPea',
         middle: [1262, 1040],
         side: 400,
+        turn: 180,
         kept: 'green-leaf',
         within: [0.82, 0.8],
+        smoothed: 2,
+        withoutGlints: true,
         into: cell(2),
       },
       {
@@ -428,13 +439,17 @@ export const sheets: Sheet[] = [
     size: [2 * CELL, 2 * CELL],
     cuts: [
       // (each cut no wider than its leaf: wider, a cell was a disc of one leaf and pieces of its
-      // neighbours, and the plant "round leaves")
+      // neighbours, and the plant "round leaves". And each to a leaf's outline with its tip at
+      // the right: the photograph's shoot is a broad-leaved one, and cut whole its leaves were
+      // "round and toothed... pennywort", where the plant's on a beach are pointed ovals.)
       {
         from: 'beachSunflowerLeaves',
-        middle: [1310, 530],
-        side: 740,
+        middle: [1335, 515],
+        side: 760,
+        turn: 38,
         kept: 'green-leaf',
-        within: [0.97, 0.97],
+        within: [0.98, 0.7],
+        withinALeafsOutline: true,
         into: cell(0),
       },
       {
@@ -444,7 +459,7 @@ export const sheets: Sheet[] = [
         side: 760,
         turn: 180,
         kept: 'green-leaf',
-        within: [0.98, 0.9],
+        within: [0.98, 0.72],
         withinALeafsOutline: true,
         into: cell(1),
       },
@@ -452,8 +467,10 @@ export const sheets: Sheet[] = [
         from: 'beachSunflowerLeaves',
         middle: [352, 492],
         side: 430,
+        turn: 90,
         kept: 'green-leaf',
-        within: [0.75, 0.95],
+        within: [0.95, 0.66],
+        withinALeafsOutline: true,
         into: cell(2),
       },
       {
