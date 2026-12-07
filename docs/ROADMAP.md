@@ -3715,11 +3715,9 @@ held up on its stalks.
 - *Dead wood "a pipe... sharp elbows... square pegs":* a limb of driftwood and a dead bush's stems run on a
   curve through the places they are given (`curved`), a limb's girth is less even, and a stub thins to where
   it snapped.
-- *Fallen fronds "a perfect comb", "flat":* the eight nearest the eye have their own rib and leaflets over
-  the sheet (`fallenFrondLeaflets`, drawn by `near-instances.ts` as a tussock's blades are, so that nothing
-  is taken away where they appear): each leaflet a folded ribbon from the rib to the sand, some curled up,
-  some snapped, some gone, in the picture's own colours. From a standing eye the frond has a ridge and
-  disorder; from a crouch a leaflet is a plain folded strip, with none of the picture's grain.
+- *Fallen fronds "a perfect comb", "flat":* the eight nearest the eye were given their own rib and leaflets
+  over the sheet, drawn by `near-instances.ts` as a tussock's blades are. The fifth round's critics saw
+  that for what it was (below), and it was built again.
 - *The lily, "an agave" for the third time:* made taller and floppier after the fourth round it was flatter
   still from above. Its leaves now rise steeply, all of them, and arch over from half way (`bendsLate`), as
   the photographs' clumps do.
@@ -3734,6 +3732,52 @@ held up on its stalks.
   light between the fronds' shadows: the photograph's lightest fifth is 225 226 226, sunlit sand with a
   sharp edge to it, and ours 183 191 190, since a frond's shadow here is a soft smear with no full sun in
   it. That is the shadows' picture, and what it costs is the phone's to say.
+
+**The fifth round** (three fresh critics on that build, `6114bf7`: all "no"). The stands' list is the
+island's, not a kind's: palm crowns "a stiff starburst of straight combs" of one age, the islet from the
+water "a picket fence of palm heads over a thin hedge", the trees "lollipops of loose leaf cards", the belt
+"a park, not a thicket", the hedge "glossy plastic rosettes, tiled" (it measured the hedge's hue as close to
+the Midway photograph's: "the fault is the gloss, the leaf size and the shape, not the colour"), the grove's
+canopy not closed, late afternoon as noon. The two that look at arm's length agreed on four things, and
+those were mended:
+
+- *The litter, still "each leaf hovers over its own grey copy", and "dotted pencil lines" beside the twigs.*
+  Enlarged four times, the copy is the shadow the ground's shader gives everything in the litter's picture,
+  all along every edge, in a tree's shade as much as in the sun. A leaf that lies flat throws none: one
+  does where its edge has curled up off the sand, which is here and there along it. The shadow is drawn
+  only where the ground's fine noise is high (`LITTER_CURLS`, the noise the soil's crumbs already read: no
+  more readings). And the dotted lines were ribs, twigs and the strands of split leaflets a dot and a half
+  of the picture wide, which the picture holds whole only where they run along its dots: none is now
+  thinner than two (`THINNEST` in `litter-pieces.ts`). Two causes named from reading were wrong on the way
+  (the ribs' and twigs' own thickness, raised and nothing changed; how far off single things show, brought
+  in from 9 m to 5 and nothing changed): both were turned back.
+- *Fallen fronds "a fish skeleton of matchsticks", "a picket fence of planks".* The leaflets lay over a
+  sheet whose pictured leaflets are evenly spaced and of one mind, and the two together were a fence. Now a
+  frond has a shape for close up (`fallenFrondCloseUp`; `instance-cells.ts` draws it for the squares near
+  the eye, and it opens by degrees as a shrub's does, `frondOpens`): the sheet sinks into the sand as the
+  eye comes within 7 m, and the rib and leaflets grow out along it, each leaflet bowed aside and leaning
+  with its neighbours in bunches. What it costs: fronds are kept in 16 m squares for it, a dozen to
+  nineteen more draws from the six spots, and up to twenty thousand triangles where fronds lie thick (the
+  home clearing). Two lines of `plantsConfig.kinds.fallenFrond` turn it off.
+- *The lily "an agave / bromeliad", the fourth time, "acid yellow-green".* Its leaves are straps with a
+  short point, forty of them, the middle of the clump lighter, six old leaves yellow and brown round the
+  outside. And its green was measured: 69 100 11 against the photographs' 79 102 32, 95 117 29 and
+  107 140 55, a tenth as much blue as green where they have a quarter to two fifths. Its picture is of a
+  leaf with the sun behind it and has no blue at all, so no multiplying gives it any: each dot of it is
+  now given half its green as blue (`plantsConfig.blueOfGreen`, `tonedPicture`), and it measures 76 99 32.
+  (Blue added flat turned its dark veins teal.) The sprouts wear the same picture and were set again to
+  the colours they had.
+- *Nuts "one pointed egg with combed hair"; driftwood "a blue-grey metal pipe".* A nut is stouter, more
+  plainly three-sided and blunt at both ends, and its husk's picture is brought nearly half way to its mean
+  colour (`husksFibresSoftened`): a whole nut wears a skin, and the photograph is of bare fibre. Driftwood
+  is between the beige of the fourth round and the blue of the fifth.
+- *Tried and turned back:* the lone stones on the sand, "ghosts... that read as stains", were given twice
+  their shade, and each had a dark copy beside it, as when that was first tried.
+- *Not touched, and why:* the sunflower's leaves want teeth, which is a new cut of its photographs; the
+  fern's fronds seen from behind are "dark solid straps"; a creeper's far mat is a picture laid flat; a
+  trunk meets the ground as a cylinder; nothing on the ground darkens it where they touch. The last is the
+  one both critics come back to every round, for nuts, lumps, driftwood, trunks and stumps alike, and it
+  wants a way of its own to be drawn, which is a thing to agree first.
 
 **What a frame costs after it all** (thousands of triangles in draws, `tools/look/frame-by-kind.ts`; the
 third column is the same build with every far-off saving turned back):

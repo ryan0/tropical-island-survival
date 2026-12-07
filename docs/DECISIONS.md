@@ -250,3 +250,19 @@ the git tag `build-78`.
     everything beyond a few steps; within nine metres some thousands of single dead leaves, each a real
     leaf's shape from its photograph, curled and lifted, lie over it and grow in by degrees
     (`fallenLeaf`). The same is open to stones and to shells (7 December 2026).
+
+43. **What is finer near the eye takes the place of a picture of the same parts; it does not lie over it.** A
+    tussock's blades can rise over its cards, because the cards are a blur of grass. A fallen frond's own
+    leaflets could not lie over its sheet, whose pictured leaflets are plain to see: two fresh critics called
+    the two together "a fish skeleton of matchsticks" and "a picket fence of planks" (7 December 2026). The
+    frond has a shape for close up instead, in which the sheet sinks away as the leaflets grow
+    (`fallenFrondCloseUp`), and `near-instances.ts` is kept for what is drawn over a blur.
+44. **A leaf on the ground throws a shadow only where its edge has curled.** A shadow all along every edge of
+    every thing in the litter's picture is the same grey copy beside each, which is how a sticker lies, and
+    critics in three rounds said so. The ground's fine noise says where an edge has lifted
+    (`LITTER_CURLS`). Shorter shadows alone did not do it, and neither did a stronger one for the lone
+    stones, tried twice.
+45. **A photograph with none of a colour is given it as a share of another.** A tone multiplies, and nought
+    times anything is nought: the lily's leaf, photographed against the sun, has no blue. `tonedPicture`
+    gives each dot at least a share of its green as blue (`plantsConfig.blueOfGreen`), set by measure
+    against photographs of the whole plant.

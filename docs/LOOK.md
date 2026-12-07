@@ -555,6 +555,18 @@ than green, no less green than red), their mean, and that as a share of the same
   than the photograph's (the far leaves have no shine of the sky; only those near the eye do).
 - The bench's light is mid-afternoon and warm: a kind measured there has less blue than the same kind at noon.
   Green to red is the number to go by there.
+- **The spider lily** in three photographs of the whole plant: 79 102 32, 95 117 29 and 107 140 55, which is 1.22
+  to 1.31 of green to red and 0.25 to 0.39 of blue to green. Ours was 69 100 11 (1.44 and 0.11: "acid"), and no
+  tone mended the blue, because its leaf was photographed with the sun behind it and has none to multiply. A
+  picture like that is given blue as a share of its own green, dot by dot (`plantsConfig.blueOfGreen`): at a
+  half, the lily measures 76 99 32. (The same blue added flat turns the leaf's dark veins teal.)
+- **The beach sunflower** matches on the whole (78 123 32 for 81 127 45 and 77 115 33) and not in its lightest
+  fifth (148 224 60 for 128 171 75 and 137 172 69): in the sun every leaf of ours is a purer, lighter green
+  than a photograph's, which is the light on leaves and no kind's own tone.
+- **Shade on white sand** (Rangiroa, `rangiroa-motu-palm-shade-on-white-sand`, dark fifth to light): 38 46 34,
+  67 76 74, 86 103 113, 130 153 169, 225 226 226. Ours under the lagoon's palms: 103 114 123, 131 141 147,
+  160 168 168, 171 179 178, 183 191 190. The shade's blue-grey is right; what is missing is full sun between
+  the fronds' shadows, with a sharp edge to it.
 
 ## Sky and light
 
