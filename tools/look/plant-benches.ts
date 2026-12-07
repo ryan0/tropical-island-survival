@@ -239,6 +239,22 @@ export const plantBenches: Bench[] = [
     views: [{ name: 'walking-up', away: 2.2, eye: 1.6, aim: 0.3, bearing: 90 }],
   },
   {
+    name: 'beach-pea',
+    kind: 'peaMat',
+    near: [-8, 145],
+    views: [
+      {
+        name: 'at-the-feet',
+        away: 0.9,
+        eye: 1.6,
+        aim: 0.05,
+        bearing: 90,
+        photo: 'islet-plants/beach-pea-runner-on-sand-from-above-taiwan.jpg',
+      },
+      { name: 'walking-up', away: 3, eye: 1.7, aim: 0.05, bearing: 200 },
+    ],
+  },
+  {
     name: 'fern',
     kind: 'fern',
     near: [-8, 138],

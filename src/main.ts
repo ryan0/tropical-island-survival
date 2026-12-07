@@ -87,7 +87,6 @@ import { createKeptGroundHeight } from './world/kept-ground-height';
 import { createIslandShape } from './world/island-shape';
 import { createIsletZones } from './world/islet-zones';
 import { createLandmarks } from './world/landmarks';
-import { createFlowers } from './world/plants/flowers';
 import { createGrass } from './world/plants/grass';
 import { createPalms } from './world/plants/palms';
 import { readPlantPhotographs } from './world/plants/photographs';
@@ -276,15 +275,6 @@ createGrass({
   standingRoom,
 });
 uniforms.uTreeCover.value = createTreeCoverMap([...palms.crowns, ...plants.crowns]);
-createFlowers({
-  scene,
-  random: randomStream('flowers'),
-  groundHeight: island.groundHeight,
-  isInRock: rocks.isInRock,
-  landmarks,
-  isletZones,
-  standingRoom,
-});
 createBeachFinds({
   scene,
   randomStream,

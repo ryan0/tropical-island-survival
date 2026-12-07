@@ -2,6 +2,7 @@ import { createCanvas } from '../../core/canvas';
 import type { Rgb } from '../../core/maths';
 import atollFern from './pictures/atoll-fern.webp';
 import beachCreeper from './pictures/beach-creeper.webp';
+import beachPea from './pictures/beach-pea.webp';
 import beachSunflower from './pictures/beach-sunflower.webp';
 import coconutBark from './pictures/coconut-bark.webp';
 import cordiaBark from './pictures/cordia-bark.webp';
@@ -41,6 +42,8 @@ export interface PlantPhotographs {
   pisoniaBark: HTMLImageElement;
   /** Three leaves of beach morning glory from above, and one of its flowers face on. */
   beachCreeper: HTMLImageElement;
+  /** Three leaflets of the beach pea from above, and one of its yellow flowers. */
+  beachPea: HTMLImageElement;
   /** Three clumps of the beach sunflower's leaves, and one of its flower heads face on. */
   beachSunflower: HTMLImageElement;
   /** A long run of a coconut palm's trunk: the trunk's length runs across it, twelve leaf-scar rings. */
@@ -74,6 +77,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     coconutBark,
     crinum,
     atollFern,
+    beachPea,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
   const pictures = await Promise.all(names.map((name) => read(files[name])));

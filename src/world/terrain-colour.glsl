@@ -589,6 +589,15 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     vec3 shadowed = sand * (1.0 - 0.45 * chipShadow * (1.0 - chip) * nearness);
     vec3 litChip = chipColour * (0.85 + 0.3 * dot(fromMiddle, sunAlongGround) / radius);
     sand = mix(shadowed, litChip, chip * nearness);
+    // Bits of coral and shell lie over the whole of the dry beach, thickest on the tide's line: coarse coral
+    // sand is never clean of them. (The land's stones are the same picture's, so where the two meet the same pieces
+    // lie.)
+    float bits = (BEACH_BITS.x + BEACH_BITS.y * onDrift) * (0.3 + 1.4 * groundNoise(xz * 0.45 + 17.0))
+      * smoothstep(0.2, 0.45, height);
+    float bitCover = coverOf(gravelTile, bits, GRAVEL_FULL_COVER, farOff);
+    float bitsTowardsSun = coverOf(gravelTileSunward, bits, GRAVEL_FULL_COVER, farOff);
+    sand = mix(sand, gravelTile.rgb * LONE_STONE_TINT, bitCover)
+      * litAgainstSun(bitCover - bitsTowardsSun, (1.0 - farOff) * uDaylight * LONE_STONES_SHADOW);
     // And along the same line the sea leaves its wrack: bits of weed, twig and husk, dark from the water, thinly
     // and in stretches, never a drawn line. (It is the litter's picture, darkened: ground-tiles.ts.)
     float wrackStretches = smoothstep(0.4, 0.62, groundNoise(xz * 0.17 + 31.0));
@@ -597,15 +606,6 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     float wrackTowardsSun = coverOf(litterTileSunward, wrack, LITTER_FULL_COVER, farOff);
     sand = mix(sand, litterTile.rgb * WRACK_DARKER, wrackCover)
       * litAgainstSun(wrackCover - wrackTowardsSun, (1.0 - farOff) * uDaylight);
-    // And bits of coral and shell lie over the whole of the dry beach, thickest on that line: coarse coral sand
-    // is never clean of them. (The land's stones are the same picture's, so where the two meet the same pieces
-    // lie.)
-    float bits = (BEACH_BITS.x + BEACH_BITS.y * onDrift) * (0.3 + 1.4 * groundNoise(xz * 0.45 + 17.0))
-      * smoothstep(0.2, 0.45, height);
-    float bitCover = coverOf(gravelTile, bits, GRAVEL_FULL_COVER, farOff);
-    float bitsTowardsSun = coverOf(gravelTileSunward, bits, GRAVEL_FULL_COVER, farOff);
-    sand = mix(sand, gravelTile.rgb * LONE_STONE_TINT, bitCover)
-      * litAgainstSun(bitCover - bitsTowardsSun, (1.0 - farOff) * uDaylight * LONE_STONES_SHADOW);
   }
   diffuseColor.rgb = sand;
 

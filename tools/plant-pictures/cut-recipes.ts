@@ -76,6 +76,13 @@ export interface Sheet {
 }
 
 export const sources: Record<string, Source> = {
+  beachPea: {
+    file: 'islet-plants/beach-pea-runner-on-sand-from-above-taiwan.jpg',
+    title: 'iNaturalist observation 49113201, Vigna marina (photo 77955362)',
+    author: 'Jacy Chen',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/49113201',
+  },
   atollFern: {
     file: 'islet-plants/for-pictures/atoll-fern-whole-frond-flat-on-over-litter-even-light-aitutaki-inat.jpg',
     title: 'iNaturalist observation 254798684, Microsorum grossum (photo 456474587)',
@@ -210,6 +217,46 @@ const cell = (index: number): readonly [number, number, number, number] => [
 ];
 
 export const sheets: Sheet[] = [
+  {
+    // The beach pea: three of its leaflets from above (a leaf is three of them on one stalk) and
+    // one of its yellow flowers, all from one photograph of a runner on dark sand.
+    name: 'beach-pea',
+    size: [2 * CELL, 2 * CELL],
+    cuts: [
+      {
+        from: 'beachPea',
+        middle: [1282, 262],
+        side: 400,
+        kept: 'green-leaf',
+        within: [0.72, 0.98],
+        into: cell(0),
+      },
+      {
+        from: 'beachPea',
+        middle: [236, 466],
+        side: 580,
+        kept: 'green-leaf',
+        within: [0.7, 0.98],
+        into: cell(1),
+      },
+      {
+        from: 'beachPea',
+        middle: [1262, 1040],
+        side: 400,
+        kept: 'green-leaf',
+        within: [0.82, 0.8],
+        into: cell(2),
+      },
+      {
+        from: 'beachPea',
+        middle: [1046, 820],
+        side: 210,
+        kept: 'yellow',
+        within: [0.9, 0.9],
+        into: cell(3),
+      },
+    ],
+  },
   {
     // The atoll's fern: one whole frond flat on, its stalk at the left and its tip at the right,
     // cut out of the dead leaves it lay over.

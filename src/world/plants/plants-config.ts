@@ -107,6 +107,8 @@ export const plantsConfig = {
     // (a grey, bluish green)
     pandanusLeaf: [0.46, 0.6, 0.63],
     beachCreeper: [0.74, 0.78, 0.66],
+    // (its photograph is under cloud, a deep even green)
+    beachPea: [0.92, 0.95, 0.9],
     beachSunflower: [0.78, 0.88, 0.66],
   },
   /**
@@ -304,6 +306,17 @@ export const plantsConfig = {
       simplerBeyond: 11,
       // (tried casting shadows, 6 December 2026: the shadows' picture is too coarse to put a leaf's
       // shade on the sand a finger under it)
+      castsShadow: false,
+    },
+    /** A mat of beach pea, with its yellow flowers: behind the hedge and at the scrub's edge. */
+    peaMat: {
+      count: 120,
+      stands: { storey: 'ground', wood: 0, leaves: [0, 0.2], creeps: true },
+      tries: 60000,
+      ground: [1.5, 8],
+      reach: 2.5,
+      shownWithin: 70,
+      simplerBeyond: 11,
       castsShadow: false,
     },
     /** Lumps of coral rock washed up on the beach. */

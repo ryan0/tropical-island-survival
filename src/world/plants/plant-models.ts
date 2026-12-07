@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { Random } from '../../core/random';
-import { beachCreeper } from './beach-creeper';
+import { beachCreeper, beachPea } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
 import { beachShrub, beachSunflower, scrubBush } from './leafy-plants';
 import {
@@ -75,6 +75,7 @@ export interface PlantModels {
   screwPineOldRoots: PlantModel;
   fallenFrond: PlantModel;
   vineMat: PlantModel;
+  peaMat: PlantModel;
   stump: PlantModel;
   fallenTrunk: PlantModel;
   coralLump: PlantModel;
@@ -102,6 +103,7 @@ const DRAWN_BY_THE_OLD_HEDGE = 1312;
 const CREEPER_SEED = 864197532;
 const LILY_SEED = 975318642;
 const FERN_SEED = 420975318;
+const PEA_SEED = 197538642;
 const SPROUT_SEED = 864209753;
 const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
@@ -170,6 +172,7 @@ export function createPlantModels(): PlantModels {
     ),
     rosetteInFlower: spiderLily(() => createShapeRandom(LILY_SEED), true),
     fern: atollFern(() => createShapeRandom(FERN_SEED)),
+    peaMat: beachPea(createShapeRandom(PEA_SEED)),
     coconutSprout: coconutSprout(() => createShapeRandom(SPROUT_SEED)),
     sproutedNut: sproutedNut(),
     screwPineLeaves: inPlaceOf(

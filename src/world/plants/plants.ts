@@ -162,6 +162,7 @@ const PLANTED_IN_ORDER = [
   'stump',
   'fallenTrunk',
   'vineMat',
+  'peaMat',
   'fallenFrond',
   'coralLump',
   'coconut',
@@ -537,6 +538,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const creeper = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
   );
+  const pea = leafyLook(
+    leafAtlasWith(models.leafAtlas, photographs.beachPea, plantsConfig.tones.beachPea),
+  );
   const palmBark = new MeshLambertMaterial({
     map: dependencies.palmBarkPicture,
     vertexColors: true,
@@ -895,6 +899,26 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
       chooseColour(colour) {
         const brightness = 0.95 + random() * 0.3;
+        colour.setRGB(brightness, brightness, brightness);
+      },
+    },
+    {
+      // The beach pea: in the sun behind the hedge's back and among the small trees there, and a
+      // little at the lagoon's fringe; none under the tall trees.
+      name: 'peaMat',
+      config: kinds.peaMat,
+      parts: [{ model: models.peaMat, ...pea }],
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.peaMat.ground)) return 0;
+        const back = hedgeEnds(spot);
+        const behindTheHedge = inBelt(spot.behindOcean, back - 3, back + 9, 2);
+        const atTheLagoon = inBelt(spot.behindLagoon, 1, 5, 1);
+        const chance = Math.max(0.55 * behindTheHedge, 0.2 * atTheLagoon) * (1 - spot.grove);
+        if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
+        return 0.8 + random() * 0.5;
+      },
+      chooseColour(colour) {
+        const brightness = 0.9 + random() * 0.25;
         colour.setRGB(brightness, brightness, brightness);
       },
     },

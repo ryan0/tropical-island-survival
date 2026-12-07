@@ -56,6 +56,11 @@ each is no longer a mend of a builder but a piece of its own (a grove's roof clo
 the ground as it lies, a fruit's own picture); (3) a frond's own leaflets
 near the eye, which the plan left "if time is left" and there was none.
 
+*The fourth sitting (7 December 2026, twelve hours while he was away; `islet-4-refine-and-lighten`, stacked on
+`islet-3-trees-by-photograph`).* His word: refine the vegetation, the ground cover and the ground, by fresh
+critics, with performance passes between "where not very noticeable visually"; new kinds welcome. What was
+done, what each critic said and what a frame costs are in "The fourth sitting" (far below, before "Later").
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 
@@ -3435,6 +3440,96 @@ run on its driver: the sun's light wrapped round a leaf (`inShadeOfLeaves`, thre
 Lambert lighting) and the fruit drawn to a point on trees without (`bearingFruitOnSome`, which reads the
 instance's place and the corner's texture coordinate). Whether a crown changing from its full shape to its
 simpler one shows as a step when walking towards it.
+
+### The fourth sitting: the ground, the small plants, new kinds, and the first performance passes (7 December 2026)
+
+Twelve hours while Ryan was away, on `islet-4-refine-and-lighten` (stacked on `islet-3-trees-by-photograph`).
+His word for it: "refining the vegetation/ground cover/island ground texturing+visuals", by "our previous
+process with unbiased critic both to identify what needs the most improvement and then to iterate", and "this
+time though we will want to work in several performance passes to improve performance where not very
+noticeable visually"; new kinds of plant welcome ("yes any new vegetation would be good too"); a performance
+change is kept where a critic shown both cannot pick the cheaper, and "if the gain is relatively larger we
+can be a bit more lenient". Milestones committed and pushed to the branch, as he said.
+
+**The survey that chose the work.** Thirty-four pictures at a desktop's size from a walk across the islet at
+eye height (the beaches, the hedge, the belt, the clearing, the grove, both arms; the ground at the feet and
+a few steps ahead in each) and one plant of each small kind at arm's length, to three fresh critics who saw
+only those and photographs: one for the stands, one for the small plants, one for the ground. None passed
+anything. What they ranked worst, and agreed on: the ground cover was "confetti" and the sand's chips "a
+printed pattern", "terrazzo" (a white chip with a dark one beside it, all of one size, evenly spread); the
+litter "flat stickers" of one brown, with "dead-straight sticks"; "almost no palm debris"; the spider lily
+"a flat, agave-like star"; flowers "drawn as icons"; stems "like wire frames"; crowns "hollow shells... an
+even lime"; palms that "show no age"; from the sea "a picket row of palms all the same size".
+
+**What was done to the ground** (three rounds, a fresh critic after each: all three "no").
+
+- *Stones.* A stone's rank in its tile went by its size, so a thin scatter was the largest alone: ranks are
+  shuffled now, small grit was added, pebbles are worn round, and the scatter is thin over most of the sand
+  with drifts a few steps across; a lone stone's shadow is two fifths of a bank's and it is as dusty as the
+  sand it lies on. Banks of gravel take more of the land.
+- *Sand.* Grains at the feet: the grit's picture read 4.7 times finer with its own soft clumps taken out
+  (`GRAINS_FINER`, `GRAINS_SHOW`); bits of coral and shell over the dry beach, thickest on the tide's line;
+  one layer of hollows inland; the inland sand a shade lighter (`GROVE_SAND`).
+- *Litter.* Bent leaflets and ribs, fewer of them; leaves of nine colours, seven in a hundred newly fallen and
+  yellow; more husk and leaf bases; it gathers in drifts (`LITTER_DRIFTS`) and leaves gaps under a crown; a
+  thing shows whole or not at all (`coverOf`'s window was wide enough to leave one leaf in a dozen "a grey
+  ghost").
+- *Creepers.* Lighter, and gathered into mats with bare sand between (`LOW_PLANTS_IN_MATS`): shown by a
+  smooth amount, most of the land had a few leaves of each plant and no plant. Too many mats were a lawn from
+  thirty metres: they are a fifth of the lush ground.
+- *Edges.* Paths and soil patches wander by a step and thin over two.
+- *What lies on it.* A fallen frond is an arched rib with hanging leaflets and a bare stalk, grey-brown; a
+  nut wears the palm's bark as its husk's fibres; a stump is taller, splintered and hollow; coral lumps are
+  knobbly, low and pitted, and wear a rock's surface (`rocks/rock-material.ts`); and a palm's trunk lies
+  where it fell (`fallenTrunk`, new: 46).
+- *What the third critic still names:* sand "like grey plaster" in shade, with no footprints or ripples;
+  litter with no thickness; no gravel floor under the palms; no heaps of nuts and husks, no drift line, no
+  driftwood; shade in soft blotches (the shadows' picture is too coarse for a frond's fingers); nothing set
+  into the ground; creepers pressed flat.
+
+**What was done to the plants.**
+
+- *The spider lily* is built again (`spider-lily.ts`): two dozen channelled straps that rise and arch, the
+  oldest yellow on the ground, from a neck; its leaf and its head of flowers cut from photographs
+  (`pictures/crinum.webp`; the photographs had been gathered on 6 December and never used).
+- *The hedge and the scrub.* Rosettes a third larger and edge over edge (`NAUPAKA_ROSETTE` 0.29, fewer of
+  them); wood half as thick again, each length of it a curve (`bows` in `rosette-wood.ts`); the leaf's shine
+  broader and weaker ("round white highlight spots... plastic").
+- *The grasses.* Tussocks of fine blades from a foot a hand across, over dead thatch.
+- *The heliotrope.* Larger whorls over a darker, fuller inside, and a tint of its own that greys it to
+  sage (`heliotropeLeavesTint`: a part of a kind may now carry a tint over the plant's colour, `tint` in
+  `plants.ts`). Cordia's leaves were a third short of their photographs' blue: the same.
+- *The palms.* Each kind stands from three fifths to one and a third times its shape's height; dead fronds
+  hang at the trunk, grey-brown and narrow; the foot swells half as much again.
+- *New kinds.* The atoll's fern (`atoll-fern.ts`, its frond cut from a photograph of Aitutaki's; 260 in the
+  shade inland) and nuts that have sprouted where they fell (`coconut-sprouts.ts`, 170: a seedling's
+  undivided, pleated leaves, which wear the lily's stretch of leaf, no photograph of one flat on having been
+  found).
+- *A fault of my own making, found by drawing the thing by itself:* given the bark's material, which is
+  drawn from one side, every fallen nut showed as a hollow ring for an hour (its triangles were named
+  inside out, which a two-sided material had hidden). Likewise the fallen trunk's sides.
+
+**The performance passes.** What a frame draws is counted by kind and by the picture it is drawn into, and
+how many times over each kind covers the screen ("layers": every card counted over its whole face), from six
+spots (a scratch tool, not yet in `tools/look/`).
+
+- *Found:* the picture of what is under the sea took 200 to 400 thousand of a frame's triangles, among them
+  the hedge's leaves near the eye, far from any water (a mesh whose instances come and go was never sorted
+  clear of the sea: `placesOfEach` in `near-instances.ts`, `sortScene`); and all the land (the ground's tiles
+  are now in three parts, `cornersClear`). A redrawing of the shadows, twice a second as the sun turns, drew
+  850 thousand triangles: every near square's full shape.
+- *Shadows are cast by each kind's simpler shape* at every distance (`instance-cells.ts`): 850 thousand to
+  350. A fresh critic shown eight pairs, unlabelled, could not pick the cheaper (one right in four tries; where
+  it saw a clear difference it preferred the cheaper one's shade).
+- *Tried and taken out:* leaving out a bush's sprigs that lie inside its neighbouring mound (at arm's length
+  they are what is seen between the leaves).
+
+**Lessons.** A critic's list changes more than it shortens, as before; what all three surveys agreed on was
+worth more than any one list. A thing's rank or amount shown through a soft threshold is a field of ghosts.
+The same tint that is right on average can be wrong in the sun (the heliotrope measured as its photographs
+did and was lime). Before a blind test, cut the build's stamp out of the pictures: it reads `-dirty` on one of
+each pair.
+
 
 ## Later
 
