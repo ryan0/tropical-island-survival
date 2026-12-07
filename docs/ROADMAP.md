@@ -3849,13 +3849,14 @@ view: 2.15 to 2.55. The cards' whole faces ("layers") are up by a seventh to a f
 frame rate: the phone must say whether the program's time, which the draws and the count of objects add
 to, is up by more than the graphics card's is down.
 
-*Seen in the counts and not done:* the dune grass's pool of tussocks is drawn into the picture of what is
-under the sea as well as onto the screen wherever a dune tussock is near the eye, 15 thousand triangles a
-frame, because one tuft of the kind somewhere stands within the sea's reach, and a pool is sorted by every
-place its kind stands at (`under-water-picture.ts`, `sortScene`). No tuft should root where the sea
-reaches: the mend is in where the dune grass is let grow, and moves tufts. And by draws the costliest kinds
-from the six spots are the hedge's shrubs, the palms' trunks, the heliotropes and the pandanus (six parts
-to a square): a kind's parts that share a material could be one shape.
+*Seen in the counts, and mended at the sitting's end:* the dune grass's pool of tussocks was drawn into the
+picture of what is under the sea as well as onto the screen wherever a dune tussock was near the eye, 15
+thousand triangles a frame, because a handful of tufts low on a steep beach stood within the sea's reach,
+and a pool is sorted by every place its kind stands at (`under-water-picture.ts`, `sortScene`). No tuft
+roots where the sea reaches now (`grass.ts`): 17 thousand triangles and four draws fewer from the beach.
+*Seen and not done:* by draws the costliest kinds from the six spots are the hedge's shrubs, the palms'
+trunks, the heliotropes and the pandanus (six parts to a square): a kind's parts that share a material
+could be one shape.
 
 **Lessons.** A critic's list changes more than it shortens, as before; what all three surveys agreed on was
 worth more than any one list. A mend can be the next round's fault (the black hearts, the flat stars), and its mend the

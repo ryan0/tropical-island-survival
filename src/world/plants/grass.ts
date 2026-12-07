@@ -13,6 +13,7 @@ import { FULL_TURN } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { NearInstances } from '../near-instances';
+import type { SeaReach } from '../../sea/sea-reach';
 import type { StandingRoom } from '../standing-room';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
@@ -50,6 +51,8 @@ export interface GrassDependencies {
   nearInstances: NearInstances;
   /** What stands where: no tuft grows inside a shrub or a trunk. */
   standingRoom: StandingRoom;
+  /** How high the sea ever reaches at a place: no tuft roots where it does. */
+  seaReach: SeaReach;
 }
 
 interface Look {
@@ -93,6 +96,11 @@ function addTufts(
     // shader divides by nought in turning the normal.)
     // And none inside a shrub or a trunk (standing-room.ts): its blades came up through the hedge.
     if (isInRock(x, z, clearOfRocks) || dependencies.standingRoom.isTakenAt(x, z)) continue;
+    // And none where the sea reaches, which grass does not root in. (A handful of dune tufts
+    // low on a steep beach had every tussock of the kind drawn a second time each frame, into
+    // the picture of what is under the sea: sea/under-water-picture.ts sorts a kind by every
+    // place it stands at.)
+    if (tuft.ground - sunk <= dependencies.seaReach.clearAbove(x, z)) continue;
     const scale = new Vector3(size, height, size);
     mesh.setMatrixAt(standing, tuftMatrix(x, tuft.ground - sunk, z, turn, scale));
     const [red, green, blue] = colour;
