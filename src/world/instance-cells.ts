@@ -36,6 +36,8 @@ export interface SplitOptions {
   /** A square further than this from the camera is not drawn; 0 or nothing for no limit. */
   shownWithin?: number;
   simpler?: SimplerShape | null;
+  /** For a kind seen at arm's length: the shape its squares within so many metres are drawn with. */
+  closeUp?: { shape: BufferGeometry; within: number } | null;
 }
 
 export interface InstanceCells {
@@ -59,6 +61,8 @@ export interface InstanceCells {
 interface Cell {
   full: InstancedMesh;
   simpler: InstancedMesh | null;
+  closeUp: InstancedMesh | null;
+  closeUpWithin: number;
   middle: Vector3;
   radius: number;
   simplerBeyond: number;
@@ -98,6 +102,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     cellShape.groups = shape.groups;
     cellShape.boundingSphere = new Sphere(new Vector3(), radius);
     const mesh = new InstancedMesh(cellShape, whole.material, count);
+    mesh.name = whole.name;
     if (full !== null) {
       mesh.instanceMatrix = full.instanceMatrix;
       mesh.instanceColor = full.instanceColor;
@@ -122,7 +127,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   }
 
   return {
-    split(whole, { kind, reach, shownWithin = 0, simpler = null }) {
+    split(whole, { kind, reach, shownWithin = 0, simpler = null, closeUp = null }) {
       const cellSize = simpler?.cellSize ?? USUAL_CELL_SIZE;
       const matrices = whole.instanceMatrix.array as Float32Array;
       const colours =
@@ -184,10 +189,18 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           simplerMesh.visible = false;
           made.push(simplerMesh);
         }
-        if (simplerMesh !== null || shownWithin !== 0) {
+        let closeUpMesh: InstancedMesh | null = null;
+        if (closeUp !== null) {
+          closeUpMesh = addCellMesh(whole, closeUp.shape, count, middle, radius + reach, full);
+          closeUpMesh.visible = false;
+          made.push(closeUpMesh);
+        }
+        if (simplerMesh !== null || closeUpMesh !== null || shownWithin !== 0) {
           cells.push({
             full,
             simpler: simplerMesh,
+            closeUp: closeUpMesh,
+            closeUpWithin: closeUp?.within ?? 0,
             middle,
             radius,
             simplerBeyond: simpler?.beyond ?? 0,
@@ -209,8 +222,10 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           ) - cell.radius;
         const isShown = cell.shownWithin === 0 || distance < cell.shownWithin;
         const isNear = cell.simpler === null || distance < cell.simplerBeyond;
-        cell.full.visible = isShown && isNear;
+        const isCloseUp = cell.closeUp !== null && distance < cell.closeUpWithin;
+        cell.full.visible = isShown && isNear && !isCloseUp;
         if (cell.simpler !== null) cell.simpler.visible = isShown && !isNear;
+        if (cell.closeUp !== null) cell.closeUp.visible = isShown && isCloseUp;
       }
     },
 

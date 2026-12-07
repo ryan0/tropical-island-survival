@@ -40,6 +40,8 @@ const SPRIGS: readonly Sprig[] = [
   { x: 384, y: 384, hue: 0.9 },
 ];
 const SPRIG_RADIUS = 120;
+/** The four sprigs fill a square of this many dots at the atlas's left. */
+const SPRIGS_SIDE = 512;
 // From the outside in: fewer and shorter leaves, and paler, for the new ones in the middle.
 const SPRIG_RINGS = [
   { leaves: 9, reach: 1, green: 90 },
@@ -141,6 +143,33 @@ function drawBark(random: Random): HTMLCanvasElement {
     context.fillStyle = `rgb(${light},${Math.floor(light * 0.86)},${Math.floor(light * 0.7)})`;
     context.fillRect(0, y, 64, 1);
   }
+  return canvas;
+}
+
+/**
+ * A kind's own leaf atlas: the one the leafy plants share, with its four sprigs replaced by a
+ * picture of that kind's own, laid out as they are. `tone` multiplies the picture's colours: a
+ * photograph is as bright as its camera made it, and a leaf's own colour, which the sun then
+ * lights, is darker.
+ */
+export function leafAtlasWith(
+  shared: HTMLCanvasElement,
+  sprigs: CanvasImageSource,
+  [red, green, blue]: Rgb,
+): HTMLCanvasElement {
+  const toned = createCanvas(SPRIGS_SIDE, SPRIGS_SIDE, "a kind's own sprigs");
+  toned.context.drawImage(sprigs, 0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
+  toned.context.globalCompositeOperation = 'multiply';
+  toned.context.fillStyle = `rgb(${red * 255},${green * 255},${blue * 255})`;
+  toned.context.fillRect(0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
+  // (multiplying coloured the gaps between the leaves too: they are cut out again)
+  toned.context.globalCompositeOperation = 'destination-in';
+  toned.context.drawImage(sprigs, 0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
+
+  const { canvas, context } = createCanvas(shared.width, shared.height, "a kind's own leaves");
+  context.drawImage(shared, 0, 0);
+  context.clearRect(0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
+  context.drawImage(toned.canvas, 0, 0);
   return canvas;
 }
 

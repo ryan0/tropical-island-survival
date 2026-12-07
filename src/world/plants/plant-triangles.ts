@@ -33,10 +33,14 @@ export interface Triangles {
   geometry(): BufferGeometry;
 }
 
-/** A plant's triangles in full, and for its simpler shape. */
-export interface BothLevels {
+/**
+ * A plant's triangles in full and for its simpler shape; and, for a kind a player comes within
+ * arm's length of, for the shape it has close up.
+ */
+export interface ShapeLevels {
   full: Triangles;
   simpler: Triangles;
+  closeUp: Triangles | null;
 }
 
 export function createTriangles(): Triangles {

@@ -10,7 +10,7 @@ import { createPlantShape, type PlantModel } from './plant-shape';
  * big mass of sprigs and two on its shoulders, over a dark heart.
  */
 export function beachShrub(random: Random): PlantModel {
-  const shrub = createPlantShape(random, { inLeafAtlas: true });
+  const shrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
   shrub.addDarkCore({ centre: [0, 0.5, 0], radius: 0.72, halfHeight: 0.5, segments: 6, rings: 3 });
   shrub.addDarkCore({
     centre: [0.6, 0.36, 0.3],

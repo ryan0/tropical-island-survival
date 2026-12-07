@@ -22,6 +22,11 @@ export interface PlantKindConfig {
    * kind that is few and large than the simpler shape drawn sooner saves.
    */
   cellSize?: number;
+  /**
+   * For a kind with a shape for close up: its squares within this many metres of the eye are
+   * drawn with it. Left out for a kind that has none.
+   */
+  closeUpWithin?: number;
 }
 
 export const plantsConfig = {
@@ -47,6 +52,15 @@ export const plantsConfig = {
    * beach in front of it; and where the belt of small trees ends. On the lagoon's side the whole
    * of it is a fringe a few metres deep.
    */
+  /**
+   * What each photograph's colours are multiplied by to make the leaf's own colour of them (red,
+   * green, blue): the camera's exposure taken out, so that the island's sun lights the leaf as it
+   * lights everything else. Set by measuring our leaves in sun against photographs of the plant in
+   * sun (tools/look/).
+   */
+  tones: {
+    naupaka: [0.62, 0.68, 0.8],
+  },
   belts: {
     hedgeBegins: [0.5, 3],
     hedgeDeep: [5, 12],
@@ -65,6 +79,7 @@ export const plantsConfig = {
       shownWithin: 170,
       simplerBeyond: 30,
       castsShadow: true,
+      closeUpWithin: 5,
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {

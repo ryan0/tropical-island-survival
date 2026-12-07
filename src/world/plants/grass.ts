@@ -64,6 +64,7 @@ function addTufts(dependencies: GrassDependencies, look: Look, tufts: readonly T
   const { random, isInRock, instanceCells } = dependencies;
   const { heightShare, sunk, colourScale, clearOfRocks, reach, shownWithin } = grassConfig.tufts;
   const mesh = new InstancedMesh(look.shape, look.material, tufts.length);
+  mesh.name = 'grassTuft';
   let standing = 0;
   for (const tuft of tufts) {
     const { x, z, size, colour } = tuft;

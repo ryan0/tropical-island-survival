@@ -61,6 +61,8 @@ export async function openScenePage(context: BrowserContext, file: string): Prom
   }, CLOUD_PICTURE_WIDTH);
 
   await page.goto(pathToFileURL(file).href);
+  // (the page reads some pictures before it builds the island: src/world/plants/photographs.ts)
+  await page.waitForFunction(() => '__scene' in window);
   await page.evaluate(
     ([frames, milliseconds]) => {
       window.__scene.endIntro();

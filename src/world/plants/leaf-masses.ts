@@ -1,7 +1,7 @@
 import { FULL_TURN, type Triple } from '../../core/maths';
-import type { Random } from '../../core/random';
+import { createRandomStreams, type Random } from '../../core/random';
 import type { AtlasRegion } from './leaf-atlas';
-import type { BothLevels, Corner, Shade, Triangles } from './plant-triangles';
+import type { Corner, Shade, ShapeLevels, Triangles } from './plant-triangles';
 
 /**
  * A mass of foliage: sprigs of leaves set all over a ball, each a small card turned outwards and
@@ -130,9 +130,63 @@ function addSprigCard(
   triangles.add(a, c, d, region);
 }
 
-/** Further away, every third sprig is drawn, larger. */
+// Close up a sprig is a cup of leaves: its card's middle sunk and its four corners raised, so
+// that it has an inside and an outside, and is never the edge of a card.
+const CUP_DEPTH = 0.42;
+/** How far the light a corner is lit by leans in towards the cup's middle. */
+const CUP_LIGHT_LEANS = 0.55;
+// Close up there is a second layer of sprigs inside the first, so many for each of the outer
+// ones, so much further in and so much darker: what is seen between the outer leaves is leaves.
+const INNER_SPRIGS = { share: 0.7, radii: 0.78, shade: 0.5 };
+// (the inner sprigs are placed by a stream of their own, so that the shapes made before there
+// were any, and after them in the same stream, stay as they were)
+const innerStreams = createRandomStreams(564738291);
+
+function addSprigCup(
+  triangles: Triangles,
+  sprig: Sprig,
+  region: AtlasRegion | undefined,
+  darker = 1,
+): void {
+  const { size } = sprig;
+  const [px, py, pz] = sprig.centre;
+  const [u0, v0] = sprig.cell;
+  const [ax, ay, az] = sprig.across;
+  const [ex, ey, ez] = sprig.along;
+  // The way the card faces: out from the plant.
+  const ox = ay * ez - az * ey;
+  const oy = az * ex - ax * ez;
+  const oz = ax * ey - ay * ex;
+  const shade: Shade =
+    typeof sprig.shade === 'number'
+      ? sprig.shade * darker
+      : [sprig.shade[0] * darker, sprig.shade[1] * darker, sprig.shade[2] * darker];
+  const lift = CUP_DEPTH * size;
+  const corner = (across: -1 | 1, along: -1 | 1): Corner => [
+    px + (ax * across + ex * along) * size + ox * lift,
+    py + (ay * across + ey * along) * size + oy * lift,
+    pz + (az * across + ez * along) * size + oz * lift,
+    u0 + (across + 1) * 0.25,
+    v0 + (along + 1) * 0.25,
+    sprig.litAs[0] - (ax * across + ex * along) * CUP_LIGHT_LEANS,
+    sprig.litAs[1] - (ay * across + ey * along) * CUP_LIGHT_LEANS,
+    sprig.litAs[2] - (az * across + ez * along) * CUP_LIGHT_LEANS,
+    shade,
+  ];
+  const middle: Corner = [px, py, pz, u0 + 0.25, v0 + 0.25, ...sprig.litAs, shade];
+  const a = corner(-1, -1);
+  const b = corner(1, -1);
+  const c = corner(1, 1);
+  const d = corner(-1, 1);
+  triangles.add(middle, a, b, region);
+  triangles.add(middle, b, c, region);
+  triangles.add(middle, c, d, region);
+  triangles.add(middle, d, a, region);
+}
+
+/** Further away, every third sprig is drawn, larger. Close up, each is a cup, over a layer of more. */
 export function addLeafMass(
-  { full, simpler }: BothLevels,
+  { full, simpler, closeUp }: ShapeLevels,
   random: Random,
   mass: LeafMass,
   region: AtlasRegion | undefined,
@@ -141,5 +195,17 @@ export function addLeafMass(
     const sprig = placeSprig(random, mass, i);
     addSprigCard(full, sprig, sprig.size, region);
     if (i % 3 === 0) addSprigCard(simpler, sprig, sprig.size * 1.6, region);
+    if (closeUp !== null) addSprigCup(closeUp, sprig, region);
+  }
+  if (closeUp === null) return;
+  const [rx, ry, rz] = mass.radii;
+  const inner: LeafMass = {
+    ...mass,
+    radii: [rx * INNER_SPRIGS.radii, ry * INNER_SPRIGS.radii, rz * INNER_SPRIGS.radii],
+    sprigs: Math.round(mass.sprigs * INNER_SPRIGS.share),
+  };
+  const placedBy = innerStreams(`${mass.centre.join()} ${mass.sprigs}`);
+  for (let i = 0; i < inner.sprigs; i++) {
+    addSprigCup(closeUp, placeSprig(placedBy, inner, i), region, INNER_SPRIGS.shade);
   }
 }

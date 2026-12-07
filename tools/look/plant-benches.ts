@@ -1,0 +1,124 @@
+// What plant-bench.ts draws: for each kind of plant, one of it that stands on the island, from the
+// distances a player sees it at, each beside the photograph it is to be told from.
+//
+// The bar is Ryan's (docs/ROADMAP.md, "The plants against photographs"): a plant of the ground or
+// the lower canopy is judged at arm's length and at walking distance; a tall tree at arm's length
+// for its trunk and foot, its crown from under it and from 10 to 30 m.
+
+export interface BenchView {
+  /** Names the picture, after the bench: `hedge-at-arms-length`. */
+  name: string;
+  /** How far the eye is from the plant's foot, level, in metres. */
+  away: number;
+  /** The eye's height above the ground it stands over. */
+  eye: number;
+  /** The height above the plant's foot that the eye looks at. */
+  aim: number;
+  /** Where the eye stands round the plant, in degrees as the island's directions go: 90 is south of it, seaward at home. */
+  bearing: number;
+  /**
+   * Degrees, top to bottom. At the bench's 900 dots, 50 shows a thing at the size of the phone's
+   * own dots (the phone held upright draws some 18 dots to a degree); less is a closer look than
+   * the phone gives.
+   */
+  fieldOfView?: number;
+  /** The photograph laid beside it, from the folder of reference photographs. */
+  photo?: string;
+  /** The time of day, 0.5 at noon: the usual is mid afternoon, when shapes show. */
+  dayPhase?: number;
+  cloudCover?: number;
+}
+
+export interface Bench {
+  name: string;
+  /** The name its meshes carry in the scene (src/world/plants/plants.ts). */
+  kind: string;
+  /** The one drawn is the one of its kind nearest this spot (x, z). */
+  near: readonly [number, number];
+  views: BenchView[];
+  /** More photographs of it, laid under the views. */
+  photos?: string[];
+}
+
+const HOME_SHORE: readonly [number, number] = [10, 152];
+
+export const plantBenches: Bench[] = [
+  {
+    name: 'hedge',
+    kind: 'beachShrub',
+    near: HOME_SHORE,
+    views: [
+      { name: 'at-arms-length', away: 1.3, eye: 1.6, aim: 0.9, bearing: 90 },
+      { name: 'walking-up', away: 4, eye: 1.7, aim: 0.8, bearing: 90 },
+      { name: 'from-the-beach', away: 9, eye: 1.7, aim: 1, bearing: 90 },
+    ],
+  },
+  {
+    name: 'creepers',
+    kind: 'vineMat',
+    near: [10, 158],
+    views: [
+      { name: 'at-the-feet', away: 0.9, eye: 1.6, aim: 0, bearing: 90 },
+      { name: 'walking-up', away: 3, eye: 1.7, aim: 0, bearing: 90 },
+    ],
+  },
+  {
+    name: 'grass',
+    kind: 'grassTuft',
+    near: [-8, 145],
+    views: [
+      { name: 'at-the-feet', away: 0.9, eye: 1.6, aim: 0.1, bearing: 90 },
+      { name: 'walking-up', away: 3, eye: 1.7, aim: 0.1, bearing: 90 },
+    ],
+  },
+  {
+    name: 'palm-from-the-ground',
+    kind: 'palmTrunk',
+    near: [-8, 145],
+    views: [
+      { name: 'trunk-at-arms-length', away: 0.9, eye: 1.6, aim: 1.4, bearing: 90 },
+      { name: 'foot', away: 1.8, eye: 1.6, aim: 0.2, bearing: 90 },
+      { name: 'from-under', away: 2.5, eye: 1.6, aim: 7, bearing: 90, fieldOfView: 70 },
+    ],
+  },
+  {
+    name: 'fallen-frond',
+    kind: 'fallenFrond',
+    near: [-8, 145],
+    views: [{ name: 'at-the-feet', away: 1.4, eye: 1.6, aim: 0, bearing: 90 }],
+  },
+  {
+    name: 'fallen-nut',
+    kind: 'coconut',
+    near: [-8, 145],
+    views: [{ name: 'at-the-feet', away: 0.9, eye: 1.6, aim: 0, bearing: 90 }],
+  },
+  {
+    name: 'rosette',
+    kind: 'rosette',
+    near: [-8, 145],
+    views: [
+      { name: 'at-arms-length', away: 1.1, eye: 1.6, aim: 0.3, bearing: 90 },
+      { name: 'walking-up', away: 3.5, eye: 1.7, aim: 0.3, bearing: 90 },
+    ],
+  },
+  {
+    name: 'pandanus',
+    kind: 'screwPine',
+    near: [0, 140],
+    views: [
+      { name: 'roots-at-arms-length', away: 1.4, eye: 1.6, aim: 0.7, bearing: 90 },
+      { name: 'under-the-crown', away: 2.5, eye: 1.6, aim: 2.6, bearing: 90, fieldOfView: 60 },
+      { name: 'walking-up', away: 7, eye: 1.7, aim: 2, bearing: 90 },
+    ],
+  },
+  {
+    name: 'heliotrope',
+    kind: 'treeHeliotrope',
+    near: [-30, 150],
+    views: [
+      { name: 'at-arms-length', away: 1.6, eye: 1.6, aim: 1.2, bearing: 90 },
+      { name: 'walking-up', away: 6, eye: 1.7, aim: 1.5, bearing: 90 },
+    ],
+  },
+];

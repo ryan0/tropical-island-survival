@@ -19,10 +19,18 @@ guide, not a fact.
   to be a law. We can pull vegetation from other similar biomes or invent our own that fits if it would be
   aesthetic and enhance gameplay. We should prefer/start from realism though." (The research's answer: nearly
   everything striking is native already, and the true borrowings are few. "What could be borrowed", below.)
+- **Each kind is brought to its photographs, the near ones nearest** (6 December, evening). "Iterate until
+  either it is near indistinguishable from the reference or else after an hour or so." A plant of the ground
+  or the lower canopy is judged at arm's length, "as that is what will be most apparent to the player"; of a
+  tall tree only the lower trunk is, "unless we later add climbing". Leaves and bark may be cut from
+  photographs ("I suspect we will be best served by textures"), tried beside painted ones. More variety is
+  wanted, most "in smaller/midsize plants". (`ROADMAP.md`, "The plants against photographs".)
 - **For now the plants cost what they did.** The phone runs late in the view that land plants fill
   (`ROADMAP.md`, "The next performance pass"), so a new kind takes the place of some of an old one, and the
   plants' triangles and draws are counted before and after. More outright waits on "far things as pictures of
-  themselves" (`ROADMAP.md`, "A proposal: many more kinds at a flat cost").
+  themselves" (`ROADMAP.md`, "A proposal: many more kinds at a flat cost"). (That evening, of the work on
+  each kind's look: "lets try not to impact performance too much if it can be avoided but yes for now the
+  look is priority". So the count is still taken and reported for every kind, and is no longer a bar.)
 
 ## The rule: salt sorts the plants into rings
 

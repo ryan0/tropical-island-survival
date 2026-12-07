@@ -5,6 +5,17 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
 
 ## Next
 
+**In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
+the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
+intended"; "find several reference photos for each type of vegetation and then iterate until either it is
+near indistinguishable from the reference or else after an hour or so", so that he can then give that kind
+his own attention; and "we still need more variety", most of all "in smaller/midsize plants". Performance
+waits ("lets not go to performance just yet"; "try not to impact performance too much if it can be avoided
+but yes for now the look is priority"). The plan he signed off, the bar each kind is judged at, and what the
+first sitting did are in "The plants against photographs" (far below, before "Later"); the work is on
+`islet-2-plants-by-photograph`, stacked on `islet-1-plants-by-zone`, which is stacked on
+`phone-shadows-cost`. `main` (his) is at `5ac4ef2` in his checkout and not pushed.
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 
@@ -2765,6 +2776,25 @@ photographs before the first model is made.
 - Nothing was done for rock: there is no Pemphis because the shore has no rampart for it.
 - The hedge is mounds that grow up a ramp, not the one smooth shorn surface the photographs show.
 - **The phone has not seen it.**
+
+## The plants against photographs (6 December 2026, evening)
+
+**The bar, as Ryan set it.** "Closer will be what is most important for the ground level plants and lower
+canopy as that is what will be most apparent to the player. For taller trees the upper canopy would never be
+within arms length of the player (unless we later add climbing) so only the lower trunk would need emphasis
+at arms length." So: a plant of the ground or the lower canopy is judged at arm's length and at walking
+distance; a tall tree at arm's length for its trunk and foot, its crown from under it and from 10 to 30 m.
+
+**Leaves painted or from photographs:** "lets try both and see what looks best. perhaps at least photos can
+better inform the program for painting tho I suspect we will be best served by textures." Photographs that
+ship are public domain or attribution-only (credited in `CREDITS.md`), nothing share-alike.
+
+**The method, for each kind.** Photographs first (six to ten: the whole plant with something for scale, a
+stand in place, leaves close, bark and branching, from below, dead and young). The bench
+(`tools/look/plant-bench.ts`) draws the kind beside its photograph from the photograph's distance. Each round
+writes down what differs, most seen first, changes one thing and draws again. It stops at about an hour, or
+when no difference can be named; then one sheet for Ryan: photograph beside ours, what still differs, what
+stands in the way.
 
 ## Later
 

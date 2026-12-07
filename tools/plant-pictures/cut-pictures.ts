@@ -1,0 +1,272 @@
+// Cuts leaves, rosettes and bark out of photographs into the pictures the plants are drawn with
+// (cut-recipes.ts says what from where):
+//
+//   node tools/plant-pictures/cut-pictures.ts [--only naupaka-rosettes] [--look <folder>]
+//
+// Each sheet is written to src/world/plants/pictures/ as WebP, and CREDITS.md is written afresh
+// from the photographs the sheets use. --look also writes each sheet over a loud ground, where a
+// ragged edge or a hole shows, and each cut's square of its photograph beside what was kept.
+//
+// The work is done in a browser's canvas (the tests' own browser), which reads JPEG and writes
+// WebP: nothing is installed for it.
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { chromium, type Page } from '@playwright/test';
+import { sheets, sources, type Cut, type Sheet } from './cut-recipes.ts';
+
+const repository = path.resolve(import.meta.dirname, '../..');
+const PHOTOS = path.join(repository, 'reference-photos');
+const PICTURES = path.join(repository, 'src/world/plants/pictures');
+const WEBP_QUALITY = 0.88;
+
+const { values } = parseArgs({
+  options: { only: { type: 'string' }, look: { type: 'string' } },
+});
+const wanted = values.only?.split(',');
+const chosen = sheets.filter((sheet) => wanted?.includes(sheet.name) ?? true);
+if (chosen.length === 0) throw new Error('no sheet has any of those names');
+
+function asDataUrl(file: string): string {
+  return `data:image/jpeg;base64,${readFileSync(file).toString('base64')}`;
+}
+
+interface CutInPage extends Cut {
+  photograph: string;
+}
+
+interface SheetDrawn {
+  /** The sheet as WebP, and over a loud ground as PNG: both as data URLs. */
+  webp: string;
+  look: string;
+  /** The mean colour of what was kept, red, green, blue from 0 to 255: what its tone is set from. */
+  mean: [number, number, number];
+}
+
+/** Runs in the page: draws a sheet from its cuts. */
+async function drawSheet([size, cuts, quality]: readonly [
+  readonly [number, number],
+  CutInPage[],
+  number,
+]): Promise<SheetDrawn> {
+  // Each cut is worked on at this many times its size in the sheet, and then drawn down, which
+  // softens its edge.
+  const FINER = 2;
+  const sheet = document.createElement('canvas');
+  [sheet.width, sheet.height] = size;
+  const onSheet = sheet.getContext('2d');
+  if (onSheet === null) throw new Error('no canvas');
+
+  const photographs = new Map<string, HTMLImageElement>();
+  for (const cut of cuts) {
+    if (photographs.has(cut.photograph)) continue;
+    const image = new Image();
+    image.src = cut.photograph;
+    await image.decode();
+    photographs.set(cut.photograph, image);
+  }
+
+  for (const cut of cuts) {
+    const [left, top, width, height] = cut.into;
+    const acrossFine = width * FINER;
+    const downFine = height * FINER;
+    const work = document.createElement('canvas');
+    work.width = acrossFine;
+    work.height = downFine;
+    const onWork = work.getContext('2d');
+    const photograph = photographs.get(cut.photograph);
+    if (onWork === null || photograph === undefined) throw new Error('no canvas');
+    onWork.imageSmoothingQuality = 'high';
+    onWork.translate(acrossFine / 2, downFine / 2);
+    onWork.rotate(((cut.turn ?? 0) * Math.PI) / 180);
+    const scale = acrossFine / cut.side;
+    onWork.scale(scale, scale);
+    onWork.drawImage(photograph, -cut.middle[0], -cut.middle[1]);
+    onWork.setTransform(1, 0, 0, 1, 0, 0);
+
+    if (cut.kept !== 'all') {
+      const pixels = onWork.getImageData(0, 0, acrossFine, downFine);
+      const { data } = pixels;
+      const count = acrossFine * downFine;
+      // 1 where a dot is the thing's own colour.
+      const isOwn = new Uint8Array(count);
+      const [withinAcross, withinDown] = cut.within ?? [2, 2];
+      for (let i = 0; i < count; i++) {
+        const red = data[i * 4];
+        const green = data[i * 4 + 1];
+        const blue = data[i * 4 + 2];
+        const brightest = Math.max(red, green, blue, 1);
+        // A leaf, green or yellowed, has far less blue than green; pale sand and sky have nearly
+        // as much, and sand in shade has more.
+        const lessBlue = (Math.max(red, green) - blue) / brightest;
+        const x = ((i % acrossFine) + 0.5) / acrossFine - 0.5;
+        const y = (Math.floor(i / acrossFine) + 0.5) / downFine - 0.5;
+        const isWithin = (x * 2) ** 2 / withinAcross ** 2 + (y * 2) ** 2 / withinDown ** 2 <= 1;
+        isOwn[i] = lessBlue > 0.2 && isWithin ? 1 : 0;
+      }
+      // What is behind it: every dot not its colour that can be reached from the square's edge.
+      // (A white glint in the middle of a leaf cannot, and so stays part of the leaf.)
+      const isBehind = new Uint8Array(count);
+      const reached: number[] = [];
+      const reach = (i: number): void => {
+        if (isOwn[i] === 1 || isBehind[i] === 1) return;
+        isBehind[i] = 1;
+        reached.push(i);
+      };
+      for (let x = 0; x < acrossFine; x++) {
+        reach(x);
+        reach(count - 1 - x);
+      }
+      for (let y = 0; y < downFine; y++) {
+        reach(y * acrossFine);
+        reach(y * acrossFine + acrossFine - 1);
+      }
+      for (let i = reached.pop(); i !== undefined; i = reached.pop()) {
+        const x = i % acrossFine;
+        if (x > 0) reach(i - 1);
+        if (x < acrossFine - 1) reach(i + 1);
+        if (i >= acrossFine) reach(i - acrossFine);
+        if (i < count - acrossFine) reach(i + acrossFine);
+      }
+      // Of what is left, only the piece that holds the middle: a neighbour's leaf that touches the
+      // ellipse's edge and not the thing itself is left out.
+      const isKept = new Uint8Array(count);
+      const middle = Math.floor(downFine / 2) * acrossFine + Math.floor(acrossFine / 2);
+      const keep = (i: number): void => {
+        if (isBehind[i] === 1 || isKept[i] === 1) return;
+        isKept[i] = 1;
+        reached.push(i);
+      };
+      // (the middle itself may be a gap between leaves: begin from a small square round it)
+      for (let dy = -6; dy <= 6; dy++) {
+        for (let dx = -6; dx <= 6; dx++) keep(middle + dy * acrossFine + dx);
+      }
+      for (let i = reached.pop(); i !== undefined; i = reached.pop()) {
+        const x = i % acrossFine;
+        if (x > 0) keep(i - 1);
+        if (x < acrossFine - 1) keep(i + 1);
+        if (i >= acrossFine) keep(i - acrossFine);
+        if (i < count - acrossFine) keep(i + acrossFine);
+      }
+      // Its outermost dots are half sand: one ring of them is taken off.
+      const isInside = new Uint8Array(count);
+      for (let i = 0; i < count; i++) {
+        if (isKept[i] === 0) continue;
+        const x = i % acrossFine;
+        const hasAllFour =
+          x > 0 &&
+          x < acrossFine - 1 &&
+          i >= acrossFine &&
+          i < count - acrossFine &&
+          isKept[i - 1] === 1 &&
+          isKept[i + 1] === 1 &&
+          isKept[i - acrossFine] === 1 &&
+          isKept[i + acrossFine] === 1;
+        isInside[i] = hasAllFour ? 1 : 0;
+      }
+      // What is cut away takes the colour of the nearest dot kept, a ring at a time, so that
+      // the picture's smaller copies, which mix a leaf's edge with what is beside it, mix leaf
+      // with leaf and not with sand.
+      let ring: number[] = [];
+      const isColoured = Uint8Array.from(isInside);
+      for (let i = 0; i < count; i++) if (isInside[i] === 1) ring.push(i);
+      for (let rings = 0; rings < 24 && ring.length > 0; rings++) {
+        const next: number[] = [];
+        for (const i of ring) {
+          const x = i % acrossFine;
+          const neighbours = [
+            x > 0 ? i - 1 : -1,
+            x < acrossFine - 1 ? i + 1 : -1,
+            i - acrossFine,
+            i + acrossFine,
+          ];
+          for (const n of neighbours) {
+            if (n < 0 || n >= count || isColoured[n] === 1) continue;
+            isColoured[n] = 1;
+            data[n * 4] = data[i * 4];
+            data[n * 4 + 1] = data[i * 4 + 1];
+            data[n * 4 + 2] = data[i * 4 + 2];
+            next.push(n);
+          }
+        }
+        ring = next;
+      }
+      for (let i = 0; i < count; i++) data[i * 4 + 3] = isInside[i] === 1 ? 255 : 0;
+      onWork.putImageData(pixels, 0, 0);
+    }
+    onSheet.imageSmoothingQuality = 'high';
+    onSheet.drawImage(work, left, top, width, height);
+  }
+
+  const look = document.createElement('canvas');
+  [look.width, look.height] = size;
+  const onLook = look.getContext('2d');
+  if (onLook === null) throw new Error('no canvas');
+  onLook.fillStyle = '#e020c0';
+  onLook.fillRect(0, 0, look.width, look.height);
+  onLook.drawImage(sheet, 0, 0);
+  const kept = onSheet.getImageData(0, 0, sheet.width, sheet.height).data;
+  const sum = [0, 0, 0, 0];
+  for (let i = 0; i < kept.length; i += 4) {
+    if (kept[i + 3] < 128) continue;
+    sum[0] += kept[i];
+    sum[1] += kept[i + 1];
+    sum[2] += kept[i + 2];
+    sum[3]++;
+  }
+  return {
+    webp: sheet.toDataURL('image/webp', quality),
+    look: look.toDataURL('image/png'),
+    mean: [sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]],
+  };
+}
+
+function bytesOf(dataUrl: string): Buffer {
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
+async function cutSheet(page: Page, sheet: Sheet): Promise<void> {
+  const cuts = sheet.cuts.map((cut) => ({
+    ...cut,
+    photograph: asDataUrl(path.join(PHOTOS, sources[cut.from].file)),
+  }));
+  const drawn = await page.evaluate(drawSheet, [sheet.size, cuts, WEBP_QUALITY] as const);
+  const webp = bytesOf(drawn.webp);
+  writeFileSync(path.join(PICTURES, `${sheet.name}.webp`), webp);
+  console.log(
+    `${sheet.name}: ${sheet.cuts.length} cuts, ${(webp.length / 1024).toFixed(0)} kB, ` +
+      `mean colour ${drawn.mean.map((part) => part.toFixed(0)).join(' ')}`,
+  );
+  if (values.look !== undefined) {
+    mkdirSync(values.look, { recursive: true });
+    writeFileSync(path.join(values.look, `${sheet.name}.png`), bytesOf(drawn.look));
+  }
+}
+
+function credits(): string {
+  const used = new Set(sheets.flatMap((sheet) => sheet.cuts.map((cut) => cut.from)));
+  const rows = [...used]
+    .sort()
+    .map((name) => sources[name])
+    .map(({ title, author, licence, page }) => `| [${title}](${page}) | ${author} | ${licence} |`);
+  return [
+    '# Credits',
+    '',
+    "The leaves and bark of some of the island's plants are cut from these photographs",
+    '(`tools/plant-pictures/cut-recipes.ts` says which part of each, `src/world/plants/pictures/` holds',
+    'what was cut). Each is in the public domain or may be used with its author named, as here.',
+    '',
+    '| Photograph | Author | Licence |',
+    '|---|---|---|',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+mkdirSync(PICTURES, { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage();
+for (const sheet of chosen) await cutSheet(page, sheet);
+await browser.close();
+writeFileSync(path.join(repository, 'CREDITS.md'), credits());

@@ -289,6 +289,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     if (palms.length === 0) continue;
 
     const mesh = new InstancedMesh(shape, barkMaterial, palms.length);
+    mesh.name = 'palmTrunk';
     palms.forEach((palm, i) => {
       mesh.setMatrixAt(i, palm);
     });
@@ -299,6 +300,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       simpler: { shape: simplerShape, beyond: simplerBeyond, cellSize },
     });
   }
+  frondMesh.name = 'palmFronds';
   frondMesh.castShadow = true;
   frondMesh.customDepthMaterial = frondShadowMaterial;
   instanceCells.split(frondMesh, {

@@ -7,7 +7,7 @@ import { addLeafMass, type LeafMass } from './leaf-masses';
 import {
   addBallTriangles,
   createTriangles,
-  type BothLevels,
+  type ShapeLevels,
   type Corner,
   type Shade,
 } from './plant-triangles';
@@ -22,6 +22,8 @@ export interface PlantModel {
   full: BufferGeometry;
   /** For plants further away; null for a kind that has only the one shape. */
   simpler: BufferGeometry | null;
+  /** For the few within some metres, of a kind a player comes within arm's length of. */
+  closeUp?: BufferGeometry;
 }
 
 /** The dark heart of a bush: a plain ball that stops you seeing through it. */
@@ -67,10 +69,16 @@ export interface PlantShape {
 export interface PlantShapeOptions {
   /** Drawn with the leaf atlas: each part's texture coordinates land in its region of it. */
   inLeafAtlas: boolean;
+  /**
+   * A kind a player comes within arm's length of has a third shape, drawn for the few of it
+   * within some metres: its sprigs are cups of leaves and not flat cards, and there are more of
+   * them, so that the plant is not seen through.
+   */
+  hasCloseUp?: boolean;
 }
 
 function addDarkCore(
-  { full, simpler }: BothLevels,
+  { full, simpler, closeUp }: ShapeLevels,
   { centre: [cx, cy, cz], radius, halfHeight, segments, rings }: DarkCore,
   region: AtlasRegion | undefined,
 ): void {
@@ -97,10 +105,15 @@ function addDarkCore(
   addBallTriangles(corners, segments, rings, (a, b, c) => {
     full.add(a, b, c, region);
     simpler.add(a, b, c, region);
+    closeUp?.add(a, b, c, region);
   });
 }
 
-function addStem({ full, simpler }: BothLevels, stem: Stem, region: AtlasRegion | undefined): void {
+function addStem(
+  { full, simpler, closeUp }: ShapeLevels,
+  stem: Stem,
+  region: AtlasRegion | undefined,
+): void {
   const { from, to, fromRadius: r0, toRadius: r1, barkStart: v, shade = 1, sides = 5 } = stem;
   const span = stem.barkSpan ?? 0.3;
   const [x0, y0, z0] = from;
@@ -117,16 +130,23 @@ function addStem({ full, simpler }: BothLevels, stem: Stem, region: AtlasRegion 
     const foot1: Corner = [x0 + c1 * r0, y0, z0 + s1 * r0, 0.2, v, c1, 0.2, s1, shade];
     const top1: Corner = [x1 + c1 * r1, y1, z1 + s1 * r1, 0.2, v + span, c1, 0.2, s1, shade];
     const top0: Corner = [x1 + c0 * r1, y1, z1 + s0 * r1, 0.1, v + span, c0, 0.2, s0, shade];
-    full.add(foot0, foot1, top1, region);
-    simpler.add(foot0, foot1, top1, region);
-    full.add(foot0, top1, top0, region);
-    simpler.add(foot0, top1, top0, region);
+    for (const level of [full, simpler, closeUp]) {
+      level?.add(foot0, foot1, top1, region);
+      level?.add(foot0, top1, top0, region);
+    }
   }
 }
 
 /** `random` places the sprigs and the blades. */
-export function createPlantShape(random: Random, { inLeafAtlas }: PlantShapeOptions): PlantShape {
-  const levels: BothLevels = { full: createTriangles(), simpler: createTriangles() };
+export function createPlantShape(
+  random: Random,
+  { inLeafAtlas, hasCloseUp = false }: PlantShapeOptions,
+): PlantShape {
+  const levels: ShapeLevels = {
+    full: createTriangles(),
+    simpler: createTriangles(),
+    closeUp: hasCloseUp ? createTriangles() : null,
+  };
   const inAtlas = (region: AtlasRegion) => (inLeafAtlas ? region : undefined);
 
   return {
@@ -142,6 +162,10 @@ export function createPlantShape(random: Random, { inLeafAtlas }: PlantShapeOpti
     addBladeCrown: (crown) => {
       addBladeCrown(levels, random, crown);
     },
-    model: () => ({ full: levels.full.geometry(), simpler: levels.simpler.geometry() }),
+    model: () => ({
+      full: levels.full.geometry(),
+      simpler: levels.simpler.geometry(),
+      closeUp: levels.closeUp?.geometry(),
+    }),
   };
 }

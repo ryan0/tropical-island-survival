@@ -1,6 +1,6 @@
 import type { Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { addLeafStrip, type BothLevels, type LeafRow, type Triangles } from './plant-triangles';
+import { addLeafStrip, type ShapeLevels, type LeafRow, type Triangles } from './plant-triangles';
 
 /**
  * A crown of sword-shaped leaves, each one a real strip of surface: it springs from the middle,
@@ -118,13 +118,14 @@ function addBlade(
 
 /** Further away, every second blade is drawn, wider and with fewer bends. */
 export function addBladeCrown(
-  { full, simpler }: BothLevels,
+  { full, simpler, closeUp }: ShapeLevels,
   random: Random,
   crown: BladeCrown,
 ): void {
   for (let i = 0; i < crown.blades + crown.deadBlades; i++) {
     const blade = growBlade(random, crown, i);
     addBlade(full, crown, blade, 1, 1);
+    if (closeUp !== null) addBlade(closeUp, crown, blade, 1, 1);
     if (i % 2 === 0) addBlade(simpler, crown, blade, 2, 1.5);
   }
 }

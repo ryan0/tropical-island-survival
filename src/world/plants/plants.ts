@@ -21,8 +21,10 @@ import type { GroundHeight, Landmarks } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
+import { leafAtlasWith } from './leaf-atlas';
 import { lightLeavesFromBothSides } from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
+import type { PlantPhotographs } from './photographs';
 import { createPlantModels, type PlantModel } from './plant-models';
 import { plantsConfig, type PlantKindConfig } from './plants-config';
 import { worldConfig } from '../world-config';
@@ -36,6 +38,8 @@ export interface PlantsDependencies {
   isletZones: IsletZones;
   /** Whether a point is inside a rock or within `margin` of one. */
   isInRock: IsInRock;
+  /** The leaves that are cut from photographs. */
+  photographs: PlantPhotographs;
   /** The picture of one palm frond, for the fronds lying on the ground. */
   palmFrondPicture: Texture;
   /** The palms' crowns: what falls from a palm, its fronds and its nuts, lies under it. */
@@ -69,6 +73,8 @@ interface Spot {
 }
 
 interface PlantKind {
+  /** Its meshes carry it, so that a tool can find one of the kind to look at (tools/look/plant-bench.ts). */
+  name: string;
   config: PlantKindConfig;
   parts: PlantPart[];
   /** The size of one planted here, or 0 for none. It may draw random numbers, but only once the ground is the right height. */
@@ -107,29 +113,39 @@ const GROVE_TRIED_BEYOND = 3;
 const LEAF_CUTOFF = 0.5;
 
 export function createPlants(dependencies: PlantsDependencies): Plants {
-  const { random, groundHeight, landmarks, isletZones, isInRock, instanceCells } = dependencies;
+  const { random, groundHeight, landmarks, isletZones, isInRock, instanceCells, photographs } =
+    dependencies;
   const { kinds } = plantsConfig;
   const models = createPlantModels();
-  const leafPicture = new CanvasTexture(models.leafAtlas);
-  leafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-  keepCoverageFarOff(leafPicture, LEAF_CUTOFF);
-  const barkPicture = new CanvasTexture(models.bark);
-
-  const bark = new MeshLambertMaterial({ map: barkPicture, vertexColors: true });
-  const leaves = lightLeavesFromBothSides(
-    new MeshLambertMaterial({
-      map: leafPicture,
-      alphaTest: LEAF_CUTOFF,
-      side: DoubleSide,
-      vertexColors: true,
-    }),
-    'leaf atlas',
+  /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
+  function leafyLook(atlas: HTMLCanvasElement): Pick<PlantPart, 'material' | 'shadowMaterial'> {
+    const picture = new CanvasTexture(atlas);
+    picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+    keepCoverageFarOff(picture, LEAF_CUTOFF);
+    return {
+      material: lightLeavesFromBothSides(
+        new MeshLambertMaterial({
+          map: picture,
+          alphaTest: LEAF_CUTOFF,
+          side: DoubleSide,
+          vertexColors: true,
+        }),
+        'leaf atlas',
+      ),
+      shadowMaterial: new MeshDepthMaterial({
+        depthPacking: RGBADepthPacking,
+        map: picture,
+        alphaTest: LEAF_CUTOFF,
+      }),
+    };
+  }
+  const { material: leaves, shadowMaterial: leafShadows } = leafyLook(models.leafAtlas);
+  // The hedge's leaves are naupaka's own, from a photograph.
+  const naupaka = leafyLook(
+    leafAtlasWith(models.leafAtlas, photographs.naupakaRosettes, plantsConfig.tones.naupaka),
   );
-  const leafShadows = new MeshDepthMaterial({
-    depthPacking: RGBADepthPacking,
-    map: leafPicture,
-    alphaTest: LEAF_CUTOFF,
-  });
+  const barkPicture = new CanvasTexture(models.bark);
+  const bark = new MeshLambertMaterial({ map: barkPicture, vertexColors: true });
   const plainLeaves = lightLeavesFromBothSides(
     new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }),
     'plain leaves',
@@ -175,9 +191,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // into one ramp, knee high at the front and over a man's head at the back; in the lee it
       // stands up from its front edge. Behind the lagoon's beach it is a fringe a few shrubs
       // deep, and a few stand anywhere inland.
+      name: 'beachShrub',
       config: kinds.beachShrub,
       crownKind: 'shrub',
-      parts: [{ model: models.beachShrub, material: leaves, shadowMaterial: leafShadows }],
+      parts: [{ model: models.beachShrub, ...naupaka }],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.beachShrub.ground)) return 0;
         const front = hedgeBegins(spot);
@@ -202,6 +219,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     },
     {
       // Small spreading trees at the edge of the woodland and round home, in the islet's middle.
+      name: 'broadleafTree',
       config: kinds.broadleafTree,
       crownKind: 'tree',
       parts: [{ model: models.broadleafTree, material: leaves, shadowMaterial: leafShadows }],
@@ -220,6 +238,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     },
     {
       // Looser scrub behind the hedge, among the small trees, and in the lagoon's fringe.
+      name: 'scrubBush',
       config: kinds.scrubBush,
       crownKind: 'shrub',
       parts: [{ model: models.scrubBush, material: leaves, shadowMaterial: leafShadows }],
@@ -240,6 +259,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       // Pandanus, in groves of a few trees: among the small trees behind the hedge, and at the
       // lagoon's edge.
+      name: 'screwPine',
       config: kinds.screwPine,
       crownKind: 'tree',
       parts: [
@@ -266,6 +286,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      name: 'rosette',
       config: kinds.rosette,
       parts: [{ model: models.rosette, material: plainLeaves }],
       sizeAt(spot) {
@@ -285,6 +306,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      name: 'fallenFrond',
       config: kinds.fallenFrond,
       parts: [{ model: models.fallenFrond, material: fallenFronds }],
       sizeAt({ x, z, height }) {
@@ -309,6 +331,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       // The creepers: a mat of them out over the back of the ocean beach, further out and wider
       // the harder the sea beats; a thread of them behind the lagoon's; a few under the scrub.
+      name: 'vineMat',
       config: kinds.vineMat,
       parts: [{ model: models.vineMat, material: plainLeaves }],
       sizeAt(spot) {
@@ -327,6 +350,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     },
     {
       // Scattered over the beach, thickest along the drift line and at the back where storms throw it.
+      name: 'coralLump',
       config: kinds.coralLump,
       parts: [{ model: models.coralLump, material: plainLeaves }],
       sizeAt({ x, z, height }) {
@@ -346,6 +370,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      name: 'coconut',
       config: kinds.coconut,
       parts: [{ model: models.coconut, material: plainLeaves }],
       sizeAt({ x, z, height }) {
@@ -368,6 +393,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      name: 'stump',
       config: kinds.stump,
       parts: [{ model: models.stump, material: bark }],
       sizeAt({ x, z, height }) {
@@ -384,6 +410,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // The small trees of the beach top: a belt of them behind the hedge and up through its
       // back, smaller towards the salt; and low round bushes of the same out among the creepers.
       // It is the tree of the atoll's narrow arms, so it thins less away from home than the rest.
+      name: 'treeHeliotrope',
       config: kinds.treeHeliotrope,
       crownKind: 'tree',
       parts: [{ model: models.treeHeliotrope, material: leaves, shadowMaterial: leafShadows }],
@@ -409,6 +436,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     },
     {
       // The grove: its trees stand crown to crown, the smaller at its edge.
+      name: 'groveTree',
       config: kinds.groveTree,
       crownKind: 'tree',
       triedBetween: [
@@ -453,6 +481,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const meshes = parts.map(
       (part) => new InstancedMesh(part.model.full, part.material, config.count),
     );
+    for (const mesh of meshes) mesh.name = kind.name;
     const crownReach = CROWN_SHARE_OF_REACH * levelReachOf(parts[0].model);
     const { apart } = config;
     standing.length = 0;
@@ -522,6 +551,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
                 beyond: config.simplerBeyond,
                 cellSize: config.cellSize ?? CELL_SIZE,
               },
+        closeUp:
+          model.closeUp === undefined || config.closeUpWithin === undefined
+            ? null
+            : { shape: model.closeUp, within: config.closeUpWithin },
       });
     });
   }
