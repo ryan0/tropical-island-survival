@@ -139,7 +139,9 @@ const SUNFLOWER_WOOD: Wood = {
   // "like umbrella spokes")
   twigGroups: { round: 12, up: 3 },
   branchGroups: 3,
-  forksAt: { branch: 0.4, twig: 0.74 },
+  // (forking close under its leaves: forking three quarters of the way out, each leaf stood on
+  // "a long straight wire stalk")
+  forksAt: { branch: 0.4, twig: 0.9 },
   thick: { stem: 0.016, branch: 0.011, twig: 0.007, tip: 0.0045 },
   shade: [0.7, 0.98, 0.62],
   rootedBelow: 0.1,

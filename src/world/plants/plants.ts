@@ -90,8 +90,6 @@ interface PlantPart {
   closeUpMaterial?: Material;
   /** And its shadow, which must open as it does. */
   closeUpShadowMaterial?: Material;
-  /** For a kind with a shape too fine for all of it: that shape, drawn over the nearest few, and what it is drawn with. */
-  nearTheEye?: { shape: BufferGeometry; material: Material; atMost: number; within: number };
   /** For a kind whose sprigs are drawn as their own leaves for the nearest of them: that shape, and what it is drawn with. */
   sprigAsLeaves?: {
     shapes: readonly BufferGeometry[];
@@ -638,8 +636,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
     'fallen fronds',
   );
-  const { frondLeaflets } = plantsConfig.fallenFromPalms;
-  const fallenFrondsLeaflets = growingAsTheEyeNears(
+  // Close up, the sheet sinks away and the frond's own leaflets grow (things-on-the-ground.ts):
+  // they have shades of their own, which the sheet's corners have none of.
+  const fallenFrondsCloseUp = openingByDegrees(
     lightLeavesFromBothSides(
       new MeshLambertMaterial({
         map: deadFrond,
@@ -647,11 +646,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         side: DoubleSide,
         vertexColors: true,
       }),
-      'fallen fronds, their leaflets',
+      'fallen fronds, close up',
     ),
     dependencies.uniforms,
-    [frondLeaflets.grownWithin, frondLeaflets.within],
-    'fallen fronds, their leaflets',
+    'fallen fronds, close up',
+    plantsConfig.fallenFromPalms.frondOpens,
   );
 
   const isUnderAPalm = crownsOver(dependencies.palmCrowns);
@@ -936,16 +935,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       name: 'fallenFrond',
       config: kinds.fallenFrond,
       parts: [
-        {
-          model: models.fallenFrond,
-          material: fallenFronds,
-          nearTheEye: {
-            shape: models.fallenFrondLeaflets,
-            material: fallenFrondsLeaflets,
-            atMost: frondLeaflets.atMost,
-            within: frondLeaflets.within,
-          },
-        },
+        { model: models.fallenFrond, material: fallenFronds, closeUpMaterial: fallenFrondsCloseUp },
       ],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.fallenFrond.ground)) return 0;
@@ -1109,11 +1099,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour) {
         const brightness = 0.78 + random() * 0.26;
         const buff = random() * random();
-        // (a cold silver: as warm as the bark it wears it was "clean beige")
+        // (a cool silver over the bark's tan: with none of the blue it was "clean beige", and
+        // with twice this "a blue-grey metal pipe")
         colour.setRGB(
-          brightness * (0.9 + 0.08 * buff),
-          brightness * 0.96,
-          brightness * (1.1 - 0.12 * buff),
+          brightness * (0.93 + 0.05 * buff),
+          brightness * 0.965,
+          brightness * (1.05 - 0.08 * buff),
         );
       },
     },
@@ -1332,7 +1323,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     closeUpMaterial: Material | undefined;
     closeUpShadowMaterial: Material | undefined;
     sprigAsLeaves: PlantPart['sprigAsLeaves'];
-    nearTheEye: PlantPart['nearTheEye'];
     takes: (size: number) => boolean;
     /** Its model is this many times the size the kind's usual one is. */
     grown: number;
@@ -1354,7 +1344,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         closeUpMaterial,
         closeUpShadowMaterial,
         sprigAsLeaves,
-        nearTheEye: part.nearTheEye,
         takes: (size) => size < fromSize,
         grown: 1,
         tint: part.tint,
@@ -1368,7 +1357,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         closeUpMaterial,
         closeUpShadowMaterial,
         sprigAsLeaves,
-        nearTheEye: part.nearTheEye,
         takes: (size) => size >= fromSize,
         grown: larger.grown,
         tint: part.tint,
@@ -1470,13 +1458,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       mesh.castShadow = config.castsShadow;
       mesh.receiveShadow = true;
       if (shadowMaterial !== undefined) mesh.customDepthMaterial = shadowMaterial;
-      if (drawn.nearTheEye !== undefined) {
-        const { shape, material, atMost, within } = drawn.nearTheEye;
-        dependencies.nearInstances.add(
-          { kind: 'plants', shape, material, most: atMost, within, receivesShadow: true },
-          mesh,
-        );
-      }
       if (drawn.sprigAsLeaves !== undefined && model.sprigs !== undefined) {
         // Each sprig's leaves are the shape its card's picture is of.
         const { shapes, material, atMost } = drawn.sprigAsLeaves;

@@ -117,7 +117,8 @@ const float STONES_ON_PATH = 0.14;
 // (The scatter is as thin as this over most of the sand, and comes to its full amount only in drifts a few
 // steps across: spread evenly, it was a printed pattern. And a stone by itself is a low chip, its shadow this
 // share of a bank's and it as dusty as the sand it lies on: as light as on the beach, and with a shadow as dark
-// as a bank's, each was a white chip with a dark one beside it.)
+// as a bank's, each was a white chip with a dark one beside it. Tried again at twice this on 7 December 2026, when a
+// critic called the lone stones "ghosts... that read as stains": a dark copy beside each, again.)
 const float STONES_BETWEEN_DRIFTS = 0.05;
 const float LONE_STONES_SHADOW = 0.4;
 // A bank of gravel comes in between these values of the land's broad pattern (-1 to 1): the higher, the less of
@@ -162,6 +163,9 @@ const float STONES_STAND = 2.5;
 // (the litter by half a centimetre: by more, a leaf seen from a crouch lay over "an offset grey drop-shadow" of
 // itself, as a sticker does)
 const float LITTER_STANDS = 0.5;
+// (and only where the ground's fine noise is over the first of these, fully where it is over the second: about half
+// of the litter's edges)
+const vec2 LITTER_CURLS = vec2(0.42, 0.6);
 const float LOWEST_SUN_FOR_SHADOWS = 0.3;
 
 // The sea floor.
@@ -669,8 +673,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float soilGathers = dot(SOIL_GATHERS, vec3(underCrown, deepShade, lushness))
         + 2.0 * (groundFbm(xz * 0.23 + 57.0) - 0.5) + 0.5 * patchy + 0.6 * (groundNoise(xz * 0.8 + 11.0) - 0.5);
       float soil = smoothstep(SOIL_BETWEEN.x, SOIL_BETWEEN.y, soilGathers) * inland * offPath;
-      float crumb = 0.5 * groundNoise(xz * 1.9 + 21.0) + 0.32 * groundNoise(xz * 7.3 + 3.0)
-        + 0.18 * groundNoise(xz * 23.0);
+      float handsBreadthNoise = groundNoise(xz * 7.3 + 3.0);
+      float fingersBreadthNoise = groundNoise(xz * 23.0);
+      float crumb = 0.5 * groundNoise(xz * 1.9 + 21.0) + 0.32 * handsBreadthNoise + 0.18 * fingersBreadthNoise;
       float soilCover = smoothstep(1.0 - soil, 1.12 - soil, crumb) * step(0.004, soil);
       ground = mix(ground, SOIL * (0.82 + 0.36 * groundNoise(xz * 5.1 + 8.0)), soilCover);
 
@@ -709,7 +714,12 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       // (it bleaches to straw and grey where the ground is dried out, and is darker in deep shade)
       vec3 litterColour = litterTile.rgb * LITTER_TINT * mix(vec3(1.0), BLEACHED_LITTER, dryness * dryness)
         * mix(vec3(1.0), DEEP_SHADE_STAIN, deepShade);
-      ground = mix(ground, litterColour, litterCover) * litAgainstSun(litterCover - litterTowardsSun, sunOnThings);
+      // (A leaf that lies flat throws no shadow: one does where its edge has curled up off the sand, which is
+      // here and there along it. With a shadow all along every edge, each leaf lay over "a grey copy of itself",
+      // as a sticker does.)
+      float curledUp = smoothstep(LITTER_CURLS.x, LITTER_CURLS.y, 0.65 * handsBreadthNoise + 0.35 * fingersBreadthNoise);
+      ground = mix(ground, litterColour, litterCover)
+        * litAgainstSun((litterCover - litterTowardsSun) * curledUp, sunOnThings);
 
       // 3. Low plants. Runners reach out over the sand from where the plants begin; inland they make mats where
       // the ground is lush and round the feet of shrubs, and leave the dry stretches and the deep shade bare.

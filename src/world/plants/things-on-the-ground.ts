@@ -8,6 +8,7 @@ import {
   createTriangles,
   type Corner,
   type LeafRow,
+  type Shut,
   type Triangles,
 } from './plant-triangles';
 import { FROND_STATES_IN_THE_PICTURE, TORN_FROND } from './palm-pictures';
@@ -45,9 +46,9 @@ function alongAFallenFrond(t: number, arch: number): { rib: Triple; reach: numbe
 // (of the picture's fronds, one above another, it wears the torn one)
 const acrossTheTornFrond = (share: number) => (TORN_FROND + share) / FROND_STATES_IN_THE_PICTURE;
 
-/** A fallen palm frond near the eye. */
-export function fallenFrond(): BufferGeometry {
-  const frond = createTriangles();
+/** The triangles of a fallen frond's sheet, its stalk among them. */
+function sheetOfAFallenFrond(): [Corner, Corner, Corner][] {
+  const sheet: [Corner, Corner, Corner][] = [];
   const { out, down } = FROND.leafletBends;
   let previous: Corner[] | null = null;
   for (let j = 0; j <= FROND.lengths; j++) {
@@ -71,8 +72,8 @@ export function fallenFrond(): BufferGeometry {
     });
     if (previous !== null) {
       for (let across = 0; across < row.length - 1; across++) {
-        frond.add(previous[across], previous[across + 1], row[across + 1]);
-        frond.add(previous[across], row[across + 1], row[across]);
+        sheet.push([previous[across], previous[across + 1], row[across + 1]]);
+        sheet.push([previous[across], row[across + 1], row[across]]);
       }
     }
     previous = row;
@@ -98,9 +99,16 @@ export function fallenFrond(): BufferGeometry {
     const b = stalkAt(from, halfFrom, 1, highFrom);
     const c = stalkAt(to, halfTo, -1, highTo);
     const d = stalkAt(to, halfTo, 1, highTo);
-    frond.add(a, b, d);
-    frond.add(a, d, c);
+    sheet.push([a, b, d]);
+    sheet.push([a, d, c]);
   }
+  return sheet;
+}
+
+/** A fallen palm frond near the eye. */
+export function fallenFrond(): BufferGeometry {
+  const frond = createTriangles();
+  for (const [a, b, c] of sheetOfAFallenFrond()) frond.add(a, b, c);
   return frond.geometry();
 }
 
@@ -124,19 +132,20 @@ export function fallenFrondFromAfar(): BufferGeometry {
   return frond.geometry();
 }
 
-// A fallen frond's own leaflets, for the few fronds nearest the eye: its rib and stalk again, a
-// little proud of the sheet, and each leaflet a dry ribbon from the rib to the sand. No two lie
-// alike: some hang straight to the sand, some curl up at the tip, some have snapped off short,
-// some are gone. Over the sheet, whose leaflets are a picture's ("a perfect comb", "flat"), they
-// give a frond at the feet the disorder and the thickness a dead one has. They wear the rib's own
-// colour in the picture, each a shade of its own.
+// A fallen frond for close up. Its sheet wears a picture of a frond, whose leaflets are evenly
+// spaced and of one mind ("a perfect comb", "a picket fence"): within a few steps it sinks into
+// the sand, and the frond's own rib and leaflets grow out along it instead, each leaflet a dry
+// folded ribbon from the rib towards the sand. No two lie alike: some hang, some curl up at the
+// tip, some have snapped off short, some are gone, and neighbours lean together in bunches. Shut,
+// the shape is the frond near the eye (`fallenFrond`), and takes its place unseen (plants.ts).
+// The leaflets wear the rib's own colour in the picture, each a shade of its own.
 const LEAFLETS = {
   eachSide: 44,
   /** The share of them that have broken off at the rib, and that have snapped part way. */
   gone: 0.1,
   snapped: 0.16,
   /** Half a leaflet's width at the rib and half way out (m): a dead one is folded, and narrow. */
-  halfWide: [0.013, 0.0105],
+  halfWide: [0.018, 0.015],
   /** How far a leaflet is swept from square to the rib towards the tip, at the frond's foot and at its tip (radians). */
   swept: [0.3, 1.0],
   /** The share that curl up at the tip, and how high (m). */
@@ -151,57 +160,119 @@ const LEAFLETS = {
   darkerEdge: 0.84,
   /** How far its fold stands proud of its edges, as a share of half its width. */
   folded: 0.7,
-  /** How far the rib stands proud of the sheet (m). */
-  proud: 0.014,
+  /** How far the rib stands proud of where the sheet's was (m), and how many times as wide as the stalk's end it is at the frond's foot. */
+  proud: 0.02,
+  ribWide: 1.5,
+  /** Neighbours lean together: how far one bunch's lean strays from the last's (radians), and how much of the last's it keeps. */
+  bunches: { strays: 0.55, keeps: 0.55 },
+  /** How far a leaflet's middle lies aside of the line from its foot to its tip, as a share of its length, either way. */
+  curlsAside: 0.16,
+  /** When the eye is near, the sheet lies this far under the ground (m). */
+  sheetSinksTo: -0.1,
 };
 
 // How far a leaflet's two faces lean the light apart. (By much, one face of each was black.)
 const FOLD_TURNS_THE_LIGHT = 0.22;
 
-/** The rib, the stalk and every leaflet of a fallen frond, to lie over its sheet (`fallenFrond`). */
-export function fallenFrondLeaflets(random: Random): BufferGeometry {
+/**
+ * A fallen frond for close up: open, its own rib and leaflets; shut, its sheet (`fallenFrond`).
+ */
+export function fallenFrondCloseUp(random: Random): BufferGeometry {
   const frond = createTriangles();
   const { stalk } = FROND;
+  const facing = (corner: Corner): Triple => [corner[5], corner[6], corner[7]];
+  /** A triangle that is nothing when shut: its corners all at one place each. */
+  const addGrowing = (
+    corners: readonly [Corner, Corner, Corner],
+    from: readonly Triple[],
+  ): void => {
+    const [a, b, c] = corners;
+    frond.addOpening(
+      a,
+      b,
+      c,
+      undefined,
+      [...from[0], ...facing(a)],
+      [...from[1], ...facing(b)],
+      [...from[2], ...facing(c)],
+    );
+  };
+
+  // The sheet: where it is in the full shape when shut, and under the sand when open.
+  for (const corners of sheetOfAFallenFrond()) {
+    const sunk = ([x, , z, u, v, normalX, normalY, normalZ]: Corner): Corner => [
+      x,
+      LEAFLETS.sheetSinksTo,
+      z,
+      u,
+      v,
+      normalX,
+      normalY,
+      normalZ,
+    ];
+    const asItLies = (corner: Corner): Shut => [corner[0], corner[1], corner[2], ...facing(corner)];
+    frond.addOpening(
+      sunk(corners[0]),
+      sunk(corners[1]),
+      sunk(corners[2]),
+      undefined,
+      asItLies(corners[0]),
+      asItLies(corners[1]),
+      asItLies(corners[2]),
+    );
+  }
+
   // (anywhere on the rib's line in the picture will do: it is pale at its foot, darker along it)
   const ofTheRib = (along: number): [u: number, v: number] => [
     0.03 + 0.4 * along,
     acrossTheTornFrond(0.5),
   ];
 
-  // The stalk and the rib, as a low ridge.
-  let ridgeBefore: [Corner, Corner, Corner] | null = null;
+  // The stalk and the rib, as a ridge: shut, a line along where the sheet's rib is.
+  let ridgeBefore: { ring: [Corner, Corner, Corner]; middle: Triple } | null = null;
   const ridgeAt = (x: number, y: number, z: number, half: number, along: number): void => {
     const [u, v] = ofTheRib(along);
-    const ridge: [Corner, Corner, Corner] = [
-      [x, y + LEAFLETS.proud * 0.3, z - half, u, v, 0, 1, -0.6, 0.9],
-      [x, y + LEAFLETS.proud, z, u, v, 0, 1, 0, 1.08],
-      [x, y + LEAFLETS.proud * 0.3, z + half, u, v, 0, 1, 0.6, 0.9],
+    const ring: [Corner, Corner, Corner] = [
+      [x, y + LEAFLETS.proud * 0.2, z - half, u, v, 0, 1, -0.7, 0.82],
+      [x, y + LEAFLETS.proud, z, u, v, 0, 1, 0, 1.05],
+      [x, y + LEAFLETS.proud * 0.2, z + half, u, v, 0, 1, 0.7, 0.82],
     ];
+    const middle: Triple = [x, y, z];
     if (ridgeBefore !== null) {
+      const { ring: before, middle: middleBefore } = ridgeBefore;
       for (const side of [0, 1]) {
-        frond.add(ridgeBefore[side], ridgeBefore[side + 1], ridge[side + 1]);
-        frond.add(ridgeBefore[side], ridge[side + 1], ridge[side]);
+        addGrowing(
+          [before[side], before[side + 1], ring[side + 1]],
+          [middleBefore, middleBefore, middle],
+        );
+        addGrowing([before[side], ring[side + 1], ring[side]], [middleBefore, middle, middle]);
       }
     }
-    ridgeBefore = ridge;
+    ridgeBefore = { ring, middle };
   };
   ridgeAt(-stalk.long, 0.03, 0, stalk.halfWide[0], 0);
   for (let j = 0; j <= FROND.lengths; j++) {
     const t = j / FROND.lengths;
     const [x, y, z] = alongAFallenFrond(t, FROND.arch).rib;
-    ridgeAt(x, y, z, stalk.halfWide[1] * (1 - 0.8 * t), t);
+    ridgeAt(x, y, z, stalk.halfWide[1] * LEAFLETS.ribWide * (1 - 0.8 * t), t);
   }
 
   for (const side of [-1, 1]) {
+    let bunchLeans = 0;
     for (let leaflet = 0; leaflet < LEAFLETS.eachSide; leaflet++) {
       const t = 0.04 + (0.93 * (leaflet + random())) / LEAFLETS.eachSide;
       const fate = random();
+      bunchLeans = bunchLeans * LEAFLETS.bunches.keeps + (random() - 0.5) * LEAFLETS.bunches.strays;
       const sweep =
-        LEAFLETS.swept[0] + (LEAFLETS.swept[1] - LEAFLETS.swept[0]) * t + (random() - 0.5) * 0.4;
+        LEAFLETS.swept[0] +
+        (LEAFLETS.swept[1] - LEAFLETS.swept[0]) * t +
+        bunchLeans +
+        (random() - 0.5) * 0.2;
       const twist = (random() - 0.5) * 1.0;
       const longAs = 0.82 + 0.33 * random();
-      const hangs = 0.5 + 0.35 * random();
+      const hangs = 0.25 + 0.5 * random();
       const curl = random();
+      const aside = (random() - 0.5) * 2 * LEAFLETS.curlsAside;
       const shade = LEAFLETS.shade[0] + (LEAFLETS.shade[1] - LEAFLETS.shade[0]) * random();
       const [u, v] = ofTheRib(random());
       if (fate < LEAFLETS.gone) continue;
@@ -220,36 +291,39 @@ export function fallenFrondLeaflets(random: Random): BufferGeometry {
         : isCurled
           ? LEAFLETS.curlsTo[0] + (LEAFLETS.curlsTo[1] - LEAFLETS.curlsTo[0]) * random()
           : 0.03 + 0.03 * curl;
-      const heights = [rib[1] + LEAFLETS.proud * 0.5, Math.max(0.045, rib[1] * hangs), tipHeight];
+      const heights = [rib[1] + LEAFLETS.proud * 0.5, Math.max(0.04, rib[1] * hangs), tipHeight];
       // Each is folded along its middle, as a dry leaflet is: two faces that take the light
       // differently, the fold standing a little proud. (Flat, one at arm's length was a plank.)
+      // And it bows aside between foot and tip: straight, a row of them was a row of matchsticks.
       const at = (share: number, height: number, half: number, face: number): Corner => {
         const light =
           shade *
           (1 - (1 - LEAFLETS.darkerAtTheTip) * share) *
           (face < 0 ? LEAFLETS.darkerEdge : 1);
         const proud = half === 0 && share < 1 ? LEAFLETS.folded * LEAFLETS.halfWide[0] : 0;
+        const bowed = aside * length * Math.sin(Math.PI * share);
         return [
-          rib[0] + way[0] * length * share + across[0] * half,
+          rib[0] + way[0] * length * share + across[0] * (half + bowed),
           Math.max(0.025, height + across[1] * half + proud),
-          rib[2] + way[2] * length * share + across[2] * half,
+          rib[2] + way[2] * length * share + across[2] * (half + bowed),
           u,
           v,
           face * FOLD_TURNS_THE_LIGHT * across[0] - across[1] * across[0],
           1,
           0.45 * side + face * FOLD_TURNS_THE_LIGHT * across[2] - across[1] * across[2],
-          // (and browner than the rib, as the picture's leaflets are)
-          [light, light * 0.95, light * 0.88],
+          // (and greyer and browner than the rib, as a frond long on the ground is)
+          [light * 0.97, light * 0.95, light * 0.92],
         ];
       };
       const [atRib, halfWay] = LEAFLETS.halfWide;
+      const itsFoot: Triple[] = [rib, rib, rib];
       for (const face of [-1, 1]) {
         const foot = [at(0, heights[0], face * atRib, face), at(0, heights[0], 0, face)];
         const middle = [at(0.5, heights[1], face * halfWay, face), at(0.5, heights[1], 0, face)];
         const tip = at(1, heights[2], 0, face);
-        frond.add(foot[0], foot[1], middle[1]);
-        frond.add(foot[0], middle[1], middle[0]);
-        frond.add(middle[0], middle[1], tip);
+        addGrowing([foot[0], foot[1], middle[1]], itsFoot);
+        addGrowing([foot[0], middle[1], middle[0]], itsFoot);
+        addGrowing([middle[0], middle[1], tip], itsFoot);
       }
     }
   }
@@ -467,9 +541,11 @@ const DRIFTWOOD = {
   silver: 1.3,
   underside: 0.62,
   /** Where it broke: the wood's colour at the rim and at the heart, as multiples of the bark's. */
+  // (its heart not much darker than its rim: darker, and turned from the sun, an end was "a black
+  // notch")
   broken: [
     [1.05, 0.98, 0.9],
-    [0.6, 0.55, 0.5],
+    [0.82, 0.77, 0.7],
   ] as readonly [Triple, Triple],
 } as const;
 

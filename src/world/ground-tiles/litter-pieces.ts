@@ -54,6 +54,12 @@ export function pickColour(random: Random, palette: readonly Rgb[], shade = 1): 
 }
 
 type Width = (s: number) => number;
+/**
+ * Half the width of the thinnest thing the picture can hold unbroken, in dots. (Thinner, a rib,
+ * a twig or a strand is whole in the picture only where it runs along the dots: where the litter
+ * lies thin it showed as "dotted pencil lines".)
+ */
+const THINNEST = 1;
 
 /**
  * A blade `length` dots long from the placement along its angle, `samples` stretches, its middle
@@ -146,7 +152,7 @@ export function createLeaflet(
         angle: offAngle,
       };
       // No thinner than a dot or so, or it would show only as a faint line.
-      const strandWidth: Width = (s) => Math.max(0.7, halfWidth * 0.35 * (1 - 0.6 * s));
+      const strandWidth: Width = (s) => Math.max(THINNEST, halfWidth * 0.35 * (1 - 0.6 * s));
       blades.push(
         layBlade(
           start,
@@ -196,8 +202,8 @@ export function leafletWidth(random: Random): number {
 /** The bare midrib of a leaflet whose blade has rotted away: a long thin wiry line, gently bowed. */
 export function createRib(random: Random, place: Placement, key: number): LitterPiece {
   const length = dots(random, ribs.length);
-  const halfWidth = Math.max(0.7, dots(random, ribs.thickness) / 2);
-  const taper: Width = (s) => Math.max(0.6, halfWidth * (1 - 0.4 * s));
+  const halfWidth = Math.max(THINNEST, dots(random, ribs.thickness) / 2);
+  const taper: Width = (s) => Math.max(THINNEST, halfWidth * (1 - 0.4 * s));
   return {
     key,
     blades: [layBlade(place, 6, length, ribs.bend * (2 * random() - 1), taper, taper)],
@@ -312,7 +318,7 @@ export function createHuskFlake(random: Random, place: Placement, key: number): 
 /** A twig: a few straight runs with a kink between, sometimes a side shoot. */
 export function createTwig(random: Random, place: Placement, key: number): LitterPiece {
   const length = dots(random, twigs.length);
-  const halfWidth = Math.max(0.6, dots(random, twigs.thickness) / 2);
+  const halfWidth = Math.max(THINNEST, dots(random, twigs.thickness) / 2);
   const runs = 2 + Math.floor(random() * 3);
   const points: [number, number][] = [[0, 0]];
   let heading = 0;
@@ -333,7 +339,7 @@ export function createTwig(random: Random, place: Placement, key: number): Litte
           [x, y],
           [x + Math.cos(shoot) * shootLength, y + Math.sin(shoot) * shootLength],
         ],
-        halfWidth * 0.7,
+        Math.max(THINNEST, halfWidth * 0.7),
       ),
     );
   }
