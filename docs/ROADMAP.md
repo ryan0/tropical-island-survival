@@ -2878,6 +2878,10 @@ page grew from 1.25 MB to 1.52 MB (347 kB to 539 kB as it is sent), which is the
 - A plant drawn larger has larger leaves: the hedge's big shrubs had rosettes a metre across.
 - A bench view from inside a neighbour shows the neighbour: `alone`.
 - The photograph decides the plant: naupaka's rosettes face the sky on stalks, which no description had said.
+- The tests step the page's clock, so the page has no frames of its own: a wait that asks "at each frame"
+  (Playwright's usual `waitForFunction`) asks once and then for ever. The tests' wait for the island, new
+  with the photographs, hung one test in fifty that way, here and on GitHub (commit `6151335`), until it
+  was made to ask on a timer (`tests/scene-page.ts`).
 
 **For the next sitting.** Pandanus again (its leaves and dead skirt, a picture for its bark), tree heliotrope, the
 grove tree's trunk, the broadleaf tree (it and the two new trees still wear the painted pinwheel leaf, which
