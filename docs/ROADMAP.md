@@ -3689,6 +3689,52 @@ single runner of morning glory over bare sand; the dappled shade on the grove's 
 layout (bare path, creepers and tussocks at the beach top, litter thickening under the trees), the creeper
 held up on its stalks.
 
+**After the fourth round** (the afternoon; what two of its critics both named, each drawn alone first):
+
+- *"An offset grey drop-shadow" under every leaf of the litter* (both the ground's critic and the small
+  plants'): the ground's shader lights a thing on the ground by reading its picture again a shadow's length
+  towards the sun, and the litter stood 1.2 cm. From a crouch that is a grey copy of each leaf beside it.
+  `LITTER_STANDS` is 0.5: a thin dark edge. And the yellow leaves, the picture's and the leaves near the eye,
+  are an ochre (the near ones' red was past what a screen shows, and their veins with it: "flat lemon").
+- *"Five faceted white blocky lumps" on the lagoon's beach:* the beach's finds (`beach-finds.ts`) took no
+  shadows, so a pebble in a palm's shade was lit as in the sun. They take them now, and a pebble is a ball
+  with its corners pushed in and out (`lump`). Only the phone can say that one more shader reading the
+  shadows does it no harm.
+- *"Identical glossy dark-brown eggs":* the fallen nuts are of more sizes, and the weathered ones pale, grey
+  to a pinkish tan, as the photographs' are.
+- *The fern's "black wires":* its stalks are lighter than its midrib.
+- *The sunflower's stems "like umbrella spokes":* its leaves are a hand's size (they were two thirds of
+  that, and the thicket more stem than leaf), on thirty-six forks to a mound for sixteen. Its green was
+  measured against its three photographs and matches on the whole (78 123 32 for 81 127 45 and 77 115 33);
+  what does not match is how bright its sunlit fifth is (148 224 60 for 128 171 75), which is the light's
+  and every leaf's, and is left for the light.
+- *Tufts "on clean pale discs", "the same dark star":* drawn alone, a tuft of the short turf is two cards cut
+  straight along the foot, and from above it is their cross. The short turf has a tussock of blades of its
+  own for the nearest, as the two taller grasses have (`grassConfig.turf.tussock`): 16 thousand triangles
+  more where turf is thick at the feet.
+- *Dead wood "a pipe... sharp elbows... square pegs":* a limb of driftwood and a dead bush's stems run on a
+  curve through the places they are given (`curved`), a limb's girth is less even, and a stub thins to where
+  it snapped.
+- *Fallen fronds "a perfect comb", "flat":* the eight nearest the eye have their own rib and leaflets over
+  the sheet (`fallenFrondLeaflets`, drawn by `near-instances.ts` as a tussock's blades are, so that nothing
+  is taken away where they appear): each leaflet a folded ribbon from the rib to the sand, some curled up,
+  some snapped, some gone, in the picture's own colours. From a standing eye the frond has a ridge and
+  disorder; from a crouch a leaflet is a plain folded strip, with none of the picture's grain.
+- *The lily, "an agave" for the third time:* made taller and floppier after the fourth round it was flatter
+  still from above. Its leaves now rise steeply, all of them, and arch over from half way (`bendsLate`), as
+  the photographs' clumps do.
+- *The stump, "a sack with a cup for a top":* a trunk breaks on more of a slant, and its rotted heart is a
+  little below the rim.
+- *Looked at and left:* the soil's dark patch at a trunk's foot ("a dark ring painted round the trunk's
+  foot", "a stain like a spill") is as dark as the photograph it was measured from; a bare patch in the
+  litter laid in drifts of two sizes looked no different, and was not kept; the sand "like concrete or
+  snow" in a palm's shade on the lagoon's beach was measured against the photograph of palm shade on
+  Rangiroa's sand, dark fifth to light: the shade's own colour is right, and no bluer than the
+  photograph's (ours 103 114 123 and 131 141 147; its 86 103 113 and 130 153 169). What differs is the
+  light between the fronds' shadows: the photograph's lightest fifth is 225 226 226, sunlit sand with a
+  sharp edge to it, and ours 183 191 190, since a frond's shadow here is a soft smear with no full sun in
+  it. That is the shadows' picture, and what it costs is the phone's to say.
+
 **What a frame costs after it all** (thousands of triangles in draws, `tools/look/frame-by-kind.ts`; the
 third column is the same build with every far-off saving turned back):
 
@@ -3710,6 +3756,14 @@ it was within a tenth, but for inland from the beach, where the denser hedge fil
 The cards' whole faces ("layers") are up by a seventh to a fifth. None of this is a frame rate: the phone
 must say whether the program's time, which the draws and the count of objects add to, is up by more than
 the graphics card's is down.
+
+*Seen in the counts and not done:* the dune grass's pool of tussocks is drawn into the picture of what is
+under the sea as well as onto the screen wherever a dune tussock is near the eye, 15 thousand triangles a
+frame, because one tuft of the kind somewhere stands within the sea's reach, and a pool is sorted by every
+place its kind stands at (`under-water-picture.ts`, `sortScene`). No tuft should root where the sea
+reaches: the mend is in where the dune grass is let grow, and moves tufts. And by draws the costliest kinds
+from the six spots are the hedge's shrubs, the palms' trunks, the heliotropes and the pandanus (six parts
+to a square): a kind's parts that share a material could be one shape.
 
 **Lessons.** A critic's list changes more than it shortens, as before; what all three surveys agreed on was
 worth more than any one list. A mend can be the next round's fault (the black hearts, the flat stars), and its mend the
@@ -3741,7 +3795,8 @@ each pair.
   the stars' turning not in motion at all.
 - "The look, against references" (above) has had its four sittings: each one's "Known, and left" says what
   it did not cure in its own subject.
-- Short turf is sparse flat cut-outs; the young palm sits low and wide.
+- Short turf is sparse flat cut-outs beyond the few steps in which it has blades of its own; the young palm
+  sits low and wide.
 - The breaking wave: close to, the white mass a landed lip throws up is a soft heap, more a cloud bank than
   tumbling water; the lip's underside, seen from inside the tube, is a flat sheet. Its motion has been judged on
   films from the desktop only. Spray has only been tuned on stills.
