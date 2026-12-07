@@ -35,6 +35,13 @@ export interface Wood {
    * Its branches, where they are there from afar, have a knee likewise.
    */
   twigsCrook?: { by: number; leaveOver: number };
+  /**
+   * For a shrub's wood, seen at arm's length: each length of it, from stem to twig, runs along a
+   * curve, its middle this share of its length off the straight line at most, and a twig's curve
+   * brings it up into its rosette. (Straight, with one sharp knee to a twig, a bush's wood was "a
+   * cage of wire".)
+   */
+  bows?: number;
 }
 
 /** A number from 0 to 1 that is a point's own: the same wherever it is asked, and no stream's. */
@@ -105,6 +112,60 @@ export function growWoodUnder(
     };
   };
 
+  // Wood along a curve from `from` to `to`, drawn towards `towards` on its way, in so many
+  // pieces that meet ring to ring.
+  const bowed = (
+    from: Triple,
+    towards: Triple,
+    to: Triple,
+    fromRadius: number,
+    toRadius: number,
+    pieces: number,
+    also: Partial<Parameters<PlantShape['addStem']>[0]>,
+  ) => {
+    const at = (share: number): Triple => {
+      const a = (1 - share) * (1 - share);
+      const b = 2 * (1 - share) * share;
+      const c = share * share;
+      return [
+        a * from[0] + b * towards[0] + c * to[0],
+        a * from[1] + b * towards[1] + c * to[1],
+        a * from[2] + b * towards[2] + c * to[2],
+      ];
+    };
+    const runsAt = (share: number): Triple => [
+      (1 - share) * (towards[0] - from[0]) + share * (to[0] - towards[0]),
+      (1 - share) * (towards[1] - from[1]) + share * (to[1] - towards[1]),
+      (1 - share) * (towards[2] - from[2]) + share * (to[2] - towards[2]),
+    ];
+    for (let piece = 0; piece < pieces; piece++) {
+      const begins = piece / pieces;
+      const ends = (piece + 1) / pieces;
+      shrub.addStem({
+        from: at(begins),
+        to: at(ends),
+        fromRadius: fromRadius + (toRadius - fromRadius) * begins,
+        toRadius: fromRadius + (toRadius - fromRadius) * ends,
+        barkStart: 0,
+        barkSpan: 0.05,
+        shade: wood.shade,
+        sides: 3,
+        runs: { atFoot: runsAt(begins), atTop: runsAt(ends) },
+        ...also,
+      });
+    }
+  };
+  /** A point for a curve from `from` to `to` to be drawn towards: off their middle by the wood's bow, each its own way, and a little up. */
+  const bowsTowards = (from: Triple, to: Triple, bows: number): Triple => {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const [x, y, z] = midway(from, to, 0.5);
+    return [
+      x + (ofItsOwn(to, 9) - 0.5) * 2 * bows * length,
+      y + (0.3 + 0.7 * ofItsOwn(to, 10)) * bows * length,
+      z + (ofItsOwn(to, 11) - 0.5) * 2 * bows * length,
+    ];
+  };
+
   const twigGroups = gathered(
     rosettes,
     ({ centre }) =>
@@ -166,6 +227,10 @@ export function growWoodUnder(
         tip[1] - faces[1] * length * TWIG_TURNS_UP_OVER,
         tip[2] - faces[2] * length * TWIG_TURNS_UP_OVER,
       ];
+      if (wood.bows !== undefined) {
+        bowed(fork, knee, tip, wood.thick.twig, wood.thick.tip, 3, { opensFrom: tip });
+        continue;
+      }
       shrub.addStem({ ...stem(fork, knee, wood.thick.twig, atKnee), opensFrom: tip });
       shrub.addStem({ ...stem(knee, tip, atKnee, wood.thick.tip), opensFrom: tip });
     }
@@ -195,6 +260,11 @@ export function growWoodUnder(
       // (a shrub's branch too is there only close up, and grows out of the fork it carries)
       if (wood.branchesFromAfar === true) {
         fromAfar(fork, twigFork, wood.thick.branch, wood.thick.twig);
+      } else if (wood.bows !== undefined) {
+        const towards = bowsTowards(fork, twigFork, wood.bows);
+        bowed(fork, towards, twigFork, wood.thick.branch, wood.thick.twig, 2, {
+          opensFrom: twigFork,
+        });
       } else {
         shrub.addStem({
           ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
@@ -209,6 +279,23 @@ export function growWoodUnder(
     ];
     if (wood.branchesFromAfar === true) {
       fromAfar(inTheGround, fork, wood.thick.stem, wood.thick.branch);
+    } else if (wood.bows !== undefined) {
+      // (a stem comes up out of the ground steeply and leans over to its fork)
+      const upright: Triple = [
+        inTheGround[0] + (fork[0] - inTheGround[0]) * 0.3,
+        inTheGround[1] + (fork[1] - inTheGround[1]) * 0.75,
+        inTheGround[2] + (fork[2] - inTheGround[2]) * 0.3,
+      ];
+      const aside = bowsTowards(inTheGround, fork, wood.bows);
+      const middle = midway(inTheGround, fork, 0.5);
+      const towards: Triple = [
+        upright[0] + aside[0] - middle[0],
+        upright[1],
+        upright[2] + aside[2] - middle[2],
+      ];
+      bowed(inTheGround, towards, fork, wood.thick.stem, wood.thick.branch, 3, {
+        drawnIn: 'the nearer shapes',
+      });
     } else {
       shrub.addStem({
         ...stem(inTheGround, fork, wood.thick.stem, wood.thick.branch),

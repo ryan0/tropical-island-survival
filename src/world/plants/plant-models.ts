@@ -24,7 +24,7 @@ import {
   pandanusWood,
 } from './pandanus';
 import type { PlantModel } from './plant-shape';
-import { spiderLily } from './strap-leaved-plants';
+import { spiderLily } from './spider-lily';
 import {
   coconut,
   coralLump,
@@ -156,8 +156,11 @@ export function createPlantModels(): PlantModels {
     broadleafTreeOld: broadleafTreeOld(createShapeRandom(CORDIA_OLD_SEED)),
     broadleafTreeOldWood: broadleafTreeOldWood(),
     scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(createShapeRandom(SCRUB_SEED))),
-    rosette: inPlaceOf(DRAWN_BY_THE_OLD_ROSETTE, spiderLily(createShapeRandom(LILY_SEED), false)),
-    rosetteInFlower: spiderLily(createShapeRandom(LILY_SEED), true),
+    rosette: inPlaceOf(
+      DRAWN_BY_THE_OLD_ROSETTE,
+      spiderLily(() => createShapeRandom(LILY_SEED), false),
+    ),
+    rosetteInFlower: spiderLily(() => createShapeRandom(LILY_SEED), true),
     screwPineLeaves: inPlaceOf(
       DRAWN_BY_THE_OLD_PANDANUS,
       pandanusLeaves(createShapeRandom(PANDANUS_SEED)),

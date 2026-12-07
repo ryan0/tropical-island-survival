@@ -23,6 +23,8 @@ export type Kept =
   | 'pink'
   /** A yellow flower, on what is dark or green. */
   | 'yellow'
+  /** A white flower, with its cream buds, on what is dark or green. */
+  | 'white'
   /** All of the square: bark, which has nothing behind it. */
   | 'all';
 
@@ -74,6 +76,20 @@ export interface Sheet {
 }
 
 export const sources: Record<string, Source> = {
+  crinumLeaf: {
+    file: 'islet-plants/for-pictures/spider-lily-leaves-flat-on-rarotonga.jpg',
+    title: 'iNaturalist observation 293942497, Crinum asiaticum (photo 529039936)',
+    author: 'Mike Bowie',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/293942497',
+  },
+  crinumFlower: {
+    file: 'islet-plants/for-pictures/spider-lily-flower-head-flat-on-raiatea.jpg',
+    title: 'iNaturalist observation 357444708, Crinum asiaticum (photo 651953994)',
+    author: 'Antoine Marnat',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/357444708',
+  },
   morningGloryLeaves: {
     file: 'islet-plants/beach-morning-glory-leaves-on-coral-sand-from-above-midway.jpg',
     title:
@@ -187,6 +203,31 @@ const cell = (index: number): readonly [number, number, number, number] => [
 ];
 
 export const sheets: Sheet[] = [
+  {
+    // The spider lily: a stretch of the middle of one strap leaf, its base at the left, with its
+    // fine veins running along it (a leaf of ours reads it over and over along its length, there
+    // and back); and under it a whole head of flowers from above, cut out of the leaves behind it.
+    name: 'crinum',
+    size: [512, 512],
+    cuts: [
+      {
+        from: 'crinumLeaf',
+        middle: [1030, 585],
+        side: 430,
+        turn: 83.7,
+        kept: 'all',
+        levelledOver: [6, 2],
+        into: [0, 0, 512, 256],
+      },
+      {
+        from: 'crinumFlower',
+        middle: [760, 1090],
+        side: 1420,
+        kept: 'white',
+        into: [0, 256, 256, 256],
+      },
+    ],
+  },
   {
     // Beach morning glory: three of its leaves from above, each folded along its midrib as they
     // lie in the sun, and one of its flowers face on.

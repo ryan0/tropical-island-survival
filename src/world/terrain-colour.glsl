@@ -119,7 +119,7 @@ const float STONES_BETWEEN_DRIFTS = 0.05;
 const float LONE_STONES_SHADOW = 0.4;
 // A bank of gravel comes in between these values of the land's broad pattern (-1 to 1): the higher, the less of
 // the islet is gravel and the more of it sand.
-const vec2 GRAVEL_BANKS = vec2(0.15, 0.6);
+const vec2 GRAVEL_BANKS = vec2(0.0, 0.45);
 // In a whole bed of gravel a stone's rank stands for its height: how strongly that is shaded against the sun.
 const float BED_RELIEF = 0.7;
 // Litter: along the back of the beach; everywhere inland; more under a crown. (Under a crown the three came to

@@ -32,15 +32,20 @@ const NAUPAKA_WOOD: Wood = {
   twigGroups: { round: 10, up: 3 },
   branchGroups: 4,
   forksAt: { branch: 0.36, twig: 0.7 },
-  thick: { stem: 0.026, branch: 0.016, twig: 0.01, tip: 0.007 },
+  // (stout: half as thick, its stems were wire)
+  thick: { stem: 0.042, branch: 0.025, twig: 0.013, tip: 0.008 },
   // (a pale tan-grey: darker, it was "chocolate rods")
   shade: [0.92, 0.98, 1.02],
   rootedBelow: 0.12,
   footInwards: 0.3,
   twigsTurnUp: true,
+  bows: 0.16,
 };
-const NAUPAKA_ROSETTE = 0.22;
-const NAUPAKA_ROSETTES = 236;
+// A rosette is two hands across, its leaves as long as a hand, and a mound's lie edge over edge:
+// a quarter smaller and a third more of them, a bush at arm's length was rosettes apart on a
+// cage of stems, where the plant's own leaves hide its wood.
+const NAUPAKA_ROSETTE = 0.29;
+const NAUPAKA_ROSETTES = 172;
 // A bush is a mound with three lower ones against it: each mass's middle and reach, how far its
 // leaves go below its middle, and its share of the bush's rosettes.
 const NAUPAKA_MASSES: readonly {
@@ -111,11 +116,13 @@ const SUNFLOWER_WOOD: Wood = {
   twigGroups: { round: 8, up: 2 },
   branchGroups: 3,
   forksAt: { branch: 0.4, twig: 0.74 },
-  thick: { stem: 0.013, branch: 0.009, twig: 0.006, tip: 0.004 },
+  thick: { stem: 0.016, branch: 0.011, twig: 0.007, tip: 0.0045 },
   shade: [0.7, 0.98, 0.62],
   rootedBelow: 0.1,
   footInwards: 0.4,
   twigsTurnUp: true,
+  // (its stems sprawl and arch)
+  bows: 0.24,
 };
 /** How steeply a clump's leaves stand round their stem's end. */
 const SUNFLOWER_CUPPED = 0.5;
@@ -171,14 +178,15 @@ const SCRUB_WOOD: Wood = {
   twigGroups: { round: 6, up: 2 },
   branchGroups: 2,
   forksAt: { branch: 0.5, twig: 0.76 },
-  thick: { stem: 0.04, branch: 0.022, twig: 0.011, tip: 0.007 },
+  thick: { stem: 0.06, branch: 0.03, twig: 0.014, tip: 0.008 },
   shade: NAUPAKA_WOOD.shade,
   rootedBelow: 0.15,
   footInwards: 0.5,
   twigsTurnUp: true,
+  bows: 0.2,
 };
 /** A head of the size the largest is has this many rosettes; a smaller one fewer, as its surface is less. */
-const SCRUB_ROSETTES = { toAHead: 62, ofSize: 0.85 };
+const SCRUB_ROSETTES = { toAHead: 46, ofSize: 0.85 };
 /** Each stem leaves the ground this share of the way out from the bush's middle to under its head. */
 const SCRUB_FOOT_OUT = 0.22;
 

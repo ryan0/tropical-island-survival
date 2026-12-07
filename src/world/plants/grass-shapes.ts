@@ -43,6 +43,8 @@ export function createCrossedCards({ count, width, height }: CrossedCards): Buff
 const BLADE_LENGTHS = 3;
 const BLADE_TIP_SHARE = 0.25;
 const BLADE_FOOT_SHADE = 0.55;
+// How far across a tussock's foot is, as a share of its cards' width.
+const FOOT_ACROSS = 0.16;
 // (the tussocks' blades are placed by a stream of their own: the grass's one stream goes on as it did)
 const tussockStreams = createRandomStreams(718293645);
 
@@ -60,21 +62,34 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
   const corners: number[] = [];
   const reach = cards.width / 2;
 
-  function addBlade(isStalk: boolean): void {
+  function addBlade(as: 'blade' | 'stalk' | 'thatch'): void {
+    const isStalk = as === 'stalk';
+    const isThatch = as === 'thatch';
     const way = random() * FULL_TURN;
-    // From upright: a stalk stands, a blade leans out, more of them a little than a lot.
-    const leans = isStalk ? random() * 0.25 : 0.12 + 1.05 * random() ** 1.3;
+    // From upright: a stalk stands, a blade leans out, more of them a little than a lot; the
+    // thatch lies out nearly flat.
+    const leans = isStalk
+      ? random() * 0.25
+      : isThatch
+        ? 1.0 + 0.5 * random()
+        : 0.12 + 1.05 * random() ** 1.3;
     const bendsOver = isStalk ? 0.15 : tussock.bendsOver * (0.5 + random());
-    const length = cards.height * (isStalk ? 1.05 : 0.6 + 0.5 * random()) * (1 - 0.3 * leans);
-    const isDead = !isStalk && random() < tussock.deadShare;
+    const length =
+      cards.height *
+      (isStalk ? 1.05 : isThatch ? 0.3 + 0.3 * random() : 0.6 + 0.5 * random()) *
+      (1 - 0.3 * Math.min(1, leans));
+    const isDead = isThatch || (!isStalk && random() < tussock.deadShare);
     const [red, green, blue] = isStalk || isDead ? tussock.straw : tussock.green;
-    const light = 0.85 + random() * 0.3;
+    // (the thatch is old and greyed)
+    const light = (0.85 + random() * 0.3) * (isThatch ? 0.8 : 1);
     const width = (isStalk ? 0.35 : 0.6 + random() * 0.6) * tussock.bladeWidth;
     const acrossX = -Math.sin(way);
     const acrossZ = Math.cos(way);
-    let x = Math.cos(way) * random() * 0.05;
+    // (a tussock is many shoots side by side: its blades rise from a foot a hand across)
+    const fromMiddle = random() * (isStalk ? 0.05 : FOOT_ACROSS / 2) * cards.width;
+    let x = Math.cos(way) * fromMiddle;
     let y = 0;
-    let z = Math.sin(way) * random() * 0.05;
+    let z = Math.sin(way) * fromMiddle;
     const first = positions.length / 3;
     for (let step = 0; step <= BLADE_LENGTHS; step++) {
       const along = step / BLADE_LENGTHS;
@@ -109,8 +124,9 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
     corners.push(head, head + 1, head + 2, head, head + 2, head + 3);
   }
 
-  for (let blade = 0; blade < tussock.blades; blade++) addBlade(false);
-  for (let stalk = 0; stalk < tussock.stalks; stalk++) addBlade(true);
+  for (let blade = 0; blade < tussock.blades; blade++) addBlade('blade');
+  for (let stalk = 0; stalk < tussock.stalks; stalk++) addBlade('stalk');
+  for (let blade = 0; blade < tussock.thatch; blade++) addBlade('thatch');
 
   const shape = new BufferGeometry();
   shape.setAttribute('position', new Float32BufferAttribute(positions, 3));

@@ -76,6 +76,8 @@ export const plantsConfig = {
    */
   tones: {
     naupakaLeaf: [0.6, 0.66, 0.3],
+    // (its photograph is of a leaf with the sun behind it, a bright yellow-green)
+    crinum: [0.64, 0.72, 1],
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
@@ -181,8 +183,10 @@ export const plantsConfig = {
      * under cloud 0.48.)
      */
     gloss: {
-      sun: 0.6,
-      tightness: 60,
+      // (Half as broad again and a third weaker than it was: tight and strong, each leaf carried
+      // a round white spot, "plastic", where a waxed leaf's shine is a soft band along it.)
+      sun: 0.4,
+      tightness: 24,
       whitened: 0.65,
       lampFor: [0.35, 1.0],
       sky: 0.07,

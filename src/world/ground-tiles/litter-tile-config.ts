@@ -129,7 +129,7 @@ export const litterTileConfig = {
   },
 
   huskFlakes: {
-    count: 190,
+    count: 280,
     length: [0.05, 0.13] satisfies Range,
     breadth: [0.35, 0.6] satisfies Range,
     shareWithSkin: 0.5,
@@ -144,7 +144,7 @@ export const litterTileConfig = {
   },
 
   stalks: {
-    count: 70,
+    count: 115,
     length: [0.08, 0.35] satisfies Range,
     width: [0.01, 0.025] satisfies Range,
     rank: [0.3, 0.9] satisfies Range,

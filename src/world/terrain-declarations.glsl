@@ -121,10 +121,11 @@ vec4 randomsOf(vec2 square, float set) {
 // is each thing's rank, so that the higher the threshold the fewer show. amount: how thickly they lie, 0 (none) to
 // 1 (as thick as the tile was painted). fullCover: the share of the tile its things cover when all show. farOff: 0
 // near the eye, where single things show, to 1 where the picture has blurred to its average and only how much
-// there is of it can be told.
+// there is of it can be told. (A thing shows whole or not at all, but for those whose rank lies within a
+// thirtieth of the threshold: with a fourteenth, one leaf in a dozen lay on the sand as a grey ghost of itself.)
 float coverOf(vec4 tile, float amount, float fullCover, float farOff) {
   float threshold = 1.0 - amount;
-  float things = smoothstep(threshold, threshold + 0.07, tile.a);
+  float things = smoothstep(threshold, threshold + 0.03, tile.a);
   return mix(things, amount * fullCover, farOff) * step(0.004, amount);
 }
 

@@ -536,10 +536,28 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const sunflower = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower),
   );
-  const plainLeaves = lightLeavesFromBothSides(
-    new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }),
-    'plain leaves',
+  // The spider lily's own picture: a stretch of its leaf, and a head of its flowers cut out.
+  const lilyPicture = new CanvasTexture(
+    tonedPicture(photographs.crinum, 512, 512, plantsConfig.tones.crinum),
   );
+  lilyPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  keepCoverageFarOff(lilyPicture, LEAF_CUTOFF);
+  const lily = {
+    material: lightLeavesFromBothSides(
+      new MeshLambertMaterial({
+        map: lilyPicture,
+        alphaTest: LEAF_CUTOFF,
+        side: DoubleSide,
+        vertexColors: true,
+      }),
+      'spider lily',
+    ),
+    shadowMaterial: new MeshDepthMaterial({
+      depthPacking: RGBADepthPacking,
+      map: lilyPicture,
+      alphaTest: LEAF_CUTOFF,
+    }),
+  };
   // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.
   const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, dependencies.uniforms);
   // A frond on the ground is dead: the palms' frond with its green taken out, the colour of straw.
@@ -745,7 +763,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       parts: [
         {
           model: models.rosette,
-          material: plainLeaves,
+          ...lily,
           larger: {
             model: models.rosetteInFlower,
             fromSize: plantsConfig.lilyFlowersFromSize,
@@ -760,12 +778,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         return 0.45 + random() * 0.6;
       },
       chooseColour(colour) {
-        const brightness = 0.9 + random() * 0.3;
+        const brightness = 0.82 + random() * 0.26;
         const yellowing = random();
         colour.setRGB(
-          brightness * (1 + 0.5 * yellowing * yellowing),
-          brightness * (1 + 0.1 * yellowing),
-          brightness * (1 - 0.2 * yellowing),
+          brightness * (1 + 0.14 * yellowing * yellowing),
+          brightness,
+          brightness * (1 - 0.25 * yellowing),
         );
       },
     },

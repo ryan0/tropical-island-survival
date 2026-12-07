@@ -1,0 +1,253 @@
+import { FULL_TURN, type Triple } from '../../core/maths';
+import type { Random } from '../../core/random';
+import type { PlantModel } from './plant-shape';
+import { createTriangles, type Corner, type Triangles } from './plant-triangles';
+
+// The spider lily (Crinum asiaticum; docs/ISLET.md): a fountain of broad strap leaves as long as
+// an arm, from a neck as thick as a wrist. The young leaves in its middle stand nearly upright;
+// the rest lean out all round and arch over, each a channel along its midrib; the oldest lie on
+// the ground and turn yellow and brown. A grown one carries a head of white flowers on a stalk
+// among its leaves. Its leaves and its flowers are cut from photographs (pictures/crinum.webp).
+// (It was a low star of plain green blades with a sparkle on a stick: "an agave".)
+
+// Where things are in its picture, as three.js reads one (across from the left, up from the
+// foot): a stretch of leaf across the whole of its upper half, the veins running across it; a
+// head of flowers in the left half of its lower half.
+const IN_THE_PICTURE = {
+  /** A leaf reads this stretch from end to end and back, along its length; and these rows from edge to edge. */
+  leafAlong: [0.02, 0.98],
+  leafAcross: [0.54, 0.96],
+  flowers: { left: 0.005, right: 0.495, foot: 0.005, top: 0.495 },
+} as const;
+
+const LILY = {
+  /** Its neck, the bases of its leaves wrapped together: how tall, and its radius at the ground and at its top (m). */
+  neck: { height: 0.24, radius: [0.075, 0.058], sides: 6 },
+  leaves: 24,
+  /** A leaf's length and its greatest width (m), the innermost and the outermost. */
+  length: [0.62, 1.12],
+  width: [0.095, 0.14],
+  /** How far it rises from level where it leaves the neck (radians), the innermost and the outermost. */
+  rises: [1.45, 0.72],
+  /** How far it has bent over by its tip (radians), the innermost and the outermost. */
+  bendsOver: [0.5, 1.4],
+  /** So many lengths to a leaf near the eye, and to one further off. */
+  pieces: [5, 3],
+  /** Its edges stand this share of its half width above its midrib: a channel. */
+  channel: 0.42,
+  /** Its width at its foot, as a share of its greatest, which it reaches this far along. */
+  footWidth: 0.6,
+  widestAt: 0.4,
+  /** The outermost so many are old: what their colour is multiplied by at foot and tip, and how far they droop more. */
+  old: 4,
+  oldTint: [
+    [1.25, 1.0, 0.62],
+    [1.45, 0.95, 0.42],
+  ] as readonly [Triple, Triple],
+  /** A living leaf's shade at its foot, down among the others, and along the rest of it. */
+  shade: [0.62, 1],
+  /**
+   * What a living leaf's colour is multiplied by: its picture is of a leaf with the sun behind it,
+   * which has next to no blue, and some is put back.
+   */
+  green: [0.94, 1, 1.65] as Triple,
+  /** The stalk of flowers: where its head is (m), and its thickness. */
+  stalk: { head: [0.12, 0.86, 0.06] as Triple, radius: 0.012 },
+  /** The head of flowers: how far across (m), and what its picture's colours are multiplied by (white, where the leaves' tone would dim it). */
+  head: { across: 0.3, white: [1.56, 1.39, 1] as Triple },
+} as const;
+
+const GOLDEN_ANGLE = 2.39996;
+const mix = (from: number, to: number, share: number) => from + (to - from) * share;
+
+/** One leaf: `outwards` is its place among the leaves, 0 the innermost to 1 the outermost. */
+function addLeaf(
+  triangles: Triangles,
+  random: Random,
+  way: number,
+  outwards: number,
+  isOld: boolean,
+  pieces: number,
+  widthTimes: number,
+): void {
+  const length =
+    mix(LILY.length[0], LILY.length[1], Math.sqrt(outwards)) * (0.88 + 0.24 * random());
+  const width = mix(LILY.width[0], LILY.width[1], outwards) * (0.9 + 0.2 * random()) * widthTimes;
+  const rises = mix(LILY.rises[0], LILY.rises[1], outwards ** 0.8) + (random() - 0.5) * 0.24;
+  const bendsOver =
+    mix(LILY.bendsOver[0], LILY.bendsOver[1], outwards) * (0.8 + 0.4 * random()) +
+    (isOld ? 0.5 : 0);
+  const outX = Math.cos(way);
+  const outZ = Math.sin(way);
+  const acrossX = -outZ;
+  const acrossZ = outX;
+  const light = 0.9 + 0.2 * random();
+  const [alongFrom, alongTo] = IN_THE_PICTURE.leafAlong;
+  const [edge, otherEdge] = IN_THE_PICTURE.leafAcross;
+
+  let x = outX * 0.03;
+  let y = LILY.neck.height - 0.05;
+  let z = outZ * 0.03;
+  let previous: Corner[] | null = null;
+  for (let piece = 0; piece <= pieces; piece++) {
+    const along = piece / pieces;
+    const slope = rises - bendsOver * along ** 1.4;
+    const widens =
+      along < LILY.widestAt
+        ? LILY.footWidth + (1 - LILY.footWidth) * Math.sin(((along / LILY.widestAt) * Math.PI) / 2)
+        : 1 - ((along - LILY.widestAt) / (1 - LILY.widestAt)) ** 2.4;
+    const half = (width / 2) * Math.max(0.02, widens);
+    // The way its upper side faces: square to the way it runs, and up.
+    const faces: Triple = [-Math.sin(slope) * outX, Math.cos(slope), -Math.sin(slope) * outZ];
+    const lifts = LILY.channel * half;
+    const shade = light * mix(LILY.shade[0], LILY.shade[1], Math.min(1, along * 3));
+    const colour: Triple = isOld
+      ? [
+          shade * mix(LILY.oldTint[0][0], LILY.oldTint[1][0], along),
+          shade * mix(LILY.oldTint[0][1], LILY.oldTint[1][1], along),
+          shade * mix(LILY.oldTint[0][2], LILY.oldTint[1][2], along),
+        ]
+      : [shade * LILY.green[0], shade * LILY.green[1], shade * LILY.green[2]];
+    // (it reads its stretch of the picture there and back, so that its veins run on unbroken)
+    const u = piece % 2 === 0 ? alongFrom : alongTo;
+    const row: Corner[] = [-1, 0, 1].map((side) => {
+      const up = Math.abs(side) * lifts;
+      return [
+        x + acrossX * half * side + faces[0] * up,
+        Math.max(0.012, y + faces[1] * up),
+        z + acrossZ * half * side + faces[2] * up,
+        u,
+        mix(edge, otherEdge, (side + 1) / 2),
+        faces[0] - acrossX * side * 0.35,
+        faces[1],
+        faces[2] - acrossZ * side * 0.35,
+        colour,
+      ];
+    });
+    if (previous !== null) {
+      for (let side = 0; side < 2; side++) {
+        triangles.add(previous[side], previous[side + 1], row[side + 1]);
+        triangles.add(previous[side], row[side + 1], row[side]);
+      }
+    }
+    previous = row;
+    const step = length / pieces;
+    x += Math.cos(slope) * outX * step;
+    z += Math.cos(slope) * outZ * step;
+    // (a leaf that has come down to the ground lies along it)
+    y = Math.max(0.012, y + Math.sin(slope) * step);
+  }
+}
+
+/** A stem of the leaf's own stuff between two points: the neck, and the flowers' stalk. */
+function addStem(
+  triangles: Triangles,
+  from: Triple,
+  to: Triple,
+  radii: readonly [number, number],
+  sides: number,
+  shade: Triple,
+): void {
+  const [alongFrom, alongTo] = IN_THE_PICTURE.leafAlong;
+  const [edge, otherEdge] = IN_THE_PICTURE.leafAcross;
+  const ring = (at: Triple, radius: number, u: number): Corner[] =>
+    Array.from({ length: sides + 1 }, (_, side) => {
+      const round = (side / sides) * FULL_TURN;
+      const cos = Math.cos(round);
+      const sin = Math.sin(round);
+      return [
+        at[0] + cos * radius,
+        at[1],
+        at[2] + sin * radius,
+        u,
+        mix(edge, otherEdge, side / sides),
+        cos,
+        0.25,
+        sin,
+        shade,
+      ];
+    });
+  const foot = ring(from, radii[0], alongFrom);
+  const top = ring(to, radii[1], mix(alongFrom, alongTo, 0.4));
+  for (let side = 0; side < sides; side++) {
+    triangles.add(foot[side], top[side + 1], foot[side + 1]);
+    triangles.add(foot[side], top[side], top[side + 1]);
+  }
+}
+
+/** The head of flowers: its picture on a card that lies nearly level and two that stand, crossed. */
+function addFlowerHead(triangles: Triangles, [x, y, z]: Triple): void {
+  const { left, right, foot, top } = IN_THE_PICTURE.flowers;
+  const half = LILY.head.across / 2;
+  const { white } = LILY.head;
+  const card = (across: Triple, up: Triple, faces: Triple) => {
+    const corner = (a: number, b: number): Corner => [
+      x + across[0] * a * half + up[0] * b * half,
+      y + across[1] * a * half + up[1] * b * half,
+      z + across[2] * a * half + up[2] * b * half,
+      a < 0 ? left : right,
+      b < 0 ? foot : top,
+      ...faces,
+      white,
+    ];
+    triangles.add(corner(-1, -1), corner(1, -1), corner(1, 1));
+    triangles.add(corner(-1, -1), corner(1, 1), corner(-1, 1));
+  };
+  card([1, 0, 0], [0, 0.26, 0.966], [0, 1, 0]);
+  card([0.8, 0, 0.6], [0, 1, 0], [0, 1, 0]);
+  card([-0.6, 0, 0.8], [0, 1, 0], [0, 1, 0]);
+}
+
+function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triangles {
+  const triangles = createTriangles();
+  const { neck } = LILY;
+  addStem(triangles, [0, -0.05, 0], [0, neck.height, 0], neck.radius, neck.sides, [0.8, 0.86, 0.7]);
+  // Further off, every other leaf, half as wide again.
+  const each = isNear ? 1 : 2;
+  const firstWay = random() * FULL_TURN;
+  for (let leaf = 0; leaf < LILY.leaves; leaf++) {
+    // (the same draws whether or not it is drawn, so that both shapes are the one plant)
+    const way = firstWay + leaf * GOLDEN_ANGLE + (random() - 0.5) * 0.5;
+    const leafsOwn = createLeafRandom(random);
+    if (leaf % each !== 0) continue;
+    addLeaf(
+      triangles,
+      leafsOwn,
+      way,
+      leaf / (LILY.leaves - 1),
+      leaf >= LILY.leaves - LILY.old,
+      LILY.pieces[isNear ? 0 : 1],
+      isNear ? 1 : 1.5,
+    );
+  }
+  if (isInFlower) {
+    const { head, radius } = LILY.stalk;
+    addStem(
+      triangles,
+      [0.02, neck.height - 0.04, 0.01],
+      head,
+      [radius, radius * 0.8],
+      4,
+      [0.85, 0.95, 0.7],
+    );
+    addFlowerHead(triangles, [head[0], head[1] + 0.05, head[2]]);
+  }
+  return triangles;
+}
+
+/** A leaf's own run of numbers, begun from one draw of the plant's: however many a leaf uses, the next leaf's are the same. */
+function createLeafRandom(random: Random): Random {
+  let state = Math.floor(random() * 0x7fffffff) || 1;
+  return () => {
+    state = (state * 48271) % 0x7fffffff;
+    return state / 0x7fffffff;
+  };
+}
+
+/** A spider lily: its shape near the eye and from further off; `isInFlower` for a grown one. */
+export function spiderLily(createRandom: () => Random, isInFlower: boolean): PlantModel {
+  return {
+    full: lilyShape(createRandom(), isInFlower, true).geometry(),
+    simpler: lilyShape(createRandom(), isInFlower, false).geometry(),
+  };
+}

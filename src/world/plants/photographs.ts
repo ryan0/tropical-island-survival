@@ -5,6 +5,7 @@ import beachSunflower from './pictures/beach-sunflower.webp';
 import coconutBark from './pictures/coconut-bark.webp';
 import cordiaBark from './pictures/cordia-bark.webp';
 import cordiaLeaf from './pictures/cordia-leaf.webp';
+import crinum from './pictures/crinum.webp';
 import heliotropeBark from './pictures/heliotrope-bark.webp';
 import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
@@ -43,6 +44,8 @@ export interface PlantPhotographs {
   beachSunflower: HTMLImageElement;
   /** A long run of a coconut palm's trunk: the trunk's length runs across it, twelve leaf-scar rings. */
   coconutBark: HTMLImageElement;
+  /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower (spider-lily.ts reads it). */
+  crinum: HTMLImageElement;
 }
 
 async function read(file: string): Promise<HTMLImageElement> {
@@ -66,6 +69,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     beachCreeper,
     beachSunflower,
     coconutBark,
+    crinum,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
   const pictures = await Promise.all(names.map((name) => read(files[name])));

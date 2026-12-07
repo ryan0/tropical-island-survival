@@ -88,8 +88,10 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
   for (let i = 0; i < position.count; i++) {
     const u = Math.min(1, Math.floor(i / (segmentsRound + 1)) / segmentsAlong);
     line.getPointAt(u, middle);
-    // A swollen foot, and a boss of fibre and old leaf bases under the crown.
-    const thickness = girth * (1.25 - 0.62 * u + Math.exp(-u * 16) + 0.75 * Math.exp(-(1 - u) * 9));
+    // A swollen foot, and a boss of fibre and old leaf bases under the crown. (The foot swells
+    // half as much again as it did: a trunk met the sand "on a hard line, with no flare".)
+    const thickness =
+      girth * (1.25 - 0.62 * u + 1.5 * Math.exp(-u * 16) + 0.75 * Math.exp(-(1 - u) * 9));
     position.setXYZ(
       i,
       middle.x + (position.getX(i) - middle.x) * thickness,

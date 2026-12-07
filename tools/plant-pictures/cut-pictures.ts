@@ -180,7 +180,10 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
             ? lessGreen > 0.08
             : cut.kept === 'yellow'
               ? lessBlue > 0.35 && red >= green * 0.9 && brightest > 100
-              : lessBlue > 0.2 && (cut.kept === 'leaf-on-pale' || (green >= red * 0.97 && isLit));
+              : cut.kept === 'white'
+                ? // (light, and nearly as much of its weakest colour as of its strongest)
+                  brightest > 150 && Math.min(red, green, blue) > brightest * 0.72
+                : lessBlue > 0.2 && (cut.kept === 'leaf-on-pale' || (green >= red * 0.97 && isLit));
         isOwn[i] = isItsColour && isWithin ? 1 : 0;
       }
       // What is behind it: every dot not its colour that can be reached from the square's edge.

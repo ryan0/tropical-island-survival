@@ -34,6 +34,8 @@ export interface Tussock {
   bendsOver: number;
   /** The share of its blades that are dead, and the colour of straw. */
   deadShare: number;
+  /** Short dead blades that lie out round its foot: the thatch a tussock stands in. */
+  thatch: number;
   green: readonly [number, number, number];
   straw: readonly [number, number, number];
 }
@@ -67,13 +69,16 @@ export const grassConfig = {
     /** Paler than the turf round it: this share of the turf's colour, with this added. */
     turfShare: 0.75,
     paler: [0.15, 0.15, 0.07],
+    // (Its blades half as wide as they were and its seed heads thin spikes: broad, they were
+    // "ribbons" with "cattails" over them.)
     tussock: {
-      blades: 44,
-      stalks: 6,
-      bladeWidth: 0.03,
-      seedHead: 0.035,
-      bendsOver: 0.7,
+      blades: 60,
+      stalks: 5,
+      bladeWidth: 0.016,
+      seedHead: 0.016,
+      bendsOver: 0.8,
       deadShare: 0.3,
+      thatch: 12,
       green: [0.9, 0.96, 0.78],
       straw: [1.2, 1.05, 0.72],
     },
@@ -92,14 +97,17 @@ export const grassConfig = {
     size: { least: 0.5, spread: 0.45 },
     colour: [0.58, 0.62, 0.55],
     shade: { least: 0.9, spread: 0.2 },
-    // Bunchgrass (docs/ISLET.md): half its blades dead, as Midway's and Laysan's are.
+    // Bunchgrass (docs/ISLET.md): half its blades dead, as Midway's and Laysan's are; fine wiry
+    // blades that arch over all round, out of a foot of dead thatch. (Fifty blades as wide as a
+    // thumb, all from one point, were "a yucca".)
     tussock: {
-      blades: 52,
+      blades: 84,
       stalks: 0,
-      bladeWidth: 0.03,
+      bladeWidth: 0.013,
       seedHead: 0,
-      bendsOver: 1.0,
-      deadShare: 0.5,
+      bendsOver: 1.25,
+      deadShare: 0.45,
+      thatch: 28,
       green: [0.86, 0.98, 0.8],
       straw: [1.28, 1.14, 0.82],
     },
