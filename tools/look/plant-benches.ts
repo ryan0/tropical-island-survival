@@ -235,6 +235,7 @@ export const plantBenches: Bench[] = [
   {
     name: 'pandanus',
     kind: 'screwPine',
+    alone: true,
     near: [0, 140],
     views: [
       { name: 'roots-at-arms-length', away: 1.4, eye: 1.6, aim: 0.7, bearing: 90 },

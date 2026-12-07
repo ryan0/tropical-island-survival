@@ -2838,6 +2838,13 @@ cut ones read as leaves, the painted ones as drawings, at arm's length and at fo
 | The spider lily | In place of the plain star: broad arching straps from a neck, white flower heads on the grown ones | Too regular; its leaves have no veins or gloss; small ones are half a metre where a clump is a metre and a half |
 | Beach sunflower (new) | A scrambling thicket of leaf clumps and small yellow daisies, both cut from photographs | The real thicket is a metre and a half high and of smaller leaves; ours is a low mound of clumps a hand and a half across; its dark inside shows between them at arm's length; where it stands is my guess (the research has it on rocky shores and as a weed of coconut groves) |
 
+After the planned list, with time in hand, *pandanus* had a first pass from its photographs: a cone of
+twenty thin pale prop roots where seven as thick as a wrist made a tripod, a grey ringed trunk, grey-green
+leaves a little longer. It still lacks: twice as many roots, and finer; any picture on root, trunk or leaf (a
+leaf's spines and pleat, the trunk's knobs); the skirt of dead leaves under each crown (four hang there);
+the young plant with no trunk. (The number of its leaves is as it was, since the shared stream of random
+numbers counts them: a kind made over fully gets a stream of its own first.)
+
 **What it cost** (thousand triangles and draws in a whole frame, `tools/look/frame-counts.ts`; before is the
 sitting's start):
 
@@ -2870,7 +2877,7 @@ page grew from 1.25 MB to 1.52 MB (347 kB to 539 kB as it is sent), which is the
 - A bench view from inside a neighbour shows the neighbour: `alone`.
 - The photograph decides the plant: naupaka's rosettes face the sky on stalks, which no description had said.
 
-**For the next sitting.** Pandanus (prop roots and lower crown; photographs gathered), tree heliotrope, the
+**For the next sitting.** Pandanus again (its leaves and dead skirt, a picture for its bark), tree heliotrope, the
 grove tree's trunk, the broadleaf tree and the scrub (both still wear the painted pinwheel leaf, which now
 shows beside the hedge), short turf, the painted flower stars, the palms' fronds, sprouting nuts. For variety
 among the small and mid-sized: purslane and sea purslane mats, *Sida*, the two ferns, noni, arrowroot, bay
