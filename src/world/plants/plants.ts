@@ -164,6 +164,8 @@ const PLANTED_IN_ORDER = [
   'vineMat',
   'peaMat',
   'fallenFrond',
+  'deadBush',
+  'driftwood',
   'coralLump',
   'coconut',
 ] as const;
@@ -941,6 +943,64 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour) {
         const brightness = 0.9 + random() * 0.25;
         colour.setRGB(brightness, brightness, brightness);
+      },
+    },
+    {
+      // Dead bushes: where the salt cuts the hedge's front, the more the harder the sea beats;
+      // a few behind the hedge among the scrub, and at the lagoon's fringe.
+      name: 'deadBush',
+      config: kinds.deadBush,
+      parts: [{ model: models.deadBush, material: pisoniaBark }],
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.deadBush.ground)) return 0;
+        const front = hedgeBegins(spot);
+        const back = hedgeEnds(spot);
+        const atTheHedgesFront = inBelt(spot.behindOcean, front - 1.5, front + 2, 1);
+        const behindTheHedge = inBelt(spot.behindOcean, back - 2, back + 8, 2) * (1 - spot.grove);
+        const inFringe = inBelt(spot.behindLagoon, 1, belts.lagoonFringe, 1);
+        const chance = Math.max(
+          (0.25 + 0.5 * spot.exposure) * atTheHedgesFront,
+          0.06 * behindTheHedge,
+          0.05 * inFringe,
+        );
+        if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
+        return 0.7 + random() * 0.9;
+      },
+      chooseColour(colour) {
+        const brightness = 0.8 + random() * 0.28;
+        const buff = random() * random();
+        colour.setRGB(
+          brightness * (0.93 + 0.07 * buff),
+          brightness * 0.97,
+          brightness * (1.06 - 0.1 * buff),
+        );
+      },
+    },
+    {
+      // Driftwood: thrown up along the top of the ocean beach, where the creepers begin and the
+      // hedge's front stops it; less of it behind the lagoon's beach, which no storm beats on.
+      name: 'driftwood',
+      config: kinds.driftwood,
+      parts: [{ model: models.driftwood, material: pisoniaBark }],
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.driftwood.ground)) return 0;
+        const front = hedgeBegins(spot);
+        const atTheBeachTop = inBelt(spot.behindOcean, front - 5, front + 1, 1);
+        const behindTheLagoonBeach = inBelt(spot.behindLagoon, -1.5, 1, 0.7);
+        const chance = Math.max(0.8 * atTheBeachTop, 0.2 * behindTheLagoonBeach);
+        if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
+        // (the sea throws up twigs and whole limbs alike)
+        return 0.5 + random() * random() * 1.0;
+      },
+      // (silver-grey, where the bark it wears is a warm buff; some keep a little of that)
+      chooseColour(colour) {
+        const brightness = 0.84 + random() * 0.26;
+        const buff = random() * random();
+        colour.setRGB(
+          brightness * (0.93 + 0.07 * buff),
+          brightness * 0.97,
+          brightness * (1.06 - 0.1 * buff),
+        );
       },
     },
     {

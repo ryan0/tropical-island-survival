@@ -334,6 +334,28 @@ export const plantsConfig = {
       castsShadow: false,
     },
     /** Lumps of coral rock washed up on the beach. */
+    /** A dead bush: a shrub's bare bleached frame, at the hedge's front and in the scrub. */
+    deadBush: {
+      count: 80,
+      stands: { storey: 'shrub', wood: 0, leaves: [0, 0.9] },
+      tries: 30000,
+      ground: [1.2, 9],
+      reach: 1.6,
+      shownWithin: 110,
+      simplerBeyond: 12,
+      castsShadow: true,
+    },
+    /** Driftwood at the top of the beaches: limbs the sea threw up, bleached silver. */
+    driftwood: {
+      count: 90,
+      stands: { storey: 'ground', wood: 0.15, leaves: [0, 0.3] },
+      tries: 30000,
+      ground: [0.9, 2.6],
+      reach: 2,
+      shownWithin: 140,
+      simplerBeyond: 14,
+      castsShadow: true,
+    },
     coralLump: {
       count: 520,
       tries: 80000,

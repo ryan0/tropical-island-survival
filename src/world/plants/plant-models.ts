@@ -32,6 +32,9 @@ import {
   coconutFromAfar,
   coralLump,
   coralLumpFromAfar,
+  deadBush,
+  driftwood,
+  driftwoodFromAfar,
   fallenFrond,
   fallenFrondFromAfar,
   fallenTrunk,
@@ -79,6 +82,8 @@ export interface PlantModels {
   stump: PlantModel;
   fallenTrunk: PlantModel;
   coralLump: PlantModel;
+  driftwood: PlantModel;
+  deadBush: PlantModel;
   coconut: PlantModel;
   treeHeliotrope: PlantModel;
   /** Its trunk and limbs, drawn with its bark on its own. */
@@ -107,6 +112,7 @@ const PEA_SEED = 197538642;
 const SPROUT_SEED = 864209753;
 const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
+const DEAD_BUSH_SEED = 642097531;
 const HELIOTROPE_SEED = 318642975;
 const GROVE_SEED = 642975318;
 const GROVE_OLD_SEED = 186429753;
@@ -189,6 +195,8 @@ export function createPlantModels(): PlantModels {
     stump: onlyShape(stump()),
     fallenTrunk: onlyShape(fallenTrunk()),
     coralLump: { full: coralLump(), simpler: coralLumpFromAfar() },
+    driftwood: { full: driftwood(), simpler: driftwoodFromAfar() },
+    deadBush: deadBush(() => createShapeRandom(DEAD_BUSH_SEED)),
     coconut: { full: coconut(), simpler: coconutFromAfar() },
     // (the kinds added since come last, so that the older ones keep the shapes they had)
     treeHeliotrope: inPlaceOf(

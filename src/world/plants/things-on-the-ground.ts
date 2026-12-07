@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, type Triple } from '../../core/maths';
+import type { Random } from '../../core/random';
 import { palmsConfig } from './palms-config';
 import {
   addBallTriangles,
@@ -300,6 +301,262 @@ export function fallenTrunk(): BufferGeometry {
   const [endX, endY, endZ] = endOf(LAST);
   addEnd(triangles, rings[LAST], [endX - HEART_BELOW_RIM * 1.3, endY, endZ], [0.8, 0.6, 0]);
   return triangles.geometry();
+}
+
+// Driftwood: a limb the sea has thrown up at the top of the beach and left, stripped of its bark
+// and bleached silver, half in the sand, with the stubs of its broken branches standing off it.
+// Every photograph of an atoll's beach has some, and the islet had none: nothing on it had died
+// but the palms. It wears a pale tree's bark, read along its length for the grain of bare wood.
+const DRIFTWOOD = {
+  sides: [7, 4] as const,
+  /** Along it from its butt: how far (m), its radius (m), and how far aside and up off the sand its middle lies. */
+  limb: [
+    { along: -1.35, radius: 0.115, aside: 0, up: 0 },
+    { along: -0.7, radius: 0.1, aside: 0.09, up: 0.01 },
+    { along: 0, radius: 0.085, aside: 0.14, up: 0.03 },
+    { along: 0.7, radius: 0.068, aside: 0.02, up: 0.09 },
+    { along: 1.35, radius: 0.045, aside: -0.16, up: 0.2 },
+  ],
+  /** Its broken branches: the place on the limb each leaves from, which way round the limb and how far up from level it stands (radians), its length and its radius (m). */
+  stubs: [
+    { from: 1, round: 0.9, tilt: 0.75, length: 0.5, radius: 0.045 },
+    { from: 2, round: -1.3, tilt: 0.4, length: 0.95, radius: 0.052 },
+    { from: 3, round: 0.4, tilt: 0.95, length: 0.4, radius: 0.034 },
+  ],
+  /** How much of its thickness is under the sand at its butt, as a share of its radius: its thin end stands clear. */
+  sunk: 0.5,
+  /** The ground's level in the model: every thing is planted with its origin so far under the ground (plants.ts). */
+  ground: 0.08,
+  /** The bark's picture is laid so many times a metre along it and so many times round it. */
+  bark: { alongAMetre: 1.6, round: 1 },
+  /** Bleached: what the bark's colour is multiplied by on its top, and how much of that its underside keeps. */
+  silver: 1.3,
+  underside: 0.62,
+  /** Where it broke: the wood's colour at the rim and at the heart, as multiples of the bark's. */
+  broken: [
+    [1.05, 0.98, 0.9],
+    [0.6, 0.55, 0.5],
+  ] as readonly [Triple, Triple],
+} as const;
+
+/** A length of round wood along a run of places, each ring square to the way it runs there. */
+function addRoundWood(
+  triangles: Triangles,
+  places: readonly { at: Triple; radius: number }[],
+  sides: number,
+  alongAtStart: number,
+): Corner[][] {
+  const { bark, silver, underside } = DRIFTWOOD;
+  let along = alongAtStart;
+  const rings = places.map(({ at, radius }, j) => {
+    const before = places[Math.max(0, j - 1)].at;
+    const after = places[Math.min(places.length - 1, j + 1)].at;
+    const runs: Triple = [after[0] - before[0], after[1] - before[1], after[2] - before[2]];
+    const length = Math.hypot(...runs) || 1;
+    const [rx, ry, rz] = [runs[0] / length, runs[1] / length, runs[2] / length];
+    // (two ways square to its run: one level, one as nearly up as may be)
+    const levelLength = Math.hypot(rz, rx) || 1;
+    const level: Triple = [rz / levelLength, 0, -rx / levelLength];
+    const up: Triple = [
+      ry * level[2] - rz * level[1],
+      rz * level[0] - rx * level[2],
+      rx * level[1] - ry * level[0],
+    ];
+    if (j > 0) along += Math.hypot(at[0] - before[0], at[1] - before[1], at[2] - before[2]);
+    const ring: Corner[] = [];
+    for (let a = 0; a <= sides; a++) {
+      const th = (a / sides) * FULL_TURN;
+      const out: Triple = [
+        Math.cos(th) * level[0] + Math.sin(th) * up[0],
+        Math.cos(th) * level[1] + Math.sin(th) * up[1],
+        Math.cos(th) * level[2] + Math.sin(th) * up[2],
+      ];
+      // (not turned on a lathe: it swells and narrows a little round it)
+      const lumpy = radius * (1 + 0.07 * Math.sin(th * 3 + j * 1.9));
+      ring.push([
+        at[0] + out[0] * lumpy,
+        at[1] + out[1] * lumpy,
+        at[2] + out[2] * lumpy,
+        (a / sides) * bark.round,
+        along * bark.alongAMetre,
+        ...out,
+        silver * (underside + (1 - underside) * (out[1] * 0.5 + 0.5)),
+      ]);
+    }
+    return ring;
+  });
+  for (let j = 0; j < rings.length - 1; j++) {
+    for (let a = 0; a < sides; a++) {
+      triangles.add(rings[j][a], rings[j][a + 1], rings[j + 1][a + 1]);
+      triangles.add(rings[j][a], rings[j + 1][a + 1], rings[j + 1][a]);
+    }
+  }
+  return rings;
+}
+
+function driftwoodOf(sides: number, hasStubs: boolean): BufferGeometry {
+  const { limb, stubs, sunk, ground, broken } = DRIFTWOOD;
+  const triangles = createTriangles();
+  const places = limb.map(({ along, radius, aside, up }) => ({
+    at: [along, ground + radius * (1 - sunk) + up, aside] as Triple,
+    radius,
+  }));
+  const rings = addRoundWood(triangles, places, sides, 0);
+  const last = places.length - 1;
+  addEnd(triangles, [...rings[0]].reverse(), places[0].at, [-1, 0.2, 0], broken);
+  addEnd(triangles, rings[last], places[last].at, [1, 0.3, 0], broken);
+  if (!hasStubs) return triangles.geometry();
+  for (const { from, round, tilt, length, radius } of stubs) {
+    const foot = places[from].at;
+    const runs: Triple = [
+      0.35 * Math.cos(tilt),
+      Math.sin(tilt) * Math.cos(round),
+      Math.cos(tilt) * Math.sin(round),
+    ];
+    const reach = Math.hypot(...runs);
+    const end: Triple = [
+      foot[0] + (runs[0] / reach) * length,
+      Math.max(ground + radius, foot[1] + (Math.abs(runs[1]) / reach) * length),
+      foot[2] + (runs[2] / reach) * length,
+    ];
+    // (crooked: straight, a stub was a peg)
+    const knee: Triple = [
+      (foot[0] + end[0]) / 2 + 0.16 * length * Math.sin(from * 2.3),
+      (foot[1] + end[1]) / 2 + 0.08 * length,
+      (foot[2] + end[2]) / 2 + 0.16 * length * Math.cos(from * 1.7),
+    ];
+    const stub = addRoundWood(
+      triangles,
+      [
+        { at: foot, radius },
+        { at: knee, radius: radius * 0.85 },
+        { at: end, radius: radius * 0.65 },
+      ],
+      Math.max(3, sides - 2),
+      from,
+    );
+    addEnd(triangles, stub[2], end, [runs[0] / reach, 0.5, runs[2] / reach], broken);
+  }
+  return triangles.geometry();
+}
+
+/** A limb of driftwood near the eye. */
+export function driftwood(): BufferGeometry {
+  return driftwoodOf(DRIFTWOOD.sides[0], true);
+}
+
+/** The same from further off, and for its shadow: the limb alone, of fewer sides. */
+export function driftwoodFromAfar(): BufferGeometry {
+  return driftwoodOf(DRIFTWOOD.sides[1], false);
+}
+
+// A dead bush: the bare, bleached frame of a shrub the salt or a dry year has killed, still
+// standing at the hedge's front and in the scrub. A few stems lean out of the sand, each forking
+// twice into crooked twigs. Like the driftwood it is silver wood, and built as that is.
+const DEAD_BUSH = {
+  stems: 4,
+  /** A stem's length (m) and its radius at the ground; each fork's branches are so much shorter and thinner. */
+  stemLength: [0.5, 0.8] as const,
+  stemRadius: 0.028,
+  shorter: 0.68,
+  thinner: 0.62,
+  /** How far a stem leans out from upright, and how far a branch turns from the wood it leaves (radians). */
+  stemLeans: [0.3, 0.85] as const,
+  forkTurns: 0.75,
+  /** It forks so many times, into so many at each. */
+  forks: 2,
+  branchesAtAFork: [2, 3] as const,
+  /** From afar it forks once, and its wood has fewer sides. */
+  forksFromAfar: 1,
+} as const;
+
+function deadBushOf(random: Random, isNear: boolean): BufferGeometry {
+  const triangles = createTriangles();
+  const { ground } = DRIFTWOOD;
+  const forks = isNear ? DEAD_BUSH.forks : DEAD_BUSH.forksFromAfar;
+  const grow = (from: Triple, way: Triple, length: number, radius: number, fork: number): void => {
+    // (crooked: it turns a little half way along)
+    const kneeAside = 0.14 * length;
+    const knee: Triple = [
+      from[0] + way[0] * length * 0.5 + (random() - 0.5) * kneeAside,
+      from[1] + way[1] * length * 0.5 + random() * kneeAside * 0.5,
+      from[2] + way[2] * length * 0.5 + (random() - 0.5) * kneeAside,
+    ];
+    const to: Triple = [
+      from[0] + way[0] * length,
+      Math.max(ground + radius, from[1] + way[1] * length),
+      from[2] + way[2] * length,
+    ];
+    const isLast = fork === DEAD_BUSH.forks;
+    if (fork <= forks) {
+      addRoundWood(
+        triangles,
+        [
+          { at: from, radius },
+          { at: knee, radius: radius * 0.85 },
+          { at: to, radius: radius * (isLast ? 0.3 : DEAD_BUSH.thinner) },
+        ],
+        fork === 0 && isNear ? 5 : 3,
+        fork,
+      );
+    }
+    if (isLast) return;
+    const [fewest, most] = DEAD_BUSH.branchesAtAFork;
+    const branches = fewest + Math.floor(random() * (most - fewest + 1));
+    for (let branch = 0; branch < branches; branch++) {
+      const turn = (branch / branches + random() * 0.4) * FULL_TURN;
+      const by = DEAD_BUSH.forkTurns * (0.5 + 0.7 * random());
+      // (a way square to the wood, turned about it; then the wood's own way leant towards that, and a little up)
+      const level: Triple = [way[2], 0, -way[0]];
+      const levelLength = Math.hypot(level[0], level[2]) || 1;
+      const side: Triple = [level[0] / levelLength, 0, level[2] / levelLength];
+      const other: Triple = [
+        way[1] * side[2] - way[2] * side[1],
+        way[2] * side[0] - way[0] * side[2],
+        way[0] * side[1] - way[1] * side[0],
+      ];
+      const out: Triple = [
+        way[0] * Math.cos(by) +
+          (side[0] * Math.cos(turn) + other[0] * Math.sin(turn)) * Math.sin(by),
+        way[1] * Math.cos(by) +
+          (side[1] * Math.cos(turn) + other[1] * Math.sin(turn)) * Math.sin(by) +
+          0.12,
+        way[2] * Math.cos(by) +
+          (side[2] * Math.cos(turn) + other[2] * Math.sin(turn)) * Math.sin(by),
+      ];
+      const outLength = Math.hypot(...out);
+      // (the same draws whether or not the branch is drawn, so that both shapes are the one bush)
+      grow(
+        to,
+        [out[0] / outLength, out[1] / outLength, out[2] / outLength],
+        length * DEAD_BUSH.shorter * (0.8 + 0.4 * random()),
+        radius * DEAD_BUSH.thinner,
+        fork + 1,
+      );
+    }
+  };
+  for (let stem = 0; stem < DEAD_BUSH.stems; stem++) {
+    const round = (stem / DEAD_BUSH.stems + random() * 0.2) * FULL_TURN;
+    const [least, most] = DEAD_BUSH.stemLeans;
+    const leans = least + random() * (most - least);
+    const [shortest, longest] = DEAD_BUSH.stemLength;
+    grow(
+      [Math.cos(round) * 0.08, ground - 0.04, Math.sin(round) * 0.08],
+      [Math.sin(leans) * Math.cos(round), Math.cos(leans), Math.sin(leans) * Math.sin(round)],
+      shortest + random() * (longest - shortest),
+      DEAD_BUSH.stemRadius,
+      0,
+    );
+  }
+  return triangles.geometry();
+}
+
+/** A dead bush: near the eye, and from further off. Both from one run of random numbers each, begun alike. */
+export function deadBush(createRandom: () => Random): {
+  full: BufferGeometry;
+  simpler: BufferGeometry;
+} {
+  return { full: deadBushOf(createRandom(), true), simpler: deadBushOf(createRandom(), false) };
 }
 
 // A lump of coral rock washed up on the beach: pale, knobbly and pitted, lying low with a third of

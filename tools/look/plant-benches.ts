@@ -303,6 +303,26 @@ export const plantBenches: Bench[] = [
     ],
   },
   {
+    name: 'dead-bush',
+    kind: 'deadBush',
+    near: HOME_SHORE,
+    views: [
+      { name: 'walking-up', away: 4, eye: 1.7, aim: 0.4, bearing: 60 },
+      { name: 'at-arms-length', away: 1.5, eye: 1.6, aim: 0.5, bearing: 150 },
+      { name: 'from-12-m', away: 12, eye: 1.7, aim: 0.5, bearing: 100, fieldOfView: 40 },
+    ],
+  },
+  {
+    name: 'driftwood',
+    kind: 'driftwood',
+    near: HOME_SHORE,
+    views: [
+      { name: 'walking-up', away: 4, eye: 1.7, aim: 0.2, bearing: 60 },
+      { name: 'at-the-feet', away: 1.6, eye: 1.6, aim: 0.1, bearing: 150 },
+      { name: 'from-12-m', away: 12, eye: 1.7, aim: 0.3, bearing: 100, fieldOfView: 40 },
+    ],
+  },
+  {
     name: 'spider-lily',
     kind: 'rosette',
     near: [-8, 145],
