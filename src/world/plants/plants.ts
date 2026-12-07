@@ -598,6 +598,21 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   huskPicture.wrapS = RepeatWrapping;
   huskPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
   const husk = new MeshLambertMaterial({ map: huskPicture, vertexColors: true });
+  // Wood the sea and the sun have bleached: a photograph of a branch's grain and long cracks,
+  // laid round a limb and along it. (In a tree's bark, silvered, a limb was "a smooth pipe" to
+  // every critic who saw one.)
+  const weatheredWoodPicture = new CanvasTexture(
+    tonedPicture(
+      photographs.driftwood,
+      photographs.driftwood.naturalWidth,
+      photographs.driftwood.naturalHeight,
+      plantsConfig.tones.driftwood,
+    ),
+  );
+  weatheredWoodPicture.wrapS = RepeatWrapping;
+  weatheredWoodPicture.wrapT = RepeatWrapping;
+  weatheredWoodPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  const weatheredWood = new MeshLambertMaterial({ map: weatheredWoodPicture, vertexColors: true });
   /** What a plant built of its own cut-out photograph is drawn with, and its shadow. */
   function cutOutLook(
     photograph: HTMLImageElement,
@@ -1052,7 +1067,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // a few behind the hedge among the scrub, and at the lagoon's fringe.
       name: 'deadBush',
       config: kinds.deadBush,
-      parts: [{ model: models.deadBush, material: pisoniaBark }],
+      parts: [{ model: models.deadBush, material: weatheredWood }],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.deadBush.ground)) return 0;
         const front = hedgeBegins(spot);
@@ -1072,10 +1087,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour) {
         const brightness = 0.62 + random() * 0.26;
         const buff = random() * random();
+        // (its wood's picture is a silver already)
         colour.setRGB(
-          brightness * (0.93 + 0.07 * buff),
-          brightness * 0.97,
-          brightness * (1.06 - 0.1 * buff),
+          brightness * (1.0 + 0.03 * buff),
+          brightness * 0.99,
+          brightness * (0.99 - 0.05 * buff),
         );
       },
     },
@@ -1084,7 +1100,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // hedge's front stops it; less of it behind the lagoon's beach, which no storm beats on.
       name: 'driftwood',
       config: kinds.driftwood,
-      parts: [{ model: models.driftwood, material: pisoniaBark }],
+      parts: [{ model: models.driftwood, material: weatheredWood }],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.driftwood.ground)) return 0;
         const front = hedgeBegins(spot);
@@ -1099,12 +1115,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour) {
         const brightness = 0.78 + random() * 0.26;
         const buff = random() * random();
-        // (a cool silver over the bark's tan: with none of the blue it was "clean beige", and
-        // with twice this "a blue-grey metal pipe")
+        // (its picture is a silver already: some limbs a little buff)
         colour.setRGB(
-          brightness * (0.93 + 0.05 * buff),
-          brightness * 0.965,
-          brightness * (1.05 - 0.08 * buff),
+          brightness * (1.0 + 0.03 * buff),
+          brightness * 0.99,
+          brightness * (0.99 - 0.05 * buff),
         );
       },
     },

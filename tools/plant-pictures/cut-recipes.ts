@@ -112,6 +112,13 @@ export const sources: Record<string, Source> = {
     licence: 'CC0 1.0',
     page: 'https://www.inaturalist.org/observations/415979301',
   },
+  driftwood: {
+    file: 'islet-plants/for-pictures/driftwood-bleached-branch-on-beach-sand-from-above-puerto-jimenez-costa-rica-inat.jpg',
+    title: 'iNaturalist observation 281138831, a bleached driftwood branch (photo 505001075)',
+    author: 'Bennett Grappone',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/281138831',
+  },
   atollFern: {
     file: 'islet-plants/for-pictures/atoll-fern-whole-frond-flat-on-over-litter-even-light-aitutaki-inat.jpg',
     title: 'iNaturalist observation 254798684, Microsorum grossum (photo 456474587)',
@@ -294,6 +301,29 @@ export const sheets: Sheet[] = [
         kept: 'yellow',
         within: [0.9, 0.9],
         into: cell(3),
+      },
+    ],
+  },
+  {
+    // Driftwood: the clean stretch of a branch bleached silver on a beach, its grain and its long
+    // cracks turned upright, as they run along a limb (things-on-the-ground.ts lays it round a
+    // limb and along it). Its right edge is lapped into its left and its head into its foot, so
+    // that it comes round and runs on with no line; and it is greyed, for the orange a stain has
+    // given one side of it.
+    name: 'driftwood',
+    size: [256, 512],
+    lapsAcross: 32,
+    lapsDown: 64,
+    cuts: [
+      {
+        from: 'driftwood',
+        middle: [403, 1222],
+        side: 330,
+        turn: 90,
+        kept: 'all',
+        levelledOver: [4, 8],
+        greyed: 0.6,
+        into: [0, 0, 256 + 32, 512 + 64],
       },
     ],
   },

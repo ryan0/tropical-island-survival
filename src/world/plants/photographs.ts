@@ -9,6 +9,7 @@ import coconutBark from './pictures/coconut-bark.webp';
 import cordiaBark from './pictures/cordia-bark.webp';
 import cordiaLeaf from './pictures/cordia-leaf.webp';
 import crinum from './pictures/crinum.webp';
+import driftwood from './pictures/driftwood.webp';
 import heliotropeBark from './pictures/heliotrope-bark.webp';
 import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
@@ -55,6 +56,8 @@ export interface PlantPhotographs {
   coconutHusk: HTMLImageElement;
   /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower (spider-lily.ts reads it). */
   crinum: HTMLImageElement;
+  /** A stretch of a branch the sea and the sun have bleached, its grain and cracks upright; it runs on into itself both ways (things-on-the-ground.ts lays it round a limb and along it). */
+  driftwood: HTMLImageElement;
 }
 
 async function read(file: string): Promise<HTMLImageElement> {
@@ -82,6 +85,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     atollFern,
     coconutHusk,
     beachPea,
+    driftwood,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
   const pictures = await Promise.all(names.map((name) => read(files[name])));

@@ -98,6 +98,8 @@ export const plantsConfig = {
     crinum: [0.79, 0.77, 1],
     // (its photograph is in hard sun, its fibres near white)
     coconutHusk: [0.72, 0.7, 0.68],
+    // (its photograph is under cloud; a little under the sand's own lightness with the sun on it)
+    driftwood: [0.9, 0.9, 0.9],
     // (Pisonia's leaf, dead: what each fallen leaf's own colour then multiplies)
     fallenLeaf: [0.86, 0.74, 0.5],
     // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)

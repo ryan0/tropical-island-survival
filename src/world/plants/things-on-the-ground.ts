@@ -336,7 +336,9 @@ const DRIFTWOOD = {
   /** The ground's level in the model: every thing is planted with its origin so far under the ground (plants.ts). */
   ground: 0.08,
   /** The bark's picture is laid so many times a metre along it and so many times round it. */
-  bark: { alongAMetre: 1.6, round: 1 },
+  // (twice round: its picture is of a branch's own grain, and once round a limb each crack was
+  // twice as wide as it was long)
+  bark: { alongAMetre: 1.6, round: 2 },
   /** Bleached: what the bark's colour is multiplied by on its top, and how much of that its underside keeps. */
   silver: 1.3,
   underside: 0.62,

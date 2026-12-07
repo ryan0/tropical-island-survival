@@ -3812,6 +3812,11 @@ pineapple top" for the fifth time.
 - *The sunflower's leaves have teeth* ("toothless hearts", "a bean", in two rounds): the cutter can saw an
   outline's edge (`toothed` in `cut-recipes.ts`), and its three leaves were cut again with eleven teeth a
   side. Its stems still leave one point "on wire".
+- *Driftwood and the dead bush wear a bleached branch's own grain* ("a smooth pipe", "bent plastic pipe", "no
+  grain, cracks, knots or splits", in three rounds): a strip cut from a photograph of a branch on a beach
+  (gathered earlier in the sitting and not used until now; `driftwood` in `cut-recipes.ts`, credited in
+  `CREDITS.md`), laid twice round a limb, in place of a tree's bark silvered. Their shape is as it was: a
+  limb of even taper with stubs.
 - *The lily's shape, left:* five rounds of numbers have not made it a lily. Its colour now measures as the
   photographs' do. What is wrong is how it is built: a leaf of five straight lengths is "faceted", the one
   stretch of leaf its picture holds, read there and back, is "a smeared diagonal-streak texture", and from
