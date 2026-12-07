@@ -71,6 +71,11 @@ export const plantsConfig = {
     shareOfNutsWeathered: 0.6,
     trunks: [0.02, 0.3],
     sprouts: [0.015, 0.45],
+    /**
+     * A fallen frond's own leaflets are drawn over so many fronds at most, the nearest, and none
+     * further off than `within` (m): they are full grown `grownWithin`.
+     */
+    frondLeaflets: { atMost: 8, within: 7.5, grownWithin: 5 },
   },
 
   /** Nothing is planted this near the hut or the footpaths. */

@@ -38,6 +38,7 @@ import {
   driftwoodFromAfar,
   fallenFrond,
   fallenFrondFromAfar,
+  fallenFrondLeaflets,
   nutHeap,
   fallenTrunk,
   stump,
@@ -79,6 +80,8 @@ export interface PlantModels {
   screwPineOldStems: PlantModel;
   screwPineOldRoots: PlantModel;
   fallenFrond: PlantModel;
+  /** A fallen frond's rib and its every leaflet, drawn over the nearest few (things-on-the-ground.ts). */
+  fallenFrondLeaflets: BufferGeometry;
   vineMat: PlantModel;
   peaMat: PlantModel;
   stump: PlantModel;
@@ -118,6 +121,7 @@ const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
 const DEAD_BUSH_SEED = 642097531;
 const NUT_HEAP_SEED = 209753186;
+const FROND_LEAFLETS_SEED = 386420975;
 const HELIOTROPE_SEED = 318642975;
 const GROVE_SEED = 642975318;
 const GROVE_OLD_SEED = 186429753;
@@ -196,6 +200,7 @@ export function createPlantModels(): PlantModels {
     screwPineOldStems: pandanusOldWood(),
     screwPineOldRoots: pandanusOldRoots(),
     fallenFrond: { full: fallenFrond(), simpler: fallenFrondFromAfar() },
+    fallenFrondLeaflets: fallenFrondLeaflets(createShapeRandom(FROND_LEAFLETS_SEED)),
     vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(createShapeRandom(CREEPER_SEED))),
     stump: onlyShape(stump()),
     fallenTrunk: onlyShape(fallenTrunk()),

@@ -124,6 +124,138 @@ export function fallenFrondFromAfar(): BufferGeometry {
   return frond.geometry();
 }
 
+// A fallen frond's own leaflets, for the few fronds nearest the eye: its rib and stalk again, a
+// little proud of the sheet, and each leaflet a dry ribbon from the rib to the sand. No two lie
+// alike: some hang straight to the sand, some curl up at the tip, some have snapped off short,
+// some are gone. Over the sheet, whose leaflets are a picture's ("a perfect comb", "flat"), they
+// give a frond at the feet the disorder and the thickness a dead one has. They wear the rib's own
+// colour in the picture, each a shade of its own.
+const LEAFLETS = {
+  eachSide: 44,
+  /** The share of them that have broken off at the rib, and that have snapped part way. */
+  gone: 0.1,
+  snapped: 0.16,
+  /** Half a leaflet's width at the rib and half way out (m): a dead one is folded, and narrow. */
+  halfWide: [0.013, 0.0105],
+  /** How far a leaflet is swept from square to the rib towards the tip, at the frond's foot and at its tip (radians). */
+  swept: [0.3, 1.0],
+  /** The share that curl up at the tip, and how high (m). */
+  curled: 0.12,
+  curlsTo: [0.05, 0.13],
+  /**
+   * Each one's brightness beside the rib's, which is the palest of a frond; how much darker it
+   * is by its tip; and how much darker one of its two faces is than the other.
+   */
+  shade: [0.64, 0.94],
+  darkerAtTheTip: 0.86,
+  darkerEdge: 0.84,
+  /** How far its fold stands proud of its edges, as a share of half its width. */
+  folded: 0.7,
+  /** How far the rib stands proud of the sheet (m). */
+  proud: 0.014,
+};
+
+// How far a leaflet's two faces lean the light apart. (By much, one face of each was black.)
+const FOLD_TURNS_THE_LIGHT = 0.22;
+
+/** The rib, the stalk and every leaflet of a fallen frond, to lie over its sheet (`fallenFrond`). */
+export function fallenFrondLeaflets(random: Random): BufferGeometry {
+  const frond = createTriangles();
+  const { stalk } = FROND;
+  // (anywhere on the rib's line in the picture will do: it is pale at its foot, darker along it)
+  const ofTheRib = (along: number): [u: number, v: number] => [
+    0.03 + 0.4 * along,
+    acrossTheTornFrond(0.5),
+  ];
+
+  // The stalk and the rib, as a low ridge.
+  let ridgeBefore: [Corner, Corner, Corner] | null = null;
+  const ridgeAt = (x: number, y: number, z: number, half: number, along: number): void => {
+    const [u, v] = ofTheRib(along);
+    const ridge: [Corner, Corner, Corner] = [
+      [x, y + LEAFLETS.proud * 0.3, z - half, u, v, 0, 1, -0.6, 0.9],
+      [x, y + LEAFLETS.proud, z, u, v, 0, 1, 0, 1.08],
+      [x, y + LEAFLETS.proud * 0.3, z + half, u, v, 0, 1, 0.6, 0.9],
+    ];
+    if (ridgeBefore !== null) {
+      for (const side of [0, 1]) {
+        frond.add(ridgeBefore[side], ridgeBefore[side + 1], ridge[side + 1]);
+        frond.add(ridgeBefore[side], ridge[side + 1], ridge[side]);
+      }
+    }
+    ridgeBefore = ridge;
+  };
+  ridgeAt(-stalk.long, 0.03, 0, stalk.halfWide[0], 0);
+  for (let j = 0; j <= FROND.lengths; j++) {
+    const t = j / FROND.lengths;
+    const [x, y, z] = alongAFallenFrond(t, FROND.arch).rib;
+    ridgeAt(x, y, z, stalk.halfWide[1] * (1 - 0.8 * t), t);
+  }
+
+  for (const side of [-1, 1]) {
+    for (let leaflet = 0; leaflet < LEAFLETS.eachSide; leaflet++) {
+      const t = 0.04 + (0.93 * (leaflet + random())) / LEAFLETS.eachSide;
+      const fate = random();
+      const sweep =
+        LEAFLETS.swept[0] + (LEAFLETS.swept[1] - LEAFLETS.swept[0]) * t + (random() - 0.5) * 0.4;
+      const twist = (random() - 0.5) * 1.0;
+      const longAs = 0.82 + 0.33 * random();
+      const hangs = 0.5 + 0.35 * random();
+      const curl = random();
+      const shade = LEAFLETS.shade[0] + (LEAFLETS.shade[1] - LEAFLETS.shade[0]) * random();
+      const [u, v] = ofTheRib(random());
+      if (fate < LEAFLETS.gone) continue;
+      const hasSnapped = fate < LEAFLETS.gone + LEAFLETS.snapped;
+      const { rib, reach } = alongAFallenFrond(t, FROND.arch);
+      const length = reach * longAs * (hasSnapped ? 0.3 + 0.3 * curl : 1);
+      const way: Triple = [Math.sin(sweep), 0, side * Math.cos(sweep)];
+      const across: Triple = [
+        Math.cos(sweep) * Math.cos(twist),
+        Math.sin(twist),
+        -side * Math.sin(sweep) * Math.cos(twist),
+      ];
+      const isCurled = !hasSnapped && curl < LEAFLETS.curled;
+      const tipHeight = hasSnapped
+        ? Math.max(0.04, rib[1] * 0.6)
+        : isCurled
+          ? LEAFLETS.curlsTo[0] + (LEAFLETS.curlsTo[1] - LEAFLETS.curlsTo[0]) * random()
+          : 0.03 + 0.03 * curl;
+      const heights = [rib[1] + LEAFLETS.proud * 0.5, Math.max(0.045, rib[1] * hangs), tipHeight];
+      // Each is folded along its middle, as a dry leaflet is: two faces that take the light
+      // differently, the fold standing a little proud. (Flat, one at arm's length was a plank.)
+      const at = (share: number, height: number, half: number, face: number): Corner => {
+        const light =
+          shade *
+          (1 - (1 - LEAFLETS.darkerAtTheTip) * share) *
+          (face < 0 ? LEAFLETS.darkerEdge : 1);
+        const proud = half === 0 && share < 1 ? LEAFLETS.folded * LEAFLETS.halfWide[0] : 0;
+        return [
+          rib[0] + way[0] * length * share + across[0] * half,
+          Math.max(0.025, height + across[1] * half + proud),
+          rib[2] + way[2] * length * share + across[2] * half,
+          u,
+          v,
+          face * FOLD_TURNS_THE_LIGHT * across[0] - across[1] * across[0],
+          1,
+          0.45 * side + face * FOLD_TURNS_THE_LIGHT * across[2] - across[1] * across[2],
+          // (and browner than the rib, as the picture's leaflets are)
+          [light, light * 0.95, light * 0.88],
+        ];
+      };
+      const [atRib, halfWay] = LEAFLETS.halfWide;
+      for (const face of [-1, 1]) {
+        const foot = [at(0, heights[0], face * atRib, face), at(0, heights[0], 0, face)];
+        const middle = [at(0.5, heights[1], face * halfWay, face), at(0.5, heights[1], 0, face)];
+        const tip = at(1, heights[2], 0, face);
+        frond.add(foot[0], foot[1], middle[1]);
+        frond.add(foot[0], middle[1], middle[0]);
+        frond.add(middle[0], middle[1], tip);
+      }
+    }
+  }
+  return frond.geometry();
+}
+
 /** From the foot up. The lowest two spread into roots, lobed five times round. */
 const STUMP_RINGS = [
   { height: -0.3, radius: 0.62, roots: 0.25 },
