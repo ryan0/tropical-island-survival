@@ -218,28 +218,39 @@ const SUNFLOWER_MOUNDS: readonly { centre: Triple; radii: Triple; share: number 
 const SUNFLOWER_CLUMPS = 300;
 const SUNFLOWER_FLOWERS = 36;
 
+// Its stems are thin and green, scrambling up from the foot of each mound to every clump of
+// leaves and every flower head. (Its clumps were flat discs hung round dark lumps, which showed
+// between them as dark slabs: now each is folded up a little, as its leaves stand round a stem's
+// end, and stands on a stem.)
+const SUNFLOWER_WOOD: Wood = {
+  twigGroups: { round: 8, up: 2 },
+  branchGroups: 3,
+  forksAt: { branch: 0.4, twig: 0.74 },
+  thick: { stem: 0.013, branch: 0.009, twig: 0.006, tip: 0.004 },
+  shade: [0.7, 0.98, 0.62],
+  rootedBelow: 0.1,
+  footInwards: 0.4,
+};
+/** How steeply a clump's leaves stand round their stem's end. */
+const SUNFLOWER_CUPPED = 0.5;
+
 export function beachSunflower(random: Random): PlantModel {
   const thicket = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
-  for (const { centre, radii } of SUNFLOWER_MOUNDS) {
-    thicket.addDarkCore({
-      centre: [centre[0], centre[1] * 0.8, centre[2]],
-      radius: radii[0] * 0.62,
-      halfHeight: radii[1] * 0.62,
-      segments: 6,
-      rings: 3,
-    });
-    thicket.addLeafMass({
+  for (const { centre, radii, share } of SUNFLOWER_MOUNDS) {
+    const foot: Triple = [centre[0], 0, centre[2]];
+    const clumps = thicket.addLeafMass({
       centre,
       radii,
       sprigs: Math.round(SUNFLOWER_CLUMPS * (radii[0] / 1.3) ** 2 * 0.46),
       sprigSize: SUNFLOWER_CLUMP,
-      reachBelowMiddle: 0.5,
+      // (down to the ground: a thicket is leaves to its foot)
+      reachBelowMiddle: 0.68,
       facesSky: 0.35,
       sprigCells: SUNFLOWER_LEAVES,
+      cupped: SUNFLOWER_CUPPED,
     });
-  }
-  for (const { centre, radii, share } of SUNFLOWER_MOUNDS) {
-    thicket.addLeafMass({
+    growWoodUnder(thicket, clumps, foot, 1, SUNFLOWER_WOOD);
+    const flowers = thicket.addLeafMass({
       centre,
       radii: [radii[0] * 1.04, radii[1] * 1.06, radii[2] * 1.04],
       sprigs: Math.round(SUNFLOWER_FLOWERS * share),
@@ -248,7 +259,9 @@ export function beachSunflower(random: Random): PlantModel {
       facesSky: 0.5,
       sprigCells: SUNFLOWER_FLOWER,
       tint: SUNFLOWER_YELLOW,
+      hasNoSecondLayer: true,
     });
+    growWoodUnder(thicket, flowers, foot, 1, SUNFLOWER_WOOD);
   }
   return thicket.model();
 }

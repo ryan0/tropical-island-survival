@@ -3102,6 +3102,12 @@ paper-thin edge-on; a rosette has 11 leaves where the plant has 15 to 25; twigs 
 bare and even; no litter of its own leaves; under cloud the bush is as bright as in sun (the scene's light,
 not the leaf's); stems enter the ground as cut posts.
 
+**The beach sunflower** (7 December) the same way, as far as its picture allows: thin green stems from each
+mound's foot to every clump of leaves and every flower head, each clump folded up a little round its stem's
+end, leaves down to the ground, and no dark lumps (they showed between the clumps as dark slabs). Its clumps
+are still photographs of leaves from above, cut out: round, and jagged at the edge close to. It wants leaves of
+its own near the eye, as the hedge has.
+
 ## Later
 
 - More passes on the reef.
