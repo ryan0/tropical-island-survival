@@ -40,15 +40,16 @@ kinds to add. The phone read 45 to 55 frames a second; a performance pass comes 
 `islet-2-plants-by-photograph`).* The plan he agreed: the broadleaf tree, the grove, the pandanus, each to
 photographs and a fresh critic; new kinds wait for the sitting after. All three are rebuilt from photographs
 (leaf, bark, form), and the trees' shared builders were remade on the way; **every critic still says no**
-(five on each tree, three on the pandanus, which the last would "name from walking up, but as a game
-asset"; and the first on the scrub and on the beach sunflower, to which nothing was done), each tree's list
-shorter than the one before. What was done, what each critic said, what the frame costs and what is left
+(six on each tree, four on the pandanus, which the last would "name at a glance from walking-up
+distance"; and the first on the scrub and on the beach sunflower, to which nothing was done). The lists
+changed from round to round more than they shortened: what a critic found wrong in the build's own terms was
+mended each time, and what is left is the kind of thing listed below. What was done, what each critic said, what the frame costs and what is left
 are in "The third sitting: the trees and the pandanus" (far below, before "Later"). **What to do first
 next:** (1) have Ryan look, on the desktop and the phone: the before-and-after sheets are 17 to 20 in
 `node_modules/.cache/look/plants-by-photograph/`, and `REFERENCE=70ba049 npm run compare` writes the views
 against the commit the sitting began from; the phone must
 say what the frame rate is among the trees (the home clearing draws 11% more triangles than when the sitting
-began and the grove's inside 18%; elsewhere 6 to 8%, and 24 to 42 more draws), and whether the two shaders new to it run there (the
+began and the grove's inside 19%; elsewhere 6 to 9%, and 24 to 42 more draws), and whether the two shaders new to it run there (the
 sun's light coming round a leaf, `inShadeOfLeaves`; the pandanus's fruit on some trees only,
 `bearingFruitOnSome`); (2) with him, whether to go on at these three or to the new kinds: what is left on
 each is no longer a mend of a builder but a piece of its own (a grove's roof closed to its edge, roots laid on
@@ -3279,11 +3280,12 @@ underneath, an outline against the sky), then by a fresh critic whose verdict is
   and swings back, limbs that go out nearly level and are crooked, a dense crown of pointed leaves that hang
   along their shoots, drawn leaf by leaf near the eye, an apricot trumpet on one spray in four. 28 stand (30
   did: two at the grove's edge lost their room to it).
-- *The pandanus.* Its leaf (Funafuti), its stem's ringed bark and its root's ribbed, spined bark (Maui). The
+- *The pandanus.* Its leaf (Funafuti) and its stem's ringed bark (Maui), which its roots wear too (a root's
+  own bark was cut and taken out again: three critics saw in it "timber planks with nail holes"). The
   shared frame for its trunk and branches; twenty-one prop roots of unlike thickness that curve out of the
   wood, and a root or two from a branch; heads of 34 sword leaves that sheathe the branch's end, bow over and
   break; a ragged skirt of dead leaves under each; a knobbed fruit on four trees in ten.
-- *The page* is 2.26 MB (1.87 before: seven pictures). 1654 plants stand, none through another.
+- *The page* is 2.21 MB (1.87 before: six pictures). 1654 plants stand, none through another.
 
 **What the critics found that was the method's, and what was changed for every tree.**
 
@@ -3353,14 +3355,30 @@ a desktop's size". Each of these was the last word on its kind but for the three
   fold and no blue-grey cast"; its skirts "neat pale cones" and its fruit "a small orange clump". (That
   picture of its roots was looked at closely afterwards: a root did leave the trunk, but nearly along it,
   flat against it and with no swelling.)
-- *Done after those reports and judged by no critic:* the grove tree, Cordia and the pandanus each have a
-  second shape, for their larger trees (an old grove tree is one great stem and a slender second; an old
-  Cordia is stouter, leans the other way and forks lower; an old pandanus is taller in the trunk, with six
-  heads), about half of each (`groveTreeIsOldFromSize`, `broadleafTreeIsOldFromSize`,
-  `pandanus.isOldFromSize`; a part's `larger` in `plants.ts`); the pandanus's fruit is a dark ball with a key
-  standing out of each of its cells, each its own shade; and every tree's wood is stained dark where it stands
-  in the ground; a pandanus's root springs out of the trunk from a collar and turns down, and two more leave
-  from under the fork in place of the ones that hung in the air beside its branches; Cordia's bark is evened.
+- *Then the grove tree, Cordia and the pandanus were each given a second shape, for their larger trees* (an
+  old grove tree is one great stem and a slender second; an old Cordia is stouter, leans the other way and
+  forks lower; an old pandanus is taller in the trunk, with six heads), about half of each
+  (`groveTreeIsOldFromSize`, `broadleafTreeIsOldFromSize`, `pandanus.isOldFromSize`; a part's `larger` in
+  `plants.ts`); every tree's wood was stained dark where it stands in the ground; a pandanus's root made to
+  spring out of the trunk from a collar and turn down; Cordia's bark evened; and both trees' leaves retoned
+  from above. **A last critic on each, of those pictures, still said no:**
+  - *The grove (its sixth):* "an open park of identical vase-shaped trees, instead of a closed tangle of
+    crooked trunks that lean and fork low"; "faceted four-fin pedestals cut off at the litter, with no roots
+    and no fusing"; "the roof from below: opaque dark leaves and white wire twigs". At a phone's size
+    "walking-up passes a glance as a good game but not as a photograph".
+  - *Cordia (its sixth):* "low-poly trunk, foot and limbs at the very distances the player stands: box
+    elbows, faceted outlines, a cut stump, tubes stuck into each other"; "a symmetric vase of straight limbs
+    with wire twigs"; flowers "evenly spread orange dots that read as an orange tree in fruit". At a phone's
+    size "walking-up passes as a decent game picture".
+  - *The pandanus (its fourth):* "would name it at a glance from walking-up distance, but mostly from the
+    stilt roots"; its roots "faceted timber planks with sawn tops leaning on the trunk", its heads "sparse
+    stiff stars over tidy silver cones", its branches "smooth rubber hoses", its fruit "a disco ball".
+- *Done after those three and judged by no critic* (each from looking closely at what they named): wood's
+  closed ends point between the limbs they bear and run on half as far (the "cut stump", the "pointed cone in
+  the crotch"); a limb wanders by its length and sets out half its own way (the "box elbow" was a
+  metre-long limb with a wander meant for a long one); a stout trunk is in finer lengths; a foot's ridges are
+  rounded and shallower; one spray of Cordia in sixteen flowers; the pandanus's roots wear its stem's bark,
+  seven-sided, its dead leaves are tan, and each key of its fruit rises to a point.
 - *The scrub (its first critic).* No. "Rosettes held up on straight, thin, bare poles in a radiating lattice,
   in a sparse open clump", where the real plant has "crooked, leaning, stout stems and a dense mounded
   canopy"; "dark bottle-green, opaque from below, with plastic hot spots", where the real leaves are "pale
@@ -3398,18 +3416,19 @@ a desktop's size". Each of these was the last word on its kind but for the three
 
 | View | When the sitting began (`70ba049`) | At its end |
 |---|---|---|
-| standing at the hedge | 1459 in 594 | 1581 in 631 |
-| inland from the beach | 1473 in 616 | 1557 in 658 |
-| home clearing | 1222 in 512 | 1357 in 536 |
-| the grove's inside | 1086 | 1283 in 404 |
+| standing at the hedge | 1459 in 594 | 1584 in 631 |
+| inland from the beach | 1473 in 616 | 1556 in 658 |
+| home clearing | 1222 in 512 | 1358 in 536 |
+| the grove's inside | 1086 | 1294 in 404 |
 
-The plan was to hold the frame about where it was; the open views are 6 to 8% up, the home clearing 11% and
-the grove's inside 18%, and a frame has 24 to 42 more draws (a third part for the pandanus, and the three
+The plan was to hold the frame about where it was; the open views are 6 to 9% up, the home clearing 11% and
+the grove's inside 19%, and a frame has 24 to 42 more draws (a third part for the pandanus, and the three
 kinds' second shapes). A tree near the eye is now: the grove tree 3588 triangles of roof and 1608 of wood;
 Cordia 4580 and 880 (11216 for the few within 14 m); the pandanus 3920 of leaves, 806 of wood, 1380 of
 roots; the heliotrope 3348 and 728. Where a performance pass would cut first: how far off the full shapes
 are drawn (`simplerBeyond`: 46 m for Cordia, 32 for the grove, 28 for the pandanus); the knees of a crown's
-branches, which doubled them; the pandanus's skirts; the sides of the grove's stems.
+branches, which doubled them; the pandanus's skirts; the sides of the grove's stems; and the pandanus's roots, which wear its stem's bark
+now and could be one shape with it, a draw fewer for each square of them.
 
 **What only the phone can say.** The frame rate among the trees. Whether the two vertex shaders new to it
 run on its driver: the sun's light wrapped round a leaf (`inShadeOfLeaves`, three lines after three.js's
