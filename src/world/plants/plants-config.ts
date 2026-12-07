@@ -264,7 +264,7 @@ export const plantsConfig = {
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
       closeUpWithin: 14,
-      cellSize: 28,
+      cellSize: 18,
     },
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
     scrubBush: {
@@ -439,7 +439,7 @@ export const plantsConfig = {
       castsShadow: true,
       apart: 5.5,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
-      cellSize: 28,
+      cellSize: 16,
       closeUpWithin: 14,
     },
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
