@@ -23,6 +23,12 @@ export interface LeafMass {
    */
   facesSky?: number;
   /**
+   * Which of the atlas's four sprigs its own are, counted across the picture from its top left:
+   * for a kind whose picture holds leaves in some cells and a flower in another. Any of the
+   * four if left out.
+   */
+  sprigCells?: readonly number[];
+  /**
    * Close up, each of its lower sprigs stands on a stalk of this thickness from the ground, as
    * the ends of a shrub's branches do where its edge is seen from the side. None if left out.
    */
@@ -89,7 +95,11 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   const cr = Math.cos(turn);
   const sr = Math.sin(turn);
   const size = sprigSize * (0.8 + 0.45 * random());
-  const cell = Math.floor(random() * 4);
+  // Which of the atlas's four sprigs it is: any, or one of those the mass names.
+  const pick = random();
+  const { sprigCells } = mass;
+  const anyCell = Math.floor(pick * 4);
+  const named = sprigCells === undefined ? 0 : sprigCells[Math.floor(pick * sprigCells.length)];
   // Sprigs low down and deep inside are darker.
   const shade =
     (0.5 + 0.5 * Math.min(1, Math.max(0, (y + low) / (1 + low) + 0.15))) *
@@ -101,7 +111,11 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
     across: [tx * cr + bx * sr, ty * cr + by * sr, tz * cr + bz * sr],
     along: [bx * cr - tx * sr, by * cr - ty * sr, bz * cr - tz * sr],
     size,
-    cell: [(cell & 1) * 0.5, (cell >> 1) * 0.5],
+    cell:
+      sprigCells === undefined
+        ? [(anyCell & 1) * 0.5, (anyCell >> 1) * 0.5]
+        : // (a picture's cells are counted from its top left, its texture coordinates from its bottom left)
+          [(named & 1) * 0.5, (1 - (named >> 1)) * 0.5],
     shade:
       mass.tint === undefined
         ? shade

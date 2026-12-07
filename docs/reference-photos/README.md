@@ -19,6 +19,8 @@ licence and what it shows. `LOOK.md` says what was learned from them.
 | `low-eye-water.md` | `reference-photos/low-eye-water/` | Clear shallows from a low eye: swimming, wading, standing, from a kayak or boat |
 | `wading-wake.md` | `reference-photos/wading-wake/` | A wader's wake and his own shadow through shallow water: the V behind the legs, feet in thin water, rings from a step |
 | `islet-plants.md` | `reference-photos/islet-plants/` | The land plants of atolls: tree heliotrope, Pisonia forest, naupaka, pandanus, Cordia, Guettarda, beach morning glory, whole shores |
+| `islet-plants-close.md` | `reference-photos/islet-plants/` (texture sources in its `for-pictures/`) | Naupaka, the beach creepers, bunchgrass and the coconut palm seen close: at arm's length and walking distance; and photographs that leaves and bark can be cut from |
+| `islet-plants-small-kinds.md` | the same two folders | Young coconut palms, the spider lily, the beach sunflower and the lower parts of pandanus, with sizes judged against things of known size |
 
 Not from Commons, and so with no list here: `reference-photos/water-surface/` (seven pictures Ryan sent on 17
 November 2026: `LOOK.md`, "The water's surface", says what each shows) and `reference-photos/waves/` (videos

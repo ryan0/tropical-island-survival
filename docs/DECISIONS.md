@@ -161,3 +161,15 @@ the git tag `build-78`.
     as it really stands, in belts that follow the shores (`ISLET.md`); a borrowed or invented one is taken where
     it looks better or gives the player something, and `ISLET.md` says how large a liberty it is. (The reef has
     the same rule from 16 November: "Nature is the inspiration, not the rule".)
+
+32. **Photographs ship in the page, for what a player sees at arm's length.** Until 6 December 2026 every
+    picture in the build was painted by the program. Ryan, of the plants: "closer will be what is most
+    important for the ground level plants and lower canopy"; "lets try both and see what looks best ... I
+    suspect we will be best served by textures". Tried on the hedge with the shape held the same, leaves cut
+    from a photograph read as leaves and painted ones as drawings (`ROADMAP.md`, "The plants against
+    photographs"). So a plant's leaves, flowers and bark may be cut from photographs
+    (`tools/plant-pictures/`), kept small (20 to 90 kB each, as WebP) and packed into the one page; the page
+    reads them before it builds anything (`src/world/plants/photographs.ts`), which is the one wait at
+    start-up. A photograph that ships is public domain, CC0 or CC BY, never share-alike, and its author is
+    named in `CREDITS.md`, which the cutting tool writes. Painting stays the rule where no such photograph
+    exists and for everything seen only from afar.

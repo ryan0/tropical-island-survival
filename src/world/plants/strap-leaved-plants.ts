@@ -12,7 +12,7 @@ const LILY_GREEN: Triple = [1.35, 1.5, 1.05];
 const LILY_NECK: Triple = [0.5, 0.62, 0.34];
 /** Petals are white: so many times the plant's own colour. */
 const LILY_WHITE: Triple = [2.7, 2.7, 2.5];
-const LILY_FLOWERS = 9;
+const LILY_FLOWERS = 7;
 const LILY_PETALS = 6;
 const LILY_PETAL = { length: 0.1, width: 0.011, droop: 0.045 };
 const LILY_HEAD: Triple = [0.1, 0.96, 0.05];
@@ -80,9 +80,9 @@ export function spiderLily(random: Random, isInFlower: boolean): PlantModel {
   });
   lily.addBladeCrown({
     centre: [0, 0.28, 0],
-    blades: 34,
+    blades: 26,
     length: 1.2,
-    width: 0.085,
+    width: 0.095,
     uprightness: 1,
     deadBlades: 3,
     green: LILY_GREEN,

@@ -1,6 +1,7 @@
 import { createCanvas } from '../../core/canvas';
 import type { Rgb } from '../../core/maths';
 import beachCreeper from './pictures/beach-creeper.webp';
+import beachSunflower from './pictures/beach-sunflower.webp';
 import coconutBark from './pictures/coconut-bark.webp';
 import naupakaRosettes from './pictures/naupaka-rosettes.webp';
 
@@ -14,6 +15,8 @@ export interface PlantPhotographs {
   naupakaRosettes: HTMLImageElement;
   /** Three leaves of beach morning glory from above, and one of its flowers face on. */
   beachCreeper: HTMLImageElement;
+  /** Three clumps of the beach sunflower's leaves, and one of its flower heads face on. */
+  beachSunflower: HTMLImageElement;
   /**
    * A coconut palm's bark, to lay along a trunk again and again: the trunk's length runs across
    * it, two leaf-scar rings to the picture.
@@ -29,12 +32,18 @@ async function read(file: string): Promise<HTMLImageElement> {
 }
 
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
-  const [rosettes, creeper, bark] = await Promise.all([
+  const [rosettes, creeper, sunflower, bark] = await Promise.all([
     read(naupakaRosettes),
     read(beachCreeper),
+    read(beachSunflower),
     read(coconutBark),
   ]);
-  return { naupakaRosettes: rosettes, beachCreeper: creeper, coconutBark: bark };
+  return {
+    naupakaRosettes: rosettes,
+    beachCreeper: creeper,
+    beachSunflower: sunflower,
+    coconutBark: bark,
+  };
 }
 
 /**

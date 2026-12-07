@@ -69,6 +69,60 @@ export function beachShrub(random: Random, grown: number): PlantModel {
   return shrub.model();
 }
 
+// Beach sunflower (Wollastonia biflora; docs/ISLET.md): a scrambling thicket waist to chest
+// high at the top of a beach and the wood's edge, of rough, toothed leaves the size of a hand,
+// sprinkled with yellow daisies no bigger than a coin. Its picture holds three clumps of its
+// leaves and one flower head.
+const SUNFLOWER_LEAVES = [0, 1, 2] as const;
+const SUNFLOWER_FLOWER = [3] as const;
+const SUNFLOWER_CLUMP = 0.12;
+// (the leaves' tone would dim the yellow)
+const SUNFLOWER_YELLOW: Triple = [1.7, 1.6, 1.3];
+// A sprawl of mounds: each one's middle, its reach and its share of the leaves.
+const SUNFLOWER_MOUNDS: readonly { centre: Triple; radii: Triple; share: number }[] = [
+  { centre: [0, 0.5, 0], radii: [1.3, 0.72, 1.3], share: 0.46 },
+  { centre: [0.95, 0.32, 0.5], radii: [0.8, 0.46, 0.8], share: 0.2 },
+  { centre: [-0.85, 0.3, -0.7], radii: [0.85, 0.42, 0.85], share: 0.2 },
+  { centre: [0.2, 0.25, -1.05], radii: [0.7, 0.36, 0.7], share: 0.14 },
+];
+const SUNFLOWER_CLUMPS = 300;
+const SUNFLOWER_FLOWERS = 36;
+
+export function beachSunflower(random: Random): PlantModel {
+  const thicket = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
+  for (const { centre, radii } of SUNFLOWER_MOUNDS) {
+    thicket.addDarkCore({
+      centre: [centre[0], centre[1] * 0.8, centre[2]],
+      radius: radii[0] * 0.62,
+      halfHeight: radii[1] * 0.62,
+      segments: 6,
+      rings: 3,
+    });
+    thicket.addLeafMass({
+      centre,
+      radii,
+      sprigs: Math.round(SUNFLOWER_CLUMPS * (radii[0] / 1.3) ** 2 * 0.46),
+      sprigSize: SUNFLOWER_CLUMP,
+      reachBelowMiddle: 0.5,
+      facesSky: 0.35,
+      sprigCells: SUNFLOWER_LEAVES,
+    });
+  }
+  for (const { centre, radii, share } of SUNFLOWER_MOUNDS) {
+    thicket.addLeafMass({
+      centre,
+      radii: [radii[0] * 1.04, radii[1] * 1.06, radii[2] * 1.04],
+      sprigs: Math.round(SUNFLOWER_FLOWERS * share),
+      sprigSize: 0.034,
+      reachBelowMiddle: 0.15,
+      facesSky: 0.5,
+      sprigCells: SUNFLOWER_FLOWER,
+      tint: SUNFLOWER_YELLOW,
+    });
+  }
+  return thicket.model();
+}
+
 /** Where a limb ends, and the size of the mass of leaves it carries. */
 type Limb = readonly [x: number, y: number, z: number, size: number];
 

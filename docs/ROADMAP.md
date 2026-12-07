@@ -2796,6 +2796,88 @@ writes down what differs, most seen first, changes one thing and draws again. It
 when no difference can be named; then one sheet for Ryan: photograph beside ours, what still differs, what
 stands in the way.
 
+### The first sitting (6 December 2026, evening; about six hours agreed)
+
+**What every kind after these can use.**
+- *The bench* (`tools/look/plant-bench.ts`, `plant-benches.ts`): finds one plant of a kind on the island and
+  draws it from the bar's distances beside its photographs; `alone` leaves every other kind out, for one that
+  stands in among others. At 900 dots and a field of 50 degrees it shows a thing at the phone's own dot size.
+- *The cutter* (`tools/plant-pictures/`): cuts leaves, flowers and bark out of photographs by their colour
+  (green on pale sand, green among litter, pink, yellow, or the whole square for bark, which is then levelled
+  and its joins faded), into small WebP sheets in `src/world/plants/pictures/`, and writes `CREDITS.md`.
+  `--look` shows each sheet over a loud ground. It runs in the tests' browser: nothing was installed.
+- *In the page:* the photographs are read before anything is built (`photographs.ts`; the one wait at
+  start-up, and the tests' page helper waits for it); a kind's leaf atlas is the shared one with its four
+  sprigs replaced (`leafAtlasWith`), its colours multiplied by a tone that takes the camera's exposure out
+  (`plantsConfig.tones`), so that the island's sun lights it; every leafy kind's material is the one shader.
+- *A shape for close up* (`hasCloseUp`): each sprig a cup of leaves with a second, darker layer behind; drawn
+  for the squares within a few metres (`closeUpWithin`), and past that every second sprig, larger.
+- *More leaves, not larger ones* (`PlantPart.larger`): a tall one of a kind is a model of its own.
+- *The nearest few* (`src/world/near-instances.ts`): a pool that draws a finer shape over the forty or so
+  instances nearest the eye and fills itself again as the eye moves. Squares that switch whole cost 200
+  thousand triangles for the grass's tussocks; the pool costs the same wherever one stands.
+- *A stream of its own for a kind reworked* (`plant-models.ts`, `inPlaceOf`): the numbers it once drew from
+  the shared stream are drawn and dropped, so no other kind moves. Each count was proved by a sum over every
+  kind's shapes and places before and after (a scratch script; the palms' bark count was wrong by 60 at
+  first, and the sum showed it).
+
+**Painted or from a photograph: the trial.** The hedge with its shape held the same, its rosettes once cut
+from a photograph of naupaka on Midway's dune sand and once painted by the program to the photograph's
+measurements (`node_modules/.cache/look/plants-by-photograph/0-leaves-painted-or-from-a-photograph.png`): the
+cut ones read as leaves, the painted ones as drawings, at arm's length and at four metres. Photographs it is
+(`DECISIONS.md`, 32); the painted trial's code is deleted.
+
+**The kinds done, and what each still lacks.**
+
+| Kind | What was done | Still differs from its photographs |
+|---|---|---|
+| The hedge (naupaka) | Rosettes cut from a photograph, held up to the sky as cups on thin stalks; a tall shrub a model of its own; its dark inside its own leaves in shade; its green measured against the plant in sun | Four rosette pictures repeat; no white half-flowers or berries; no gloss that moves with the sun; stalks straight; the hedge's seaward wall of bare stems is not made |
+| The beach creeper | Rebuilt: runners over the sand, leaves and trumpets cut from two Midway photographs, at less than half its triangles; the painted pink stars among it gone | Leaves are flat cards (the fold is in the picture) and throw no shade on the sand under them (tried: the shadows' picture is too coarse); the creepers painted on the ground are a darker green; no beach pea |
+| Tall grass | Tussocks of arching blades, green and straw, with seed heads, over the cards of the tufts nearest the eye | Thinner than Midway's bunchgrass, with no thatch of dead blades at its foot; short turf untouched |
+| The palm from the ground | Bark cut from a photograph, laid ring after ring, on a round trunk for the palms at hand; a stump in the same bark; a fallen nut that is an ovoid; dead fronds the colour of straw; young palms with no trunk yet near the grown | Rings are a quarter of a metre apart (a true trunk's are a hand apart; the photograph holds one); no mound of roots at the foot; the fronds' own picture is still painted, and shows at a young palm's arm's length; no sprouting nuts |
+| The spider lily | In place of the plain star: broad arching straps from a neck, white flower heads on the grown ones | Too regular; its leaves have no veins or gloss; small ones are half a metre where a clump is a metre and a half |
+| Beach sunflower (new) | A scrambling thicket of leaf clumps and small yellow daisies, both cut from photographs | The real thicket is a metre and a half high and of smaller leaves; ours is a low mound of clumps a hand and a half across; its dark inside shows between them at arm's length; where it stands is my guess (the research has it on rocky shores and as a weed of coconut groves) |
+
+**What it cost** (thousand triangles and draws in a whole frame, `tools/look/frame-counts.ts`; before is the
+sitting's start):
+
+| View | Before | After |
+|---|---|---|
+| From the sea | 974 in 528 draws | 1027 in 579 |
+| Inland from the beach | 1097 in 526 | 1152 in 567 |
+| Home clearing | 882 in 439 | 962 in 477 |
+| The islet's middle | 799 in 323 | 884 in 354 |
+| From the lagoon | 909 in 310 | 951 in 336 |
+| Above the home shore | 909 in 518 | 954 in 556 |
+| The east arm from the air | 799 in 506 | 814 in 524 |
+| Standing at the hedge | 1069 in 509 | 1157 in 546 |
+| Walking along the hedge | 831 in 396 | 933 in 432 |
+
+Two to twelve hundredths more triangles and four to ten more draws: the hedge's squares are smaller (24 m,
+so that its shape for close up is drawn for few), the young palms and the beach sunflower are new, the
+spider lily has more leaves than the star it replaced, and the tussocks are a pool of thirty of each kind.
+Twice in the sitting a first version cost far more (the hedge's shapes, 190 thousand triangles; the tussocks
+by whole squares, 200 thousand) and was cut back. Ryan's word was "try not to impact performance too much if
+it can be avoided but yes for now the look is priority": whether this is too much is the phone's to say. The
+page grew from 1.25 MB to 1.52 MB (347 kB to 539 kB as it is sent), which is the four pictures.
+
+**Lessons.**
+- Every kind is planted with its origin eight hundredths of its size under the ground: a model of something
+  that lies on the sand (the creeper) must have its ground at that height, or it is buried.
+- A picture's cells are counted from its top left and its texture coordinates from its bottom left: the
+  creeper's flowers were on every third leaf until that was put right.
+- A plant drawn larger has larger leaves: the hedge's big shrubs had rosettes a metre across.
+- A bench view from inside a neighbour shows the neighbour: `alone`.
+- The photograph decides the plant: naupaka's rosettes face the sky on stalks, which no description had said.
+
+**For the next sitting.** Pandanus (prop roots and lower crown; photographs gathered), tree heliotrope, the
+grove tree's trunk, the broadleaf tree and the scrub (both still wear the painted pinwheel leaf, which now
+shows beside the hedge), short turf, the painted flower stars, the palms' fronds, sprouting nuts. For variety
+among the small and mid-sized: purslane and sea purslane mats, *Sida*, the two ferns, noni, arrowroot, bay
+cedar, *Guettarda*, the orange *Cassytha*, driftwood and dead limbs. **The phone has seen none of this:** how
+the photograph leaves look on its screen (shimmer, sharpness), the frame rate with the finer shapes, and the
+start-up with five more pictures to read are its to say.
+
 ## Later
 
 - More passes on the reef.

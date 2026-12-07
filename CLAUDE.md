@@ -48,7 +48,14 @@ Ryan directs it and judges it on his phone; Claude writes it.
   pandanus, a grove of tall pale-trunked trees east of home, a fringe at the lagoon. A spot knows its belt by
   how far it lies behind the back of each beach (`src/world/islet-zones.ts`), each kind has its rule
   (`src/world/plants/plants.ts`), and `docs/ISLET.md` has what grows where, what it gave the people who
-  lived on it, and what to build next. Realism is where the plants start, and not a law.
+  lived on it, and what to build next. Realism is where the plants start, and not a law. Each kind is being
+  brought to photographs of the real plant, the ones a player comes nearest first (`docs/ROADMAP.md`, "The
+  plants against photographs"): its leaves, flowers and bark are cut from photographs that may be shipped
+  (`tools/plant-pictures/`; public domain or attribution only, named in `CREDITS.md`), which the page reads
+  before it builds anything (`src/world/plants/photographs.ts`); a kind seen at arm's length has a finer shape
+  for the few of it near the eye (`hasCloseUp` in `plant-shape.ts`, `src/world/near-instances.ts`); and
+  `tools/look/plant-bench.ts` draws one plant of a kind beside its photographs from the distances it is
+  judged at.
 - The player has no body to see yet, but the world is marked by him: prints in dry sand
   (`src/player/footprints.ts`), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
   `src/shaders/shared/wake-shape.glsl`, gives the sea's surface its slope and the floor its light) and his own
@@ -243,3 +250,4 @@ they catch only what is broken; a test that fails there is named on the run's ow
 | `docs/ISLET.md` | What grows in each belt of the land, from research; where each kind of plant stands and what it gave; what to build next |
 | `docs/DEVICE_NOTES.md` | What the phone taught us about shaders |
 | `docs/HISTORY.md` | Notes from builds 26-78: what changed and why |
+| `CREDITS.md` | Whose photographs the plants' leaves and bark are cut from (written by `tools/plant-pictures/cut-pictures.ts`) |

@@ -179,6 +179,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     map: dependencies.palmBarkPicture,
     vertexColors: true,
   });
+  const sunflower = leafyLook(
+    leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower),
+  );
   const barkPicture = new CanvasTexture(models.bark);
   const bark = new MeshLambertMaterial({ map: barkPicture, vertexColors: true });
   const plainLeaves = lightLeavesFromBothSides(
@@ -509,6 +512,27 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour) {
         const brightness = 0.84 + random() * 0.2;
         colour.setRGB(brightness, brightness, brightness);
+      },
+    },
+    {
+      // Beach sunflower scrambles in the light at the wood's edge: along the back of the hedge
+      // and a little way in among the small trees, and at the lagoon's fringe; none under the grove.
+      name: 'beachSunflower',
+      config: kinds.beachSunflower,
+      crownKind: 'shrub',
+      parts: [{ model: models.beachSunflower, ...sunflower }],
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.beachSunflower.ground) || spot.grove > 0.3) return 0;
+        const back = hedgeEnds(spot);
+        const behindTheHedge = inBelt(spot.behindOcean, back - 2, back + 7, 1.5);
+        const atTheLagoon = inBelt(spot.behindLagoon, 1, belts.lagoonFringe + 2, 1);
+        const chance = Math.max(0.5 * behindTheHedge, 0.4 * atTheLagoon, 0.02);
+        if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
+        return 0.65 + random() * 0.45;
+      },
+      chooseColour(colour) {
+        const brightness = 0.9 + random() * 0.25;
+        colour.setRGB(brightness * (0.95 + random() * 0.1), brightness, brightness * 0.95);
       },
     },
   ];

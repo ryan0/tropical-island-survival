@@ -104,11 +104,12 @@ castaway took from the real plant: nothing can be picked or cut yet.
 | Scrub bush (`scrubBush`) | the looser scrub behind the hedge (stands for bay cedar and the hedge's other shrubs) | behind the hedge among the small trees; the lagoon's fringe | firewood |
 | Grove tree (`groveTree`), new | *Pisonia grandis*: a pale smooth trunk a metre through, a closed roof of soft leaves, nothing under it | the grove east of home, crown to crown, the smaller at its edge | little: soft, brittle wood; the seabirds' tree, and the guano under it; sticky seeds that kill small birds |
 | Broadleaf tree (`broadleafTree`) | *Cordia subcordata*, now with its orange flowers (it stands for *Guettarda speciosa* too, which has no model yet) | round the home clearing, in the islet's middle | carving wood (Cordia); the best wood for the fire plough in the Marshalls (Guettarda) |
-| Coconut palms (`palms.ts`) | *Cocos nucifera*, planted | the grove round home; a few in the salt at the hedge's front; none under the tall trees; those by a beach lean out over the nearer water, the sea or the lagoon | water, fat, cord, fuel, cups, thatch: the whole kit, read by the age of the nut |
-| Vine mat (`vineMat`) | beach morning glory and beach pea | the herb mat: out over the back of the ocean beach, further and wider the harder the sea beats; a thread behind the lagoon's | cord of a poor kind; remedies |
-| Grass (`grass.ts`) | bunchgrass (*Lepturus*) on the dunes, turf inland | as it was; none under the tall trees, whose floor is bare | |
-| Flowers (`flowers.ts`) | the pink trumpets of the morning glory; the yellow of beach pea and *Sida*; white inland | pink among the creepers, low on the sand; yellow under the hedge and the small trees; white in the middle | garlands (*Sida*, in Kiribati) |
-| Rosette (`rosette`) | stands for the spider lily (*Crinum*) and seedlings | near home, behind the hedge | a sign of people: lilies were planted in rows as boundary marks |
+| Coconut palms (`palms.ts`) | *Cocos nucifera*, planted; young ones with no trunk yet stand near the grown, where nuts fell | the grove round home; a few in the salt at the hedge's front; none under the tall trees; those by a beach lean out over the nearer water, the sea or the lagoon | water, fat, cord, fuel, cups, thatch: the whole kit, read by the age of the nut |
+| Beach sunflower (`beachSunflower`), new | *Wollastonia biflora*: a scrambling thicket waist to chest high, of rough toothed leaves sprinkled with small yellow daisies, both cut from photographs | along the back of the hedge and a little way in among the small trees; the lagoon's fringe; none under the grove (the research has it on rocky shores, as a weed of coconut groves, and in mats a metre or two thick on cleared ground) | nothing the research records |
+| Beach creeper (`vineMat`) | beach morning glory, *Ipomoea pes-caprae*: red-brown runners lying straight out over the sand, its leaves and purple trumpets cut from photographs of it (`beach-creeper.ts`); beach pea has no model yet | the herb mat: out over the back of the ocean beach, further and wider the harder the sea beats; a thread behind the lagoon's | cord of a poor kind; remedies |
+| Grass (`grass.ts`) | bunchgrass (*Lepturus*) on the dunes, turf inland: the tall kinds are tussocks of arching blades, green and straw, for the tufts nearest the eye, and cards further off | as it was; none under the tall trees, whose floor is bare | |
+| Flowers (`flowers.ts`) | the yellow of beach pea and *Sida*; white inland (painted stars still; the creeper's pink trumpets are its own now) | yellow under the hedge and the small trees; white in the middle | garlands (*Sida*, in Kiribati) |
+| Spider lily (`rosette`, its name from when it was a plain star of leaves) | *Crinum asiaticum*: a fountain of broad arching straps from a neck as thick as a wrist; the grown ones carry a head of white flowers on a stalk | near home, behind the hedge | a sign of people: lilies were planted in rows as boundary marks |
 
 ## What was built on 6 December 2026, and what it cost
 
@@ -136,6 +137,16 @@ arm, where heliotrope now stands, a twenty-fifth more. To hold
 it, some of the older kinds are fewer (the hedge's shrubs 480 to 425, scrub 200 to 115, broadleaf trees 46 to
 30, rosettes 420 to 360, vine mats 260 to 230, palms 200 to 184) and three of them change to their simpler
 shapes a little sooner. **The phone's frame rate is the phone's to say.**
+
+## Each kind against its photographs (begun the evening of 6 December 2026)
+
+`ROADMAP.md`, "The plants against photographs", has the method, what each sitting did and what each kind still
+lacks. In short: a kind's leaves, flowers and bark are cut from photographs of the real plant where one can be
+found that may be shipped (`tools/plant-pictures/`, `CREDITS.md`); a kind a player comes within arm's length
+of has a finer shape for the few of it near the eye; a tall one of a kind has more leaves, never larger ones.
+Done so far: the hedge (naupaka), the beach creeper, the tall grasses, the palm from the ground (bark, stump,
+fallen nuts and fronds, young palms), the spider lily, the beach sunflower. Not yet: pandanus, tree
+heliotrope, the grove tree, the broadleaf tree, the scrub, short turf, the painted flowers, the palms' fronds.
 
 ## What to build next, in the order proposed
 

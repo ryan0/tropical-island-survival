@@ -61,6 +61,7 @@ export const plantsConfig = {
   tones: {
     naupaka: [0.46, 0.6, 0.54],
     beachCreeper: [0.74, 0.78, 0.66],
+    beachSunflower: [0.78, 0.88, 0.66],
   },
   /** A spider lily this many times its model's size or more is in flower. */
   lilyFlowersFromSize: 0.78,
@@ -206,6 +207,19 @@ export const plantsConfig = {
       castsShadow: true,
       apart: 6.2,
       cellSize: 64,
+    },
+    /** Beach sunflower: scrambling thickets at the wood's edge behind the hedge and at the lagoon's. */
+    beachSunflower: {
+      count: 44,
+      tries: 40000,
+      ground: [1.5, 9],
+      reach: 2.4,
+      shownWithin: 150,
+      simplerBeyond: 18,
+      castsShadow: true,
+      apart: 2.2,
+      cellSize: 32,
+      closeUpWithin: 3,
     },
   } satisfies Record<string, PlantKindConfig>,
 } as const;

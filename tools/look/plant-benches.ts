@@ -208,6 +208,31 @@ export const plantBenches: Bench[] = [
     ],
   },
   {
+    name: 'beach-sunflower',
+    kind: 'beachSunflower',
+    alone: true,
+    near: [-8, 142],
+    views: [
+      {
+        name: 'at-arms-length',
+        away: 1.5,
+        eye: 1.6,
+        aim: 0.7,
+        bearing: 90,
+        photo:
+          'islet-plants/beach-sunflower-opposite-toothed-leaves-and-flower-close-meedhoo-maldives.jpg',
+      },
+      {
+        name: 'walking-up',
+        away: 4.5,
+        eye: 1.7,
+        aim: 0.7,
+        bearing: 90,
+        photo: 'islet-plants/beach-sunflower-thicket-over-shrubs-at-top-of-beach-maldives.jpg',
+      },
+    ],
+  },
+  {
     name: 'pandanus',
     kind: 'screwPine',
     near: [0, 140],

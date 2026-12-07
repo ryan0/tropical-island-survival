@@ -2,7 +2,14 @@ import type { BufferGeometry } from 'three';
 import type { Random } from '../../core/random';
 import { beachCreeper } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
-import { beachShrub, broadleafTree, groveTree, scrubBush, treeHeliotrope } from './leafy-plants';
+import {
+  beachShrub,
+  beachSunflower,
+  broadleafTree,
+  groveTree,
+  scrubBush,
+  treeHeliotrope,
+} from './leafy-plants';
 import type { PlantModel } from './plant-shape';
 import { screwPineLeaves, screwPineStems, spiderLily } from './strap-leaved-plants';
 import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
@@ -35,6 +42,7 @@ export interface PlantModels {
   coconut: PlantModel;
   treeHeliotrope: PlantModel;
   groveTree: PlantModel;
+  beachSunflower: PlantModel;
 }
 
 const SHAPE_SEED = 987654321;
@@ -50,6 +58,7 @@ export const TALL_HEDGE_GROWN = 1.8;
 const DRAWN_BY_THE_OLD_HEDGE = 1312;
 const CREEPER_SEED = 864197532;
 const LILY_SEED = 975318642;
+const SUNFLOWER_SEED = 531975864;
 const DRAWN_BY_THE_OLD_ROSETTE = 75;
 // (counted as it ran)
 const DRAWN_BY_THE_OLD_CREEPER = 1611;
@@ -100,5 +109,6 @@ export function createPlantModels(): PlantModels {
     // (the kinds added since come last, so that the older ones keep the shapes they had)
     treeHeliotrope: treeHeliotrope(random, createShapeRandom(FLOWERS_SEED + 1)),
     groveTree: groveTree(random),
+    beachSunflower: beachSunflower(createShapeRandom(SUNFLOWER_SEED)),
   };
 }

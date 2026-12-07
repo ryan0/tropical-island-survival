@@ -21,6 +21,8 @@ export type Kept =
   | 'green-leaf'
   /** A pink or purple flower, on anything that is not. */
   | 'pink'
+  /** A yellow flower, on what is dark or green. */
+  | 'yellow'
   /** All of the square: bark, which has nothing behind it. */
   | 'all';
 
@@ -85,6 +87,20 @@ export const sources: Record<string, Source> = {
     author: 'Forest and Kim Starr',
     licence: 'CC BY 3.0 US',
     page: 'https://commons.wikimedia.org/wiki/File:Starr-091026-8587-Cocos_nucifera-trunk-Waihee-Maui_(24360061003).jpg',
+  },
+  beachSunflowerLeaves: {
+    file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
+    title: 'iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)',
+    author: 'Saryu Mae 前 朝琉',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/352358378',
+  },
+  beachSunflowerFlower: {
+    file: 'islet-plants/for-pictures/beach-sunflower-flower-head-against-dark-yonaguni.jpg',
+    title: 'iNaturalist observation 352358378, Wollastonia biflora (photo 642775232)',
+    author: 'Saryu Mae 前 朝琉',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/352358378',
   },
 };
 
@@ -217,6 +233,45 @@ export const sheets: Sheet[] = [
         side: 1650,
         turn: 90,
         kept: 'all',
+        into: cell(3),
+      },
+    ],
+  },
+  {
+    // Beach sunflower: three clumps of its toothed, three-veined leaves from one shoot lying on
+    // coral rock, and a flower head face on.
+    name: 'beach-sunflower',
+    size: [2 * CELL, 2 * CELL],
+    cuts: [
+      {
+        from: 'beachSunflowerLeaves',
+        middle: [1250, 500],
+        side: 900,
+        kept: 'green-leaf',
+        within: [0.95, 0.95],
+        into: cell(0),
+      },
+      {
+        from: 'beachSunflowerLeaves',
+        middle: [760, 850],
+        side: 900,
+        kept: 'green-leaf',
+        within: [0.95, 0.95],
+        into: cell(1),
+      },
+      {
+        from: 'beachSunflowerLeaves',
+        middle: [1200, 1000],
+        side: 700,
+        kept: 'green-leaf',
+        within: [0.95, 0.95],
+        into: cell(2),
+      },
+      {
+        from: 'beachSunflowerFlower',
+        middle: [680, 1030],
+        side: 860,
+        kept: 'yellow',
         into: cell(3),
       },
     ],
