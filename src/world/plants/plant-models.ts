@@ -25,7 +25,15 @@ import {
 } from './pandanus';
 import type { PlantModel } from './plant-shape';
 import { spiderLily } from './strap-leaved-plants';
-import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
+import {
+  coconut,
+  coralLump,
+  coralLumpFromAfar,
+  fallenFrond,
+  fallenFrondFromAfar,
+  fallenTrunk,
+  stump,
+} from './things-on-the-ground';
 
 export type { PlantModel } from './plant-shape';
 
@@ -62,6 +70,7 @@ export interface PlantModels {
   fallenFrond: PlantModel;
   vineMat: PlantModel;
   stump: PlantModel;
+  fallenTrunk: PlantModel;
   coralLump: PlantModel;
   coconut: PlantModel;
   treeHeliotrope: PlantModel;
@@ -158,10 +167,11 @@ export function createPlantModels(): PlantModels {
     screwPineOldLeaves: pandanusOldLeaves(createShapeRandom(PANDANUS_OLD_SEED)),
     screwPineOldStems: pandanusOldWood(),
     screwPineOldRoots: pandanusOldRoots(),
-    fallenFrond: onlyShape(fallenFrond()),
+    fallenFrond: { full: fallenFrond(), simpler: fallenFrondFromAfar() },
     vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(createShapeRandom(CREEPER_SEED))),
     stump: onlyShape(stump()),
-    coralLump: onlyShape(coralLump()),
+    fallenTrunk: onlyShape(fallenTrunk()),
+    coralLump: { full: coralLump(), simpler: coralLumpFromAfar() },
     coconut: onlyShape(coconut()),
     // (the kinds added since come last, so that the older ones keep the shapes they had)
     treeHeliotrope: inPlaceOf(

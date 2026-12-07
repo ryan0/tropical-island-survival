@@ -51,6 +51,7 @@ export const plantsConfig = {
     fronds: [0.04, 0.9],
     nuts: [0.01, 0.5],
     shareOfNutsWeathered: 0.6,
+    trunks: [0.02, 0.3],
   },
 
   /** Nothing is planted this near the hut or the footpaths. */
@@ -268,7 +269,7 @@ export const plantsConfig = {
       ground: [1.8, 9],
       reach: 3.5,
       shownWithin: 110,
-      simplerBeyond: 0,
+      simplerBeyond: 16,
       castsShadow: false,
     },
     /** A mat of creeping beach vine. */
@@ -291,7 +292,7 @@ export const plantsConfig = {
       ground: [0.35, 1.9],
       reach: 1,
       shownWithin: 60,
-      simplerBeyond: 0,
+      simplerBeyond: 9,
       castsShadow: true,
     },
     coconut: {
@@ -311,6 +312,17 @@ export const plantsConfig = {
       ground: [2, 8],
       reach: 2,
       shownWithin: 200,
+      simplerBeyond: 0,
+      castsShadow: true,
+    },
+    /** A palm's trunk lying where it fell. */
+    fallenTrunk: {
+      count: 46,
+      stands: { storey: 'ground', wood: 0.2, leaves: [0, 0.4] },
+      tries: 20000,
+      ground: [1.9, 8],
+      reach: 3,
+      shownWithin: 160,
       simplerBeyond: 0,
       castsShadow: true,
     },

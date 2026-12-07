@@ -200,7 +200,7 @@ export function createRib(random: Random, place: Placement, key: number): Litter
   const taper: Width = (s) => Math.max(0.6, halfWidth * (1 - 0.4 * s));
   return {
     key,
-    blades: [layBlade(place, 6, length, 0.05 * (2 * random() - 1), taper, taper)],
+    blades: [layBlade(place, 6, length, ribs.bend * (2 * random() - 1), taper, taper)],
     look: {
       ...PLAIN_LOOK,
       colour: pickColour(random, colours.rib),
@@ -264,7 +264,10 @@ export function createBroadLeaf(random: Random, place: Placement, key: number): 
     blades: [blade, stalk],
     look: {
       ...PLAIN_LOOK,
-      colour: pickColour(random, colours.broadLeaf),
+      colour: pickColour(
+        random,
+        random() < broadLeaves.shareFresh ? colours.freshLeaf : colours.broadLeaf,
+      ),
       midribWidth: 0.6,
       midribShade: random() < 0.6 ? 1.15 : 0.82,
       veinSpacing: 1 / (veinPairs + 1.2),

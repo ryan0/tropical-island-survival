@@ -28,6 +28,9 @@
 const float PLAIN_FLOOR_DEPTH = 8.6;
 const vec3 PLAIN_FLOOR_SAND = vec3(0.77, 0.72, 0.61);
 
+// The sand's grains at the feet: the grit's picture read so many times finer, and how strongly it shows.
+const float GRAINS_FINER = 4.7;
+const float GRAINS_SHOW = 4.5;
 // Each close-up detail fades with distance; beyond where it has faded to nothing it is not worked out at all.
 const float DIMPLES_WITHIN = 120.0;
 const float WIND_RIPPLES_WITHIN = 90.0;
@@ -106,23 +109,38 @@ const vec2 THINGS_SHOW_WITHIN = vec2(9.0, 30.0);
 // The land's cover comes in between these heights of the plants' wandering edge (metres above the sea).
 const vec2 INLAND_BETWEEN = vec2(1.74, 1.84);
 // Stones: a scatter inland; in a bank of gravel; in the band of rubble at the back of the beach. And on a path.
-const vec3 STONES = vec3(0.34, 0.97, 0.9);
-const float STONES_ON_PATH = 0.22;
+const vec3 STONES = vec3(0.4, 0.97, 0.9);
+const float STONES_ON_PATH = 0.14;
+// (The scatter is as thin as this over most of the sand, and comes to its full amount only in drifts a few
+// steps across: spread evenly, it was a printed pattern. And a stone by itself is a low chip, its shadow this
+// share of a bank's and it as dusty as the sand it lies on: as light as on the beach, and with a shadow as dark
+// as a bank's, each was a white chip with a dark one beside it.)
+const float STONES_BETWEEN_DRIFTS = 0.05;
+const float LONE_STONES_SHADOW = 0.4;
 // A bank of gravel comes in between these values of the land's broad pattern (-1 to 1): the higher, the less of
 // the islet is gravel and the more of it sand.
 const vec2 GRAVEL_BANKS = vec2(0.15, 0.6);
 // In a whole bed of gravel a stone's rank stands for its height: how strongly that is shaded against the sun.
 const float BED_RELIEF = 0.7;
-// Litter: along the back of the beach; everywhere inland; more under a crown.
-const vec3 LITTER = vec3(0.1, 0.28, 0.72);
+// Litter: along the back of the beach; everywhere inland; more under a crown. (Under a crown the three came to
+// all there is, and a grove's floor was one even brown: short of that, the land's patchiness leaves gaps where
+// the grey ground shows.)
+const vec3 LITTER = vec3(0.1, 0.22, 0.6);
 // (and more of it where it has made soil)
 const float LITTER_ON_SOIL = 0.2;
 // The wrack the sea leaves along the tide line: how thickly, at most; and how much darker than the trees' litter
 // (its colour is multiplied by this).
 const float WRACK = 0.42;
 const vec3 WRACK_DARKER = vec3(0.62, 0.58, 0.54);
+// Bits of coral and shell on the open beach, from the stones' picture: how much of it anywhere, and how much
+// more along the line of the last high tide. (They come and go in stretches.)
+const vec2 BEACH_BITS = vec2(0.035, 0.16);
 // Low plants inland: on middling ground; more where it is lush; more at a shrub's foot.
 const vec3 LOW_PLANTS = vec3(-0.05, 1.1, 0.5);
+// They grow as mats with bare sand between: there are none where that sum is under the first number and a
+// whole mat where it is over the second. (Shown by the sum itself, most of the land had a few leaves of each
+// plant and no plant: confetti.)
+const vec2 LOW_PLANTS_IN_MATS = vec2(0.38, 0.6);
 // How high stones and litter stand off the ground, in centimetres, for the shadows they throw; and the lowest
 // sun those are worked out for (the upward part of the unit vector towards it): lower, they would be endless.
 const float STONES_STAND = 2.5;
@@ -288,7 +306,10 @@ vec2 lightNetWobble = netWobbleOf(smallWaves);
 // off.
 float fineGrit = (texelColor.g - uGritAverage) * exp(-cameraDistance * 0.02);
 float coarseGrit = (texture2D(map, vUv * 0.23 + 0.37).g - uGritAverage) * 0.10 * exp(-cameraDistance * 0.006);
-float grit = (fineGrit + coarseGrit) * (1.0 - 0.75 * smoothstep(0.0, 0.5, waterDepth));
+// (And once finer, for the ground at the feet: a dot is 3 mm, the grains of coarse coral sand. Without it the sand
+// a step away was the first reading's dots drawn large and soft: plaster.)
+float grains = (texture2D(map, vUv * GRAINS_FINER + 0.13).g - uGritAverage) * GRAINS_SHOW * exp(-cameraDistance * 0.3);
+float grit = (fineGrit + coarseGrit + grains) * (1.0 - 0.75 * smoothstep(0.0, 0.5, waterDepth));
 
 // What lies on the ground, from its pictures (ground-tiles.ts). They have mipmaps, so they are read here, before
 // any branch. Each is laid at an angle of its own, so that the three never repeat together.
@@ -567,6 +588,15 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     float wrackTowardsSun = coverOf(litterTileSunward, wrack, LITTER_FULL_COVER, farOff);
     sand = mix(sand, litterTile.rgb * WRACK_DARKER, wrackCover)
       * litAgainstSun(wrackCover - wrackTowardsSun, (1.0 - farOff) * uDaylight);
+    // And bits of coral and shell lie over the whole of the dry beach, thickest on that line: coarse coral sand
+    // is never clean of them. (The land's stones are the same picture's, so where the two meet the same pieces
+    // lie.)
+    float bits = (BEACH_BITS.x + BEACH_BITS.y * onDrift) * (0.3 + 1.4 * groundNoise(xz * 0.45 + 17.0))
+      * smoothstep(0.2, 0.45, height);
+    float bitCover = coverOf(gravelTile, bits, GRAVEL_FULL_COVER, farOff);
+    float bitsTowardsSun = coverOf(gravelTileSunward, bits, GRAVEL_FULL_COVER, farOff);
+    sand = mix(sand, gravelTile.rgb * LONE_STONE_TINT, bitCover)
+      * litAgainstSun(bitCover - bitsTowardsSun, (1.0 - farOff) * uDaylight * LONE_STONES_SHADOW);
   }
   diffuseColor.rgb = sand;
 
@@ -621,7 +651,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float rubbleBand = smoothstep(0.95, 1.3, layerHeight) * smoothstep(0.42, 0.6, groundFbm(xz * 0.5 + 13.0))
         * (1.0 - inland);
       float gravelBanks = smoothstep(GRAVEL_BANKS.x, GRAVEL_BANKS.y, broadWaves + patchy * 1.2);
-      float stones = max(rubbleBand * STONES.z, inland * mix(STONES.x, STONES.y, gravelBanks));
+      float drifts = smoothstep(0.45, 0.8, 0.7 * groundNoise(xz * 0.37 + 71.0) + 0.3 * groundNoise(xz * 1.3 + 9.0));
+      float scattered = mix(STONES_BETWEEN_DRIFTS, STONES.x, drifts);
+      float stones = max(rubbleBand * STONES.z, inland * mix(scattered, STONES.y, gravelBanks));
       stones = mix(stones, STONES_ON_PATH, onPath);
       float stoneCover = coverOf(gravelTile, stones, GRAVEL_FULL_COVER, farOff);
       float stonesTowardsSun = coverOf(gravelTileSunward, stones, GRAVEL_FULL_COVER, farOff);
@@ -630,12 +662,13 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float stoneRelief = mix(stoneCover - stonesTowardsSun, BED_RELIEF * (gravelTile.a - gravelTileSunward.a),
         wholeBed);
       stoneCover = max(stoneCover, wholeBed);
-      vec3 stoneTint = mix(LONE_STONE_TINT, GRAVEL_TINT, smoothstep(0.45, 0.9, stones))
-        * mix(vec3(1.0), STONE_IN_SOIL, soilCover);
+      float inABank = smoothstep(0.45, 0.9, stones);
+      vec3 loneStoneTint = LONE_STONE_TINT * mix(vec3(1.0), GROVE_SAND, max(inland, 0.6 * backOfBeach));
+      vec3 stoneTint = mix(loneStoneTint, GRAVEL_TINT, inABank) * mix(vec3(1.0), STONE_IN_SOIL, soilCover);
       ground *= mix(vec3(1.0), PATH_SAND, onPath);
       ground = mix(ground, gravelTile.rgb * stoneTint, stoneCover);
       float sunOnThings = (1.0 - farOff) * uDaylight;
-      ground *= litAgainstSun(stoneRelief, sunOnThings);
+      ground *= litAgainstSun(stoneRelief, sunOnThings * mix(LONE_STONES_SHADOW, 1.0, inABank));
 
       // 2. Litter. A thin drift along the back of the beach; inland a little everywhere, and thick under the
       // crowns it falls from. None on a path: feet clear it.
@@ -651,9 +684,11 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
 
       // 3. Low plants. Runners reach out over the sand from where the plants begin; inland they make mats where
       // the ground is lush and round the feet of shrubs, and leave the dry stretches and the deep shade bare.
-      float runnersOut = smoothstep(1.25, 1.75, plantsEdge) * (1.0 - inland) * (0.25 + 0.5 * lushness);
+      float tongues = smoothstep(0.3, 0.62, groundNoise(xz * 0.31 + 31.0));
+      float runnersOut = smoothstep(1.25, 1.75, plantsEdge) * (1.0 - inland) * (0.1 + 0.8 * lushness) * tongues;
       float mats = LOW_PLANTS.x + LOW_PLANTS.y * lushness + LOW_PLANTS.z * atShrubsFoot - 0.35 * dryness
         - 0.4 * deepShade + patchy * 0.9;
+      mats = smoothstep(LOW_PLANTS_IN_MATS.x, LOW_PLANTS_IN_MATS.y, mats);
       float lowPlants = clamp(max(runnersOut, inland * mats), 0.0, 1.0) * offPath;
       float plantCover = coverOf(lowPlantsTile, lowPlants, LOW_PLANTS_FULL_COVER, farOff);
       ground = mix(ground, lowPlantsTile.rgb, plantCover);

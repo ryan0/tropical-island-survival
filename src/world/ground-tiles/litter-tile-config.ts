@@ -31,13 +31,21 @@ export const litterTileConfig = {
       [0.55, 0.52, 0.47],
       [0.46, 0.42, 0.37],
     ] satisfies Rgb[],
-    // Dry broad leaves of beach trees: tan to brown, some weathered grey, a few dark.
+    // Dry broad leaves of beach trees: tan to brown, some weathered grey, a few dark and rotting.
+    // (All of five browns, they were one brown.)
     broadLeaf: [
       [0.59, 0.53, 0.42],
       [0.52, 0.45, 0.36],
       [0.47, 0.4, 0.32],
       [0.54, 0.5, 0.45],
       [0.42, 0.36, 0.3],
+      [0.31, 0.27, 0.23],
+      [0.5, 0.48, 0.45],
+    ] satisfies Rgb[],
+    // And the newly fallen, still yellow.
+    freshLeaf: [
+      [0.64, 0.55, 0.33],
+      [0.7, 0.62, 0.3],
     ] satisfies Rgb[],
     // Coconut husk: the fibre inside and the smooth grey-brown skin.
     huskFibre: [0.54, 0.47, 0.38] satisfies Rgb,
@@ -56,7 +64,7 @@ export const litterTileConfig = {
     // The broken bits of a deep mat run a little darker than the whole things lying on it.
     bitShade: [0.78, 1] satisfies Range,
     // How far one thing's colour strays from its kind's, as a share of it.
-    lightnessSpread: 0.08,
+    lightnessSpread: 0.12,
     // The colour a dot holds before anything covers it; only soft edges show it.
     background: [0.5, 0.46, 0.39] satisfies Rgb,
   },
@@ -81,15 +89,16 @@ export const litterTileConfig = {
     // How far the leaflets of one fall stray from its direction, in radians, and how wide it lies, in metres.
     fallSpread: 0.3,
     fallWidth: 0.16,
-    singles: 230,
+    singles: 170,
     length: [0.3, 0.7] satisfies Range,
     // Most dead leaflets are folded along the midrib or shredded, so from above most look far
     // narrower than their 2 to 3 cm; the widths lean towards the narrow end.
     width: [0.007, 0.028] satisfies Range,
     // How much lighter the half of a folded leaflet facing the sky is, and the other darker.
     fold: 0.07,
-    // How far the middle lies off the line between the ends, as a share of the length.
-    bend: 0.06,
+    // How far the middle lies off the line between the ends, as a share of the length. (A dry
+    // leaflet bows and twists: nearly straight, they and the ribs were a floor of pine needles.)
+    bend: 0.14,
     shareTwisted: 0.4,
     shareBroken: 0.4,
     shareSplit: 0.25,
@@ -98,20 +107,24 @@ export const litterTileConfig = {
 
   broadLeaves: {
     count: 440,
-    length: [0.06, 0.2] satisfies Range,
+    length: [0.05, 0.22] satisfies Range,
     // Width as a share of length.
-    breadth: [0.4, 0.65] satisfies Range,
+    breadth: [0.34, 0.72] satisfies Range,
     // How far the edge strays from a smooth outline, as a share of the width.
     ragged: 0.08,
     shareCurled: 0.5,
     shareBroken: 0.3,
+    // The share of them newly fallen.
+    shareFresh: 0.07,
     rank: [0.3, 1] satisfies Range,
   },
 
   ribs: {
-    count: 240,
+    count: 130,
     length: [0.15, 0.5] satisfies Range,
     thickness: [0.003, 0.006] satisfies Range,
+    // How far its middle lies off the line between its ends, as a share of its length, either way.
+    bend: 0.16,
     rank: [0.35, 0.95] satisfies Range,
   },
 

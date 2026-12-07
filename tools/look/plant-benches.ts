@@ -225,14 +225,27 @@ export const plantBenches: Bench[] = [
   {
     name: 'fallen-nut',
     kind: 'coconut',
-    near: [-14, 136],
-    views: [{ name: 'at-the-feet', away: 0.7, eye: 1.6, aim: 0, bearing: 90, fieldOfView: 35 }],
+    // (the nut nearest [-14, 136] lies under a pandanus's root)
+    near: [-22, 132],
+    views: [
+      { name: 'at-the-feet', away: 0.7, eye: 1.6, aim: 0, bearing: 90, fieldOfView: 35 },
+      { name: 'walking-up', away: 2.2, eye: 1.7, aim: 0, bearing: 200, fieldOfView: 45 },
+    ],
   },
   {
     name: 'stump',
     kind: 'stump',
     near: [-8, 145],
     views: [{ name: 'walking-up', away: 2.2, eye: 1.6, aim: 0.3, bearing: 90 }],
+  },
+  {
+    name: 'fallen-trunk',
+    kind: 'fallenTrunk',
+    near: [-8, 145],
+    views: [
+      { name: 'walking-up', away: 4, eye: 1.7, aim: 0.2, bearing: 60 },
+      { name: 'its-broken-end', away: 1.6, eye: 1.6, aim: 0.2, bearing: 150 },
+    ],
   },
   {
     name: 'spider-lily',

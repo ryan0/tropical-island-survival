@@ -74,9 +74,10 @@ export const gravelTileConfig = {
     rimPerThickness: 0.18,
   },
 
-  // Each stone's rank, its alpha, is fixed by its size, a little shuffled so that a threshold
-  // never cuts cleanly at one size: sizes are multiplied by up to this much either way.
-  rankShuffle: 0.3,
+  // Each stone's rank, its alpha, goes by its size, shuffled: sizes are multiplied by up to this
+  // much either way. (Shuffled a little, a thin scatter was the tile's biggest pieces alone, all
+  // of a size and evenly spread: terrazzo, where real sand has a few bits of every size.)
+  rankShuffle: 0.9,
   lowestRank: 0.05,
   // Alpha fades to nothing over the outer dots of a stone's rim.
   alphaEdgeDots: 2,
@@ -185,7 +186,8 @@ export const gravelTileConfig = {
     pebble: {
       perSquareMetre: 1400,
       size: [0.017, 0.05] satisfies Range,
-      roundness: 0.15,
+      // (worn: with sharp corners a scatter of them was cut paper)
+      roundness: 0.4,
       look: {
         toneShares: {
           paleWarmGrey: 5,
@@ -202,6 +204,23 @@ export const gravelTileConfig = {
         mottle: 0.08,
         ragged: 0.35,
         wander: 0.25,
+      } satisfies PieceLook,
+    },
+    // Bits a finger's breadth across, which fill what room is left: most of what lies on open sand.
+    grit: {
+      perSquareMetre: 1700,
+      size: [0.009, 0.02] satisfies Range,
+      roundness: 0.5,
+      look: {
+        toneShares: { paleWarmGrey: 4, bleached: 3, weatheredGrey: 1.2, tan: 0.6, pinkish: 0.4 },
+        lightnessSpread: 0.06,
+        sideShade: 0.9,
+        relief: 0.03,
+        holes: 0,
+        holeShade: 1,
+        mottle: 0.04,
+        ragged: 0.3,
+        wander: 0.2,
       } satisfies PieceLook,
     },
   },

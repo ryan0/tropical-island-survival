@@ -7,31 +7,115 @@ import {
   createTriangles,
   type Corner,
   type LeafRow,
+  type Triangles,
 } from './plant-triangles';
 import { FROND_STATES_IN_THE_PICTURE, TORN_FROND } from './palm-pictures';
 
 // Things lying on the ground under the trees, and things washed up on the beach.
 
-/**
- * A fallen palm frond, dried out: the same feather picture as the fronds on the trees, lying on
- * the ground with its midrib arched a little and its leaflets drooping to the soil either side.
- */
+// A fallen palm frond, dried out: the same feather picture as the fronds on the trees. Its midrib
+// is a stiff bow, so it lies on its foot and its tip with its middle held off the ground, and its
+// leaflets hang from the rib to the sand either side; at its foot is the stalk, bare of leaflets.
+// (Flat on the ground with its rib a hand high, it was a comb pressed into the sand.)
+const FROND = {
+  lengths: 7,
+  long: 3.6,
+  /** How far its tip lies to one side of the line of its foot (m). */
+  swings: 0.5,
+  halfWidth: 0.75,
+  /** How high its rib stands at its highest, two fifths of the way along (m). */
+  arch: 0.36,
+  /** A leaflet's middle, as a share of the way out to its tip and of the rib's height there. */
+  leafletBends: { out: 0.55, down: 0.5 },
+  /** The stalk: how long, and half its width at its foot and where the leaflets begin (m). */
+  stalk: { long: 0.6, halfWide: [0.038, 0.018] },
+  /** Half the width of the rib in the picture, as a share of one frond's band of it. */
+  ribInPicture: 0.006,
+};
+
+/** Where a frond's rib is at a share of the way along it, and how far its leaflets reach there. */
+function alongAFallenFrond(t: number, arch: number): { rib: Triple; reach: number } {
+  return {
+    rib: [FROND.long * t, 0.03 + arch * Math.sin(Math.PI * t ** 0.75), FROND.swings * t * t],
+    reach: FROND.halfWidth * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * t))),
+  };
+}
+
+// (of the picture's fronds, one above another, it wears the torn one)
+const acrossTheTornFrond = (share: number) => (TORN_FROND + share) / FROND_STATES_IN_THE_PICTURE;
+
+/** A fallen palm frond near the eye. */
 export function fallenFrond(): BufferGeometry {
-  const SEGMENTS = 6;
+  const frond = createTriangles();
+  const { out, down } = FROND.leafletBends;
+  let previous: Corner[] | null = null;
+  for (let j = 0; j <= FROND.lengths; j++) {
+    const t = j / FROND.lengths;
+    const { rib, reach } = alongAFallenFrond(t, FROND.arch);
+    const [x, y, z] = rib;
+    // From one side's tips over the rib to the other's: five corners across.
+    const row: Corner[] = [-1, -out, 0, out, 1].map((side) => {
+      const fromRib = Math.abs(side);
+      const height = fromRib === 0 ? y : fromRib === 1 ? 0.02 : Math.max(0.03, y * down);
+      return [
+        x,
+        height,
+        z + side * reach,
+        t,
+        acrossTheTornFrond(0.5 + side / 2),
+        0,
+        1,
+        0.45 * side * (fromRib === 1 ? 0.5 : 1),
+      ];
+    });
+    if (previous !== null) {
+      for (let across = 0; across < row.length - 1; across++) {
+        frond.add(previous[across], previous[across + 1], row[across + 1]);
+        frond.add(previous[across], row[across + 1], row[across]);
+      }
+    }
+    previous = row;
+  }
+  // The stalk, read from the rib's own line in the picture.
+  const { long, halfWide } = FROND.stalk;
+  const ribAt = (side: number) => acrossTheTornFrond(0.5 + side * FROND.ribInPicture);
+  const stalkAt = (x: number, half: number, side: number, height: number): Corner => [
+    x,
+    height,
+    side * half,
+    0.01,
+    ribAt(side),
+    0,
+    1,
+    0,
+  ];
+  for (const [from, to, halfFrom, halfTo, highFrom, highTo] of [
+    [-long, -long / 2, halfWide[0], (halfWide[0] + halfWide[1]) / 2, 0.03, 0.035],
+    [-long / 2, 0, (halfWide[0] + halfWide[1]) / 2, halfWide[1], 0.035, 0.03],
+  ]) {
+    const a = stalkAt(from, halfFrom, -1, highFrom);
+    const b = stalkAt(from, halfFrom, 1, highFrom);
+    const c = stalkAt(to, halfTo, -1, highTo);
+    const d = stalkAt(to, halfTo, 1, highTo);
+    frond.add(a, b, d);
+    frond.add(a, d, c);
+  }
+  return frond.geometry();
+}
+
+/** The same frond from further off: its leaflets as one sheet either side of the rib. */
+export function fallenFrondFromAfar(): BufferGeometry {
+  const SEGMENTS = 4;
   const frond = createTriangles();
   let previous: LeafRow | null = null;
   for (let j = 0; j <= SEGMENTS; j++) {
     const t = j / SEGMENTS;
-    const x = 3.6 * t;
-    const midribZ = 0.5 * t * t;
-    const midribY = 0.06 + 0.16 * Math.sin(Math.PI * t);
-    const w = 0.75 * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * t)));
-    // (of the picture's fronds, one above another, it wears the torn one)
-    const across = (share: number) => (TORN_FROND + share) / FROND_STATES_IN_THE_PICTURE;
+    const { rib, reach } = alongAFallenFrond(t, FROND.arch);
+    const [x, y, z] = rib;
     const row: LeafRow = [
-      [x, 0.03, midribZ - w, t, across(0), 0, 1, 0.2],
-      [x, midribY, midribZ, t, across(0.5), 0, 1, 0],
-      [x, 0.03, midribZ + w, t, across(1), 0, 1, -0.2],
+      [x, 0.02, z - reach, t, acrossTheTornFrond(0), 0, 1, 0.3],
+      [x, y, z, t, acrossTheTornFrond(0.5), 0, 1, 0],
+      [x, 0.02, z + reach, t, acrossTheTornFrond(1), 0, 1, -0.3],
     ];
     if (previous !== null) addLeafStrip(frond, previous, row);
     previous = row;
@@ -41,16 +125,26 @@ export function fallenFrond(): BufferGeometry {
 
 /** From the foot up. The lowest two spread into roots, lobed five times round. */
 const STUMP_RINGS = [
-  { height: -0.3, radius: 0.74, roots: 0.25 },
-  { height: 0.07, radius: 0.46, roots: 0.1 },
-  { height: 0.2, radius: 0.35, roots: 0 },
-  { height: 0.4, radius: 0.3, roots: 0 },
-  { height: 0.6, radius: 0.28, roots: 0 },
+  { height: -0.3, radius: 0.62, roots: 0.25 },
+  { height: 0.06, radius: 0.43, roots: 0.1 },
+  { height: 0.24, radius: 0.34, roots: 0 },
+  { height: 0.52, radius: 0.3, roots: 0 },
+  { height: 0.82, radius: 0.285, roots: 0 },
 ] as const;
-const PALE_WOOD: Triple = [1.5, 1.7, 1.85];
+// Where a trunk broke: splinters of pale wood round the rim, and its soft heart rotted out and
+// dark, a hand below them. (A flat lid of pale wood, it was a tin's.)
+const BROKEN_WOOD: Triple = [1.02, 0.92, 0.76];
+const ROTTED_HEART: Triple = [0.42, 0.36, 0.3];
+const HEART_BELOW_RIM = 0.16;
+// The foot a fallen palm was torn out by: a blunt mass of dead roots, dark with the soil in it.
+const TORN_ROOTS: readonly [rim: Triple, middle: Triple] = [
+  [0.5, 0.43, 0.36],
+  [0.36, 0.31, 0.26],
+];
+const ROOTS_STAND_OUT = 0.24;
 // The bark's picture is laid along a palm's trunk so many times a metre, and round a stump so
 // many times, as shares of how often the palms' material repeats it (palms-config.ts).
-// (the break at its top is one plain spot of the bark, coloured as pale wood)
+// (the break at its top is one plain spot of the bark, coloured as broken wood)
 const NUTS_BARK = [
   palmsConfig.bark.nutsReadAt[0] / palmsConfig.bark.timesAlong,
   palmsConfig.bark.nutsReadAt[1] / palmsConfig.bark.timesRound,
@@ -60,9 +154,36 @@ const STUMP_BARK = {
   round: 12 / palmsConfig.bark.timesRound,
 };
 
+/** How far a trunk's broken rim stands above or below its ring, at an angle round it. */
+function splintered(th: number): number {
+  return 0.13 * Math.sin(th * 2 + 1) + 0.1 * Math.sin(th * 5) + 0.08 * Math.sin(th * 9 + 2);
+}
+
+/**
+ * A trunk's end: from its rim in to its middle, each in its own colour (a break's splintered rim
+ * and rotted heart; a torn foot's roots).
+ */
+function addEnd(
+  triangles: Triangles,
+  rim: readonly Corner[],
+  middle: Triple,
+  facing: Triple,
+  [atRim, atMiddle]: readonly [Triple, Triple] = [BROKEN_WOOD, ROTTED_HEART],
+): void {
+  for (let a = 0; a < rim.length - 1; a++) {
+    const [x0, y0, z0] = rim[a];
+    const [x1, y1, z1] = rim[a + 1];
+    triangles.add(
+      [...middle, NUTS_BARK[0], NUTS_BARK[1], ...facing, atMiddle],
+      [x1, y1, z1, NUTS_BARK[0], NUTS_BARK[1], ...facing, atRim],
+      [x0, y0, z0, NUTS_BARK[0], NUTS_BARK[1], ...facing, atRim],
+    );
+  }
+}
+
 /**
  * A palm stump: the swollen foot of a trunk, roots spreading into the ground, snapped off
- * unevenly at knee height, pale wood showing in the break.
+ * unevenly at hip height, broken wood showing in the break.
  */
 export function stump(): BufferGeometry {
   const SIDES = 10;
@@ -73,12 +194,11 @@ export function stump(): BufferGeometry {
     for (let a = 0; a <= SIDES; a++) {
       const th = (a / SIDES) * FULL_TURN;
       const lump = 1 + 0.1 * Math.sin(th * 3 + j) + roots * Math.sin(th * 5);
-      const jagged = j === TOP ? 0.1 * Math.sin(th * 2 + 1) + 0.07 * Math.sin(th * 5) : 0;
       // Dark at the foot; above, the bark's own picture, a little lighter one side than the other.
       const shade = j < 2 ? 0.62 : 0.92 + 0.08 * Math.sin(th * 3 + j * 2);
       ring.push([
         Math.cos(th) * radius * lump,
-        height + jagged,
+        height + (j === TOP ? splintered(th) : 0),
         Math.sin(th) * radius * lump,
         // (the palm's bark, whose length runs across its picture: palms-config.ts, `bark`)
         height * STUMP_BARK.alongAMetre,
@@ -98,68 +218,153 @@ export function stump(): BufferGeometry {
       triangles.add(rings[j][a], rings[j + 1][a], rings[j + 1][a + 1]);
     }
   }
-  const top = rings[TOP];
-  for (let a = 0; a < SIDES; a++) {
-    const [x0, y0, z0] = top[a];
-    const [x1, y1, z1] = top[a + 1];
-    triangles.add(
-      [0, 0.5, 0, NUTS_BARK[0], NUTS_BARK[1], 0, 1, 0, [0.8, 0.85, 0.9]],
-      [x1, y1, z1, NUTS_BARK[0], NUTS_BARK[1], 0, 1, 0, PALE_WOOD],
-      [x0, y0, z0, NUTS_BARK[0], NUTS_BARK[1], 0, 1, 0, PALE_WOOD],
-    );
-  }
+  addEnd(triangles, rings[TOP], [0, STUMP_RINGS[TOP].height - HEART_BELOW_RIM, 0], [0, 1, 0]);
   return triangles.geometry();
 }
 
-/** A ball made knobbly and squashed, its foot sunk a little into the sand. */
-function washedUpLump(knobs: number, squash: number): BufferGeometry {
-  const SEGMENTS = 7;
-  const RINGS = 5;
+// A palm's trunk where it fell: a length of it lying along the ground, sunk a little into the
+// sand, the foot it stood on swollen and torn out at one end and a break at the other.
+const FALLEN_TRUNK = {
+  sides: 8,
+  /** Along it from its foot: how far (m), its radius there (m), and how far its middle lies off a straight line. */
+  rings: [
+    { along: -2.3, radius: 0.3, aside: 0 },
+    { along: -2.0, radius: 0.22, aside: 0.02 },
+    { along: -1.0, radius: 0.175, aside: 0.07 },
+    { along: 0.2, radius: 0.16, aside: 0.09 },
+    { along: 1.4, radius: 0.15, aside: 0.05 },
+    { along: 2.3, radius: 0.145, aside: 0 },
+  ],
+  /** How much of its thickness is under the sand, as a share of its radius at each place. */
+  sunk: 0.45,
+};
+
+export function fallenTrunk(): BufferGeometry {
+  const { sides, rings: places, sunk } = FALLEN_TRUNK;
+  const LAST = places.length - 1;
   const triangles = createTriangles();
-  const corners: Corner[] = [];
-  for (let ring = 0; ring <= RINGS; ring++) {
-    for (let segment = 0; segment <= SEGMENTS; segment++) {
-      const th = (segment / SEGMENTS) * FULL_TURN;
-      const ph = (ring / RINGS) * Math.PI;
-      const nx = Math.sin(ph) * Math.cos(th);
-      const ny = Math.cos(ph);
-      const nz = Math.sin(ph) * Math.sin(th);
-      const r = 1 + knobs * (Math.sin(th * 3 + ph * 4) * 0.5 + Math.sin(th * 5 - ph * 3 + 1) * 0.3);
-      const shade = 0.72 + 0.28 * (ny * 0.5 + 0.5) + knobs * 0.4 * Math.sin(th * 7 + ph * 9);
-      corners.push([
-        nx * r,
-        ny * r * squash + squash * 0.55,
-        nz * r,
+  const round = Math.round((FULL_TURN * 0.16) / 0.17) / palmsConfig.bark.timesRound;
+  const rings = places.map(({ along, radius, aside }, j) => {
+    const ring: Corner[] = [];
+    for (let a = 0; a <= sides; a++) {
+      const th = (a / sides) * FULL_TURN;
+      const up = Math.sin(th);
+      const across = Math.cos(th);
+      const broken = j === LAST ? 0.6 * splintered(th) : 0;
+      // Darker where it lies on the ground, and at the foot it was torn out by.
+      const shade = (0.62 + 0.38 * (up * 0.5 + 0.5)) * (j === 0 ? 0.7 : 1);
+      ring.push([
+        along + broken,
+        radius * (1 - sunk) + up * radius,
+        aside + across * radius,
+        along * STUMP_BARK.alongAMetre,
+        (a / sides) * round,
         0,
-        0,
-        nx,
-        ny * 0.8 + 0.2,
-        nz,
+        up,
+        across,
         shade,
       ]);
     }
+    return ring;
+  });
+  for (let j = 0; j < LAST; j++) {
+    for (let a = 0; a < sides; a++) {
+      triangles.add(rings[j][a], rings[j + 1][a + 1], rings[j][a + 1]);
+      triangles.add(rings[j][a], rings[j + 1][a], rings[j + 1][a + 1]);
+    }
   }
-  addBallTriangles(corners, SEGMENTS, RINGS, (a, b, c) => {
+  const endOf = (j: number): Triple => [
+    places[j].along,
+    places[j].radius * (1 - sunk),
+    places[j].aside,
+  ];
+  const [footX, footY, footZ] = endOf(0);
+  addEnd(
+    triangles,
+    [...rings[0]].reverse(),
+    [footX - ROOTS_STAND_OUT, footY, footZ],
+    [-0.8, 0.6, 0],
+    TORN_ROOTS,
+  );
+  const [endX, endY, endZ] = endOf(LAST);
+  addEnd(triangles, rings[LAST], [endX - HEART_BELOW_RIM * 0.6, endY, endZ], [0.8, 0.6, 0]);
+  return triangles.geometry();
+}
+
+// A lump of coral rock washed up on the beach: pale, knobbly and pitted, lying low with a third of
+// it in the sand, and dark where it meets the sand. (A smooth ball of seven sides standing on the
+// sand with no shade under it was "a faceted shape that floats".)
+const LUMP = {
+  /** How far its knobs stand out, as a share of its radius; and how flat it lies. */
+  knobs: 0.3,
+  squash: 0.58,
+  /** How high its middle is above the sand, as a share of its squashed radius. */
+  middleStandsAt: 0.32,
+  /** Its shade where it meets the sand, and how far up it that has faded out (a share of its height). */
+  atTheSand: { shade: 0.5, fadesBy: 0.45 },
+  /** How dark its pits are, and how much of it they take. */
+  pits: { shade: 0.72, share: 0.22 },
+};
+
+function washedUpLump(segments: number, rings: number): BufferGeometry {
+  const { knobs, squash, middleStandsAt, atTheSand, pits } = LUMP;
+  const triangles = createTriangles();
+  const corners: Corner[] = [];
+  const top = squash * (1 + middleStandsAt);
+  for (let ring = 0; ring <= rings; ring++) {
+    for (let segment = 0; segment <= segments; segment++) {
+      const th = (segment / segments) * FULL_TURN;
+      const ph = (ring / rings) * Math.PI;
+      const nx = Math.sin(ph) * Math.cos(th);
+      const ny = Math.cos(ph);
+      const nz = Math.sin(ph) * Math.sin(th);
+      const r =
+        1 +
+        knobs *
+          (Math.sin(th * 3 + ph * 4) * 0.45 +
+            Math.sin(th * 5 - ph * 3 + 1) * 0.3 +
+            Math.sin(th * 2 - ph * 5 + 2) * 0.25);
+      const height = ny * r * squash + squash * middleStandsAt;
+      const pitted = Math.sin(th * 7 + ph * 9) * Math.sin(th * 4 - ph * 6 + 1) > 1 - 2 * pits.share;
+      const shade =
+        (atTheSand.shade +
+          (1 - atTheSand.shade) * Math.min(1, Math.max(0, height / (top * atTheSand.fadesBy)))) *
+        (0.9 + 0.1 * ny) *
+        (pitted ? pits.shade : 1);
+      corners.push([nx * r, height, nz * r, 0, 0, nx, ny * 0.8 + 0.2, nz, shade]);
+    }
+  }
+  addBallTriangles(corners, segments, rings, (a, b, c) => {
     triangles.add(a, b, c);
   });
   return triangles.geometry();
 }
 
-/** A lump of coral rock washed up on the beach: pale and knobbly. */
+/** A lump of coral rock near the eye. */
 export function coralLump(): BufferGeometry {
-  return washedUpLump(0.22, 0.6);
+  return washedUpLump(11, 8);
 }
 
-// A fallen coconut in its husk, lying on its side: half as long again as it is thick, bluntly
-// three-sided, fatter at the end it hung by; smooth, with the husk's fibres as faint streaks
-// along it. (As a knobbly ball of seven sides it was a brown stone.)
+/** The same lump from further off. */
+export function coralLumpFromAfar(): BufferGeometry {
+  return washedUpLump(6, 4);
+}
+
+// A fallen coconut in its husk, lying on its side: half as long again as it is thick, three-sided
+// with rounded ridges, fat at the end it hung by and drawn to a blunt point at the other; its husk's
+// fibres are the palm's bark, laid round it so that the bark's rings run from end to end. (As a
+// knobbly ball of seven sides it was a brown stone; smooth and one colour, a yellow egg.)
 const NUT = {
   round: 10,
   along: 8,
   halfLength: 0.95,
   thickness: 0.72,
-  ridges: 0.07,
-  fatterEnd: 0.14,
+  ridges: 0.13,
+  fatterEnd: 0.16,
+  /** How its outline runs to each end: the lower the number, the blunter (its stalk's end, its far end). */
+  ends: [0.7, 1.15],
+  /** The bark's picture round it and along it, so many times. */
+  bark: [1, 2],
 };
 
 export function coconut(): BufferGeometry {
@@ -170,20 +375,21 @@ export function coconut(): BufferGeometry {
       const th = (segment / NUT.round) * FULL_TURN;
       const ph = (ring / NUT.along) * Math.PI;
       const alongIt = -Math.cos(ph);
+      const towardsFarEnd = alongIt * 0.5 + 0.5;
       const across =
-        Math.sin(ph) ** 0.75 *
+        Math.sin(ph) ** (NUT.ends[0] + (NUT.ends[1] - NUT.ends[0]) * towardsFarEnd) *
         NUT.thickness *
         (1 + NUT.ridges * Math.cos(th * 3)) *
         (1 - NUT.fatterEnd * alongIt);
       const up = Math.sin(th);
-      // Darker underneath, where it lies on the ground; streaked along its length.
-      const shade = (0.7 + 0.3 * (up * 0.5 + 0.5)) * (1 + 0.07 * Math.sin(th * 9 + ph * 2));
+      // Darker underneath, where it lies on the ground.
+      const shade = 0.66 + 0.34 * (up * 0.5 + 0.5);
       corners.push([
         alongIt * NUT.halfLength,
-        across * up + NUT.thickness * 0.85,
+        across * up + NUT.thickness * 0.8,
         across * Math.cos(th),
-        0,
-        0,
+        ((segment / NUT.round) * NUT.bark[0]) / palmsConfig.bark.timesAlong,
+        ((ring / NUT.along) * NUT.bark[1]) / palmsConfig.bark.timesRound,
         alongIt * 0.5,
         up * Math.sin(ph) * 0.8 + 0.2,
         Math.cos(th) * Math.sin(ph),

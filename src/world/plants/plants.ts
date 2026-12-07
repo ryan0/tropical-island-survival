@@ -151,6 +151,7 @@ const PLANTED_IN_ORDER = [
   'beachSunflower',
   'rosette',
   'stump',
+  'fallenTrunk',
   'vineMat',
   'fallenFrond',
   'coralLump',
@@ -776,9 +777,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         return 0.7 + random() * 0.5;
       },
       // Straw when it has lately fallen, greyer the longer it has lain. (The straw is in its
-      // picture, which is the palms' frond with the green taken out.)
+      // picture, which is the palms' frond with the green taken out, and dark: as it is, a frond
+      // on the sand was a black comb, where a dead frond is tan.)
       chooseColour(colour) {
-        const brightness = 0.75 + random() * 0.5;
+        const brightness = 1.35 + random() * 0.65;
         const age = random();
         colour.setRGB(
           brightness * (1.06 - 0.16 * age),
@@ -833,23 +835,23 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       name: 'coconut',
       config: kinds.coconut,
-      parts: [{ model: models.coconut, material: plainLeaves }],
+      parts: [{ model: models.coconut, material: palmBark }],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.coconut.ground)) return 0;
         const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.nuts);
         if (random() > chance * fewerFarFromHome(x, z)) return 0;
         return 0.13 + random() * 0.04;
       },
-      // A nut lately fallen is a brown-green; one that has lain is a weathered grey, as most are.
+      // A nut lately fallen is brown; one that has lain is a weathered grey, as most are. (Its
+      // husk is the palms' bark, which is grey: these are what that is multiplied by.)
       chooseColour(colour) {
-        const brightness = 0.3 + random() * 0.2;
-        const greenness = random();
+        const brightness = 1.05 + random() * 0.4;
         const weathered = random() < plantsConfig.fallenFromPalms.shareOfNutsWeathered ? 1 : 0;
-        const grey = 1.15 * brightness;
+        const redness = random();
         colour.setRGB(
-          brightness * (1.2 + 0.3 * greenness) * (1 - weathered) + grey * 1.04 * weathered,
-          brightness * (0.95 + 0.3 * greenness) * (1 - weathered) + grey * weathered,
-          brightness * 0.55 * (1 - weathered) + grey * 0.92 * weathered,
+          brightness * (weathered === 1 ? 1.04 : 1.0 + 0.12 * redness),
+          brightness * (weathered === 1 ? 1 : 0.7 - 0.06 * redness),
+          brightness * (weathered === 1 ? 0.93 : 0.42),
         );
       },
     },
@@ -863,8 +865,25 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         return 0.8 + random() * 0.6;
       },
       chooseColour(colour) {
-        const brightness = 0.6 + random() * 0.25;
-        colour.setRGB(brightness, brightness * 0.92, brightness * 0.82);
+        const brightness = 0.8 + random() * 0.3;
+        colour.setRGB(brightness, brightness * 0.94, brightness * 0.86);
+      },
+    },
+    {
+      // Where a palm has fallen: among the palms, a few in the open.
+      name: 'fallenTrunk',
+      config: kinds.fallenTrunk,
+      parts: [{ model: models.fallenTrunk, material: palmBark }],
+      sizeAt({ x, z, height }) {
+        if (isOffGround(height, kinds.fallenTrunk.ground)) return 0;
+        const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.trunks);
+        if (random() > chance * fewerFarFromHome(x, z)) return 0;
+        return 0.8 + random() * 0.5;
+      },
+      // (weathered: greyer and paler than a standing trunk's)
+      chooseColour(colour) {
+        const brightness = 0.95 + random() * 0.35;
+        colour.setRGB(brightness, brightness * 0.96, brightness * 0.9);
       },
     },
     {
