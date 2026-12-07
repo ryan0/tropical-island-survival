@@ -2,15 +2,8 @@ import type { BufferGeometry } from 'three';
 import type { Random } from '../../core/random';
 import { beachCreeper } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
-import {
-  beachShrub,
-  beachSunflower,
-  broadleafTree,
-  groveTree,
-  scrubBush,
-  treeHeliotrope,
-  treeHeliotropeWood,
-} from './leafy-plants';
+import { beachShrub, beachSunflower, broadleafTree, groveTree, scrubBush } from './leafy-plants';
+import { treeHeliotrope, treeHeliotropeWood } from './rosette-trees';
 import type { PlantModel } from './plant-shape';
 import { screwPineLeaves, screwPineStems, spiderLily } from './strap-leaved-plants';
 import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
