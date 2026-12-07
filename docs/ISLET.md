@@ -102,8 +102,8 @@ castaway took from the real plant: nothing can be picked or cut yet.
 | Tree heliotrope (`treeHeliotrope`), new | *Heliotropium foertherianum*: a pale umbrella on a short crooked trunk, half as wide again as it is tall; whorls of soft spoon-shaped leaves cut from a photograph, the nearest drawn leaf by leaf, with balls of buds; its trunk and limbs in corky furrowed bark, cut from a photograph too | the belt behind the hedge and up through its back, smaller towards the salt; low round bushes of it out among the creepers; the tree of the arms | the board of the fire plough (Kiribati); firewood; leaves for stings and for fish poisoning; seabirds roost on it |
 | Pandanus (`screwPine`) | *Pandanus tectorius* | groves of a few trees among the small trees and at the lagoon's edge | the dry season's food, and a paste that keeps for years; thatch that lasts fifteen; mats; spined leaves |
 | Scrub bush (`scrubBush`) | the looser scrub behind the hedge: naupaka grown tall on a few stout leaning stems, built as the hedge's shrub is, as most of an islet's scrub is (it stands for bay cedar and the hedge's other shrubs too) | behind the hedge among the small trees; the lagoon's fringe | firewood |
-| Grove tree (`groveTree`), new | *Pisonia grandis*: a pale smooth trunk a metre through, a closed roof of soft leaves, nothing under it | the grove east of home, crown to crown, the smaller at its edge | little: soft, brittle wood; the seabirds' tree, and the guano under it; sticky seeds that kill small birds |
-| Broadleaf tree (`broadleafTree`) | *Cordia subcordata*, now with its orange flowers (it stands for *Guettarda speciosa* too, which has no model yet) | round the home clearing, in the islet's middle | carving wood (Cordia); the best wood for the fire plough in the Marshalls (Guettarda) |
+| Grove tree (`groveTree`) | *Pisonia grandis*: two or three pale, smooth, wandering stems from one foot, one of them old and thick, a roof of large soft leaves far overhead, nothing under it | the grove east of home, crown to crown, the smaller at its edge | little: soft, brittle wood; the seabirds' tree, and the guano under it; sticky seeds that kill small birds |
+| Broadleaf tree (`broadleafTree`) | *Cordia subcordata*: a short leaning trunk, crooked limbs that go out nearly level, a dense dome of pointed leaves, a few apricot trumpets (it stands for *Guettarda speciosa* too, which has no model yet) | round the home clearing, in the islet's middle | carving wood (Cordia); the best wood for the fire plough in the Marshalls (Guettarda) |
 | Coconut palms (`palms.ts`) | *Cocos nucifera*, planted; young ones with no trunk yet stand near the grown, where nuts fell | the grove round home; a few in the salt at the hedge's front; none under the tall trees; those by a beach lean out over the nearer water, the sea or the lagoon | water, fat, cord, fuel, cups, thatch: the whole kit, read by the age of the nut |
 | Beach sunflower (`beachSunflower`), new | *Wollastonia biflora*: a scrambling thicket waist to chest high, of rough toothed leaves sprinkled with small yellow daisies, both cut from photographs | along the back of the hedge and a little way in among the small trees; the lagoon's fringe; none under the grove (the research has it on rocky shores, as a weed of coconut groves, and in mats a metre or two thick on cleared ground) | nothing the research records |
 | Beach creeper (`vineMat`) | beach morning glory, *Ipomoea pes-caprae*: red-brown runners lying straight out over the sand, its leaves and purple trumpets cut from photographs of it (`beach-creeper.ts`); beach pea has no model yet | the herb mat: out over the back of the ocean beach, further and wider the harder the sea beats; a thread behind the lagoon's | cord of a poor kind; remedies |
@@ -145,9 +145,11 @@ lacks. In short: a kind's leaves, flowers and bark are cut from photographs of t
 found that may be shipped (`tools/plant-pictures/`, `CREDITS.md`); a kind a player comes within arm's length
 of has a finer shape for the few of it near the eye; a tall one of a kind has more leaves, never larger ones.
 Done so far: the hedge (naupaka) and the scrub behind it, the beach creeper, the tall grasses, the palm from
-the ground (bark, stump, fallen nuts and fronds, young palms), the spider lily, the beach sunflower, and a
-first pass at pandanus. Not yet: tree heliotrope, the grove tree, the broadleaf tree, short turf, the painted
-flowers, the palms' fronds.
+the ground (bark, stump, fallen nuts and fronds, young palms), the spider lily, the beach sunflower, tree
+heliotrope, and since 7 December 2026 the grove tree, the broadleaf tree and the pandanus, each from its own
+leaf and bark (`docs/ROADMAP.md`, "The third sitting: the trees and the pandanus", has what a fresh critic
+still finds wrong with each: none passes yet). Not yet: short turf, the painted flowers, a frond's own
+leaflets near the eye.
 
 ## What to build next, in the order proposed
 

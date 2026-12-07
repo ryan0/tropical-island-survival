@@ -36,6 +36,23 @@ trunks that took no shadow, bark all one colour, floating leaves, the palms' fro
 a plan with him for the remaining vegetation**: the broadleaf tree, the grove, the pandanus, and what small
 kinds to add. The phone read 45 to 55 frames a second; a performance pass comes later, at his word.
 
+*The third sitting (7 December 2026, six hours while he was away; `islet-3-trees-by-photograph`, stacked on
+`islet-2-plants-by-photograph`).* The plan he agreed: the broadleaf tree, the grove, the pandanus, each to
+photographs and a fresh critic; new kinds wait for the sitting after. All three are rebuilt from photographs
+(leaf, bark, form), and the trees' shared builders were remade on the way; **every critic still says no**
+(four on each tree, two on the pandanus, whose silhouette the last would "name at a glance"), each on a
+shorter list than the one before. What was done, what each critic said, what the frame costs and what is left
+are in "The third sitting: the trees and the pandanus" (far below, before "Later"). **What to do first
+next:** (1) have Ryan look, on the desktop and the phone: the before-and-after sheets are 17 to 20 in
+`node_modules/.cache/look/plants-by-photograph/`, and `npm run compare` writes the views; the phone must
+say what the frame rate is among the trees (the home clearing draws 15% more triangles than when the sitting
+began and the grove's inside 21%; elsewhere 6 to 8%), and whether the two shaders new to it run there (the
+sun's light coming round a leaf, `inShadeOfLeaves`; the pandanus's fruit on some trees only,
+`bearingFruitOnSome`); (2) with him, whether to go on at these three or to the new kinds: what is left on
+each is no longer a mend of a builder but a piece of its own (a grove's roof closed to its edge, roots laid on
+the ground as it lies, two or three shapes of each tree, a fruit's own picture); (3) a frond's own leaflets
+near the eye, which the plan left "if time is left" and there was none.
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 
@@ -3239,6 +3256,129 @@ outline against the sky, several trunks at once.)
 - *Still open, seen on the way:* a heliotrope's twigs are straight rods from underneath; fronds are still one
   bent sheet each (a frond near the eye wants leaflets of its own, as a rosette has leaves); photographs of
   fronds were being gathered as this was written (`docs/reference-photos/coconut-fronds.md`, if it is there).
+
+### The third sitting: the trees and the pandanus (7 December 2026)
+
+Six hours, on `islet-3-trees-by-photograph`. The plan Ryan agreed before he left: the broadleaf tree
+(Cordia), the grove tree (Pisonia) and the pandanus, each given its own leaf and bark from photographs and a
+form to match, judged from the places he had found faults (a fork and a foot from a step away, a crown from
+underneath, an outline against the sky), then by a fresh critic whose verdict is reported even when it is no.
+
+**What is built.**
+
+- *The files.* A tree's trunk and limbs are one builder, `tree-frames.ts` (`frameWood`, `createWoodRuns`);
+  the trees that bear sprays of leaves are `rosette-trees.ts` (the heliotrope, Cordia, the grove tree), with
+  the wood inside their crowns in `rosette-wood.ts`; the pandanus is `pandanus.ts`. Each kind's leaf is a file
+  of its own (`cordia-leaves.ts`, `pisonia-leaves.ts`).
+- *The grove tree.* Pisonia's leaf (Heron Island) and bark (Lady Musgrave). Three stems from one foot, one old
+  and thick and two slender, that wander and flare into the ground in ridges; limbs that bow; a roof of large
+  blunt leaves far overhead, never drawn leaf by leaf. 27 stand (25 did), of nearly one height.
+- *The broadleaf tree.* Cordia's leaf (Kavaratti) and bark (Christmas Island). A short trunk that leans out
+  and swings back, limbs that go out nearly level and are crooked, a dense crown of pointed leaves that hang
+  along their shoots, drawn leaf by leaf near the eye, an apricot trumpet on one spray in four. 28 stand (30
+  did: two at the grove's edge lost their room to it).
+- *The pandanus.* Its leaf (Funafuti), its stem's ringed bark and its root's ribbed, spined bark (Maui). The
+  shared frame for its trunk and branches; twenty-one prop roots of unlike thickness that curve out of the
+  wood, and a root or two from a branch; heads of 34 sword leaves that sheathe the branch's end, bow over and
+  break; a ragged skirt of dead leaves under each; a knobbed fruit on four trees in ten.
+- *The page* is 2.26 MB (1.87 before: seven pictures). 1654 plants stand, none through another.
+
+**What the critics found that was the method's, and what was changed for every tree.**
+
+- *Limbs were straight pieces with hard elbows, and one was wrung flat like a ribbon.* A run of wood is drawn
+  near to as a curve through its points (straight from afar); each ring's first corner lies as the last
+  ring's did (worked out afresh at each ring, two rings could lie half a turn apart); the wood inside a crown
+  has its rings square to its own way (level, a branch that ran nearly level was a blade).
+- *Forks were sleeves and ledges.* A limb begins more than its parent's thickness back inside it, nearly as
+  thick, and sets out along it.
+- *A foot was a pipe stood on the litter.* A stem may be fluted where its roots leave it (`flutes` in
+  `plant-shape.ts`). Roots as shapes of their own were tried twice on the grove tree and taken out: laid at
+  the model's own level they stand clear of ground that falls away, and pegged into the foot they were claws.
+- *A spray's picture was one leaf of many lobes, "a papaya's or a maple's".* For a tree whose leaves stand
+  along a shoot (Cordia, Pisonia), a spray's leaves leave the shoot one after another and point every way
+  (`alongAShoot` in `leaf-rosettes.ts`); they are few and large.
+- *Black leaves beside lime ones.* Two causes. A leaf turned from the sun had none on either side: the sun's
+  light now comes part of the way round a leaf among leaves (`inShadeOfLeaves`, near the eye as further off).
+  And every mass of sprays was darkened towards its underside, which suits a bush seen from above: a tree's
+  crown is looked up into, and takes three tenths of that (`darkensBelow` in `leaf-masses.ts`).
+- *Twigs were an umbrella's spokes.* Twigs and the branches inside a crown have knees and leave their branch
+  at points of their own (`twigsCrook`), the heliotrope's too.
+
+**What was learnt about working.**
+
+- *Draw it by itself before naming a cause, again.* "The stems end above the ground" was no floating: the
+  stems were 1.35 m across, sheer, ten-sided, and met the ground in a hard line (three more views of the foot
+  showed it; the model's lowest point was measured at 0.9 m under). And the black sprays: I named the flowers'
+  petals, brighter than white, from reading; the picture the cards read (saved from the page) was not dark at
+  all, and the cause was the darkening above.
+- *A build that fails leaves the last one's pictures.* One round was judged on stale pictures until the type
+  check's two lines were read. Read the build's output before the pictures.
+- *The rule of space measures a crown from its model* (`levelReachOf` in `plants.ts`): larger sprays took
+  four of thirty broadleaf trees' room, and a slightly smaller spray gave it back. A change to a crown's reach
+  is a change to where plants stand; count them after it (`standing-count.ts`).
+- *A critic's taste turns from round to round* (the leaf "a coin", then "too slim"; the flowers "a sixth of a
+  leaf", then "as large as a leaf", then "specks"; elbows "hard", then limbs "of even curvature"). What a
+  critic finds wrong in the build's own terms (a seam, a ribbon, a thing that floats) has each time been
+  true; proportions are measured against the photographs instead (a blade half as long again as wide; a
+  flower a quarter of a leaf).
+
+**The critics' verdicts, the last of each.** All are no; none of our pictures "would pass for a photograph at
+a desktop's size".
+
+- *The grove tree (four critics).* The fourth, worst first: the roof ("separate puffy crowns", sky and sea
+  seen through the grove, where a real one is "a closed, dim roof over a crowded colonnade"); the feet
+  ("faceted, squared flares sitting on the litter, with no roots"); trunks and limbs ("clean noodle tubes"
+  with tidy forks, thin pink twigs, bark "too cream and too clean"). Right: the bark at arm's length, the
+  leaning stems in twos and threes, the dappled shade. Done since and unjudged: two more trees and one height
+  of roof, more and shallower ridges, grey twigs, a duller green.
+- *The broadleaf tree (four critics).* The fourth: the crown from below ("identical flat cards on straight,
+  bare tan sticks, with sky through it"); the habit (an upright fork on a tall trunk, where the real one
+  "throws out crooked, almost horizontal limbs" under a dense dome); the flowers ("flat red-orange discs
+  spread evenly", like fruit). Right: the trunk's lean, the forks, the bark's family. Done since and
+  unjudged: limbs level and crooked, a quarter more sprays, grey twigs, one apricot flower to a spray.
+- *The pandanus (two critics).* The second: someone who knows the plant "would name it at a glance" from
+  walking up and from its outline, "but only by its silhouette". Its roots are "sawn planks" leaning on the
+  trunk in a tepee; its skirts "identical, stiff, symmetric straw cones"; its leaves "flat, glowing lime
+  ribbons"; its fruit "a tangerine". Done since and unjudged: roots that begin inside the wood and bow,
+  ragged skirts, a greyer leaf that lets less light through, a fruit of more and deeper knobs.
+
+**What is left, by kind** (none of it a mend of a builder).
+
+- *All three:* one shape of each kind stands everywhere, turned and sized: "every tree has the same S-trunk
+  and fork". Two or three shapes of each, or what is a tree's own worked out from where it stands as the
+  palms' is.
+- *The grove:* a roof closed to the grove's edge and a floor in shade wants either more trees than find room
+  or a mantle at its edge (a real grove's edge is leafy to the ground); surface roots want the ground's own
+  height under each root; stains, lichen and knots on the bark; thick, stubby twigs; its litter (dark, with
+  yellow leaves) is the ground's to draw.
+- *Cordia:* the leaf's gloss (its photographs shine: `shiningAsWaxDoes` is there for the near leaves); long
+  curving leaf stalks; a flower that is a ruffled trumpet with a calyx; a bark less black-and-white (the cut
+  is of a dark trunk, lightened threefold); burls at the foot.
+- *The pandanus:* a root's cap and a bark less like a board; skirts of curling ribbons; a leaf's keel and
+  teeth; the fruit's own picture (its keys are in the Maui photograph; the leaf's picture has no room that
+  does not bleed into the leaves far off); a trunk that leans.
+
+**What the frame costs.** Thousands of triangles, and draws, from one spot each (`tools/look/frame-counts.ts`):
+
+| View | When the sitting began (`70ba049`) | At its end (`8b1d28f`) |
+|---|---|---|
+| standing at the hedge | 1459 in 594 | 1568 in 614 |
+| inland from the beach | 1473 in 616 | 1557 in 638 |
+| home clearing | 1222 in 512 | 1403 in 527 |
+| the grove's inside | 1086 | 1314 in 394 |
+
+The plan was to hold the frame about where it was; the open views are 6 to 8% up, the home clearing 15% and
+the grove's inside 21%. A tree near the eye is now: the grove tree 3588 triangles of roof and 1608 of wood;
+Cordia 4580 and 880 (11216 for the few within 14 m); the pandanus 3920 of leaves, 806 of wood, 1152 of
+roots; the heliotrope 3348 and 728. Where a performance pass would cut first: how far off the full shapes
+are drawn (`simplerBeyond`: 46 m for Cordia, 32 for the grove, 28 for the pandanus); the knees of a crown's
+branches, which doubled them; the pandanus's skirts; the sides of the grove's stems.
+
+**What only the phone can say.** The frame rate among the trees. Whether the two vertex shaders new to it
+run on its driver: the sun's light wrapped round a leaf (`inShadeOfLeaves`, three lines after three.js's
+Lambert lighting) and the fruit drawn to a point on trees without (`bearingFruitOnSome`, which reads the
+instance's place and the corner's texture coordinate). Whether a crown changing from its full shape to its
+simpler one shows as a step when walking towards it.
 
 ## Later
 

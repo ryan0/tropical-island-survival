@@ -49,13 +49,15 @@ Ryan directs it and judges it on his phone; Claude writes it.
   how far it lies behind the back of each beach (`src/world/islet-zones.ts`), each kind has its rule
   (`src/world/plants/plants.ts`), every plant asks one register for room, the largest first, so that none
   stands through another (`src/world/standing-room.ts`; `tools/look/standing-count.ts` counts what breaks its
-  rule, and none is the bar), and `docs/ISLET.md` has what grows where, what it gave the people who
+  rule, and none is the bar: a crown's reach is measured from its model, so a change to a crown is counted
+  after), and `docs/ISLET.md` has what grows where, what it gave the people who
   lived on it, and what to build next. Realism is where the plants start, and not a law. Each kind is being
   brought to photographs of the real plant, the ones a player comes nearest first (`docs/ROADMAP.md`, "The
   plants against photographs"): its leaves, flowers and bark are cut from photographs that may be shipped
   (`tools/plant-pictures/`; public domain or attribution only, named in `CREDITS.md`), which the page reads
   before it builds anything (`src/world/plants/photographs.ts`); a kind seen at arm's length has a finer shape
-  for the few of it near the eye (`hasCloseUp` in `plant-shape.ts`, `src/world/near-instances.ts`); and
+  for the few of it near the eye (`hasCloseUp` in `plant-shape.ts`, `src/world/near-instances.ts`); every
+  tree's trunk and limbs are laid by one builder (`src/world/plants/tree-frames.ts`); and
   `tools/look/plant-bench.ts` draws one plant of a kind beside its photographs from the distances it is
   judged at. "Better than it was" is not the bar: a kind is gone through by a fault list (repetition, seams,
   floating, clipping, popping, jagged edges, flat light, no thickness, straightness, scale), at a desktop's

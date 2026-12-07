@@ -190,3 +190,21 @@ the git tag `build-78`.
     rule of what looks correct is there and nowhere else: shrubs of a hedge merge, a crown may shade what
     stands well under it, palms' fronds interlock; wood never stands through wood, nor a trunk through a
     shrub. What breaks it is counted (`tools/look/standing-count.ts`), and none is the bar.
+
+35. **A tree's wood is one builder, and it is laid along curves.** Each tree once laid its own trunk and limbs
+    as straight tubes between points, and a fresh critic found the same faults in every one: hard elbows, a
+    limb wrung flat, ledges at forks, a foot like a pipe stood on the ground. So a kind says only where its
+    wood runs and how thick it is (`TreeFrame`, or its own runs), and one place draws it
+    (`src/world/plants/tree-frames.ts`): a curve through the points near to and straight lines from afar;
+    rings carried from one to the next; a limb that begins inside the wood it leaves and sets out along it; a
+    foot fluted where its roots leave it; bark that begins a way round of its own on every run. A fault found
+    in one tree's wood is mended there, for all of them (7 December 2026).
+
+36. **A crown is lit as leaves among leaves, and its picture is of leaves, not of a whorl.** What a bush wants
+    was wrong for a tree, three ways, and each made a crown read as cards: its sprays were darkened towards
+    their undersides (a bush is seen from above, a crown from below); a leaf turned from the sun was unlit on
+    both sides (among leaves the light is scattered round it); and a spray's leaves all sprang from one
+    point, so that its picture on a card was one leaf of many lobes. A tree's crown says how little of the
+    darkening it takes (`darkensBelow`), takes the sun part of the way round each leaf (`inShadeOfLeaves`),
+    and, where the real tree's leaves stand along a shoot, has them do so (`alongAShoot`). The plants whose
+    leaves are true whorls (naupaka, the heliotrope) keep theirs (7 December 2026).
