@@ -95,6 +95,10 @@ export const plantsConfig = {
    */
   /** The pandanus: the share of its trees that bear a fruit, and how much of the light on a leaf's far side shows through it. */
   pandanus: { bearFruit: 0.4, through: [0.1, 0.14, 0.07] },
+  /** A grove tree of this size and over is an old one, of the grove's other shape: about half are. */
+  groveTreeIsOldFromSize: 0.98,
+  /** And a broadleaf tree likewise: about half are. */
+  broadleafTreeIsOldFromSize: 1.3,
   lightInARoofsShade: 0.5,
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,

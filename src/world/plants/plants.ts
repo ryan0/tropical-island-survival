@@ -628,8 +628,26 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       config: kinds.broadleafTree,
       crownKind: 'tree',
       parts: [
-        { model: models.broadleafTree, ...cordia, sprigAsLeaves: cordiaSpray },
-        { model: models.broadleafTreeWood, material: cordiaBark },
+        // (its larger trees are old ones, of another shape)
+        {
+          model: models.broadleafTree,
+          ...cordia,
+          sprigAsLeaves: cordiaSpray,
+          larger: {
+            model: models.broadleafTreeOld,
+            fromSize: plantsConfig.broadleafTreeIsOldFromSize,
+            grown: 1,
+          },
+        },
+        {
+          model: models.broadleafTreeWood,
+          material: cordiaBark,
+          larger: {
+            model: models.broadleafTreeOldWood,
+            fromSize: plantsConfig.broadleafTreeIsOldFromSize,
+            grown: 1,
+          },
+        },
       ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.broadleafTree.ground)) return 0;
@@ -868,8 +886,25 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         (grove.toDirection + GROVE_TRIED_BEYOND) * DEGREE,
       ],
       parts: [
-        { model: models.groveTree, ...pisonia },
-        { model: models.groveTreeWood, material: pisoniaBark },
+        // (its larger trees are old ones, of another shape: so that no tree stands beside its twin)
+        {
+          model: models.groveTree,
+          ...pisonia,
+          larger: {
+            model: models.groveTreeOld,
+            fromSize: plantsConfig.groveTreeIsOldFromSize,
+            grown: 1,
+          },
+        },
+        {
+          model: models.groveTreeWood,
+          material: pisoniaBark,
+          larger: {
+            model: models.groveTreeOldWood,
+            fromSize: plantsConfig.groveTreeIsOldFromSize,
+            grown: 1,
+          },
+        },
       ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.groveTree.ground) || spot.grove < 0.5) return 0;

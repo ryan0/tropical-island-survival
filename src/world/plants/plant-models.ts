@@ -5,8 +5,12 @@ import { drawLeafPictures } from './leaf-atlas';
 import { beachShrub, beachSunflower, scrubBush } from './leafy-plants';
 import {
   broadleafTree,
+  broadleafTreeOld,
+  broadleafTreeOldWood,
   broadleafTreeWood,
   groveTree,
+  groveTreeOld,
+  groveTreeOldWood,
   groveTreeWood,
   treeHeliotrope,
   treeHeliotropeWood,
@@ -31,6 +35,9 @@ export interface PlantModels {
   broadleafTree: PlantModel;
   /** Its trunk and limbs, drawn with its bark on its own. */
   broadleafTreeWood: PlantModel;
+  /** Its larger trees are old ones, of another shape: their crown, and their trunk and limbs. */
+  broadleafTreeOld: PlantModel;
+  broadleafTreeOldWood: PlantModel;
   scrubBush: PlantModel;
   /** The spider lily (its name here is from when it was a plain star of leaves). */
   rosette: PlantModel;
@@ -52,6 +59,9 @@ export interface PlantModels {
   groveTree: PlantModel;
   /** Its stems, limbs and roots, drawn with its bark on its own. */
   groveTreeWood: PlantModel;
+  /** The grove's larger trees are old ones, of another shape: their roof, and their stems and limbs. */
+  groveTreeOld: PlantModel;
+  groveTreeOldWood: PlantModel;
   beachSunflower: PlantModel;
 }
 
@@ -69,7 +79,9 @@ const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
 const HELIOTROPE_SEED = 318642975;
 const GROVE_SEED = 642975318;
+const GROVE_OLD_SEED = 186429753;
 const CORDIA_SEED = 297531864;
+const CORDIA_OLD_SEED = 531864297;
 const PANDANUS_SEED = 753186429;
 // (five heads, each of 22 leaves of four numbers and 4 dead ones of three)
 const DRAWN_BY_THE_OLD_PANDANUS = 500;
@@ -120,6 +132,8 @@ export function createPlantModels(): PlantModels {
       broadleafTree(createShapeRandom(CORDIA_SEED)),
     ),
     broadleafTreeWood: broadleafTreeWood(),
+    broadleafTreeOld: broadleafTreeOld(createShapeRandom(CORDIA_OLD_SEED)),
+    broadleafTreeOldWood: broadleafTreeOldWood(),
     scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(createShapeRandom(SCRUB_SEED))),
     rosette: inPlaceOf(DRAWN_BY_THE_OLD_ROSETTE, spiderLily(createShapeRandom(LILY_SEED), false)),
     rosetteInFlower: spiderLily(createShapeRandom(LILY_SEED), true),
@@ -143,6 +157,8 @@ export function createPlantModels(): PlantModels {
     // (the last kind that drew from the shared stream: nothing after it needs its numbers dropped)
     groveTree: groveTree(createShapeRandom(GROVE_SEED)),
     groveTreeWood: groveTreeWood(),
+    groveTreeOld: groveTreeOld(createShapeRandom(GROVE_OLD_SEED)),
+    groveTreeOldWood: groveTreeOldWood(),
     beachSunflower: beachSunflower(createShapeRandom(SUNFLOWER_SEED)),
   };
 }

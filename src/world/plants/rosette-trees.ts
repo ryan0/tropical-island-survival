@@ -267,57 +267,144 @@ export function broadleafTreeWood(): PlantModel {
   return frameWood(CORDIA.frame, CORDIA.ends);
 }
 
+// Its larger trees are old ones, of another shape, so that no tree stands beside its twin: the
+// trunk leans the other way, is stouter and forks lower, and its limbs go other ways.
+const CORDIA_OLD_LIMBS: readonly Limb[] = [
+  [-2.0, 3.4, 0.5, 1.3],
+  [1.6, 3.6, -1.0, 1.25],
+  [0.4, 3.3, 2.0, 1.2],
+  [-0.2, 4.6, -0.3, 1.6],
+  [0.9, 3.2, -2.1, 1.15],
+  [-1.5, 4.1, -1.2, 1.15],
+  [1.5, 4.3, 1.1, 1.1],
+];
+const CORDIA_OLD: RosetteTree = {
+  limbs: CORDIA_OLD_LIMBS,
+  ends: endsOf(CORDIA_OLD_LIMBS, 0.9, 0.3),
+  frame: {
+    ...CORDIA.frame,
+    trunk: {
+      points: [
+        [0.14, -0.9, 0.04],
+        [0, 0.08, 0],
+        [-0.12, 0.36, -0.04],
+        [-0.34, 0.7, -0.1],
+        [-0.42, 1.12, 0.02],
+      ],
+      radii: [0.5, 0.33, 0.27, 0.25, 0.235, 0.23],
+      sides: 10,
+      flutes: { count: 6, turn: 2.1, by: [0.9, 0.6, 0.12] },
+    },
+    fork: [-0.32, 1.48, 0.14],
+    carries: [
+      [0, 5],
+      [1, 4],
+      [2, 6, 3],
+    ],
+    radii: { first: [0.19, 0.15, 0.12], second: [0.1, 0.075, 0.048] },
+  },
+  crown: CORDIA.crown,
+};
+
+/** The broadleaf tree's larger, older shape: its crown. */
+export function broadleafTreeOld(random: Random): PlantModel {
+  return treeCrown(random, CORDIA_OLD);
+}
+
+/** The broadleaf tree's larger, older shape: its trunk and limbs. */
+export function broadleafTreeOldWood(): PlantModel {
+  return frameWood(CORDIA_OLD.frame, CORDIA_OLD.ends);
+}
+
 // The grove tree of the islet's middle (Pisonia): two or three pale, smooth, crooked stems from
 // one foot, standing on a platform of roots, each forking into limbs that bow as they rise; and
 // a thin roof of large soft leaves far overhead that closes with its neighbours', with nothing
 // under it but trunks and its own litter. Its leaves are its own (pisonia-leaves.ts).
-// (wide enough that a tree's roof meets its neighbours': narrower, each was an umbrella with
-// sky round it, and the grove's floor lay in open sun)
-const GROVE_LIMBS: readonly Limb[] = [
-  [3.8, 9.6, 0.95, 2.75],
-  [-3.4, 10.0, -1.8, 2.85],
-  [0.7, 9.8, -4.0, 2.65],
-  [-1.4, 9.4, 3.8, 2.65],
-  [2.6, 11.0, 3.1, 2.4],
-  [0.0, 11.9, 0.0, 3.1],
-];
-// Where each stem leaves the ground, the knee it bends at, the fork it ends in, how thick it is
-// at breast height, and which limbs it carries. One is old and thick, the others slender, and
-// all wander: a real grove is a thicket of pale stems of every age, none straight.
-const GROVE_STEMS: readonly {
+/** One of a grove tree's stems: where it leaves the ground, the knee it bends at, the fork it ends in, how thick it is at breast height, which limbs it carries, and its foot's ridges (so many, the first so far round). */
+interface GroveStem {
   foot: Triple;
   knee: Triple;
   fork: Triple;
   radius: number;
   limbs: readonly number[];
-  /** Its foot's ridges: so many, the first so far round. */
   ridges: readonly [count: number, turn: number];
-}[] = [
-  {
-    foot: [0.3, 0.1, 0.1],
-    knee: [1.05, 2.6, 0.6],
-    fork: [0.5, 5.4, 0.2],
-    radius: 0.33,
-    limbs: [0, 4, 5],
-    ridges: [6, 0.4],
-  },
-  {
-    foot: [-0.4, 0.1, -0.35],
-    knee: [-1.3, 2.2, -0.85],
-    fork: [-1.0, 4.4, -1.7],
-    radius: 0.2,
-    limbs: [1, 2],
-    ridges: [5, 1.9],
-  },
-  {
-    foot: [-0.25, 0.1, 0.55],
-    knee: [-0.4, 1.9, 1.55],
-    fork: [-1.0, 3.9, 1.75],
-    radius: 0.14,
-    limbs: [3],
-    ridges: [4, 0.2],
-  },
-];
+}
+
+/** A shape of grove tree: where its limbs' masses of leaves are, and its stems. */
+interface GroveShape {
+  limbs: readonly Limb[];
+  stems: readonly GroveStem[];
+}
+
+// The grove has two shapes of tree, so that no tree stands beside its twin: its smaller trees
+// are three stems from one foot, one stout and two slender, and its larger ones are old, one
+// great stem and a slender second. All wander: a real grove is a thicket of pale stems of
+// every age, none straight. Their roofs are wide enough to meet their neighbours' (narrower,
+// each was an umbrella with sky round it, and the grove's floor lay in open sun).
+const GROVE_YOUNG: GroveShape = {
+  limbs: [
+    [3.8, 9.6, 0.95, 2.75],
+    [-3.4, 10.0, -1.8, 2.85],
+    [0.7, 9.8, -4.0, 2.65],
+    [-1.4, 9.4, 3.8, 2.65],
+    [2.6, 11.0, 3.1, 2.4],
+    [0.0, 11.9, 0.0, 3.1],
+  ],
+  stems: [
+    {
+      foot: [0.3, 0.1, 0.1],
+      knee: [1.05, 2.6, 0.6],
+      fork: [0.5, 5.4, 0.2],
+      radius: 0.33,
+      limbs: [0, 4, 5],
+      ridges: [6, 0.4],
+    },
+    {
+      foot: [-0.4, 0.1, -0.35],
+      knee: [-1.3, 2.2, -0.85],
+      fork: [-1.0, 4.4, -1.7],
+      radius: 0.2,
+      limbs: [1, 2],
+      ridges: [5, 1.9],
+    },
+    {
+      foot: [-0.25, 0.1, 0.55],
+      knee: [-0.4, 1.9, 1.55],
+      fork: [-1.0, 3.9, 1.75],
+      radius: 0.14,
+      limbs: [3],
+      ridges: [4, 0.2],
+    },
+  ],
+};
+const GROVE_OLD: GroveShape = {
+  limbs: [
+    [-3.9, 10.2, 1.3, 2.8],
+    [3.3, 9.7, -2.4, 2.75],
+    [1.1, 9.5, 4.0, 2.6],
+    [-1.8, 10.6, -3.7, 2.65],
+    [4.0, 11.3, 1.9, 2.4],
+    [-0.2, 12.3, 0.3, 3.1],
+  ],
+  stems: [
+    {
+      foot: [-0.3, 0.1, 0.1],
+      knee: [-1.0, 3.1, -0.4],
+      fork: [-0.2, 6.0, 0.2],
+      radius: 0.42,
+      limbs: [0, 3, 4, 5],
+      ridges: [7, 1.3],
+    },
+    {
+      foot: [0.6, 0.1, -0.1],
+      knee: [1.7, 2.3, 0.9],
+      fork: [1.5, 4.7, 1.2],
+      radius: 0.19,
+      limbs: [1, 2],
+      ridges: [4, 2.7],
+    },
+  ],
+};
 const GROVE_WOOD = {
   // A stem is so thick, as shares of its thickness at breast height: under the ground, where
   // it enters it, at its shin, its knee and its fork; its shin is this share of the way from
@@ -342,10 +429,10 @@ const GROVE_WOOD = {
 };
 
 /** The stem that carries a limb, and where the limb's reaches and its end are. */
-function groveLimb(which: number): { stem: (typeof GROVE_STEMS)[number]; points: Triple[] } {
-  const stem = GROVE_STEMS.find(({ limbs }) => limbs.includes(which));
+function groveLimb(shape: GroveShape, which: number): { stem: GroveStem; points: Triple[] } {
+  const stem = shape.stems.find(({ limbs }) => limbs.includes(which));
   if (stem === undefined) throw new Error(`no stem of the grove tree carries limb ${which}`);
-  const [x, y, z] = GROVE_LIMBS[which];
+  const [x, y, z] = shape.limbs[which];
   const { fork } = stem;
   const rise = y - fork[1];
   const outX = x - fork[0];
@@ -369,60 +456,80 @@ function groveLimb(which: number): { stem: (typeof GROVE_STEMS)[number]; points:
   };
 }
 
-const GROVE: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'> = {
-  limbs: GROVE_LIMBS,
-  ends: GROVE_LIMBS.map((_, which) => groveLimb(which).points[2]),
-  crown: {
-    below: 0,
-    tallness: 0.55,
-    // (its sprays face the sky, each much as the next: turned every way, the roof from
-    // underneath was a chequer of black cards and lime ones)
-    rosettes: {
-      facesSky: 0.5,
-      hasNoSecondLayer: true,
-      cupped: 0.45,
-      shell: [0.86, 1.04],
-      darkensBelow: 0.3,
-    },
-    // (large sprays, and enough to close the roof: with fewer it was stars on blue sky, where
-    // a real one is a closed green ceiling)
-    // (few and large: its leaves are a hand and a half long, and a roof of them is coarse)
-    toALimb: 62,
-    ofSize: 2.5,
-    size: 0.8,
-    reachBelowMiddle: 0.55,
-    inner: { share: 0.4, radii: 0.7, tint: [0.86, 0.9, 0.86], reachBelowMiddle: 0.9 },
-    wood: {
-      twigGroups: { round: 6, up: 2 },
-      branchGroups: 3,
-      // (its branches run on nearly to its sprays: it has no twigs, and ended short of
-      // them its leaves hovered over bare whorls of wood)
-      forksAt: { branch: 0.45, twig: 0.92 },
-      thick: { stem: 0.07, branch: 0.04, twig: 0.015, tip: 0.01 },
-      // (pale, as its bark is: darker, its twigs were another tree's)
-      // (grey: of the atlas's tan times a paler tan they were pink)
-      shade: [1.0, 1.16, 1.42],
-      rootedBelow: 0,
-      footInwards: 0,
-      twigsTurnUp: false,
-      // (it has no twigs to crook: its branches are)
-      twigsCrook: { by: 0.14, leaveOver: 0 },
-      branchesFromAfar: true,
-    },
-    hasTwigs: false,
+const GROVE_CROWN: TreeCrown = {
+  below: 0,
+  tallness: 0.55,
+  // (its sprays face the sky, each much as the next: turned every way, the roof from
+  // underneath was a chequer of black cards and lime ones)
+  rosettes: {
+    facesSky: 0.5,
+    hasNoSecondLayer: true,
+    cupped: 0.45,
+    shell: [0.86, 1.04],
+    darkensBelow: 0.3,
   },
+  // (large sprays, and enough to close the roof: with fewer it was stars on blue sky, where
+  // a real one is a closed green ceiling)
+  // (few and large: its leaves are a hand and a half long, and a roof of them is coarse)
+  toALimb: 62,
+  ofSize: 2.5,
+  size: 0.8,
+  reachBelowMiddle: 0.55,
+  inner: { share: 0.4, radii: 0.7, tint: [0.86, 0.9, 0.86], reachBelowMiddle: 0.9 },
+  wood: {
+    twigGroups: { round: 6, up: 2 },
+    branchGroups: 3,
+    // (its branches run on nearly to its sprays: it has no twigs, and ended short of
+    // them its leaves hovered over bare whorls of wood)
+    forksAt: { branch: 0.45, twig: 0.92 },
+    thick: { stem: 0.07, branch: 0.04, twig: 0.015, tip: 0.01 },
+    // (pale, as its bark is: darker, its twigs were another tree's)
+    // (grey: of the atlas's tan times a paler tan they were pink)
+    shade: [1.0, 1.16, 1.42],
+    rootedBelow: 0,
+    footInwards: 0,
+    twigsTurnUp: false,
+    // (it has no twigs to crook: its branches are)
+    twigsCrook: { by: 0.14, leaveOver: 0 },
+    branchesFromAfar: true,
+  },
+  hasTwigs: false,
 };
 
-/** The grove tree's roof of leaves; `groveTreeWood` is its stems and limbs. */
-export function groveTree(random: Random): PlantModel {
-  return treeCrown(random, GROVE);
+/** A grove tree's roof of leaves. */
+function groveCrown(random: Random, shape: GroveShape): PlantModel {
+  return treeCrown(random, {
+    limbs: shape.limbs,
+    ends: shape.limbs.map((_, which) => groveLimb(shape, which).points[2]),
+    crown: GROVE_CROWN,
+  });
 }
 
-/** The grove tree's stems and limbs, to be drawn with its bark's own picture. */
+/** The grove's smaller tree: its roof of leaves; `groveTreeWood` is its stems and limbs. */
+export function groveTree(random: Random): PlantModel {
+  return groveCrown(random, GROVE_YOUNG);
+}
+
+/** The grove's smaller tree: its stems and limbs, to be drawn with its bark's own picture. */
 export function groveTreeWood(): PlantModel {
+  return groveWood(GROVE_YOUNG);
+}
+
+/** The grove's larger, older tree: its roof of leaves. */
+export function groveTreeOld(random: Random): PlantModel {
+  return groveCrown(random, GROVE_OLD);
+}
+
+/** The grove's larger, older tree: its stems and limbs. */
+export function groveTreeOldWood(): PlantModel {
+  return groveWood(GROVE_OLD);
+}
+
+/** A grove tree's stems and limbs. */
+function groveWood(shape: GroveShape): PlantModel {
   const { stem: stems, limb: limbs, forks } = GROVE_WOOD;
   const { wood, run } = createWoodRuns(GROVE_WOOD.metresAlong);
-  for (const { foot, knee, fork, radius, ridges } of GROVE_STEMS) {
+  for (const { foot, knee, fork, radius, ridges } of shape.stems) {
     const atFork = radius * stems.thick[4];
     const shin: Triple = [
       foot[0] + (knee[0] - foot[0]) * stems.shinAt,
@@ -446,8 +553,8 @@ export function groveTreeWood(): PlantModel {
       { count: ridges[0], turn: ridges[1], by: stems.ridgedBy },
     );
   }
-  for (const which of GROVE_LIMBS.keys()) {
-    const { stem, points } = groveLimb(which);
+  for (const which of shape.limbs.keys()) {
+    const { stem, points } = groveLimb(shape, which);
     const atFork = stem.radius * stems.thick[4];
     run(
       [pastIt(stem.knee, stem.fork, -atFork * forks.beginsInside), ...points],
