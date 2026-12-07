@@ -243,7 +243,7 @@ export const plantsConfig = {
       simplerBeyond: 22,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the shrubs at hand)
-      cellSize: 24,
+      cellSize: 14,
       closeUpWithin: 7,
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
@@ -271,6 +271,7 @@ export const plantsConfig = {
       shownWithin: 170,
       simplerBeyond: 22,
       castsShadow: true,
+      cellSize: 16,
       closeUpWithin: 7,
     },
     /** Pandanus: a forking stem on stilt roots, every branch ending in a mop of long drooping blades. */
@@ -440,7 +441,7 @@ export const plantsConfig = {
       simplerBeyond: 18,
       castsShadow: true,
       apart: 2.2,
-      cellSize: 32,
+      cellSize: 16,
       closeUpWithin: 7,
     },
   } satisfies Record<string, PlantKindConfig>,

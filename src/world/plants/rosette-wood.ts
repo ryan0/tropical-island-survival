@@ -228,7 +228,9 @@ export function growWoodUnder(
         tip[2] - faces[2] * length * TWIG_TURNS_UP_OVER,
       ];
       if (wood.bows !== undefined) {
-        bowed(fork, knee, tip, wood.thick.twig, wood.thick.tip, 3, { opensFrom: tip });
+        // (in two pieces: a twig is as thick as a pencil, and a third piece to each was a third
+        // more of a bush's triangles near the eye, for a curve that could not be told from this)
+        bowed(fork, knee, tip, wood.thick.twig, wood.thick.tip, 2, { opensFrom: tip });
         continue;
       }
       shrub.addStem({ ...stem(fork, knee, wood.thick.twig, atKnee), opensFrom: tip });
