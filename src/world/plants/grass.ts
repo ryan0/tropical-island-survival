@@ -55,8 +55,8 @@ export interface GrassDependencies {
 interface Look {
   shape: BufferGeometry;
   material: MeshLambertMaterial;
-  /** For a kind that is a tussock of blades close to: that, drawn over its cards for the few tufts nearest the eye. */
-  tussock?: { shape: BufferGeometry; material: MeshLambertMaterial };
+  /** A tussock of blades, drawn over its cards for the few tufts nearest the eye. */
+  tussock: { shape: BufferGeometry; material: MeshLambertMaterial };
 }
 
 /** For leaf-light.ts, which needs a different name for each material. */
@@ -104,18 +104,16 @@ function addTufts(
   }
   mesh.count = standing;
   mesh.receiveShadow = true;
-  if (look.tussock !== undefined) {
-    dependencies.nearInstances.add(
-      {
-        kind: 'plants',
-        ...look.tussock,
-        most: grassConfig.tufts.tussocksAtMost,
-        within: grassConfig.tufts.tussocksWithin,
-        receivesShadow: true,
-      },
-      mesh,
-    );
-  }
+  dependencies.nearInstances.add(
+    {
+      kind: 'plants',
+      ...look.tussock,
+      most: grassConfig.tufts.tussocksAtMost,
+      within: grassConfig.tufts.tussocksWithin,
+      receivesShadow: true,
+    },
+    mesh,
+  );
   instanceCells.split(mesh, { kind: 'plants', reach, shownWithin });
 }
 
@@ -164,9 +162,6 @@ export function createGrass(dependencies: GrassDependencies): void {
       MATERIAL_NAMES[kind],
       uniforms,
     ),
-  });
-  const withTussock = (kind: 'seedHeads' | 'dune'): Look => ({
-    ...lookOf(kind),
     tussock: {
       shape: createTussock(kind, grassConfig[kind].cards, grassConfig[kind].tussock),
       material: createSwayingBlades(
@@ -179,8 +174,8 @@ export function createGrass(dependencies: GrassDependencies): void {
   });
   const looks: Record<TuftKind, Look> = {
     turf: lookOf('turf'),
-    seedHeads: withTussock('seedHeads'),
-    dune: withTussock('dune'),
+    seedHeads: lookOf('seedHeads'),
+    dune: lookOf('dune'),
   };
 
   const tufts = placeTufts(dependencies);

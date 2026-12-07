@@ -340,10 +340,44 @@ const DRIFTWOOD = {
   ] as readonly [Triple, Triple],
 } as const;
 
+interface WoodPlace {
+  at: Triple;
+  radius: number;
+}
+
+/**
+ * A run of places with so many more put between each two, on a curve through them all: wood
+ * bends, and a limb laid straight from place to place had "sharp elbows".
+ */
+function curved(places: readonly WoodPlace[], between: number): WoodPlace[] {
+  const run: WoodPlace[] = [];
+  const last = places.length - 1;
+  for (let span = 0; span < last; span++) {
+    const before = places[Math.max(0, span - 1)].at;
+    const from = places[span];
+    const to = places[span + 1];
+    const after = places[Math.min(last, span + 2)].at;
+    for (let step = 0; step <= between; step++) {
+      const t = step / (between + 1);
+      // (the curve of Catmull and Rom, which passes through every place it is given)
+      const along = (axis: 0 | 1 | 2): number =>
+        0.5 *
+        (2 * from.at[axis] +
+          (to.at[axis] - before[axis]) * t +
+          (2 * before[axis] - 5 * from.at[axis] + 4 * to.at[axis] - after[axis]) * t * t +
+          (3 * from.at[axis] - before[axis] - 3 * to.at[axis] + after[axis]) * t * t * t);
+      const at: Triple = [along(0), along(1), along(2)];
+      run.push({ at, radius: from.radius + (to.radius - from.radius) * t });
+    }
+  }
+  run.push(places[last]);
+  return run;
+}
+
 /** A length of round wood along a run of places, each ring square to the way it runs there. */
 function addRoundWood(
   triangles: Triangles,
-  places: readonly { at: Triple; radius: number }[],
+  places: readonly WoodPlace[],
   sides: number,
   alongAtStart: number,
   hasRaggedEnds = false,
@@ -374,7 +408,9 @@ function addRoundWood(
         Math.cos(th) * level[2] + Math.sin(th) * up[2],
       ];
       // (not turned on a lathe: it swells and narrows a little round it)
-      const lumpy = radius * (1 + 0.07 * Math.sin(th * 3 + j * 1.9));
+      // (by a seventh, and its ridges winding round it along its length: by less it was "a pipe")
+      const lumpy =
+        radius * (1 + 0.13 * Math.sin(th * 3 + j * 0.9) + 0.06 * Math.sin(th * 2 - j * 1.7 + 1));
       // (and where it broke it is not sawn: its rim runs on and back by as much as its thickness)
       const isAnEnd = hasRaggedEnds && (j === 0 || j === places.length - 1);
       const ragged = isAnEnd
@@ -408,10 +444,11 @@ function driftwoodOf(sides: number, hasStubs: boolean): BufferGeometry {
     at: [along, ground + radius * (1 - sunk) + up, aside] as Triple,
     radius,
   }));
-  const rings = addRoundWood(triangles, places, sides, 0, true);
-  const last = places.length - 1;
-  addEnd(triangles, [...rings[0]].reverse(), places[0].at, [-1, 0.2, 0], broken);
-  addEnd(triangles, rings[last], places[last].at, [1, 0.3, 0], broken);
+  const run = curved(places, hasStubs ? 2 : 1);
+  const rings = addRoundWood(triangles, run, sides, 0, true);
+  const last = run.length - 1;
+  addEnd(triangles, [...rings[0]].reverse(), run[0].at, [-1, 0.2, 0], broken);
+  addEnd(triangles, rings[last], run[last].at, [1, 0.3, 0], broken);
   if (!hasStubs) return triangles.geometry();
   for (const { from, round, tilt, length, radius } of stubs) {
     const foot = places[from].at;
@@ -432,17 +469,22 @@ function driftwoodOf(sides: number, hasStubs: boolean): BufferGeometry {
       (foot[1] + end[1]) / 2 + 0.08 * length,
       (foot[2] + end[2]) / 2 + 0.16 * length * Math.cos(from * 1.7),
     ];
+    // (and thinning to where it snapped: of nearly one thickness to a flat end, "a square peg")
     const stub = addRoundWood(
       triangles,
-      [
-        { at: foot, radius },
-        { at: knee, radius: radius * 0.85 },
-        { at: end, radius: radius * 0.65 },
-      ],
+      curved(
+        [
+          { at: foot, radius },
+          { at: knee, radius: radius * 0.72 },
+          { at: end, radius: radius * 0.38 },
+        ],
+        1,
+      ),
       Math.max(3, sides - 2),
       from,
+      true,
     );
-    addEnd(triangles, stub[2], end, [runs[0] / reach, 0.5, runs[2] / reach], broken);
+    addEnd(triangles, stub[stub.length - 1], end, [runs[0] / reach, 0.5, runs[2] / reach], broken);
   }
   return triangles.geometry();
 }
@@ -496,13 +538,15 @@ function deadBushOf(random: Random, isNear: boolean): BufferGeometry {
     ];
     const isLast = fork === DEAD_BUSH.forks;
     if (fork <= forks) {
+      const wood = [
+        { at: from, radius },
+        { at: knee, radius: radius * 0.85 },
+        { at: to, radius: radius * (isLast ? 0.3 : DEAD_BUSH.thinner) },
+      ];
+      // (near the eye its stems and their first branches bend: its twigs are too thin to tell)
       addRoundWood(
         triangles,
-        [
-          { at: from, radius },
-          { at: knee, radius: radius * 0.85 },
-          { at: to, radius: radius * (isLast ? 0.3 : DEAD_BUSH.thinner) },
-        ],
+        isNear && fork <= 1 ? curved(wood, 1) : wood,
         fork === 0 && isNear ? 5 : 3,
         fork,
       );

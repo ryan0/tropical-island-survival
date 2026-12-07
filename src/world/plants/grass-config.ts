@@ -55,6 +55,19 @@ export const grassConfig = {
     shortScale: 0.55,
     /** Each tuft a shade lighter or darker than the ground it grows from. */
     shade: { least: 0.92, spread: 0.24 },
+    // (Its cards alone, a tuft at the feet was "the same dark star" every time, cut off straight
+    // along its foot: the nearest have blades of their own, as the taller grasses do.)
+    tussock: {
+      blades: 52,
+      stalks: 0,
+      bladeWidth: 0.02,
+      seedHead: 0,
+      bendsOver: 1.0,
+      deadShare: 0.14,
+      thatch: 10,
+      green: [0.98, 1.02, 0.9],
+      straw: [1.2, 1.1, 0.84],
+    },
   },
 
   /** Taller grass with seed heads, among the turf. */
