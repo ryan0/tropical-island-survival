@@ -4,6 +4,7 @@ import {
   Mesh,
   MeshLambertMaterial,
   ShaderChunk,
+  Vector3,
   type BufferGeometry,
   type IUniform,
   type Scene,
@@ -173,10 +174,12 @@ export interface Terrain {
   drawWhatSeaCovers(isDrawn: boolean): void;
   /**
    * For the drawing that follows, the picture of what is under the sea: the ground is drawn but
-   * for what the sea never reaches, which is never behind its surface. (All of the land was
-   * drawn into that picture, on every frame.)
+   * for what the sea never reaches, which is never behind its surface (all of the land was
+   * drawn into that picture, on every frame); and a tile far from the eye is drawn in its
+   * coarser triangles, which that picture, a share of the screen's size, cannot tell from the
+   * finer (the sea's floor was a quarter of every frame's triangles).
    */
-  drawWhatSeaReaches(): void;
+  drawWhatSeaReaches(eye: Vector3): void;
   /**
    * Its material. With the define TERRAIN_BARE (a debug switch) none of the colouring is worked
    * out: the ground is drawn in the plain colour of its corners, to read what the colouring costs.
@@ -189,7 +192,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
   const { scene, renderer, random, groundHeight, landmarks, uniforms, windDirection } =
     dependencies;
   const { groundTiles, seaBed } = dependencies;
-  const shape = createTerrainShape(groundHeight);
+  const { shape, orderFromAfar } = createTerrainShape(groundHeight);
   const corners = shape.getAttribute('position') as BufferAttribute;
   shape.setAttribute('color', new BufferAttribute(cornerColours(corners, shape), 3));
   shape.computeVertexNormals();
@@ -287,9 +290,10 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
   const { seaReach } = dependencies;
   const tilesOfGround = cutIntoTiles(
     shape,
+    orderFromAfar,
     (x, height, z) => height < seaLevel - seaReach.alwaysUnder(x, z),
     (x, height, z) => height > seaLevel + seaReach.clearAbove(x, z),
-  ).map(({ shape: tileShape, cornersNotCovered, cornersClear }) => {
+  ).map(({ shape: tileShape, cornersNotCovered, cornersClear, fromAfar }) => {
     const tile = new Mesh(tileShape, material);
     tile.matrixAutoUpdate = false;
     tile.receiveShadow = true;
@@ -298,23 +302,39 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     tile.renderOrder = 1;
     tiles.add(tile);
     const corners = tileShape.getIndex()?.count ?? 0;
-    return { tile, cornersNotCovered, cornersClear, corners };
+    // (the tile from afar, shown only while the picture of what is under the sea is drawn)
+    let tileFromAfar: Mesh | null = null;
+    if (fromAfar !== null) {
+      tileFromAfar = new Mesh(fromAfar, material);
+      tileFromAfar.matrixAutoUpdate = false;
+      tileFromAfar.renderOrder = 1;
+      tileFromAfar.visible = false;
+      tiles.add(tileFromAfar);
+    }
+    const { center, radius } = tileShape.boundingSphere ?? { center: new Vector3(), radius: 0 };
+    return { tile, cornersNotCovered, cornersClear, corners, tileFromAfar, center, radius };
   });
   scene.add(tiles);
   return {
     tiles,
     material,
     drawWhatSeaCovers(isDrawn) {
-      for (const { tile, cornersNotCovered } of tilesOfGround) {
+      for (const { tile, cornersNotCovered, tileFromAfar } of tilesOfGround) {
         tile.geometry.setDrawRange(0, isDrawn ? Infinity : cornersNotCovered);
         // (a tile with nothing to draw is not handed to the graphics card at all)
         tile.visible = isDrawn || cornersNotCovered > 0;
+        if (tileFromAfar !== null) tileFromAfar.visible = false;
       }
     },
-    drawWhatSeaReaches() {
-      for (const { tile, cornersClear, corners } of tilesOfGround) {
+    drawWhatSeaReaches(eye) {
+      const { coarserBeyond } = worldConfig.terrain;
+      for (const each of tilesOfGround) {
+        const { tile, cornersClear, corners, tileFromAfar } = each;
+        const isFar =
+          tileFromAfar !== null && eye.distanceTo(each.center) - each.radius > coarserBeyond;
         tile.geometry.setDrawRange(cornersClear, Infinity);
-        tile.visible = corners > cornersClear;
+        tile.visible = !isFar && corners > cornersClear;
+        if (tileFromAfar !== null) tileFromAfar.visible = isFar;
       }
     },
   };

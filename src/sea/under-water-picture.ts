@@ -370,7 +370,7 @@ export function createUnderWaterPicture(
       waterMaterials.show(false);
       intoSeaPicture.begin(eyeOverSea, eyeOverRaisingLevel, uniforms.uRaisingShare.value);
       camera.layers.disable(NOT_IN_PICTURE);
-      ground.drawWhatSeaReaches();
+      ground.drawWhatSeaReaches(camera.position);
       renderer.setRenderTarget(picture);
 
       renderer.render(scene, camera);

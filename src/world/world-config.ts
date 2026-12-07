@@ -142,6 +142,11 @@ export const worldConfig = {
      * nothing. Smaller tiles leave out more, at one more draw for each tile in view.
      */
     tileSide: 80,
+    /**
+     * In the picture of what is under the sea, a tile whose nearest point is further than this
+     * from the eye (m) is drawn in its coarser triangles (terrain-shape.ts).
+     */
+    coarserBeyond: 90,
     /** The sea floor beyond the reef: the lowest the island's shape goes. */
     seaFloor: -30.49,
     /** Dots along each side of the grit picture, and how many times it repeats across the ground. */
