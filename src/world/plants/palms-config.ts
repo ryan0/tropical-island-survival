@@ -103,6 +103,9 @@ export const palmsConfig = {
   /** A leaning palm on the beach leans out to sea, turned at random by up to half this either way. */
   seawardSpread: 1.2,
 
+  // (Each kind stands from three fifths to one and a third times its shape's height: within a
+  // third of one another, a shore of them from the sea was "a picket row of palms all the same
+  // size".)
   trunks: {
     /** A gentle curve. */
     ordinary: {
@@ -110,7 +113,7 @@ export const palmsConfig = {
       bend: [0.2, 3.6],
       top: [1.7, 7.0],
       girth: 1.0,
-      size: { from: 0.72, range: 0.55 },
+      size: { from: 0.62, range: 0.74 },
       lean: 0.22,
       crown: { from: 0.92, range: 0.2 },
       frondSize: 1,
@@ -121,7 +124,7 @@ export const palmsConfig = {
       bend: [0.9, 5.2],
       top: [0.7, 10.0],
       girth: 0.85,
-      size: { from: 0.72, range: 0.55 },
+      size: { from: 0.62, range: 0.74 },
       lean: 0.22,
       crown: { from: 0.92, range: 0.2 },
       frondSize: 1,
@@ -132,7 +135,7 @@ export const palmsConfig = {
       bend: [2.9, 1.7],
       top: [4.6, 6.4],
       girth: 1.0,
-      size: { from: 0.72, range: 0.55 },
+      size: { from: 0.62, range: 0.74 },
       lean: 0.12,
       crown: { from: 0.92, range: 0.2 },
       frondSize: 1,
@@ -240,9 +243,16 @@ export const palmsConfig = {
       { pitch: 0.05, size: 1, tint: [1, 1, 0.92] },
       { pitch: -0.62, size: 0.86, tint: [1.06, 1.0, 0.8] },
     ] satisfies readonly FrondTier[],
-    /** On this share of palms every other old frond is dead and brown. */
-    shareOfPalmsWithDeadFronds: 0.6,
-    deadTint: [1.3, 0.92, 0.72],
+    /**
+     * On this share of palms every other old frond is dead: grey-brown, hanging down against
+     * the trunk (pitched so far below level, in radians), its leaflets fallen together to this
+     * share of a living frond's width. (Tinted orange and held out with the old fronds, a dead
+     * frond was "a plastic ribbon", and no palm showed its age.)
+     */
+    shareOfPalmsWithDeadFronds: 0.7,
+    deadTint: [0.95, 0.8, 0.85],
+    deadHangs: -1.22,
+    deadWidth: 0.5,
     /** Each frond is pitched and rolled at random by up to half these either way... */
     pitchSpread: 0.36,
     rollSpread: 0.5,

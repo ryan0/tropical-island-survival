@@ -47,6 +47,17 @@ export const plantsConfig = {
    * a nut, takes one, out in the open and under a palm's crown. And the share of the nuts that
    * have lain long enough to weather grey.
    */
+  /**
+   * What a tree heliotrope's leaves' colour is multiplied by: a grey, silvered sage, where its
+   * photograph's leaf, lit by the island's sun, was lime. (Its average measured as the
+   * photographs' does; its lit leaves were yellower and brighter than any of theirs.)
+   */
+  heliotropeLeavesTint: [0.9, 0.94, 1.18],
+  /**
+   * And a Cordia's: its crown in the sun measured as light as its photographs' and a third
+   * short of their blue (95 129 43 against 107 135 63 and 88 108 58), a lime among the others.
+   */
+  cordiaLeavesTint: [0.97, 0.96, 1.3],
   /** A washed-up lump of coral's surface, as a rock's is drawn (rocks/rock-colour.glsl). */
   coralLumpSurface: { scale: 4, crack: 0.2, pit: 0.6, bump: 0.6, bleach: 0.45, barnacle: 0 },
 

@@ -145,11 +145,13 @@ const HELIOTROPE: RosetteTree = {
     tallness: 0.56,
     rosettes: { facesSky: 0.3, hasNoSecondLayer: true, cupped: 0.62, shell: [0.88, 1.03] },
     // (enough to close the crown: with fewer, sky showed between them and each was a leaf afloat)
-    toALimb: 64,
+    // (a whorl is two hands across and they lie edge over edge, over a dark inside: a sixth
+    // smaller, with a paler and thinner inside, the crown was "a hollow shell" with sky through it)
+    toALimb: 56,
     ofSize: 1.45,
-    size: 0.34,
+    size: 0.4,
     reachBelowMiddle: 0.7,
-    inner: { share: 0.34, radii: 0.66, tint: [0.8, 0.82, 0.8], reachBelowMiddle: 0.9 },
+    inner: { share: 0.42, radii: 0.7, tint: [0.58, 0.62, 0.6], reachBelowMiddle: 0.9 },
     wood: {
       twigGroups: { round: 6, up: 3 },
       branchGroups: 3,

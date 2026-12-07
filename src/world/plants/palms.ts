@@ -248,9 +248,13 @@ function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first:
   for (let f = 0; f < perPalm; f++) {
     const tierIndex = f % tiers.length;
     const tier = tiers[tierIndex];
-    // (the spear and the young fronds stand whatever the crown does)
+    const isOld = tierIndex === tiers.length - 1;
+    const isDead = palm.hasDeadFronds && isOld && Math.floor(f / tiers.length) % 2 === 0;
+    // (the spear and the young fronds stand whatever the crown does; a dead frond hangs)
     const pitch =
-      tier.pitch + (random() - 0.5) * config.pitchSpread + (tierIndex === 0 ? 0 : droops);
+      (isDead ? config.deadHangs : tier.pitch) +
+      (random() - 0.5) * config.pitchSpread * (isDead ? 0.5 : 1) +
+      (tierIndex === 0 || isDead ? 0 : droops);
     const roll = (random() - 0.5) * config.rollSpread;
     const turn = ((f * FULL_TURN) / perPalm) * config.turnsRound + random() * config.turnSpread;
     quaternion.setFromEuler(rotation.set(roll, turn, pitch, 'YZX'));
@@ -263,13 +267,11 @@ function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first:
       spread(random, config.size) *
       palm.trunk.frondSize *
       (isLost ? NO_SIZE : 1);
-    scale.set(size, size * spread(random, config.arch), size);
+    scale.set(size, size * spread(random, config.arch), size * (isDead ? config.deadWidth : 1));
     matrix.compose(palm.crown, quaternion, scale);
     frondMesh.setMatrixAt(first + f, matrix);
 
     const brightness = spread(random, config.brightness);
-    const isOld = tierIndex === tiers.length - 1;
-    const isDead = palm.hasDeadFronds && isOld && Math.floor(f / tiers.length) % 2 === 0;
     const tint = isDead ? config.deadTint : tier.tint;
     const [deep, yellow] = [fromPalmToPalm.deepGreen, fromPalmToPalm.yellowGreen];
     colour.setRGB(

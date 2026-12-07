@@ -146,7 +146,7 @@ const vec3 LOW_PLANTS = vec3(-0.05, 1.1, 0.5);
 // They grow as mats with bare sand between: there are none where that sum is under the first number and a
 // whole mat where it is over the second. (Shown by the sum itself, most of the land had a few leaves of each
 // plant and no plant: confetti.)
-const vec2 LOW_PLANTS_IN_MATS = vec2(0.38, 0.6);
+const vec2 LOW_PLANTS_IN_MATS = vec2(0.52, 0.74);
 // How high stones and litter stand off the ground, in centimetres, for the shadows they throw; and the lowest
 // sun those are worked out for (the upward part of the unit vector towards it): lower, they would be endless.
 const float STONES_STAND = 2.5;

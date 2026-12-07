@@ -103,6 +103,12 @@ interface PlantPart {
    * usual one made larger.
    */
   larger?: { model: PlantModel; fromSize: number; grown: number };
+  /**
+   * What each plant's own colour is multiplied by for this part alone: for a kind whose leaves
+   * and wood share that colour, and whose leaves' picture wants what no toning of it can give
+   * (more blue than its photograph has).
+   */
+  tint?: Rgb;
 }
 
 /** A spot of ground a plant is offered: where it is, and where that lies on the ring of land. */
@@ -650,6 +656,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
           model: models.broadleafTree,
           ...cordia,
           sprigAsLeaves: cordiaSpray,
+          tint: plantsConfig.cordiaLeavesTint,
           larger: {
             model: models.broadleafTreeOld,
             fromSize: plantsConfig.broadleafTreeIsOldFromSize,
@@ -915,7 +922,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       config: kinds.treeHeliotrope,
       crownKind: 'tree',
       parts: [
-        { model: models.treeHeliotrope, ...heliotrope, sprigAsLeaves: heliotropeRosette },
+        {
+          model: models.treeHeliotrope,
+          ...heliotrope,
+          sprigAsLeaves: heliotropeRosette,
+          tint: plantsConfig.heliotropeLeavesTint,
+        },
         { model: models.treeHeliotropeWood, material: heliotropeBark },
       ],
       sizeAt(spot) {
@@ -934,7 +946,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         return mix(0.6, 1.15, grown) * (0.85 + random() * 0.3);
       },
       chooseColour(colour) {
-        const brightness = 0.86 + random() * 0.22;
+        const brightness = 0.82 + random() * 0.2;
         colour.setRGB(brightness, brightness, brightness);
       },
     },
@@ -1009,6 +1021,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const scaleOfModel = new Vector3();
   const position = new Vector3();
   const colour = new Color();
+  const tinted = new Color();
 
   const crowns: Crown[] = [];
 
@@ -1035,6 +1048,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     takes: (size: number) => boolean;
     /** Its model is this many times the size the kind's usual one is. */
     grown: number;
+    tint: Rgb | undefined;
     planted: number;
   }
 
@@ -1054,6 +1068,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         sprigAsLeaves,
         takes: (size) => size < fromSize,
         grown: 1,
+        tint: part.tint,
         planted: 0,
       });
       if (larger === undefined) continue;
@@ -1066,6 +1081,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         sprigAsLeaves,
         takes: (size) => size >= fromSize,
         grown: larger.grown,
+        tint: part.tint,
         planted: 0,
       });
     }
@@ -1143,7 +1159,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         if (!drawn.takes(size)) continue;
         matrix.compose(position, turn, scaleOfModel.copy(scale).divideScalar(drawn.grown));
         drawn.mesh.setMatrixAt(drawn.planted, matrix);
-        drawn.mesh.setColorAt(drawn.planted, colour);
+        if (drawn.tint === undefined) drawn.mesh.setColorAt(drawn.planted, colour);
+        else {
+          const [red, green, blue] = drawn.tint;
+          tinted.setRGB(colour.r * red, colour.g * green, colour.b * blue);
+          drawn.mesh.setColorAt(drawn.planted, tinted);
+        }
         drawn.planted++;
       }
       if (crownKind !== undefined) crowns.push({ x, z, reach: crownReach * size, kind: crownKind });
