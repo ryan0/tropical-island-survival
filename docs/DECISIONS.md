@@ -173,3 +173,20 @@ the git tag `build-78`.
     start-up. A photograph that ships is public domain, CC0 or CC BY, never share-alike, and its author is
     named in `CREDITS.md`, which the cutting tool writes. Painting stays the rule where no such photograph
     exists and for everything seen only from afar.
+33. **What is drawn far off is made from what is drawn near.** Ryan, 6 December 2026: "the transition to more
+    foliage/leaves at around 3 meters is far too noticeable and jarring"; and a critic shown only pictures
+    found the hedge "two different plants", clover plates far off and spoon-leaved rosettes near. So a kind
+    whose leaves are drawn leaf by leaf near the eye has one builder for those leaves
+    (`src/world/plants/leaf-rosettes.ts`), and what stands for them further off is drawn from that same shape
+    at start-up: the same leaves laid open, on a card folded back up into a cup
+    (`rosette-pictures.ts`; `cupped` in `leaf-masses.ts`). What exists only near the eye grows out of what is
+    there anyway by degrees, never at once. A far shape is judged beside the near one from where it takes over
+    (the bench's `hedge-far-off`).
+
+34. **One register of what stands where, and one rule for what may stand beside what.** Ryan, 6 December
+    2026: "we want to avoid different trees and shrubs clipping into each other unless it is in a way which
+    looks correct"; "yes moving the plants is acceptable". Every kind once chose its spots alone. Now each
+    plant asks `src/world/standing-room.ts` for room and is written down in it, the largest first, and the
+    rule of what looks correct is there and nowhere else: shrubs of a hedge merge, a crown may shade what
+    stands well under it, palms' fronds interlock; wood never stands through wood, nor a trunk through a
+    shrub. What breaks it is counted (`tools/look/standing-count.ts`), and none is the bar.
