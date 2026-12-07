@@ -79,7 +79,9 @@ whether the new materials run on its driver (the rock's surface on the washed-up
 darker underneath, which asks which side of a triangle is seen; the beach's finds taking shadows); (2)
 with him, what next: what the critics still name is no longer a kind's own fault but the island's. In the
 order they come back to it: nothing darkens the ground where a thing touches it (nuts, lumps, driftwood,
-trunks, stumps: it wants a way of its own to be drawn, to agree first); leaves in the sun are a purer,
+trunks, stumps: it wants a way of its own to be drawn, to agree first. A trial that is not in the build is
+sheet 39: a soft blot on the ground under each thing sets a heap, a lump and a nut down where they lie, and
+under a long bent limb a blot as wide as the limb's box is wrong, so a long thing wants a strip along it); leaves in the sun are a purer,
 lighter green than any photograph's and in shade near black, and a low sun is not yet warm (the light's);
 the stands do not grow into each other, and the palms are of one age; sand has no relief, and a frond's
 shadow no sharp edge; kinds not yet built (ironwood, a vine over the hedge, Guettarda); and two kinds want
