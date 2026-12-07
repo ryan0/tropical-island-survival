@@ -29,6 +29,11 @@ export interface RosetteLeaf {
   /** How far its edge stands from its midrib at each share of the way along, as a share of its length. */
   outline: readonly (readonly [along: number, edge: number])[];
   /**
+   * The first share of its length that is bare stalk, for a leaf held out on one: the picture,
+   * which is of the blade, is laid from there on. None if left out.
+   */
+  stalk?: number;
+  /**
    * The picture is read a little inside the leaf's own edge and stalk: at them it holds the
    * light rim and the dark gaps of what lay round the leaf, which show as a fringe and as pinholes.
    */
@@ -126,7 +131,7 @@ function addLeaf(
   shade: number,
   tint: Triple,
 ): void {
-  const { picture, readInside, facesAcross } = kind;
+  const { picture, readInside, facesAcross, stalk = 0 } = kind;
   const [stalkX, stalkY] = picture.stalk;
   const alongX = picture.tip[0] - stalkX;
   const alongY = picture.tip[1] - stalkY;
@@ -160,7 +165,8 @@ function addLeaf(
       middle[2] + acrossZ * halfWidth * side + normal[2] * lift,
     ];
     // Where the picture is read: along the midrib, and out to the leaf's upper edge for both sides.
-    const read = readInside.fromStalk + (1 - readInside.fromStalk) * along * 0.97;
+    const onTheBlade = Math.max(0, (along - stalk) / (1 - stalk));
+    const read = readInside.fromStalk + (1 - readInside.fromStalk) * onTheBlade * 0.97;
     const readEdge = edge * readInside.edge * pictureLength * half;
     const midU = (stalkX + alongX * read) / picture.width;
     const midV = 1 - (stalkY + alongY * read) / picture.height;
@@ -307,5 +313,65 @@ export function addBead(
         readAt,
       );
     }
+  }
+}
+
+/** A flower's petals: how many, each so long and so wide, fanned over so many radians, coloured from its throat to its petals' ends. */
+export interface Petals {
+  petals: number;
+  long: number;
+  wide: number;
+  fansOver: number;
+  petal: Triple;
+  throat: Triple;
+}
+
+/**
+ * A fan of petals about `centre`, in the plane of `across` and `along` and spread about `along`:
+ * a half-flower's if it fans over half a turn, a whole flower's if over a whole one.
+ */
+export function addPetals(
+  gathered: Gathered,
+  flower: Petals,
+  centre: Triple,
+  across: Triple,
+  along: Triple,
+  normal: Triple,
+  readAt: readonly [u: number, v: number],
+): void {
+  const reach = (angle: number, far: number, aside: number): Triple => {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return [
+      centre[0] + (across[0] * c + along[0] * s) * far + (across[0] * -s + along[0] * c) * aside,
+      centre[1] + (across[1] * c + along[1] * s) * far + (across[1] * -s + along[1] * c) * aside,
+      centre[2] + (across[2] * c + along[2] * s) * far + (across[2] * -s + along[2] * c) * aside,
+    ];
+  };
+  for (let petal = 0; petal < flower.petals; petal++) {
+    const angle = Math.PI / 2 + ((petal + 0.5) / flower.petals - 0.5) * flower.fansOver;
+    const tip = reach(angle, flower.long, 0);
+    const left = reach(angle, flower.long * 0.62, flower.wide);
+    const right = reach(angle, flower.long * 0.62, -flower.wide);
+    addPlain(
+      gathered,
+      [
+        [centre, flower.throat],
+        [left, flower.petal],
+        [tip, flower.petal],
+      ],
+      normal,
+      readAt,
+    );
+    addPlain(
+      gathered,
+      [
+        [centre, flower.throat],
+        [tip, flower.petal],
+        [right, flower.petal],
+      ],
+      normal,
+      readAt,
+    );
   }
 }

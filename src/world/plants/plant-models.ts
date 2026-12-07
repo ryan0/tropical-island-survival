@@ -2,8 +2,15 @@ import type { BufferGeometry } from 'three';
 import type { Random } from '../../core/random';
 import { beachCreeper } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
-import { beachShrub, beachSunflower, broadleafTree, scrubBush } from './leafy-plants';
-import { groveTree, groveTreeWood, treeHeliotrope, treeHeliotropeWood } from './rosette-trees';
+import { beachShrub, beachSunflower, scrubBush } from './leafy-plants';
+import {
+  broadleafTree,
+  broadleafTreeWood,
+  groveTree,
+  groveTreeWood,
+  treeHeliotrope,
+  treeHeliotropeWood,
+} from './rosette-trees';
 import type { PlantModel } from './plant-shape';
 import { screwPineLeaves, screwPineStems, spiderLily } from './strap-leaved-plants';
 import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
@@ -21,6 +28,8 @@ export interface PlantModels {
   /** A tall hedge shrub: the same bush with more leaves, not larger ones. */
   beachShrubTall: PlantModel;
   broadleafTree: PlantModel;
+  /** Its trunk and limbs, drawn with its bark on its own. */
+  broadleafTreeWood: PlantModel;
   scrubBush: PlantModel;
   /** The spider lily (its name here is from when it was a plain star of leaves). */
   rosette: PlantModel;
@@ -44,9 +53,6 @@ export interface PlantModels {
 }
 
 const SHAPE_SEED = 987654321;
-// (the flowers of the broadleaf tree have a stream of their own, so that a change to them moves
-// no other plant's shape)
-const FLOWERS_SEED = 246813579;
 // A kind reworked against its photographs gets a stream of its own, so that its shape can change
 // and no other's does.
 const HEDGE_SEED = 135792468;
@@ -60,6 +66,9 @@ const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
 const HELIOTROPE_SEED = 318642975;
 const GROVE_SEED = 642975318;
+const CORDIA_SEED = 297531864;
+// (counted as it ran)
+const DRAWN_BY_THE_OLD_BROADLEAF = 4208;
 // (counted as it ran)
 const DRAWN_BY_THE_OLD_HELIOTROPE = 2928;
 // (counted as it ran)
@@ -100,7 +109,11 @@ export function createPlantModels(): PlantModels {
     bark,
     beachShrub: inPlaceOf(DRAWN_BY_THE_OLD_HEDGE, beachShrub(createShapeRandom(HEDGE_SEED), 1)),
     beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), TALL_HEDGE_GROWN),
-    broadleafTree: broadleafTree(random, createShapeRandom(FLOWERS_SEED)),
+    broadleafTree: inPlaceOf(
+      DRAWN_BY_THE_OLD_BROADLEAF,
+      broadleafTree(createShapeRandom(CORDIA_SEED)),
+    ),
+    broadleafTreeWood: broadleafTreeWood(),
     scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(createShapeRandom(SCRUB_SEED))),
     rosette: inPlaceOf(DRAWN_BY_THE_OLD_ROSETTE, spiderLily(createShapeRandom(LILY_SEED), false)),
     rosetteInFlower: spiderLily(createShapeRandom(LILY_SEED), true),

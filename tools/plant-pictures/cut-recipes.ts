@@ -133,6 +133,20 @@ export const sources: Record<string, Source> = {
     licence: 'CC BY 3.0',
     page: 'https://commons.wikimedia.org/wiki/File:Lady_Musgrave_Island._Intertwined_Trees_-_panoramio.jpg',
   },
+  cordiaLeaf: {
+    file: 'islet-plants/for-pictures/cordia-leaves-flat-on-branch-end-shade-kavaratti-inat.jpg',
+    title: 'iNaturalist observation 340732348, Cordia subcordata (photo 620121459)',
+    author: 'Subhadra Devi',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/340732348',
+  },
+  cordiaBark: {
+    file: 'islet-plants/for-pictures/cordia-bark-trunk-square-on-shade-lily-beach-christmas-island-inat.jpg',
+    title: 'iNaturalist observation 303085805, Cordia subcordata (photo 546265985)',
+    author: 'John Tann',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/303085805',
+  },
   beachSunflowerLeaves: {
     file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
     title: 'iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)',
@@ -340,6 +354,47 @@ export const sheets: Sheet[] = [
         kept: 'all',
         levelledOver: [10, 10],
         greyed: 0.25,
+        into: [0, 0, 512 + 72, 512 + 72],
+      },
+    ],
+  },
+  {
+    // One leaf of Cordia, its upper side, facing the camera in shade on Kavaratti (an atoll of
+    // Lakshadweep): the notch at its base at the left, its tip at the right, its midrib low in
+    // the picture so that the whole of the half above it is here. That half is the one read; its
+    // outline is drawn, not cut, since its neighbours are as green and touch it (cordia-leaves.ts).
+    name: 'cordia-leaf',
+    size: [512, 256],
+    cuts: [
+      {
+        from: 'cordiaLeaf',
+        middle: [936, 1120],
+        side: 860,
+        turn: -90,
+        kept: 'all',
+        levelledOver: [6, 3],
+        into: [0, 0, 512, 256],
+      },
+    ],
+  },
+  {
+    // Cordia's bark: about a fifth of a metre of a trunk in shade on Christmas Island, grey-brown
+    // and shallowly fissured, upright. Evened (a darker band runs down its middle) and lapped
+    // into itself both ways.
+    name: 'cordia-bark',
+    size: [512, 512],
+    lapsDown: 72,
+    lapsAcross: 72,
+    cuts: [
+      {
+        from: 'cordiaBark',
+        middle: [1000, 768],
+        side: 1350,
+        kept: 'all',
+        levelledOver: [8, 8],
+        // (well greyed: the photograph's bark is green with algae in its wet shade, and lit by the
+        // island's sun the trunk was olive)
+        greyed: 0.75,
         into: [0, 0, 512 + 72, 512 + 72],
       },
     ],

@@ -28,6 +28,18 @@ export interface Wood {
    * rosettes hung in the sky.
    */
   branchesFromAfar?: boolean;
+  /**
+   * For a crown looked up into from underneath, where straight twigs from one point were the
+   * spokes of an umbrella: each twig has a knee, this share of its length off the straight
+   * line, and a fork's twigs leave their branch one after another over this share of its end.
+   */
+  twigsCrook?: { by: number; leaveOver: number };
+}
+
+/** A number from 0 to 1 that is a point's own: the same wherever it is asked, and no stream's. */
+function ofItsOwn([x, y, z]: Triple, which: number): number {
+  const mixed = Math.sin(x * 12.9898 + y * 51.431 + z * 78.233 + which * 37.719) * 43758.5453;
+  return mixed - Math.floor(mixed);
 }
 
 const midway = (a: Triple, b: Triple, share: number): Triple => [
@@ -93,8 +105,20 @@ export function growWoodUnder(
       Math.min(round - 1, Math.floor(roundTheFoot(centre) * round)) * 16 +
       Math.min(up - 1, Math.max(0, Math.floor(upFromTheFoot(centre) * up))),
   );
-  const forks = twigGroups.map((group) => {
-    const fork = midway(foot, meanOf(group.map(({ centre }) => centre)), wood.forksAt.twig);
+  const forks = twigGroups.map((group) =>
+    midway(foot, meanOf(group.map(({ centre }) => centre)), wood.forksAt.twig),
+  );
+  const branchGroups = gathered(forks, (fork) =>
+    Math.min(wood.branchGroups - 1, Math.floor(roundTheFoot(fork) * wood.branchGroups)),
+  );
+  const branchForks = branchGroups.map((group) => midway(foot, meanOf(group), wood.forksAt.branch));
+  const branchForkOf = new Map<Triple, Triple>();
+  branchGroups.forEach((group, which) => {
+    for (const twigFork of group) branchForkOf.set(twigFork, branchForks[which]);
+  });
+
+  twigGroups.forEach((group, which) => {
+    const fork = forks[which];
     for (const { centre, faces } of group) {
       // (a twig ends a little behind its rosette's middle, in the cup)
       const tip: Triple = [
@@ -102,8 +126,30 @@ export function growWoodUnder(
         centre[1] - faces[1] * 0.01,
         centre[2] - faces[2] * 0.01,
       ];
+      const atKnee = (wood.thick.twig + wood.thick.tip) / 2;
       if (!wood.twigsTurnUp) {
-        shrub.addStem({ ...stem(fork, tip, wood.thick.twig, wood.thick.tip), opensFrom: tip });
+        const crook = wood.twigsCrook;
+        if (crook === undefined) {
+          shrub.addStem({ ...stem(fork, tip, wood.thick.twig, wood.thick.tip), opensFrom: tip });
+          continue;
+        }
+        const leavesAt = midway(
+          fork,
+          branchForkOf.get(fork) ?? fork,
+          crook.leaveOver * ofItsOwn(tip, 0),
+        );
+        const aside =
+          Math.hypot(tip[0] - leavesAt[0], tip[1] - leavesAt[1], tip[2] - leavesAt[2]) *
+          crook.by *
+          2;
+        const straight = midway(leavesAt, tip, 0.35 + 0.3 * ofItsOwn(tip, 1));
+        const knee: Triple = [
+          straight[0] + (ofItsOwn(tip, 2) - 0.5) * aside,
+          straight[1] + (ofItsOwn(tip, 3) - 0.5) * aside,
+          straight[2] + (ofItsOwn(tip, 4) - 0.5) * aside,
+        ];
+        shrub.addStem({ ...stem(leavesAt, knee, wood.thick.twig, atKnee), opensFrom: tip });
+        shrub.addStem({ ...stem(knee, tip, atKnee, wood.thick.tip), opensFrom: tip });
         continue;
       }
       // It comes up into its rosette along the rosette's own stalk: straight from the fork, a
@@ -114,17 +160,12 @@ export function growWoodUnder(
         tip[1] - faces[1] * length * TWIG_TURNS_UP_OVER,
         tip[2] - faces[2] * length * TWIG_TURNS_UP_OVER,
       ];
-      const atKnee = (wood.thick.twig + wood.thick.tip) / 2;
       shrub.addStem({ ...stem(fork, knee, wood.thick.twig, atKnee), opensFrom: tip });
       shrub.addStem({ ...stem(knee, tip, atKnee, wood.thick.tip), opensFrom: tip });
     }
-    return fork;
   });
-  const branchGroups = gathered(forks, (fork) =>
-    Math.min(wood.branchGroups - 1, Math.floor(roundTheFoot(fork) * wood.branchGroups)),
-  );
-  for (const group of branchGroups) {
-    const fork = midway(foot, meanOf(group), wood.forksAt.branch);
+  branchGroups.forEach((group, which) => {
+    const fork = branchForks[which];
     for (const twigFork of group) {
       // (a shrub's branch too is there only close up, and grows out of the fork it carries)
       shrub.addStem(
@@ -145,5 +186,5 @@ export function growWoodUnder(
       ...stem(inTheGround, fork, wood.thick.stem, wood.thick.branch),
       drawnIn: 'the nearer shapes',
     });
-  }
+  });
 }

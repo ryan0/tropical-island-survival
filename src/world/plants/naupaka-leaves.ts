@@ -3,7 +3,7 @@ import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import {
   addBead,
-  addPlain,
+  addPetals,
   createRosette,
   plainSpotOf,
   type Gathered,
@@ -87,41 +87,7 @@ function addFlower(gathered: Gathered, round: number, out: number, up: number): 
   const across: Triple = [-Math.sin(round), 0, Math.cos(round)];
   const along: Triple = [Math.cos(round) * 0.8, 0.6, Math.sin(round) * 0.8];
   const normal: Triple = [-Math.cos(round) * 0.6, 0.8, -Math.sin(round) * 0.6];
-  const reach = (angle: number, far: number, aside: number): Triple => {
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    return [
-      centre[0] + (across[0] * c + along[0] * s) * far + (across[0] * -s + along[0] * c) * aside,
-      centre[1] + (across[1] * c + along[1] * s) * far + (across[1] * -s + along[1] * c) * aside,
-      centre[2] + (across[2] * c + along[2] * s) * far + (across[2] * -s + along[2] * c) * aside,
-    ];
-  };
-  for (let petal = 0; petal < FLOWER.petals; petal++) {
-    const angle = Math.PI / 2 + ((petal + 0.5) / FLOWER.petals - 0.5) * FLOWER.fansOver;
-    const tip = reach(angle, FLOWER.long, 0);
-    const left = reach(angle, FLOWER.long * 0.62, FLOWER.wide);
-    const right = reach(angle, FLOWER.long * 0.62, -FLOWER.wide);
-    addPlain(
-      gathered,
-      [
-        [centre, FLOWER.throat],
-        [left, FLOWER.petal],
-        [tip, FLOWER.petal],
-      ],
-      normal,
-      PLAIN,
-    );
-    addPlain(
-      gathered,
-      [
-        [centre, FLOWER.throat],
-        [tip, FLOWER.petal],
-        [right, FLOWER.petal],
-      ],
-      normal,
-      PLAIN,
-    );
-  }
+  addPetals(gathered, FLOWER, centre, across, along, normal, PLAIN);
 }
 
 /** What a rosette of naupaka bears beside its leaves: flowers on one shape, berries on another. */

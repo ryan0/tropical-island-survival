@@ -328,9 +328,10 @@ const HELIOTROPE: RosetteTree = {
       shade: [0.6, 0.72, 0.95],
       rootedBelow: 0,
       footInwards: 0,
-      // (straight: a crown's twigs are seen from metres below, and their bends cost a tree
-      // thousands of triangles)
+      // (they do not turn up into their rosettes, as a shrub's do at arm's length; but
+      // straight and from one point, seen from underneath, they were an umbrella's spokes)
       twigsTurnUp: false,
+      twigsCrook: { by: 0.13, leaveOver: 0.55 },
       branchesFromAfar: true,
     },
     hasTwigs: true,
@@ -345,6 +346,82 @@ export function treeHeliotrope(random: Random): PlantModel {
 /** Tree heliotrope's trunk and limbs, to be drawn with its bark's own picture. */
 export function treeHeliotropeWood(): PlantModel {
   return treeWood(HELIOTROPE);
+}
+
+// The broadleaf tree round the home clearing (Cordia, the islanders' carving wood): a small
+// spreading tree, wider than tall, on a short trunk that leans and forks at a man's height into
+// crooked limbs; a dense round crown whose skirts hang; orange flowers at its shoots' ends. Its
+// leaves are its own (cordia-leaves.ts).
+const CORDIA_LIMBS: readonly Limb[] = [
+  [1.9, 3.3, 0.6, 1.25],
+  [-1.7, 3.5, -0.8, 1.3],
+  [0.3, 3.4, -1.9, 1.2],
+  [0.1, 4.5, 0.2, 1.6],
+  [-0.6, 3.2, 1.7, 1.2],
+  [1.3, 4.0, -1.0, 1.1],
+  [-1.2, 4.2, 0.9, 1.1],
+];
+const CORDIA: RosetteTree = {
+  limbs: CORDIA_LIMBS,
+  ends: endsOf(CORDIA_LIMBS, 0.9, 0.3),
+  frame: {
+    trunk: {
+      points: [
+        [0.05, -0.9, 0.02],
+        [0.05, 0.08, 0.02],
+        [0.14, 0.9, 0.08],
+      ],
+      radii: [0.56, 0.34, 0.25, 0.21],
+      sides: 10,
+    },
+    fork: [0.3, 1.8, 0.12],
+    carries: [
+      [0, 5],
+      [1, 2],
+      [4, 6, 3],
+    ],
+    forksOut: 0.42,
+    forksUp: 0.45,
+    radii: { first: [0.15, 0.12, 0.1], second: [0.09, 0.06, 0.035] },
+    wanders: 0.2,
+    forks: { runsOn: 0.9, closesTo: 0.22, beginsInside: 0.45 },
+    bark: { roundTrunk: 5, roundLimb: 2, metresAlong: 0.32, limbSides: 6 },
+  },
+  crown: {
+    below: 0,
+    tallness: 0.62,
+    rosettes: { facesSky: 0.3, hasNoSecondLayer: true, cupped: 0.4, shell: [0.88, 1.03] },
+    toALimb: 56,
+    ofSize: 1.3,
+    size: 0.36,
+    reachBelowMiddle: 0.7,
+    inner: { share: 0.34, radii: 0.66, tint: [0.8, 0.84, 0.8], reachBelowMiddle: 0.9 },
+    wood: {
+      twigGroups: { round: 6, up: 2 },
+      branchGroups: 3,
+      forksAt: { branch: 0.4, twig: 0.72 },
+      thick: { stem: 0.03, branch: 0.018, twig: 0.009, tip: 0.006 },
+      // (grey, as its twigs are)
+      shade: [0.62, 0.7, 0.86],
+      rootedBelow: 0,
+      footInwards: 0,
+      twigsTurnUp: false,
+      // (its twigs are grey and crooked, bare but at their ends)
+      twigsCrook: { by: 0.16, leaveOver: 0.6 },
+      branchesFromAfar: true,
+    },
+    hasTwigs: true,
+  },
+};
+
+/** The broadleaf tree's crown; `broadleafTreeWood` is its trunk and limbs. */
+export function broadleafTree(random: Random): PlantModel {
+  return treeCrown(random, CORDIA);
+}
+
+/** The broadleaf tree's trunk and limbs, to be drawn with its bark's own picture. */
+export function broadleafTreeWood(): PlantModel {
+  return treeWood(CORDIA);
 }
 
 // The grove tree of the islet's middle (Pisonia): two or three pale, smooth, crooked stems from

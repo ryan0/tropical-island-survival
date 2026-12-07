@@ -76,6 +76,9 @@ export const plantsConfig = {
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
     pisoniaLeaf: [0.86, 0.86, 0.66],
+    // (measured against two photographs of the tree in sun: toned darker, its crown was half
+    // as light as theirs and too green)
+    cordiaLeaf: [1, 0.8, 0.62],
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
@@ -102,6 +105,12 @@ export const plantsConfig = {
       tone: [0.74, 0.75, 0.72],
       lightened: 1,
       broad: { across: 0.27, down: 0.19, share: 0.7 },
+    },
+    // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)
+    cordia: {
+      tone: [0.96, 0.95, 0.98],
+      lightened: 1.7,
+      broad: { across: 0.29, down: 0.21, share: 0.6 },
     },
   },
   /**
@@ -184,6 +193,9 @@ export const plantsConfig = {
       shownWithin: 420,
       simplerBeyond: 60,
       castsShadow: true,
+      // (small squares, so that the shape for close up is drawn for the trees at hand)
+      closeUpWithin: 14,
+      cellSize: 28,
     },
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
     scrubBush: {

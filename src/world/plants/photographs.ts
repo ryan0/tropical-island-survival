@@ -3,6 +3,8 @@ import type { Rgb } from '../../core/maths';
 import beachCreeper from './pictures/beach-creeper.webp';
 import beachSunflower from './pictures/beach-sunflower.webp';
 import coconutBark from './pictures/coconut-bark.webp';
+import cordiaBark from './pictures/cordia-bark.webp';
+import cordiaLeaf from './pictures/cordia-leaf.webp';
 import heliotropeBark from './pictures/heliotrope-bark.webp';
 import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
@@ -21,6 +23,10 @@ export interface PlantPhotographs {
   heliotropeLeaf: HTMLImageElement;
   /** A third of a metre of a tree heliotrope's trunk, upright, lapped into itself both ways. */
   heliotropeBark: HTMLImageElement;
+  /** One leaf of Cordia, its upper side, the notch at its base to its tip along the picture (cordia-leaves.ts reads it). */
+  cordiaLeaf: HTMLImageElement;
+  /** A fifth of a metre of a Cordia's trunk, upright, lapped into itself both ways. */
+  cordiaBark: HTMLImageElement;
   /** One leaf of Pisonia, its upper side, stalk to tip along the picture (pisonia-leaves.ts reads it). */
   pisoniaLeaf: HTMLImageElement;
   /** Two fifths of a metre of a Pisonia's pale trunk, upright, lapped into itself both ways. */
@@ -47,6 +53,8 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     heliotropeBark,
     pisoniaLeaf,
     pisoniaBark,
+    cordiaLeaf,
+    cordiaBark,
     beachCreeper,
     beachSunflower,
     coconutBark,

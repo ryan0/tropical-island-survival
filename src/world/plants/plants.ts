@@ -30,6 +30,7 @@ import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
+import { createCordiaSpray } from './cordia-leaves';
 import { createHeliotropeRosette } from './heliotrope-leaves';
 import { ROSETTE_SHAPES, withPlainPatch } from './leaf-rosettes';
 import { createNaupakaRosette } from './naupaka-leaves';
@@ -327,7 +328,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       ),
     };
   }
-  const { material: leaves, shadowMaterial: leafShadows } = leafyLook(models.leafAtlas);
   // A kind whose leaves stand in rosettes at its twigs' ends (leaf-rosettes.ts). The nearest of
   // its rosettes are drawn as their own leaves, growing out as the eye comes near; further off
   // each is a card bearing a picture of those same leaves, so that near and far are the one plant.
@@ -435,6 +435,18 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     plantsConfig.barks.heliotrope,
   );
   const pisoniaBark = treeBark('pisonia bark', photographs.pisoniaBark, plantsConfig.barks.pisonia);
+  const cordiaBark = treeBark('cordia bark', photographs.cordiaBark, plantsConfig.barks.cordia);
+  const { look: cordia, asLeaves: cordiaSpray } = rosetteLook({
+    name: 'cordia leaves',
+    leaf: photographs.cordiaLeaf,
+    tone: plantsConfig.tones.cordiaLeaf,
+    createShape: createCordiaSpray,
+    atMost: rosettes.atMostOfATree,
+    through: rosettes.through,
+    opens: plantsConfig.closeUpOpensOnATree,
+    // (a dense crown, looked up into from under it)
+    lightInItsShade: plantsConfig.lightInARoofsShade,
+  });
   // (its roof is far overhead: none of its sprays is drawn leaf by leaf. It is looked at from
   // underneath, where its leaves glow with the light that comes through the ones above.)
   const { look: pisonia } = rosetteLook({
@@ -546,7 +558,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       name: 'broadleafTree',
       config: kinds.broadleafTree,
       crownKind: 'tree',
-      parts: [{ model: models.broadleafTree, material: leaves, shadowMaterial: leafShadows }],
+      parts: [
+        { model: models.broadleafTree, ...cordia, sprigAsLeaves: cordiaSpray },
+        { model: models.broadleafTreeWood, material: cordiaBark },
+      ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.broadleafTree.ground)) return 0;
         const isInTheMiddle = spot.behindOcean > hedgeEnds(spot) + 3 && spot.behindLagoon > 5;
