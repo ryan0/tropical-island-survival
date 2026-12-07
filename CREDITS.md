@@ -6,6 +6,7 @@ what was cut). Each is in the public domain or may be used with its author named
 
 | Photograph | Author | Licence |
 |---|---|---|
+| [iNaturalist observation 254798684, Microsorum grossum (photo 456474587)](https://www.inaturalist.org/observations/254798684) | Samuel Brown | CC BY 4.0 |
 | [iNaturalist observation 352358378, Wollastonia biflora (photo 642775232)](https://www.inaturalist.org/observations/352358378) | Saryu Mae 前 朝琉 | CC BY 4.0 |
 | [iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)](https://www.inaturalist.org/observations/352358378) | Saryu Mae 前 朝琉 | CC BY 4.0 |
 | [iNaturalist observation 411353708, Cocos nucifera (photo 756724205)](https://www.inaturalist.org/observations/411353708) | nasua | CC BY 4.0 |

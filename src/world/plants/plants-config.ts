@@ -66,6 +66,7 @@ export const plantsConfig = {
     nuts: [0.01, 0.5],
     shareOfNutsWeathered: 0.6,
     trunks: [0.02, 0.3],
+    sprouts: [0.015, 0.45],
   },
 
   /** Nothing is planted this near the hut or the footpaths. */
@@ -89,6 +90,8 @@ export const plantsConfig = {
     naupakaLeaf: [0.6, 0.66, 0.3],
     // (its photograph is of a leaf with the sun behind it, a bright yellow-green)
     crinum: [0.64, 0.72, 1],
+    // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
+    atollFern: [0.5, 0.56, 0.36],
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
@@ -331,6 +334,31 @@ export const plantsConfig = {
       reach: 2,
       shownWithin: 200,
       simplerBeyond: 0,
+      castsShadow: true,
+    },
+    /**
+     * The atoll's fern (Microsorum grossum): clumps of knee-high lobed fronds in the shade under
+     * the palms and the trees, a few together where one has crept.
+     */
+    fern: {
+      count: 260,
+      stands: { storey: 'ground', wood: 0.04, leaves: [0, 0.6] },
+      tries: 60000,
+      ground: [1.9, 9],
+      reach: 1,
+      shownWithin: 60,
+      simplerBeyond: 12,
+      castsShadow: false,
+    },
+    /** A nut that has sprouted where it fell: its first undivided leaves, knee to waist high. */
+    sproutedNut: {
+      count: 170,
+      stands: { storey: 'ground', wood: 0.08, leaves: [0, 1] },
+      tries: 40000,
+      ground: [1.3, 9],
+      reach: 0.7,
+      shownWithin: 70,
+      simplerBeyond: 14,
       castsShadow: true,
     },
     /** A palm's trunk lying where it fell. */

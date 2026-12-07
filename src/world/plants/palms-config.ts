@@ -182,8 +182,6 @@ export const palmsConfig = {
     timesAlong: 11,
     timesRound: 8,
     tone: [0.76, 0.75, 0.74],
-    /** Where a palm's stump reads it for the pale wood of its break (things-on-the-ground.ts). */
-    nutsReadAt: [0.25, 0.25],
     /**
      * The picture read again broadly (so many times its usual laying, along and round) and
      * blurred, for the trunk's lighter and darker stretches, mixed in by its share.

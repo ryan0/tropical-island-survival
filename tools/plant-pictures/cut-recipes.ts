@@ -76,6 +76,13 @@ export interface Sheet {
 }
 
 export const sources: Record<string, Source> = {
+  atollFern: {
+    file: 'islet-plants/for-pictures/atoll-fern-whole-frond-flat-on-over-litter-even-light-aitutaki-inat.jpg',
+    title: 'iNaturalist observation 254798684, Microsorum grossum (photo 456474587)',
+    author: 'Samuel Brown',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/254798684',
+  },
   crinumLeaf: {
     file: 'islet-plants/for-pictures/spider-lily-leaves-flat-on-rarotonga.jpg',
     title: 'iNaturalist observation 293942497, Crinum asiaticum (photo 529039936)',
@@ -203,6 +210,23 @@ const cell = (index: number): readonly [number, number, number, number] => [
 ];
 
 export const sheets: Sheet[] = [
+  {
+    // The atoll's fern: one whole frond flat on, its stalk at the left and its tip at the right,
+    // cut out of the dead leaves it lay over.
+    name: 'atoll-fern',
+    size: [512, 512],
+    cuts: [
+      {
+        from: 'atollFern',
+        middle: [790, 1065],
+        side: 1700,
+        turn: -90,
+        kept: 'green-leaf',
+        within: [0.97, 0.64],
+        into: [0, 0, 512, 512],
+      },
+    ],
+  },
   {
     // The spider lily: a stretch of the middle of one strap leaf, its base at the left, with its
     // fine veins running along it (a leaf of ours reads it over and over along its length, there

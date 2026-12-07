@@ -24,6 +24,8 @@ import {
   pandanusWood,
 } from './pandanus';
 import type { PlantModel } from './plant-shape';
+import { atollFern } from './atoll-fern';
+import { coconutSprout, sproutedNut } from './coconut-sprouts';
 import { spiderLily } from './spider-lily';
 import {
   coconut,
@@ -57,6 +59,9 @@ export interface PlantModels {
   scrubBush: PlantModel;
   /** The spider lily (its name here is from when it was a plain star of leaves). */
   rosette: PlantModel;
+  fern: PlantModel;
+  coconutSprout: PlantModel;
+  sproutedNut: PlantModel;
   /** The same plant, grown, with its head of white flowers. */
   rosetteInFlower: PlantModel;
   screwPineLeaves: PlantModel;
@@ -96,6 +101,8 @@ export const TALL_HEDGE_GROWN = 1.8;
 const DRAWN_BY_THE_OLD_HEDGE = 1312;
 const CREEPER_SEED = 864197532;
 const LILY_SEED = 975318642;
+const FERN_SEED = 420975318;
+const SPROUT_SEED = 864209753;
 const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
 const HELIOTROPE_SEED = 318642975;
@@ -162,6 +169,9 @@ export function createPlantModels(): PlantModels {
       spiderLily(() => createShapeRandom(LILY_SEED), false),
     ),
     rosetteInFlower: spiderLily(() => createShapeRandom(LILY_SEED), true),
+    fern: atollFern(() => createShapeRandom(FERN_SEED)),
+    coconutSprout: coconutSprout(() => createShapeRandom(SPROUT_SEED)),
+    sproutedNut: sproutedNut(),
     screwPineLeaves: inPlaceOf(
       DRAWN_BY_THE_OLD_PANDANUS,
       pandanusLeaves(createShapeRandom(PANDANUS_SEED)),

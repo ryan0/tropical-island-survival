@@ -239,6 +239,45 @@ export const plantBenches: Bench[] = [
     views: [{ name: 'walking-up', away: 2.2, eye: 1.6, aim: 0.3, bearing: 90 }],
   },
   {
+    name: 'fern',
+    kind: 'fern',
+    near: [-8, 138],
+    views: [
+      {
+        name: 'at-arms-length',
+        away: 1.3,
+        eye: 1.6,
+        aim: 0.3,
+        bearing: 90,
+        photo: 'islet-plants/atoll-fern-ground-cover-at-foot-of-coconut-palms-rakahanga.jpg',
+      },
+      { name: 'walking-up', away: 4, eye: 1.7, aim: 0.3, bearing: 200 },
+    ],
+  },
+  {
+    name: 'sprouted-nut',
+    kind: 'sproutedNut',
+    near: [-22, 131],
+    views: [
+      {
+        name: 'at-arms-length',
+        away: 1.3,
+        eye: 1.6,
+        aim: 0.35,
+        bearing: 90,
+        photo: 'islet-plants/young-coconut-seedling-split-leaves-nut-on-ground-midway.jpg',
+      },
+      {
+        name: 'walking-up',
+        away: 4,
+        eye: 1.7,
+        aim: 0.4,
+        bearing: 200,
+        photo: 'islet-plants/young-coconut-sprouted-nut-on-white-sand-aitutaki.jpg',
+      },
+    ],
+  },
+  {
     name: 'fallen-trunk',
     kind: 'fallenTrunk',
     near: [-8, 145],

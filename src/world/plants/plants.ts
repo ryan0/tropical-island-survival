@@ -157,6 +157,8 @@ const PLANTED_IN_ORDER = [
   'scrubBush',
   'beachSunflower',
   'rosette',
+  'fern',
+  'sproutedNut',
   'stump',
   'fallenTrunk',
   'vineMat',
@@ -542,28 +544,38 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const sunflower = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower),
   );
-  // The spider lily's own picture: a stretch of its leaf, and a head of its flowers cut out.
-  const lilyPicture = new CanvasTexture(
-    tonedPicture(photographs.crinum, 512, 512, plantsConfig.tones.crinum),
-  );
-  lilyPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-  keepCoverageFarOff(lilyPicture, LEAF_CUTOFF);
-  const lily = {
-    material: lightLeavesFromBothSides(
-      new MeshLambertMaterial({
-        map: lilyPicture,
+  /** What a plant built of its own cut-out photograph is drawn with, and its shadow. */
+  function cutOutLook(
+    photograph: HTMLImageElement,
+    tone: Rgb,
+    name: string,
+  ): Pick<PlantPart, 'material' | 'shadowMaterial'> {
+    const picture = new CanvasTexture(
+      tonedPicture(photograph, photograph.naturalWidth, photograph.naturalHeight, tone),
+    );
+    picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+    keepCoverageFarOff(picture, LEAF_CUTOFF);
+    return {
+      material: lightLeavesFromBothSides(
+        new MeshLambertMaterial({
+          map: picture,
+          alphaTest: LEAF_CUTOFF,
+          side: DoubleSide,
+          vertexColors: true,
+        }),
+        name,
+      ),
+      shadowMaterial: new MeshDepthMaterial({
+        depthPacking: RGBADepthPacking,
+        map: picture,
         alphaTest: LEAF_CUTOFF,
-        side: DoubleSide,
-        vertexColors: true,
       }),
-      'spider lily',
-    ),
-    shadowMaterial: new MeshDepthMaterial({
-      depthPacking: RGBADepthPacking,
-      map: lilyPicture,
-      alphaTest: LEAF_CUTOFF,
-    }),
-  };
+    };
+  }
+  // The spider lily's own picture: a stretch of its leaf, and a head of its flowers cut out.
+  const lily = cutOutLook(photographs.crinum, plantsConfig.tones.crinum, 'spider lily');
+  // The atoll fern's: one whole frond.
+  const fern = cutOutLook(photographs.atollFern, plantsConfig.tones.atollFern, 'atoll fern');
   // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.
   const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, dependencies.uniforms);
   // A frond on the ground is dead: the palms' frond with its green taken out, the colour of straw.
@@ -795,6 +807,53 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      // The fern: in the shade inland, under the palms and at the trees' feet and thickest at
+      // the grove's edge, a few clumps together and then none for a way.
+      name: 'fern',
+      config: kinds.fern,
+      parts: [{ model: models.fern, ...fern }],
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.fern.ground)) return 0;
+        if (spot.behindOcean < hedgeEnds(spot) + 3 || spot.behindLagoon < 4) return 0;
+        const inShade = isUnderAPalm(spot.x, spot.z) ? 0.5 : 0.12;
+        const atTheGrove = spot.grove > 0.15 && spot.grove < 0.85 ? 0.8 : spot.grove * 0.3;
+        // (in patches some steps across)
+        const patch =
+          Math.sin(spot.x * 0.21 + 1.3) * Math.sin(spot.z * 0.17 + 0.4) > 0.15 ? 1 : 0.1;
+        if (random() > Math.max(inShade, atTheGrove) * patch) return 0;
+        return 0.75 + random() * 0.55;
+      },
+      chooseColour(colour) {
+        const brightness = 0.85 + random() * 0.3;
+        const yellowing = random() ** 2;
+        colour.setRGB(
+          brightness * (1 + 0.25 * yellowing),
+          brightness,
+          brightness * (1 - 0.2 * yellowing),
+        );
+      },
+    },
+    {
+      // Where a nut fell and was left: under the palms, and a few on the open sand.
+      name: 'sproutedNut',
+      config: kinds.sproutedNut,
+      parts: [
+        { model: models.coconutSprout, ...lily },
+        // (the nut: weathered grey, as one that has lain long enough to sprout is)
+        { model: models.sproutedNut, material: palmBark, tint: [1.05, 1.0, 0.92] },
+      ],
+      sizeAt({ x, z, height }) {
+        if (isOffGround(height, kinds.sproutedNut.ground)) return 0;
+        const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.sprouts);
+        if (random() > chance * fewerFarFromHome(x, z)) return 0;
+        return 0.7 + random() * 0.65;
+      },
+      chooseColour(colour) {
+        const brightness = 0.82 + random() * 0.24;
+        colour.setRGB(brightness, brightness, brightness * 0.96);
+      },
+    },
+    {
       name: 'fallenFrond',
       config: kinds.fallenFrond,
       parts: [{ model: models.fallenFrond, material: fallenFronds }],
@@ -873,7 +932,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // A nut lately fallen is brown; one that has lain is a weathered grey, as most are. (Its
       // husk is the palms' bark, which is grey: these are what that is multiplied by.)
       chooseColour(colour) {
-        const brightness = 1.05 + random() * 0.4;
+        const brightness = 0.9 + random() * 0.35;
         const weathered = random() < plantsConfig.fallenFromPalms.shareOfNutsWeathered ? 1 : 0;
         const redness = random();
         colour.setRGB(

@@ -133,8 +133,8 @@ const STUMP_RINGS = [
 ] as const;
 // Where a trunk broke: splinters of pale wood round the rim, and its soft heart rotted out and
 // dark, a hand below them. (A flat lid of pale wood, it was a tin's.)
-const BROKEN_WOOD: Triple = [1.02, 0.92, 0.76];
-const ROTTED_HEART: Triple = [0.42, 0.36, 0.3];
+const BROKEN_WOOD: Triple = [1.15, 1.0, 0.8];
+const ROTTED_HEART: Triple = [0.5, 0.42, 0.34];
 const HEART_BELOW_RIM = 0.16;
 // The foot a fallen palm was torn out by: a blunt mass of dead roots, dark with the soil in it.
 const TORN_ROOTS: readonly [rim: Triple, middle: Triple] = [
@@ -144,11 +144,6 @@ const TORN_ROOTS: readonly [rim: Triple, middle: Triple] = [
 const ROOTS_STAND_OUT = 0.24;
 // The bark's picture is laid along a palm's trunk so many times a metre, and round a stump so
 // many times, as shares of how often the palms' material repeats it (palms-config.ts).
-// (the break at its top is one plain spot of the bark, coloured as broken wood)
-const NUTS_BARK = [
-  palmsConfig.bark.nutsReadAt[0] / palmsConfig.bark.timesAlong,
-  palmsConfig.bark.nutsReadAt[1] / palmsConfig.bark.timesRound,
-] as const;
 const STUMP_BARK = {
   alongAMetre: 1 / palmsConfig.bark.metresAlong / palmsConfig.bark.timesAlong,
   round: 12 / palmsConfig.bark.timesRound,
@@ -170,13 +165,19 @@ function addEnd(
   facing: Triple,
   [atRim, atMiddle]: readonly [Triple, Triple] = [BROKEN_WOOD, ROTTED_HEART],
 ): void {
+  // (It reads the bark's picture across itself, for the grain of torn wood: one plain spot of
+  // it, an end was a sheet of paper.)
+  const grain = (x: number, y: number, z: number): [number, number] => [
+    (x + y) * STUMP_BARK.alongAMetre * 2,
+    (z * 3) / palmsConfig.bark.timesRound,
+  ];
   for (let a = 0; a < rim.length - 1; a++) {
     const [x0, y0, z0] = rim[a];
     const [x1, y1, z1] = rim[a + 1];
     triangles.add(
-      [...middle, NUTS_BARK[0], NUTS_BARK[1], ...facing, atMiddle],
-      [x1, y1, z1, NUTS_BARK[0], NUTS_BARK[1], ...facing, atRim],
-      [x0, y0, z0, NUTS_BARK[0], NUTS_BARK[1], ...facing, atRim],
+      [...middle, ...grain(...middle), ...facing, atMiddle],
+      [x1, y1, z1, ...grain(x1, y1, z1), ...facing, atRim],
+      [x0, y0, z0, ...grain(x0, y0, z0), ...facing, atRim],
     );
   }
 }
@@ -407,8 +408,10 @@ function nutOf(round: number, along: number): BufferGeometry {
       ]);
     }
   }
+  // (its rings run along it, not down it as a ball's do: its triangles are named the other way
+  // round, or its outside would be its inside)
   addBallTriangles(corners, round, along, (a, b, c) => {
-    triangles.add(a, b, c);
+    triangles.add(a, c, b);
   });
   return triangles.geometry();
 }

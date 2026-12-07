@@ -1,5 +1,6 @@
 import { createCanvas } from '../../core/canvas';
 import type { Rgb } from '../../core/maths';
+import atollFern from './pictures/atoll-fern.webp';
 import beachCreeper from './pictures/beach-creeper.webp';
 import beachSunflower from './pictures/beach-sunflower.webp';
 import coconutBark from './pictures/coconut-bark.webp';
@@ -44,6 +45,8 @@ export interface PlantPhotographs {
   beachSunflower: HTMLImageElement;
   /** A long run of a coconut palm's trunk: the trunk's length runs across it, twelve leaf-scar rings. */
   coconutBark: HTMLImageElement;
+  /** One whole frond of the atoll's fern flat on, its stalk at the left and its tip at the right, cut out (atoll-fern.ts reads it). */
+  atollFern: HTMLImageElement;
   /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower (spider-lily.ts reads it). */
   crinum: HTMLImageElement;
 }
@@ -70,6 +73,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     beachSunflower,
     coconutBark,
     crinum,
+    atollFern,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
   const pictures = await Promise.all(names.map((name) => read(files[name])));

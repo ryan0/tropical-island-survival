@@ -60,10 +60,38 @@ const LILY = {
 const GOLDEN_ANGLE = 2.39996;
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
-/** One leaf: `outwards` is its place among the leaves, 0 the innermost to 1 the outermost. */
-function addLeaf(
+/** What a strap leaf is, for a plant that grows a fountain of them from one foot. */
+export interface StrapLeaf {
+  /** The leaves spring from this high above the ground (m). */
+  springsFrom: number;
+  /** A leaf's length and its greatest width (m), the innermost and the outermost. */
+  length: readonly [number, number];
+  width: readonly [number, number];
+  /** How far it rises from level where it springs (radians), the innermost and the outermost. */
+  rises: readonly [number, number];
+  /** How far it has bent over by its tip (radians), the innermost and the outermost. */
+  bendsOver: readonly [number, number];
+  /** Its edges stand this share of its half width above its midrib: a channel. */
+  channel: number;
+  /** Its width at its foot, as a share of its greatest, which it reaches this far along. */
+  footWidth: number;
+  widestAt: number;
+  /** What an old leaf's colour is multiplied by, at its foot and at its tip. */
+  oldTint: readonly [Triple, Triple];
+  /** A living leaf's shade at its foot, down among the others, and along the rest of it. */
+  shade: readonly [number, number];
+  /** What a living leaf's colour is multiplied by. */
+  green: Triple;
+}
+
+/**
+ * One strap leaf, wearing the stretch of leaf in the lily's picture: `outwards` is its place
+ * among the leaves, 0 the innermost to 1 the outermost.
+ */
+export function addStrapLeaf(
   triangles: Triangles,
   random: Random,
+  strap: StrapLeaf,
   way: number,
   outwards: number,
   isOld: boolean,
@@ -71,11 +99,11 @@ function addLeaf(
   widthTimes: number,
 ): void {
   const length =
-    mix(LILY.length[0], LILY.length[1], Math.sqrt(outwards)) * (0.88 + 0.24 * random());
-  const width = mix(LILY.width[0], LILY.width[1], outwards) * (0.9 + 0.2 * random()) * widthTimes;
-  const rises = mix(LILY.rises[0], LILY.rises[1], outwards ** 0.8) + (random() - 0.5) * 0.24;
+    mix(strap.length[0], strap.length[1], Math.sqrt(outwards)) * (0.88 + 0.24 * random());
+  const width = mix(strap.width[0], strap.width[1], outwards) * (0.9 + 0.2 * random()) * widthTimes;
+  const rises = mix(strap.rises[0], strap.rises[1], outwards ** 0.8) + (random() - 0.5) * 0.24;
   const bendsOver =
-    mix(LILY.bendsOver[0], LILY.bendsOver[1], outwards) * (0.8 + 0.4 * random()) +
+    mix(strap.bendsOver[0], strap.bendsOver[1], outwards) * (0.8 + 0.4 * random()) +
     (isOld ? 0.5 : 0);
   const outX = Math.cos(way);
   const outZ = Math.sin(way);
@@ -86,28 +114,29 @@ function addLeaf(
   const [edge, otherEdge] = IN_THE_PICTURE.leafAcross;
 
   let x = outX * 0.03;
-  let y = LILY.neck.height - 0.05;
+  let y = strap.springsFrom;
   let z = outZ * 0.03;
   let previous: Corner[] | null = null;
   for (let piece = 0; piece <= pieces; piece++) {
     const along = piece / pieces;
     const slope = rises - bendsOver * along ** 1.4;
     const widens =
-      along < LILY.widestAt
-        ? LILY.footWidth + (1 - LILY.footWidth) * Math.sin(((along / LILY.widestAt) * Math.PI) / 2)
-        : 1 - ((along - LILY.widestAt) / (1 - LILY.widestAt)) ** 2.4;
+      along < strap.widestAt
+        ? strap.footWidth +
+          (1 - strap.footWidth) * Math.sin(((along / strap.widestAt) * Math.PI) / 2)
+        : 1 - ((along - strap.widestAt) / (1 - strap.widestAt)) ** 2.4;
     const half = (width / 2) * Math.max(0.02, widens);
     // The way its upper side faces: square to the way it runs, and up.
     const faces: Triple = [-Math.sin(slope) * outX, Math.cos(slope), -Math.sin(slope) * outZ];
-    const lifts = LILY.channel * half;
-    const shade = light * mix(LILY.shade[0], LILY.shade[1], Math.min(1, along * 3));
+    const lifts = strap.channel * half;
+    const shade = light * mix(strap.shade[0], strap.shade[1], Math.min(1, along * 3));
     const colour: Triple = isOld
       ? [
-          shade * mix(LILY.oldTint[0][0], LILY.oldTint[1][0], along),
-          shade * mix(LILY.oldTint[0][1], LILY.oldTint[1][1], along),
-          shade * mix(LILY.oldTint[0][2], LILY.oldTint[1][2], along),
+          shade * mix(strap.oldTint[0][0], strap.oldTint[1][0], along),
+          shade * mix(strap.oldTint[0][1], strap.oldTint[1][1], along),
+          shade * mix(strap.oldTint[0][2], strap.oldTint[1][2], along),
         ]
-      : [shade * LILY.green[0], shade * LILY.green[1], shade * LILY.green[2]];
+      : [shade * strap.green[0], shade * strap.green[1], shade * strap.green[2]];
     // (it reads its stretch of the picture there and back, so that its veins run on unbroken)
     const u = piece % 2 === 0 ? alongFrom : alongTo;
     const row: Corner[] = [-1, 0, 1].map((side) => {
@@ -140,7 +169,7 @@ function addLeaf(
 }
 
 /** A stem of the leaf's own stuff between two points: the neck, and the flowers' stalk. */
-function addStem(
+export function addStrapStem(
   triangles: Triangles,
   from: Triple,
   to: Triple,
@@ -201,7 +230,14 @@ function addFlowerHead(triangles: Triangles, [x, y, z]: Triple): void {
 function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triangles {
   const triangles = createTriangles();
   const { neck } = LILY;
-  addStem(triangles, [0, -0.05, 0], [0, neck.height, 0], neck.radius, neck.sides, [0.8, 0.86, 0.7]);
+  addStrapStem(
+    triangles,
+    [0, -0.05, 0],
+    [0, neck.height, 0],
+    neck.radius,
+    neck.sides,
+    [0.8, 0.86, 0.7],
+  );
   // Further off, every other leaf, half as wide again.
   const each = isNear ? 1 : 2;
   const firstWay = random() * FULL_TURN;
@@ -210,9 +246,10 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
     const way = firstWay + leaf * GOLDEN_ANGLE + (random() - 0.5) * 0.5;
     const leafsOwn = createLeafRandom(random);
     if (leaf % each !== 0) continue;
-    addLeaf(
+    addStrapLeaf(
       triangles,
       leafsOwn,
+      { ...LILY, springsFrom: LILY.neck.height - 0.05 },
       way,
       leaf / (LILY.leaves - 1),
       leaf >= LILY.leaves - LILY.old,
@@ -222,7 +259,7 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
   }
   if (isInFlower) {
     const { head, radius } = LILY.stalk;
-    addStem(
+    addStrapStem(
       triangles,
       [0.02, neck.height - 0.04, 0.01],
       head,
@@ -236,7 +273,7 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
 }
 
 /** A leaf's own run of numbers, begun from one draw of the plant's: however many a leaf uses, the next leaf's are the same. */
-function createLeafRandom(random: Random): Random {
+export function createLeafRandom(random: Random): Random {
   let state = Math.floor(random() * 0x7fffffff) || 1;
   return () => {
     state = (state * 48271) % 0x7fffffff;
