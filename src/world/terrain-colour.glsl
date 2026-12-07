@@ -64,7 +64,10 @@ const vec3 WARM_SAND = vec3(0.722, 0.715, 0.703);
 const vec3 GREY_SAND = vec3(0.706, 0.71, 0.712);
 // Inland the sand is a shade greyer than the beach's, for the dust of old leaves (the sand's colour is multiplied
 // by this); and in deep shade, where what falls rots where it lies, it and the litter are darker and browner.
-const vec3 GROVE_SAND = vec3(0.905, 0.9, 0.885);
+// (Half as much greyer as it was, 7 December 2026: five critics of the ground running called the inland sand
+// "concrete", and measured in the clearing it was 190 191 175 where the photographs' grove floors and beaches are
+// 198 to 238.)
+const vec3 GROVE_SAND = vec3(0.955, 0.95, 0.94);
 const vec3 DEEP_SHADE_STAIN = vec3(0.80, 0.76, 0.70);
 const vec3 UNDER_A_SHRUB = vec3(0.46, 0.47, 0.45);
 // Soil. Where litter has lain and rotted longest the sand has turned to a dark crumb of humus (measured on the

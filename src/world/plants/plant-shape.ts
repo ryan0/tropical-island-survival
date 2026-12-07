@@ -42,6 +42,11 @@ export interface DarkCore {
   rings: number;
   /** Whether it is left out of the simpler shape, which is seen from too far to see into. */
   notFromAfar?: boolean;
+  /**
+   * Whether it is in the simpler shape alone: from near enough to see between the leaves, a ball
+   * behind them is seen for what it is ("black voids and flat olive slabs inside the hedge").
+   */
+  onlyFromAfar?: boolean;
   /** What its picture's colours are multiplied by: 1 if left out. */
   shade?: number;
   /**
@@ -147,6 +152,7 @@ function addDarkCore(
     rings,
     notFromAfar,
     goesCloseUp,
+    onlyFromAfar = false,
     shade = 1,
     isInShade = false,
   }: DarkCore,
@@ -183,8 +189,9 @@ function addDarkCore(
     corner[7],
   ];
   addBallTriangles(corners, segments, rings, (a, b, c) => {
-    full.add(a, b, c, region);
     if (notFromAfar !== true) simpler.add(a, b, c, region);
+    if (onlyFromAfar) return;
+    full.add(a, b, c, region);
     if (closeUp === null) return;
     if (goesCloseUp === true) {
       closeUp.addOpening(gone(a), gone(b), gone(c), region, whole(a), whole(b), whole(c));

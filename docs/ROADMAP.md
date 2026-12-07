@@ -3572,10 +3572,12 @@ cracked stone egg". What was done about them:
   its middle tones. Painted red for one build, half of what is seen of a hedge from the beach is the backs of
   its rosettes' cards: lit alike from both sides, they were as bright as its top. A bush's leaf now gives
   back seven tenths of the light from its underside (`undersideOfABushsLeafGives`; not a tree's, whose roof
-  is seen from under and glows). And each hedge bush has a dark heart again (`NAUPAKA_HEART`,
-  `DarkCore` in `plant-shape.ts`): a ball of its own leaves in deep shade inside each larger mass, drawn
-  first, which is what shows between its rosettes from 8 m and beyond, as in every photograph; near the eye
-  it draws in to nothing by degrees, since there the eye looks in among the wood.
+  is seen from under and glows). And each hedge bush has a dark heart again, in its far shape (`NAUPAKA_HEART`,
+  `DarkCore` in `plant-shape.ts`): a ball of its own leaves in deep shade inside its largest mass, lit as
+  an inside is and never by the sun, which is what shows between a far hedge's rosettes, as in every
+  photograph. (It was first in the nearer shapes too, drawing in to nothing near the eye. Three critics in
+  two rounds saw it for a ball: "black holes", "bright horizontal lime streaks" when the sun lit its top,
+  "flat olive slabs" when it did not. From 22 m on, nobody has.)
 - *The hedge as one bank.* 560 bushes for 425 (the count had been what stopped it); and among them the
   painted mats no longer crowd a shrub's foot (it was the lawn), are olive as the photographs' leaves are,
   and are thinned so the sand shows through (`THICKEST_MAT`).
@@ -3630,14 +3632,16 @@ cracked stone egg". What was done about them:
   not notice while playing; stills cannot show a shape coming in as he walks.
 - *Measured and not found:* the hedge's dark hearts were hoped to save colouring what is behind them. A
   count of the dots really coloured in a frame (those that pass the depth test in the frame's own order and
-  are not cut out) is 2.0 a dot at the hedge with or without them. They are kept for the look alone.
+  are not cut out) is 2.0 a dot at the hedge with or without them. They are kept for the look alone, and
+  from afar alone.
 
 **The third round** (three fresh critics again, on the build after the second round's work: all "no").
 Some of what the second round's work had done was named as a fault of its own, and mended:
 
 - *The hedge's hearts were black* ("shade goes to black holes"; "a row of rosette heaps with dark holes"):
-  the heart's picture is near black by itself. It is lifted until the hedge's darkest fifth from the beach
-  measures as the photograph's does.
+  the heart's picture is near black by itself. Lifted, and lit by the sun on its top, it was "bright
+  horizontal lime streaks" to the fourth round's critic; lit as an inside and of one colour, "flat olive
+  slabs". It is kept in the far shape alone.
 - *The rosettes were "flat stars"*: the mend for the pale rims had sunk every near card flat, and the
   rosettes that are not among the 150 drawn as leaves were left as flat cards within five metres. A card
   sinks less (to seven tenths of its cup) and only over the last metre before its leaves are full grown.
@@ -3667,7 +3671,9 @@ triangles).
 *What the third round's critics still name, and nothing was done about:* crowns "of identical puzzle-piece
 leaves" with clean round outlines (Cordia's most); stands "open and evenly spaced", with nothing grown into
 anything else; late afternoon that "looks almost the same as noon"; sand with "no grain and no relief", and
-no footprints; litter that is "paper cut-outs"; shade in "soft, broad smears"; trunks that are "smooth
+no footprints (after the fourth round the bottom of a hollow in loose sand is a little darker whatever the
+sun, `HOLLOW_SEES_LESS_SKY`, and the inland sand half as much greyer than the beach's as it was, by measure:
+190 191 175 in the clearing against the photographs' 198 to 238); litter that is "paper cut-outs"; shade in "soft, broad smears"; trunks that are "smooth
 taupe tubes"; the pandanus's roots "a broom of identical tubes"; palms all healthy and alike; fallen fronds
 "rigid ribbons... like a comb"; nothing yellowed, eaten or torn in a living plant; no ironwood, no vine
 over a bush, no flotsam.

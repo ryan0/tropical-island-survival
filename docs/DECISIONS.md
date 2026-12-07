@@ -218,8 +218,8 @@ the git tag `build-78`.
 38. **A bush's leaf is darker underneath; a tree's is not.** Half of what is seen of a hedge from the beach is
     the undersides of its rosettes, and lit alike from both sides they were as bright as its top: "an even
     lime". A leaf of a bush gives back seven tenths of its light from underneath
-    (`undersideOfABushsLeafGives`), and each hedge bush has a dark heart inside it, which is what shows
-    between its rosettes. A tree's roof is looked up into, and glows: it keeps its light
+    (`undersideOfABushsLeafGives`), and from afar each hedge bush has a dark heart inside it, which is what shows
+    between its rosettes (nearer, a ball behind the leaves is seen for a ball). A tree's roof is looked up into, and glows: it keeps its light
     (`lightInARoofsShade`). Measured, not judged by eye: the hedge's dots, sorted dark to light in fifths,
     against a hedge at midday beside its sand (`docs/LOOK.md`, "Leaves against photographs"; 7 December 2026).
 

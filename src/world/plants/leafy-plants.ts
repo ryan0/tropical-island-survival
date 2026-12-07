@@ -63,17 +63,14 @@ const NAUPAKA_MASSES: readonly {
   { centre: [-0.56, 0.36, -0.5], radii: [0.64, 0.45, 0.64], reachBelowMiddle: 0.65, share: 0.2 },
   { centre: [0.1, 0.3, 0.75], radii: [0.5, 0.36, 0.5], reachBelowMiddle: 0.6, share: 0.1 },
 ];
-// A mound's dark heart: a ball inside each of its larger masses, so much of the mass's size, of
-// the bush's own leaves in deep shade (leaf-atlas.ts). What is seen between a hedge's rosettes
-// from the beach is then the dark inside of the bush, as in every photograph of one, and not
-// the lit leaves of its far side; and nothing behind the ball is coloured, which on a screen
-// full of hedge is most of the hedge. Near the eye it draws in to nothing (plant-shape.ts).
-// (Its picture is near black, and multiplied by `shade`. As the picture is, and at half that,
-// it measured darker than the photographs' own darkest fifth, and three critics named it:
-// "shade goes to black holes", where "in their shade you can still see stems and the leaves
-// inside". At a little over twice the picture's own, the hedge's darkest fifth from the beach
-// is 18 30 9 against the photograph's 22 46 3: docs/LOOK.md, "Leaves against photographs".)
-const NAUPAKA_HEART = { forAMassOfShare: 0.2, ofItsMass: 0.62, shade: 2.2 } as const;
+// A mound's dark heart: a ball inside its largest mass, so much of the mass's size, of the bush's
+// own leaves in deep shade (leaf-atlas.ts), in the shape it has from afar alone. What is seen
+// between a far hedge's rosettes is then the dark inside of the bush, as in every photograph of
+// one, and not the lit leaves of its far side. It is lit as an inside is (plant-shape.ts,
+// `isInShade`). (It was in the nearer shapes too, drawing in to nothing near the eye: three
+// critics in two rounds saw it for a ball, "black holes", "lime streaks" when the sun lit it,
+// "flat olive slabs" when it did not.) Its picture is near black, and multiplied by `shade`.
+const NAUPAKA_HEART = { ofItsMass: 0.62, shade: 2.2 } as const;
 const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * factor, z * factor];
 
 /**
@@ -84,16 +81,14 @@ export function beachShrub(random: Random, grown: number): PlantModel {
   const shrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
   const everyRosette: SprigPlace[] = [];
   NAUPAKA_MASSES.forEach(({ centre, radii, reachBelowMiddle, share }, which) => {
-    // (first, so that it is drawn first and what is behind it is not coloured at all)
-    if (share >= NAUPAKA_HEART.forAMassOfShare) {
+    if (which === 0) {
       shrub.addDarkCore({
         centre: times(centre, grown),
         radius: radii[0] * grown * NAUPAKA_HEART.ofItsMass,
         halfHeight: radii[1] * grown * NAUPAKA_HEART.ofItsMass,
         segments: 6,
         rings: 3,
-        notFromAfar: which > 0,
-        goesCloseUp: true,
+        onlyFromAfar: true,
         shade: NAUPAKA_HEART.shade,
         isInShade: true,
       });

@@ -549,8 +549,8 @@ than green, no less green than red), their mean, and that as a share of the same
 - **A hedge of naupaka at midday beside its sand** (Midway, `midway-beach-top-plant-edge-midday`), its dots
   sorted from dark to light and averaged in fifths: 22 46 3, 46 74 15, 62 91 29, 80 109 46, 128 153 105, with
   the sand at 216. A fifth of it is nearly black (the inside, seen between the rosettes), and its lightest
-  fifth is whitened by the sky on its wax. Ours, after the undersides and the dark hearts: 18 30 9, 40 59 19,
-  64 90 31, 94 127 46, 134 179 92 with the sand at 216 (`tools/look/leaf-colour.ts --fifths`, the left 45
+  fifth is whitened by the sky on its wax. Ours, after the undersides and the dark hearts: 17 28 9, 40 58 20,
+  64 90 32, 94 127 47, 134 179 93 with the sand at 216 (`tools/look/leaf-colour.ts --fifths`, the left 45
   hundredths of the belt seen from the beach, between 44 and 61 hundredths of the way down). What is left: the lightest fifth is still a purer green
   than the photograph's (the far leaves have no shine of the sky; only those near the eye do).
 - The bench's light is mid-afternoon and warm: a kind measured there has less blue than the same kind at noon.
