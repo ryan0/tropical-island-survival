@@ -30,6 +30,12 @@ painted leaves and painted, banded trunks: photographs for Pisonia's bark and le
 for a whorled leaf, `bark-laying.ts` and a part of its own for the wood); (4) the pandanus's own round. What
 each kind still lacks is listed under its paragraph in "The plants against photographs".
 
+*And after his look at it (7 December 2026):* "this is looking really good"; six faults found at a first
+glance are mended ("Ryan's notes on the second sitting", below: an inside-out trunk, gaps at forks, palm
+trunks that took no shadow, bark all one colour, floating leaves, the palms' fronds), and **the next thing is
+a plan with him for the remaining vegetation**: the broadleaf tree, the grove, the pandanus, and what small
+kinds to add. The phone read 45 to 55 frames a second; a performance pass comes later, at his word.
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 
@@ -3047,6 +3053,9 @@ up by a sixth everywhere: the heliotrope's wood is a part of its own, drawn squa
 1.86 MB, 790 kB as sent. It builds itself in the test renderer in about nine seconds, as it did before the
 sittings.)
 
+**What the phone said** (Ryan, 7 December 2026, of the second sitting's end): 45 to 55 frames a second, "fine
+for now though we will have to do performance passes later". It read mid-50s to 60 after the first sitting.
+
 A first build of the night's changes stood at 1547 at the hedge and was cut back (leaves of fewer
 triangles, real leaves only within 4.6 m, cards in place of cups where real leaves take over, the twigs'
 range pulled in from 9.5 m to 7). What is left is mostly triangles that are drawn as points (a twig not yet
@@ -3149,8 +3158,9 @@ pale scar marked every laying, and lapped into itself both ways), which goes fou
 twice round a limb and along them once in 0.42 m. Laying a bark picture again and again has one owner for
 palms and trees (`bark-laying.ts`: each tree's bark begins at a place of its own, and the picture is read once
 more, broadly, for lighter and darker stretches; the palms' pictures are the same to the dot after the move).
-The trunk swells at its foot and has ten sides; a limb that leans has each of its level rings drawn out along
-the lean (`runs` on a stem), or it is a blade. The bark is drawn half as light again as its photograph, whose
+The trunk swells at its foot and has ten sides; a limb that leans has its rings square to the way it runs
+(`runs` on a stem: level rings, as an upright stem has, made it a blade; drawn out along the lean, which was
+tried first, a limb near level was a plank). The bark is drawn half as light again as its photograph, whose
 camera made a pale bark a middle grey: at the photograph's tone the trunk under its crown was black.
 Such a limb is lit square to the way it runs: lit as an upright stem is, it was bright along its underside.
 *Open:* a limb meets the trunk in a butt end; the twigs of one fork fan out straight, which shows from under the crown; its flowers (curled white
@@ -3186,6 +3196,49 @@ then builds itself, which the browser's "loaded" does not wait for. The test wai
 "loaded" for the build's label, and passed only while the photographs happened to be read first; with two more
 of them it failed every time (and once before that on GitHub's slower machine, at `d7a2ba8`). It waits for the
 page to build now.
+
+### Ryan's notes on the second sitting, and what was done (7 December 2026)
+
+"Overall though this is looking really good. Lets resolve these issues first and then we will make a plan for
+the remaining vegetation." At a first glance he found six things that I and two critics had passed: I had
+looked at each plant's middle, from the front, in good light. (What to look at as well is now in the
+heliotrope's and the palm trunk's benches: a fork and a foot from a step away, a crown from underneath, an
+outline against the sky, several trunks at once.)
+
+- **"The trunk looks inverted up close"; "gaps where the branches meet."** Every stem's faces were wound
+  inside out (`addStem` in `plant-shape.ts`), and had been since there were stems: the leaf atlas's material
+  is two-sided and never showed it. Drawn with bark of its own, which is one-sided, a trunk was its far wall
+  seen through its near one, lit from behind. Wound outwards now; the pandanus's stems and roots, which wear
+  bark of their own too, had been inside out all along. The heliotrope's bark and the pandanus's wood were
+  re-toned, having been tuned for the wrong side's light. The gaps were open ends: where wood forks, the wood
+  below now runs on a little and closes to a point, and what springs from it begins inside it
+  (`HELIOTROPE_FORKS`); the trunk's foot is well under the ground, with a root collar where it enters it;
+  and a leaning limb's rings are square to the limb.
+- **"The trunk is unaffected by shadows, so sticks out overly bright under canopy."** The palms' trunks had
+  never been set to take shadows (`receiveShadow`). They take them. (The fronds still take none: every dot of
+  frond would read the shadows' picture, and the phone is at 45 to 55.)
+- **"Not enough variation from tree to tree or top to bottom in the bark."** A trunk is darker and stained at
+  its foot and browner under its crown (`bark.upTheTrunk`, on the trunk's corners), and each palm has a
+  lightness and a cast of its own, cool grey to warm, by where it stands (`bark.fromPalmToPalm`).
+- **"Floating leaves", on shrubs and trees.** Three causes. A mass's sprigs were set anywhere through the
+  outer third of its ball, and the furthest out stood off the bush with nothing under them: a kind whose
+  leaves are one roof now sets them all near the surface (`shell` in `leaf-masses.ts`). A tree's branches were
+  there only close up, so that from underneath or afar its rosettes hung in the sky: they are in its nearer
+  shapes now (`branchesFromAfar`), and its twigs come out from 13 m (`closeUpOpensOnATree`), not 6. And the
+  heliotrope's crown was too thin to hide the sky: fewer, larger rosettes and a fuller inner shell.
+- **"The fronds of the palms could also definitely be improved, as well need more variation."** A frond's
+  picture was 78 thin triangles a side, a comb. It is now four fronds, one above another, each of 80 separate
+  leaflets a side: blades, swept forward more towards the tip, with sky between them, and a pale midrib; one
+  in its prime, one torn by wind, one old and yellowing from its tips, one young (`palm-pictures.ts`). Every
+  frond wears one of the four, by the way it lies (`oneFrondOfThePicture`); a fallen frond wears the torn one.
+  And each palm has a crown of its own, by where it stands: how far it droops, its cast of green, and, for
+  three palms in ten, a thin crown that has lost fronds (`fronds.fromPalmToPalm`). The palms stand where they
+  did: what is theirs alone comes from where they stand, not from their stream of random numbers.
+- **What the frame costs after it:** standing at the hedge 1459 thousand triangles in 594 draws (1433 in 593
+  before these mends); inland from the beach 1473 in 616; home clearing 1222 in 512. The page is 1.87 MB.
+- *Still open, seen on the way:* a heliotrope's twigs are straight rods from underneath; fronds are still one
+  bent sheet each (a frond near the eye wants leaflets of its own, as a rosette has leaves); photographs of
+  fronds were being gathered as this was written (`docs/reference-photos/coconut-fronds.md`, if it is there).
 
 ## Later
 

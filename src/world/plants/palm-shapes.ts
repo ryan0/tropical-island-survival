@@ -5,8 +5,9 @@ import {
   SphereGeometry,
   TubeGeometry,
   Vector3,
+  type BufferAttribute,
 } from 'three';
-import type { Rgb } from '../../core/maths';
+import { smoothstep, type Rgb } from '../../core/maths';
 import { palmsConfig, type TrunkConfig, type TrunkDetail } from './palms-config';
 
 export interface ColouredShape {
@@ -98,6 +99,22 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
   }
   // (The tube's own normals are kept: recomputed, they leave a hard light and dark seam down one side.)
 
+  // From its foot to its top a trunk is not one colour: dark and stained where it stands in the
+  // damp and its roots break out, pale and weathered up its middle, browner under the crown,
+  // where the bark is young and the fibre of old leaf bases still clings.
+  const { foot: atFoot, underCrown } = palmsConfig.bark.upTheTrunk;
+  const shades = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const u = Math.min(1, Math.floor(i / (segmentsRound + 1)) / segmentsAlong);
+    const nearFoot = 1 - smoothstep(0, atFoot.to, u);
+    const nearCrown = smoothstep(underCrown.from, 1, u);
+    for (let channel = 0; channel < 3; channel++) {
+      shades[i * 3 + channel] =
+        1 + (atFoot.shade[channel] - 1) * nearFoot + (underCrown.shade[channel] - 1) * nearCrown;
+    }
+  }
+  tube.setAttribute('color', new Float32BufferAttribute(shades, 3));
+
   const parts: ColouredShape[] = [{ shape: tube, colour: WOOD }];
   for (let n = 0; n < palmsConfig.coconuts.count; n++) {
     parts.push({ shape: createCoconut(top, n, detail), colour: palmsConfig.coconuts.colour });
@@ -117,7 +134,16 @@ export function joinShapes(parts: readonly ColouredShape[]): BufferGeometry {
     positions.push(...Array.from(corners));
     normals.push(...Array.from(triangles.attributes.normal.array));
     uvs.push(...Array.from(triangles.attributes.uv.array));
-    for (let i = 0; i < corners.length; i += 3) colours.push(colour[0], colour[1], colour[2]);
+    // (a part with shades of its own at its corners has them multiplied by its colour)
+    const own = triangles.attributes.color as BufferAttribute | undefined;
+    for (let i = 0; i < corners.length; i += 3) {
+      const at = i / 3;
+      colours.push(
+        colour[0] * (own?.getX(at) ?? 1),
+        colour[1] * (own?.getY(at) ?? 1),
+        colour[2] * (own?.getZ(at) ?? 1),
+      );
+    }
   }
   const joined = new BufferGeometry();
   joined.setAttribute('position', new Float32BufferAttribute(positions, 3));

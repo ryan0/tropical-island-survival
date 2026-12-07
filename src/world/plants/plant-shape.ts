@@ -77,9 +77,8 @@ export interface Stem {
   barkRound?: number;
   /**
    * The way the wood runs at each end of the stem (at a bend, half way between the stem before
-   * and this one). A stem's ends are level rings: one that leans far over is then flattened to
-   * a blade, unless each ring is drawn out along the lean by as much as the lean flattens it.
-   * Left out, the rings are round, as an upright stem's should be.
+   * and this one): its ring there is square to that. Left out, a stem's ends are level rings,
+   * which suits an upright stem and flattens one that leans far over to a blade.
    */
   runs?: { atFoot: Triple; atTop: Triple };
 }
@@ -141,39 +140,38 @@ function addDarkCore(
   });
 }
 
-/** No stem's ring is drawn out by more than this, however far it leans. */
-const MOST_DRAWN_OUT = 2.6;
+// Any way that no stem runs: a ring square to a stem is laid out from it.
+const NO_STEMS_WAY: Triple = [0.25, -0.35, 0.9];
 
 /**
- * A point of a level ring, moved out along the way its stem leans by as much as the lean
- * flattens the stem: seen square to the stem, the ring is then round.
+ * A point of a stem's ring, `round` it by its cosine and sine: where it lies out from the ring's
+ * middle and the way the stem's side faces there. An upright stem's ring is level, and its side
+ * faces out and a little up. A stem whose run is given has its ring square to that run: level, a
+ * limb that leans far over is flattened to a plank, and is lit as if it stood upright.
  */
-function drawnOutAlongTheLean(x: number, z: number, runs: Triple | undefined): [number, number] {
-  if (runs === undefined) return [x, z];
-  const level = Math.hypot(runs[0], runs[2]);
-  const length = Math.hypot(level, runs[1]);
-  if (level < 1e-6 || length < 1e-6) return [x, z];
-  const drawnOut = Math.min(MOST_DRAWN_OUT, length / Math.max(Math.abs(runs[1]), 1e-6));
-  const leanX = runs[0] / level;
-  const leanZ = runs[2] / level;
-  const alongTheLean = (x * leanX + z * leanZ) * (drawnOut - 1);
-  return [x + leanX * alongTheLean, z + leanZ * alongTheLean];
-}
-
-/**
- * The way a stem's side faces at a point of its ring: level and out, tipped up a little, for an
- * upright stem; square to the way the wood runs, for one whose run is given. (Lit as if it stood
- * upright, a limb that leans far over was bright along its underside.)
- */
-function facingOutFrom(cos: number, sin: number, runs: Triple | undefined): Triple {
-  if (runs === undefined) return [cos, 0.2, sin];
+function ringPoint(
+  cos: number,
+  sin: number,
+  radius: number,
+  runs: Triple | undefined,
+): { out: Triple; faces: Triple } {
+  if (runs === undefined) return { out: [cos * radius, 0, sin * radius], faces: [cos, 0.2, sin] };
   const length = Math.hypot(runs[0], runs[1], runs[2]) || 1;
-  const alongIt = (cos * runs[0] + sin * runs[2]) / length;
-  return [
-    cos - (alongIt * runs[0]) / length,
-    -(alongIt * runs[1]) / length,
-    sin - (alongIt * runs[2]) / length,
-  ];
+  const [ax, ay, az] = [runs[0] / length, runs[1] / length, runs[2] / length];
+  const [rx, ry, rz] = NO_STEMS_WAY;
+  // Two ways square to the run and to each other, turning the same way round as a level ring's.
+  let ux = ay * rz - az * ry;
+  let uy = az * rx - ax * rz;
+  let uz = ax * ry - ay * rx;
+  const ul = Math.hypot(ux, uy, uz) || 1;
+  ux /= ul;
+  uy /= ul;
+  uz /= ul;
+  const wx = uy * az - uz * ay;
+  const wy = uz * ax - ux * az;
+  const wz = ux * ay - uy * ax;
+  const faces: Triple = [cos * ux + sin * wx, cos * uy + sin * wy, cos * uz + sin * wz];
+  return { out: [faces[0] * radius, faces[1] * radius, faces[2] * radius], faces };
 }
 
 function addStem(
@@ -183,8 +181,6 @@ function addStem(
 ): void {
   const { from, to, fromRadius: r0, toRadius: r1, barkStart: v, shade = 1, sides = 5 } = stem;
   const span = stem.barkSpan ?? 0.3;
-  const [x0, y0, z0] = from;
-  const [x1, y1, z1] = to;
   const turn = FULL_TURN / sides;
   for (let side = 0; side < sides; side++) {
     // (the next side's first angle worked out the same way, to the last bit: worked out as this
@@ -198,50 +194,26 @@ function addStem(
     const { barkRound, runs } = stem;
     const u0 = barkRound === undefined ? 0.1 : (side / sides) * barkRound;
     const u1 = barkRound === undefined ? 0.2 : ((side + 1) / sides) * barkRound;
-    const [fx0, fz0] = drawnOutAlongTheLean(c0 * r0, s0 * r0, runs?.atFoot);
-    const [fx1, fz1] = drawnOutAlongTheLean(c1 * r0, s1 * r0, runs?.atFoot);
-    const [tx0, tz0] = drawnOutAlongTheLean(c0 * r1, s0 * r1, runs?.atTop);
-    const [tx1, tz1] = drawnOutAlongTheLean(c1 * r1, s1 * r1, runs?.atTop);
-    const foot0: Corner = [
-      x0 + fx0,
-      y0,
-      z0 + fz0,
-      u0,
-      v,
-      ...facingOutFrom(c0, s0, runs?.atFoot),
-      shade,
-    ];
-    const foot1: Corner = [
-      x0 + fx1,
-      y0,
-      z0 + fz1,
-      u1,
-      v,
-      ...facingOutFrom(c1, s1, runs?.atFoot),
-      shade,
-    ];
-    const top1: Corner = [
-      x1 + tx1,
-      y1,
-      z1 + tz1,
-      u1,
-      v + span,
-      ...facingOutFrom(c1, s1, runs?.atTop),
-      shade,
-    ];
-    const top0: Corner = [
-      x1 + tx0,
-      y1,
-      z1 + tz0,
-      u0,
-      v + span,
-      ...facingOutFrom(c0, s0, runs?.atTop),
-      shade,
-    ];
+    const corner = (
+      [x, y, z]: Triple,
+      cos: number,
+      sin: number,
+      radius: number,
+      ringRuns: Triple | undefined,
+      u: number,
+      along: number,
+    ): Corner => {
+      const { out, faces } = ringPoint(cos, sin, radius, ringRuns);
+      return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shade];
+    };
+    const foot0 = corner(from, c0, s0, r0, runs?.atFoot, u0, v);
+    const foot1 = corner(from, c1, s1, r0, runs?.atFoot, u1, v);
+    const top1 = corner(to, c1, s1, r1, runs?.atTop, u1, v + span);
+    const top0 = corner(to, c0, s0, r1, runs?.atTop, u0, v + span);
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];
-      closeUp?.addOpening(foot0, foot1, top1, region, gone, gone, gone);
-      closeUp?.addOpening(foot0, top1, top0, region, gone, gone, gone);
+      closeUp?.addOpening(foot0, top1, foot1, region, gone, gone, gone);
+      closeUp?.addOpening(foot0, top0, top1, region, gone, gone, gone);
       continue;
     }
     const levels =
@@ -251,8 +223,11 @@ function addStem(
           ? [simpler]
           : [full, closeUp];
     for (const level of levels) {
-      level?.add(foot0, foot1, top1, region);
-      level?.add(foot0, top1, top0, region);
+      // (wound so that each side faces out of the stem. They faced in until 7 December 2026,
+      // which a leaf atlas's two-sided material never showed; drawn with bark of its own, which
+      // is one-sided, a trunk was its far wall seen through its near one: "inverted".)
+      level?.add(foot0, top1, foot1, region);
+      level?.add(foot0, top0, top1, region);
     }
   }
 }

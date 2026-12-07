@@ -206,8 +206,8 @@ function openingByDegrees<Opening extends Material>(
   material: Opening,
   uniforms: Record<string, IUniform>,
   name: string,
+  { from, by }: { from: number; by: number },
 ): Opening {
-  const { from, by } = plantsConfig.closeUpOpens;
   const howFarShut = [
     '#ifdef USE_INSTANCING',
     ' vec4 cornerPlaced = modelMatrix * instanceMatrix * vec4( position, 1.0 );',
@@ -217,7 +217,8 @@ function openingByDegrees<Opening extends Material>(
     `float shut = smoothstep( ${by.toFixed(1)}, ${from.toFixed(1)}, distance( cornerPlaced.xz, uCameraPosition.xz ) );`,
   ].join('\n');
   const patchBefore = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => name;
+  // (its distances are part of its shader, and so of its shader's name)
+  material.customProgramCacheKey = () => `${name}, from ${from} m by ${by} m`;
   material.onBeforeCompile = (shader, renderer) => {
     patchBefore(shader, renderer);
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
@@ -276,6 +277,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
   function leafyLook(
     atlas: HTMLCanvasElement,
+    opens: { from: number; by: number } = plantsConfig.closeUpOpens,
   ): Pick<PlantPart, 'material' | 'shadowMaterial' | 'closeUpMaterial' | 'closeUpShadowMaterial'> {
     const picture = new CanvasTexture(atlas);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
@@ -303,11 +305,13 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         leafMaterial('leaf atlas'),
         dependencies.uniforms,
         'leaf atlas, close up',
+        opens,
       ),
       closeUpShadowMaterial: openingByDegrees(
         shadowMaterial(),
         dependencies.uniforms,
         "leaf atlas's shadow, close up",
+        opens,
       ),
     };
   }
@@ -324,6 +328,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     gloss: Gloss | null,
     atMost: number,
     through: Rgb,
+    opens: { from: number; by: number } = plantsConfig.closeUpOpens,
   ): { look: ReturnType<typeof leafyLook>; asLeaves: NonNullable<PlantPart['sprigAsLeaves']> } {
     const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
@@ -340,6 +345,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         drawSprigPictures(dependencies.renderer, laidOpen, picture),
         [1, 1, 1],
       ),
+      opens,
     );
     for (const shape of laidOpen) shape.dispose();
     return {
@@ -374,6 +380,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     null,
     rosettes.atMostOfATree,
     rosettes.throughAFeltedLeaf,
+    plantsConfig.closeUpOpensOnATree,
   );
   const heliotropeBarkPicture = new CanvasTexture(
     tonedPicture(photographs.heliotropeBark, 512, 512, plantsConfig.heliotropeBark.tone),

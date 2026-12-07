@@ -8,6 +8,7 @@ import {
   type Corner,
   type LeafRow,
 } from './plant-triangles';
+import { FROND_STATES_IN_THE_PICTURE, TORN_FROND } from './palm-pictures';
 
 // Things lying on the ground under the trees, and things washed up on the beach.
 
@@ -25,10 +26,12 @@ export function fallenFrond(): BufferGeometry {
     const midribZ = 0.5 * t * t;
     const midribY = 0.06 + 0.16 * Math.sin(Math.PI * t);
     const w = 0.75 * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * t)));
+    // (of the picture's fronds, one above another, it wears the torn one)
+    const across = (share: number) => (TORN_FROND + share) / FROND_STATES_IN_THE_PICTURE;
     const row: LeafRow = [
-      [x, 0.03, midribZ - w, t, 0, 0, 1, 0.2],
-      [x, midribY, midribZ, t, 0.5, 0, 1, 0],
-      [x, 0.03, midribZ + w, t, 1, 0, 1, -0.2],
+      [x, 0.03, midribZ - w, t, across(0), 0, 1, 0.2],
+      [x, midribY, midribZ, t, across(0.5), 0, 1, 0],
+      [x, 0.03, midribZ + w, t, across(1), 0, 1, -0.2],
     ];
     if (previous !== null) addLeafStrip(frond, previous, row);
     previous = row;

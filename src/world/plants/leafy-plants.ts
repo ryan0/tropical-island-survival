@@ -15,7 +15,13 @@ import { createPlantShape, type PlantModel, type PlantShape } from './plant-shap
 // across whatever the bush's size: a bush twice as tall has four times as many, not cups twice
 // as large, so a tall one is a model of its own (`grown`) and not the low one drawn larger.
 // (its rosettes are cups, as steep as their outer leaves stand: naupaka-leaves.ts)
-const NAUPAKA = { facesSky: 0.42, hasNoSecondLayer: true, cupped: 0.8 } as const;
+const NAUPAKA = {
+  facesSky: 0.42,
+  hasNoSecondLayer: true,
+  cupped: 0.8,
+  // (one closed roof of rosettes)
+  shell: [0.9, 1.03],
+} as const;
 // Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
 // that come out of the ground, so that nothing hangs in the air. A mound's rosettes are gathered
 // by where they lie round its foot, so many groups round and so many up (for a bush of size 1),
@@ -35,6 +41,12 @@ interface Wood {
   footInwards: number;
   /** Whether a twig turns up into its rosette along the rosette's stalk: a shrub's at arm's length; a tree's crown is not seen so near, and is spared the triangles. */
   twigsTurnUp: boolean;
+  /**
+   * Whether its branches are there from afar, as its stems are, and not only close up. A
+   * tree's crown is looked up into from metres off: with its branches there only close up, its
+   * rosettes hung in the sky.
+   */
+  branchesFromAfar?: boolean;
 }
 const NAUPAKA_WOOD: Wood = {
   twigGroups: { round: 10, up: 3 },
@@ -163,11 +175,15 @@ function growWoodUnder(
   for (const group of branchGroups) {
     const fork = midway(foot, meanOf(group), wood.forksAt.branch);
     for (const twigFork of group) {
-      // (a branch too is there only close up, and grows out of the fork it carries)
-      shrub.addStem({
-        ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
-        opensFrom: twigFork,
-      });
+      // (a shrub's branch too is there only close up, and grows out of the fork it carries)
+      shrub.addStem(
+        wood.branchesFromAfar === true
+          ? {
+              ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
+              drawnIn: 'the nearer shapes',
+            }
+          : { ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig), opensFrom: twigFork },
+      );
     }
     const inTheGround: Triple = [
       fork[0] + (foot[0] - fork[0]) * (1 - wood.footInwards),
@@ -241,6 +257,7 @@ const SUNFLOWER_WOOD: Wood = {
 };
 /** How steeply a clump's leaves stand round their stem's end. */
 const SUNFLOWER_CUPPED = 0.5;
+const SUNFLOWER_SHELL: readonly [number, number] = [0.88, 1.04];
 
 export function beachSunflower(random: Random): PlantModel {
   const thicket = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
@@ -256,6 +273,7 @@ export function beachSunflower(random: Random): PlantModel {
       facesSky: 0.35,
       sprigCells: SUNFLOWER_LEAVES,
       cupped: SUNFLOWER_CUPPED,
+      shell: SUNFLOWER_SHELL,
     });
     growWoodUnder(thicket, clumps, foot, 1, SUNFLOWER_WOOD);
     const flowers = thicket.addLeafMass({
@@ -420,9 +438,15 @@ const HELIOTROPE_LIMBS: readonly Limb[] = [
 // eye, and wood to every one. A limb's end carries so many rosettes for a mass of the size given,
 // each so large; an inner, darker shell of a few more keeps the sky from showing through the
 // crown where the dark lump once did.
-const HELIOTROPE = { facesSky: 0.3, hasNoSecondLayer: true, cupped: 0.62 } as const;
-const HELIOTROPE_ROSETTES = { toALimb: 62, ofSize: 1.45, size: 0.3 };
-const HELIOTROPE_INNER = { share: 0.3, radii: 0.62, tint: [0.8, 0.82, 0.8] as Triple };
+const HELIOTROPE = {
+  facesSky: 0.3,
+  hasNoSecondLayer: true,
+  cupped: 0.62,
+  shell: [0.88, 1.03],
+} as const;
+// (enough to close the crown: with fewer, sky showed between them and each was a leaf afloat)
+const HELIOTROPE_ROSETTES = { toALimb: 64, ofSize: 1.45, size: 0.34 };
+const HELIOTROPE_INNER = { share: 0.34, radii: 0.66, tint: [0.8, 0.82, 0.8] as Triple };
 const HELIOTROPE_WOOD: Wood = {
   twigGroups: { round: 6, up: 3 },
   branchGroups: 3,
@@ -432,7 +456,9 @@ const HELIOTROPE_WOOD: Wood = {
   shade: [0.6, 0.72, 0.95],
   rootedBelow: 0,
   footInwards: 0,
-  twigsTurnUp: true,
+  // (straight: a crown's twigs are seen from metres below, and their bends cost a tree thousands of triangles)
+  twigsTurnUp: false,
+  branchesFromAfar: true,
 };
 
 // Its trunk and limbs wear bark of their own, cut from a photograph (plants.ts draws them as a
@@ -442,12 +468,24 @@ const HELIOTROPE_WOOD: Wood = {
 // point: "a candelabra".) The picture goes round a trunk so many times and round a limb so many,
 // and along them once in so many metres.
 const HELIOTROPE_FORK: Triple = [0.46, 1.12, 0.2];
+// From well under the ground (planted on a slope or tilted, a trunk that ended a hand under it
+// showed its cut end on the downhill side) up to its fork: wide where it enters the ground, as a
+// trunk's root collar is, upright to there, and leaning from there on. Where it is at each
+// point, and how thick.
 const HELIOTROPE_TRUNK = {
-  foot: [0, -0.3, 0] as Triple,
-  swellsTo: [0.12, 0.4, 0.05] as Triple,
-  radii: [0.47, 0.31, 0.25] as const,
+  points: [
+    [0.1, -0.9, 0.04],
+    [0.1, 0.08, 0.04],
+    [0.16, 0.52, 0.07],
+  ] as readonly Triple[],
+  radii: [0.66, 0.4, 0.3, 0.25] as const,
   sides: 10,
 };
+// Where wood forks, the wood below runs on a little past the fork and closes to a point, and
+// what springs from it begins a little way back inside it: so that no open end shows between
+// the limbs, as the trunk's did ("gaps where the branches meet": Ryan, 7 December 2026). As
+// shares of the thickness of the wood that forks.
+const HELIOTROPE_FORKS = { runsOn: 0.9, closesTo: 0.22, beginsInside: 0.45 };
 // Which two of the crown's masses each of the three limbs carries (HELIOTROPE_LIMBS, by number);
 // how far out from the trunk's fork towards them, and how far up, its own fork is; and how thick
 // the limbs are from the trunk's fork to their ends.
@@ -517,13 +555,33 @@ export function treeHeliotropeWood(): PlantModel {
     }
   };
   const trunk = HELIOTROPE_TRUNK;
-  run([trunk.foot, trunk.swellsTo, HELIOTROPE_FORK], trunk.radii, false);
   const frame = HELIOTROPE_FRAME;
   const way = (from: Triple, to: Triple): Triple => [
     to[0] - from[0],
     to[1] - from[1],
     to[2] - from[2],
   ];
+  /** The point so far from `from`, the way wood runs from `towards` to `from` (or back along it, for a distance under 0). */
+  const pastIt = (towards: Triple, from: Triple, distance: number): Triple => {
+    const length = lengthOf(towards, from) || 1;
+    return [
+      from[0] + ((from[0] - towards[0]) / length) * distance,
+      from[1] + ((from[1] - towards[1]) / length) * distance,
+      from[2] + ((from[2] - towards[2]) / length) * distance,
+    ];
+  };
+  const forks = HELIOTROPE_FORKS;
+  const trunkAtFork = trunk.radii[trunk.radii.length - 1];
+  const belowFork = trunk.points[trunk.points.length - 1];
+  run(
+    [
+      ...trunk.points,
+      HELIOTROPE_FORK,
+      pastIt(belowFork, HELIOTROPE_FORK, trunkAtFork * forks.runsOn),
+    ],
+    [...trunk.radii, trunkAtFork * forks.closesTo],
+    false,
+  );
   // A limb's bend: part way along it, stood off to one side and up, by a turn of its own.
   const bend = (from: Triple, to: Triple, partWay: number, turn: number): Triple => {
     const [dx, , dz] = way(from, to);
@@ -535,7 +593,7 @@ export function treeHeliotropeWood(): PlantModel {
       from[2] + dz * partWay + (dx / level) * aside,
     ];
   };
-  const trunksWay = way(trunk.swellsTo, HELIOTROPE_FORK);
+  const trunksWay = way(belowFork, HELIOTROPE_FORK);
   frame.carries.forEach((pair, limb) => {
     const ends = pair.map((which) => {
       const [x, y, z] = HELIOTROPE_LIMBS[which];
@@ -553,10 +611,26 @@ export function treeHeliotropeWood(): PlantModel {
     ];
     // (each limb's bark begins where the last's left off, so that no two wear the same stretch)
     const firstBend = bend(HELIOTROPE_FORK, fork, 0.5, limb * 2.3 + 0.7);
-    run([HELIOTROPE_FORK, firstBend, fork], frame.radii.first, true, trunksWay);
+    const limbAtFork = frame.radii.first[2];
+    run(
+      [
+        pastIt(belowFork, HELIOTROPE_FORK, -trunkAtFork * forks.beginsInside),
+        firstBend,
+        fork,
+        pastIt(firstBend, fork, limbAtFork * forks.runsOn),
+      ],
+      [...frame.radii.first, limbAtFork * forks.closesTo],
+      true,
+      trunksWay,
+    );
     ends.forEach((end, which) => {
       const secondBend = bend(fork, end, 0.55, limb * 1.9 + which * 2.6 + 1.4);
-      run([fork, secondBend, end], frame.radii.second, true, way(firstBend, fork));
+      run(
+        [pastIt(firstBend, fork, -limbAtFork * forks.beginsInside), secondBend, end],
+        frame.radii.second,
+        true,
+        way(firstBend, fork),
+      );
     });
   });
   return wood.model();

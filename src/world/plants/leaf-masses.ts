@@ -28,6 +28,13 @@ export interface LeafMass {
    */
   hasNoSecondLayer?: boolean;
   /**
+   * How far in and out of the ball's surface its sprigs are set, as shares of the ball's reach:
+   * a loose crown's lie anywhere through the outer third of it. A plant whose leaves make one
+   * closed roof has them all near the surface: set looser, the ones furthest out stood off the
+   * bush with nothing under them ("floating leaves": Ryan, 7 December 2026).
+   */
+  shell?: readonly [inner: number, outer: number];
+  /**
    * How steeply its sprigs stand as cups, in radians from lying flat. A plant whose every twig
    * ends in a cup of leaves has each sprig's card folded up into one at every distance but the
    * furthest, and its picture is of those leaves laid open (rosette-pictures.ts): seen from the
@@ -70,6 +77,8 @@ interface Sprig {
   litAs: Triple;
 }
 
+const LOOSE_SHELL: readonly [number, number] = [0.72, 1.08];
+
 /** The sprig of a leaf mass that comes `i`th from the top. */
 function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   const { centre, radii, sprigs, sprigSize, reachBelowMiddle: low } = mass;
@@ -82,7 +91,8 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   const ph = i * 2.39996 + cx * 3;
   const dx = r * Math.cos(ph);
   const dz = r * Math.sin(ph);
-  const depth = 0.72 + 0.36 * random();
+  const [innermost, outermost] = mass.shell ?? LOOSE_SHELL;
+  const depth = innermost + (outermost - innermost) * random();
 
   let nx = dx + (random() - 0.5) * 0.9;
   let ny = y + (random() - 0.5) * 0.9 + 0.25;

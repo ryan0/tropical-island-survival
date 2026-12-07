@@ -188,6 +188,24 @@ export const palmsConfig = {
     broad: { along: 0.23, round: 0.4, share: 0.85 },
     /** The rings are moved along the trunk by up to this share of the picture's length, over so much of it. */
     ringsVary: { by: 0.25, over: 0.8 },
+    /**
+     * A trunk from its foot to its top: its shade at the ground, fading out by so far up it (as
+     * a share of its length), and under the crown, coming in from so far up.
+     */
+    upTheTrunk: {
+      foot: { shade: [0.64, 0.6, 0.52], to: 0.2 },
+      underCrown: { shade: [0.82, 0.76, 0.66], from: 0.66 },
+    },
+    /**
+     * From palm to palm: each trunk's own lightness, between these, and its own cast, between
+     * a cool grey and a warm one. (Every trunk was the one cream: "not enough variation from
+     * tree to tree", Ryan, 7 December 2026.)
+     */
+    fromPalmToPalm: {
+      lightness: [0.74, 1.04],
+      cool: [0.95, 0.98, 1.03],
+      warm: [1.05, 0.98, 0.87],
+    },
   },
   /** Coconuts hang under the crown, set round the trunk this far apart (in radians) and out from it. */
   coconuts: {
@@ -230,10 +248,23 @@ export const palmsConfig = {
     rollSpread: 0.5,
     /** ...and turned round the crown by up to this more. */
     turnSpread: 0.6,
-    size: { from: 0.88, range: 0.24 },
+    size: { from: 0.82, range: 0.36 },
     /** How much more or less a frond arches than the strip's own shape. */
-    arch: { from: 0.85, range: 0.3 },
+    arch: { from: 0.72, range: 0.56 },
     brightness: { from: 0.8, range: 0.32 },
+    /**
+     * From palm to palm ("need more variation", Ryan, 7 December 2026): how far a whole crown
+     * droops or stands beside the usual (radians, either way by half); its cast, between a deep
+     * green and a yellower one; and the share of palms whose crowns are thin, each having lost
+     * this share of its fronds.
+     */
+    fromPalmToPalm: {
+      droop: 0.34,
+      deepGreen: [0.9, 0.97, 0.94],
+      yellowGreen: [1.1, 1.04, 0.8],
+      thinCrowns: 0.3,
+      lostFromAThinCrown: 0.3,
+    },
   },
 
   /**

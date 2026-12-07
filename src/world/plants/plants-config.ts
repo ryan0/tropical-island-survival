@@ -83,11 +83,10 @@ export const plantsConfig = {
    * stretches (bark-laying.ts).
    */
   heliotropeBark: {
-    // (a little lighter than its photograph, whose camera made a pale bark under cloud a middle
-    // grey: at the photograph's own tone the trunk under its crown was black; half as light
-    // again, a trunk the sun reached was cream)
-    tone: [1, 0.98, 0.93],
-    lightened: 1.15,
+    // (its photograph's own tone, a shade warmer. It was drawn lighter while a stem's sides
+    // faced inwards and its far wall was what was seen, lit from behind.)
+    tone: [0.96, 0.92, 0.86],
+    lightened: 1,
     broad: { across: 0.31, down: 0.23, share: 0.6 },
   },
   /**
@@ -97,6 +96,8 @@ export const plantsConfig = {
    * `from`, so that its squares change shapes while the two are the same.
    */
   closeUpOpens: { from: 6, by: 3 },
+  /** The same for a tree, whose crown is looked up into from further off than a shrub is looked down on. */
+  closeUpOpensOnATree: { from: 13, by: 8 },
   /**
    * The naupaka rosettes nearest the eye are drawn as their own leaves (naupaka-leaves.ts): at
    * most so many, those within `within` metres, each grown to its full size by `grownWithin`;
@@ -273,7 +274,7 @@ export const plantsConfig = {
       apart: 5.5,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
       cellSize: 28,
-      closeUpWithin: 7,
+      closeUpWithin: 14,
     },
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
     groveTree: {

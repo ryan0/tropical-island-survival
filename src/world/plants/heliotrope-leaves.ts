@@ -56,7 +56,8 @@ const BUDS = {
   ball: 0.11,
   // (clear of the young leaves that stand up round it: lower, it was hidden among them)
   up: 0.46,
-  colour: [0.9, 0.97, 0.86] as Triple,
+  // (a pale green: nearer white, each bud was a white square in its rosette's picture)
+  colour: [0.66, 0.8, 0.52] as Triple,
 };
 
 /** What a rosette of tree heliotrope bears beside its leaves: on some, a ball of buds. */

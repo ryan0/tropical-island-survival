@@ -134,7 +134,8 @@ const PROP_ROOTS = {
   /** Each is drawn in so many straight lengths near to (and one from afar). */
   lengths: 4,
   /** Paler than the trunk: the grey-buff of a root that has never borne leaves. */
-  shade: [1.3, 1.42, 1.6],
+  // (as it is lit now that a stem's sides face outwards: tuned while they faced in, it was cream)
+  shade: [0.84, 0.9, 0.98],
   /** A root's top is this share of the trunk's thickness from its middle, well inside its bark; its foot this far under the ground. */
   topInside: 0.35,
   footUnder: 0.6,
@@ -163,7 +164,7 @@ function pandanusTrunkAt(height: number): { radius: number; leans: number } {
   };
 }
 /** The trunk and branches are grey, which the bark's own picture, a tan, is this many times. */
-const PANDANUS_BARK: Triple = [1.12, 1.26, 1.45];
+const PANDANUS_BARK: Triple = [0.74, 0.82, 0.92];
 // Pandanus leaves are a grey-green, bluer and paler than the dark green a strap leaf is by default.
 const PANDANUS_GREEN: Triple = [1.2, 1.3, 1.45];
 

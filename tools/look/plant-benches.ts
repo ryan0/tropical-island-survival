@@ -158,6 +158,8 @@ export const plantBenches: Bench[] = [
     kind: 'palmTrunk',
     near: [-8, 145],
     views: [
+      // (among the trunks under the canopy, where a trunk that takes no shadow stands out)
+      { name: 'under-the-canopy', away: 7, eye: 1.6, aim: 1.6, bearing: 300, fieldOfView: 60 },
       { name: 'trunk-at-arms-length', away: 0.9, eye: 1.6, aim: 1.4, bearing: 90 },
       { name: 'foot', away: 1.8, eye: 1.6, aim: 0.2, bearing: 200 },
 
@@ -175,6 +177,17 @@ export const plantBenches: Bench[] = [
       { name: 'from-3-m', away: 3, eye: 1.6, aim: 1.8, bearing: 200, fieldOfView: 60 },
       { name: 'whole', away: 7, eye: 1.6, aim: 3.5, bearing: 200, fieldOfView: 60 },
       { name: 'two-palms', away: 4, eye: 1.6, aim: 1.6, bearing: 20, fieldOfView: 75 },
+      // (several trunks at once, to see that no two are the one colour: Ryan, 7 December 2026,
+      // "not enough variation from tree to tree or top to bottom")
+      { name: 'many-palms', away: 16, eye: 1.6, aim: 3, bearing: 20, fieldOfView: 75 },
+      {
+        name: 'many-palms-the-other-way',
+        away: 16,
+        eye: 1.6,
+        aim: 3,
+        bearing: 200,
+        fieldOfView: 75,
+      },
     ],
   },
   {
@@ -298,6 +311,21 @@ export const plantBenches: Bench[] = [
       { name: 'walking-up', away: 6, eye: 1.7, aim: 1.5, bearing: 90 },
       { name: 'walking-up-under-cloud', away: 6, eye: 1.7, aim: 1.5, bearing: 200, cloudCover: 1 },
       { name: 'from-12-m', away: 12, eye: 1.7, aim: 1.8, bearing: 90, fieldOfView: 30 },
+      // (Ryan, 7 December 2026: "gaps where the branches meet", "the trunk looks inverted up
+      // close", "floating leaves": its fork from a step away on two sides, its foot, its crown
+      // from underneath and its outline against the sky were none of them looked at)
+      { name: 'fork-from-a-step-away', away: 1.3, eye: 1.7, aim: 1.2, bearing: 20 },
+      { name: 'fork-from-the-other-side', away: 1.3, eye: 1.5, aim: 1.2, bearing: 200 },
+      { name: 'foot', away: 1.5, eye: 1.2, aim: 0.25, bearing: 140 },
+      {
+        name: 'crown-from-underneath',
+        away: 0.9,
+        eye: 1.6,
+        aim: 4.2,
+        bearing: 60,
+        fieldOfView: 70,
+      },
+      { name: 'outline-against-the-sky', away: 14, eye: 0.5, aim: 3, bearing: 0, fieldOfView: 30 },
     ],
   },
 ];

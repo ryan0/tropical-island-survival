@@ -24,7 +24,12 @@ import type { StandingRoom } from '../standing-room';
 import type { Crown } from '../tree-cover-map';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { lightLeavesFromBothSides } from './leaf-light';
-import { DRAWN_BY_THE_PAINTED_BARK, FROND_CUTOFF, paintFrondPicture } from './palm-pictures';
+import {
+  DRAWN_BY_THE_PAINTED_BARK,
+  FROND_CUTOFF,
+  oneFrondOfThePicture,
+  paintFrondPicture,
+} from './palm-pictures';
 import { tonedPicture, type PlantPhotographs } from './photographs';
 import { createFrondShape, createTrunkShape } from './palm-shapes';
 import {
@@ -104,6 +109,8 @@ interface Trunk {
   simplerShape: BufferGeometry;
   /** Where each palm of this kind stands, how it is turned and how big it is. */
   palms: Matrix4[];
+  /** Each one's own cast of bark. */
+  tints: Color[];
 }
 
 // They sway as they did in the usual breeze (0.66 × 1.5 is about 1), and not at all in a calm.
@@ -176,7 +183,7 @@ function createFrondMaterial(
     shader.uniforms.uWind = uniforms.uWind;
     shader.vertexShader =
       'uniform float uTime,uWind;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', FROND_SWAY);
+      oneFrondOfThePicture(shader.vertexShader).replace('#include <begin_vertex>', FROND_SWAY);
   };
   // A frond is thin: sunlight on its upper side glows through, yellow-green, when you look up at it from below.
   return lightLeavesFromBothSides(material, 'palm fronds', [0.52, 0.6, 0.36]);
@@ -218,6 +225,9 @@ function placePalm(random: Random, spot: PalmSpot, index: number): Palm {
   return { kind, trunk, matrix, size, crown, crownSize, hasDeadFronds };
 }
 
+/** A frond that a thin crown has lost is drawn at this size: at none. */
+const NO_SIZE = 1e-4;
+
 /** A palm's crown of fronds, set into the fronds' mesh from instance `first` on. */
 function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first: number): void {
   const config = palmsConfig.fronds;
@@ -227,15 +237,32 @@ function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first:
   const scale = new Vector3();
   const matrix = new Matrix4();
   const colour = new Color();
+  // What is this palm's own, by where it stands (and from no stream, so that no palm moves for
+  // it): how its whole crown droops or stands, its cast of green, and whether it is a thin crown
+  // that has lost some of its fronds.
+  const { x, z } = palm.crown;
+  const { fromPalmToPalm } = config;
+  const droops = (ofItsOwn(x, z, 3) - 0.5) * fromPalmToPalm.droop;
+  const yellower = ofItsOwn(x, z, 4) ** 2;
+  const isThin = ofItsOwn(x, z, 5) < fromPalmToPalm.thinCrowns;
   for (let f = 0; f < perPalm; f++) {
     const tierIndex = f % tiers.length;
     const tier = tiers[tierIndex];
-    const pitch = tier.pitch + (random() - 0.5) * config.pitchSpread;
+    // (the spear and the young fronds stand whatever the crown does)
+    const pitch =
+      tier.pitch + (random() - 0.5) * config.pitchSpread + (tierIndex === 0 ? 0 : droops);
     const roll = (random() - 0.5) * config.rollSpread;
     const turn = ((f * FULL_TURN) / perPalm) * config.turnsRound + random() * config.turnSpread;
     quaternion.setFromEuler(rotation.set(roll, turn, pitch, 'YZX'));
+    const isLost =
+      isThin && tierIndex !== 0 && ofItsOwn(x + f, z - f, 6) < fromPalmToPalm.lostFromAThinCrown;
     const size =
-      palm.size * palm.crownSize * tier.size * spread(random, config.size) * palm.trunk.frondSize;
+      palm.size *
+      palm.crownSize *
+      tier.size *
+      spread(random, config.size) *
+      palm.trunk.frondSize *
+      (isLost ? NO_SIZE : 1);
     scale.set(size, size * spread(random, config.arch), size);
     matrix.compose(palm.crown, quaternion, scale);
     frondMesh.setMatrixAt(first + f, matrix);
@@ -244,7 +271,12 @@ function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first:
     const isOld = tierIndex === tiers.length - 1;
     const isDead = palm.hasDeadFronds && isOld && Math.floor(f / tiers.length) % 2 === 0;
     const tint = isDead ? config.deadTint : tier.tint;
-    colour.setRGB(brightness * tint[0], brightness * tint[1], brightness * tint[2]);
+    const [deep, yellow] = [fromPalmToPalm.deepGreen, fromPalmToPalm.yellowGreen];
+    colour.setRGB(
+      brightness * tint[0] * (deep[0] + (yellow[0] - deep[0]) * yellower),
+      brightness * tint[1] * (deep[1] + (yellow[1] - deep[1]) * yellower),
+      brightness * tint[2] * (deep[2] + (yellow[2] - deep[2]) * yellower),
+    );
     frondMesh.setColorAt(first + f, colour);
   }
 }
@@ -359,7 +391,26 @@ function createTrunk(trunk: TrunkConfig): Trunk {
     shape: createTrunkShape(trunk, full),
     simplerShape: createTrunkShape(trunk, simpler),
     palms: [],
+    tints: [],
   };
+}
+
+/** A number from 0 to 1 that is a spot's own: the same wherever it is asked, and no stream's. */
+function ofItsOwn(x: number, z: number, which: number): number {
+  const mixed = Math.sin(x * 12.9898 + z * 78.233 + which * 37.719) * 43758.5453;
+  return mixed - Math.floor(mixed);
+}
+
+/** A palm's own cast of bark, by where it stands. */
+function barkTint(x: number, z: number): Color {
+  const { lightness, cool, warm } = palmsConfig.bark.fromPalmToPalm;
+  const light = lightness[0] + (lightness[1] - lightness[0]) * ofItsOwn(x, z, 1);
+  const warmth = ofItsOwn(x, z, 2);
+  return new Color(
+    light * (cool[0] + (warm[0] - cool[0]) * warmth),
+    light * (cool[1] + (warm[1] - cool[1]) * warmth),
+    light * (cool[2] + (warm[2] - cool[2]) * warmth),
+  );
 }
 
 export function createPalms(dependencies: PalmsDependencies): Palms {
@@ -376,6 +427,10 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     map: frondPicture,
     alphaTest: FROND_CUTOFF,
   });
+  frondShadowMaterial.customProgramCacheKey = () => "palm fronds' shadows";
+  frondShadowMaterial.onBeforeCompile = (shader) => {
+    shader.vertexShader = oneFrondOfThePicture(shader.vertexShader);
+  };
   for (let drawn = 0; drawn < DRAWN_BY_THE_PAINTED_BARK; drawn++) random();
   const { bark } = palmsConfig;
   const barkPicture = new CanvasTexture(
@@ -437,6 +492,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       crownsMeet: true,
     });
     trunksByKind[palm.kind].palms.push(palm.matrix);
+    trunksByKind[palm.kind].tints.push(barkTint(spot.x, spot.z));
     crowns.push({
       x: palm.crown.x,
       z: palm.crown.z,
@@ -458,15 +514,19 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   });
 
   for (const kind of TRUNK_KINDS) {
-    const { closeUpShape, shape, simplerShape, palms } = trunksByKind[kind];
+    const { closeUpShape, shape, simplerShape, palms, tints } = trunksByKind[kind];
     if (palms.length === 0) continue;
 
     const mesh = new InstancedMesh(shape, barkMaterial, palms.length);
     mesh.name = 'palmTrunk';
     palms.forEach((palm, i) => {
       mesh.setMatrixAt(i, palm);
+      mesh.setColorAt(i, tints[i]);
     });
     mesh.castShadow = true;
+    // (a trunk under the canopy is in its shade: taking none, the palms' trunks stood out
+    // "overly bright" there, Ryan, 7 December 2026. They never had taken any.)
+    mesh.receiveShadow = true;
     instanceCells.split(mesh, {
       kind: 'plants',
       reach,
