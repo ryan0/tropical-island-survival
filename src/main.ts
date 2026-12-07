@@ -255,7 +255,6 @@ const plants = createPlants({
   renderer,
   uniforms,
   nearInstances,
-  palmFrondPicture: palms.frondPicture,
   palmBarkPicture: palms.barkPicture,
   palmCrowns: palms.crowns,
   instanceCells,

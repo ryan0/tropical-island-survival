@@ -10,7 +10,6 @@ import {
   type LeafRow,
   type Triangles,
 } from './plant-triangles';
-import { FROND_STATES_IN_THE_PICTURE, TORN_FROND } from './palm-pictures';
 
 // Things lying on the ground under the trees, and things washed up on the beach.
 
@@ -23,7 +22,9 @@ import { FROND_STATES_IN_THE_PICTURE, TORN_FROND } from './palm-pictures';
 // of planks"; and eighty-four fine ones, which a fresh judge shown both blind passed over for the
 // sheet in five pairs of five: "too sparse and too straight... a pencil-thin bright rib, where
 // the photos show a broad grey board". Whoever tries again: as many leaflets as the picture has,
-// lying on the sand, on a rib as broad as a hand. docs/ROADMAP.md, "The fourth sitting".)
+// lying on the sand, on a rib as broad as a hand. What a blind choice did take, four pairs of
+// five, was a picture of its own for the sheet (dead-frond-picture.ts). docs/ROADMAP.md, "The
+// fourth sitting".)
 const FROND = {
   lengths: 7,
   long: 3.6,
@@ -48,9 +49,6 @@ function alongAFallenFrond(t: number, arch: number): { rib: Triple; reach: numbe
   };
 }
 
-// (of the picture's fronds, one above another, it wears the torn one)
-const acrossTheTornFrond = (share: number) => (TORN_FROND + share) / FROND_STATES_IN_THE_PICTURE;
-
 /** A fallen palm frond near the eye. */
 export function fallenFrond(): BufferGeometry {
   const frond = createTriangles();
@@ -69,7 +67,7 @@ export function fallenFrond(): BufferGeometry {
         height,
         z + side * reach,
         t,
-        acrossTheTornFrond(0.5 + side / 2),
+        0.5 + side / 2,
         0,
         1,
         0.45 * side * (fromRib === 1 ? 0.5 : 1),
@@ -85,7 +83,7 @@ export function fallenFrond(): BufferGeometry {
   }
   // The stalk, read from the rib's own line in the picture.
   const { long, halfWide } = FROND.stalk;
-  const ribAt = (side: number) => acrossTheTornFrond(0.5 + side * FROND.ribInPicture);
+  const ribAt = (side: number) => 0.5 + side * FROND.ribInPicture;
   const stalkAt = (x: number, half: number, side: number, height: number): Corner => [
     x,
     height,
@@ -120,9 +118,9 @@ export function fallenFrondFromAfar(): BufferGeometry {
     const { rib, reach } = alongAFallenFrond(t, FROND.arch);
     const [x, y, z] = rib;
     const row: LeafRow = [
-      [x, 0.02, z - reach, t, acrossTheTornFrond(0), 0, 1, 0.3],
-      [x, y, z, t, acrossTheTornFrond(0.5), 0, 1, 0],
-      [x, 0.02, z + reach, t, acrossTheTornFrond(1), 0, 1, -0.3],
+      [x, 0.02, z - reach, t, 0, 0, 1, 0.3],
+      [x, y, z, t, 0.5, 0, 1, 0],
+      [x, 0.02, z + reach, t, 1, 0, 1, -0.3],
     ];
     if (previous !== null) addLeafStrip(frond, previous, row);
     previous = row;

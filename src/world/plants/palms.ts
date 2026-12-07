@@ -72,8 +72,6 @@ export interface PalmsDependencies {
 }
 
 export interface Palms {
-  /** The picture of one frond, also used for fronds lying on the ground. */
-  frondPicture: CanvasTexture;
   /** The bark, also a palm stump's: it is laid as palms-config.ts says, so many times along and round. */
   barkPicture: CanvasTexture;
   /** Every palm's crown as it lies over the ground, for the litter under it. */
@@ -545,5 +543,5 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     simpler: { shape: simplerFrondShape, beyond: simplerBeyond, cellSize },
   });
 
-  return { frondPicture, barkPicture, crowns };
+  return { barkPicture, crowns };
 }

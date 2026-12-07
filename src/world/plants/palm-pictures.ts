@@ -31,10 +31,6 @@ const FROND_STATES: readonly FrondState[] = [
   { missing: 0.09, broken: 0.12, yellowed: 0.6, brightness: 0.93, lengths: 0.97 },
   { missing: 0, broken: 0.02, yellowed: 0, brightness: 1.08, lengths: 0.9 },
 ];
-/** How many fronds the picture holds. */
-export const FROND_STATES_IN_THE_PICTURE = FROND_STATES.length;
-/** The torn frond: the one a frond fallen to the ground wears (things-on-the-ground.ts). */
-export const TORN_FROND = 1;
 // The midrib runs from so far along the picture to so far, so thick at its foot and at its tip
 // (in dots); it bears so many leaflets a side.
 const MIDRIB = { from: 14, to: 896, thick: [7, 1.8] as const };

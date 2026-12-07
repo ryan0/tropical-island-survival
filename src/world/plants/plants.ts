@@ -17,7 +17,6 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, mix, smoothstep, type Rgb } from '../../core/maths';
 import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
@@ -43,6 +42,7 @@ import {
   shiningAsWaxDoes,
   type Gloss,
 } from './leaf-light';
+import { paintDeadFrondPicture } from './dead-frond-picture';
 import { FROND_CUTOFF } from './palm-pictures';
 import { softenedPicture, tonedPicture, type PlantPhotographs } from './photographs';
 import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
@@ -70,7 +70,6 @@ export interface PlantsDependencies {
   /** Draws a rosette's own leaves for the rosettes nearest the eye. */
   nearInstances: NearInstances;
   /** The picture of one palm frond, for the fronds lying on the ground. */
-  palmFrondPicture: Texture;
   /** The palms' bark, for the stumps of palms. */
   palmBarkPicture: Texture;
   /** The palms' crowns: what falls from a palm, its fronds and its nuts, lies under it. */
@@ -265,25 +264,6 @@ function openingByDegrees<Opening extends Material>(
           ));
   };
   return material;
-}
-
-/** What a dead frond's picture is the grey of the living one multiplied by: straw. */
-const DEAD_FROND = 'rgb(235,205,150)';
-
-/** A picture with its colours turned to grey and those multiplied by `tint`, cut out as it was. */
-function withoutItsGreen(picture: HTMLCanvasElement, tint: string): HTMLCanvasElement {
-  const { canvas, context } = createCanvas(picture.width, picture.height, 'a dead leaf');
-  context.drawImage(picture, 0, 0);
-  context.globalCompositeOperation = 'saturation';
-  context.fillStyle = 'rgb(128,128,128)';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.globalCompositeOperation = 'multiply';
-  context.fillStyle = tint;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.globalCompositeOperation = 'destination-in';
-  context.drawImage(picture, 0, 0);
-  context.globalCompositeOperation = 'source-over';
-  return canvas;
 }
 
 /** A leaf is drawn where the leaf atlas is more opaque than this. */
@@ -662,11 +642,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const fern = cutOutLook(photographs.atollFern, plantsConfig.tones.atollFern, 'atoll fern');
   // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.
   const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, dependencies.uniforms);
-  // A frond on the ground is dead: the palms' frond with its green taken out, the colour of straw.
-  const deadFrond = new CanvasTexture(
-    withoutItsGreen(dependencies.palmFrondPicture.image as HTMLCanvasElement, DEAD_FROND),
-  );
-  keepCoverageFarOff(deadFrond, FROND_CUTOFF);
+  // A frond on the ground is dead, and wears a dead frond's own picture.
+  const deadFrond = paintDeadFrondPicture(dependencies.maxAnisotropy);
   const fallenFronds = lightLeavesFromBothSides(
     new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
     'fallen fronds',
