@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, type Triple } from '../../core/maths';
+import { palmsConfig } from './palms-config';
 import {
   addBallTriangles,
   addLeafStrip,
@@ -44,6 +45,17 @@ const STUMP_RINGS = [
   { height: 0.6, radius: 0.28, roots: 0 },
 ] as const;
 const PALE_WOOD: Triple = [1.5, 1.7, 1.85];
+// The bark's picture is laid along a palm's trunk so many times a metre, and round a stump so
+// many times, as shares of how often the palms' material repeats it (palms-config.ts).
+// (the break at its top is one plain spot of the bark, coloured as pale wood)
+const NUTS_BARK = [
+  palmsConfig.bark.nutsReadAt[0] / palmsConfig.bark.timesAlong,
+  palmsConfig.bark.nutsReadAt[1] / palmsConfig.bark.timesRound,
+] as const;
+const STUMP_BARK = {
+  alongAMetre: 4 / palmsConfig.bark.timesAlong,
+  round: 8 / palmsConfig.bark.timesRound,
+};
 
 /**
  * A palm stump: the swollen foot of a trunk, roots spreading into the ground, snapped off
@@ -59,14 +71,15 @@ export function stump(): BufferGeometry {
       const th = (a / SIDES) * FULL_TURN;
       const lump = 1 + 0.1 * Math.sin(th * 3 + j) + roots * Math.sin(th * 5);
       const jagged = j === TOP ? 0.1 * Math.sin(th * 2 + 1) + 0.07 * Math.sin(th * 5) : 0;
-      // Dark at the foot, streaked above.
-      const shade = j < 2 ? 0.62 : 0.8 + 0.25 * Math.sin(th * 7 + j * 2);
+      // Dark at the foot; above, the bark's own picture, a little lighter one side than the other.
+      const shade = j < 2 ? 0.62 : 0.92 + 0.08 * Math.sin(th * 3 + j * 2);
       ring.push([
         Math.cos(th) * radius * lump,
         height + jagged,
         Math.sin(th) * radius * lump,
-        (a / SIDES) * 2,
-        height,
+        // (the palm's bark, whose length runs across its picture: palms-config.ts, `bark`)
+        height * STUMP_BARK.alongAMetre,
+        (a / SIDES) * STUMP_BARK.round,
         Math.cos(th),
         0.25,
         Math.sin(th),
@@ -87,9 +100,9 @@ export function stump(): BufferGeometry {
     const [x0, y0, z0] = top[a];
     const [x1, y1, z1] = top[a + 1];
     triangles.add(
-      [0, 0.5, 0, 0.5, 0.5, 0, 1, 0, [0.8, 0.85, 0.9]],
-      [x1, y1, z1, 0.6, 0.5, 0, 1, 0, PALE_WOOD],
-      [x0, y0, z0, 0.4, 0.5, 0, 1, 0, PALE_WOOD],
+      [0, 0.5, 0, NUTS_BARK[0], NUTS_BARK[1], 0, 1, 0, [0.8, 0.85, 0.9]],
+      [x1, y1, z1, NUTS_BARK[0], NUTS_BARK[1], 0, 1, 0, PALE_WOOD],
+      [x0, y0, z0, NUTS_BARK[0], NUTS_BARK[1], 0, 1, 0, PALE_WOOD],
     );
   }
   return triangles.geometry();
@@ -134,7 +147,49 @@ export function coralLump(): BufferGeometry {
   return washedUpLump(0.22, 0.6);
 }
 
-/** A coconut washed up on the beach: smooth and brown. */
+// A fallen coconut in its husk, lying on its side: half as long again as it is thick, bluntly
+// three-sided, fatter at the end it hung by; smooth, with the husk's fibres as faint streaks
+// along it. (As a knobbly ball of seven sides it was a brown stone.)
+const NUT = {
+  round: 10,
+  along: 8,
+  halfLength: 0.95,
+  thickness: 0.72,
+  ridges: 0.07,
+  fatterEnd: 0.14,
+};
+
 export function coconut(): BufferGeometry {
-  return washedUpLump(0.03, 0.8);
+  const triangles = createTriangles();
+  const corners: Corner[] = [];
+  for (let ring = 0; ring <= NUT.along; ring++) {
+    for (let segment = 0; segment <= NUT.round; segment++) {
+      const th = (segment / NUT.round) * FULL_TURN;
+      const ph = (ring / NUT.along) * Math.PI;
+      const alongIt = -Math.cos(ph);
+      const across =
+        Math.sin(ph) ** 0.75 *
+        NUT.thickness *
+        (1 + NUT.ridges * Math.cos(th * 3)) *
+        (1 - NUT.fatterEnd * alongIt);
+      const up = Math.sin(th);
+      // Darker underneath, where it lies on the ground; streaked along its length.
+      const shade = (0.7 + 0.3 * (up * 0.5 + 0.5)) * (1 + 0.07 * Math.sin(th * 9 + ph * 2));
+      corners.push([
+        alongIt * NUT.halfLength,
+        across * up + NUT.thickness * 0.85,
+        across * Math.cos(th),
+        0,
+        0,
+        alongIt * 0.5,
+        up * Math.sin(ph) * 0.8 + 0.2,
+        Math.cos(th) * Math.sin(ph),
+        shade,
+      ]);
+    }
+  }
+  addBallTriangles(corners, NUT.round, NUT.along, (a, b, c) => {
+    triangles.add(a, b, c);
+  });
+  return triangles.geometry();
 }

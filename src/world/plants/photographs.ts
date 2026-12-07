@@ -1,4 +1,7 @@
+import { createCanvas } from '../../core/canvas';
+import type { Rgb } from '../../core/maths';
 import beachCreeper from './pictures/beach-creeper.webp';
+import coconutBark from './pictures/coconut-bark.webp';
 import naupakaRosettes from './pictures/naupaka-rosettes.webp';
 
 // Some plants' leaves are cut from photographs of the real plants, whose authors CREDITS.md names
@@ -11,6 +14,11 @@ export interface PlantPhotographs {
   naupakaRosettes: HTMLImageElement;
   /** Three leaves of beach morning glory from above, and one of its flowers face on. */
   beachCreeper: HTMLImageElement;
+  /**
+   * A coconut palm's bark, to lay along a trunk again and again: the trunk's length runs across
+   * it, two leaf-scar rings to the picture.
+   */
+  coconutBark: HTMLImageElement;
 }
 
 async function read(file: string): Promise<HTMLImageElement> {
@@ -21,6 +29,32 @@ async function read(file: string): Promise<HTMLImageElement> {
 }
 
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
-  const [rosettes, creeper] = await Promise.all([read(naupakaRosettes), read(beachCreeper)]);
-  return { naupakaRosettes: rosettes, beachCreeper: creeper };
+  const [rosettes, creeper, bark] = await Promise.all([
+    read(naupakaRosettes),
+    read(beachCreeper),
+    read(coconutBark),
+  ]);
+  return { naupakaRosettes: rosettes, beachCreeper: creeper, coconutBark: bark };
+}
+
+/**
+ * A photograph at a size, its colours multiplied by `tone`: a photograph is as bright as its
+ * camera made it, and a thing's own colour, which the island's sun then lights, is darker.
+ */
+export function tonedPicture(
+  photograph: CanvasImageSource,
+  width: number,
+  height: number,
+  [red, green, blue]: Rgb,
+): HTMLCanvasElement {
+  const { canvas, context } = createCanvas(width, height, 'a photograph, toned');
+  context.drawImage(photograph, 0, 0, width, height);
+  context.globalCompositeOperation = 'multiply';
+  context.fillStyle = `rgb(${red * 255},${green * 255},${blue * 255})`;
+  context.fillRect(0, 0, width, height);
+  // (multiplying coloured what was clear in it too: that is cut out again)
+  context.globalCompositeOperation = 'destination-in';
+  context.drawImage(photograph, 0, 0, width, height);
+  context.globalCompositeOperation = 'source-over';
+  return canvas;
 }

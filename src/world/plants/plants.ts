@@ -13,6 +13,7 @@ import {
   type Material,
   type Texture,
 } from 'three';
+import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, mix, smoothstep } from '../../core/maths';
 import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
@@ -42,6 +43,8 @@ export interface PlantsDependencies {
   photographs: PlantPhotographs;
   /** The picture of one palm frond, for the fronds lying on the ground. */
   palmFrondPicture: Texture;
+  /** The palms' bark, for the stumps of palms. */
+  palmBarkPicture: Texture;
   /** The palms' crowns: what falls from a palm, its fronds and its nuts, lies under it. */
   palmCrowns: readonly Crown[];
   instanceCells: InstanceCells;
@@ -115,6 +118,25 @@ const CELL_SIZE = 32;
 const DEGREE = FULL_TURN / 360;
 // The grove's trees are tried for between the grove's own directions and this many degrees beyond.
 const GROVE_TRIED_BEYOND = 3;
+/** What a dead frond's picture is the grey of the living one multiplied by: straw. */
+const DEAD_FROND = 'rgb(235,205,150)';
+
+/** A picture with its colours turned to grey and those multiplied by `tint`, cut out as it was. */
+function withoutItsGreen(picture: HTMLCanvasElement, tint: string): HTMLCanvasElement {
+  const { canvas, context } = createCanvas(picture.width, picture.height, 'a dead leaf');
+  context.drawImage(picture, 0, 0);
+  context.globalCompositeOperation = 'saturation';
+  context.fillStyle = 'rgb(128,128,128)';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = 'multiply';
+  context.fillStyle = tint;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = 'destination-in';
+  context.drawImage(picture, 0, 0);
+  context.globalCompositeOperation = 'source-over';
+  return canvas;
+}
+
 /** A leaf is drawn where the leaf atlas is more opaque than this. */
 const LEAF_CUTOFF = 0.5;
 
@@ -153,18 +175,23 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const creeper = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
   );
+  const palmBark = new MeshLambertMaterial({
+    map: dependencies.palmBarkPicture,
+    vertexColors: true,
+  });
   const barkPicture = new CanvasTexture(models.bark);
   const bark = new MeshLambertMaterial({ map: barkPicture, vertexColors: true });
   const plainLeaves = lightLeavesFromBothSides(
     new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }),
     'plain leaves',
   );
+  // A frond on the ground is dead: the palms' frond with its green taken out, the colour of straw.
+  const deadFrond = new CanvasTexture(
+    withoutItsGreen(dependencies.palmFrondPicture.image as HTMLCanvasElement, DEAD_FROND),
+  );
+  keepCoverageFarOff(deadFrond, FROND_CUTOFF);
   const fallenFronds = lightLeavesFromBothSides(
-    new MeshLambertMaterial({
-      map: dependencies.palmFrondPicture,
-      alphaTest: FROND_CUTOFF,
-      side: DoubleSide,
-    }),
+    new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
     'fallen fronds',
   );
 
@@ -334,16 +361,15 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         if (random() > chance * fewerFarFromHome(x, z)) return 0;
         return 0.7 + random() * 0.5;
       },
-      // Straw to grey-brown: the picture is a grey-green, and this bleaches it. (The numbers go with the
-      // frond picture's own colour, palm-pictures.ts: when that was made greyer these had to follow, or a
-      // fallen frond turned violet.)
+      // Straw when it has lately fallen, greyer the longer it has lain. (The straw is in its
+      // picture, which is the palms' frond with the green taken out.)
       chooseColour(colour) {
         const brightness = 0.75 + random() * 0.5;
         const age = random();
         colour.setRGB(
-          brightness * (1.15 - 0.3 * age),
-          brightness * (0.98 - 0.2 * age),
-          brightness * (0.52 + 0.22 * age),
+          brightness * (1.06 - 0.16 * age),
+          brightness * (1 - 0.1 * age),
+          brightness * (0.86 + 0.1 * age),
         );
       },
     },
@@ -416,7 +442,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       name: 'stump',
       config: kinds.stump,
-      parts: [{ model: models.stump, material: bark }],
+      parts: [{ model: models.stump, material: palmBark }],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.stump.ground)) return 0;
         if (random() > 0.1 * landmarks.nearHome(x, z)) return 0;

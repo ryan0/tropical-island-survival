@@ -1,6 +1,7 @@
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, type Rgb } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { tonedPicture } from './photographs';
 
 // The leafy plants share one picture, the leaf atlas, so that their leaves, bark and dark insides
 // need only one material and a whole plant is drawn in one go. It is 1024 x 512: the left half
@@ -160,28 +161,20 @@ function drawBark(random: Random): HTMLCanvasElement {
 export function leafAtlasWith(
   shared: HTMLCanvasElement,
   sprigs: CanvasImageSource,
-  [red, green, blue]: Rgb,
+  tone: Rgb,
 ): HTMLCanvasElement {
-  const toned = createCanvas(SPRIGS_SIDE, SPRIGS_SIDE, "a kind's own sprigs");
-  toned.context.drawImage(sprigs, 0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
-  toned.context.globalCompositeOperation = 'multiply';
-  toned.context.fillStyle = `rgb(${red * 255},${green * 255},${blue * 255})`;
-  toned.context.fillRect(0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
-  // (multiplying coloured the gaps between the leaves too: they are cut out again)
-  toned.context.globalCompositeOperation = 'destination-in';
-  toned.context.drawImage(sprigs, 0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
-
+  const toned = tonedPicture(sprigs, SPRIGS_SIDE, SPRIGS_SIDE, tone);
   const { canvas, context } = createCanvas(shared.width, shared.height, "a kind's own leaves");
   context.drawImage(shared, 0, 0);
   context.clearRect(0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
-  context.drawImage(toned.canvas, 0, 0);
+  context.drawImage(toned, 0, 0);
   // The dark inside of the bush is its own leaves in deep shade, and not the shared speckle,
   // which a face held up to the bush sees as blocks.
   const { left, top, width, height } = DARK_INSIDE;
   context.fillStyle = INSIDE_SHADE;
   context.fillRect(left, top, width, height);
   for (let down = top; down < top + height; down += width) {
-    context.drawImage(toned.canvas, left, down, width, width);
+    context.drawImage(toned, left, down, width, width);
   }
   context.globalCompositeOperation = 'multiply';
   context.fillStyle = INSIDE_DARKENED;

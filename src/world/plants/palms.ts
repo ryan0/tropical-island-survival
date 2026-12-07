@@ -1,4 +1,5 @@
 import {
+  CanvasTexture,
   Color,
   DoubleSide,
   Euler,
@@ -7,10 +8,10 @@ import {
   MeshDepthMaterial,
   MeshLambertMaterial,
   Quaternion,
+  RepeatWrapping,
   RGBADepthPacking,
   Vector3,
   type BufferGeometry,
-  type CanvasTexture,
   type IUniform,
 } from 'three';
 import { FULL_TURN } from '../../core/maths';
@@ -21,7 +22,8 @@ import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import type { Crown } from '../tree-cover-map';
 import { lightLeavesFromBothSides } from './leaf-light';
-import { FROND_CUTOFF, paintBarkPicture, paintFrondPicture } from './palm-pictures';
+import { DRAWN_BY_THE_PAINTED_BARK, FROND_CUTOFF, paintFrondPicture } from './palm-pictures';
+import { tonedPicture, type PlantPhotographs } from './photographs';
 import { createFrondShape, createTrunkShape } from './palm-shapes';
 import {
   palmsConfig,
@@ -37,6 +39,9 @@ import {
 // sway in the wind. Everything takes its numbers from the palms' one stream in a fixed order -
 // the pictures, where the palms stand, then each palm and its fronds - so changing what one of
 // them draws moves everything after it.
+
+/** The bark's picture is this many dots a side. */
+const BARK_SIDE = 512;
 
 export interface PalmsDependencies {
   /** The palms' own stream of random numbers. */
@@ -54,11 +59,15 @@ export interface PalmsDependencies {
   instanceCells: InstanceCells;
   /** The most anisotropic filtering the graphics card offers. */
   maxAnisotropy: number;
+  /** The bark is cut from a photograph. */
+  photographs: PlantPhotographs;
 }
 
 export interface Palms {
   /** The picture of one frond, also used for fronds lying on the ground. */
   frondPicture: CanvasTexture;
+  /** The bark, also a palm stump's: it is laid as palms-config.ts says, so many times along and round. */
+  barkPicture: CanvasTexture;
   /** Every palm's crown as it lies over the ground, for the litter under it. */
   crowns: Crown[];
 }
@@ -258,10 +267,16 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     map: frondPicture,
     alphaTest: FROND_CUTOFF,
   });
-  const barkMaterial = new MeshLambertMaterial({
-    map: paintBarkPicture(random),
-    vertexColors: true,
-  });
+  for (let drawn = 0; drawn < DRAWN_BY_THE_PAINTED_BARK; drawn++) random();
+  const { bark } = palmsConfig;
+  const barkPicture = new CanvasTexture(
+    tonedPicture(dependencies.photographs.coconutBark, BARK_SIDE, BARK_SIDE, bark.tone),
+  );
+  barkPicture.wrapS = RepeatWrapping;
+  barkPicture.wrapT = RepeatWrapping;
+  barkPicture.repeat.set(bark.timesAlong, bark.timesRound);
+  barkPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  const barkMaterial = new MeshLambertMaterial({ map: barkPicture, vertexColors: true });
   const trunksByKind: Record<TrunkKind, Trunk> = {
     ordinary: createTrunk(trunks.ordinary),
     tall: createTrunk(trunks.tall),
@@ -309,5 +324,5 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     simpler: { shape: simplerFrondShape, beyond: simplerBeyond, cellSize },
   });
 
-  return { frondPicture, crowns };
+  return { frondPicture, barkPicture, crowns };
 }

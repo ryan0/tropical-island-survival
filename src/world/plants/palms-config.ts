@@ -151,7 +151,8 @@ export const palmsConfig = {
   } satisfies Record<TrunkKind, TrunkConfig>,
   /** The trunks close up, and the simpler ones drawn further away. */
   trunkDetail: {
-    full: { segmentsAlong: 12, segmentsRound: 7, coconutSegmentsRound: 8, coconutSegmentsDown: 6 },
+    // (round enough that a trunk at arm's length has no corners)
+    full: { segmentsAlong: 14, segmentsRound: 11, coconutSegmentsRound: 8, coconutSegmentsDown: 6 },
     simpler: {
       segmentsAlong: 5,
       segmentsRound: 5,
@@ -159,6 +160,18 @@ export const palmsConfig = {
       coconutSegmentsDown: 4,
     },
   } satisfies Record<string, TrunkDetail>,
+  /**
+   * The bark is a photograph of a coconut trunk (photographs.ts), laid so many times along a
+   * trunk and so many round it: a length of it is two leaf-scar rings, a quarter of a metre. Its
+   * colours are multiplied by `tone`, which takes the camera's exposure out. The coconuts under
+   * the crown, which are drawn with it, read it at one spot of plain bark.
+   */
+  bark: {
+    timesAlong: 28,
+    timesRound: 5,
+    tone: [0.86, 0.84, 0.78],
+    nutsReadAt: [0.25, 0.25],
+  },
   /** Coconuts hang under the crown, set round the trunk this far apart (in radians) and out from it. */
   coconuts: {
     count: 3,

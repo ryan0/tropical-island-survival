@@ -12,11 +12,6 @@ const FROND_WIDTH = 512;
 const FROND_HEIGHT = 128;
 const MIDRIB = FROND_HEIGHT / 2;
 const LEAFLETS_EACH_SIDE = 78;
-/** The trunk's length runs across the bark picture, from its foot on the left; its girth runs down. */
-const BARK_WIDTH = 256;
-const BARK_HEIGHT = 32;
-const BARK_STREAKS = 60;
-
 function rgb(red: number, green: number, blue: number): string {
   return `rgb(${Math.floor(red)},${Math.floor(green)},${Math.floor(blue)})`;
 }
@@ -78,23 +73,9 @@ export function paintFrondPicture(random: Random, maxAnisotropy: number): Canvas
   return picture;
 }
 
-/** Bark with ring scars close together and darker streaks, darker still where it meets the ground. */
-export function paintBarkPicture(random: Random): CanvasTexture {
-  const { canvas, context } = createCanvas(BARK_WIDTH, BARK_HEIGHT, 'bark');
-  for (let column = 0; column < BARK_WIDTH; column++) {
-    const ringScar = column % 4 === 0 ? -16 : 0;
-    const nearFoot = Math.floor(18 * Math.exp(-column / 40));
-    const shade = 118 + ringScar + Math.floor(random() * 18) - nearFoot;
-    context.fillStyle = rgb(shade, shade * 0.93, shade * 0.84);
-    context.fillRect(column, 0, 1, BARK_HEIGHT);
-  }
-  for (let i = 0; i < BARK_STREAKS; i++) {
-    context.fillStyle = `rgba(40,34,28,${0.1 + random() * 0.16})`;
-    const x = random() * BARK_WIDTH;
-    const y = random() * BARK_HEIGHT;
-    const length = 14 + random() * 50;
-    const thickness = 1 + random() * 3;
-    context.fillRect(x, y, length, thickness);
-  }
-  return new CanvasTexture(canvas);
-}
+/**
+ * The numbers the bark's picture drew from the palms' stream when it was painted (a shade for
+ * each of its columns and five for each of its streaks). The bark is a photograph now
+ * (photographs.ts), and the numbers are drawn and dropped, so that the palms stand where they did.
+ */
+export const DRAWN_BY_THE_PAINTED_BARK = 256 + 60 * 5;

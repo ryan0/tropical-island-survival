@@ -239,6 +239,7 @@ const palms = createPalms({
   uniforms,
   instanceCells,
   maxAnisotropy,
+  photographs: plantPhotographs,
 });
 createGrass({
   random: randomStream('grass'),
@@ -259,6 +260,7 @@ const plants = createPlants({
   isInRock: rocks.isInRock,
   photographs: plantPhotographs,
   palmFrondPicture: palms.frondPicture,
+  palmBarkPicture: palms.barkPicture,
   palmCrowns: palms.crowns,
   instanceCells,
   maxAnisotropy,

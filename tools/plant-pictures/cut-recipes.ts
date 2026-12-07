@@ -46,6 +46,12 @@ export interface Sheet {
   name: string;
   size: readonly [number, number];
   cuts: Cut[];
+  /**
+   * For a picture laid again and again: the rows at which one cut meets another, or the picture's
+   * foot meets its head (row 0). Across each, the two sides are faded into one another, so that
+   * no line shows there.
+   */
+  joinedAtRows?: number[];
 }
 
 export const sources: Record<string, Source> = {
@@ -72,6 +78,13 @@ export const sources: Record<string, Source> = {
     author: 'Forest and Kim Starr',
     licence: 'CC BY 3.0 US',
     page: 'https://commons.wikimedia.org/wiki/File:Starr-080614-9667-Ipomoea_pes_caprae_subsp_brasiliensis-flowers_and_leaves-Old_Fuel_Farm_Sand_Island-Midway_Atoll_(24921901345).jpg',
+  },
+  coconutBark: {
+    file: 'islet-plants/for-pictures/coconut-trunk-bark-leaf-scar-ring-maui-starr.jpg',
+    title: 'Starr-091026-8587-Cocos nucifera-trunk-Waihee-Maui',
+    author: 'Forest and Kim Starr',
+    licence: 'CC BY 3.0 US',
+    page: 'https://commons.wikimedia.org/wiki/File:Starr-091026-8587-Cocos_nucifera-trunk-Waihee-Maui_(24360061003).jpg',
   },
 };
 
@@ -160,6 +173,50 @@ export const sheets: Sheet[] = [
         side: 420,
         kept: 'pink',
         within: [0.86, 0.97],
+        into: cell(3),
+      },
+    ],
+  },
+  {
+    // A coconut palm's bark, to be laid along the trunk again and again: the trunk's length runs
+    // across the picture, as the palm's shape reads it, so the photograph is turned on its side.
+    // Two lengths of trunk across, each from one leaf-scar ring to the next, and two squares of
+    // the photograph round the girth, in the other order in the second length so that the one
+    // crack is not seen twice in a row.
+    name: 'coconut-bark',
+    size: [2 * CELL, 2 * CELL],
+    joinedAtRows: [0, CELL],
+    cuts: [
+      {
+        from: 'coconutBark',
+        middle: [900, 1425],
+        side: 1650,
+        turn: 90,
+        kept: 'all',
+        into: cell(0),
+      },
+      {
+        from: 'coconutBark',
+        middle: [2600, 1425],
+        side: 1650,
+        turn: 90,
+        kept: 'all',
+        into: cell(2),
+      },
+      {
+        from: 'coconutBark',
+        middle: [2600, 1425],
+        side: 1650,
+        turn: 90,
+        kept: 'all',
+        into: cell(1),
+      },
+      {
+        from: 'coconutBark',
+        middle: [900, 1425],
+        side: 1650,
+        turn: 90,
+        kept: 'all',
         into: cell(3),
       },
     ],

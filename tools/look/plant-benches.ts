@@ -131,21 +131,27 @@ export const plantBenches: Bench[] = [
     near: [-8, 145],
     views: [
       { name: 'trunk-at-arms-length', away: 0.9, eye: 1.6, aim: 1.4, bearing: 90 },
-      { name: 'foot', away: 1.8, eye: 1.6, aim: 0.2, bearing: 90 },
+      { name: 'foot', away: 1.8, eye: 1.6, aim: 0.2, bearing: 200 },
       { name: 'from-under', away: 2.5, eye: 1.6, aim: 7, bearing: 90, fieldOfView: 70 },
     ],
   },
   {
     name: 'fallen-frond',
     kind: 'fallenFrond',
-    near: [-8, 145],
-    views: [{ name: 'at-the-feet', away: 1.4, eye: 1.6, aim: 0, bearing: 90 }],
+    near: [-14, 136],
+    views: [{ name: 'at-the-feet', away: 1.2, eye: 1.6, aim: 0, bearing: 90 }],
   },
   {
     name: 'fallen-nut',
     kind: 'coconut',
+    near: [-14, 136],
+    views: [{ name: 'at-the-feet', away: 0.7, eye: 1.6, aim: 0, bearing: 90, fieldOfView: 35 }],
+  },
+  {
+    name: 'stump',
+    kind: 'stump',
     near: [-8, 145],
-    views: [{ name: 'at-the-feet', away: 0.9, eye: 1.6, aim: 0, bearing: 90 }],
+    views: [{ name: 'walking-up', away: 2.2, eye: 1.6, aim: 0.3, bearing: 90 }],
   },
   {
     name: 'rosette',
