@@ -306,7 +306,7 @@ export const palmsConfig = {
   /** How far a palm, fronds and all, can reach from its foot. */
   reach: 13,
   /** Palms are drawn with their simpler shapes from this distance on. */
-  simplerBeyond: 50,
+  simplerBeyond: 38,
   /** A trunk is drawn with its shape for close up within this far: far enough that the change of outline is small. */
   closeUpWithin: 9,
   cellSize: 32,

@@ -230,7 +230,7 @@ export const plantsConfig = {
       ground: [1.25, 9],
       reach: 3.5,
       shownWithin: 170,
-      simplerBeyond: 30,
+      simplerBeyond: 22,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the shrubs at hand)
       cellSize: 24,
@@ -245,7 +245,7 @@ export const plantsConfig = {
       reach: 7,
       shownWithin: 420,
       // (its crown of leaves along shoots is half as many triangles again as the one it replaced)
-      simplerBeyond: 46,
+      simplerBeyond: 34,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
       closeUpWithin: 14,
@@ -259,7 +259,7 @@ export const plantsConfig = {
       ground: [1.5, 11],
       reach: 3.5,
       shownWithin: 170,
-      simplerBeyond: 30,
+      simplerBeyond: 22,
       castsShadow: true,
       closeUpWithin: 7,
     },
@@ -271,7 +271,7 @@ export const plantsConfig = {
       ground: [1.4, 6],
       reach: 4,
       shownWithin: 200,
-      simplerBeyond: 28,
+      simplerBeyond: 22,
       castsShadow: true,
     },
     /** Knee-high stars of strap leaves on the ground. */
@@ -397,7 +397,7 @@ export const plantsConfig = {
       ground: [1.1, 9],
       reach: 5,
       shownWithin: 320,
-      simplerBeyond: 30,
+      simplerBeyond: 24,
       castsShadow: true,
       apart: 5.5,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
