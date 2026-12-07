@@ -234,7 +234,7 @@ export const plantsConfig = {
   kinds: {
     /** Rounded mounds of glossy paddle-leaved scrub (naupaka), packed into a hedge along the back of the beach. */
     beachShrub: {
-      count: 425,
+      count: 560,
       stands: { storey: 'shrub', wood: 0, leaves: [0, 1.3] },
       tries: 90000,
       ground: [1.25, 9],
