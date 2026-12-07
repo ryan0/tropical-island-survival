@@ -75,10 +75,14 @@ export const plantsConfig = {
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
-    pisoniaLeaf: [0.9, 0.84, 0.7],
+    // (measured from above in the sun against a photograph of a Pisonia forest's sunlit edge,
+    // 124 129 70: toned greener it was a pale mint beside the palms, 124 182 95)
+    pisoniaLeaf: [0.88, 0.63, 0.52],
     // (measured against two photographs of the tree in sun: toned darker, its crown was half
     // as light as theirs and too green)
-    cordiaLeaf: [1.05, 0.7, 0.81],
+    // (and with less blue than that: from above in the sun its crowns were a pale, greyish mint
+    // beside the palms)
+    cordiaLeaf: [0.92, 0.65, 0.52],
     // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
     // (a grey, bluish green)
     pandanusLeaf: [0.5, 0.62, 0.6],

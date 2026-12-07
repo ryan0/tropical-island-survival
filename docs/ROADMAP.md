@@ -3315,6 +3315,11 @@ underneath, an outline against the sky), then by a fresh critic whose verdict is
 - *And a critic's words are not the cause either.* "The roots start in mid-air with square-cut tops": the
   model was measured (its roots began on the trunk's axis), then the picture was cropped fourfold, and the
   fault was another one: a root left the trunk nearly along it and lay flat against it.
+- *A leaf's tone set from below is looked at from above in the sun too.* The review's lagoon view, 26 m up
+  over the grove's edge, showed a grove tree's crown a pale mint beside the palms (124 182 95, where a
+  photograph of a Pisonia forest's sunlit edge is 124 129 70): its tone had been set looking up into the roof.
+  Cordia's crowns were a greyish mint from above likewise. Both are retoned (the grove 126 143 70 from above;
+  Cordia 59 80 25 from below, where its photograph is 63 89 33).
 - *A build that fails leaves the last one's pictures.* One round was judged on stale pictures until the type
   check's two lines were read. Read the build's output before the pictures.
 - *The rule of space measures a crown from its model* (`levelReachOf` in `plants.ts`): larger sprays took
