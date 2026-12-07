@@ -151,8 +151,14 @@ export const palmsConfig = {
   } satisfies Record<TrunkKind, TrunkConfig>,
   /** The trunks close up, and the simpler ones drawn further away. */
   trunkDetail: {
-    // (round enough that a trunk at arm's length has no corners)
-    full: { segmentsAlong: 14, segmentsRound: 11, coconutSegmentsRound: 8, coconutSegmentsDown: 6 },
+    // (round enough that a trunk at arm's length has no corners: drawn for the palms at hand)
+    closeUp: {
+      segmentsAlong: 14,
+      segmentsRound: 11,
+      coconutSegmentsRound: 8,
+      coconutSegmentsDown: 6,
+    },
+    full: { segmentsAlong: 12, segmentsRound: 7, coconutSegmentsRound: 8, coconutSegmentsDown: 6 },
     simpler: {
       segmentsAlong: 5,
       segmentsRound: 5,
@@ -219,9 +225,37 @@ export const palmsConfig = {
     brightness: { from: 0.8, range: 0.32 },
   },
 
+  /**
+   * Young palms with no trunk yet: a fountain of fronds from the ground, knee high to twice a
+   * man's height, come up from nuts that fell near the grown palms (docs/ISLET.md; a grove that
+   * nobody clears is full of them). At most so many, each so far from a grown palm and from the
+   * next young one; its fronds so many, a share of a grown frond's size, pitched so far up from
+   * level (in radians) and arched so much, and the bright green of new leaf.
+   */
+  young: {
+    count: 56,
+    tries: 6000,
+    fromAGrownPalm: [1.6, 7.5],
+    apart: 1.7,
+    ground: [1.5, 8],
+    clearOfHut: 5.5,
+    clearOfPaths: 1.6,
+    clearOfRocks: 0.4,
+    fronds: 7,
+    size: { from: 0.28, range: 0.38 },
+    pitch: { from: 0.8, range: 0.55 },
+    arch: { from: 0.75, range: 0.35 },
+    brightness: { from: 0.88, range: 0.24 },
+    tint: [1.03, 1.07, 0.84],
+    /** Its fronds spring from this far above the ground. */
+    footHeight: 0.08,
+  },
+
   /** How far a palm, fronds and all, can reach from its foot. */
   reach: 13,
   /** Palms are drawn with their simpler shapes from this distance on. */
   simplerBeyond: 50,
+  /** A trunk is drawn with its shape for close up within this far. */
+  closeUpWithin: 4,
   cellSize: 32,
 } as const;

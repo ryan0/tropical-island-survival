@@ -68,8 +68,8 @@ export const grassConfig = {
     turfShare: 0.75,
     paler: [0.15, 0.15, 0.07],
     tussock: {
-      blades: 56,
-      stalks: 7,
+      blades: 44,
+      stalks: 6,
       bladeWidth: 0.03,
       seedHead: 0.035,
       bendsOver: 0.7,
@@ -94,7 +94,7 @@ export const grassConfig = {
     shade: { least: 0.9, spread: 0.2 },
     // Bunchgrass (docs/ISLET.md): half its blades dead, as Midway's and Laysan's are.
     tussock: {
-      blades: 64,
+      blades: 52,
       stalks: 0,
       bladeWidth: 0.03,
       seedHead: 0,
@@ -148,7 +148,7 @@ export const grassConfig = {
      * eye: for so many of each kind at most, the nearest.
      */
     tussocksWithin: 7,
-    tussocksAtMost: 40,
+    tussocksAtMost: 30,
   },
 
   /** Beds of short blades on the sandy floor of the lagoon, 1-4 m down. */

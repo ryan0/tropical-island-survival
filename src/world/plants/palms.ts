@@ -46,6 +46,8 @@ const BARK_SIDE = 512;
 export interface PalmsDependencies {
   /** The palms' own stream of random numbers. */
   random: Random;
+  /** The young palms' own, so that the grown ones stand as they did before there were any. */
+  youngRandom: Random;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
   /** Where a spot lies on the ring of land (the plants' belts: plants.ts). */
@@ -95,6 +97,8 @@ interface Palm {
 }
 
 interface Trunk {
+  /** For the palms within a few metres: round enough to have no corners. */
+  closeUpShape: BufferGeometry;
   shape: BufferGeometry;
   simplerShape: BufferGeometry;
   /** Where each palm of this kind stands, how it is turned and how big it is. */
@@ -244,9 +248,72 @@ function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first:
   }
 }
 
+/** Where the young palms stand: each near a grown one, as nuts fall. */
+function findYoungSpots(dependencies: PalmsDependencies, grown: readonly PalmSpot[]): PalmSpot[] {
+  const { youngRandom: random, groundHeight, landmarks, isletZones, isInRock } = dependencies;
+  const { young } = palmsConfig;
+  const spots: PalmSpot[] = [];
+  if (grown.length === 0) return spots;
+  for (let attempt = 0; spots.length < young.count && attempt < young.tries; attempt++) {
+    const parent = grown[Math.floor(random() * grown.length)];
+    const way = random() * FULL_TURN;
+    const away =
+      young.fromAGrownPalm[0] + random() * (young.fromAGrownPalm[1] - young.fromAGrownPalm[0]);
+    const x = parent.x + Math.cos(way) * away;
+    const z = parent.z + Math.sin(way) * away;
+    const height = groundHeight(x, z);
+    if (height < young.ground[0] || height > young.ground[1]) continue;
+    if (Math.hypot(x - landmarks.hut.x, z - landmarks.hut.z) < young.clearOfHut) continue;
+    if (landmarks.pathDistance(x, z) < young.clearOfPaths) continue;
+    if (isletZones.grove(x, z) > palmsConfig.noneUnderGrove) continue;
+    if (isInRock(x, z, young.clearOfRocks)) continue;
+    const isClear = (others: readonly PalmSpot[], by: number) =>
+      others.every((other) => Math.hypot(other.x - x, other.z - z) >= by);
+    if (!isClear(spots, young.apart) || !isClear(grown, young.fromAGrownPalm[0])) continue;
+    spots.push({ x, z, ground: height, isByLagoon: false });
+  }
+  return spots;
+}
+
+/** A young palm's fronds, set into the fronds' mesh from instance `first` on. */
+function growYoungFronds(
+  random: Random,
+  spot: PalmSpot,
+  frondMesh: InstancedMesh,
+  first: number,
+): void {
+  const { young } = palmsConfig;
+  const rotation = new Euler();
+  const quaternion = new Quaternion();
+  const scale = new Vector3();
+  const matrix = new Matrix4();
+  const colour = new Color();
+  const foot = new Vector3(spot.x, spot.ground + young.footHeight, spot.z);
+  const palmSize = spread(random, young.size);
+  const firstTurn = random() * FULL_TURN;
+  for (let f = 0; f < young.fronds; f++) {
+    // (the middle fronds stand highest: the newest come up in the middle)
+    const pitch = spread(random, young.pitch) * (0.75 + (0.5 * f) / young.fronds);
+    const turn = firstTurn + f * 2.4 + (random() - 0.5) * 0.5;
+    quaternion.setFromEuler(rotation.set((random() - 0.5) * 0.4, turn, pitch, 'YZX'));
+    const size = palmSize * (0.8 + 0.4 * random());
+    scale.set(size, size * spread(random, young.arch), size);
+    matrix.compose(foot, quaternion, scale);
+    frondMesh.setMatrixAt(first + f, matrix);
+    const brightness = spread(random, young.brightness);
+    colour.setRGB(
+      brightness * young.tint[0],
+      brightness * young.tint[1],
+      brightness * young.tint[2],
+    );
+    frondMesh.setColorAt(first + f, colour);
+  }
+}
+
 function createTrunk(trunk: TrunkConfig): Trunk {
-  const { full, simpler } = palmsConfig.trunkDetail;
+  const { closeUp, full, simpler } = palmsConfig.trunkDetail;
   return {
+    closeUpShape: createTrunkShape(trunk, closeUp),
     shape: createTrunkShape(trunk, full),
     simplerShape: createTrunkShape(trunk, simpler),
     palms: [],
@@ -285,7 +352,13 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   };
 
   const spots = findSpots(dependencies);
-  const frondMesh = new InstancedMesh(frondShape, frondMaterial, spots.length * fronds.perPalm);
+  const youngSpots = findYoungSpots(dependencies, spots);
+  const grownFronds = spots.length * fronds.perPalm;
+  const frondMesh = new InstancedMesh(
+    frondShape,
+    frondMaterial,
+    grownFronds + youngSpots.length * palmsConfig.young.fronds,
+  );
   const crowns: Crown[] = [];
   spots.forEach((spot, index) => {
     const palm = placePalm(random, spot, index);
@@ -299,8 +372,17 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     growFronds(random, palm, frondMesh, index * fronds.perPalm);
   });
 
+  youngSpots.forEach((spot, index) => {
+    growYoungFronds(
+      dependencies.youngRandom,
+      spot,
+      frondMesh,
+      grownFronds + index * palmsConfig.young.fronds,
+    );
+  });
+
   for (const kind of TRUNK_KINDS) {
-    const { shape, simplerShape, palms } = trunksByKind[kind];
+    const { closeUpShape, shape, simplerShape, palms } = trunksByKind[kind];
     if (palms.length === 0) continue;
 
     const mesh = new InstancedMesh(shape, barkMaterial, palms.length);
@@ -313,6 +395,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       kind: 'plants',
       reach,
       simpler: { shape: simplerShape, beyond: simplerBeyond, cellSize },
+      closeUp: { shape: closeUpShape, within: palmsConfig.closeUpWithin },
     });
   }
   frondMesh.name = 'palmFronds';

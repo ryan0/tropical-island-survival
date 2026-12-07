@@ -55,7 +55,12 @@ interface Specimen {
 }
 
 /** Runs in the page: the plant of a kind that stands nearest a spot. */
-function findSpecimen([kind, nearX, nearZ]: readonly [string, number, number]): Specimen | null {
+function findSpecimen([kind, nearX, nearZ, lowerThan]: readonly [
+  string,
+  number,
+  number,
+  number,
+]): Specimen | null {
   // (kept in a list of one or none: what a function passed to `traverse` sets is not followed)
   const nearest: Specimen[] = [];
   let distance = Infinity;
@@ -81,6 +86,8 @@ function findSpecimen([kind, nearX, nearZ]: readonly [string, number, number]): 
       const z = matrices[at + 14] + mesh.position.z;
       const away = Math.hypot(x - nearX, z - nearZ);
       if (away >= distance) continue;
+      const aboveGround = matrices[at + 13] + mesh.position.y - window.__scene.groundHeight(x, z);
+      if (aboveGround > lowerThan) continue;
       distance = away;
       nearest[0] = {
         x,
@@ -152,7 +159,11 @@ const style = `
   figcaption { margin: 4px 0 8px; }`;
 
 for (const bench of benches) {
-  const specimen = await page.evaluate(findSpecimen, [bench.kind, ...bench.near] as const);
+  const specimen = await page.evaluate(findSpecimen, [
+    bench.kind,
+    ...bench.near,
+    bench.onTheGround === true ? 0.5 : Infinity,
+  ] as const);
   if (specimen === null) throw new Error(`no ${bench.kind} stands on the island`);
   console.log(
     `${bench.name}: one of ${specimen.ofSoMany} ${bench.kind}, at ${specimen.x.toFixed(1)}, ${specimen.z.toFixed(1)}, ` +

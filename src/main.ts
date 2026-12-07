@@ -231,6 +231,7 @@ const isletZones = createIsletZones(
 );
 const palms = createPalms({
   random: randomStream('palms'),
+  youngRandom: randomStream('young palms'),
   groundHeight: island.groundHeight,
   landmarks,
   isletZones,

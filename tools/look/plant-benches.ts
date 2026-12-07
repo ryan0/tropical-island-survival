@@ -38,6 +38,8 @@ export interface Bench {
   views: BenchView[];
   /** More photographs of it, laid under the views. */
   photos?: string[];
+  /** Only one that springs from the ground will do: a young palm's frond, not a crown's. */
+  onTheGround?: boolean;
 }
 
 const HOME_SHORE: readonly [number, number] = [10, 152];
@@ -133,6 +135,32 @@ export const plantBenches: Bench[] = [
       { name: 'trunk-at-arms-length', away: 0.9, eye: 1.6, aim: 1.4, bearing: 90 },
       { name: 'foot', away: 1.8, eye: 1.6, aim: 0.2, bearing: 200 },
       { name: 'from-under', away: 2.5, eye: 1.6, aim: 7, bearing: 90, fieldOfView: 70 },
+    ],
+  },
+  {
+    name: 'young-palm',
+    kind: 'palmFronds',
+    onTheGround: true,
+    near: [-8, 142],
+    views: [
+      {
+        name: 'at-arms-length',
+        away: 1.6,
+        eye: 1.6,
+        aim: 0.9,
+        bearing: 90,
+        photo: 'islet-plants/young-coconut-seedling-split-leaves-nut-on-ground-midway.jpg',
+      },
+      {
+        name: 'walking-up',
+        away: 5,
+        eye: 1.7,
+        aim: 1,
+        bearing: 90,
+        fieldOfView: 60,
+        photo:
+          'islet-plants/young-coconut-juveniles-head-high-under-tall-palm-with-person-midway.jpg',
+      },
     ],
   },
   {
