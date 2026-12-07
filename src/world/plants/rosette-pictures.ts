@@ -15,12 +15,13 @@ import { createCanvas } from '../../core/canvas';
 
 // A sprig of a plant whose nearest sprigs are drawn as their own leaves is, further off, a card
 // bearing a picture. So that the two are the same plant, the picture is of those very leaves:
-// each shape of sprig is drawn here once, at start-up, looked at along its own stalk, into the
-// four cells of a leaf atlas's sprigs. A card's picture and the leaves that take its place near
-// the eye then agree leaf for leaf, and nothing is seen to change between them.
+// each shape of sprig is drawn here once, at start-up, laid open and looked at along its own
+// stalk, into the four cells of a leaf atlas's sprigs. The card is folded up into a cup
+// (leaf-masses.ts, `cupped`), which stands the leaves up again: a card and the leaves that take
+// its place near the eye then agree leaf for leaf.
 
-/** A sprig's cell shows this far each way from its middle, where its longest leaf is 1 long. */
-export const SPRIG_CELL_SHOWS = 1.06;
+/** A sprig's cell shows this far each way from its middle, where its longest leaf is 1 long: the longest of all is a fifth longer. */
+export const SPRIG_CELL_SHOWS = 1.22;
 /** Each cell is drawn at this many dots a side, and the picture kept at half that: its edges are smoothed by it. */
 const DRAWN_AT = 512;
 // Lit softly from above, so that a leaf's lean shows a little in its picture; the island's own
@@ -28,7 +29,7 @@ const DRAWN_AT = 512;
 const FROM_ALL_ROUND = 0.78;
 const FROM_ABOVE = 0.34;
 
-/** The four shapes, each seen along its stalk, as a picture laid out as a leaf atlas's four sprigs are. */
+/** The four shapes, each laid open and seen along its stalk, as a picture laid out as a leaf atlas's four sprigs are. */
 export function drawSprigPictures(
   renderer: WebGLRenderer,
   shapes: readonly BufferGeometry[],

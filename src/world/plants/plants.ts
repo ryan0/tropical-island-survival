@@ -337,7 +337,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const naupaka = leafyLook(
     leafAtlasWith(
       models.leafAtlas,
-      drawSprigPictures(dependencies.renderer, rosetteShapes, naupakaLeafPicture),
+      drawSprigPictures(
+        dependencies.renderer,
+        rosetteShapes.map((_, which) => createNaupakaRosette(which, true)),
+        naupakaLeafPicture,
+      ),
       [1, 1, 1],
     ),
   );

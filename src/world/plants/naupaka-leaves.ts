@@ -39,6 +39,11 @@ const TURN_BETWEEN_LEAVES = 2.39996;
 // (a rosette is a cup, a head like a lettuce's: its outer leaves too stand well up and only
 // their tips turn out. Lying nearly flat they were "plates on sticks".)
 const RISES: readonly [inner: number, outer: number] = [1.38, 0.82];
+// Laid open, as for its picture on a card (rosette-pictures.ts): each leaf so near to lying flat
+// and its tip bent back by this share of what it is, so that the picture holds every leaf at its
+// whole length. (Looked at down its stalk as it stands, a cup's leaves are foreshortened to
+// "clover", and its picture was of another plant than the leaves near the eye.)
+const LAID_OPEN = { rises: [0.5, 0.1] as const, bendsBack: 0.25 };
 const LENGTHS: readonly [inner: number, outer: number] = [0.5, 1];
 const BENDS_BACK: readonly [inner: number, outer: number] = [0.04, 0.62];
 /** How far a leaf's edges stand above its midrib, as a share of its half width: it is folded like a boat, a little. */
@@ -54,7 +59,9 @@ const FACES_ACROSS = { atMidrib: -0.06, atEdge: 0.42 };
 /** How many shapes of rosette there are: one for each of a leaf atlas's four sprigs. */
 export const ROSETTE_SHAPES = 4;
 /** This share of a rosette's outer leaves are old and yellowed, to this colour beside the green. */
-const YELLOWED = { share: 0.05, tint: [1.12, 1.04, 0.72] as Triple };
+// (a clear yellow going brown, on one rosette in three: a pale yellow-green on every rosette was
+// "one glowing leaf each", and none at all is not the plant either)
+const YELLOWED = { share: 0.05, tint: [1.34, 1.02, 0.56] as Triple };
 const rosetteStreams = createRandomStreams(192837465);
 
 /** One leaf from the rosette's middle: `out` is the level way it grows, `rise` how steeply. */
@@ -171,8 +178,11 @@ function addLeaf(
 /**
  * A rosette of leaves round an upright stalk's end, its middle at the origin: the longest leaf is
  * one long, so a rosette drawn at a size is about that far across from middle to leaf tip.
+ * `isLaidOpen` gives the same leaves pressed nearly flat, for the rosette's picture.
  */
-export function createNaupakaRosette(which: number): BufferGeometry {
+export function createNaupakaRosette(which: number, isLaidOpen = false): BufferGeometry {
+  const rises = isLaidOpen ? LAID_OPEN.rises : RISES;
+  const bends = isLaidOpen ? LAID_OPEN.bendsBack : 1;
   const random = rosetteStreams(`a rosette of naupaka, ${which}`);
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -187,9 +197,9 @@ export function createNaupakaRosette(which: number): BufferGeometry {
       normals,
       colours,
       leaf * TURN_BETWEEN_LEAVES + (random() - 0.5) * 0.55,
-      mixed(RISES) + (random() - 0.5) * 0.4,
+      mixed(rises) + (random() - 0.5) * 0.4,
       mixed(LENGTHS) * (0.8 + random() * 0.4),
-      mixed(BENDS_BACK) * (0.5 + random()),
+      mixed(BENDS_BACK) * (0.5 + random()) * bends,
       // (the young leaves in the middle are the lightest: pale, tight, standing up)
       1.16 - 0.24 * outward + (random() - 0.5) * 0.08,
       outward > 0.6 && random() < YELLOWED.share ? YELLOWED.tint : GREEN,

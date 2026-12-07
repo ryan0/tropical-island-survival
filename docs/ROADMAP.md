@@ -3081,6 +3081,24 @@ tried first and showed as a black slab. *The scrub* is built the hedge's way: st
 every rosette, the nearest rosettes as their own leaves, and no dark lumps (they showed as black stones at
 arm's length). Still open on both: the twigs of one fork fan out straight like a broom; no flowers or berries.
 
+**The second critic on the hedge, and near and far made the one plant** (7 December). Shown the hedge with
+its sheen and shade, a fresh critic still said no at every distance, and its worst finding was that near and
+far were *two different plants*: "matte clover plates on poles" from 6 m out and at the back of the very bush
+whose front was spoon-leaved rosettes. The cause was the cards' picture: each rosette was drawn looked at down
+its stalk as it stands, and a cup's leaves seen so are foreshortened to stubs. Now the picture is of the same
+leaves **laid open** (`createNaupakaRosette(which, true)`), and the card is **folded up into a cup** as steep
+as the outer leaves stand (`cupped` in `leaf-masses.ts`), which stands them up again: from the side a far
+rosette is leaves standing, as the near one is, and never a plate. Beyond 30 m a rosette is a flat card still,
+every third, darkened to a cup's side (cups from afar too were the one bush and cost every view over a hundred
+thousand triangles). With it: the mounds' leaves reach down to the sand (they ended a foot above it: "a dome
+on posts, like a table"); a twig comes up into its rosette along the rosette's own stalk (straight from the
+fork they were "a bundle of skewers"); the sheen is whiter, tighter, and comes in only with a strong lamp;
+an old yellow leaf on one rosette in three. `hedge-far-off` in the bench shows the hand-over at 30 m.
+**Still open from its list:** leaf outlines are polygons at arm's length, and there is no smoothing of edges;
+leaves are paper-thin edge-on; a rosette has 11 leaves where the plant has 15 to 25; twigs are still one to a
+rosette, bare and even; no flowers, berries or litter of its own leaves; under cloud the bush is as bright as
+in sun (the scene's light, not the leaf's); stems enter the ground as cut posts.
+
 ## Later
 
 - More passes on the reef.

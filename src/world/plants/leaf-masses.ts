@@ -28,6 +28,14 @@ export interface LeafMass {
    */
   hasNoSecondLayer?: boolean;
   /**
+   * How steeply its sprigs stand as cups, in radians from lying flat. A plant whose every twig
+   * ends in a cup of leaves has each sprig's card folded up into one at every distance but the
+   * furthest, and its picture is of those leaves laid open (rosette-pictures.ts): seen from the
+   * side it is then leaves standing, as its sprigs drawn leaf by leaf near the eye are, and never
+   * a plate on a stick. Flat cards if left out.
+   */
+  cupped?: number;
+  /**
    * Which of the atlas's four sprigs its own are, counted across the picture from its top left:
    * for a kind whose picture holds leaves in some cells and a flower in another. Any of the
    * four if left out.
@@ -180,6 +188,11 @@ const CUP_LIGHT_LEANS = 0.55;
 const INNER_SPRIGS = { share: 0.5, radii: 0.88, shade: 0.62 };
 /** Further away, every third sprig is drawn, so much larger. */
 const SIMPLER = { every: 3, larger: 1.6 };
+// (of cups, a little less enlarged and darkened: a flat card shows its whole face to the sky
+// where a cup shows its side, and from 25 m the cards were a looser, brighter bush of larger
+// leaves than the cups they take over from. Cups from afar too were the one bush, and cost
+// every view a hundred thousand triangles and more.)
+const SIMPLER_CUPS = { every: 3, larger: 1.45, shade: 0.8 };
 // (the inner sprigs are placed by a stream of their own, so that the shapes made before there
 // were any, and after them in the same stream, stay as they were)
 const innerStreams = createRandomStreams(564738291);
@@ -235,6 +248,45 @@ function addSprigCup(triangles: Triangles, sprig: Sprig, region: AtlasRegion | u
   }
 }
 
+/**
+ * A sprig as a standing cup: its card's middle where its twig ends and its four sides folded up
+ * round that, so far that a leaf lying along the middle of a side stands at `steepness` and is
+ * as long as it was on the flat card.
+ */
+function addStandingCup(
+  triangles: Triangles,
+  sprig: Sprig,
+  steepness: number,
+  region: AtlasRegion | undefined,
+): void {
+  const { size, shade } = sprig;
+  const [px, py, pz] = sprig.centre;
+  const [u0, v0] = sprig.cell;
+  const [ax, ay, az] = sprig.across;
+  const [ex, ey, ez] = sprig.along;
+  const ox = ay * ez - az * ey;
+  const oy = az * ex - ax * ez;
+  const oz = ax * ey - ay * ex;
+  const out = Math.cos(steepness) * size;
+  const up = Math.sin(steepness) * size;
+  const corner = (across: -1 | 1, along: -1 | 1): Corner => [
+    px + (ax * across + ex * along) * out + ox * up,
+    py + (ay * across + ey * along) * out + oy * up,
+    pz + (az * across + ez * along) * out + oz * up,
+    u0 + (across + 1) * 0.25,
+    v0 + (along + 1) * 0.25,
+    sprig.litAs[0] - (ax * across + ex * along) * CUP_LIGHT_LEANS,
+    sprig.litAs[1] - (ay * across + ey * along) * CUP_LIGHT_LEANS,
+    sprig.litAs[2] - (az * across + ez * along) * CUP_LIGHT_LEANS,
+    shade,
+  ];
+  const middle: Corner = [px, py, pz, u0 + 0.25, v0 + 0.25, ...sprig.litAs, shade];
+  const corners = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+  for (let from = 0; from < 4; from++) {
+    triangles.add(middle, corners[from], corners[(from + 1) % 4], region);
+  }
+}
+
 /** A sprig's flat card that is there only close up: shut, it is a point at the sprig's middle. */
 function addCardThatOpens(
   triangles: Triangles,
@@ -270,12 +322,21 @@ export function addLeafMass(
       across: sprig.across,
       picture: Math.round(sprig.cell[0] * 2) + 2 * (1 - Math.round(sprig.cell[1] * 2)),
     });
-    addSprigCard(full, sprig, sprig.size, region);
-    if (i % SIMPLER.every === 0) addSprigCard(simpler, sprig, sprig.size * SIMPLER.larger, region);
-    // (a mass carried by its own wood, whose nearest sprigs are drawn as their own leaves, has
-    // no need of a cup: close up too its sprig is the card)
+    const { cupped } = mass;
+    if (cupped === undefined) addSprigCard(full, sprig, sprig.size, region);
+    else addStandingCup(full, sprig, cupped, region);
+    if (cupped === undefined) {
+      if (i % SIMPLER.every === 0)
+        addSprigCard(simpler, sprig, sprig.size * SIMPLER.larger, region);
+    } else if (i % SIMPLER_CUPS.every === 0) {
+      const shaded = { ...sprig, shade: darkened(sprig.shade, SIMPLER_CUPS.shade) };
+      addSprigCard(simpler, shaded, sprig.size * SIMPLER_CUPS.larger, region);
+    }
     if (closeUp !== null) {
-      if (mass.hasNoSecondLayer === true) addSprigCard(closeUp, sprig, sprig.size, region);
+      // (a standing cup is the same close up; a card that is no cup, carried by its own wood,
+      // stays a card; any other opens into a cup as the eye nears)
+      if (cupped !== undefined) addStandingCup(closeUp, sprig, cupped, region);
+      else if (mass.hasNoSecondLayer === true) addSprigCard(closeUp, sprig, sprig.size, region);
       else addSprigCup(closeUp, sprig, region);
     }
   }

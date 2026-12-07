@@ -14,12 +14,15 @@ import { createPlantShape, type PlantModel, type PlantShape } from './plant-shap
 // sky, and at a bush's edge the thin brown stems under them show. A cup is a hand and a half
 // across whatever the bush's size: a bush twice as tall has four times as many, not cups twice
 // as large, so a tall one is a model of its own (`grown`) and not the low one drawn larger.
-const NAUPAKA = { facesSky: 0.42, hasNoSecondLayer: true } as const;
+// (its rosettes are cups, as steep as their outer leaves stand: naupaka-leaves.ts)
+const NAUPAKA = { facesSky: 0.42, hasNoSecondLayer: true, cupped: 0.8 } as const;
 // Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
 // that come out of the ground, so that nothing hangs in the air. A mound's rosettes are gathered
 // by where they lie round its foot, so many groups round and so many up (for a bush of size 1),
 // and those groups again; each fork is so far out from the mound's foot along the way to what it
 // carries; and each length of wood is so thick, from the stem at the ground to the twig.
+/** A twig's last stretch, this share of its length, runs along its rosette's stalk. */
+const TWIG_TURNS_UP_OVER = 0.38;
 interface Wood {
   twigGroups: { round: number; up: number };
   branchGroups: number;
@@ -41,8 +44,8 @@ const NAUPAKA_WOOD: Wood = {
   rootedBelow: 0.12,
   footInwards: 0.3,
 };
-const NAUPAKA_ROSETTE = 0.19;
-const NAUPAKA_ROSETTES = 220;
+const NAUPAKA_ROSETTE = 0.22;
+const NAUPAKA_ROSETTES = 236;
 // A bush is a mound with three lower ones against it: each mass's middle and reach, how far its
 // leaves go below its middle, and its share of the bush's rosettes.
 const NAUPAKA_MASSES: readonly {
@@ -51,11 +54,13 @@ const NAUPAKA_MASSES: readonly {
   reachBelowMiddle: number;
   share: number;
 }[] = [
-  { centre: [0, 0.55, 0], radii: [1.0, 0.72, 1.0], reachBelowMiddle: 0.35, share: 0.4 },
-  { centre: [0, 0.5, 0], radii: [0.78, 0.56, 0.78], reachBelowMiddle: 0.4, share: 0.12 },
-  { centre: [0.66, 0.38, 0.32], radii: [0.62, 0.46, 0.62], reachBelowMiddle: 0.3, share: 0.19 },
-  { centre: [-0.56, 0.36, -0.5], radii: [0.64, 0.45, 0.64], reachBelowMiddle: 0.3, share: 0.19 },
-  { centre: [0.1, 0.3, 0.75], radii: [0.5, 0.36, 0.5], reachBelowMiddle: 0.3, share: 0.1 },
+  // (each reaches down to the sand: ending a foot above it, a mound from the beach was "a dome
+  // on posts over a dark gap, like a table")
+  { centre: [0, 0.55, 0], radii: [1.0, 0.72, 1.0], reachBelowMiddle: 0.62, share: 0.4 },
+  { centre: [0, 0.5, 0], radii: [0.78, 0.56, 0.78], reachBelowMiddle: 0.4, share: 0.1 },
+  { centre: [0.66, 0.38, 0.32], radii: [0.62, 0.46, 0.62], reachBelowMiddle: 0.65, share: 0.2 },
+  { centre: [-0.56, 0.36, -0.5], radii: [0.64, 0.45, 0.64], reachBelowMiddle: 0.65, share: 0.2 },
+  { centre: [0.1, 0.3, 0.75], radii: [0.5, 0.36, 0.5], reachBelowMiddle: 0.6, share: 0.1 },
 ];
 const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * factor, z * factor];
 
@@ -131,7 +136,17 @@ function growWoodUnder(
         centre[1] - faces[1] * 0.01,
         centre[2] - faces[2] * 0.01,
       ];
-      shrub.addStem({ ...stem(fork, tip, wood.thick.twig, wood.thick.tip), opensFrom: tip });
+      // It comes up into its rosette along the rosette's own stalk: straight from the fork, a
+      // bush's twigs were "a bundle of skewers".
+      const length = Math.hypot(tip[0] - fork[0], tip[1] - fork[1], tip[2] - fork[2]);
+      const knee: Triple = [
+        tip[0] - faces[0] * length * TWIG_TURNS_UP_OVER,
+        tip[1] - faces[1] * length * TWIG_TURNS_UP_OVER,
+        tip[2] - faces[2] * length * TWIG_TURNS_UP_OVER,
+      ];
+      const atKnee = (wood.thick.twig + wood.thick.tip) / 2;
+      shrub.addStem({ ...stem(fork, knee, wood.thick.twig, atKnee), opensFrom: tip });
+      shrub.addStem({ ...stem(knee, tip, atKnee, wood.thick.tip), opensFrom: tip });
     }
     return fork;
   });

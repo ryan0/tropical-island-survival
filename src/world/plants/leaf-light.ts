@@ -45,6 +45,10 @@ export interface Gloss {
   sun: number;
   /** How tight that shine is: the power its falling away is raised to. */
   tightness: number;
+  /** How far the shine is whitened from the sun's own colour, 0 to 1. */
+  whitened: number;
+  /** The lamp's strengths between which the glare comes in: a lamp dimmed by cloud throws none. */
+  lampFor: readonly [none: number, all: number];
   /** How much of the sky's light it gives back where it is seen at a glance. */
   sky: number;
   /** The share of both that its underside gives, which is matt. */
@@ -103,7 +107,10 @@ export function shiningAsWaxDoes(material: MeshLambertMaterial, gloss: Gloss): M
             '#if NUM_DIR_LIGHTS > 0',
             ' vec3 halfWayToSun = normalize( directionalLights[ 0 ].direction + sheenToEye );',
             ` float sunShine = pow( max( dot( sheenNormal, halfWayToSun ), 0.0001 ), ${gloss.tightness.toFixed(1)} );`,
-            ` outgoingLight += directionalLights[ 0 ].color * ( sunShine * leafInTheSun * sheenSide * ${gloss.sun.toFixed(2)} );`,
+            ' vec3 glare = directionalLights[ 0 ].color;',
+            ' float lampStrength = dot( glare, vec3( 0.3333 ) );',
+            ` glare = mix( glare, vec3( lampStrength ), ${gloss.whitened.toFixed(2)} ) * smoothstep( ${gloss.lampFor[0].toFixed(2)}, ${gloss.lampFor[1].toFixed(2)}, lampStrength );`,
+            ` outgoingLight += glare * ( sunShine * leafInTheSun * sheenSide * ${gloss.sun.toFixed(2)} );`,
             '#endif',
             '#if NUM_HEMI_LIGHTS > 0',
             // (the sky shows in a leaf only where the leaf would throw the eye's line up into it,

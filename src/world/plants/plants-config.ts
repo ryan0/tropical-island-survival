@@ -94,11 +94,23 @@ export const plantsConfig = {
     through: [0.26, 0.34, 0.1],
     /**
      * A naupaka leaf is fleshy and waxed: how much of the sun its upper side shines back where
-     * it faces half way between sun and eye, how tight that shine is, how much of the sky's
-     * light it gives back where it is seen at a glance, and the share of all that its matt
-     * underside gives.
+     * it faces half way between sun and eye, how tight that shine is and how far it is
+     * whitened from the sun's own colour (a glare is the sun and the sky together), how much
+     * of the sky's light it gives back where it is seen at a glance, and the share of all
+     * that its matt underside gives. `lampFor`: the lamp's strengths between which the glare
+     * comes in, none at the first and all of it at the second: under cloud the lamp stands
+     * for a broad patch of bright sky, which no leaf throws back as a glare. (A bush under
+     * cloud glinted as hard as one in sun: its brightest hundredth 0.86, a photograph's
+     * under cloud 0.48.)
      */
-    gloss: { sun: 0.8, tightness: 44, sky: 0.3, underside: 0.2 },
+    gloss: {
+      sun: 0.6,
+      tightness: 60,
+      whitened: 0.65,
+      lampFor: [0.35, 1.0],
+      sky: 0.07,
+      underside: 0.2,
+    },
   },
   /** A spider lily this many times its model's size or more is in flower. */
   lilyFlowersFromSize: 0.78,

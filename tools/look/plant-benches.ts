@@ -102,6 +102,17 @@ export const plantBenches: Bench[] = [
     ],
   },
   {
+    // From where its far shape takes over from its nearer one (`simplerBeyond`): the two must be
+    // the one bush from here.
+    name: 'hedge-far-off',
+    kind: 'beachShrub',
+    near: HOME_SHORE,
+    views: [
+      { name: 'from-36-m', away: 36, eye: 1.7, aim: 0.8, bearing: 90, fieldOfView: 20 },
+      { name: 'from-26-m', away: 26, eye: 1.7, aim: 0.8, bearing: 90, fieldOfView: 20 },
+    ],
+  },
+  {
     name: 'creepers',
     kind: 'vineMat',
     near: [10, 158],
