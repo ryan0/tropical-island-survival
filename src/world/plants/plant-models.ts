@@ -38,7 +38,6 @@ import {
   driftwoodFromAfar,
   fallenFrond,
   fallenFrondFromAfar,
-  fallenFrondCloseUp,
   nutHeap,
   fallenTrunk,
   stump,
@@ -119,7 +118,6 @@ const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
 const DEAD_BUSH_SEED = 642097531;
 const NUT_HEAP_SEED = 209753186;
-const FROND_LEAFLETS_SEED = 386420975;
 const HELIOTROPE_SEED = 318642975;
 const GROVE_SEED = 642975318;
 const GROVE_OLD_SEED = 186429753;
@@ -197,11 +195,7 @@ export function createPlantModels(): PlantModels {
     screwPineOldLeaves: pandanusOldLeaves(createShapeRandom(PANDANUS_OLD_SEED)),
     screwPineOldStems: pandanusOldWood(),
     screwPineOldRoots: pandanusOldRoots(),
-    fallenFrond: {
-      full: fallenFrond(),
-      simpler: fallenFrondFromAfar(),
-      closeUp: fallenFrondCloseUp(createShapeRandom(FROND_LEAFLETS_SEED)),
-    },
+    fallenFrond: { full: fallenFrond(), simpler: fallenFrondFromAfar() },
     vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(createShapeRandom(CREEPER_SEED))),
     stump: onlyShape(stump()),
     fallenTrunk: onlyShape(fallenTrunk()),

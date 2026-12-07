@@ -72,7 +72,9 @@ const LILY = {
   // (stout, and over the leaves: at their height its head was "a white puff" among them)
   stalk: { head: [0.14, 1.08, 0.07] as Triple, radius: 0.018 },
   /** The head of flowers: how far across (m), and what its picture's colours are multiplied by (white, where the leaves' tone would dim it). */
-  head: { across: 0.36, white: [1.34, 1.34, 0.98] as Triple },
+  // (a white the sun does not push past what a screen shows: brighter, the head was "a glowing
+  // fuzzy tuft")
+  head: { across: 0.36, white: [1.16, 1.17, 0.9] as Triple },
 } as const;
 
 const GOLDEN_ANGLE = 2.39996;

@@ -404,6 +404,8 @@ export interface Petals {
   throat: Triple;
   /** For a trumpet: how far its petals' ends stand out of the fan's plane, as a share of their length. Flat if left out. */
   flares?: number;
+  /** How wide a petal's end is, as a share of its greatest width: a point if left out. */
+  blunt?: number;
 }
 
 /**
@@ -434,15 +436,17 @@ export function addPetals(
       const by = (flower.flares ?? 0) * flower.long * share;
       return [point[0] + normal[0] * by, point[1] + normal[1] * by, point[2] + normal[2] * by];
     };
-    const tip = raised(reach(angle, flower.long, 0), 1);
     const left = raised(reach(angle, flower.long * 0.62, flower.wide), 0.7);
     const right = raised(reach(angle, flower.long * 0.62, -flower.wide), 0.7);
+    const endsWide = flower.wide * (flower.blunt ?? 0);
+    const tipLeft = raised(reach(angle, flower.long, endsWide), 1);
+    const tipRight = raised(reach(angle, flower.long, -endsWide), 1);
     addPlain(
       gathered,
       [
         [centre, flower.throat],
         [left, flower.petal],
-        [tip, flower.petal],
+        [tipLeft, flower.petal],
       ],
       normal,
       readAt,
@@ -451,8 +455,19 @@ export function addPetals(
       gathered,
       [
         [centre, flower.throat],
-        [tip, flower.petal],
+        [tipRight, flower.petal],
         [right, flower.petal],
+      ],
+      normal,
+      readAt,
+    );
+    if (endsWide === 0) continue;
+    addPlain(
+      gathered,
+      [
+        [centre, flower.throat],
+        [tipLeft, flower.petal],
+        [tipRight, flower.petal],
       ],
       normal,
       readAt,

@@ -251,12 +251,14 @@ the git tag `build-78`.
     leaf's shape from its photograph, curled and lifted, lie over it and grow in by degrees
     (`fallenLeaf`). The same is open to stones and to shells (7 December 2026).
 
-43. **What is finer near the eye takes the place of a picture of the same parts; it does not lie over it.** A
-    tussock's blades can rise over its cards, because the cards are a blur of grass. A fallen frond's own
-    leaflets could not lie over its sheet, whose pictured leaflets are plain to see: two fresh critics called
-    the two together "a fish skeleton of matchsticks" and "a picket fence of planks" (7 December 2026). The
-    frond has a shape for close up instead, in which the sheet sinks away as the leaflets grow
-    (`fallenFrondCloseUp`), and `near-instances.ts` is kept for what is drawn over a blur.
+43. **A finer shape near the eye is kept only if a fresh eye shown both picks it.** A saving is kept where a
+    blind critic cannot pick the cheaper (the fourth sitting's performance passes); an addition is put to the
+    same test the other way about. A fallen frond's own rib and leaflets were built three ways on 7 December
+    2026 (over its sheet; in its place, forty-four leaflets a side; eighty-four fine ones), each judged by
+    critics' words alone and mended on them. Then a fresh judge was shown the sheet and the last of them in
+    five pairs, sides shuffled, beside photographs, and chose the sheet five times: the sheet's dense
+    leaflets lying on the sand are more a frond than a sparse build with real edges. The build was taken
+    out. What a build must at least match is the picture it replaces, in how full it is before how fine.
 44. **A leaf on the ground throws a shadow only where its edge has curled.** A shadow all along every edge of
     every thing in the litter's picture is the same grey copy beside each, which is how a sticker lies, and
     critics in three rounds said so. The ground's fine noise says where an edge has lifted

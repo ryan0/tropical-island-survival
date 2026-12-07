@@ -73,11 +73,6 @@ export const plantsConfig = {
     husksFibresSoftened: 0.45,
     trunks: [0.02, 0.3],
     sprouts: [0.015, 0.45],
-    /**
-     * A fallen frond's sheet gives way to its own rib and leaflets as the eye comes near: from
-     * `from` metres, and wholly `by` (as `closeUpOpens` is for a shrub).
-     */
-    frondOpens: { from: 7, by: 4.5 },
   },
 
   /** Nothing is planted this near the hut or the footpaths. */
@@ -331,12 +326,6 @@ export const plantsConfig = {
       reach: 3.5,
       shownWithin: 110,
       simplerBeyond: 16,
-      // (In squares small enough that few fronds change to the shape for close up at once. The
-      // two lines are what the frond's own leaflets cost, a dozen and more draws and up to twenty
-      // thousand triangles where fronds lie thick: without them a frond is its sheet from any
-      // distance, as it was.)
-      cellSize: 16,
-      closeUpWithin: 7.5,
       castsShadow: false,
     },
     /** A mat of creeping beach vine. */

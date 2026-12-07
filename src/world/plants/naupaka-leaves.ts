@@ -66,6 +66,9 @@ const FLOWER = {
   out: [0.42, 0.62] as const,
   up: [0.3, 0.46] as const,
   fansOver: 2.5,
+  // (round-ended: five petals each run to a point were "jagged pale star cut-outs" among the
+  // leaves, for two rounds of critics)
+  blunt: 0.75,
   petal: [1, 1, 0.96] as Triple,
   throat: [0.96, 0.93, 0.7] as Triple,
 };

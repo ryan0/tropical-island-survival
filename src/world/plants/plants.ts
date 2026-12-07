@@ -653,23 +653,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
     'fallen fronds',
   );
-  // Close up, the sheet sinks away and the frond's own leaflets grow (things-on-the-ground.ts):
-  // they have shades of their own, which the sheet's corners have none of.
-  const fallenFrondsCloseUp = openingByDegrees(
-    lightLeavesFromBothSides(
-      new MeshLambertMaterial({
-        map: deadFrond,
-        alphaTest: FROND_CUTOFF,
-        side: DoubleSide,
-        vertexColors: true,
-      }),
-      'fallen fronds, close up',
-    ),
-    dependencies.uniforms,
-    'fallen fronds, close up',
-    plantsConfig.fallenFromPalms.frondOpens,
-  );
-
   const isUnderAPalm = crownsOver(dependencies.palmCrowns);
   const isUnderAPalmsBunch = crownsOver(
     dependencies.palmCrowns.map((crown) => ({
@@ -951,9 +934,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       name: 'fallenFrond',
       config: kinds.fallenFrond,
-      parts: [
-        { model: models.fallenFrond, material: fallenFronds, closeUpMaterial: fallenFrondsCloseUp },
-      ],
+      parts: [{ model: models.fallenFrond, material: fallenFronds }],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.fallenFrond.ground)) return 0;
         const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.fronds);
@@ -966,10 +947,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour) {
         const brightness = 1.2 + random() * 0.55;
         const age = random();
+        // (greyer all of them than they were: two critics running called the freshest "too
+        // orange", where a dead frond is grey-brown)
         colour.setRGB(
-          brightness * (1 - 0.12 * age),
-          brightness * (0.97 - 0.05 * age),
-          brightness * (0.96 + 0.14 * age),
+          brightness * (0.95 - 0.11 * age),
+          brightness * (0.96 - 0.04 * age),
+          brightness * (1.0 + 0.12 * age),
         );
       },
     },
