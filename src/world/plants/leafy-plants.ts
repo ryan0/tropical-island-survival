@@ -435,43 +435,86 @@ const HELIOTROPE_WOOD: Wood = {
   twigsTurnUp: false,
 };
 
+// Its trunk and limbs wear bark of their own, cut from a photograph (plants.ts draws them as a
+// part by themselves): the trunk swollen at its foot, then each limb out to an elbow and up to
+// its end. The picture goes round a trunk so many times and round a limb so many, and along
+// them once in so many metres.
+const HELIOTROPE_FORK: Triple = [0.35, 1.5, 0.15];
+const HELIOTROPE_TRUNK = {
+  foot: [0, -0.3, 0] as Triple,
+  swellsTo: [0.09, 0.42, 0.04] as Triple,
+  radii: [0.47, 0.31, 0.24] as const,
+  sides: 10,
+};
+const HELIOTROPE_BARK = { roundTrunk: 4, roundLimb: 2, metresAlong: 0.42, limbSides: 6 };
+
+/** Where a limb bends and where it ends, for the limb whose mass of leaves is at `x, y, z`. */
+function heliotropeLimb(x: number, y: number, z: number): { elbow: Triple; end: Triple } {
+  // Out first, and only then up: the limbs run nearly level under the crown.
+  return {
+    elbow: [x * 0.6, 1.7 + (y - 1.7) * 0.45, z * 0.6],
+    end: [x * 0.92, y - 0.25, z * 0.92],
+  };
+}
+
+const lengthOf = (from: Triple, to: Triple) =>
+  Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+
+/** Tree heliotrope's trunk and limbs, to be drawn with its bark's own picture. */
+export function treeHeliotropeWood(): PlantModel {
+  // (it has no leaves to place: its stream of random numbers is never drawn from)
+  const wood = createPlantShape(() => 0.5, { inLeafAtlas: false });
+  const { metresAlong } = HELIOTROPE_BARK;
+  let along = 0;
+  /** A run of wood through `points`, as thick at each as `radii` says. */
+  const run = (points: readonly Triple[], radii: readonly number[], isLimb: boolean) => {
+    const way = (from: Triple, to: Triple): Triple => {
+      const length = lengthOf(from, to) || 1;
+      return [(to[0] - from[0]) / length, (to[1] - from[1]) / length, (to[2] - from[2]) / length];
+    };
+    // The way it runs at each point: at a bend, half way between the two stems that meet there.
+    const runsAt = points.map((point, at): Triple => {
+      const before = at > 0 ? way(points[at - 1], point) : way(point, points[at + 1]);
+      const after = at + 1 < points.length ? way(point, points[at + 1]) : before;
+      return [before[0] + after[0], before[1] + after[1], before[2] + after[2]];
+    });
+    for (let at = 0; at + 1 < points.length; at++) {
+      const span = lengthOf(points[at], points[at + 1]) / metresAlong;
+      wood.addStem({
+        from: points[at],
+        to: points[at + 1],
+        fromRadius: radii[at],
+        toRadius: radii[at + 1],
+        barkStart: along,
+        barkSpan: span,
+        barkRound: isLimb ? HELIOTROPE_BARK.roundLimb : HELIOTROPE_BARK.roundTrunk,
+        sides: isLimb ? HELIOTROPE_BARK.limbSides : HELIOTROPE_TRUNK.sides,
+        runs: { atFoot: runsAt[at], atTop: runsAt[at + 1] },
+      });
+      along += span;
+    }
+  };
+  const trunk = HELIOTROPE_TRUNK;
+  run([trunk.foot, trunk.swellsTo, HELIOTROPE_FORK], trunk.radii, false);
+  for (const [x, y, z] of HELIOTROPE_LIMBS) {
+    const { elbow, end } = heliotropeLimb(x, y, z);
+    // (each limb's bark begins where the last's left off, so that no two wear the same stretch)
+    run([HELIOTROPE_FORK, elbow, end], [0.15, 0.09, 0.04], true);
+  }
+  return wood.model();
+}
+
 /**
  * Tree heliotrope, the small tree of every atoll's beach top: a short, thick, leaning trunk that
  * forks low into limbs running out nearly level, each ending in a rounded mass of big pale
- * rosettes that hangs well down, so that the whole is a dome wider than it is tall.
+ * rosettes that hangs well down, so that the whole is a dome wider than it is tall. This is its
+ * crown, with the wood that carries each rosette; `treeHeliotropeWood` is its trunk and limbs.
  */
 export function treeHeliotrope(random: Random): PlantModel {
   const tree = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
   const everyRosette: SprigPlace[] = [];
-  const fork: Triple = [0.35, 1.5, 0.15];
-  tree.addStem({
-    from: [0, -0.3, 0],
-    to: fork,
-    fromRadius: 0.36,
-    toRadius: 0.24,
-    barkStart: 0,
-    shade: 1.15,
-  });
   for (const [x, y, z, size] of HELIOTROPE_LIMBS) {
-    // Out first, and only then up: the limbs run nearly level under the crown.
-    const elbow: Triple = [x * 0.6, 1.7 + (y - 1.7) * 0.45, z * 0.6];
-    const end: Triple = [x * 0.92, y - 0.25, z * 0.92];
-    tree.addStem({
-      from: fork,
-      to: elbow,
-      fromRadius: 0.15,
-      toRadius: 0.09,
-      barkStart: 0.3,
-      shade: 1.15,
-    });
-    tree.addStem({
-      from: elbow,
-      to: end,
-      fromRadius: 0.09,
-      toRadius: 0.04,
-      barkStart: 0.5,
-      shade: 1.15,
-    });
+    const { end } = heliotropeLimb(x, y, z);
     const centre: Triple = [x, y - 0.1, z];
     const count = HELIOTROPE_ROSETTES.toALimb * (size / HELIOTROPE_ROSETTES.ofSize) ** 2;
     const rosettes = tree.addLeafMass({

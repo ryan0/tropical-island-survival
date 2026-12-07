@@ -19,15 +19,15 @@ first sitting did are in "The plants against photographs" (far below, before "La
 *Where that stands (7 December 2026, the end of the second sitting, which followed his notes on the first:
 "we need to be far more stringent").* Done to the stricter method: the palms' bark and the pandanus's roots
 mended; the hedge (naupaka) taken through two critics; the island planted again by one rule of space, with
-no clashes; the scrub, the beach sunflower and the tree heliotrope's crown built the hedge's way. **What to
-do first next:** (1) have Ryan look, on the desktop and the phone, and read the phone's frame rate among the
-plants: the frame draws about a third more triangles than when the sittings began, and the phone has seen
-none of the second sitting; (2) the trees' trunks, which at arm's length are still five flat sides of painted
-bands: photographs to cut their bark from were gathered at the sitting's end
-(`docs/reference-photos/islet-trees-for-pictures.md`), and a trunk wants a part of its own with bark laid as
-the palms' is; (3) the broadleaf tree's and the grove's leaves, which are the last painted ones; (4) the
-pandanus's own round. What each kind still lacks is listed under its paragraph in "The plants against
-photographs".
+no clashes; the scrub and the beach sunflower built the hedge's way; and the first tree, the heliotrope, given
+its own leaves and its own bark. **What to do first next:** (1) have Ryan look, on the desktop and the phone,
+and read the phone's frame rate among the plants: the frame draws about a third more triangles and a sixth
+more draws than when the sittings began, and the phone has seen none of the second sitting; (2) a critic on
+the heliotrope and the scrub, which none has seen; (3) the broadleaf tree and the grove, the last kinds with
+painted leaves and painted, banded trunks: photographs for Pisonia's bark and leaf are gathered
+(`docs/reference-photos/islet-trees-for-pictures.md`), and the way is the heliotrope's (`leaf-rosettes.ts`
+for a whorled leaf, `bark-laying.ts` and a part of its own for the wood); (4) the pandanus's own round. What
+each kind still lacks is listed under its paragraph in "The plants against photographs".
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
@@ -3029,19 +3029,22 @@ and now):
 
 | View | Start | After the first sitting | After the hedge's leaves | At the second sitting's end |
 |---|---|---|---|---|
-| From the sea | 974 in 528 | 1028 in 579 | 1045 in 579 | 1004 in 599 |
-| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 | 1430 in 592 |
-| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 | 1189 in 491 |
-| The islet's middle | 799 in 323 | 894 in 354 | 1045 in 362 | 1088 in 368 |
-| From the lagoon | 909 in 310 | 948 in 336 | 971 in 336 | 924 in 339 |
-| Above the home shore | 909 in 518 | 956 in 556 | 957 in 556 | 899 in 574 |
-| The east arm from the air | 799 in 506 | 815 in 524 | 815 in 524 | 791 in 531 |
-| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 | 1410 in 570 |
-| Walking along the hedge | 831 in 396 | 939 in 432 | 1146 in 448 | 1152 in 441 |
+| From the sea | 974 in 528 | 1028 in 579 | 1045 in 579 | 1009 in 631 |
+| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 | 1434 in 617 |
+| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 | 1192 in 512 |
+| The islet's middle | 799 in 323 | 894 in 354 | 1045 in 362 | 1090 in 379 |
+| From the lagoon | 909 in 310 | 948 in 336 | 971 in 336 | 925 in 347 |
+| Above the home shore | 909 in 518 | 956 in 556 | 957 in 556 | 902 in 599 |
+| The east arm from the air | 799 in 506 | 815 in 524 | 815 in 524 | 794 in 550 |
+| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 | 1413 in 593 |
+| Walking along the hedge | 831 in 396 | 939 in 432 | 1146 in 448 | 1154 in 457 |
 
-(The last column is after everything below: the cups, the scrub, the sunflower and the heliotrope's leaves.
-Among the plants the frame is a third larger than at the start, and a fifth to a quarter larger than what the
-phone read at mid-50s to 60; from the sea and the air it is as it was.)
+(The last column is after everything below: the cups, the scrub, the sunflower, and the heliotrope's leaves
+and wood. Among the plants the frame is a third larger than at the start, and a fifth to a quarter larger than
+what the phone read at mid-50s to 60; from the sea and the air its triangles are as they were. Its draws are
+up by a sixth everywhere: the heliotrope's wood is a part of its own, drawn square by square. The page is
+1.86 MB, 790 kB as sent. It builds itself in the test renderer in about nine seconds, as it did before the
+sittings.)
 
 A first build of the night's changes stood at 1547 at the hedge and was cut back (leaves of fewer
 triangles, real leaves only within 4.6 m, cards in place of cups where real leaves take over, the twigs'
@@ -3136,9 +3139,27 @@ and near leaves are made from it (`rosetteLook` in `plants.ts`). Its crown is cu
 (56 rosettes at most: under a crown they are all round the eye), wood from each limb's end to every outer
 rosette, an inner darker shell where the dark lump was. Its green is measured against two photographs of the
 tree in sun (ours 81 102 38 over the crown at 6 m; the photographs 96 119 47 and 66 83 44). It does not shine:
-the leaf is silky. *Open:* **its trunk and limbs are untouched**, five flat sides of painted bands, the worst
-thing left on it at arm's length; the twigs of one fork fan out straight, which shows from under the crown;
-its flowers (curled white sprays) are only buds; no critic has seen it.
+the leaf is silky.
+
+**And its trunk** (the same night, from a photograph an agent gathered at the sitting's end). Its trunk and
+limbs were five flat sides of painted bands. They are a part of their own now (`treeHeliotropeWood`), in bark
+cut from a third of a metre of an old trunk on Midway under cloud (`heliotrope-bark`: evened finely, since one
+pale scar marked every laying, and lapped into itself both ways), which goes four times round the trunk and
+twice round a limb and along them once in 0.42 m. Laying a bark picture again and again has one owner for
+palms and trees (`bark-laying.ts`: each tree's bark begins at a place of its own, and the picture is read once
+more, broadly, for lighter and darker stretches; the palms' pictures are the same to the dot after the move).
+The trunk swells at its foot and has ten sides; a limb that leans has each of its level rings drawn out along
+the lean (`runs` on a stem), or it is a blade. The bark is drawn half as light again as its photograph, whose
+camera made a pale bark a middle grey: at the photograph's tone the trunk under its crown was black.
+*Open:* a limb is lit as if it stood upright (its rings' faces look level), and meets the trunk in a butt
+end; the twigs of one fork fan out straight, which shows from under the crown; its flowers (curled white
+sprays) are only buds; the bark's picture can be told coming round again from three metres; no critic has
+seen it.
+
+**A test that waited five seconds** (`tests/built-page.spec.ts`). The page reads its photographs and only
+then builds itself, which the browser's "loaded" does not wait for. The test waited five seconds after
+"loaded" for the build's label, and passed only while the photographs happened to be read first; with two more
+of them it failed every time. It waits for the page to build now.
 
 ## Later
 

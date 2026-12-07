@@ -21,6 +21,7 @@ licence and what it shows. `LOOK.md` says what was learned from them.
 | `islet-plants.md` | `reference-photos/islet-plants/` | The land plants of atolls: tree heliotrope, Pisonia forest, naupaka, pandanus, Cordia, Guettarda, beach morning glory, whole shores |
 | `islet-plants-close.md` | `reference-photos/islet-plants/` (texture sources in its `for-pictures/`) | Naupaka, the beach creepers, bunchgrass and the coconut palm seen close: at arm's length and walking distance; and photographs that leaves and bark can be cut from |
 | `islet-plants-small-kinds.md` | the same two folders | Young coconut palms, the spider lily, the beach sunflower and the lower parts of pandanus, with sizes judged against things of known size |
+| `islet-trees-for-pictures.md` | `reference-photos/islet-plants/for-pictures/` | Bark and single leaves of tree heliotrope, Pisonia and Guettarda to cut pictures from (public domain, CC0 or CC BY only), each with the square to cut and its size judged; gathered 7 December 2026. The heliotrope's bark is cut from the first of them |
 
 Not from Commons, and so with no list here: `reference-photos/water-surface/` (seven pictures Ryan sent on 17
 November 2026: `LOOK.md`, "The water's surface", says what each shows) and `reference-photos/waves/` (videos

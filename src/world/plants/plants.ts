@@ -9,6 +9,7 @@ import {
   MeshLambertMaterial,
   Quaternion,
   RGBADepthPacking,
+  RepeatWrapping,
   Vector3,
   type BufferGeometry,
   type IUniform,
@@ -28,6 +29,7 @@ import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
+import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { createHeliotropeRosette } from './heliotrope-leaves';
 import { ROSETTE_SHAPES, withPlainPatch } from './leaf-rosettes';
 import { createNaupakaRosette } from './naupaka-leaves';
@@ -370,6 +372,24 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     null,
     rosettes.atMostOfATree,
   );
+  const heliotropeBarkPicture = new CanvasTexture(
+    tonedPicture(photographs.heliotropeBark, 512, 512, plantsConfig.heliotropeBark.tone),
+  );
+  heliotropeBarkPicture.wrapS = RepeatWrapping;
+  heliotropeBarkPicture.wrapT = RepeatWrapping;
+  heliotropeBarkPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  const heliotropeBark = barkLaidWithoutRepeating(
+    new MeshLambertMaterial({
+      map: heliotropeBarkPicture,
+      color: new Color().setScalar(plantsConfig.heliotropeBark.lightened),
+      vertexColors: true,
+    }),
+    {
+      name: 'heliotrope bark',
+      mean: meanBrightness(heliotropeBarkPicture.image as HTMLCanvasElement),
+      broad: plantsConfig.heliotropeBark.broad,
+    },
+  );
   const creeper = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
   );
@@ -673,7 +693,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       name: 'treeHeliotrope',
       config: kinds.treeHeliotrope,
       crownKind: 'tree',
-      parts: [{ model: models.treeHeliotrope, ...heliotrope, sprigAsLeaves: heliotropeRosette }],
+      parts: [
+        { model: models.treeHeliotrope, ...heliotrope, sprigAsLeaves: heliotropeRosette },
+        { model: models.treeHeliotropeWood, material: heliotropeBark },
+      ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.treeHeliotrope.ground)) return 0;
         const front = hedgeBegins(spot);

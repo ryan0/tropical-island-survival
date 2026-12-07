@@ -9,6 +9,7 @@ import {
   groveTree,
   scrubBush,
   treeHeliotrope,
+  treeHeliotropeWood,
 } from './leafy-plants';
 import type { PlantModel } from './plant-shape';
 import { screwPineLeaves, screwPineStems, spiderLily } from './strap-leaved-plants';
@@ -41,6 +42,8 @@ export interface PlantModels {
   coralLump: PlantModel;
   coconut: PlantModel;
   treeHeliotrope: PlantModel;
+  /** Its trunk and limbs, drawn with its bark on its own. */
+  treeHeliotropeWood: PlantModel;
   groveTree: PlantModel;
   beachSunflower: PlantModel;
 }
@@ -117,6 +120,7 @@ export function createPlantModels(): PlantModels {
       DRAWN_BY_THE_OLD_HELIOTROPE,
       treeHeliotrope(createShapeRandom(HELIOTROPE_SEED)),
     ),
+    treeHeliotropeWood: treeHeliotropeWood(),
     groveTree: groveTree(random),
     beachSunflower: beachSunflower(createShapeRandom(SUNFLOWER_SEED)),
   };

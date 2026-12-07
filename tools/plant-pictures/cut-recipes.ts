@@ -111,6 +111,14 @@ export const sources: Record<string, Source> = {
     licence: 'CC BY 3.0',
     page: 'https://commons.wikimedia.org/wiki/File:Starr_080604-6021_Tournefortia_argentea.jpg',
   },
+  heliotropeBark: {
+    file: 'islet-plants/for-pictures/tree-heliotrope-bark-trunk-foot-overcast-turtle-beach-midway-starr.jpg',
+    title:
+      'Starr-150329-0248-Tournefortia argentea-bark and trunk-Turtle Beach Sand Island-Midway Atoll',
+    author: 'Forest and Kim Starr',
+    licence: 'CC BY 3.0 US',
+    page: 'https://commons.wikimedia.org/wiki/File:Starr-150329-0248-Tournefortia_argentea-bark_and_trunk-Turtle_Beach_Sand_Island-Midway_Atoll_(25177162471).jpg',
+  },
   beachSunflowerLeaves: {
     file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
     title: 'iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)',
@@ -257,6 +265,28 @@ export const sheets: Sheet[] = [
         kept: 'all',
         levelledOver: [6, 1],
         into: [0, 0, 512, 256],
+      },
+    ],
+  },
+  {
+    // Tree heliotrope's bark: a third of a metre of the foot of an old trunk on Midway under
+    // cloud, the trunk upright in the picture, its corky plates and furrows running up it.
+    // Evened across (the trunk's sides are in its own shade) and lapped into itself both ways,
+    // since it is laid round a trunk and up it several times.
+    name: 'heliotrope-bark',
+    size: [512, 512],
+    lapsDown: 72,
+    lapsAcross: 72,
+    cuts: [
+      {
+        from: 'heliotropeBark',
+        middle: [1800, 3350],
+        side: 1700,
+        kept: 'all',
+        // (finely: one smooth pale scar, left as light as it is, marked every laying)
+        levelledOver: [10, 10],
+        greyed: 0.35,
+        into: [0, 0, 512 + 72, 512 + 72],
       },
     ],
   },

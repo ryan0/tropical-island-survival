@@ -78,6 +78,18 @@ export const plantsConfig = {
     beachSunflower: [0.78, 0.88, 0.66],
   },
   /**
+   * Tree heliotrope's bark, cut from a photograph: its tone, how much lighter than the picture
+   * the trunk is drawn, and the picture read again broadly for the trunk's lighter and darker
+   * stretches (bark-laying.ts).
+   */
+  heliotropeBark: {
+    // (lighter than its photograph, whose camera made a pale bark under cloud a middle grey:
+    // at the photograph's own tone the trunk under its crown was black)
+    tone: [1, 0.96, 0.89],
+    lightened: 1.5,
+    broad: { across: 0.31, down: 0.23, share: 0.6 },
+  },
+  /**
    * A kind with a shape for close up opens it by degrees: a cup of leaves is a flat card, and the
    * second layer of leaves and the stalks are nothing, at `from` metres from the eye and beyond,
    * and all are fully there by `by` metres. Every such kind's `closeUpWithin` is a little over

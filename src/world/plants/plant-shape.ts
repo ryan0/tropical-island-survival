@@ -70,6 +70,18 @@ export interface Stem {
    * a smooth-barked trunk wants next to none of.
    */
   barkSpan?: number;
+  /**
+   * For a stem with bark of its own picture, laid again and again: how many times the picture
+   * goes round it. Left out, every side reads the same strip, as the leaf atlas's bark wants.
+   */
+  barkRound?: number;
+  /**
+   * The way the wood runs at each end of the stem (at a bend, half way between the stem before
+   * and this one). A stem's ends are level rings: one that leans far over is then flattened to
+   * a blade, unless each ring is drawn out along the lean by as much as the lean flattens it.
+   * Left out, the rings are round, as an upright stem's should be.
+   */
+  runs?: { atFoot: Triple; atTop: Triple };
 }
 
 export interface PlantShape {
@@ -129,6 +141,25 @@ function addDarkCore(
   });
 }
 
+/** No stem's ring is drawn out by more than this, however far it leans. */
+const MOST_DRAWN_OUT = 2.6;
+
+/**
+ * A point of a level ring, moved out along the way its stem leans by as much as the lean
+ * flattens the stem: seen square to the stem, the ring is then round.
+ */
+function drawnOutAlongTheLean(x: number, z: number, runs: Triple | undefined): [number, number] {
+  if (runs === undefined) return [x, z];
+  const level = Math.hypot(runs[0], runs[2]);
+  const length = Math.hypot(level, runs[1]);
+  if (level < 1e-6 || length < 1e-6) return [x, z];
+  const drawnOut = Math.min(MOST_DRAWN_OUT, length / Math.max(Math.abs(runs[1]), 1e-6));
+  const leanX = runs[0] / level;
+  const leanZ = runs[2] / level;
+  const alongTheLean = (x * leanX + z * leanZ) * (drawnOut - 1);
+  return [x + leanX * alongTheLean, z + leanZ * alongTheLean];
+}
+
 function addStem(
   { full, simpler, closeUp }: ShapeLevels,
   stem: Stem,
@@ -148,10 +179,17 @@ function addStem(
     const s0 = Math.sin(a0);
     const c1 = Math.cos(a1);
     const s1 = Math.sin(a1);
-    const foot0: Corner = [x0 + c0 * r0, y0, z0 + s0 * r0, 0.1, v, c0, 0.2, s0, shade];
-    const foot1: Corner = [x0 + c1 * r0, y0, z0 + s1 * r0, 0.2, v, c1, 0.2, s1, shade];
-    const top1: Corner = [x1 + c1 * r1, y1, z1 + s1 * r1, 0.2, v + span, c1, 0.2, s1, shade];
-    const top0: Corner = [x1 + c0 * r1, y1, z1 + s0 * r1, 0.1, v + span, c0, 0.2, s0, shade];
+    const { barkRound, runs } = stem;
+    const u0 = barkRound === undefined ? 0.1 : (side / sides) * barkRound;
+    const u1 = barkRound === undefined ? 0.2 : ((side + 1) / sides) * barkRound;
+    const [fx0, fz0] = drawnOutAlongTheLean(c0 * r0, s0 * r0, runs?.atFoot);
+    const [fx1, fz1] = drawnOutAlongTheLean(c1 * r0, s1 * r0, runs?.atFoot);
+    const [tx0, tz0] = drawnOutAlongTheLean(c0 * r1, s0 * r1, runs?.atTop);
+    const [tx1, tz1] = drawnOutAlongTheLean(c1 * r1, s1 * r1, runs?.atTop);
+    const foot0: Corner = [x0 + fx0, y0, z0 + fz0, u0, v, c0, 0.2, s0, shade];
+    const foot1: Corner = [x0 + fx1, y0, z0 + fz1, u1, v, c1, 0.2, s1, shade];
+    const top1: Corner = [x1 + tx1, y1, z1 + tz1, u1, v + span, c1, 0.2, s1, shade];
+    const top0: Corner = [x1 + tx0, y1, z1 + tz0, u0, v + span, c0, 0.2, s0, shade];
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];
       closeUp?.addOpening(foot0, foot1, top1, region, gone, gone, gone);

@@ -22,6 +22,7 @@ import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import type { StandingRoom } from '../standing-room';
 import type { Crown } from '../tree-cover-map';
+import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { lightLeavesFromBothSides } from './leaf-light';
 import { DRAWN_BY_THE_PAINTED_BARK, FROND_CUTOFF, paintFrondPicture } from './palm-pictures';
 import { tonedPicture, type PlantPhotographs } from './photographs';
@@ -40,64 +41,6 @@ import {
 // sway in the wind. Everything takes its numbers from the palms' one stream in a fixed order -
 // the pictures, where the palms stand, then each palm and its fronds - so changing what one of
 // them draws moves everything after it.
-
-/** How bright a picture is on the whole, 0 to 1. */
-function meanBrightness(picture: HTMLCanvasElement): number {
-  const context = picture.getContext('2d');
-  if (context === null) throw new Error('a picture that cannot be read');
-  const dots = context.getImageData(0, 0, picture.width, picture.height).data;
-  let sum = 0;
-  for (let i = 0; i < dots.length; i += 4) sum += dots[i] + dots[i + 1] + dots[i + 2];
-  return sum / ((dots.length / 4) * 3 * 255);
-}
-
-/**
- * A picture laid along a trunk again and again shows that it is: the same crack at the same place
- * on every palm, and up each one like the rungs of a ladder. So each palm's bark begins at a
- * place of its own along and round; the picture is read once more, broadly and blurred, for the
- * lighter and darker stretches a real trunk has; and its rings are drawn a little closer here
- * and wider there. (It was read finely too, for grain: the rings came out at a third their
- * size between the true ones, like the grain of sawn timber.) The coconuts under the crown, which this material also draws, are
- * not bark: they take the picture's mean and their own colour.
- */
-function barkLaidWithoutRepeating(
-  material: MeshLambertMaterial,
-  mean: number,
-): MeshLambertMaterial {
-  const { broad, ringsVary } = palmsConfig.bark;
-  material.customProgramCacheKey = () => 'palm bark';
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying float vIsNut;\n' +
-      shader.vertexShader.replace(
-        '#include <uv_vertex>',
-        [
-          '#include <uv_vertex>',
-          'vIsNut = step( uv.x, -0.5 );',
-          '#ifdef USE_INSTANCING',
-          ' vUv += fract( vec2( dot( instanceMatrix[3].xz, vec2( 0.37, 0.11 ) ), dot( instanceMatrix[3].xz, vec2( 0.23, 0.71 ) ) ) );',
-          '#endif',
-          // (the rings a little closer here and wider there up the trunk, so that the picture's
-          // coming round again keeps no beat)
-          `vUv.x += ${ringsVary.by.toFixed(2)} * sin( vUv.x * ${ringsVary.over.toFixed(2)} );`,
-        ].join('\n'),
-      );
-    shader.fragmentShader =
-      'varying float vIsNut;\n' +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        [
-          'vec4 texelColor = texture2D( map, vUv );',
-          // (read before anything is decided by them: docs/DEVICE_NOTES.md)
-          `float broadBark = dot( texture2D( map, vUv * vec2( ${broad.along.toFixed(3)}, ${broad.round.toFixed(3)} ) + 0.37, 5.0 ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
-          `texelColor.rgb *= mix( 1.0, broadBark, ${broad.share.toFixed(2)} );`,
-          `texelColor.rgb = mix( texelColor.rgb, vec3( ${mean.toFixed(4)} ), vIsNut );`,
-          'diffuseColor *= texelColor;',
-        ].join('\n'),
-      );
-  };
-  return material;
-}
 
 export interface PalmsDependencies {
   /** The palms' own stream of random numbers. */
@@ -442,9 +385,16 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   barkPicture.wrapT = RepeatWrapping;
   barkPicture.repeat.set(bark.timesAlong, bark.timesRound);
   barkPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  // (the coconuts under the crown, which this material also draws, are not bark)
   const barkMaterial = barkLaidWithoutRepeating(
     new MeshLambertMaterial({ map: barkPicture, vertexColors: true }),
-    meanBrightness(barkPicture.image as HTMLCanvasElement),
+    {
+      name: 'palm bark',
+      mean: meanBrightness(barkPicture.image as HTMLCanvasElement),
+      broad: { across: bark.broad.along, down: bark.broad.round, share: bark.broad.share },
+      ringsVary: bark.ringsVary,
+      hasNuts: true,
+    },
   );
   const trunksByKind: Record<TrunkKind, Trunk> = {
     ordinary: createTrunk(trunks.ordinary),
