@@ -52,12 +52,12 @@ const LILY = {
   widestAt: 0.42,
   tapers: 2.7,
   /** The outermost so many are old: what their colour is multiplied by at foot and tip, and how far they droop more. */
-  // (yellow at the foot and brown by the tip, lying out on the ground: the photographs' clumps
-  // all have them)
-  old: 6,
+  // (a dull straw at the foot and brown by the tip, lying out on the ground: the photographs'
+  // clumps all have a few. Six of a bright yellow were a skirt round every lily alike.)
+  old: 4,
   oldTint: [
-    [1.25, 1.0, 0.62],
-    [1.3, 0.86, 0.45],
+    [1.1, 0.98, 0.58],
+    [0.98, 0.74, 0.44],
   ] as readonly [Triple, Triple],
   /** A living leaf's shade at its foot, down among the others, and along the rest of it. */
   // (a little: at three fifths, the middle of the clump was "a faceted dark star")

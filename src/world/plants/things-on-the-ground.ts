@@ -957,7 +957,9 @@ function addNut(
         (1 - NUT.fatterEnd * alongIt);
       const up = Math.sin(th);
       // Darker underneath, where it lies on the ground.
-      const shade = 0.66 + 0.34 * (up * 0.5 + 0.5);
+      // (dark underneath, where it turns to the sand it lies on and nothing lights it: lighter
+      // there, a nut "seems to hover")
+      const shade = 0.42 + 0.58 * (up * 0.5 + 0.5) ** 0.8;
       const [x, y, z] = moved(
         [alongIt * NUT.halfLength, across * up + NUT.thickness * 0.8, across * Math.cos(th)],
         false,
