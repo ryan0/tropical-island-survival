@@ -23,8 +23,8 @@ no clashes; the scrub and the beach sunflower built the hedge's way; and the fir
 its own leaves and its own bark. **What to do first next:** (1) have Ryan look, on the desktop and the phone,
 and read the phone's frame rate among the plants: the frame draws about a third more triangles and a sixth
 more draws than when the sittings began, and the phone has seen none of the second sitting; (2) the
-heliotrope's frame and twigs, which its critic found worst ("a candelabra", "starbursts": its list is below),
-and a critic on the scrub, which none has seen; (3) the broadleaf tree and the grove, the last kinds with
+heliotrope's twigs and open crown, the worst left on its critic's list (below), and a critic on the scrub,
+which none has seen; (3) the broadleaf tree and the grove, the last kinds with
 painted leaves and painted, banded trunks: photographs for Pisonia's bark and leaf are gathered
 (`docs/reference-photos/islet-trees-for-pictures.md`), and the way is the heliotrope's (`leaf-rosettes.ts`
 for a whorled leaf, `bark-laying.ts` and a part of its own for the wood); (4) the pandanus's own round. What
@@ -3030,15 +3030,15 @@ and now):
 
 | View | Start | After the first sitting | After the hedge's leaves | At the second sitting's end |
 |---|---|---|---|---|
-| From the sea | 974 in 528 | 1028 in 579 | 1045 in 579 | 1009 in 631 |
-| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 | 1442 in 617 |
-| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 | 1200 in 512 |
-| The islet's middle | 799 in 323 | 894 in 354 | 1045 in 362 | 1090 in 379 |
-| From the lagoon | 909 in 310 | 948 in 336 | 971 in 336 | 925 in 347 |
-| Above the home shore | 909 in 518 | 956 in 556 | 957 in 556 | 902 in 599 |
-| The east arm from the air | 799 in 506 | 815 in 524 | 815 in 524 | 794 in 550 |
-| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 | 1421 in 593 |
-| Walking along the hedge | 831 in 396 | 939 in 432 | 1146 in 448 | 1154 in 457 |
+| From the sea | 974 in 528 | 1028 in 579 | 1045 in 579 | 1015 in 631 |
+| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 | 1454 in 617 |
+| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 | 1226 in 512 |
+| The islet's middle | 799 in 323 | 894 in 354 | 1045 in 362 | 1104 in 379 |
+| From the lagoon | 909 in 310 | 948 in 336 | 971 in 336 | 927 in 347 |
+| Above the home shore | 909 in 518 | 956 in 556 | 957 in 556 | 907 in 599 |
+| The east arm from the air | 799 in 506 | 815 in 524 | 815 in 524 | 798 in 550 |
+| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 | 1433 in 593 |
+| Walking along the hedge | 831 in 396 | 939 in 432 | 1146 in 448 | 1171 in 457 |
 
 (The last column is after everything below: the cups, the scrub, the sunflower, and the heliotrope's leaves
 and wood. Among the plants the frame is a third larger than at the start, and a fifth to a quarter larger than
@@ -3165,11 +3165,13 @@ the crown (a felted leaf lets little light through, and the inner shell is less 
 crown was bright yellow leaves (next to none now); its buds were hidden among the young leaves (larger, and
 clear of them); its twigs were warm brown tubes on grey limbs (grey, and thinner). **Still open from its
 list, worst first:**
-- *Straight twigs meeting in mid-air "starbursts", like a geodesic dome,* seen from under the crown; one runs
-  straight for a third of the picture. The hedge's twigs turn up into their rosettes; a tree's want more: to
-  fork again, taper and wander.
-- *The frame is a candelabra:* an upright straight trunk and six equal straight limbs fanned from one point.
-  The tree leans, forks low into two to four crooked limbs, and forks again; old ones rest limbs on the sand.
+- *Straight twigs meeting in mid-air "starbursts", like a geodesic dome,* seen from under the crown; one ran
+  straight for a third of the picture. They turn up into their rosettes now, as the hedge's do, which bends
+  them once; they want more: to fork again, taper and wander. From under the crown they are still rods.
+- *The frame was a candelabra:* an upright straight trunk and six equal straight limbs fanned from one point.
+  **Mended the same night:** the trunk leans and forks low into three limbs, each wandering out to a fork of
+  its own, from which two lesser limbs go on, crooked, to the crown's masses (`HELIOTROPE_FRAME`). Old trees
+  rest limbs on the sand; ours do not.
 - *A lollipop:* an open crown (sky shows through 3 to 16 parts in a hundred of it; in the photographs none to
   2) high on a clear trunk, where the plant is a dense dome to the ground or near it.
 - *Its rosettes read as lobed fig leaves from afar:* one star at one size, each facing the eye, evenly spread.
