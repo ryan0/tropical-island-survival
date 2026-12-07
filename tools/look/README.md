@@ -209,6 +209,11 @@ hair from the same view drawn alone (the sky turns with the day, and the day is 
 | `colour-board.ts` | A board's colours measured, the photographs' beside ours, as a picture and as figures |
 | `busyness.ts` | How far the dots of each material stray from its average, photographs against ours |
 | `colour.ts` | A colour to OKLCH and back; a colour moved by a measured amount |
+| `leaf-colour.ts` | The leaves of a picture, a photograph's or ours: their mean colour, their green to their red, how light they are beside the picture's own sand; and a part's dots from dark to light in fifths |
+| `frame-counts.ts` | What a whole frame draws in some views: its triangles and its draws |
+| `frame-by-kind.ts` | The same kind by kind and picture by picture, with the shadows' redrawing if asked; and how many times over each kind covers the screen |
+| `plant-bench.ts`, `plant-benches.ts` | One plant of a kind, drawn from the distances it is judged at, beside its photographs |
+| `standing-count.ts` | How many plants stand, and how many stand through another |
 | `oklch.ts`, `picture-parts.ts`, `board.ts`, `page-picture.ts` | What the others share |
 
 ## To keep in mind

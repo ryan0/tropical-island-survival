@@ -205,6 +205,47 @@ function addSprigCard(
   triangles.add(a, c, d, region);
 }
 
+/**
+ * A sprig's card folded along one diagonal, two of its corners lifted and two let down by
+ * `folds` of its half width: the two triangles of a flat card, facing two ways. A flat card
+ * seen edge on is a line: a bush of them from beside it was streaks with the sky between, where
+ * the cups they take over from are a full bank (a blind critic picked the hedge of cards out
+ * for that, from 26 m).
+ */
+function addFoldedCard(
+  triangles: Triangles,
+  sprig: Sprig,
+  size: number,
+  folds: number,
+  region: AtlasRegion | undefined,
+): void {
+  const [ax, ay, az] = sprig.across;
+  const [ex, ey, ez] = sprig.along;
+  const lift = folds * size;
+  const out: [number, number, number] = [
+    (ay * ez - az * ey) * lift,
+    (az * ex - ax * ez) * lift,
+    (ax * ey - ay * ex) * lift,
+  ];
+  const [a, b, c, d] = createCardCorners(sprig, size).map((corner, which): Corner => {
+    const way = which % 2 === 0 ? 1 : -1;
+    return [
+      corner[0] + out[0] * way,
+      corner[1] + out[1] * way,
+      corner[2] + out[2] * way,
+      corner[3],
+      corner[4],
+      corner[5],
+      corner[6],
+      corner[7],
+      corner[8],
+    ];
+  });
+  // (folded along the diagonal between the two corners let down)
+  triangles.add(a, b, d, region);
+  triangles.add(b, c, d, region);
+}
+
 // Close up a sprig is a cup of leaves: its card's middle sunk and its four corners raised, so
 // that it has an inside and an outside, and is never the edge of a card.
 const CUP_DEPTH = 0.42;
@@ -213,13 +254,15 @@ const CUP_LIGHT_LEANS = 0.55;
 // Close up there is a second layer of sprigs inside the first, so many for each of the outer
 // ones, so much further in and so much darker: what is seen between the outer leaves is leaves.
 const INNER_SPRIGS = { share: 0.5, radii: 0.88, shade: 0.62 };
-/** Further away, every third sprig is drawn, so much larger. */
-const SIMPLER = { every: 3, larger: 1.6 };
+/** Further away, every third sprig is drawn, so much larger, and folded a little (`addFoldedCard`). */
+const SIMPLER = { every: 3, larger: 1.6, folds: 0.25 };
 // (of cups, a little less enlarged and darkened: a flat card shows its whole face to the sky
 // where a cup shows its side, and from 25 m the cards were a looser, brighter bush of larger
 // leaves than the cups they take over from. Cups from afar too were the one bush, and cost
 // every view a hundred thousand triangles and more.)
-const SIMPLER_CUPS = { every: 3, larger: 1.45, shade: 0.8 };
+// (And since the simpler shape takes over from 22 m: every second cup, folded so that it is
+// never seen edge on, less enlarged and less darkened.)
+const SIMPLER_CUPS = { every: 2, larger: 1.3, shade: 0.9, folds: 0.4 };
 // (the inner sprigs are placed by a stream of their own, so that the shapes made before there
 // were any, and after them in the same stream, stay as they were)
 const innerStreams = createRandomStreams(564738291);
@@ -378,10 +421,10 @@ export function addLeafMass(
     else addStandingCup(full, sprig, cupped, region);
     if (cupped === undefined) {
       if (i % SIMPLER.every === 0)
-        addSprigCard(simpler, sprig, sprig.size * SIMPLER.larger, region);
+        addFoldedCard(simpler, sprig, sprig.size * SIMPLER.larger, SIMPLER.folds, region);
     } else if (i % SIMPLER_CUPS.every === 0) {
       const shaded = { ...sprig, shade: darkened(sprig.shade, SIMPLER_CUPS.shade) };
-      addSprigCard(simpler, shaded, sprig.size * SIMPLER_CUPS.larger, region);
+      addFoldedCard(simpler, shaded, sprig.size * SIMPLER_CUPS.larger, SIMPLER_CUPS.folds, region);
     }
     if (closeUp !== null) {
       // (a standing cup is the same close up; a card that is no cup, carried by its own wood,

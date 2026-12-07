@@ -68,10 +68,12 @@ const NAUPAKA_MASSES: readonly {
 // from the beach is then the dark inside of the bush, as in every photograph of one, and not
 // the lit leaves of its far side; and nothing behind the ball is coloured, which on a screen
 // full of hedge is most of the hedge. Near the eye it draws in to nothing (plant-shape.ts).
-// (Half as dark again, it was measured darker than the photographs' own darkest fifth, and
-// three critics named it: "shade goes to black holes", where "in their shade you can still see
-// stems and the leaves inside".)
-const NAUPAKA_HEART = { forAMassOfShare: 0.2, ofItsMass: 0.62, shade: 0.95 } as const;
+// (Its picture is near black, and multiplied by `shade`. As the picture is, and at half that,
+// it measured darker than the photographs' own darkest fifth, and three critics named it:
+// "shade goes to black holes", where "in their shade you can still see stems and the leaves
+// inside". At a little over twice the picture's own, the hedge's darkest fifth from the beach
+// is 18 30 9 against the photograph's 22 46 3: docs/LOOK.md, "Leaves against photographs".)
+const NAUPAKA_HEART = { forAMassOfShare: 0.2, ofItsMass: 0.62, shade: 2.2 } as const;
 const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * factor, z * factor];
 
 /**

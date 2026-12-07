@@ -287,7 +287,7 @@ export const plantsConfig = {
       ground: [1.4, 6],
       reach: 4,
       shownWithin: 200,
-      simplerBeyond: 22,
+      simplerBeyond: 28,
       castsShadow: true,
     },
     /** Knee-high stars of strap leaves on the ground. */
@@ -298,7 +298,7 @@ export const plantsConfig = {
       ground: [1.8, 10],
       reach: 2,
       shownWithin: 70,
-      simplerBeyond: 20,
+      simplerBeyond: 14,
       castsShadow: true,
     },
     /** A dried palm frond lying under the trees. */

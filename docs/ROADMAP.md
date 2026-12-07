@@ -3511,7 +3511,16 @@ even lime"; palms that "show no age"; from the sea "a picket row of palms all th
 
 **The performance passes.** What a frame draws is counted by kind and by the picture it is drawn into, and
 how many times over each kind covers the screen ("layers": every card counted over its whole face), from six
-spots (a scratch tool, not yet in `tools/look/`).
+spots (`tools/look/frame-by-kind.ts`, with `--layers` and `--shadows`). The six, as that tool takes them:
+
+```
+[{ "name": "standing at the hedge", "pose": [7.2, 1.7, 154.6, 0, -0.25], "aboveGround": true },
+ { "name": "inland from the beach", "pose": [3, 3.1, 160, 0, 0] },
+ { "name": "home clearing", "pose": [-8, 5.2, 144.5, 0.7, -0.1] },
+ { "name": "the grove's inside", "pose": [44, 1.7, 104, 2.4, 0.25], "aboveGround": true },
+ { "name": "from the lagoon", "pose": [5, 1.0, 82, 3.14, 0.04] },
+ { "name": "walking along the hedge", "pose": [-20, 1.7, 154, 1.2, -0.1], "aboveGround": true }]
+```
 
 - *Found:* the picture of what is under the sea took 200 to 400 thousand of a frame's triangles, among them
   the hedge's leaves near the eye, far from any water (a mesh whose instances come and go was never sorted
@@ -3585,6 +3594,21 @@ cracked stone egg". What was done about them:
   so that fewer bushes at once take their close-up shape, which is four fifths twigs; and a twig bowed in two
   pieces, not three. 3 to 13 in a hundred fewer triangles for 4 to 7 in a hundred more draws (a draw costs
   the program 3.4 millionths of a second, by the phone's own reading of 26 November).
+- *The same trade for the small trees* (a commit of its own): the heliotropes in squares of 16 m and Cordia
+  in 18.
+- *The blind test of all of it together.* A build with every one of these turned back, beside the build
+  with them, from ten views, the build's stamp cut off and each pair's sides shuffled: 1607 thousand
+  triangles at the hedge against 1316. A fresh critic could not tell in six pairs and picked the fuller one
+  in four, "fairly sure" each time: a pandanus head "darker, vaguer", low bushes "darker, flatter masses",
+  the hedge's top from 26 m "thinner", a tree's crown less full. Enlarged, the cause was plain: a simpler
+  shape's cards are flat, and a bush of flat cards seen from beside it is streaks with the sky between.
+  *Mended in the simpler shapes, not by drawing the full ones further:* each far card is folded along a
+  diagonal, its two triangles facing two ways (`addFoldedCard` in `leaf-masses.ts`: the same triangles); a
+  cupped kind draws every second sprig a little enlarged where it drew every third much enlarged; the
+  pandanus's far shape is from 28 m again. A second fresh critic, new pairs: could not tell in seven of ten;
+  of its three opinions one was right ("a guess") and two took the cheaper for the full one and preferred
+  it (the full crowns from the sea are "darker, flatter blobs"). Its own word both times: a player would
+  not notice while playing; stills cannot show a shape coming in as he walks.
 - *Measured and not found:* the hedge's dark hearts were hoped to save colouring what is behind them. A
   count of the dots really coloured in a frame (those that pass the depth test in the frame's own order and
   are not cut out) is 2.0 a dot at the hedge with or without them. They are kept for the look alone.
