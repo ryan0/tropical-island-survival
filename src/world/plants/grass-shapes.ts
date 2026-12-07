@@ -174,6 +174,8 @@ export function createSwayingBlades(
   sway: number,
   name: string,
   uniforms: Record<string, IUniform>,
+  /** A tussock is at its full size within the first of these distances from the eye, and nothing at the second. */
+  grownBetween: readonly [fully: number, notAtAll: number],
 ): MeshLambertMaterial {
   const material = lightLeavesFromBothSides(
     new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }),
@@ -184,9 +186,17 @@ export function createSwayingBlades(
     lightLeaves(shader, renderer);
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uWind = uniforms.uWind;
+    // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
+    shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
+    // It rises out of its cards as the eye comes near, and is not suddenly there.
+    const grows = [
+      '#ifdef USE_INSTANCING',
+      ` transformed *= 1.0 - smoothstep( ${grownBetween[0].toFixed(1)}, ${grownBetween[1].toFixed(1)}, distance( instanceMatrix[3].xz, uCameraPosition.xz ) );`,
+      '#endif',
+    ].join('\n');
     shader.vertexShader =
-      'uniform float uTime,uWind;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
+      'uniform float uTime,uWind;\nuniform vec3 uCameraPosition;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', `${swayInTheWind(sway)}\n${grows}`);
   };
   return material;
 }

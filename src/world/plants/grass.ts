@@ -169,6 +169,7 @@ export function createGrass(dependencies: GrassDependencies): void {
         grassConfig[kind].sway,
         `${MATERIAL_NAMES[kind]}, its blades`,
         uniforms,
+        [grassConfig.tufts.tussocksGrownWithin, grassConfig.tufts.tussocksWithin],
       ),
     },
   });

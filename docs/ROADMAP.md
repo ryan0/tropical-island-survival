@@ -2891,6 +2891,68 @@ cedar, *Guettarda*, the orange *Cassytha*, driftwood and dead limbs. **The phone
 the photograph leaves look on its screen (shimmer, sharpness), the frame rate with the finer shapes, and the
 start-up with five more pictures to read are its to say.
 
+### Ryan's notes on the first sitting, and a stricter way to judge (6 December 2026, late)
+
+"This is a good start, but I think we need to be far more stringent in our standards when comparing with
+original/iterating to improve." What he saw at a glance, on the desktop and the phone both ("desktop is just
+as important as phone"):
+
+- *The palms' bark* "far too repetitive", with "clear repeating seams" where the picture repeats.
+- *The shrubs' leaves* "look to be floating"; the picture "does not look entirely natural"; "lighting/shading
+  I think is off"; a leaf's edge is "pixelated" and has no "thickness"; "too repetitive".
+- *The pandanus's cone of roots:* "very much apparent they are clipping into each other and the trunk and
+  unnatural".
+- *Clipping in general:* "we will want to work on placing our vegetation/shrubs/trees in a way that is more
+  natural and we want to avoid different trees and shrubs clipping into each other unless it is in a way
+  which looks correct."
+- *The phone:* "mid 50-60 fps in middle of island/vegetation so no major loss yet". The aim is "near or at 60
+  fps, for now though lets focus on visual just keeping that in mind. Later we will do performance passes
+  cutting where least noticeable if needed."
+
+**Why the first sitting passed these.** Each kind was judged as better than it had been, from one distance and
+one angle, on a picture 900 dots a side; and faults that had been seen (the bark's hard ring steps, the
+roots' straightness, rosettes cutting through one another) were written down as "still differs" and left.
+
+**The way of judging from here** (agreed):
+1. *A fault list, gone through at every round:* repetition, seams, floating, clipping, jagged edges, flat or
+   wrong light, no thickness, straight lines and symmetry, wrong scale.
+2. *More views:* three distances, in sun, under cloud and against the light, and one view chosen to show
+   repetition (a whole trunk, a whole face of the hedge); at the size of a desktop's full screen, with
+   enlarged crops, as well as at the phone's.
+3. *Measured where it can be:* clipping is counted by the program, and none is the bar.
+4. *A second pair of eyes:* a fresh helper is shown only the photograph and ours and lists every difference;
+   a kind is not passed while that list has anything on it at the distance it is judged at.
+5. *One kind brought to the bar before the next is begun.*
+
+**The order agreed.** (1) Two mends: the bark (a long strip of many rings from better photographs, laid a
+few times, each palm's begun at a different place, a broad second layer over it, wrapped with no join) and
+the pandanus's roots (from the trunk's surface, bowed, landing further out the higher they leave it, checked
+by the program for touching). (2) The leaf done properly on the hedge alone, as the pattern for every leafy
+kind: the shrub grown as forking stems that each end in a rosette, so nothing floats; the light baked into
+the photograph taken out; each leaf lit as it faces, with gloss and light through it; the nearest rosettes
+real leaves whose outline is their shape, so there is no cut edge to be jagged; more pictures further off.
+(3) The island planted again by one rule of space ("yes moving the plants is acceptable"): each plant a
+footprint for its trunk that nothing enters and a crown that meets others only in ways that look right, the
+largest placed first and the ground's plants last, with a count of what breaks the rule. (4) The leaf's
+method taken to the scrub, the sunflower and the trees.
+
+**And a fifth note, as the work began:** "the transition to more foliage/leaves at around 3 meters is far
+too noticeable and jarring". *Popping* joins the fault list: no change of shape may be caught by the eye. The
+cause was the first sitting's way of paying for the shape for close up: past a few metres every second sprig
+was drawn, larger, so a whole square of shrubs swapped at once to twice the rosettes at seven tenths the
+size, with a second layer and stalks. Mended the same night: the full shape has every sprig at its true size
+again; a part that is there only close up (a cup's depth, the second layer, a stalk) has a place when shut as
+well as when open (`plant-triangles.ts`, `addOpening`), and the close-up shape's material, and its shadow's,
+move each corner between the two by its distance from the eye, from 8.5 m to 3.5 m (`openingByDegrees` in
+`plants.ts`); a square takes the close-up shape at 9.5 m, where the two shapes are the same (measured:
+5 dots in 10,000 differ clearly between a page that draws the close-up shape everywhere and one that does
+not, from 13 m; before the shadow was given the same opening it was 120). The grass's tussocks rise out of
+their cards between 9 m and 5 m in the same way. The walk up to a shrub is a bench of its own
+(`hedge-coming-up`). What it cost: the frame is 3 to 20 hundredths over the first sitting's start in
+triangles (inland from the beach 1097 to 1241 thousand; walking along the hedge 831 to 1001), since nothing
+near is thinned any more. That is for the performance pass he has said will follow, "cutting where least
+noticeable". **Only a moving eye can say** whether the opening itself is seen: stills show nothing.
+
 ## Later
 
 - More passes on the reef.

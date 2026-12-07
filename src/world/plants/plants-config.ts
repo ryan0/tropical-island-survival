@@ -63,6 +63,13 @@ export const plantsConfig = {
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
+  /**
+   * A kind with a shape for close up opens it by degrees: a cup of leaves is a flat card, and the
+   * second layer of leaves and the stalks are nothing, at `from` metres from the eye and beyond,
+   * and all are fully there by `by` metres. Every such kind's `closeUpWithin` is a little over
+   * `from`, so that its squares change shapes while the two are the same.
+   */
+  closeUpOpens: { from: 8.5, by: 3.5 },
   /** A spider lily this many times its model's size or more is in flower. */
   lilyFlowersFromSize: 0.78,
   /** A hedge shrub this many times its model's size or more is the tall model, which has more leaves and not larger ones. */
@@ -85,9 +92,9 @@ export const plantsConfig = {
       shownWithin: 170,
       simplerBeyond: 30,
       castsShadow: true,
-      // (small squares, so that the shape for close up is drawn for the few shrubs at hand)
+      // (small squares, so that the shape for close up is drawn for the shrubs at hand)
       cellSize: 24,
-      closeUpWithin: 3,
+      closeUpWithin: 9.5,
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
@@ -108,7 +115,7 @@ export const plantsConfig = {
       shownWithin: 170,
       simplerBeyond: 30,
       castsShadow: true,
-      closeUpWithin: 3,
+      closeUpWithin: 9.5,
     },
     /** Pandanus: a forking stem on stilt roots, every branch ending in a mop of long drooping blades. */
     screwPine: {
@@ -220,7 +227,7 @@ export const plantsConfig = {
       castsShadow: true,
       apart: 2.2,
       cellSize: 32,
-      closeUpWithin: 3,
+      closeUpWithin: 9.5,
     },
   } satisfies Record<string, PlantKindConfig>,
 } as const;

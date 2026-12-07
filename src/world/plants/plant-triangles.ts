@@ -27,9 +27,35 @@ export type Corner = readonly [
 /** A row across a leaf: one edge, the midrib, the other edge. */
 export type LeafRow = readonly [Corner, Corner, Corner];
 
+/** Where a corner is and which way it faces when a part that opens is shut. */
+export type Shut = readonly [
+  x: number,
+  y: number,
+  z: number,
+  normalX: number,
+  normalY: number,
+  normalZ: number,
+];
+
 export interface Triangles {
   /** Without a region, the corners' texture coordinates are kept as they are. */
   add(a: Corner, b: Corner, c: Corner, region?: AtlasRegion): void;
+  /**
+   * A triangle of a part that opens as the eye comes near (a cup of leaves that is a flat card
+   * from further off, a stalk that is nothing): its corners as they are when open, and each
+   * one's place and facing when shut. The shape's material moves each corner between the two
+   * by its distance from the eye, so that the shape for close up becomes the full shape by
+   * degrees, and the one can take the other's place unseen.
+   */
+  addOpening(
+    a: Corner,
+    b: Corner,
+    c: Corner,
+    region: AtlasRegion | undefined,
+    shutA: Shut,
+    shutB: Shut,
+    shutC: Shut,
+  ): void;
   geometry(): BufferGeometry;
 }
 
@@ -48,9 +74,23 @@ export function createTriangles(): Triangles {
   const uvs: number[] = [];
   const normals: number[] = [];
   const colours: number[] = [];
+  // Every corner's place and facing when shut: its own, for a part that does not open.
+  const shutPositions: number[] = [];
+  const shutNormals: number[] = [];
+  let hasPartsThatOpen = false;
 
-  function addCorner(corner: Corner, region: AtlasRegion | undefined): void {
+  function addCorner(corner: Corner, region: AtlasRegion | undefined, shut?: Shut): void {
     const [x, y, z, u, v, normalX, normalY, normalZ, shade = 1] = corner;
+    const [shutX, shutY, shutZ, shutNormalX, shutNormalY, shutNormalZ] = shut ?? [
+      x,
+      y,
+      z,
+      normalX,
+      normalY,
+      normalZ,
+    ];
+    shutPositions.push(shutX, shutY, shutZ);
+    shutNormals.push(shutNormalX, shutNormalY, shutNormalZ);
     const colour: Triple = typeof shade === 'number' ? [shade, shade, shade] : shade;
     const uv = region === undefined ? [u, v] : ATLAS_REGIONS[region](u, v);
     positions.push(x, y, z);
@@ -65,12 +105,22 @@ export function createTriangles(): Triangles {
       addCorner(b, region);
       addCorner(c, region);
     },
+    addOpening(a, b, c, region, shutA, shutB, shutC) {
+      hasPartsThatOpen = true;
+      addCorner(a, region, shutA);
+      addCorner(b, region, shutB);
+      addCorner(c, region, shutC);
+    },
     geometry() {
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
       geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
       geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
       geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
+      if (hasPartsThatOpen) {
+        geometry.setAttribute('shutPosition', new Float32BufferAttribute(shutPositions, 3));
+        geometry.setAttribute('shutNormal', new Float32BufferAttribute(shutNormals, 3));
+      }
       return geometry;
     },
   };

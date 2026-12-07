@@ -1,7 +1,7 @@
 import { FULL_TURN, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
 import type { AtlasRegion } from './leaf-atlas';
-import type { Corner, Shade, ShapeLevels, Triangles } from './plant-triangles';
+import type { Corner, Shade, ShapeLevels, Shut, Triangles } from './plant-triangles';
 
 /**
  * A mass of foliage: sprigs of leaves set all over a ball, each a small card turned outwards and
@@ -126,12 +126,8 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   };
 }
 
-function addSprigCard(
-  triangles: Triangles,
-  sprig: Sprig,
-  size: number,
-  region: AtlasRegion | undefined,
-): void {
+/** The four corners of a sprig's flat card, at a size. */
+function createCardCorners(sprig: Sprig, size: number): [Corner, Corner, Corner, Corner] {
   const [px, py, pz] = sprig.centre;
   const [u0, v0] = sprig.cell;
   const [nx, ny, nz] = sprig.litAs;
@@ -142,20 +138,21 @@ function addSprigCard(
   const ex = sprig.along[0] * size;
   const ey = sprig.along[1] * size;
   const ez = sprig.along[2] * size;
-  const a: Corner = [px - ax - ex, py - ay - ey, pz - az - ez, u0, v0, nx, ny, nz, shade];
-  const b: Corner = [px + ax - ex, py + ay - ey, pz + az - ez, u0 + 0.5, v0, nx, ny, nz, shade];
-  const c: Corner = [
-    px + ax + ex,
-    py + ay + ey,
-    pz + az + ez,
-    u0 + 0.5,
-    v0 + 0.5,
-    nx,
-    ny,
-    nz,
-    shade,
+  return [
+    [px - ax - ex, py - ay - ey, pz - az - ez, u0, v0, nx, ny, nz, shade],
+    [px + ax - ex, py + ay - ey, pz + az - ez, u0 + 0.5, v0, nx, ny, nz, shade],
+    [px + ax + ex, py + ay + ey, pz + az + ez, u0 + 0.5, v0 + 0.5, nx, ny, nz, shade],
+    [px - ax + ex, py - ay + ey, pz - az + ez, u0, v0 + 0.5, nx, ny, nz, shade],
   ];
-  const d: Corner = [px - ax + ex, py - ay + ey, pz - az + ez, u0, v0 + 0.5, nx, ny, nz, shade];
+}
+
+function addSprigCard(
+  triangles: Triangles,
+  sprig: Sprig,
+  size: number,
+  region: AtlasRegion | undefined,
+): void {
+  const [a, b, c, d] = createCardCorners(sprig, size);
   triangles.add(a, b, c, region);
   triangles.add(a, c, d, region);
 }
@@ -168,12 +165,8 @@ const CUP_LIGHT_LEANS = 0.55;
 // Close up there is a second layer of sprigs inside the first, so many for each of the outer
 // ones, so much further in and so much darker: what is seen between the outer leaves is leaves.
 const INNER_SPRIGS = { share: 0.5, radii: 0.88, shade: 0.62 };
-/** Of a mass's sprigs, which are drawn in its full shape and its simpler one, and how much larger. */
-const USUAL_THINNING = { full: { every: 1, larger: 1 }, simpler: { every: 3, larger: 1.6 } };
-const THINNING_PAST_CLOSE_UP = {
-  full: { every: 2, larger: 1.4 },
-  simpler: { every: 5, larger: 2.2 },
-};
+/** Further away, every third sprig is drawn, so much larger. */
+const SIMPLER = { every: 3, larger: 1.6 };
 // (the inner sprigs are placed by a stream of their own, so that the shapes made before there
 // were any, and after them in the same stream, stay as they were)
 const innerStreams = createRandomStreams(564738291);
@@ -204,15 +197,41 @@ function addSprigCup(triangles: Triangles, sprig: Sprig, region: AtlasRegion | u
     sprig.litAs[2] - (az * across + ez * along) * CUP_LIGHT_LEANS,
     shade,
   ];
+  // Shut, it is the flat card of the full shape: its corners not raised, and lit as the card is.
+  const shut = (across: -1 | 1, along: -1 | 1): Shut => [
+    px + (ax * across + ex * along) * size,
+    py + (ay * across + ey * along) * size,
+    pz + (az * across + ez * along) * size,
+    ...sprig.litAs,
+  ];
   const middle: Corner = [px, py, pz, u0 + 0.25, v0 + 0.25, ...sprig.litAs, shade];
-  const a = corner(-1, -1);
-  const b = corner(1, -1);
-  const c = corner(1, 1);
-  const d = corner(-1, 1);
-  triangles.add(middle, a, b, region);
-  triangles.add(middle, b, c, region);
-  triangles.add(middle, c, d, region);
-  triangles.add(middle, d, a, region);
+  const shutMiddle: Shut = [px, py, pz, ...sprig.litAs];
+  const corners = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+  const shuts = [shut(-1, -1), shut(1, -1), shut(1, 1), shut(-1, 1)];
+  for (let from = 0; from < 4; from++) {
+    const to = (from + 1) % 4;
+    triangles.addOpening(
+      middle,
+      corners[from],
+      corners[to],
+      region,
+      shutMiddle,
+      shuts[from],
+      shuts[to],
+    );
+  }
+}
+
+/** A sprig's flat card that is there only close up: shut, it is a point at the sprig's middle. */
+function addCardThatOpens(
+  triangles: Triangles,
+  sprig: Sprig,
+  region: AtlasRegion | undefined,
+): void {
+  const gone: Shut = [...sprig.centre, ...sprig.litAs];
+  const card = createCardCorners(sprig, sprig.size);
+  triangles.addOpening(card[0], card[1], card[2], region, gone, gone, gone);
+  triangles.addOpening(card[0], card[2], card[3], region, gone, gone, gone);
 }
 
 // A stalk is three-sided, runs to the ground this share of the way in towards the ball's middle,
@@ -245,12 +264,18 @@ function addStalk(
     const foot1: Corner = [footX + c1 * r, 0, footZ + s1 * r, 0.2, 0, c1, 0.3, s1, STALK_SHADE];
     const top1: Corner = [px + c1 * r, py, pz + s1 * r, 0.2, py, c1, 0.3, s1, STALK_SHADE];
     const top0: Corner = [px + c0 * r, py, pz + s0 * r, 0.1, py, c0, 0.3, s0, STALK_SHADE];
-    triangles.add(foot0, foot1, top1, region);
-    triangles.add(foot0, top1, top0, region);
+    // (shut, a stalk is a point at its sprig: it is there only close up)
+    const gone: Shut = [px, py, pz, 0, 1, 0];
+    triangles.addOpening(foot0, foot1, top1, region, gone, gone, gone);
+    triangles.addOpening(foot0, top1, top0, region, gone, gone, gone);
   }
 }
 
-/** Further away, every third sprig is drawn, larger. Close up, each is a cup, over a layer of more. */
+/**
+ * Further away, every third sprig is drawn, larger. Close up each is a cup over a second layer
+ * of them: the same sprigs in the same places at the same size as in the full shape, so that
+ * the one shape can take the other's place with nothing seen to change.
+ */
 export function addLeafMass(
   { full, simpler, closeUp }: ShapeLevels,
   random: Random,
@@ -258,18 +283,10 @@ export function addLeafMass(
   region: AtlasRegion | undefined,
   barkRegion: AtlasRegion | undefined,
 ): void {
-  // A kind with a shape for close up has its every sprig there, and thins sooner: its sprigs are
-  // small, so that they are the true size from a step away, and past some metres half as many
-  // half as large again cover it the same.
-  const thinned = closeUp === null ? USUAL_THINNING : THINNING_PAST_CLOSE_UP;
   for (let i = 0; i < mass.sprigs; i++) {
     const sprig = placeSprig(random, mass, i);
-    if (i % thinned.full.every === 0) {
-      addSprigCard(full, sprig, sprig.size * thinned.full.larger, region);
-    }
-    if (i % thinned.simpler.every === 0) {
-      addSprigCard(simpler, sprig, sprig.size * thinned.simpler.larger, region);
-    }
+    addSprigCard(full, sprig, sprig.size, region);
+    if (i % SIMPLER.every === 0) addSprigCard(simpler, sprig, sprig.size * SIMPLER.larger, region);
     if (closeUp === null) continue;
     addSprigCup(closeUp, sprig, region);
     const downTheBall = 1 - ((i + 0.5) / mass.sprigs) * (1 + mass.reachBelowMiddle);
@@ -288,10 +305,9 @@ export function addLeafMass(
   for (let i = 0; i < inner.sprigs; i++) {
     // (flat cards: what is behind the outer leaves is not seen from the side)
     const sprig = placeSprig(placedBy, inner, i);
-    addSprigCard(
+    addCardThatOpens(
       closeUp,
       { ...sprig, shade: darkened(sprig.shade, INNER_SPRIGS.shade) },
-      sprig.size,
       region,
     );
   }

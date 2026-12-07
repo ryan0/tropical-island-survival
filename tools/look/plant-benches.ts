@@ -89,6 +89,19 @@ export const plantBenches: Bench[] = [
     ],
   },
   {
+    // Walking up to it: nothing may be seen to change from one step to the next.
+    name: 'hedge-coming-up',
+    kind: 'beachShrub',
+    near: HOME_SHORE,
+    views: [
+      { name: 'from-13-m', away: 13, eye: 1.7, aim: 0.8, bearing: 90, fieldOfView: 30 },
+      { name: 'from-10-m', away: 10, eye: 1.7, aim: 0.8, bearing: 90, fieldOfView: 30 },
+      { name: 'from-8-m', away: 8, eye: 1.7, aim: 0.8, bearing: 90, fieldOfView: 30 },
+      { name: 'from-6-m', away: 6, eye: 1.7, aim: 0.8, bearing: 90, fieldOfView: 30 },
+      { name: 'from-4-m', away: 4, eye: 1.7, aim: 0.8, bearing: 90, fieldOfView: 30 },
+    ],
+  },
+  {
     name: 'creepers',
     kind: 'vineMat',
     near: [10, 158],

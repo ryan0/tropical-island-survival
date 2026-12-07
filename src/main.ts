@@ -260,6 +260,7 @@ const plants = createPlants({
   isletZones,
   isInRock: rocks.isInRock,
   photographs: plantPhotographs,
+  uniforms,
   palmFrondPicture: palms.frondPicture,
   palmBarkPicture: palms.barkPicture,
   palmCrowns: palms.crowns,

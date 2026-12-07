@@ -147,8 +147,10 @@ export const grassConfig = {
      * A kind with a tussock has it drawn, over its cards, for the tufts within this far of the
      * eye: for so many of each kind at most, the nearest.
      */
-    tussocksWithin: 7,
-    tussocksAtMost: 30,
+    tussocksWithin: 9,
+    tussocksAtMost: 44,
+    /** A tussock rises out of its cards as the eye comes near: it is full grown within this far. */
+    tussocksGrownWithin: 5,
   },
 
   /** Beds of short blades on the sandy floor of the lagoon, 1-4 m down. */

@@ -10,6 +10,7 @@ import {
   Quaternion,
   RGBADepthPacking,
   Vector3,
+  type IUniform,
   type Material,
   type Texture,
 } from 'three';
@@ -41,6 +42,8 @@ export interface PlantsDependencies {
   isInRock: IsInRock;
   /** The leaves that are cut from photographs. */
   photographs: PlantPhotographs;
+  /** The uniforms every shader shares: a shape for close up reads where the eye is. */
+  uniforms: Record<string, IUniform>;
   /** The picture of one palm frond, for the fronds lying on the ground. */
   palmFrondPicture: Texture;
   /** The palms' bark, for the stumps of palms. */
@@ -58,6 +61,10 @@ interface PlantPart {
   material: Material;
   /** For a part cut out of a picture: its shadow must be cut out the same. */
   shadowMaterial?: Material;
+  /** What its shape for close up is drawn with: the material that opens its cups by degrees. */
+  closeUpMaterial?: Material;
+  /** And its shadow, which must open as it does. */
+  closeUpShadowMaterial?: Material;
   /**
    * For a kind whose leaves are one size however large it stands: its large ones, of `fromSize`
    * and over, are drawn with this model, made `grown` times as large each way, and not with the
@@ -118,6 +125,53 @@ const CELL_SIZE = 32;
 const DEGREE = FULL_TURN / 360;
 // The grove's trees are tried for between the grove's own directions and this many degrees beyond.
 const GROVE_TRIED_BEYOND = 3;
+/**
+ * Has a material move each corner of a shape for close up between where it is when open and
+ * where it is when shut (plant-triangles.ts, `addOpening`), by how far the corner is from the eye.
+ * The shadows' material is given the same, or a shrub's shadow would be its open shape's from
+ * any distance. `name` must differ for each material's shader (leaf-light.ts says why).
+ */
+function openingByDegrees<Opening extends Material>(
+  material: Opening,
+  uniforms: Record<string, IUniform>,
+  name: string,
+): Opening {
+  const { from, by } = plantsConfig.closeUpOpens;
+  const howFarShut = [
+    '#ifdef USE_INSTANCING',
+    ' vec4 cornerPlaced = modelMatrix * instanceMatrix * vec4( position, 1.0 );',
+    '#else',
+    ' vec4 cornerPlaced = modelMatrix * vec4( position, 1.0 );',
+    '#endif',
+    `float shut = smoothstep( ${by.toFixed(1)}, ${from.toFixed(1)}, distance( cornerPlaced.xz, uCameraPosition.xz ) );`,
+  ].join('\n');
+  const patchBefore = material.onBeforeCompile.bind(material);
+  material.customProgramCacheKey = () => name;
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
+    shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
+    const isLit = shader.vertexShader.includes('#include <defaultnormal_vertex>');
+    shader.vertexShader =
+      'attribute vec3 shutPosition;\nattribute vec3 shutNormal;\nuniform vec3 uCameraPosition;\n' +
+      (isLit
+        ? shader.vertexShader
+            .replace(
+              '#include <beginnormal_vertex>',
+              `${howFarShut}\nvec3 objectNormal = mix( normal, shutNormal, shut );`,
+            )
+            .replace(
+              '#include <begin_vertex>',
+              'vec3 transformed = mix( position, shutPosition, shut );',
+            )
+        : shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `${howFarShut}\nvec3 transformed = mix( position, shutPosition, shut );`,
+          ));
+  };
+  return material;
+}
+
 /** What a dead frond's picture is the grey of the living one multiplied by: straw. */
 const DEAD_FROND = 'rgb(235,205,150)';
 
@@ -146,25 +200,41 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const { kinds } = plantsConfig;
   const models = createPlantModels();
   /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
-  function leafyLook(atlas: HTMLCanvasElement): Pick<PlantPart, 'material' | 'shadowMaterial'> {
+  function leafyLook(
+    atlas: HTMLCanvasElement,
+  ): Pick<PlantPart, 'material' | 'shadowMaterial' | 'closeUpMaterial' | 'closeUpShadowMaterial'> {
     const picture = new CanvasTexture(atlas);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF);
-    return {
-      material: lightLeavesFromBothSides(
+    const leafMaterial = (name: string) =>
+      lightLeavesFromBothSides(
         new MeshLambertMaterial({
           map: picture,
           alphaTest: LEAF_CUTOFF,
           side: DoubleSide,
           vertexColors: true,
         }),
-        'leaf atlas',
-      ),
-      shadowMaterial: new MeshDepthMaterial({
+        name,
+      );
+    const shadowMaterial = () =>
+      new MeshDepthMaterial({
         depthPacking: RGBADepthPacking,
         map: picture,
         alphaTest: LEAF_CUTOFF,
-      }),
+      });
+    return {
+      material: leafMaterial('leaf atlas'),
+      shadowMaterial: shadowMaterial(),
+      closeUpMaterial: openingByDegrees(
+        leafMaterial('leaf atlas'),
+        dependencies.uniforms,
+        'leaf atlas, close up',
+      ),
+      closeUpShadowMaterial: openingByDegrees(
+        shadowMaterial(),
+        dependencies.uniforms,
+        "leaf atlas's shadow, close up",
+      ),
     };
   }
   const { material: leaves, shadowMaterial: leafShadows } = leafyLook(models.leafAtlas);
@@ -564,6 +634,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     mesh: InstancedMesh;
     model: PlantModel;
     shadowMaterial: Material | undefined;
+    closeUpMaterial: Material | undefined;
+    closeUpShadowMaterial: Material | undefined;
     takes: (size: number) => boolean;
     /** Its model is this many times the size the kind's usual one is. */
     grown: number;
@@ -572,12 +644,16 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
 
   function meshesOf({ name, config, parts }: PlantKind): Drawn[] {
     const drawn: Drawn[] = [];
-    for (const { model, material, shadowMaterial, larger } of parts) {
+    for (const part of parts) {
+      const { model, material, shadowMaterial, closeUpMaterial, closeUpShadowMaterial, larger } =
+        part;
       const fromSize = larger?.fromSize ?? Infinity;
       drawn.push({
         mesh: new InstancedMesh(model.full, material, config.count),
         model,
         shadowMaterial,
+        closeUpMaterial,
+        closeUpShadowMaterial,
         takes: (size) => size < fromSize,
         grown: 1,
         planted: 0,
@@ -587,6 +663,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         mesh: new InstancedMesh(larger.model.full, material, config.count),
         model: larger.model,
         shadowMaterial,
+        closeUpMaterial,
+        closeUpShadowMaterial,
         takes: (size) => size >= fromSize,
         grown: larger.grown,
         planted: 0,
@@ -653,7 +731,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       planted++;
     }
 
-    for (const { mesh, model, shadowMaterial, planted: ofThisModel } of meshes) {
+    for (const drawn of meshes) {
+      const { mesh, model, shadowMaterial, planted: ofThisModel } = drawn;
       if (ofThisModel === 0) continue;
       mesh.count = ofThisModel;
       mesh.castShadow = config.castsShadow;
@@ -674,7 +753,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         closeUp:
           model.closeUp === undefined || config.closeUpWithin === undefined
             ? null
-            : { shape: model.closeUp, within: config.closeUpWithin },
+            : {
+                shape: model.closeUp,
+                within: config.closeUpWithin,
+                material: drawn.closeUpMaterial,
+                shadowMaterial: drawn.closeUpShadowMaterial,
+              },
       });
     }
   }

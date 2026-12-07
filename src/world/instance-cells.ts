@@ -37,7 +37,13 @@ export interface SplitOptions {
   shownWithin?: number;
   simpler?: SimplerShape | null;
   /** For a kind seen at arm's length: the shape its squares within so many metres are drawn with. */
-  closeUp?: { shape: BufferGeometry; within: number } | null;
+  closeUp?: {
+    shape: BufferGeometry;
+    within: number;
+    /** What it and its shadow are drawn with, where that is not what the full shape is (one whose parts open by degrees). */
+    material?: Material;
+    shadowMaterial?: Material;
+  } | null;
 }
 
 export interface InstanceCells {
@@ -97,13 +103,15 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     middle: Vector3,
     radius: number,
     full: InstancedMesh | null,
+    material: Material | Material[] = whole.material,
+    shadowMaterial?: Material,
   ): InstancedMesh {
     const cellShape = new BufferGeometry();
     cellShape.attributes = shape.attributes;
     cellShape.index = shape.index;
     cellShape.groups = shape.groups;
     cellShape.boundingSphere = new Sphere(new Vector3(), radius);
-    const mesh = new InstancedMesh(cellShape, whole.material, count);
+    const mesh = new InstancedMesh(cellShape, material, count);
     mesh.name = whole.name;
     if (full !== null) {
       mesh.instanceMatrix = full.instanceMatrix;
@@ -123,7 +131,8 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     mesh.renderOrder = whole.renderOrder;
     // (three.js's types say every mesh has one; most have none)
     const { customDepthMaterial } = whole as { customDepthMaterial?: Material };
-    if (customDepthMaterial !== undefined) mesh.customDepthMaterial = customDepthMaterial;
+    const depthMaterial = shadowMaterial ?? customDepthMaterial;
+    if (depthMaterial !== undefined) mesh.customDepthMaterial = depthMaterial;
     scene.add(mesh);
     return mesh;
   }
@@ -193,7 +202,16 @@ export function createInstanceCells(scene: Scene): InstanceCells {
         }
         let closeUpMesh: InstancedMesh | null = null;
         if (closeUp !== null) {
-          closeUpMesh = addCellMesh(whole, closeUp.shape, count, middle, radius + reach, full);
+          closeUpMesh = addCellMesh(
+            whole,
+            closeUp.shape,
+            count,
+            middle,
+            radius + reach,
+            full,
+            closeUp.material,
+            closeUp.shadowMaterial,
+          );
           closeUpMesh.visible = false;
           made.push(closeUpMesh);
         }
