@@ -38,3 +38,82 @@ export function lightLeavesFromBothSides(
   };
   return material;
 }
+
+/** How a waxed leaf shines (`shiningAsWaxDoes`). */
+export interface Gloss {
+  /** How much of the sun's light its upper side shines back where it faces half way between sun and eye. */
+  sun: number;
+  /** How tight that shine is: the power its falling away is raised to. */
+  tightness: number;
+  /** How much of the sky's light it gives back where it is seen at a glance. */
+  sky: number;
+  /** The share of both that its underside gives, which is matt. */
+  underside: number;
+}
+
+/** The line of three.js 0.128's Lambert fragment shader that works out the sun's light, and the one that adds the lights up. */
+const THE_SUNS_LIGHT =
+  'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();';
+const THE_LIGHTS_ADDED_UP =
+  'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;';
+
+/**
+ * Has a material's leaves shine as a waxed, fleshy leaf does: a white glare where the leaf faces
+ * half way between the sun and the eye, none in a shadow, and a pale wash of the sky where it is
+ * seen at a glance. It is light the leaf's skin throws back, and so it is added to the leaf's
+ * colour and not multiplied by it: worked into the light that falls on the leaf, it came out a
+ * brighter green and no shine at all. For a material drawn for a few things near the eye: it is
+ * worked out dot by dot.
+ */
+export function shiningAsWaxDoes(material: MeshLambertMaterial, gloss: Gloss): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    const { fragmentShader } = shader;
+    if (!fragmentShader.includes(THE_SUNS_LIGHT) || !fragmentShader.includes(THE_LIGHTS_ADDED_UP)) {
+      throw new Error("three.js's Lambert shader no longer adds up its lights as expected");
+    }
+    shader.vertexShader =
+      'varying vec3 vSheenNormal;\nvarying vec3 vSheenToEye;\n' +
+      shader.vertexShader.replace(
+        '#include <lights_lambert_vertex>',
+        [
+          '#include <lights_lambert_vertex>',
+          ' vSheenNormal = transformedNormal;',
+          ' vSheenToEye = -mvPosition.xyz;',
+        ].join('\n'),
+      );
+    shader.fragmentShader =
+      'varying vec3 vSheenNormal;\nvarying vec3 vSheenToEye;\n' +
+      fragmentShader
+        .replace(
+          THE_SUNS_LIGHT,
+          [
+            'float leafInTheSun = getShadowMask();',
+            'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * leafInTheSun;',
+          ].join('\n'),
+        )
+        .replace(
+          THE_LIGHTS_ADDED_UP,
+          [
+            THE_LIGHTS_ADDED_UP,
+            'vec3 sheenNormal = normalize( vSheenNormal ) * ( gl_FrontFacing ? 1.0 : -1.0 );',
+            'vec3 sheenToEye = normalize( vSheenToEye );',
+            `float sheenSide = gl_FrontFacing ? 1.0 : ${gloss.underside.toFixed(2)};`,
+            '#if NUM_DIR_LIGHTS > 0',
+            ' vec3 halfWayToSun = normalize( directionalLights[ 0 ].direction + sheenToEye );',
+            ` float sunShine = pow( max( dot( sheenNormal, halfWayToSun ), 0.0001 ), ${gloss.tightness.toFixed(1)} );`,
+            ` outgoingLight += directionalLights[ 0 ].color * ( sunShine * leafInTheSun * sheenSide * ${gloss.sun.toFixed(2)} );`,
+            '#endif',
+            '#if NUM_HEMI_LIGHTS > 0',
+            // (the sky shows in a leaf only where the leaf would throw the eye's line up into it,
+            // and strongly only at a glance, as in any smooth skin)
+            ' float glance = 1.0 - max( dot( sheenNormal, sheenToEye ), 0.0 );',
+            ' float skyShows = max( dot( reflect( -sheenToEye, sheenNormal ), hemisphereLights[ 0 ].direction ), 0.0 );',
+            ` outgoingLight += hemisphereLights[ 0 ].skyColor * ( glance * glance * glance * glance * skyShows * sheenSide * ${gloss.sky.toFixed(2)} );`,
+            '#endif',
+          ].join('\n'),
+        );
+  };
+  return material;
+}

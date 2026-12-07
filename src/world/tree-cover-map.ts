@@ -31,14 +31,18 @@ const marks: Record<
     litter: readonly [number, number];
     plantsAtFoot: readonly [number, number] | null;
     litterMost: number;
+    /** Whether its leaves are a low roof right over the ground, which is dark under it whatever the sky. */
+    isALowRoof: boolean;
   }
 > = {
   // A palm drops whole fronds and nuts, which lie out to where its crown reaches.
-  palm: { litter: [0.35, 1.25], plantsAtFoot: null, litterMost: 1 },
-  tree: { litter: [0.6, 1.2], plantsAtFoot: null, litterMost: 0.9 },
+  palm: { litter: [0.35, 1.25], plantsAtFoot: null, litterMost: 1, isALowRoof: false },
+  tree: { litter: [0.6, 1.2], plantsAtFoot: null, litterMost: 0.9, isALowRoof: false },
   // Little lies under a shrub that can be seen; creepers and seedlings gather round its foot.
-  shrub: { litter: [0.5, 1.1], plantsAtFoot: [1.0, 2.4], litterMost: 0.5 },
+  shrub: { litter: [0.5, 1.1], plantsAtFoot: [1.0, 2.4], litterMost: 0.5, isALowRoof: true },
 };
+/** The ground is darkest under a low roof within the first of these reaches out, and as open ground by the second. */
+const UNDER_A_LOW_ROOF: readonly [number, number] = [0.45, 1.15];
 
 /** Dots are drawn for a crown this many reaches out, beyond the reach of any mark. */
 const DRAWN_WITHIN = 2.5;
@@ -71,6 +75,10 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
       if (mark.plantsAtFoot !== null) {
         const atFoot = 1 - smoothstep(mark.plantsAtFoot[0], mark.plantsAtFoot[1], reachesOut);
         pixels[red + 1] = Math.max(pixels[red + 1], Math.round(255 * atFoot));
+      }
+      if (mark.isALowRoof) {
+        const under = 1 - smoothstep(UNDER_A_LOW_ROOF[0], UNDER_A_LOW_ROOF[1], reachesOut);
+        pixels[red + 3] = Math.max(pixels[red + 3], Math.round(255 * under));
       }
       const shade = 1 - smoothstep(0.7, 1.1, reachesOut);
       pixels[red + 2] = Math.min(
@@ -117,7 +125,8 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
 /**
  * The map, `span` metres square about the atoll's centre. Red: how much litter lies here, under
  * a crown. Green: how near the foot of a shrub this is, where creepers gather. Blue: how deep the
- * shade is, by how many crowns stand over the spot. Smoothly filtered and without mipmaps, so
+ * shade is, by how many crowns stand over the spot. Alpha: how far under a shrub's low roof it
+ * is. Smoothly filtered and without mipmaps, so
  * that it may be read inside a branch (docs/DEVICE_NOTES.md).
  */
 export function createTreeCoverMap(crowns: readonly Crown[]): DataTexture {

@@ -92,6 +92,13 @@ export const plantsConfig = {
     within: 4.6,
     grownWithin: 3.4,
     through: [0.26, 0.34, 0.1],
+    /**
+     * A naupaka leaf is fleshy and waxed: how much of the sun its upper side shines back where
+     * it faces half way between sun and eye, how tight that shine is, how much of the sky's
+     * light it gives back where it is seen at a glance, and the share of all that its matt
+     * underside gives.
+     */
+    gloss: { sun: 0.8, tightness: 44, sky: 0.3, underside: 0.2 },
   },
   /** A spider lily this many times its model's size or more is in flower. */
   lilyFlowersFromSize: 0.78,

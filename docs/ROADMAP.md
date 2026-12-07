@@ -3060,16 +3060,26 @@ leaves too stand well up, and a rosette is a quarter larger, so the dome closes)
 inside the leaf's own edge and stalk); one yellow leaf to every rosette, "yellow balls" from 8 m (rarer and
 duller); grass up through the bush (gone with the planting by the rule of space). **Still open from its
 list:**
-- *No gloss:* the brightest of our leaves reach two thirds of the photographs' brightest; "matte lime
-  plastic". And under cloud the bush is lit as it is in sun.
-- *No shade inside or under it:* the ground at its foot is hardly darker than open ground; real naupaka is a
-  dark cave under a closed roof, over a litter of its dead leaves.
 - *Twigs appear between 6 m and 4 m* (it saw them switch on in stills), straight, of one thickness, meeting
   in butt ends; and no stems show from further off, where the rosettes then hang.
 - *Sameness:* every rosette is built the one way and faces much the same way; the tree behind wears a like
   whorl, so shrub and tree read as one plant at two sizes (the broadleaf tree's painted leaf: its own round).
 - *No thickness* to a leaf; *no white half-flowers or berries*, which mark the plant; no sprawl of stems
   onto the sand at its edge.
+
+**Gloss, shade and the scrub** (7 December, the same sitting). *Gloss:* the leaves drawn as leaves near the
+eye now shine as a waxed leaf does (`shiningAsWaxDoes` in `leaf-light.ts`): a white glare where a leaf faces
+half way between sun and eye, none in shadow, and a pale wash of sky where it is seen at a glance. It is added
+to the leaf's colour, not multiplied by it: the first try, worked into the light on the leaf, came out a
+brighter green and no shine (brightest hundredth of leaf dots 0.56 against the photograph's 0.80). And a leaf's
+face is now rounded across its width (`FACES_ACROSS` in `naupaka-leaves.ts`): faced one way all across, a whole
+half shone at once as a white tile. Measured at arm's length in sun: brightest hundredth 0.74 (the Maui
+photograph 0.80), 1.3% of leaf dots sheen (2.1%). The far cards have none; the leaves grow in with it by
+degrees. *Shade:* the ground under a shrub's low roof is dark whatever the sky (the cover map's alpha,
+`tree-cover-map.ts`; `UNDER_A_SHRUB` in `terrain-colour.glsl`). A dark floor of triangles under each mound was
+tried first and showed as a black slab. *The scrub* is built the hedge's way: stout leaning stems, a twig to
+every rosette, the nearest rosettes as their own leaves, and no dark lumps (they showed as black stones at
+arm's length). Still open on both: the twigs of one fork fan out straight like a broom; no flowers or berries.
 
 ## Later
 

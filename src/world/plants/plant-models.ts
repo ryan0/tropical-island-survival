@@ -59,6 +59,9 @@ const DRAWN_BY_THE_OLD_HEDGE = 1312;
 const CREEPER_SEED = 864197532;
 const LILY_SEED = 975318642;
 const SUNFLOWER_SEED = 531975864;
+const SCRUB_SEED = 753186429;
+// (counted as it ran)
+const DRAWN_BY_THE_OLD_SCRUB = 1776;
 const DRAWN_BY_THE_OLD_ROSETTE = 75;
 // (counted as it ran)
 const DRAWN_BY_THE_OLD_CREEPER = 1611;
@@ -96,7 +99,7 @@ export function createPlantModels(): PlantModels {
     beachShrub: inPlaceOf(DRAWN_BY_THE_OLD_HEDGE, beachShrub(createShapeRandom(HEDGE_SEED), 1)),
     beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), TALL_HEDGE_GROWN),
     broadleafTree: broadleafTree(random, createShapeRandom(FLOWERS_SEED)),
-    scrubBush: scrubBush(random),
+    scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(createShapeRandom(SCRUB_SEED))),
     rosette: inPlaceOf(DRAWN_BY_THE_OLD_ROSETTE, spiderLily(createShapeRandom(LILY_SEED), false)),
     rosetteInFlower: spiderLily(createShapeRandom(LILY_SEED), true),
     screwPineLeaves: screwPineLeaves(random),

@@ -63,6 +63,7 @@ const vec3 GREY_SAND = vec3(0.706, 0.71, 0.712);
 // by this); and in deep shade, where what falls rots where it lies, it and the litter are darker and browner.
 const vec3 GROVE_SAND = vec3(0.85, 0.845, 0.83);
 const vec3 DEEP_SHADE_STAIN = vec3(0.80, 0.76, 0.70);
+const vec3 UNDER_A_SHRUB = vec3(0.46, 0.47, 0.45);
 // Soil. Where litter has lain and rotted longest the sand has turned to a dark crumb of humus (measured on the
 // humus-stained sand at Fakarava: a fifth to two fifths as light as the clean sand beside it, and nearly grey).
 // It gathers by how much of a crown is overhead, how deep the shade is and how lush the ground (the three shares),
@@ -662,6 +663,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
         float rock = smoothstep(10.6, 12.6, height + (groundNoise(xz * 0.5) - 0.5) * 2.0);
         ground = mix(ground, ROCK_GREY * (0.7 + 0.6 * groundFbm(xz * 1.5)), rock);
       }
+      // Under a shrub's low roof the ground is dark whatever the sky: little of the sky is seen from there. (The
+      // lamp's shadow is the sun's alone, and under cloud a bush stood on ground as light as the open sand.)
+      ground *= mix(vec3(1.0), UNDER_A_SHRUB, treeCover.a * smoothstep(0.0, 0.3, backOfBeach));
       diffuseColor.rgb = ground;
     }
   }

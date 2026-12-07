@@ -29,7 +29,7 @@ import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
 import { createNaupakaRosette, ROSETTE_SHAPES } from './naupaka-leaves';
-import { lightLeavesFromBothSides } from './leaf-light';
+import { lightLeavesFromBothSides, shiningAsWaxDoes } from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
 import { tonedPicture, type PlantPhotographs } from './photographs';
 import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
@@ -315,10 +315,17 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const naupakaRosette = {
     shapes: rosetteShapes,
     material: growingAsTheEyeNears(
-      lightLeavesFromBothSides(
-        new MeshLambertMaterial({ map: naupakaLeafPicture, side: DoubleSide, vertexColors: true }),
-        'naupaka leaves',
-        rosettes.through,
+      shiningAsWaxDoes(
+        lightLeavesFromBothSides(
+          new MeshLambertMaterial({
+            map: naupakaLeafPicture,
+            side: DoubleSide,
+            vertexColors: true,
+          }),
+          'naupaka leaves',
+          rosettes.through,
+        ),
+        rosettes.gloss,
       ),
       dependencies.uniforms,
       [rosettes.grownWithin, rosettes.within],
@@ -453,7 +460,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       name: 'scrubBush',
       config: kinds.scrubBush,
       crownKind: 'shrub',
-      parts: [{ model: models.scrubBush, ...naupaka }],
+      parts: [{ model: models.scrubBush, ...naupaka, sprigAsLeaves: naupakaRosette }],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.scrubBush.ground)) return 0;
         const back = hedgeEnds(spot);

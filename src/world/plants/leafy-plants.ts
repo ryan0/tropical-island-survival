@@ -20,17 +20,27 @@ const NAUPAKA = { facesSky: 0.42, hasNoSecondLayer: true } as const;
 // by where they lie round its foot, so many groups round and so many up (for a bush of size 1),
 // and those groups again; each fork is so far out from the mound's foot along the way to what it
 // carries; and each length of wood is so thick, from the stem at the ground to the twig.
-const NAUPAKA_WOOD = {
+interface Wood {
+  twigGroups: { round: number; up: number };
+  branchGroups: number;
+  forksAt: { branch: number; twig: number };
+  thick: { stem: number; branch: number; twig: number; tip: number };
+  /** Its colour, as a multiple of the atlas's bark, which is a tan. */
+  shade: Triple;
+  /** A stem enters the ground this far below it, and this share of the way in towards the mound's foot. */
+  rootedBelow: number;
+  footInwards: number;
+}
+const NAUPAKA_WOOD: Wood = {
   twigGroups: { round: 10, up: 3 },
   branchGroups: 4,
   forksAt: { branch: 0.36, twig: 0.7 },
   thick: { stem: 0.026, branch: 0.016, twig: 0.01, tip: 0.007 },
-  /** A pale tan-grey, as a multiple of the atlas's bark, which is a tan. (Darker, it was "chocolate rods".) */
-  shade: [0.92, 0.98, 1.02] as Triple,
-  /** A stem enters the ground this far below it, and this share of the way in towards the mound's foot. */
+  // (a pale tan-grey: darker, it was "chocolate rods")
+  shade: [0.92, 0.98, 1.02],
   rootedBelow: 0.12,
   footInwards: 0.3,
-} as const;
+};
 const NAUPAKA_ROSETTE = 0.19;
 const NAUPAKA_ROSETTES = 220;
 // A bush is a mound with three lower ones against it: each mass's middle and reach, how far its
@@ -88,8 +98,8 @@ function growWoodUnder(
   rosettes: readonly SprigPlace[],
   foot: Triple,
   grown: number,
+  wood: Wood = NAUPAKA_WOOD,
 ): void {
-  const wood = NAUPAKA_WOOD;
   const round = Math.round(wood.twigGroups.round * Math.sqrt(grown));
   const up = Math.round(wood.twigGroups.up * Math.sqrt(grown));
   const roundTheFoot = ([x, , z]: Triple) => Math.atan2(z - foot[2], x - foot[0]) / FULL_TURN + 0.5;
@@ -168,6 +178,7 @@ export function beachShrub(random: Random, grown: number): PlantModel {
       ...NAUPAKA,
     });
     growWoodUnder(shrub, rosettes, [centre[0] * grown, 0, centre[2] * grown], grown);
+
     everyRosette.push(...rosettes);
   }
   return { ...shrub.model(), sprigs: everyRosette };
@@ -321,48 +332,41 @@ const SCRUB_STEMS: readonly Limb[] = [
   [-0.25, 0.6, 0.8, 0.55],
 ];
 
-/**
- * Scrub bush: taller and looser than the beach shrub, a few leaning stems each carrying a mass of
- * smaller leaves, with twigs showing between them.
- */
-// (its leaves are naupaka's, which most of an islet's scrub is: looser than the hedge's and in
-// the shade behind it. How many sprigs it has is as it was, since the shared stream of random
-// numbers counts them; they are smaller, so that a large bush has no leaves a foot long.)
+// Scrub (docs/ISLET.md): naupaka grown tall and loose in the shelter behind the hedge, as most of
+// an islet's scrub is. A few stout stems lean out from one foot, each carrying a head of rosettes,
+// and the bare wood shows under them. It is built as the hedge's shrub is: every rosette ends a
+// twig, and the nearest are drawn as their own leaves. (It was leaf cards hung round dark lumps,
+// which showed as black stones at arm's length.)
+const SCRUB_WOOD: Wood = {
+  twigGroups: { round: 6, up: 2 },
+  branchGroups: 2,
+  forksAt: { branch: 0.5, twig: 0.76 },
+  thick: { stem: 0.04, branch: 0.022, twig: 0.011, tip: 0.007 },
+  shade: NAUPAKA_WOOD.shade,
+  rootedBelow: 0.15,
+  footInwards: 0.5,
+};
+/** A head of the size the largest is has this many rosettes; a smaller one fewer, as its surface is less. */
+const SCRUB_ROSETTES = { toAHead: 62, ofSize: 0.85 };
+/** Each stem leaves the ground this share of the way out from the bush's middle to under its head. */
+const SCRUB_FOOT_OUT = 0.22;
+
 export function scrubBush(random: Random): PlantModel {
   const scrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
+  const everyRosette: SprigPlace[] = [];
   for (const [x, y, z, size] of SCRUB_STEMS) {
-    scrub.addStem({
-      from: [x * 0.15, -0.15, z * 0.15],
-      to: [x * 0.8, y - 0.25, z * 0.8],
-      fromRadius: 0.045,
-      toRadius: 0.02,
-      barkStart: 0.2,
-    });
-    scrub.addDarkCore({
-      centre: [x, y, z],
-      radius: size * 0.36,
-      halfHeight: size * 0.27,
-      segments: 5,
-      rings: 3,
-    });
-    scrub.addLeafMass({
+    const rosettes = scrub.addLeafMass({
       centre: [x, y, z],
       radii: [size, size * 0.74, size],
-      sprigs: Math.round((46 * size) / 0.85),
-      sprigSize: 0.15,
-      reachBelowMiddle: 0.65,
-      facesSky: 0.4,
+      sprigs: Math.round(SCRUB_ROSETTES.toAHead * (size / SCRUB_ROSETTES.ofSize) ** 2),
+      sprigSize: NAUPAKA_ROSETTE,
+      reachBelowMiddle: 0.5,
+      ...NAUPAKA,
     });
-    scrub.addLeafMass({
-      centre: [x, y, z],
-      radii: [size * 0.6, size * 0.45, size * 0.6],
-      sprigs: Math.round((12 * size) / 0.85),
-      sprigSize: 0.14,
-      reachBelowMiddle: 0.8,
-      facesSky: 0.4,
-    });
+    growWoodUnder(scrub, rosettes, [x * SCRUB_FOOT_OUT, 0, z * SCRUB_FOOT_OUT], 1, SCRUB_WOOD);
+    everyRosette.push(...rosettes);
   }
-  return scrub.model();
+  return { ...scrub.model(), sprigs: everyRosette };
 }
 
 // A heliotrope's leaves are a pale green, lighter and a little greyer than the hedge's for their

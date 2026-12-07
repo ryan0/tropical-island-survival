@@ -44,10 +44,13 @@ const BENDS_BACK: readonly [inner: number, outer: number] = [0.04, 0.62];
 /** How far a leaf's edges stand above its midrib, as a share of its half width: it is folded like a boat, a little. */
 const FOLD = 0.16;
 /**
- * How far each half's face is lit as leaning its own way. Less than the fold itself: lit as
- * steeply as it is folded, a leaf was a light half and a dark half, like folded paper.
+ * How each half's face takes the light across its width, as a lean of the way it faces: at the
+ * midrib a little towards the other half (less than the fold itself: lit as steeply as it is
+ * folded, a leaf was a light half and a dark half, like folded paper), and at its edge well
+ * away from it, since a fleshy leaf's face is rounded and its margin rolled under. Faced one way
+ * all across, a whole half shone at once, a white tile, where a rounded leaf shines in a streak.
  */
-const FOLD_IN_THE_LIGHT = 0.06;
+const FACES_ACROSS = { atMidrib: -0.06, atEdge: 0.42 };
 /** How many shapes of rosette there are: one for each of a leaf atlas's four sprigs. */
 export const ROSETTE_SHAPES = 4;
 /** This share of a rosette's outer leaves are old and yellowed, to this colour beside the green. */
@@ -119,11 +122,17 @@ function addLeaf(
     const litA = shade * (0.6 + 0.4 * Math.min(1, row / 3));
     const litB = shade * (0.6 + 0.4 * Math.min(1, (row + 1) / 3));
     for (const side of ['left', 'right'] as const) {
-      // Each half's face leans a little its own way, by the fold.
-      const lean = side === 'left' ? -FOLD_IN_THE_LIGHT : FOLD_IN_THE_LIGHT;
-      const normalOf = (n: Triple): Triple => [n[0] + sinOut * lean, n[1], n[2] - cosOut * lean];
-      const na = normalOf(a.normal);
-      const nb = normalOf(b.normal);
+      // The way each corner faces: the row's, leaned across the leaf by where on the half it is.
+      const towardsItsEdge = side === 'left' ? 1 : -1;
+      const facing = (n: Triple, lean: number): Triple => [
+        n[0] + sinOut * lean * towardsItsEdge,
+        n[1],
+        n[2] - cosOut * lean * towardsItsEdge,
+      ];
+      const na = facing(a.normal, FACES_ACROSS.atMidrib);
+      const nb = facing(b.normal, FACES_ACROSS.atMidrib);
+      const ea = facing(a.normal, FACES_ACROSS.atEdge);
+      const eb = facing(b.normal, FACES_ACROSS.atEdge);
       // (wound the same way seen from above on both halves: wound opposite ways, one half was
       // the leaf's upper side and the other its underside, a light half and a dark)
       const triangles: (readonly [Triple, Triple, number, number, number])[][] =
@@ -131,24 +140,24 @@ function addLeaf(
           ? [
               [
                 [a.middle, na, a.uv[0], a.uv[1], litA],
-                [b[side], nb, b.uv[2], b.uv[3], litB],
-                [a[side], na, a.uv[2], a.uv[3], litA],
+                [b[side], eb, b.uv[2], b.uv[3], litB],
+                [a[side], ea, a.uv[2], a.uv[3], litA],
               ],
               [
                 [a.middle, na, a.uv[0], a.uv[1], litA],
                 [b.middle, nb, b.uv[0], b.uv[1], litB],
-                [b[side], nb, b.uv[2], b.uv[3], litB],
+                [b[side], eb, b.uv[2], b.uv[3], litB],
               ],
             ]
           : [
               [
                 [a.middle, na, a.uv[0], a.uv[1], litA],
-                [a[side], na, a.uv[2], a.uv[3], litA],
-                [b[side], nb, b.uv[2], b.uv[3], litB],
+                [a[side], ea, a.uv[2], a.uv[3], litA],
+                [b[side], eb, b.uv[2], b.uv[3], litB],
               ],
               [
                 [a.middle, na, a.uv[0], a.uv[1], litA],
-                [b[side], nb, b.uv[2], b.uv[3], litB],
+                [b[side], eb, b.uv[2], b.uv[3], litB],
                 [b.middle, nb, b.uv[0], b.uv[1], litB],
               ],
             ];
