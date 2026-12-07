@@ -63,7 +63,12 @@ Ryan directs it and judges it on his phone; Claude writes it.
   floating, clipping, popping, jagged edges, flat light, no thickness, straightness, scale), at a desktop's
   size as well as the phone's, and by a fresh helper shown only the photographs and our pictures
   (`docs/ROADMAP.md`, "Ryan's notes on the first sitting"). What is drawn finer near the eye must be the
-  same plant as what is drawn further off, and must come and go by degrees, never at once.
+  same plant as what is drawn further off, and must come and go by degrees, never at once. A kind's green is
+  set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
+  photographs"). What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`), and a saving is
+  kept where a fresh helper, shown a build with it and one without from the same views (the build's stamp
+  cut off, the sides shuffled), cannot pick the cheaper; where it can, the cheaper shape is mended first
+  (`docs/ROADMAP.md`, "The fourth sitting").
 - The player has no body to see yet, but the world is marked by him: prints in dry sand
   (`src/player/footprints.ts`), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
   `src/shaders/shared/wake-shape.glsl`, gives the sea's surface its slope and the floor its light) and his own

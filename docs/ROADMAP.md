@@ -58,8 +58,27 @@ near the eye, which the plan left "if time is left" and there was none.
 
 *The fourth sitting (7 December 2026, twelve hours while he was away; `islet-4-refine-and-lighten`, stacked on
 `islet-3-trees-by-photograph`).* His word: refine the vegetation, the ground cover and the ground, by fresh
-critics, with performance passes between "where not very noticeable visually"; new kinds welcome. What was
-done, what each critic said and what a frame costs are in "The fourth sitting" (far below, before "Later").
+critics, with performance passes between "where not very noticeable visually"; new kinds welcome. Three
+rounds of three critics each (the stands, the small plants, the ground) and four more on the ground alone:
+**every one still says no**, and the lists changed more than they shortened. What changed most: the greens
+were measured against the photographs and the hedge is one dark-hearted bank; the leaves cut from
+photographs have clean edges, the creepers and the sunflower their own leaves' shapes; nine new kinds (fern,
+sprouted nut, fallen trunk, beach pea, driftwood, dead bush, heap of nuts, fallen leaves, and a husk on the
+nuts); and a frame draws fewer triangles than when the third sitting ended, with a third more plants
+standing. What was done, what each critic said, what a frame costs and the blind tests of the savings are in
+"The fourth sitting" (far below, before "Later"). **What to do first next:** (1) have Ryan look, on the
+desktop and the phone: the before-and-after sheets are 22 on in
+`node_modules/.cache/look/plants-by-photograph/`, and `REFERENCE=578fb68 npm run compare` writes the views
+against the commit the sitting began from. The phone must say what the frame rate is (the counts are down,
+but the plants are kept in more and smaller squares: 8 to 11 in a hundred more draws, and more objects for
+the program to go through each frame; each trade is a commit of its own, `8de6f35` and `8049124`, to turn
+back if the phone's panel shows the program's time up by more than the graphics card's is down), whether
+shadows cast by the simpler shapes are missed there, and whether the new materials run on its driver (the
+rock's surface on the washed-up lumps; a bush's leaf darker underneath, which asks which side of a
+triangle is seen); (2) with him, what next: what the critics still name is no longer a kind's own fault but
+the island's (stands grown into each other, sand with relief, litter with thickness, a low sun that looks
+low), or a kind not yet built (ironwood, a vine over the hedge, Guettarda); (3) a frond's own leaflets near
+the eye, twice put off.
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
@@ -3613,8 +3632,50 @@ cracked stone egg". What was done about them:
   count of the dots really coloured in a frame (those that pass the depth test in the frame's own order and
   are not cut out) is 2.0 a dot at the hedge with or without them. They are kept for the look alone.
 
+**The third round** (three fresh critics again, on the build after the second round's work: all "no").
+Some of what the second round's work had done was named as a fault of its own, and mended:
+
+- *The hedge's hearts were black* ("shade goes to black holes"; "a row of rosette heaps with dark holes"):
+  the heart's picture is near black by itself. It is lifted until the hedge's darkest fifth from the beach
+  measures as the photograph's does.
+- *The rosettes were "flat stars"*: the mend for the pale rims had sunk every near card flat, and the
+  rosettes that are not among the 150 drawn as leaves were left as flat cards within five metres. A card
+  sinks less (to seven tenths of its cup) and only over the last metre before its leaves are full grown.
+- *The creeper's leaves were "lollipops on pins"*: a hand above the sand on a stalk. They lie low over it
+  now. *The pea's leaflets were "single dark ovals"*: each leaf's three are set at its stalk's end with
+  their tips outwards (its cells are cut with the tips at the right), and lighter.
+- *The sunflower was "pennywort"* (round toothed leaves): its cells are cut to a leaf's pointed outline.
+- *The lily was "narrow daggers in a star like an agave"*: its leaves are a hand wide with long points, and
+  its flowers stand over them on a stout stalk. *A sprouted nut was "an upright egg"*: it is slim and a
+  third in the sand.
+- *Dead bushes were "white plastic antlers"*, many and alike: 54 for 80, smaller, grey, forking a third
+  time into fine twigs. *Driftwood was "a smooth pipe"*: thick at its butt, thin at its end, broken ragged.
+- *Grass was "dotted evenly over bare sand"*: tufts gather where the ground is lush, as the mats do
+  (`gathersWhereLush`), and lilies stand in clumps. *Seed heads were "cattail clubs"*: thin spikes.
+- *"Flat-shaded pentagons" on the lagoon beach* were not this sitting's lumps but the first builds' beach
+  pebbles (`beach/beach-finds.ts`), dark grey and five-sided: found by hiding the lumps and listing every
+  mesh at the spot. They are worn coral now, pale, of seven sides, half in the sand.
+- *Palm stumps stood among the grove's own trunks* ("brown block-like stumps"): they keep to the palms.
+
+And three more new kinds, for what every critic of the ground listed as missing: **heaps of nuts** under
+the palms near home (14: a dozen nuts in three layers, brown and grey); **fallen nuts gathered under the
+bunch** they fell from, a hundred more of them; and **fallen leaves as shapes of their own** round the eye
+(`fallenLeaf`, 4,400: Pisonia's leaf from its photograph, dead, curled and lifted off the painted litter;
+drawn within nine metres and grown in over the last three, in squares of 8 m, at most a few thousand
+triangles).
+
+*What the third round's critics still name, and nothing was done about:* crowns "of identical puzzle-piece
+leaves" with clean round outlines (Cordia's most); stands "open and evenly spaced", with nothing grown into
+anything else; late afternoon that "looks almost the same as noon"; sand with "no grain and no relief", and
+no footprints; litter that is "paper cut-outs"; shade in "soft, broad smears"; trunks that are "smooth
+taupe tubes"; the pandanus's roots "a broom of identical tubes"; palms all healthy and alike; fallen fronds
+"rigid ribbons... like a comb"; nothing yellowed, eaten or torn in a living plant; no ironwood, no vine
+over a bush, no flotsam.
+
 **Lessons.** A critic's list changes more than it shortens, as before; what all three surveys agreed on was
-worth more than any one list. A thing's rank or amount shown through a soft threshold is a field of ghosts.
+worth more than any one list. A mend can be the next round's fault (the black hearts, the flat stars): the
+round after a mend is not optional. Two faults this sitting were named from reading and were something
+else when drawn (the pale rims; the pentagons): hide the suspect and look. A thing's rank or amount shown through a soft threshold is a field of ghosts.
 The same tint that is right on average can be wrong in the sun (the heliotrope measured as its photographs
 did and was lime). Before a blind test, cut the build's stamp out of the pictures: it reads `-dirty` on one of
 each pair.

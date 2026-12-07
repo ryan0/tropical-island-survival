@@ -235,3 +235,18 @@ the git tag `build-78`.
     it, and the card showed round their edges as a line of pale dots. Near the eye the card sinks flatter
     under its leaves, by the same steps as they grow (`cupSinksUnder`). The same will hold for any other
     kind whose nearest are drawn finer over what is drawn for all of them (7 December 2026).
+
+41. **A far shape's cards are folded, never flat.** A simpler shape drawn from 22 m is seen from beside it,
+    and a flat card seen edge on is a line: a hedge of them was streaks with the sky between, and a blind
+    critic picked it out. Each far card is two triangles folded along a diagonal, facing two ways
+    (`addFoldedCard`); a kind whose near shape is cups draws every second of them from afar. A saving is
+    judged by a build with it turned back beside the build with it, the stamp cut off and the sides
+    shuffled, and where the critic can pick the cheaper the far shape is mended before the full one is drawn
+    further (7 December 2026).
+
+42. **What is flat by its nature gets a few shapes of its own round the eye.** The litter is a picture
+    (`world/ground-tiles/`; decision 20 has why things want real shapes), and four critics of the ground
+    called it paper. The picture stays, for
+    everything beyond a few steps; within nine metres some thousands of single dead leaves, each a real
+    leaf's shape from its photograph, curled and lifted, lie over it and grow in by degrees
+    (`fallenLeaf`). The same is open to stones and to shells (7 December 2026).
