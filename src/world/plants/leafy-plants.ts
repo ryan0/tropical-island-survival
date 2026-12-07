@@ -95,6 +95,7 @@ export function beachShrub(random: Random, grown: number): PlantModel {
         notFromAfar: which > 0,
         goesCloseUp: true,
         shade: NAUPAKA_HEART.shade,
+        isInShade: true,
       });
     }
     const rosettes = shrub.addLeafMass({

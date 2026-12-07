@@ -45,6 +45,13 @@ export interface DarkCore {
   /** What its picture's colours are multiplied by: 1 if left out. */
   shade?: number;
   /**
+   * Whether it is lit as the underside of things is, by what the ground throws up and never by
+   * the sun, and reads one small spot of its picture: an inside is in shade. (Lit as a ball
+   * under the sun, and its picture laid round it, a bush's heart showed between its leaves as
+   * "bright horizontal lime streaks".)
+   */
+  isInShade?: boolean;
+  /**
    * Close up it draws in to nothing as the eye comes near, by degrees: there the eye looks in
    * among the plant's own wood and leaves, and a ball behind them is "a dark slab".
    */
@@ -141,6 +148,7 @@ function addDarkCore(
     notFromAfar,
     goesCloseUp,
     shade = 1,
+    isInShade = false,
   }: DarkCore,
   region: AtlasRegion | undefined,
 ): void {
@@ -156,11 +164,11 @@ function addDarkCore(
         cx + nx * radius,
         cy + ny * halfHeight,
         cz + nz * radius,
-        (segment / segments) * 2,
-        (ring / rings) * 2,
-        nx,
-        ny * 0.6 + 0.4,
-        nz,
+        (segment / segments) * (isInShade ? 0.1 : 2),
+        (ring / rings) * (isInShade ? 0.1 : 2),
+        isInShade ? 0 : nx,
+        isInShade ? -1 : ny * 0.6 + 0.4,
+        isInShade ? 0 : nz,
         shade,
       ]);
     }
