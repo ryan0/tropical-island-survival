@@ -22,35 +22,40 @@ const IN_THE_PICTURE = {
 
 const LILY = {
   /** Its neck, the bases of its leaves wrapped together: how tall, and its radius at the ground and at its top (m). */
-  // (short, and the pale tan of old leaf bases: tall and green it was "a fan on a post")
-  neck: { height: 0.15, radius: [0.09, 0.07], sides: 6 },
+  // (short, and the pale tan of old leaf bases: tall and green it was "a fan on a post". A
+  // forearm tall since its leaves spring from all along it, the outer ones from low down: from
+  // one point at the ground they were "a spearhead" each, and the plant knee high.)
+  neck: { height: 0.34, radius: [0.105, 0.085], sides: 6 },
   // (a clump of them: with two dozen it was "a yucca-like fan of a few narrow leaves")
   leaves: 40,
   /** A leaf's length and its greatest width (m), the innermost and the outermost. */
-  length: [0.62, 1.12],
+  // (long enough to fall over: an arm's length, they stood out like blades)
+  length: [0.9, 1.5],
   // (a hand wide and more: narrower and folded to a channel, they were "narrow daggers in a
   // star like an agave")
-  width: [0.16, 0.225],
+  width: [0.145, 0.2],
   /** How far it rises from level where it leaves the neck (radians), the innermost and the outermost. */
   // (steeply, all of them, and arching over in their outer half: rising a little and bending
   // from the foot, they lay out flat round the neck, "a stiff, spiky agave-like rosette" from
   // above however floppy)
-  rises: [1.5, 0.95],
+  rises: [1.52, 1.1],
   /** How far it has bent over by its tip (radians), the innermost and the outermost. */
-  bendsOver: [0.55, 2.05],
-  bendsLate: 1.8,
+  bendsOver: [0.85, 2.55],
+  bendsLate: 1.9,
   /** So many lengths to a leaf near the eye, and to one further off. */
-  pieces: [5, 3],
+  // (eight near the eye: of five, an arching leaf was "faceted")
+  pieces: [8, 3],
   /** Its edges stand this share of its half width above its midrib: a channel. */
-  channel: 0.26,
+  channel: 0.16,
   /** Its width at its foot, as a share of its greatest, which it reaches this far along. */
-  footWidth: 0.6,
+  // (nearly its full width from the foot: a strap's edges run side by side)
+  footWidth: 0.84,
   // (widest a third of the way along, and a long point from there: widest half way and blunt,
   // a leaf was a paddle)
   // (and, the fourth time it was "an agave... narrow and pointed": a strap, as wide for most
   // of its length as it is at its widest, and a short point)
-  widestAt: 0.42,
-  tapers: 2.7,
+  widestAt: 0.36,
+  tapers: 5,
   /** The outermost so many are old: what their colour is multiplied by at foot and tip, and how far they droop more. */
   // (a dull straw at the foot and brown by the tip, lying out on the ground: the photographs'
   // clumps all have a few. Six of a bright yellow were a skirt round every lily alike.)
@@ -70,7 +75,7 @@ const LILY = {
   green: [1.0, 1, 1] as Triple,
   /** The stalk of flowers: where its head is (m), and its thickness. */
   // (stout, and over the leaves: at their height its head was "a white puff" among them)
-  stalk: { head: [0.14, 1.08, 0.07] as Triple, radius: 0.018 },
+  stalk: { head: [0.14, 1.3, 0.07] as Triple, radius: 0.018 },
   /** The head of flowers: how far across (m), and what its picture's colours are multiplied by (white, where the leaves' tone would dim it). */
   // (a white the sun does not push past what a screen shows: brighter, the head was "a glowing
   // fuzzy tuft")
@@ -84,6 +89,8 @@ const mix = (from: number, to: number, share: number) => from + (to - from) * sh
 export interface StrapLeaf {
   /** The leaves spring from this high above the ground (m). */
   springsFrom: number;
+  /** And from this far out from the plant's middle (m): a finger's breadth if left out. */
+  springsOut?: number;
   /** A leaf's length and its greatest width (m), the innermost and the outermost. */
   length: readonly [number, number];
   width: readonly [number, number];
@@ -139,9 +146,10 @@ export function addStrapLeaf(
   const [alongFrom, alongTo] = IN_THE_PICTURE.leafAlong;
   const [edge, otherEdge] = IN_THE_PICTURE.leafAcross;
 
-  let x = outX * 0.03;
+  const springsOut = strap.springsOut ?? 0.03;
+  let x = outX * springsOut;
   let y = strap.springsFrom;
-  let z = outZ * 0.03;
+  let z = outZ * springsOut;
   let previous: Corner[] | null = null;
   for (let piece = 0; piece <= pieces; piece++) {
     const along = piece / pieces;
@@ -283,7 +291,12 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
     addStrapLeaf(
       triangles,
       leafsOwn,
-      { ...LILY, springsFrom: LILY.neck.height - 0.05 },
+      {
+        ...LILY,
+        // (the young ones from the neck's top, the old from low on it)
+        springsFrom: mix(LILY.neck.height - 0.03, LILY.neck.height * 0.3, leaf / (LILY.leaves - 1)),
+        springsOut: LILY.neck.radius[1] * 0.8,
+      },
       way,
       leaf / (LILY.leaves - 1),
       leaf >= LILY.leaves - LILY.old,

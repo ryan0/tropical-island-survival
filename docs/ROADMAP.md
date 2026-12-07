@@ -84,9 +84,9 @@ where they lie, and under a long bent limb a blot as wide as the limb's box is w
 strip along it); leaves in the sun are a purer, lighter green than any photograph's and in shade near black,
 and a low sun is not yet warm (the light's); the stands do not grow into each other, and the palms are of one
 age; sand has no relief, and a frond's shadow no sharp edge; kinds not yet built (ironwood, a vine over the
-hedge, Guettarda); and two kinds want building again, not tuning: the spider lily ("an agave" in five rounds)
-and a fallen frond near the eye (three tries, and a blind choice went to the sheet it has: the note in
-`things-on-the-ground.ts` says what a fourth needs).
+hedge, Guettarda); and a fallen frond near the eye wants building again, not tuning (three tries, and a blind
+choice went to the sheet it has: the note in `things-on-the-ground.ts` says what a fourth needs). The spider
+lily was built again at the end, by two blind choices, and is nearer; its leaves still crease like card.
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
@@ -3816,29 +3816,38 @@ pineapple top" for the fifth time.
   (gathered earlier in the sitting and not used until now; `driftwood` in `cut-recipes.ts`, credited in
   `CREDITS.md`), laid twice round a limb, in place of a tree's bark silvered. Their shape is as it was: a
   limb of even taper with stubs.
-- *The lily's shape, left:* five rounds of numbers have not made it a lily. Its colour now measures as the
-  photographs' do. What is wrong is how it is built: a leaf of five straight lengths is "faceted", the one
-  stretch of leaf its picture holds, read there and back, is "a smeared diagonal-streak texture", and from
-  above only the pointed outer half of each leaf shows. It wants a whole leaf photographed flat, more
-  lengths to a leaf, and leaves long enough to fall over: a rebuild, as the pandanus had.
+- *The lily, rebuilt by two blind choices.* Five rounds of numbers on critics' words had not made it a lily
+  ("an agave or a pineapple top" the fifth time). At the sitting's end it was put to the test the frond had
+  failed: a trial beside the lily as it was, five pairs, sides shuffled, four photographs. First, leaves
+  half as long again in eight lengths for five, that rise, arch and fall over: chosen in five pairs of
+  five. That judge named what both still shared ("every leaf fans out from a single point on the ground and
+  tapers from base to tip like a spearhead... a thick upright neck... knee high"; "streaky dark-green
+  mottling, like camouflage"), and the second trial was built on it: a neck a forearm tall that the leaves
+  spring from all along, the old ones from low down; leaves that keep their width from the foot and end in
+  a short point; taller; and its leaf's picture brought half way to its mean colour, the streaks in it being
+  its neighbours' shadows in the photograph (`plantsConfig.softened`). Chosen again in five of five. What
+  the second judge says both still share: leaves that bend "in hard, card-like creases" with no thickness,
+  "a darker, olive green than the photographs' bright yellow-lime" (ours is set to the photograph taken
+  under cloud), and outer leaves that should flop "in long ribbons to the sand". Larger lilies take more
+  room: 2,421 plants stand for 2,481.
 
 **What a frame costs after it all** (thousands of triangles in draws, `tools/look/frame-by-kind.ts`; the
 last column is the build at `8049124` with every far-off saving turned back):
 
 | From | The sitting's start (`578fb68`) | After the fourth round (`f216ae4`) | Its end | Drawn in full |
 | --- | --- | --- | --- | --- |
-| Standing at the hedge | 1584 in 631 | 1357 in 706 | 1375 in 703 | 1607 in 649 |
-| Inland from the beach | 1556 in 658 | 1359 in 773 | 1381 in 769 | 1615 in 705 |
-| The home clearing | 1358 in 536 | 1023 in 640 | 1068 in 634 | 1267 in 567 |
-| The grove's inside | 1004 in 398 | 919 in 501 | 926 in 496 | 1064 in 447 |
-| From the lagoon | 1015 in 368 | 947 in 462 | 956 in 458 | 1070 in 414 |
-| Walking along the hedge | 1217 in 474 | 1094 in 585 | 1117 in 581 | 1374 in 529 |
+| Standing at the hedge | 1584 in 631 | 1357 in 706 | 1375 in 701 | 1607 in 649 |
+| Inland from the beach | 1556 in 658 | 1359 in 773 | 1377 in 767 | 1615 in 705 |
+| The home clearing | 1358 in 536 | 1023 in 640 | 1074 in 636 | 1267 in 567 |
+| The grove's inside | 1004 in 398 | 919 in 501 | 925 in 498 | 1064 in 447 |
+| From the lagoon | 1015 in 368 | 947 in 462 | 947 in 459 | 1070 in 414 |
+| Walking along the hedge | 1217 in 474 | 1094 in 585 | 1105 in 584 | 1374 in 529 |
 
 A redrawing of the shadows' picture: 846 thousand triangles at the start, 431 at the end. The third
 sitting ended at 1459 in 594 at the hedge, which was the aim to end under: by triangles it is met, with
-2,481 plants standing for 1,654; **by draws it is not**: a ninth to a quarter more than the sitting
+2,421 plants standing for 1,654; **by draws it is not**: a ninth to a quarter more than the sitting
 began with, from the smaller squares and from nine new kinds. (After the fourth round the afternoon added
-7 to 45 thousand triangles and took a few draws off: the short turf's blades and the lily's fuller clump
+up to 51 thousand triangles and took a few draws off: the short turf's blades and the lily's fuller clump
 on one side, the dune's tussocks out of the sea's picture on the other.) By the
 phone's own figure of 3.4 millionths of a second for a draw, a hundred more draws are a third of a
 thousandth of a second of the program's time in each frame; what 60 to 290 thousand fewer triangles are

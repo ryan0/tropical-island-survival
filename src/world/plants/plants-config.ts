@@ -134,6 +134,16 @@ export const plantsConfig = {
     crinum: 0.5,
   },
   /**
+   * And for a photograph whose lights and darks are the camera's day and not the leaf's own: how
+   * far a band of it (shares of its height, from the top) is brought towards its mean colour.
+   * The lily's leaf was photographed with the sun through it, streaked with its neighbours'
+   * shadows: on the plant those were "streaky dark-green mottling, like camouflage", where the
+   * leaf is an even green with fine veins. (The band is the leaf's; its flowers are below.)
+   */
+  softened: {
+    crinum: { by: 0.55, rows: [0, 0.5] },
+  },
+  /**
    * The share of the sun's light that reaches a leaf of a tall tree's roof in the shade of the
    * leaves above it: they let it through, and from under a real roof the leaves glow.
    */

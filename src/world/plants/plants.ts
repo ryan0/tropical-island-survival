@@ -619,15 +619,17 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     tone: Rgb,
     name: string,
     blueOfGreen = 0,
+    softened: { by: number; rows: readonly [number, number] } | null = null,
   ): Pick<PlantPart, 'material' | 'shadowMaterial'> {
+    const toned = tonedPicture(
+      photograph,
+      photograph.naturalWidth,
+      photograph.naturalHeight,
+      tone,
+      blueOfGreen,
+    );
     const picture = new CanvasTexture(
-      tonedPicture(
-        photograph,
-        photograph.naturalWidth,
-        photograph.naturalHeight,
-        tone,
-        blueOfGreen,
-      ),
+      softened === null ? toned : softenedPicture(toned, softened.by, softened.rows),
     );
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF);
@@ -654,6 +656,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     plantsConfig.tones.crinum,
     'spider lily',
     plantsConfig.blueOfGreen.crinum,
+    plantsConfig.softened.crinum,
   );
   // The atoll fern's: one whole frond.
   const fern = cutOutLook(photographs.atollFern, plantsConfig.tones.atollFern, 'atoll fern');

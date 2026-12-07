@@ -259,6 +259,9 @@ the git tag `build-78`.
     five pairs, sides shuffled, beside photographs, and chose the sheet five times: the sheet's dense
     leaflets lying on the sand are more a frond than a sparse build with real edges. The build was taken
     out. What a build must at least match is the picture it replaces, in how full it is before how fine.
+    The same day the test went the other way for the spider lily, which five rounds of critics' words had
+    left "an agave": two trials, each beside the last in five shuffled pairs, were each chosen five times,
+    and the judge's account of what both of a pair still shared was the brief for the next.
 44. **A leaf on the ground throws a shadow only where its edge has curled.** A shadow all along every edge of
     every thing in the litter's picture is the same grey copy beside each, which is how a sticker lies, and
     critics in three rounds said so. The ground's fine noise says where an edge has lifted

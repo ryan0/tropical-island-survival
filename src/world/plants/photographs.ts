@@ -131,29 +131,35 @@ export function tonedPicture(
 
 /**
  * A picture with every dot brought so far towards the mean of them all, 0 (not at all) to 1: its
- * lights and darks softened, its colour as it was.
+ * lights and darks softened, its colour as it was. `rows` keeps that to a band of it, as shares
+ * of its height from the top (the mean is the band's own); what is clear in it is left alone.
  */
 export function softenedPicture(
   picture: HTMLCanvasElement,
   towardsItsMean: number,
+  rows: readonly [from: number, to: number] = [0, 1],
 ): HTMLCanvasElement {
   const { width, height } = picture;
   const { canvas, context } = createCanvas(width, height, 'a picture, softened');
   context.drawImage(picture, 0, 0);
-  const dots = context.getImageData(0, 0, width, height);
+  const top = Math.round(rows[0] * height);
+  const band = Math.max(1, Math.round(rows[1] * height) - top);
+  const dots = context.getImageData(0, top, width, band);
   const sum = [0, 0, 0];
+  let count = 0;
   for (let at = 0; at < dots.data.length; at += 4) {
+    if (dots.data[at + 3] < 128) continue;
     sum[0] += dots.data[at];
     sum[1] += dots.data[at + 1];
     sum[2] += dots.data[at + 2];
+    count++;
   }
-  const count = dots.data.length / 4;
   for (let at = 0; at < dots.data.length; at += 4) {
     for (let channel = 0; channel < 3; channel++) {
-      const mean = sum[channel] / count;
+      const mean = sum[channel] / Math.max(1, count);
       dots.data[at + channel] += (mean - dots.data[at + channel]) * towardsItsMean;
     }
   }
-  context.putImageData(dots, 0, 0);
+  context.putImageData(dots, 0, top);
   return canvas;
 }
