@@ -1,21 +1,107 @@
-import type { Triple } from '../../core/maths';
+import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { createPlantShape, type PlantModel } from './plant-shape';
+import type { Corner, Triangles } from './plant-triangles';
 
 // The plants whose leaves are long blades, drawn in their colours alone.
 
-/** Ground rosette: a knee-high star of broad strap leaves. */
-export function rosette(random: Random): PlantModel {
-  const star = createPlantShape(random, { inLeafAtlas: false });
-  star.addBladeCrown({
-    centre: [0, 0.05, 0],
-    blades: 18,
-    length: 1.35,
-    width: 0.065,
-    uprightness: 0.95,
-    deadBlades: 1,
+// The spider lily (Crinum asiaticum; docs/ISLET.md): a fountain of broad, arching, light green
+// straps as long as an arm from a neck as thick as a wrist, and, on a grown one, a head of white
+// flowers on a stalk among them, each flower six narrow petals. Islanders planted it in rows.
+const LILY_GREEN: Triple = [1.35, 1.5, 1.05];
+const LILY_NECK: Triple = [0.5, 0.62, 0.34];
+/** Petals are white: so many times the plant's own colour. */
+const LILY_WHITE: Triple = [2.7, 2.7, 2.5];
+const LILY_FLOWERS = 9;
+const LILY_PETALS = 6;
+const LILY_PETAL = { length: 0.1, width: 0.011, droop: 0.045 };
+const LILY_HEAD: Triple = [0.1, 0.96, 0.05];
+
+/** The head of flowers: each a star of drooping petals, facing out from the stalk's top. */
+function addLilyFlowers(triangles: Triangles, random: Random): void {
+  const [headX, headY, headZ] = LILY_HEAD;
+  for (let flower = 0; flower < LILY_FLOWERS; flower++) {
+    // Out from the stalk's top, round it and a little up.
+    const way = (flower / LILY_FLOWERS) * FULL_TURN + random() * 0.5;
+    const up = 0.2 + random() * 0.7;
+    const level = Math.sqrt(1 - up * up);
+    const outX = Math.cos(way) * level;
+    const outZ = Math.sin(way) * level;
+    const x = headX + outX * 0.06;
+    const y = headY + up * 0.06;
+    const z = headZ + outZ * 0.06;
+    const firstPetal = random() * FULL_TURN;
+    for (let petal = 0; petal < LILY_PETALS; petal++) {
+      // Round the way the flower faces: two directions square to it.
+      const round = firstPetal + (petal / LILY_PETALS) * FULL_TURN;
+      const sideX = -Math.sin(way);
+      const sideZ = Math.cos(way);
+      const overX = -outX * up;
+      const overY = level;
+      const overZ = -outZ * up;
+      const c = Math.cos(round);
+      const s = Math.sin(round);
+      const alongX = sideX * c + overX * s + outX * 0.45;
+      const alongY = overY * s + up * 0.45;
+      const alongZ = sideZ * c + overZ * s + outZ * 0.45;
+      const acrossX = (sideX * -s + overX * c) * LILY_PETAL.width;
+      const acrossY = overY * c * LILY_PETAL.width;
+      const acrossZ = (sideZ * -s + overZ * c) * LILY_PETAL.width;
+      const tip: Corner = [
+        x + alongX * LILY_PETAL.length,
+        y + alongY * LILY_PETAL.length - LILY_PETAL.droop,
+        z + alongZ * LILY_PETAL.length,
+        0,
+        0,
+        0,
+        1,
+        0,
+        LILY_WHITE,
+      ];
+      triangles.add(
+        [x - acrossX, y - acrossY, z - acrossZ, 0, 0, 0, 1, 0, LILY_WHITE],
+        [x + acrossX, y + acrossY, z + acrossZ, 0, 0, 0, 1, 0, LILY_WHITE],
+        tip,
+      );
+    }
+  }
+}
+
+export function spiderLily(random: Random, isInFlower: boolean): PlantModel {
+  const lily = createPlantShape(random, { inLeafAtlas: false });
+  lily.addStem({
+    from: [0, 0.02, 0],
+    to: [0, 0.3, 0],
+    fromRadius: 0.085,
+    toRadius: 0.065,
+    barkStart: 0,
+    shade: LILY_NECK,
+    sides: 7,
   });
-  return star.model();
+  lily.addBladeCrown({
+    centre: [0, 0.28, 0],
+    blades: 34,
+    length: 1.2,
+    width: 0.085,
+    uprightness: 1,
+    deadBlades: 3,
+    green: LILY_GREEN,
+  });
+  if (isInFlower) {
+    lily.addStem({
+      from: [0.03, 0.3, 0],
+      to: LILY_HEAD,
+      fromRadius: 0.016,
+      toRadius: 0.011,
+      barkStart: 0,
+      shade: LILY_NECK,
+      sides: 4,
+    });
+    lily.addToEveryShape((triangles) => {
+      addLilyFlowers(triangles, random);
+    });
+  }
+  return lily.model();
 }
 
 // Screw pine (pandanus): a stem propped on stilt roots, forking into a few branches, each ending

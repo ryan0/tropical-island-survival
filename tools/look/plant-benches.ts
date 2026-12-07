@@ -40,6 +40,8 @@ export interface Bench {
   photos?: string[];
   /** Only one that springs from the ground will do: a young palm's frond, not a crown's. */
   onTheGround?: boolean;
+  /** Drawn with every other kind of plant left out: for one that stands in among others. */
+  alone?: boolean;
 }
 
 const HOME_SHORE: readonly [number, number] = [10, 152];
@@ -182,12 +184,27 @@ export const plantBenches: Bench[] = [
     views: [{ name: 'walking-up', away: 2.2, eye: 1.6, aim: 0.3, bearing: 90 }],
   },
   {
-    name: 'rosette',
+    name: 'spider-lily',
     kind: 'rosette',
+    alone: true,
     near: [-8, 145],
     views: [
-      { name: 'at-arms-length', away: 1.1, eye: 1.6, aim: 0.3, bearing: 90 },
-      { name: 'walking-up', away: 3.5, eye: 1.7, aim: 0.3, bearing: 90 },
+      {
+        name: 'at-arms-length',
+        away: 1.3,
+        eye: 1.6,
+        aim: 0.5,
+        bearing: 90,
+        photo: 'islet-plants/spider-lily-flower-head-and-leaf-bases-close-manihiki.jpg',
+      },
+      {
+        name: 'walking-up',
+        away: 3.5,
+        eye: 1.7,
+        aim: 0.5,
+        bearing: 90,
+        photo: 'islet-plants/spider-lily-clump-in-flower-on-sand-manihiki.jpg',
+      },
     ],
   },
   {

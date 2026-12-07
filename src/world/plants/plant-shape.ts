@@ -10,6 +10,7 @@ import {
   type ShapeLevels,
   type Corner,
   type Shade,
+  type Triangles,
 } from './plant-triangles';
 
 // A plant shape collects the triangles of one kind of plant, part by part (a dark core, a mass of
@@ -63,6 +64,8 @@ export interface PlantShape {
   addLeafMass(mass: LeafMass, placedBy?: Random): void;
   addStem(stem: Stem): void;
   addBladeCrown(crown: BladeCrown): void;
+  /** For a part that is none of these (a flower's petals): `draw` adds its triangles, once to each of the plant's shapes. */
+  addToEveryShape(draw: (triangles: Triangles) => void): void;
   model(): PlantModel;
 }
 
@@ -161,6 +164,11 @@ export function createPlantShape(
     },
     addBladeCrown: (crown) => {
       addBladeCrown(levels, random, crown);
+    },
+    addToEveryShape: (draw) => {
+      draw(levels.full);
+      draw(levels.simpler);
+      if (levels.closeUp !== null) draw(levels.closeUp);
     },
     model: () => ({
       full: levels.full.geometry(),

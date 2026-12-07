@@ -62,6 +62,8 @@ export const plantsConfig = {
     naupaka: [0.46, 0.6, 0.54],
     beachCreeper: [0.74, 0.78, 0.66],
   },
+  /** A spider lily this many times its model's size or more is in flower. */
+  lilyFlowersFromSize: 0.78,
   /** A hedge shrub this many times its model's size or more is the tall model, which has more leaves and not larger ones. */
   tallHedgeFromSize: 1.35,
   belts: {

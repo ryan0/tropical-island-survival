@@ -4,7 +4,7 @@ import { beachCreeper } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
 import { beachShrub, broadleafTree, groveTree, scrubBush, treeHeliotrope } from './leafy-plants';
 import type { PlantModel } from './plant-shape';
-import { rosette, screwPineLeaves, screwPineStems } from './strap-leaved-plants';
+import { screwPineLeaves, screwPineStems, spiderLily } from './strap-leaved-plants';
 import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
 
 export type { PlantModel } from './plant-shape';
@@ -21,7 +21,10 @@ export interface PlantModels {
   beachShrubTall: PlantModel;
   broadleafTree: PlantModel;
   scrubBush: PlantModel;
+  /** The spider lily (its name here is from when it was a plain star of leaves). */
   rosette: PlantModel;
+  /** The same plant, grown, with its head of white flowers. */
+  rosetteInFlower: PlantModel;
   screwPineLeaves: PlantModel;
   /** Drawn with the bark on its own. */
   screwPineStems: PlantModel;
@@ -46,6 +49,8 @@ export const TALL_HEDGE_GROWN = 1.8;
 // 164 sprigs, eight numbers each.
 const DRAWN_BY_THE_OLD_HEDGE = 1312;
 const CREEPER_SEED = 864197532;
+const LILY_SEED = 975318642;
+const DRAWN_BY_THE_OLD_ROSETTE = 75;
 // (counted as it ran)
 const DRAWN_BY_THE_OLD_CREEPER = 1611;
 
@@ -83,7 +88,8 @@ export function createPlantModels(): PlantModels {
     beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), TALL_HEDGE_GROWN),
     broadleafTree: broadleafTree(random, createShapeRandom(FLOWERS_SEED)),
     scrubBush: scrubBush(random),
-    rosette: rosette(random),
+    rosette: inPlaceOf(DRAWN_BY_THE_OLD_ROSETTE, spiderLily(createShapeRandom(LILY_SEED), false)),
+    rosetteInFlower: spiderLily(createShapeRandom(LILY_SEED), true),
     screwPineLeaves: screwPineLeaves(random),
     screwPineStems: screwPineStems(random),
     fallenFrond: onlyShape(fallenFrond()),

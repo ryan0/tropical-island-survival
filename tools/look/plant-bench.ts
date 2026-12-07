@@ -101,6 +101,30 @@ function findSpecimen([kind, nearX, nearZ, lowerThan]: readonly [
   return nearest.length === 0 ? null : { ...nearest[0], ofSoMany };
 }
 
+/**
+ * Runs in the page: leaves every other named kind of plant out of the picture, or (with no kind)
+ * puts them all back. A layer the camera does not draw holds them meanwhile.
+ */
+function showOnly(kind: string | null): void {
+  const NOT_DRAWN = 31;
+  window.__scene.scene.traverse((object) => {
+    const mesh = object as unknown as {
+      isInstancedMesh?: boolean;
+      name: string;
+      layers: { mask: number; set(layer: number): void };
+      userData: { layersWhenShown?: number };
+    };
+    if (mesh.isInstancedMesh !== true || mesh.name === '') return;
+    if (kind !== null && !mesh.name.startsWith(kind)) {
+      mesh.userData.layersWhenShown ??= mesh.layers.mask;
+      mesh.layers.set(NOT_DRAWN);
+    } else if (mesh.userData.layersWhenShown !== undefined) {
+      mesh.layers.mask = mesh.userData.layersWhenShown;
+      mesh.userData.layersWhenShown = undefined;
+    }
+  });
+}
+
 /** The view of a specimen as the tests' page helper draws views. */
 function viewOf(
   bench: Bench,
@@ -170,6 +194,7 @@ for (const bench of benches) {
       `${specimen.size.toFixed(2)} times its model's height`,
   );
   const rows: string[] = [];
+  await page.evaluate(showOnly, bench.alone === true ? bench.kind : null);
   for (const benchView of bench.views) {
     const bearing = benchView.bearing * DEGREE;
     const groundAtEye = await page.evaluate(

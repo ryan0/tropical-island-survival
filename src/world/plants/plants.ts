@@ -334,7 +334,18 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       name: 'rosette',
       config: kinds.rosette,
-      parts: [{ model: models.rosette, material: plainLeaves }],
+      // The spider lily, which islanders planted; a grown one is in flower.
+      parts: [
+        {
+          model: models.rosette,
+          material: plainLeaves,
+          larger: {
+            model: models.rosetteInFlower,
+            fromSize: plantsConfig.lilyFlowersFromSize,
+            grown: 1,
+          },
+        },
+      ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.rosette.ground)) return 0;
         if (spot.behindOcean < hedgeBegins(spot) + 4 || spot.grove > 0.5) return 0;
