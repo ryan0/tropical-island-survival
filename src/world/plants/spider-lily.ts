@@ -30,14 +30,17 @@ const LILY = {
   length: [0.62, 1.12],
   // (a hand wide and more: narrower and folded to a channel, they were "narrow daggers in a
   // star like an agave")
-  width: [0.135, 0.19],
+  width: [0.15, 0.215],
   /** How far it rises from level where it leaves the neck (radians), the innermost and the outermost. */
-  rises: [1.45, 0.5],
+  // (steeply, all of them, and arching over in their outer half: rising a little and bending
+  // from the foot, they lay out flat round the neck, "a stiff, spiky agave-like rosette" from
+  // above however floppy)
+  rises: [1.5, 0.95],
   /** How far it has bent over by its tip (radians), the innermost and the outermost. */
-  // (floppy: they arch over and hang, the outer ones to the ground)
-  bendsOver: [0.7, 1.9],
+  bendsOver: [0.55, 2.05],
+  bendsLate: 1.8,
   /** So many lengths to a leaf near the eye, and to one further off. */
-  pieces: [4, 3],
+  pieces: [5, 3],
   /** Its edges stand this share of its half width above its midrib: a channel. */
   channel: 0.26,
   /** Its width at its foot, as a share of its greatest, which it reaches this far along. */
@@ -80,6 +83,8 @@ export interface StrapLeaf {
   rises: readonly [number, number];
   /** How far it has bent over by its tip (radians), the innermost and the outermost. */
   bendsOver: readonly [number, number];
+  /** How late along it the bend comes: the higher, the straighter its lower half (1.4 if left out). */
+  bendsLate?: number;
   /** Its edges stand this share of its half width above its midrib: a channel. */
   channel: number;
   /** Its width at its foot, as a share of its greatest, which it reaches this far along. */
@@ -132,7 +137,7 @@ export function addStrapLeaf(
   let previous: Corner[] | null = null;
   for (let piece = 0; piece <= pieces; piece++) {
     const along = piece / pieces;
-    const slope = rises - bendsOver * along ** 1.4;
+    const slope = rises - bendsOver * along ** (strap.bendsLate ?? 1.4);
     const widens =
       along < strap.widestAt
         ? strap.footWidth +

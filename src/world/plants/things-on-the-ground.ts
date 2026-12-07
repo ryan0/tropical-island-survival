@@ -270,7 +270,8 @@ const STUMP_RINGS = [
 // yard")
 const BROKEN_WOOD: Triple = [0.94, 0.86, 0.74];
 const ROTTED_HEART: Triple = [0.4, 0.35, 0.3];
-const HEART_BELOW_RIM = 0.16;
+// (a little below: a hand below, a stump was "a sack with a cup for a top")
+const HEART_BELOW_RIM = 0.07;
 // The foot a fallen palm was torn out by: a blunt mass of dead roots, dark with the soil in it.
 const TORN_ROOTS: readonly [rim: Triple, middle: Triple] = [
   [0.4, 0.36, 0.32],
@@ -288,7 +289,7 @@ const STUMP_BARK = {
 function splintered(th: number): number {
   // (a slanting break with a ragged edge: two great teeth were "a V-shaped notch", and many
   // even ones a crown)
-  return 0.1 * Math.sin(th + 1) + 0.025 * Math.sin(th * 5) + 0.02 * Math.sin(th * 7 + 2);
+  return 0.17 * Math.sin(th + 1) + 0.03 * Math.sin(th * 5) + 0.025 * Math.sin(th * 7 + 2);
 }
 
 /**
