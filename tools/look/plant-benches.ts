@@ -149,7 +149,21 @@ export const plantBenches: Bench[] = [
     views: [
       { name: 'trunk-at-arms-length', away: 0.9, eye: 1.6, aim: 1.4, bearing: 90 },
       { name: 'foot', away: 1.8, eye: 1.6, aim: 0.2, bearing: 200 },
+
       { name: 'from-under', away: 2.5, eye: 1.6, aim: 7, bearing: 90, fieldOfView: 70 },
+    ],
+  },
+  {
+    // Far enough back that the bark's picture is seen many times over: does its repeating show?
+    // (Alone: a trunk seen whole has no shrub in front of it.)
+    name: 'palm-trunk',
+    kind: 'palmTrunk',
+    alone: true,
+    near: [-8, 145],
+    views: [
+      { name: 'from-3-m', away: 3, eye: 1.6, aim: 1.8, bearing: 200, fieldOfView: 60 },
+      { name: 'whole', away: 7, eye: 1.6, aim: 3.5, bearing: 200, fieldOfView: 60 },
+      { name: 'two-palms', away: 4, eye: 1.6, aim: 1.6, bearing: 20, fieldOfView: 75 },
     ],
   },
   {

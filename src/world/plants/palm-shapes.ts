@@ -67,9 +67,8 @@ function createCoconut(top: TrunkConfig['top'], n: number, detail: TrunkDetail):
   );
   // It takes one colour, from the middle of the bark picture.
   const uv = coconut.attributes.uv;
-  const { timesAlong, timesRound, nutsReadAt } = palmsConfig.bark;
-  for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, nutsReadAt[0] / timesAlong, nutsReadAt[1] / timesRound);
+  // (off the picture: the bark's material knows a coconut by it, and gives it no bark)
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, -1, -1);
   return coconut;
 }
 
