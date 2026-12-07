@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { createRosette, type RosetteLeaf } from './leaf-rosettes';
+import { createFallenLeaf, createRosette, type RosetteLeaf } from './leaf-rosettes';
 
 // Pisonia's leaf and the spray it grows in (leaf-rosettes.ts builds them): at a twig's end a
 // loose whorl of large, soft, light-green leaves, each a broad pointed oval on a short stalk,
@@ -42,4 +42,9 @@ const PISONIA_LEAF: RosetteLeaf = {
 /** One of Pisonia's four shapes of spray; `isLaidOpen` for its picture on a card. */
 export function createPisoniaSpray(which: number, isLaidOpen = false): BufferGeometry {
   return createRosette(PISONIA_LEAF, which, isLaidOpen);
+}
+
+/** One of its leaves lying where it fell, curled a little as a dead leaf dries. */
+export function createFallenPisoniaLeaf(): BufferGeometry {
+  return createFallenLeaf(PISONIA_LEAF, 0.45);
 }

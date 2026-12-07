@@ -333,6 +333,26 @@ export function createRosette(
   return shape;
 }
 
+/**
+ * One leaf of a kind by itself, lying where it fell: its middle over the origin and a little
+ * above it, nearly flat, its tip curled up off the ground by `curls` (radians). The longest it
+ * can be is one long.
+ */
+export function createFallenLeaf(kind: RosetteLeaf, curls: number): BufferGeometry {
+  const gathered: Gathered = { positions: [], uvs: [], normals: [], colours: [] };
+  // (every second point of its outline, and its tip: it is a hand long and lies among
+  // thousands, and in all its points the ground round the eye was a hundred thousand triangles)
+  const last = kind.outline.length - 1;
+  const outline = kind.outline.filter((_, point) => point % 2 === 0 || point === last);
+  addLeaf({ ...kind, outline }, gathered, 0, 0.05, 1, -curls, 1, GREEN, [-0.5, 0.1, 0]);
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new Float32BufferAttribute(gathered.positions, 3));
+  shape.setAttribute('uv', new Float32BufferAttribute(gathered.uvs, 2));
+  shape.setAttribute('normal', new Float32BufferAttribute(gathered.normals, 3));
+  shape.setAttribute('color', new Float32BufferAttribute(gathered.colours, 3));
+  return shape;
+}
+
 /** A bead, a berry or a bud: eight faces of one colour, each lit as it faces. */
 export function addBead(
   gathered: Gathered,

@@ -166,6 +166,7 @@ const PLANTED_IN_ORDER = [
   'fallenFrond',
   'deadBush',
   'nutHeap',
+  'fallenLeaf',
   'driftwood',
   'coralLump',
   'coconut',
@@ -561,6 +562,26 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // A fallen nut's husk: bare fibres from a photograph, laid round the nut and running on into
   // themselves there (things-on-the-ground.ts). (It wore the palms' bark, and was "a cracked
   // stone egg".)
+  // A fallen leaf: Pisonia's leaf from its photograph, toned to a dead leaf's tan, lit from both
+  // sides, and grown in as the eye comes near (they are drawn only round the eye).
+  const fallenLeafPicture = new CanvasTexture(
+    tonedPicture(
+      photographs.pisoniaLeaf,
+      photographs.pisoniaLeaf.naturalWidth,
+      photographs.pisoniaLeaf.naturalHeight,
+      plantsConfig.tones.fallenLeaf,
+    ),
+  );
+  fallenLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  const fallenLeaves = growingAsTheEyeNears(
+    lightLeavesFromBothSides(
+      new MeshLambertMaterial({ map: fallenLeafPicture, side: DoubleSide, vertexColors: true }),
+      'fallen leaves',
+    ),
+    dependencies.uniforms,
+    [kinds.fallenLeaf.shownWithin - 3, kinds.fallenLeaf.shownWithin],
+    'fallen leaves',
+  );
   const huskPicture = new CanvasTexture(
     tonedPicture(
       photographs.coconutHusk,
@@ -623,6 +644,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       reach: crown.reach * plantsConfig.fallenFromPalms.theBunchIsWithin,
     })),
   );
+  /** Whether a spot lies under a tree's crown: asked first when the trees have been planted. */
+  let underATree: ((x: number, z: number) => boolean) | null = null;
   /** The chance that a thing a palm drops lies at a spot: under a palm, or out in the open. */
   const fallenHere = (x: number, z: number, [inTheOpen, underAPalm]: Range) =>
     isUnderAPalm(x, z) ? underAPalm : inTheOpen;
@@ -954,6 +977,35 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour) {
         const brightness = 0.9 + random() * 0.25;
         colour.setRGB(brightness, brightness, brightness);
+      },
+    },
+    {
+      // Fallen leaves: under the trees' crowns and a little way out, thick where the crowns
+      // stand thick; none under the palms alone, whose litter is fronds.
+      name: 'fallenLeaf',
+      config: kinds.fallenLeaf,
+      parts: [{ model: models.fallenLeaf, material: fallenLeaves }],
+      sizeAt({ x, z, height }) {
+        if (isOffGround(height, kinds.fallenLeaf.ground)) return 0;
+        if (landmarks.pathDistance(x, z) < 0.9) return 0;
+        underATree ??= crownsOver(crowns.filter(({ kind }) => kind === 'tree'));
+        if (random() > (underATree(x, z) ? 0.9 : 0.03)) return 0;
+        // (a leaf of the grove's trees is a hand and a half long; most are smaller)
+        return 0.1 + random() * 0.12;
+      },
+      // (tan, brown and grey-brown, and one in eight lately fallen and yellow)
+      chooseColour(colour) {
+        const brightness = 0.7 + random() * 0.5;
+        if (random() < 0.12) {
+          colour.setRGB(brightness * 1.25, brightness * 1.15, brightness * 0.5);
+          return;
+        }
+        const greyed = random();
+        colour.setRGB(
+          brightness,
+          brightness * (0.86 + 0.1 * greyed),
+          brightness * (0.66 + 0.3 * greyed),
+        );
       },
     },
     {
@@ -1405,6 +1457,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         kind: 'plants',
         reach: config.reach,
         shownWithin: config.shownWithin,
+        cellSize: config.cellSize,
         simpler:
           model.simpler === null || config.simplerBeyond === 0
             ? null

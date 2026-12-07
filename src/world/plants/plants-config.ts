@@ -96,6 +96,8 @@ export const plantsConfig = {
     crinum: [0.7, 0.77, 1],
     // (its photograph is in hard sun, its fibres near white)
     coconutHusk: [0.72, 0.7, 0.68],
+    // (Pisonia's leaf, dead: what each fallen leaf's own colour then multiplies)
+    fallenLeaf: [0.86, 0.74, 0.5],
     // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
     atollFern: [0.52, 0.54, 0.34],
     // (pale and a little grey: measured against two photographs of the tree in sun)
@@ -340,6 +342,22 @@ export const plantsConfig = {
       castsShadow: false,
     },
     /** Lumps of coral rock washed up on the beach. */
+    /**
+     * Leaves fallen from the trees, each a shape of its own on the painted litter, for the few
+     * steps round the eye: curled, lifted off the ground, of every dead colour. (The litter is a
+     * picture, and flat: "paper cut-outs", every critic of the ground said.) They are there
+     * within `shownWithin` and grow in over the last three metres of it.
+     */
+    fallenLeaf: {
+      count: 4400,
+      tries: 160000,
+      ground: [1.4, 9],
+      reach: 0.3,
+      shownWithin: 9,
+      simplerBeyond: 0,
+      castsShadow: false,
+      cellSize: 8,
+    },
     /** A heap of nuts, gathered under the palms near home. */
     nutHeap: {
       count: 14,

@@ -27,6 +27,7 @@ import type { PlantModel } from './plant-shape';
 import { atollFern } from './atoll-fern';
 import { coconutSprout, sproutedNut } from './coconut-sprouts';
 import { spiderLily } from './spider-lily';
+import { createFallenPisoniaLeaf } from './pisonia-leaves';
 import {
   coconut,
   coconutFromAfar,
@@ -86,6 +87,7 @@ export interface PlantModels {
   driftwood: PlantModel;
   deadBush: PlantModel;
   nutHeap: PlantModel;
+  fallenLeaf: PlantModel;
   coconut: PlantModel;
   treeHeliotrope: PlantModel;
   /** Its trunk and limbs, drawn with its bark on its own. */
@@ -201,6 +203,7 @@ export function createPlantModels(): PlantModels {
     driftwood: { full: driftwood(), simpler: driftwoodFromAfar() },
     deadBush: deadBush(() => createShapeRandom(DEAD_BUSH_SEED)),
     nutHeap: nutHeap(() => createShapeRandom(NUT_HEAP_SEED)),
+    fallenLeaf: onlyShape(createFallenPisoniaLeaf()),
     coconut: { full: coconut(), simpler: coconutFromAfar() },
     // (the kinds added since come last, so that the older ones keep the shapes they had)
     treeHeliotrope: inPlaceOf(

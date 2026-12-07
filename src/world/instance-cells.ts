@@ -39,6 +39,12 @@ export interface SplitOptions {
   reach: number;
   /** A square further than this from the camera is not drawn; 0 or nothing for no limit. */
   shownWithin?: number;
+  /**
+   * The side of a square, for a kind with no simpler shape whose squares are shown only near
+   * the eye: all of a square is drawn while any of it is near enough, so its side is how much
+   * more than `shownWithin` is drawn. (A simpler shape names its own.)
+   */
+  cellSize?: number;
   simpler?: SimplerShape | null;
   /** For a kind seen at arm's length: the shape its squares within so many metres are drawn with. */
   closeUp?: {
@@ -151,8 +157,8 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   }
 
   return {
-    split(whole, { kind, reach, shownWithin = 0, simpler = null, closeUp = null }) {
-      const cellSize = simpler?.cellSize ?? USUAL_CELL_SIZE;
+    split(whole, { kind, reach, shownWithin = 0, cellSize: side, simpler = null, closeUp = null }) {
+      const cellSize = simpler?.cellSize ?? side ?? USUAL_CELL_SIZE;
       const matrices = whole.instanceMatrix.array as Float32Array;
       const colours =
         whole.instanceColor === null ? null : (whole.instanceColor.array as Float32Array);
