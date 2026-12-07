@@ -426,9 +426,34 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   function treeBark(
     name: string,
     photograph: HTMLImageElement,
-    { tone, lightened, broad }: (typeof plantsConfig.barks)[keyof typeof plantsConfig.barks],
+    {
+      tone,
+      lightened,
+      broad,
+      evened,
+    }: (typeof plantsConfig.barks)[keyof typeof plantsConfig.barks],
   ): MeshLambertMaterial {
-    const picture = new CanvasTexture(tonedPicture(photograph, 512, 512, tone));
+    const toned = tonedPicture(photograph, 512, 512, tone);
+    if (evened > 0) {
+      // Its darks and lights are brought this far towards its own mean colour: a dark
+      // photograph lightened to a pale trunk's tone has its black cracks left black and its
+      // lights burnt white, "glitter".
+      const onToned = toned.getContext('2d');
+      if (onToned === null) throw new Error("the bark's picture cannot be drawn on");
+      const dots = onToned.getImageData(0, 0, toned.width, toned.height).data;
+      const mean = [0, 0, 0];
+      for (let i = 0; i < dots.length; i += 4) {
+        mean[0] += dots[i];
+        mean[1] += dots[i + 1];
+        mean[2] += dots[i + 2];
+      }
+      const count = dots.length / 4;
+      onToned.globalAlpha = evened;
+      onToned.fillStyle = `rgb(${mean[0] / count},${mean[1] / count},${mean[2] / count})`;
+      onToned.fillRect(0, 0, toned.width, toned.height);
+      onToned.globalAlpha = 1;
+    }
+    const picture = new CanvasTexture(toned);
     picture.wrapS = RepeatWrapping;
     picture.wrapT = RepeatWrapping;
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);

@@ -92,6 +92,8 @@ export interface Stem {
    * roots leave it. (Round, a trunk met the ground "like a fence post", "a vase".)
    */
   flutes?: { count: number; turn: number; atFoot: number; atTop: number };
+  /** How light it is at each end beside its shade: a trunk is stained dark where it stands in the ground. As it is if left out. */
+  lit?: { atFoot: number; atTop: number };
 }
 
 export interface PlantShape {
@@ -226,9 +228,16 @@ function addStem(
       ringAcross: Triple | undefined,
       u: number,
       along: number,
+      lit: number,
     ): Corner => {
       const { out, faces } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
-      return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shade];
+      const shaded: Shade =
+        lit === 1
+          ? shade
+          : typeof shade === 'number'
+            ? shade * lit
+            : [shade[0] * lit, shade[1] * lit, shade[2] * lit];
+      return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shaded];
     };
     const { flutes } = stem;
     const fluted = (angle: number, by: number) =>
@@ -246,6 +255,7 @@ function addStem(
       runs?.across?.atFoot,
       u0,
       v,
+      stem.lit?.atFoot ?? 1,
     );
     const foot1 = corner(
       from,
@@ -256,6 +266,7 @@ function addStem(
       runs?.across?.atFoot,
       u1,
       v,
+      stem.lit?.atFoot ?? 1,
     );
     const top1 = corner(
       to,
@@ -266,6 +277,7 @@ function addStem(
       runs?.across?.atTop,
       u1,
       v + span,
+      stem.lit?.atTop ?? 1,
     );
     const top0 = corner(
       to,
@@ -276,6 +288,7 @@ function addStem(
       runs?.across?.atTop,
       u0,
       v + span,
+      stem.lit?.atTop ?? 1,
     );
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];

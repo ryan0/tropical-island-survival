@@ -99,38 +99,43 @@ const PROP_ROOTS = {
   footUnder: 0.9,
   /** Its bark's picture goes along it once in so many metres. */
   metresAlong: 0.25,
-  /** From a branch, a root or two drops straight to the ground: from so far along the branch, so thick. */
-  fromBranches: { branches: [0, 1], along: 0.42, thickness: 0.018 },
+  /** A root springs this far out of the trunk before it turns down. */
+  springsOut: 0.07,
+  /** A few more leave from just under the fork and land far out: how high each leaves, and how far out it lands. */
+  fromHighUp: [
+    [1.42, 1.05],
+    [1.5, 1.2],
+  ],
 } as const;
 
 /** The pandanus's prop roots, to be drawn with their own bark. */
 export function pandanusRoots(): PlantModel {
   const roots = PROP_ROOTS;
   const { wood, run } = createWoodRuns(roots.metresAlong);
-  // A root begins at `within`, inside the wood it leaves, and comes out of it on its way down:
-  // begun at its own height and angle, its top was a cut end leaning on the trunk "like a stake".
+  // A root begins at `within`, inside the trunk, thick as a collar, springs out and down to its
+  // `shoulder`, and turns down from there to its foot: begun at its own height and angle it was
+  // a cut end "leaning on the trunk like a stake", and leaving it nearly along it, "a plank".
   const root = (
     within: Triple,
-    top: Triple,
+    shoulder: Triple,
     bend: Triple,
     foot: Triple,
     thickness: number,
     isFromAfar: boolean,
   ) => {
-    // (a thin one in few lengths and a thick one in more: they are many)
     run(
-      [within, top, bend, foot],
-      [thickness * 0.8, thickness * 0.9, thickness, thickness * 1.08],
-      6,
+      [within, shoulder, bend, foot],
+      [thickness * 1.5, thickness * 1.1, thickness, thickness * 1.08],
+      5,
       1,
       undefined,
-      { lengthsAtMost: thickness > 0.024 ? 2 : 1 },
+      { lengthsAtMost: 2 },
     );
     if (!isFromAfar) return;
     // (from afar straight and three-sided)
     wood.addStem({
       from: foot,
-      to: top,
+      to: within,
       fromRadius: thickness * 1.3,
       toRadius: thickness * 1.3,
       barkStart: 0,
@@ -140,53 +145,44 @@ export function pandanusRoots(): PlantModel {
       drawnIn: 'the simpler shape',
     });
   };
-  for (let k = 0; k < roots.count; k++) {
+  for (let k = 0; k < roots.count + roots.fromHighUp.length; k++) {
     // Its own side of the trunk, a little off the even spacing; and how high it leaves, which
     // steps round the trunk so that a root's neighbours leave well above or below it.
-    const way = ((k + 0.3 * Math.sin(k * 5.1)) / roots.count) * FULL_TURN;
+    const way =
+      ((k + 0.3 * Math.sin(k * 5.1)) / roots.count) * FULL_TURN + (k >= roots.count ? 0.4 : 0);
     const high = ((k * 7) % roots.count) / (roots.count - 1);
-    const leavesAt = roots.leaves[0] + (roots.leaves[1] - roots.leaves[0]) * high;
-    const landsAt = roots.lands[0] + (roots.lands[1] - roots.lands[0]) * high;
+    // (the last few leave from under the fork and land far out, as a pandanus's highest do)
+    const fromHighUp = k >= roots.count ? roots.fromHighUp[k - roots.count] : null;
+    const leavesAt =
+      fromHighUp?.[0] ?? roots.leaves[0] + (roots.leaves[1] - roots.leaves[0]) * high;
+    const landsAt = fromHighUp?.[1] ?? roots.lands[0] + (roots.lands[1] - roots.lands[0]) * high;
     const thick = (0.5 + 0.5 * Math.sin(k * 2.7)) ** 2;
     const thickness = roots.thickness[0] + (roots.thickness[1] - roots.thickness[0]) * thick;
     const outX = Math.cos(way);
     const outZ = Math.sin(way);
     const { radius, leans } = trunkAt(leavesAt);
-    const top: Triple = [
+    const within: Triple = [
       leans + outX * radius * roots.topInside,
-      leavesAt,
+      leavesAt + 0.03,
       outZ * radius * roots.topInside,
     ];
+    const outAtShoulder = radius + roots.springsOut * (0.6 + 0.8 * high);
+    const shoulder: Triple = [
+      leans + outX * outAtShoulder,
+      leavesAt - roots.springsOut * 1.2,
+      outZ * outAtShoulder,
+    ];
     const foot: Triple = [outX * landsAt, -roots.footUnder, outZ * landsAt];
-    const length = Math.hypot(foot[0] - top[0], foot[1] - top[1], foot[2] - top[2]);
+    const length = Math.hypot(foot[0] - shoulder[0], foot[1] - shoulder[1], foot[2] - shoulder[2]);
     // (no two bow alike: some hang nearly straight, and each sways a finger's width to one side)
     const bow = roots.bows * length * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(k * 3.3 + 1)));
     const sways = 0.014 * Math.sin(k * 4.7);
     const bend: Triple = [
-      (top[0] + foot[0]) / 2 + outX * bow - outZ * sways,
-      (top[1] + foot[1]) / 2 + bow * 0.45,
-      (top[2] + foot[2]) / 2 + outZ * bow + outX * sways,
+      (shoulder[0] + foot[0]) / 2 + outX * bow - outZ * sways,
+      (shoulder[1] + foot[1]) / 2 + bow * 0.45,
+      (shoulder[2] + foot[2]) / 2 + outZ * bow + outX * sways,
     ];
-    const within: Triple = [leans, leavesAt + thickness * 6, 0];
-    root(within, top, bend, foot, thickness, k % 2 === 0);
-  }
-  const { branches, along, thickness } = roots.fromBranches;
-  for (const branch of branches) {
-    const [x, y, z] = HEADS[branch];
-    const top: Triple = [
-      TRUNK.forks[0] + (x - TRUNK.forks[0]) * along,
-      TRUNK.forks[1] + (y - TRUNK.forks[1]) * along * 0.6,
-      TRUNK.forks[2] + (z - TRUNK.forks[2]) * along,
-    ];
-    // (it comes down aslant, and bows)
-    const foot: Triple = [top[0] * 1.9 + 0.2, -roots.footUnder, top[2] * 1.9 - 0.15];
-    const bend: Triple = [top[0] * 1.55, top[1] * 0.55, top[2] * 1.3];
-    const within: Triple = [
-      top[0] - (x - TRUNK.forks[0]) * 0.08,
-      top[1] + 0.02,
-      top[2] - (z - TRUNK.forks[2]) * 0.08,
-    ];
-    root(within, top, bend, foot, thickness, true);
+    root(within, shoulder, bend, foot, thickness, k % 2 === 0);
   }
   return wood.model();
 }

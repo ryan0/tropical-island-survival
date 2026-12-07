@@ -89,6 +89,16 @@ interface WoodRuns {
 // A run is drawn near to as a curve through its points, each stretch between two of them in so
 // many lengths: one for every so many of its thicknesses, and no more than so many. (Straight
 // from point to point, a limb was "straight tubes broken at kinks".) From afar it is straight.
+// Wood is stained dark where it stands in the ground, to this much of its light, and lightens
+// to its own over so many metres above it: no tree's foot met the ground with any darkening,
+// and each "sat on the litter".
+const AT_THE_GROUND = 0.64;
+const STAINED_UP_TO = 0.55;
+const stainedAt = (height: number): number => {
+  const up = Math.min(1, Math.max(0, height / STAINED_UP_TO));
+  return AT_THE_GROUND + (1 - AT_THE_GROUND) * up * up * (3 - 2 * up);
+};
+
 const A_LENGTH_IS_SO_MANY_THICKNESSES = 0.9;
 const LENGTHS_TO_A_STRETCH_AT_MOST = 3;
 
@@ -212,6 +222,7 @@ export function createWoodRuns(metresAlong: number): WoodRuns {
         barkSpan: span,
         barkRound: round,
         sides,
+        lit: { atFoot: stainedAt(points[at][1]), atTop: stainedAt(points[at + 1][1]) },
         runs: {
           atFoot: runsAt[at],
           atTop: runsAt[at + 1],

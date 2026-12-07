@@ -99,6 +99,7 @@ export const plantsConfig = {
    * its picture the wood is drawn, and the picture read again broadly for the wood's lighter and
    * darker stretches (bark-laying.ts).
    */
+  // (`evened` is how far a bark's darks and lights are brought towards its mean, 0 to 1)
   barks: {
     // (the heliotrope's photograph's own tone, a shade warmer. It was drawn lighter while a
     // stem's sides faced inwards and its far wall was what was seen, lit from behind.)
@@ -106,6 +107,7 @@ export const plantsConfig = {
       tone: [0.96, 0.92, 0.86],
       lightened: 1,
       broad: { across: 0.31, down: 0.23, share: 0.6 },
+      evened: 0,
     },
     // (Pisonia's is pale buff-grey: its photograph is in bright light, nearly white)
     // (a warm buff-grey. The light in a crown's shade is green and blue: toned grey, its trunks
@@ -114,24 +116,28 @@ export const plantsConfig = {
       tone: [0.78, 0.76, 0.72],
       lightened: 1,
       broad: { across: 0.27, down: 0.19, share: 0.7 },
+      evened: 0,
     },
     // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)
     // (toned against the green of the light under its own crown, in which it was mint)
     cordia: {
       tone: [0.92, 0.84, 0.84],
-      lightened: 3,
+      lightened: 2.3,
       broad: { across: 0.29, down: 0.21, share: 0.6 },
+      evened: 0.5,
     },
     // (a pandanus's stem is a pale grey; its roots a little browner)
     pandanus: {
       tone: [1, 0.9, 0.8],
       lightened: 1.55,
       broad: { across: 0.33, down: 0.21, share: 0.5 },
+      evened: 0,
     },
     pandanusRoot: {
-      tone: [1, 0.9, 0.78],
-      lightened: 1.55,
+      tone: [0.95, 0.9, 0.84],
+      lightened: 1.3,
       broad: { across: 0.29, down: 0.23, share: 0.5 },
+      evened: 0,
     },
   },
   /**

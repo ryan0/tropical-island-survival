@@ -279,6 +279,20 @@ export const plantBenches: Bench[] = [
         bearing: 90,
         photo: 'islet-plants/beach-sunflower-thicket-over-shrubs-at-top-of-beach-maldives.jpg',
       },
+      // (for a critic, who had two pictures to go by: the other side, its foot, from above, under
+      // cloud, from further off)
+      { name: 'from-the-other-side', away: 1.6, eye: 1.5, aim: 0.6, bearing: 250 },
+      { name: 'foot-and-stems', away: 1.2, eye: 0.9, aim: 0.25, bearing: 160 },
+      { name: 'from-above', away: 1.2, eye: 2.2, aim: 0.4, bearing: 30, fieldOfView: 60 },
+      {
+        name: 'walking-up-under-cloud',
+        away: 4.5,
+        eye: 1.7,
+        aim: 0.7,
+        bearing: 200,
+        cloudCover: 1,
+      },
+      { name: 'from-9-m', away: 9, eye: 1.7, aim: 0.7, bearing: 90, fieldOfView: 35 },
     ],
   },
   {
@@ -288,6 +302,27 @@ export const plantBenches: Bench[] = [
     views: [
       { name: 'at-arms-length', away: 1.6, eye: 1.6, aim: 1, bearing: 90 },
       { name: 'walking-up', away: 5, eye: 1.7, aim: 1.2, bearing: 90 },
+      // (for a critic: its stems and foot, its leaves from under them, its outline, under cloud)
+      { name: 'from-the-other-side', away: 1.8, eye: 1.5, aim: 1, bearing: 250 },
+      { name: 'foot-and-stems', away: 1.3, eye: 1, aim: 0.3, bearing: 160 },
+      {
+        name: 'leaves-from-under-them',
+        away: 0.8,
+        eye: 1.2,
+        aim: 2.2,
+        bearing: 40,
+        fieldOfView: 65,
+      },
+      {
+        name: 'outline-against-the-sky',
+        away: 6,
+        eye: 0.6,
+        aim: 1.6,
+        bearing: 300,
+        fieldOfView: 45,
+      },
+      { name: 'walking-up-under-cloud', away: 5, eye: 1.7, aim: 1.2, bearing: 200, cloudCover: 1 },
+      { name: 'from-10-m', away: 10, eye: 1.7, aim: 1.2, bearing: 90, fieldOfView: 35 },
     ],
   },
   {
