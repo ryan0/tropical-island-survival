@@ -290,7 +290,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       name: 'scrubBush',
       config: kinds.scrubBush,
       crownKind: 'shrub',
-      parts: [{ model: models.scrubBush, material: leaves, shadowMaterial: leafShadows }],
+      parts: [{ model: models.scrubBush, ...naupaka }],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.scrubBush.ground)) return 0;
         const back = hedgeEnds(spot);

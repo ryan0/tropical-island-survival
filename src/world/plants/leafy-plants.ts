@@ -221,8 +221,11 @@ const SCRUB_STEMS: readonly Limb[] = [
  * Scrub bush: taller and looser than the beach shrub, a few leaning stems each carrying a mass of
  * smaller leaves, with twigs showing between them.
  */
+// (its leaves are naupaka's, which most of an islet's scrub is: looser than the hedge's and in
+// the shade behind it. How many sprigs it has is as it was, since the shared stream of random
+// numbers counts them; they are smaller, so that a large bush has no leaves a foot long.)
 export function scrubBush(random: Random): PlantModel {
-  const scrub = createPlantShape(random, { inLeafAtlas: true });
+  const scrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
   for (const [x, y, z, size] of SCRUB_STEMS) {
     scrub.addStem({
       from: [x * 0.15, -0.15, z * 0.15],
@@ -242,15 +245,17 @@ export function scrubBush(random: Random): PlantModel {
       centre: [x, y, z],
       radii: [size, size * 0.74, size],
       sprigs: Math.round((46 * size) / 0.85),
-      sprigSize: 0.2,
+      sprigSize: 0.15,
       reachBelowMiddle: 0.65,
+      facesSky: 0.4,
     });
     scrub.addLeafMass({
       centre: [x, y, z],
       radii: [size * 0.6, size * 0.45, size * 0.6],
       sprigs: Math.round((12 * size) / 0.85),
-      sprigSize: 0.18,
+      sprigSize: 0.14,
       reachBelowMiddle: 0.8,
+      facesSky: 0.4,
     });
   }
   return scrub.model();

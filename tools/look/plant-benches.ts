@@ -233,6 +233,15 @@ export const plantBenches: Bench[] = [
     ],
   },
   {
+    name: 'scrub',
+    kind: 'scrubBush',
+    near: [-8, 140],
+    views: [
+      { name: 'at-arms-length', away: 1.6, eye: 1.6, aim: 1, bearing: 90 },
+      { name: 'walking-up', away: 5, eye: 1.7, aim: 1.2, bearing: 90 },
+    ],
+  },
+  {
     name: 'pandanus',
     kind: 'screwPine',
     alone: true,

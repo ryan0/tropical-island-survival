@@ -108,6 +108,7 @@ export const plantsConfig = {
       shownWithin: 170,
       simplerBeyond: 30,
       castsShadow: true,
+      closeUpWithin: 3,
     },
     /** Pandanus: a forking stem on stilt roots, every branch ending in a mop of long drooping blades. */
     screwPine: {

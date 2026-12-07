@@ -2842,7 +2842,9 @@ After the planned list, with time in hand, *pandanus* had a first pass from its 
 twenty thin pale prop roots where seven as thick as a wrist made a tripod, a grey ringed trunk, grey-green
 leaves a little longer. It still lacks: twice as many roots, and finer; any picture on root, trunk or leaf (a
 leaf's spines and pleat, the trunk's knobs); the skirt of dead leaves under each crown (four hang there);
-the young plant with no trunk. (The number of its leaves is as it was, since the shared stream of random
+the young plant with no trunk. And *the scrub* behind the hedge, which wore the painted pinwheel leaf beside
+the hedge's photographed one, has naupaka's rosettes too, smaller and turned to the sky, with a shape for
+close up: most of an islet's scrub is naupaka. (The number of its leaves is as it was, since the shared stream of random
 numbers counts them: a kind made over fully gets a stream of its own first.)
 
 **What it cost** (thousand triangles and draws in a whole frame, `tools/look/frame-counts.ts`; before is the
@@ -2850,17 +2852,17 @@ sitting's start):
 
 | View | Before | After |
 |---|---|---|
-| From the sea | 974 in 528 draws | 1027 in 579 |
+| From the sea | 974 in 528 draws | 1028 in 579 |
 | Inland from the beach | 1097 in 526 | 1152 in 567 |
-| Home clearing | 882 in 439 | 962 in 477 |
-| The islet's middle | 799 in 323 | 884 in 354 |
-| From the lagoon | 909 in 310 | 951 in 336 |
-| Above the home shore | 909 in 518 | 954 in 556 |
-| The east arm from the air | 799 in 506 | 814 in 524 |
-| Standing at the hedge | 1069 in 509 | 1157 in 546 |
-| Walking along the hedge | 831 in 396 | 933 in 432 |
+| Home clearing | 882 in 439 | 967 in 477 |
+| The islet's middle | 799 in 323 | 894 in 354 |
+| From the lagoon | 909 in 310 | 948 in 336 |
+| Above the home shore | 909 in 518 | 956 in 556 |
+| The east arm from the air | 799 in 506 | 815 in 524 |
+| Standing at the hedge | 1069 in 509 | 1155 in 546 |
+| Walking along the hedge | 831 in 396 | 939 in 432 |
 
-Two to twelve hundredths more triangles and four to ten more draws: the hedge's squares are smaller (24 m,
+Two to thirteen hundredths more triangles and four to ten hundredths more draws: the hedge's squares are smaller (24 m,
 so that its shape for close up is drawn for few), the young palms and the beach sunflower are new, the
 spider lily has more leaves than the star it replaced, and the tussocks are a pool of thirty of each kind.
 Twice in the sitting a first version cost far more (the hedge's shapes, 190 thousand triangles; the tussocks
@@ -2878,8 +2880,8 @@ page grew from 1.25 MB to 1.52 MB (347 kB to 539 kB as it is sent), which is the
 - The photograph decides the plant: naupaka's rosettes face the sky on stalks, which no description had said.
 
 **For the next sitting.** Pandanus again (its leaves and dead skirt, a picture for its bark), tree heliotrope, the
-grove tree's trunk, the broadleaf tree and the scrub (both still wear the painted pinwheel leaf, which now
-shows beside the hedge), short turf, the painted flower stars, the palms' fronds, sprouting nuts. For variety
+grove tree's trunk, the broadleaf tree (it and the two new trees still wear the painted pinwheel leaf, which
+now shows beside the hedge, and its limbs are flat olive bands close to), short turf, the painted flower stars, the palms' fronds, sprouting nuts. For variety
 among the small and mid-sized: purslane and sea purslane mats, *Sida*, the two ferns, noni, arrowroot, bay
 cedar, *Guettarda*, the orange *Cassytha*, driftwood and dead limbs. **The phone has seen none of this:** how
 the photograph leaves look on its screen (shimmer, sharpness), the frame rate with the finer shapes, and the

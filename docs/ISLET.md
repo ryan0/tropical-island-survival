@@ -101,7 +101,7 @@ castaway took from the real plant: nothing can be picked or cut yet.
 | Beach shrub (`beachShrub`) | naupaka, *Scaevola taccada* | the hedge: a ramp from knee high at its front to over a man's head at its back where the sea beats hardest, upright in the lee; a fringe a few shrubs deep at the lagoon | pith; remedies for stings; a thicket that is "penetrable only with difficulty" |
 | Tree heliotrope (`treeHeliotrope`), new | *Heliotropium foertherianum*: a silver umbrella on a short crooked trunk, half as wide again as it is tall | the belt behind the hedge and up through its back, smaller towards the salt; low round bushes of it out among the creepers; the tree of the arms | the board of the fire plough (Kiribati); firewood; leaves for stings and for fish poisoning; seabirds roost on it |
 | Pandanus (`screwPine`) | *Pandanus tectorius* | groves of a few trees among the small trees and at the lagoon's edge | the dry season's food, and a paste that keeps for years; thatch that lasts fifteen; mats; spined leaves |
-| Scrub bush (`scrubBush`) | the looser scrub behind the hedge (stands for bay cedar and the hedge's other shrubs) | behind the hedge among the small trees; the lagoon's fringe | firewood |
+| Scrub bush (`scrubBush`) | the looser scrub behind the hedge: naupaka's own leaves since 6 December, as most of an islet's scrub is (it stands for bay cedar and the hedge's other shrubs too) | behind the hedge among the small trees; the lagoon's fringe | firewood |
 | Grove tree (`groveTree`), new | *Pisonia grandis*: a pale smooth trunk a metre through, a closed roof of soft leaves, nothing under it | the grove east of home, crown to crown, the smaller at its edge | little: soft, brittle wood; the seabirds' tree, and the guano under it; sticky seeds that kill small birds |
 | Broadleaf tree (`broadleafTree`) | *Cordia subcordata*, now with its orange flowers (it stands for *Guettarda speciosa* too, which has no model yet) | round the home clearing, in the islet's middle | carving wood (Cordia); the best wood for the fire plough in the Marshalls (Guettarda) |
 | Coconut palms (`palms.ts`) | *Cocos nucifera*, planted; young ones with no trunk yet stand near the grown, where nuts fell | the grove round home; a few in the salt at the hedge's front; none under the tall trees; those by a beach lean out over the nearer water, the sea or the lagoon | water, fat, cord, fuel, cups, thatch: the whole kit, read by the age of the nut |
@@ -144,9 +144,10 @@ shapes a little sooner. **The phone's frame rate is the phone's to say.**
 lacks. In short: a kind's leaves, flowers and bark are cut from photographs of the real plant where one can be
 found that may be shipped (`tools/plant-pictures/`, `CREDITS.md`); a kind a player comes within arm's length
 of has a finer shape for the few of it near the eye; a tall one of a kind has more leaves, never larger ones.
-Done so far: the hedge (naupaka), the beach creeper, the tall grasses, the palm from the ground (bark, stump,
-fallen nuts and fronds, young palms), the spider lily, the beach sunflower. Not yet: pandanus, tree
-heliotrope, the grove tree, the broadleaf tree, the scrub, short turf, the painted flowers, the palms' fronds.
+Done so far: the hedge (naupaka) and the scrub behind it, the beach creeper, the tall grasses, the palm from
+the ground (bark, stump, fallen nuts and fronds, young palms), the spider lily, the beach sunflower, and a
+first pass at pandanus. Not yet: tree heliotrope, the grove tree, the broadleaf tree, short turf, the painted
+flowers, the palms' fronds.
 
 ## What to build next, in the order proposed
 
