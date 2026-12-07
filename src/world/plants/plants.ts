@@ -28,7 +28,7 @@ import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
-import { createNaupakaRosette, ROSETTE_SHAPES } from './naupaka-leaves';
+import { createNaupakaRosette, ROSETTE_SHAPES, withPlainPatch } from './naupaka-leaves';
 import { lightLeavesFromBothSides, shiningAsWaxDoes } from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
 import { tonedPicture, type PlantPhotographs } from './photographs';
@@ -306,7 +306,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // The nearest of its rosettes are drawn as their own leaves, growing out as the eye comes near.
   const { rosettes } = plantsConfig;
   const naupakaLeafPicture = new CanvasTexture(
-    tonedPicture(photographs.naupakaLeaf, 512, 256, plantsConfig.tones.naupakaLeaf),
+    withPlainPatch(tonedPicture(photographs.naupakaLeaf, 512, 256, plantsConfig.tones.naupakaLeaf)),
   );
   naupakaLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
   const rosetteShapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) =>

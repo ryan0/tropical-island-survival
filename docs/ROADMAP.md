@@ -3094,10 +3094,13 @@ thousand triangles). With it: the mounds' leaves reach down to the sand (they en
 on posts, like a table"); a twig comes up into its rosette along the rosette's own stalk (straight from the
 fork they were "a bundle of skewers"); the sheen is whiter, tighter, and comes in only with a strong lamp;
 an old yellow leaf on one rosette in three. `hedge-far-off` in the bench shows the hand-over at 30 m.
-**Still open from its list:** leaf outlines are polygons at arm's length, and there is no smoothing of edges;
-leaves are paper-thin edge-on; a rosette has 11 leaves where the plant has 15 to 25; twigs are still one to a
-rosette, bare and even; no flowers, berries or litter of its own leaves; under cloud the bush is as bright as
-in sun (the scene's light, not the leaf's); stems enter the ground as cut posts.
+And what marks the plant: one shape of rosette in four bears white half-flowers, a fan of five petals to one
+side, and one bears white berries (`naupaka-leaves.ts`; they are in the cards' pictures too, being part of the
+shapes those are drawn from); and a leaf's tip is rounded by four points where it had two.
+**Still open from its list:** there is no smoothing of edges (the renderer's, not the plant's); leaves are
+paper-thin edge-on; a rosette has 11 leaves where the plant has 15 to 25; twigs are still one to a rosette,
+bare and even; no litter of its own leaves; under cloud the bush is as bright as in sun (the scene's light,
+not the leaf's); stems enter the ground as cut posts.
 
 ## Later
 

@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import type { Triple } from '../../core/maths';
+import { FULL_TURN, type Triple } from '../../core/maths';
 import { createRandomStreams } from '../../core/random';
 
 // A rosette of naupaka as its own leaves, for the rosettes within a few metres of the eye
@@ -18,12 +18,16 @@ const PICTURE = { width: 512, height: 256, stalk: [46.7, 118.7], tip: [330, 141.
 // half times as long as it is wide, a spoon with a wedge for a handle, and ours was "short round
 // paddles" until its edge was drawn in to that. The picture is read out to the photograph's own
 // edge all the same, so that the whole of its face is on ours.)
+// (eight points, the last four round the tip: with two there, a leaf at arm's length had a
+// tip of three straight sides)
 const OUTLINE: readonly (readonly [along: number, edge: number])[] = [
   [0.14, 0.035],
   [0.36, 0.105],
   [0.58, 0.185],
   [0.78, 0.2],
-  [0.93, 0.13],
+  [0.87, 0.174],
+  [0.93, 0.132],
+  [0.975, 0.078],
   [1, 0],
 ];
 // The picture is read a little inside the leaf's own edge and stalk: at them it holds the light
@@ -63,6 +67,151 @@ export const ROSETTE_SHAPES = 4;
 // "one glowing leaf each", and none at all is not the plant either)
 const YELLOWED = { share: 0.05, tint: [1.34, 1.02, 0.56] as Triple };
 const rosetteStreams = createRandomStreams(192837465);
+
+// What marks the plant: white half-flowers, a fan of five petals to one side as if the other half
+// had been torn away, and white berries the size of a pea, in the joints of the leaves. One shape
+// of rosette in four is in flower and one in fruit. They are coloured by their corners alone, and
+// read a patch of plain white painted into a corner of the leaf's picture (`withPlainPatch`).
+const PLAIN_PATCH = { left: 448, top: 192, side: 64 };
+const PLAIN: readonly [number, number] = [
+  (PLAIN_PATCH.left + PLAIN_PATCH.side / 2) / PICTURE.width,
+  1 - (PLAIN_PATCH.top + PLAIN_PATCH.side / 2) / PICTURE.height,
+];
+const IN_FLOWER = 1;
+const IN_FRUIT = 3;
+// (lengths as shares of the longest leaf's; a flower stands so far out from the rosette's middle
+// and so far up)
+const FLOWER = {
+  count: 4,
+  petals: 5,
+  long: 0.13,
+  wide: 0.03,
+  // (out among the outer leaves, where it is seen between them: in by the middle it was hidden
+  // in the cup)
+  out: [0.42, 0.62] as const,
+  up: [0.3, 0.46] as const,
+  fansOver: 2.5,
+  petal: [1, 1, 0.96] as Triple,
+  throat: [0.96, 0.93, 0.7] as Triple,
+};
+const BERRY = {
+  count: 4,
+  radius: 0.05,
+  out: [0.3, 0.5] as const,
+  up: [0.2, 0.36] as const,
+  white: [0.95, 0.96, 0.93] as Triple,
+};
+
+/** The leaf's picture with a patch of plain white in its corner, for what is coloured by its corners alone. */
+export function withPlainPatch(picture: HTMLCanvasElement): HTMLCanvasElement {
+  const context = picture.getContext('2d');
+  if (context === null) throw new Error("the leaf's picture cannot be drawn on");
+  context.fillStyle = '#fff';
+  context.fillRect(PLAIN_PATCH.left, PLAIN_PATCH.top, PLAIN_PATCH.side, PLAIN_PATCH.side);
+  return picture;
+}
+
+/** The numbers of a rosette's shape as they are gathered. */
+interface Gathered {
+  positions: number[];
+  uvs: number[];
+  normals: number[];
+  colours: number[];
+}
+
+/** A triangle of one plain colour at each corner, facing `normal`. */
+function addPlain(
+  { positions, uvs, normals, colours }: Gathered,
+  corners: readonly (readonly [point: Triple, colour: Triple])[],
+  normal: Triple,
+): void {
+  for (const [point, colour] of corners) {
+    positions.push(...point);
+    normals.push(...normal);
+    uvs.push(...PLAIN);
+    colours.push(...colour);
+  }
+}
+
+const between = ([low, high]: readonly [number, number], share: number) =>
+  low + (high - low) * share;
+
+/** A half-flower in a leaf joint `round` the rosette: its petals fan out and up, away from the middle. */
+function addFlower(gathered: Gathered, round: number, out: number, up: number): void {
+  const centre: Triple = [Math.cos(round) * out, up, Math.sin(round) * out];
+  // The fan's plane: level across the way it faces, and out-and-up along it.
+  const across: Triple = [-Math.sin(round), 0, Math.cos(round)];
+  const along: Triple = [Math.cos(round) * 0.8, 0.6, Math.sin(round) * 0.8];
+  const normal: Triple = [-Math.cos(round) * 0.6, 0.8, -Math.sin(round) * 0.6];
+  const reach = (angle: number, far: number, aside: number): Triple => {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return [
+      centre[0] + (across[0] * c + along[0] * s) * far + (across[0] * -s + along[0] * c) * aside,
+      centre[1] + (across[1] * c + along[1] * s) * far + (across[1] * -s + along[1] * c) * aside,
+      centre[2] + (across[2] * c + along[2] * s) * far + (across[2] * -s + along[2] * c) * aside,
+    ];
+  };
+  for (let petal = 0; petal < FLOWER.petals; petal++) {
+    const angle = Math.PI / 2 + ((petal + 0.5) / FLOWER.petals - 0.5) * FLOWER.fansOver;
+    const tip = reach(angle, FLOWER.long, 0);
+    const left = reach(angle, FLOWER.long * 0.62, FLOWER.wide);
+    const right = reach(angle, FLOWER.long * 0.62, -FLOWER.wide);
+    addPlain(
+      gathered,
+      [
+        [centre, FLOWER.throat],
+        [left, FLOWER.petal],
+        [tip, FLOWER.petal],
+      ],
+      normal,
+    );
+    addPlain(
+      gathered,
+      [
+        [centre, FLOWER.throat],
+        [tip, FLOWER.petal],
+        [right, FLOWER.petal],
+      ],
+      normal,
+    );
+  }
+}
+
+/** A berry: eight faces, each lit as it faces. */
+function addBerry(gathered: Gathered, [x, y, z]: Triple): void {
+  const r = BERRY.radius;
+  const ends: readonly Triple[] = [
+    [x, y + r, z],
+    [x, y - r, z],
+  ];
+  const round: readonly Triple[] = [
+    [x + r, y, z],
+    [x, y, z + r],
+    [x - r, y, z],
+    [x, y, z - r],
+  ];
+  for (const end of ends) {
+    for (let side = 0; side < 4; side++) {
+      const a = round[side];
+      const b = round[(side + 1) % 4];
+      const normal: Triple = [
+        (a[0] + b[0] + end[0]) / 3 - x,
+        (a[1] + b[1] + end[1]) / 3 - y,
+        (a[2] + b[2] + end[2]) / 3 - z,
+      ];
+      addPlain(
+        gathered,
+        [
+          [end, BERRY.white],
+          [a, BERRY.white],
+          [b, BERRY.white],
+        ],
+        normal,
+      );
+    }
+  }
+}
 
 /** One leaf from the rosette's middle: `out` is the level way it grows, `rise` how steeply. */
 function addLeaf(
@@ -204,6 +353,27 @@ export function createNaupakaRosette(which: number, isLaidOpen = false): BufferG
       1.16 - 0.24 * outward + (random() - 0.5) * 0.08,
       outward > 0.6 && random() < YELLOWED.share ? YELLOWED.tint : GREEN,
     );
+  }
+  // (after the leaves, so that they are the leaves they were before there were flowers)
+  const gathered: Gathered = { positions, uvs, normals, colours };
+  if (which === IN_FLOWER) {
+    for (let flower = 0; flower < FLOWER.count; flower++) {
+      addFlower(
+        gathered,
+        random() * FULL_TURN,
+        between(FLOWER.out, random()),
+        between(FLOWER.up, random()),
+      );
+    }
+  }
+  if (which === IN_FRUIT) {
+    // (a cluster in one joint)
+    const round = random() * FULL_TURN;
+    for (let berry = 0; berry < BERRY.count; berry++) {
+      const at = round + (random() - 0.5) * 0.7;
+      const out = between(BERRY.out, random());
+      addBerry(gathered, [Math.cos(at) * out, between(BERRY.up, random()), Math.sin(at) * out]);
+    }
   }
   const shape = new BufferGeometry();
   shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
