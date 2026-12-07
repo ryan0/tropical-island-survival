@@ -231,7 +231,7 @@ export const plantsConfig = {
     },
   },
   /** A spider lily this many times its model's size or more is in flower. */
-  lilyFlowersFromSize: 0.78,
+  lilyFlowersFromSize: 1.02,
   /** A hedge shrub this many times its model's size or more is the tall model, which has more leaves and not larger ones. */
   tallHedgeFromSize: 1.35,
   belts: {

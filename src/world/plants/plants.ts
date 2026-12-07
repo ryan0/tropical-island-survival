@@ -855,7 +855,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const inAClump =
           Math.sin(spot.x * 0.37 + 2.2) * Math.sin(spot.z * 0.31 + 1.1) > 0.3 ? 1 : 0.08;
         if (random() > 0.9 * inAClump * landmarks.nearHome(spot.x, spot.z)) return 0;
-        return 0.45 + random() * 0.6;
+        // (waist to chest high, as the plant is: knee high, and looked down on, it was "an agave")
+        return 0.7 + random() * 0.6;
       },
       chooseColour(colour) {
         const brightness = 0.82 + random() * 0.26;
@@ -1019,9 +1020,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         if (random() > 0.5 * landmarks.nearHome(x, z) ** 2) return 0;
         return 0.9 + random() * 0.3;
       },
+      // (pale: weathered nuts are grey to pinkish tan, and as dark as the lately fallen they were
+      // "glossy dark-brown eggs")
       chooseColour(colour) {
-        const brightness = 0.74 + random() * 0.2;
-        colour.setRGB(brightness, brightness, brightness * 1.02);
+        const brightness = 1.0 + random() * 0.25;
+        colour.setRGB(brightness * 1.03, brightness, brightness * 0.98);
       },
     },
     {
@@ -1074,12 +1077,13 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
       // (silver-grey, where the bark it wears is a warm buff; some keep a little of that)
       chooseColour(colour) {
-        const brightness = 0.84 + random() * 0.26;
+        const brightness = 0.78 + random() * 0.26;
         const buff = random() * random();
+        // (a cold silver: as warm as the bark it wears it was "clean beige")
         colour.setRGB(
-          brightness * (0.93 + 0.07 * buff),
-          brightness * 0.97,
-          brightness * (1.06 - 0.1 * buff),
+          brightness * (0.9 + 0.08 * buff),
+          brightness * 0.96,
+          brightness * (1.1 - 0.12 * buff),
         );
       },
     },

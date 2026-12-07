@@ -658,6 +658,8 @@ interface NutPlaced {
   turn: number;
   tip: number;
   size: number;
+  /** How stout it is beside the model: what its thickness is multiplied by. */
+  girth: number;
   tint: Triple;
 }
 
@@ -676,11 +678,12 @@ function addNut(
   // (where a corner of the model, or the way it faces, comes to in the heap: tipped end up, then turned)
   const moved = ([x, y, z]: Triple, isAWay: boolean): Triple => {
     if (placed === null) return [x, y, z];
-    const { at, turn, tip, size } = placed;
-    const tippedX = x * Math.cos(tip) - y * Math.sin(tip);
-    const tippedY = x * Math.sin(tip) + y * Math.cos(tip);
-    const turnedX = tippedX * Math.cos(turn) - z * Math.sin(turn);
-    const turnedZ = tippedX * Math.sin(turn) + z * Math.cos(turn);
+    const { at, turn, tip, size, girth } = placed;
+    const stout = isAWay ? 1 : girth;
+    const tippedX = x * Math.cos(tip) - y * stout * Math.sin(tip);
+    const tippedY = x * Math.sin(tip) + y * stout * Math.cos(tip);
+    const turnedX = tippedX * Math.cos(turn) - z * stout * Math.sin(turn);
+    const turnedZ = tippedX * Math.sin(turn) + z * stout * Math.cos(turn);
     return isAWay
       ? [turnedX, tippedY, turnedZ]
       : [at[0] + turnedX * size, at[1] + tippedY * size, at[2] + turnedZ * size];
@@ -744,8 +747,10 @@ const NUT_HEAP = {
   strays: 0.07,
   tips: 0.5,
   /** The share of them that are brown, lately fallen; the rest have weathered grey. */
-  brown: 0.35,
-  brownTint: [1.0, 0.76, 0.52] as Triple,
+  brown: 0.25,
+  brownTint: [1.0, 0.8, 0.6] as Triple,
+  /** No two are one shape: each is this much slimmer or stouter than the model. */
+  girths: [0.78, 1.06] as const,
 } as const;
 
 function nutHeapOf(random: Random, round: number, along: number): BufferGeometry {
@@ -755,7 +760,7 @@ function nutHeapOf(random: Random, round: number, along: number): BufferGeometry
     for (let nut = 0; nut < nuts; nut++) {
       const way = firstWay + (nut / nuts) * FULL_TURN;
       const stray = () => (random() - 0.5) * 2 * NUT_HEAP.strays;
-      const grey = 0.8 + 0.3 * random();
+      const grey = 0.95 + 0.4 * random();
       const isBrown = random() < NUT_HEAP.brown;
       const [red, green, blue] = NUT_HEAP.brownTint;
       addNut(triangles, round, along, {
@@ -767,6 +772,7 @@ function nutHeapOf(random: Random, round: number, along: number): BufferGeometry
         turn: random() * FULL_TURN,
         tip: (random() - 0.5) * 2 * NUT_HEAP.tips,
         size: NUT_HEAP.nut * (0.85 + 0.3 * random()),
+        girth: NUT_HEAP.girths[0] + random() * (NUT_HEAP.girths[1] - NUT_HEAP.girths[0]),
         tint: isBrown ? [grey * red, grey * green, grey * blue] : [grey, grey, grey],
       });
     }

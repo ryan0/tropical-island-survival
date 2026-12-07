@@ -34,7 +34,8 @@ const LILY = {
   /** How far it rises from level where it leaves the neck (radians), the innermost and the outermost. */
   rises: [1.45, 0.5],
   /** How far it has bent over by its tip (radians), the innermost and the outermost. */
-  bendsOver: [0.55, 1.5],
+  // (floppy: they arch over and hang, the outer ones to the ground)
+  bendsOver: [0.7, 1.9],
   /** So many lengths to a leaf near the eye, and to one further off. */
   pieces: [4, 3],
   /** Its edges stand this share of its half width above its midrib: a channel. */
@@ -43,8 +44,8 @@ const LILY = {
   footWidth: 0.6,
   // (widest a third of the way along, and a long point from there: widest half way and blunt,
   // a leaf was a paddle)
-  widestAt: 0.32,
-  tapers: 1.5,
+  widestAt: 0.3,
+  tapers: 1.9,
   /** The outermost so many are old: what their colour is multiplied by at foot and tip, and how far they droop more. */
   old: 4,
   oldTint: [
