@@ -478,11 +478,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     photographs.pandanusBark,
     plantsConfig.barks.pandanus,
   );
-  const pandanusRootBark = treeBark(
-    'pandanus root bark',
-    photographs.pandanusRootBark,
-    plantsConfig.barks.pandanusRoot,
-  );
   // The pandanus's leaves, the dead ones under its heads and its fruit read one picture, laid
   // again and again along a leaf: its lowest rows are painted white for the fruit, which is
   // coloured by its corners alone.
@@ -709,8 +704,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
           },
         },
         {
+          // (its roots wear its stem's bark: in a root's own, cut from a photograph of one, three
+          // critics saw timber planks with nail holes)
           model: models.screwPineRoots,
-          material: pandanusRootBark,
+          material: pandanusBark,
           larger: {
             model: models.screwPineOldRoots,
             fromSize: plantsConfig.pandanus.isOldFromSize,

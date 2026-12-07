@@ -131,9 +131,12 @@ function alongACurve(
     const to = points[at + 1];
     const chord = lengthOf(from, to);
     const thick = radii[at] + radii[at + 1];
-    const lengths = Math.max(
-      1,
-      Math.min(lengthsAtMost, Math.round(chord / (A_LENGTH_IS_SO_MANY_THICKNESSES * thick))),
+    // (a stretch longer than half its own thickness is in two lengths at least: a stout trunk's
+    // stretches are short for their thickness, and in one length each its outline had corners)
+    const atLeast = chord > 0.5 * thick ? 2 : 1;
+    const lengths = Math.min(
+      lengthsAtMost,
+      Math.max(atLeast, Math.round(chord / (A_LENGTH_IS_SO_MANY_THICKNESSES * thick))),
     );
     const sets = heading(at);
     const arrives = heading(at + 1);
@@ -269,6 +272,36 @@ export function createWoodRuns(metresAlong: number): WoodRuns {
   };
 }
 
+/**
+ * Where wood that forks at `fork` closes to a point: so far on, the way between what springs from
+ * it (`towards`), or straight on from `before` if those go opposite ways. Straight on always,
+ * its end stood out between crooked limbs as "a broken-off stump", "a pointed cone in the crotch".
+ */
+export function closedBetween(
+  before: Triple,
+  fork: Triple,
+  towards: readonly Triple[],
+  distance: number,
+): Triple {
+  const between: [number, number, number] = [0, 0, 0];
+  for (const point of towards) {
+    const heads = unitOf(way(fork, point));
+    between[0] += heads[0];
+    between[1] += heads[1];
+    between[2] += heads[2];
+  }
+  if (Math.hypot(...between) < 0.3 * towards.length) return pastIt(before, fork, distance);
+  const heads = unitOf(between);
+  return [
+    fork[0] + heads[0] * distance,
+    fork[1] + heads[1] * distance,
+    fork[2] + heads[2] * distance,
+  ];
+}
+
+/** A limb of this length and over wanders by the whole of its frame's `wanders`, a shorter one by its share. */
+const A_LIMB_WANDERS_IN_FULL_FROM = 2;
+
 /** A tree's trunk and limbs, to be drawn with its bark's own picture: `limbEnds` is where each limb ends, by number. */
 export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantModel {
   const { trunk, forks, bark } = frame;
@@ -291,24 +324,29 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
   };
   const trunkAtFork = trunk.radii[trunk.radii.length - 1];
   const belowFork = trunk.points[trunk.points.length - 1];
-  run(
-    [...trunk.points, frame.fork, pastIt(belowFork, frame.fork, trunkAtFork * forks.runsOn)],
-    [...trunk.radii, trunkAtFork * forks.closesTo],
-    false,
-  );
-  // A limb's bend: part way along it, stood off to one side and up, by a turn of its own.
+  // A limb's bend: part way along it, stood off to one side and up, by a turn of its own; by
+  // less for a short limb than a long one (by the whole of it, a limb a metre long was a dog's
+  // leg, "a square, box-like corner").
   const bend = (from: Triple, to: Triple, partWay: number, turn: number): Triple => {
     const [dx, , dz] = way(from, to);
     const level = Math.hypot(dx, dz) || 1;
-    const aside = Math.sin(turn) * frame.wanders;
+    const wanders = frame.wanders * Math.min(1, lengthOf(from, to) / A_LIMB_WANDERS_IN_FULL_FROM);
+    const aside = Math.sin(turn) * wanders;
     return [
       from[0] + dx * partWay + (-dz / level) * aside,
-      from[1] + (to[1] - from[1]) * partWay + Math.abs(Math.cos(turn)) * frame.wanders,
+      from[1] + (to[1] - from[1]) * partWay + Math.abs(Math.cos(turn)) * wanders,
       from[2] + dz * partWay + (dx / level) * aside,
     ];
   };
-  const trunksWay = way(belowFork, frame.fork);
-  frame.carries.forEach((carried, limb) => {
+  // A limb sets out half the way the wood it leaves runs and half its own way: wholly the
+  // first, a limb that left its parent sideways turned a mitred corner as it came out of it.
+  const setsOut = (parentsWay: Triple, from: Triple, to: Triple): Triple => {
+    const along = unitOf(parentsWay);
+    const own = unitOf(way(from, to));
+    return [along[0] + own[0], along[1] + own[1], along[2] + own[2]];
+  };
+  // Each limb from the trunk's fork: the ends it carries, its own fork, and its bend on the way.
+  const limbs = frame.carries.map((carried, limb) => {
     const ends = carried.map((which) => limbEnds[which]);
     const between: Triple = [0, 1, 2].map(
       (axis) => ends.reduce((sum, end) => sum + end[axis], 0) / ends.length,
@@ -318,27 +356,46 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
       frame.fork[1] + (between[1] - frame.fork[1]) * frame.forksUp,
       frame.fork[2] + (between[2] - frame.fork[2]) * frame.forksOut,
     ];
+    return { ends, fork, firstBend: bend(frame.fork, fork, 0.5, limb * 2.3 + 0.7) };
+  });
+  run(
+    [
+      ...trunk.points,
+      frame.fork,
+      closedBetween(
+        belowFork,
+        frame.fork,
+        limbs.map(({ firstBend }) => firstBend),
+        trunkAtFork * forks.runsOn,
+      ),
+    ],
+    [...trunk.radii, trunkAtFork * forks.closesTo],
+    false,
+  );
+  const trunksWay = way(belowFork, frame.fork);
+  limbs.forEach(({ ends, fork, firstBend }, limb) => {
     // (each limb's bark begins where the last's left off, so that no two wear the same stretch)
-    const firstBend = bend(frame.fork, fork, 0.5, limb * 2.3 + 0.7);
     const limbAtFork = frame.radii.first[frame.radii.first.length - 1];
+    const secondBends = ends.map((end, which) =>
+      bend(fork, end, 0.55, limb * 1.9 + which * 2.6 + 1.4),
+    );
     run(
       [
         pastIt(belowFork, frame.fork, -trunkAtFork * forks.beginsInside),
         firstBend,
         fork,
-        pastIt(firstBend, fork, limbAtFork * forks.runsOn),
+        closedBetween(firstBend, fork, secondBends, limbAtFork * forks.runsOn),
       ],
       [...frame.radii.first, limbAtFork * forks.closesTo],
       true,
-      trunksWay,
+      setsOut(trunksWay, frame.fork, firstBend),
     );
     ends.forEach((end, which) => {
-      const secondBend = bend(fork, end, 0.55, limb * 1.9 + which * 2.6 + 1.4);
       run(
-        [pastIt(firstBend, fork, -limbAtFork * forks.beginsInside), secondBend, end],
+        [pastIt(firstBend, fork, -limbAtFork * forks.beginsInside), secondBends[which], end],
         frame.radii.second,
         true,
-        way(firstBend, fork),
+        setsOut(way(firstBend, fork), fork, secondBends[which]),
       );
     });
   });

@@ -87,7 +87,7 @@ function frameOf(shape: PandanusShape): TreeFrame {
     radii: { first: [0.1, 0.09, 0.08], second: [0.075, 0.07, 0.062] },
     // (crooked: evenly bent, they were hose)
     wanders: 0.26,
-    forks: { runsOn: 0.9, closesTo: 0.3, beginsInside: 1.1 },
+    forks: { runsOn: 0.5, closesTo: 0.3, beginsInside: 1.1 },
     // (its rings a finger apart)
     bark: { roundTrunk: 2, roundLimb: 1, metresAlong: 0.3, limbSides: 7 },
   };
@@ -178,7 +178,8 @@ function rootsOf(shape: PandanusShape): PlantModel {
     run(
       [within, shoulder, bend, foot],
       [thickness * 1.5, thickness * 1.1, thickness, thickness * 1.08],
-      5,
+      // (round: five-sided, it was a plank)
+      7,
       1,
       undefined,
       { lengthsAtMost: 2 },
@@ -288,7 +289,8 @@ const SKIRT = {
   halfWidth: 0.03,
   /** How far from straight down they hang (radians). */
   hangsOut: [0.04, 0.3],
-  tint: [1.9, 1.5, 1.3] as Triple,
+  // (tan: paler, a skirt glowed silver in its crown's shade)
+  tint: [1.5, 1.1, 0.82] as Triple,
   lengths: 3,
   /** Each skirt is this much of the full length, by its head. */
   ofAHead: [1, 0.7, 1.15, 0.6, 0.85],
@@ -303,8 +305,8 @@ const FRUIT = {
   /** So many keys round it and so many rings of them; each stands so far out of the ball and fills so much of its cell. */
   around: 12,
   rings: 7,
-  standsOut: 0.1,
-  keyFills: 0.8,
+  standsOut: 0.24,
+  keyFills: 0.84,
   key: [0.98, 0.62, 0.16] as Triple,
   between: [0.3, 0.2, 0.06] as Triple,
   atStalk: [0.5, 0.56, 0.2] as Triple,
@@ -490,17 +492,30 @@ function addFruit(into: Triangles, from: Triple, hangs: Triple, hasKeys: boolean
         continue;
       }
       quad(downs, rounds, 1, null, between);
-      // The key: the cell drawn in towards its own middle, and stood out of the ball.
+      // The key: the cell drawn in towards its own middle and stood out of the ball, rising to
+      // a point at its middle, lighter there and darker at its rim. (Flat, the keys were "a
+      // grid painted on a ball".)
       const downMid = (downs[0] + downs[1]) / 2;
       const roundMid = (rounds[0] + rounds[1]) / 2;
       const drawnIn = (value: number, mid: number) => mid + (value - mid) * FRUIT.keyFills;
-      quad(
-        [drawnIn(downs[0], downMid), drawnIn(downs[1], downMid)],
-        [drawnIn(rounds[0], roundMid), drawnIn(rounds[1], roundMid)],
-        1 + standsOut,
-        outAt(downMid, roundMid),
-        colour,
-      );
+      const rim = colour.map((c) => c * 0.72) as [number, number, number];
+      const lit = colour.map((c) => c * 1.12) as [number, number, number];
+      const rimAt = (down: number, round: number) =>
+        corner(
+          drawnIn(down, downMid),
+          drawnIn(round, roundMid),
+          1 + standsOut * 0.4,
+          outAt(down, round),
+          rim,
+        );
+      const peak = corner(downMid, roundMid, 1 + standsOut, outAt(downMid, roundMid), lit);
+      const round4 = [
+        rimAt(downs[0], rounds[0]),
+        rimAt(downs[1], rounds[0]),
+        rimAt(downs[1], rounds[1]),
+        rimAt(downs[0], rounds[1]),
+      ];
+      for (let side = 0; side < 4; side++) into.add(round4[side], round4[(side + 1) % 4], peak);
     }
   }
 }

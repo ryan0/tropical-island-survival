@@ -161,13 +161,6 @@ export const sources: Record<string, Source> = {
     licence: 'CC BY 3.0 US',
     page: 'https://commons.wikimedia.org/wiki/File:Starr-040209-0098-Pandanus_tectorius-bark-Hana_Hwy-Maui_(24071347893).jpg',
   },
-  pandanusRootBark: {
-    file: 'islet-plants/for-pictures/pandanus-prop-root-bark-square-on-shade-kahanu-maui-starr.jpg',
-    title: 'Starr-091104-0752-Pandanus tectorius-prop roots-Kahanu Gardens NTBG Kaeleku Hana-Maui',
-    author: 'Forest and Kim Starr',
-    licence: 'CC BY 3.0 US',
-    page: 'https://commons.wikimedia.org/wiki/File:Starr-091104-0752-Pandanus_tectorius-prop_roots-Kahanu_Gardens_NTBG_Kaeleku_Hana-Maui_(24961222356).jpg',
-  },
   beachSunflowerLeaves: {
     file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
     title: 'iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)',
@@ -468,25 +461,6 @@ export const sheets: Sheet[] = [
         kept: 'all',
         levelledOver: [10, 10],
         greyed: 0.85,
-        into: [0, 0, 512 + 72, 512 + 72],
-      },
-    ],
-  },
-  {
-    // A pandanus's prop root: ribbed along its length and set with short spines, upright.
-    name: 'pandanus-root-bark',
-    size: [512, 512],
-    lapsDown: 72,
-    lapsAcross: 72,
-    cuts: [
-      {
-        from: 'pandanusRootBark',
-        middle: [1278, 1728],
-        side: 1450,
-        turn: -5,
-        kept: 'all',
-        levelledOver: [10, 10],
-        greyed: 0.5,
         into: [0, 0, 512 + 72, 512 + 72],
       },
     ],

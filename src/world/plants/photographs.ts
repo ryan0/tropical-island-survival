@@ -10,7 +10,6 @@ import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
 import pandanusBark from './pictures/pandanus-bark.webp';
 import pandanusLeaf from './pictures/pandanus-leaf.webp';
-import pandanusRootBark from './pictures/pandanus-root-bark.webp';
 import pisoniaBark from './pictures/pisonia-bark.webp';
 import pisoniaLeaf from './pictures/pisonia-leaf.webp';
 
@@ -30,8 +29,6 @@ export interface PlantPhotographs {
   pandanusLeaf: HTMLImageElement;
   /** A pandanus's ringed stem, upright, lapped into itself both ways. */
   pandanusBark: HTMLImageElement;
-  /** A pandanus's prop root, ribbed and spined, upright, lapped into itself both ways. */
-  pandanusRootBark: HTMLImageElement;
   /** One leaf of Cordia, its upper side, the notch at its base to its tip along the picture (cordia-leaves.ts reads it). */
   cordiaLeaf: HTMLImageElement;
   /** A fifth of a metre of a Cordia's trunk, upright, lapped into itself both ways. */
@@ -66,7 +63,6 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     cordiaBark,
     pandanusLeaf,
     pandanusBark,
-    pandanusRootBark,
     beachCreeper,
     beachSunflower,
     coconutBark,

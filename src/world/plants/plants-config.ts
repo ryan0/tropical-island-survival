@@ -85,7 +85,7 @@ export const plantsConfig = {
     cordiaLeaf: [0.92, 0.65, 0.52],
     // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
     // (a grey, bluish green)
-    pandanusLeaf: [0.5, 0.62, 0.6],
+    pandanusLeaf: [0.46, 0.6, 0.63],
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
@@ -134,17 +134,11 @@ export const plantsConfig = {
       broad: { across: 0.29, down: 0.21, share: 0.6 },
       evened: 0.5,
     },
-    // (a pandanus's stem is a pale grey; its roots a little browner)
+    // (a pandanus's stem is a pale grey, and its roots wear the same bark)
     pandanus: {
       tone: [1, 0.9, 0.8],
       lightened: 1.55,
       broad: { across: 0.33, down: 0.21, share: 0.5 },
-      evened: 0,
-    },
-    pandanusRoot: {
-      tone: [0.95, 0.9, 0.84],
-      lightened: 1.3,
-      broad: { across: 0.29, down: 0.23, share: 0.5 },
       evened: 0,
     },
   },

@@ -243,7 +243,8 @@ function addStem(
     const fluted = (angle: number, by: number) =>
       flutes === undefined
         ? 1
-        : 1 + by * (0.5 + 0.5 * Math.cos(flutes.count * angle + flutes.turn)) ** 2;
+        : // (rounded ridges: sharper, a foot stood on fins)
+          1 + by * (0.5 + 0.5 * Math.cos(flutes.count * angle + flutes.turn));
     const footBy = flutes?.atFoot ?? 0;
     const topBy = flutes?.atTop ?? 0;
     const foot0 = corner(

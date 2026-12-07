@@ -3,7 +3,14 @@ import type { Random } from '../../core/random';
 import type { LeafMass, SprigPlace } from './leaf-masses';
 import { createPlantShape, type PlantModel } from './plant-shape';
 import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
-import { createWoodRuns, frameWood, pastIt, way, type TreeFrame } from './tree-frames';
+import {
+  closedBetween,
+  createWoodRuns,
+  frameWood,
+  pastIt,
+  way,
+  type TreeFrame,
+} from './tree-frames';
 
 // The trees whose leaves stand in rosettes at their twigs' ends. Each is two models: its frame
 // of trunk and limbs, drawn with bark of its own cut from a photograph (plants.ts draws it as a
@@ -27,7 +34,10 @@ interface TreeCrown {
   below: number;
   tallness: number;
   /** How its rosettes are set and stand (leaf-masses.ts). */
-  rosettes: Pick<LeafMass, 'facesSky' | 'hasNoSecondLayer' | 'cupped' | 'shell' | 'darkensBelow'>;
+  rosettes: Pick<
+    LeafMass,
+    'facesSky' | 'hasNoSecondLayer' | 'cupped' | 'shell' | 'darkensBelow' | 'sprigCells'
+  >;
   /** A limb's end carries so many rosettes for a mass of the size given, each so large, down to so far below its middle. */
   toALimb: number;
   ofSize: number;
@@ -115,7 +125,7 @@ const HELIOTROPE: RosetteTree = {
       ],
       radii: [0.6, 0.36, 0.3, 0.25],
       sides: 10,
-      flutes: { count: 4, turn: 0.9, by: [0.8, 0.5, 0.06] },
+      flutes: { count: 4, turn: 0.9, by: [0.55, 0.36, 0.05] },
     },
     fork: [0.46, 1.12, 0.2],
     carries: [
@@ -127,7 +137,7 @@ const HELIOTROPE: RosetteTree = {
     forksUp: 0.4,
     radii: { first: [0.2, 0.15, 0.11], second: [0.1, 0.07, 0.04] },
     wanders: 0.22,
-    forks: { runsOn: 0.9, closesTo: 0.22, beginsInside: 1.1 },
+    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
     bark: { roundTrunk: 4, roundLimb: 2, metresAlong: 0.42, limbSides: 6 },
   },
   crown: {
@@ -199,7 +209,7 @@ const CORDIA: RosetteTree = {
       radii: [0.44, 0.29, 0.235, 0.22, 0.205, 0.2],
       sides: 10,
       // (a flared, knobbly foot)
-      flutes: { count: 5, turn: 0.7, by: [0.9, 0.6, 0.12] },
+      flutes: { count: 5, turn: 0.7, by: [0.6, 0.4, 0.08] },
     },
     fork: [0.42, 1.7, -0.1],
     carries: [
@@ -213,7 +223,7 @@ const CORDIA: RosetteTree = {
     forksUp: 0.26,
     radii: { first: [0.165, 0.135, 0.11], second: [0.095, 0.07, 0.048] },
     wanders: 0.42,
-    forks: { runsOn: 0.9, closesTo: 0.22, beginsInside: 1.1 },
+    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
     bark: { roundTrunk: 5, roundLimb: 3, metresAlong: 0.32, limbSides: 6 },
   },
   crown: {
@@ -225,6 +235,8 @@ const CORDIA: RosetteTree = {
       cupped: 0.4,
       shell: [0.88, 1.03],
       darkensBelow: 0.3,
+      // (one spray in sixteen is the one in flower: one in four, a tree was "hung with oranges")
+      sprigCells: [0, 1, 3, 0, 1, 3, 0, 1, 3, 0, 1, 3, 0, 1, 3, 2],
     },
     // (a closed, dense dome: with fewer its twigs showed everywhere against the sky)
     // (and of large sprays: its leaves are a hand's length and more)
@@ -293,7 +305,7 @@ const CORDIA_OLD: RosetteTree = {
       ],
       radii: [0.5, 0.33, 0.27, 0.25, 0.235, 0.23],
       sides: 10,
-      flutes: { count: 6, turn: 2.1, by: [0.9, 0.6, 0.12] },
+      flutes: { count: 6, turn: 2.1, by: [0.6, 0.4, 0.08] },
     },
     fork: [-0.32, 1.48, 0.14],
     carries: [
@@ -414,7 +426,7 @@ const GROVE_WOOD = {
   // shapes pegged into it, it stood on claws.)
   stem: {
     thick: [1.9, 1.4, 1.08, 0.94, 0.74],
-    ridgedBy: [0.8, 0.5, 0.1],
+    ridgedBy: [0.55, 0.36, 0.06],
     shinAt: 0.24,
     underGround: 1,
     // (enough sides that a ridge is rounded: with twelve, each was a spike of two faces)
@@ -424,7 +436,7 @@ const GROVE_WOOD = {
   // A limb goes out and up in three reaches, bowing a little to one side on the way (a straight
   // one is a candlestick's): so thick at each, as shares of its stem's thickness, and at its end.
   limb: { thick: [0.6, 0.42, 0.27], atEnd: 0.07, sides: 6, round: 2, bows: 0.6 },
-  forks: { runsOn: 0.9, closesTo: 0.22, beginsInside: 1.1 },
+  forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
   metresAlong: 0.42,
 };
 
@@ -485,7 +497,7 @@ const GROVE_CROWN: TreeCrown = {
     thick: { stem: 0.07, branch: 0.04, twig: 0.015, tip: 0.01 },
     // (pale, as its bark is: darker, its twigs were another tree's)
     // (grey: of the atlas's tan times a paler tan they were pink)
-    shade: [1.0, 1.16, 1.42],
+    shade: [0.82, 0.92, 1.1],
     rootedBelow: 0,
     footInwards: 0,
     twigsTurnUp: false,
@@ -529,7 +541,7 @@ export function groveTreeOldWood(): PlantModel {
 function groveWood(shape: GroveShape): PlantModel {
   const { stem: stems, limb: limbs, forks } = GROVE_WOOD;
   const { wood, run } = createWoodRuns(GROVE_WOOD.metresAlong);
-  for (const { foot, knee, fork, radius, ridges } of shape.stems) {
+  for (const { foot, knee, fork, radius, ridges, limbs: carried } of shape.stems) {
     const atFork = radius * stems.thick[4];
     const shin: Triple = [
       foot[0] + (knee[0] - foot[0]) * stems.shinAt,
@@ -543,7 +555,12 @@ function groveWood(shape: GroveShape): PlantModel {
         shin,
         knee,
         fork,
-        pastIt(knee, fork, atFork * forks.runsOn),
+        closedBetween(
+          knee,
+          fork,
+          carried.map((which) => groveLimb(shape, which).points[0]),
+          atFork * forks.runsOn,
+        ),
       ],
       [...stems.thick.map((share) => radius * share), atFork * forks.closesTo],
       stems.sides,
