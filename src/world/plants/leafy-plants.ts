@@ -422,14 +422,14 @@ const HELIOTROPE_LIMBS: readonly Limb[] = [
 // crown where the dark lump once did.
 const HELIOTROPE = { facesSky: 0.3, hasNoSecondLayer: true, cupped: 0.62 } as const;
 const HELIOTROPE_ROSETTES = { toALimb: 62, ofSize: 1.45, size: 0.3 };
-const HELIOTROPE_INNER = { share: 0.3, radii: 0.62, tint: [0.6, 0.62, 0.6] as Triple };
+const HELIOTROPE_INNER = { share: 0.3, radii: 0.62, tint: [0.8, 0.82, 0.8] as Triple };
 const HELIOTROPE_WOOD: Wood = {
   twigGroups: { round: 6, up: 3 },
   branchGroups: 3,
   forksAt: { branch: 0.4, twig: 0.72 },
-  thick: { stem: 0.035, branch: 0.02, twig: 0.011, tip: 0.008 },
-  // (grey-brown: its bark is corky and furrowed, darker than naupaka's)
-  shade: [0.74, 0.74, 0.76],
+  thick: { stem: 0.035, branch: 0.02, twig: 0.009, tip: 0.006 },
+  // (the grey of its limbs' bark: a warm brown, its twigs were another tree's)
+  shade: [0.6, 0.72, 0.95],
   rootedBelow: 0,
   footInwards: 0,
   twigsTurnUp: false,
@@ -466,14 +466,23 @@ export function treeHeliotropeWood(): PlantModel {
   const wood = createPlantShape(() => 0.5, { inLeafAtlas: false });
   const { metresAlong } = HELIOTROPE_BARK;
   let along = 0;
-  /** A run of wood through `points`, as thick at each as `radii` says. */
-  const run = (points: readonly Triple[], radii: readonly number[], isLimb: boolean) => {
+  // A run of wood through `points`, as thick at each as `radii` says. `leaves` is the way the
+  // wood it springs from runs there: its first ring is that wood's, round and level in the
+  // trunk's top, and not drawn out along its own lean (which stood a ledge out of the fork's
+  // far side).
+  const run = (
+    points: readonly Triple[],
+    radii: readonly number[],
+    isLimb: boolean,
+    leaves?: Triple,
+  ) => {
     const way = (from: Triple, to: Triple): Triple => {
       const length = lengthOf(from, to) || 1;
       return [(to[0] - from[0]) / length, (to[1] - from[1]) / length, (to[2] - from[2]) / length];
     };
     // The way it runs at each point: at a bend, half way between the two stems that meet there.
     const runsAt = points.map((point, at): Triple => {
+      if (at === 0 && leaves !== undefined) return leaves;
       const before = at > 0 ? way(points[at - 1], point) : way(point, points[at + 1]);
       const after = at + 1 < points.length ? way(point, points[at + 1]) : before;
       return [before[0] + after[0], before[1] + after[1], before[2] + after[2]];
@@ -499,7 +508,7 @@ export function treeHeliotropeWood(): PlantModel {
   for (const [x, y, z] of HELIOTROPE_LIMBS) {
     const { elbow, end } = heliotropeLimb(x, y, z);
     // (each limb's bark begins where the last's left off, so that no two wear the same stretch)
-    run([HELIOTROPE_FORK, elbow, end], [0.15, 0.09, 0.04], true);
+    run([HELIOTROPE_FORK, elbow, end], [0.15, 0.09, 0.04], true, [0, 1, 0]);
   }
   return wood.model();
 }

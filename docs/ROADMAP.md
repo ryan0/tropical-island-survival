@@ -22,8 +22,9 @@ mended; the hedge (naupaka) taken through two critics; the island planted again 
 no clashes; the scrub and the beach sunflower built the hedge's way; and the first tree, the heliotrope, given
 its own leaves and its own bark. **What to do first next:** (1) have Ryan look, on the desktop and the phone,
 and read the phone's frame rate among the plants: the frame draws about a third more triangles and a sixth
-more draws than when the sittings began, and the phone has seen none of the second sitting; (2) a critic on
-the heliotrope and the scrub, which none has seen; (3) the broadleaf tree and the grove, the last kinds with
+more draws than when the sittings began, and the phone has seen none of the second sitting; (2) the
+heliotrope's frame and twigs, which its critic found worst ("a candelabra", "starbursts": its list is below),
+and a critic on the scrub, which none has seen; (3) the broadleaf tree and the grove, the last kinds with
 painted leaves and painted, banded trunks: photographs for Pisonia's bark and leaf are gathered
 (`docs/reference-photos/islet-trees-for-pictures.md`), and the way is the heliotrope's (`leaf-rosettes.ts`
 for a whorled leaf, `bark-laying.ts` and a part of its own for the wood); (4) the pandanus's own round. What
@@ -3030,13 +3031,13 @@ and now):
 | View | Start | After the first sitting | After the hedge's leaves | At the second sitting's end |
 |---|---|---|---|---|
 | From the sea | 974 in 528 | 1028 in 579 | 1045 in 579 | 1009 in 631 |
-| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 | 1434 in 617 |
-| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 | 1192 in 512 |
+| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 | 1442 in 617 |
+| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 | 1200 in 512 |
 | The islet's middle | 799 in 323 | 894 in 354 | 1045 in 362 | 1090 in 379 |
 | From the lagoon | 909 in 310 | 948 in 336 | 971 in 336 | 925 in 347 |
 | Above the home shore | 909 in 518 | 956 in 556 | 957 in 556 | 902 in 599 |
 | The east arm from the air | 799 in 506 | 815 in 524 | 815 in 524 | 794 in 550 |
-| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 | 1413 in 593 |
+| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 | 1421 in 593 |
 | Walking along the hedge | 831 in 396 | 939 in 432 | 1146 in 448 | 1154 in 457 |
 
 (The last column is after everything below: the cups, the scrub, the sunflower, and the heliotrope's leaves
@@ -3153,8 +3154,30 @@ the lean (`runs` on a stem), or it is a blade. The bark is drawn half as light a
 camera made a pale bark a middle grey: at the photograph's tone the trunk under its crown was black.
 Such a limb is lit square to the way it runs: lit as an upright stem is, it was bright along its underside.
 *Open:* a limb meets the trunk in a butt end; the twigs of one fork fan out straight, which shows from under the crown; its flowers (curled white
-sprays) are only buds; the bark's picture can be told coming round again from three metres; no critic has
-seen it.
+sprays) are only buds; the bark's picture can be told coming round again from three metres.
+
+**The critic on the heliotrope** (the same night, shown it before the last three mends): no at every
+distance; "a generic park tree" at 6 m, nearest at 12 m, where its hue is right. Acted on at once: its trunk
+in the sun was cream (drawn half as light again as its photograph; now a seventh); a ledge stood out of the
+fork's far side (each limb's first ring was drawn out along the limb's own lean; it is the trunk's now); a
+limb's underside was brighter than its top; the leaves near the eye were lime beside black ones further up
+the crown (a felted leaf lets little light through, and the inner shell is less dark); a twentieth of the
+crown was bright yellow leaves (next to none now); its buds were hidden among the young leaves (larger, and
+clear of them); its twigs were warm brown tubes on grey limbs (grey, and thinner). **Still open from its
+list, worst first:**
+- *Straight twigs meeting in mid-air "starbursts", like a geodesic dome,* seen from under the crown; one runs
+  straight for a third of the picture. The hedge's twigs turn up into their rosettes; a tree's want more: to
+  fork again, taper and wander.
+- *The frame is a candelabra:* an upright straight trunk and six equal straight limbs fanned from one point.
+  The tree leans, forks low into two to four crooked limbs, and forks again; old ones rest limbs on the sand.
+- *A lollipop:* an open crown (sky shows through 3 to 16 parts in a hundred of it; in the photographs none to
+  2) high on a clear trunk, where the plant is a dense dome to the ground or near it.
+- *Its rosettes read as lobed fig leaves from afar:* one star at one size, each facing the eye, evenly spread.
+- *The bark is fine flakes:* no plates that stand out, no lichen; evening the cut finely took the scar out
+  and the plates' relief with it. A limb's joints are creased, and limbs pass through one another at the fork.
+- *No pale midrib or pale edge to a leaf, and no silver:* the cut is the leaf's outer two fifths. A whole
+  leaf, held flat, is among the photographs gathered since.
+- Under thin cloud its crown is as contrasty as in sun (the scene's light).
 
 **A test that waited five seconds** (`tests/built-page.spec.ts`). The page reads its photographs and only
 then builds itself, which the browser's "loaded" does not wait for. The test waited five seconds after

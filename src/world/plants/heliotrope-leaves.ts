@@ -32,7 +32,7 @@ const HELIOTROPE_LEAF: RosetteLeaf = {
     [1, 0],
   ],
   readInside: { edge: 0.8, fromStalk: 0.04 },
-  leaves: 12,
+  leaves: 14,
   // (an open whorl: the outer leaves stand out nearly level and droop at the tip)
   rises: [1.3, 0.5],
   lengths: [0.45, 1],
@@ -41,7 +41,8 @@ const HELIOTROPE_LEAF: RosetteLeaf = {
   laidOpen: { rises: [0.5, 0.1], bendsBack: 0.25 },
   fold: 0.22,
   facesAcross: { atMidrib: -0.08, atEdge: 0.3 },
-  yellowed: { share: 0.05, tint: [1.3, 1.02, 0.6] },
+  // (few: a twentieth of the crown's dots were bright yellow, and the photographs have next to none)
+  yellowed: { share: 0.015, tint: [1.18, 1.02, 0.68] },
 };
 
 const PLAIN = plainSpotOf(HELIOTROPE_LEAF.picture);
@@ -50,11 +51,12 @@ const IN_BUD: readonly number[] = [0, 2];
 // (lengths as shares of the longest leaf's: so many buds, each so large, on a ball so large,
 // standing so far up out of the rosette's middle)
 const BUDS = {
-  count: 10,
-  radius: 0.042,
-  ball: 0.085,
-  up: 0.34,
-  colour: [0.84, 0.95, 0.78] as Triple,
+  count: 12,
+  radius: 0.05,
+  ball: 0.11,
+  // (clear of the young leaves that stand up round it: lower, it was hidden among them)
+  up: 0.46,
+  colour: [0.9, 0.97, 0.86] as Triple,
 };
 
 /** What a rosette of tree heliotrope bears beside its leaves: on some, a ball of buds. */

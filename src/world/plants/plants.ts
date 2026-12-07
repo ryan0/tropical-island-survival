@@ -323,6 +323,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     createShape: (which: number, isLaidOpen: boolean) => BufferGeometry,
     gloss: Gloss | null,
     atMost: number,
+    through: Rgb,
   ): { look: ReturnType<typeof leafyLook>; asLeaves: NonNullable<PlantPart['sprigAsLeaves']> } {
     const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
@@ -330,7 +331,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const lit = lightLeavesFromBothSides(
       new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
       name,
-      rosettes.through,
+      through,
     );
     const laidOpen = shapes.map((_, which) => createShape(which, true));
     const look = leafyLook(
@@ -362,6 +363,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     createNaupakaRosette,
     rosettes.gloss,
     rosettes.atMost,
+    rosettes.through,
   );
   // (a heliotrope's leaf is silky with down, and does not shine)
   const { look: heliotrope, asLeaves: heliotropeRosette } = rosetteLook(
@@ -371,6 +373,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     createHeliotropeRosette,
     null,
     rosettes.atMostOfATree,
+    rosettes.throughAFeltedLeaf,
   );
   const heliotropeBarkPicture = new CanvasTexture(
     tonedPicture(photographs.heliotropeBark, 512, 512, plantsConfig.heliotropeBark.tone),

@@ -83,10 +83,11 @@ export const plantsConfig = {
    * stretches (bark-laying.ts).
    */
   heliotropeBark: {
-    // (lighter than its photograph, whose camera made a pale bark under cloud a middle grey:
-    // at the photograph's own tone the trunk under its crown was black)
-    tone: [1, 0.96, 0.89],
-    lightened: 1.5,
+    // (a little lighter than its photograph, whose camera made a pale bark under cloud a middle
+    // grey: at the photograph's own tone the trunk under its crown was black; half as light
+    // again, a trunk the sun reached was cream)
+    tone: [1, 0.98, 0.93],
+    lightened: 1.15,
     broad: { across: 0.31, down: 0.23, share: 0.6 },
   },
   /**
@@ -108,6 +109,8 @@ export const plantsConfig = {
     within: 4.6,
     grownWithin: 3.4,
     through: [0.26, 0.34, 0.1],
+    /** The same for a leaf thick with down, which lets little through: lit from behind as a thin leaf is, a heliotrope's leaves near the eye were lime beside the dark ones further up its crown. */
+    throughAFeltedLeaf: [0.1, 0.13, 0.05],
     /**
      * A naupaka leaf is fleshy and waxed: how much of the sun its upper side shines back where
      * it faces half way between sun and eye, how tight that shine is and how far it is
