@@ -60,6 +60,7 @@ export const plantsConfig = {
    */
   tones: {
     naupaka: [0.46, 0.6, 0.54],
+    beachCreeper: [0.74, 0.78, 0.66],
   },
   /** A hedge shrub this many times its model's size or more is the tall model, which has more leaves and not larger ones. */
   tallHedgeFromSize: 1.35,
@@ -143,6 +144,8 @@ export const plantsConfig = {
       reach: 2.5,
       shownWithin: 70,
       simplerBeyond: 11,
+      // (tried casting shadows, 6 December 2026: the shadows' picture is too coarse to put a leaf's
+      // shade on the sand a finger under it)
       castsShadow: false,
     },
     /** Lumps of coral rock washed up on the beach. */

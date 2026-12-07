@@ -1,3 +1,4 @@
+import beachCreeper from './pictures/beach-creeper.webp';
 import naupakaRosettes from './pictures/naupaka-rosettes.webp';
 
 // Some plants' leaves are cut from photographs of the real plants, whose authors CREDITS.md names
@@ -8,6 +9,8 @@ import naupakaRosettes from './pictures/naupaka-rosettes.webp';
 export interface PlantPhotographs {
   /** Four rosettes of naupaka's leaves, laid out as a leaf atlas's four sprigs are. */
   naupakaRosettes: HTMLImageElement;
+  /** Three leaves of beach morning glory from above, and one of its flowers face on. */
+  beachCreeper: HTMLImageElement;
 }
 
 async function read(file: string): Promise<HTMLImageElement> {
@@ -18,6 +21,6 @@ async function read(file: string): Promise<HTMLImageElement> {
 }
 
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
-  const [rosettes] = await Promise.all([read(naupakaRosettes)]);
-  return { naupakaRosettes: rosettes };
+  const [rosettes, creeper] = await Promise.all([read(naupakaRosettes), read(beachCreeper)]);
+  return { naupakaRosettes: rosettes, beachCreeper: creeper };
 }

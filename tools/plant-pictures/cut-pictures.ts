@@ -103,7 +103,13 @@ async function drawSheet([size, cuts, quality]: readonly [
         const x = ((i % acrossFine) + 0.5) / acrossFine - 0.5;
         const y = (Math.floor(i / acrossFine) + 0.5) / downFine - 0.5;
         const isWithin = (x * 2) ** 2 / withinAcross ** 2 + (y * 2) ** 2 / withinDown ** 2 <= 1;
-        isOwn[i] = lessBlue > 0.2 && isWithin ? 1 : 0;
+        // A flower's pink has less green than red or blue.
+        const lessGreen = (Math.min(red, blue) - green) / brightest;
+        const isItsColour =
+          cut.kept === 'pink'
+            ? lessGreen > 0.08
+            : lessBlue > 0.2 && (cut.kept === 'leaf-on-pale' || green >= red * 0.97);
+        isOwn[i] = isItsColour && isWithin ? 1 : 0;
       }
       // What is behind it: every dot not its colour that can be reached from the square's edge.
       // (A white glint in the middle of a leaf cannot, and so stays part of the leaf.)

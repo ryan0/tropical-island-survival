@@ -150,6 +150,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const naupaka = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.naupakaRosettes, plantsConfig.tones.naupaka),
   );
+  const creeper = leafyLook(
+    leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
+  );
   const barkPicture = new CanvasTexture(models.bark);
   const bark = new MeshLambertMaterial({ map: barkPicture, vertexColors: true });
   const plainLeaves = lightLeavesFromBothSides(
@@ -349,7 +352,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // the harder the sea beats; a thread of them behind the lagoon's; a few under the scrub.
       name: 'vineMat',
       config: kinds.vineMat,
-      parts: [{ model: models.vineMat, material: plainLeaves }],
+      parts: [{ model: models.vineMat, ...creeper }],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.vineMat.ground)) return 0;
         const onto = between(belts.creepersOntoBeach, spot.exposure);
@@ -357,7 +360,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const onTheLagoonBeach = inBelt(spot.behindLagoon, -0.5, 1.5, 0.7);
         const chance = Math.max(0.75 * onTheOceanBeach, 0.35 * onTheLagoonBeach, 0.06);
         if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
-        return 0.7 + random() * 0.8;
+        // (a mat is larger by having longer runners, in truth; its leaves are the size they are,
+        // so ours are not made much larger or smaller)
+        return 0.85 + random() * 0.45;
       },
       chooseColour(colour) {
         const brightness = 0.95 + random() * 0.3;

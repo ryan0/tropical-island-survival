@@ -1,10 +1,11 @@
 import type { BufferGeometry } from 'three';
 import type { Random } from '../../core/random';
+import { beachCreeper } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
 import { beachShrub, broadleafTree, groveTree, scrubBush, treeHeliotrope } from './leafy-plants';
 import type { PlantModel } from './plant-shape';
 import { rosette, screwPineLeaves, screwPineStems } from './strap-leaved-plants';
-import { coconut, coralLump, fallenFrond, stump, vineMat } from './things-on-the-ground';
+import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
 
 export type { PlantModel } from './plant-shape';
 
@@ -44,6 +45,9 @@ const HEDGE_SEED = 135792468;
 export const TALL_HEDGE_GROWN = 1.8;
 // 164 sprigs, eight numbers each.
 const DRAWN_BY_THE_OLD_HEDGE = 1312;
+const CREEPER_SEED = 864197532;
+// (counted as it ran)
+const DRAWN_BY_THE_OLD_CREEPER = 1611;
 
 /**
  * The random numbers the plants' shapes and pictures are made with. Not the island's layout: the
@@ -65,13 +69,17 @@ function onlyShape(full: BufferGeometry): PlantModel {
 export function createPlantModels(): PlantModels {
   const random = createShapeRandom(SHAPE_SEED);
   const { leafAtlas, bark } = drawLeafPictures(random);
-  // (the hedge's shrub was once made here from the shared stream: the numbers it drew are drawn
-  // and dropped, so that the kinds made after it keep their shapes until each has a stream of its own)
-  for (let drawn = 0; drawn < DRAWN_BY_THE_OLD_HEDGE; drawn++) random();
+  // A kind reworked has a stream of its own. It was once made here from the shared stream: the
+  // numbers it drew then are drawn and dropped where it stood in the order, so that the kinds
+  // made after it keep their shapes until each has a stream of its own.
+  const inPlaceOf = <Model>(drewSoMany: number, model: Model): Model => {
+    for (let drawn = 0; drawn < drewSoMany; drawn++) random();
+    return model;
+  };
   return {
     leafAtlas,
     bark,
-    beachShrub: beachShrub(createShapeRandom(HEDGE_SEED), 1),
+    beachShrub: inPlaceOf(DRAWN_BY_THE_OLD_HEDGE, beachShrub(createShapeRandom(HEDGE_SEED), 1)),
     beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), TALL_HEDGE_GROWN),
     broadleafTree: broadleafTree(random, createShapeRandom(FLOWERS_SEED)),
     scrubBush: scrubBush(random),
@@ -79,7 +87,7 @@ export function createPlantModels(): PlantModels {
     screwPineLeaves: screwPineLeaves(random),
     screwPineStems: screwPineStems(random),
     fallenFrond: onlyShape(fallenFrond()),
-    vineMat: vineMat(random),
+    vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(createShapeRandom(CREEPER_SEED))),
     stump: onlyShape(stump()),
     coralLump: onlyShape(coralLump()),
     coconut: onlyShape(coconut()),
