@@ -3843,7 +3843,7 @@ last column is the build at `8049124` with every far-off saving turned back):
 | From the lagoon | 1015 in 368 | 947 in 462 | 947 in 459 | 1070 in 414 |
 | Walking along the hedge | 1217 in 474 | 1094 in 585 | 1105 in 584 | 1374 in 529 |
 
-A redrawing of the shadows' picture: 846 thousand triangles at the start, 431 at the end. The third
+A redrawing of the shadows' picture: 846 thousand triangles at the start, 421 at the end. The third
 sitting ended at 1459 in 594 at the hedge, which was the aim to end under: by triangles it is met, with
 2,421 plants standing for 1,654; **by draws it is not**: a ninth to a quarter more than the sitting
 began with, from the smaller squares and from nine new kinds. (After the fourth round the afternoon added
