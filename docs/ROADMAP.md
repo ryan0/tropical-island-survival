@@ -84,9 +84,10 @@ where they lie, and under a long bent limb a blot as wide as the limb's box is w
 strip along it); leaves in the sun are a purer, lighter green than any photograph's and in shade near black,
 and a low sun is not yet warm (the light's); the stands do not grow into each other, and the palms are of one
 age; sand has no relief, and a frond's shadow no sharp edge; kinds not yet built (ironwood, a vine over the
-hedge, Guettarda); and a fallen frond near the eye wants building again, not tuning (three tries, and a blind
-choice went to the sheet it has: the note in `things-on-the-ground.ts` says what a fourth needs). The spider
-lily was built again at the end, by two blind choices, and is nearer; its leaves still crease like card.
+hedge, Guettarda); and heaps of fronds, where each lies alone. Two kinds were built again at the sitting's end
+by blind choices, and are nearer: the spider lily (its leaves still crease like card) and the fallen frond,
+which wears a dead frond's own picture and lies rolled over on one side (its rib is still a thin stick, and
+its straw wants measuring against the photographs' grey).
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
@@ -3812,6 +3813,23 @@ pineapple top" for the fifth time.
   little a judge leans to one side, so the sides must be mixed, and a run of one letter read against the
   key is "cannot tell". What every frond judge says both ways still lack is the same: leaflets "broken,
   split, curled, clumped, missing and frayed", greyed unevenly, and fronds in heaps and not singly.
+- *Then the frond's picture, which was what they had all been describing.* A fallen frond wore the living
+  frond's picture with its green taken out: an even comb, because a living frond is one. It has a dead
+  frond's own (`dead-frond-picture.ts`): narrow folded leaflets set closer, uneven in length, bent, lying on
+  their neighbours, broken, gone in runs, weathered stretch by stretch, on a broad rib brown at its foot.
+  Chosen in four pairs of five ("dry, folded leaflets" against "flat paper feathers"); the pair against was
+  the frond three metres off, "a fence on stilts, with its midrib held clear of the sand". So next the
+  shape: rolled over on one side with its rib lower, that side's leaflets along the sand and the other's
+  stood off the rib with their tips in the air. Chosen in five of five. And a third on that judge's
+  account, slumped lower still on a broad grey rib and greyer, was passed over in all five ("faint grey
+  ladder shapes that almost vanish into the ground"), and is not in the build. Two judges running say the
+  frond kept is "a little too golden" beside the atoll photographs' silver-grey, the second that the grey
+  one was "closer in tone but worse in every other respect": that is to measure (`LOOK.md` has dead fronds
+  grey), not to choose blind. What both still share: each frond "lies alone as a tidy, flat feather" on a
+  rib that is "a thin stick", where the photographs have "matted, overlapping heaps" and "a thick, heavy,
+  boot-shaped base, partly sunk into the litter". The order that worked, for the next kind: the picture
+  before the shape, one thing a trial, the judge's account of what both share as the next trial's brief,
+  and stop at the first trial passed over.
 - *The naupaka's flowers, "jagged pale star cut-outs" for two rounds:* five petals each run to a point
   made a paper crown. They are round-ended (`blunt` in `addPetals`).
 - *The lily's flowers* are a white the sun does not push past what a screen shows ("a glowing fuzzy tuft"),
@@ -3877,22 +3895,22 @@ trunks, the heliotropes and the pandanus (six parts to a square): a kind's parts
 could be one shape.
 
 **Lessons.** A critic's list changes more than it shortens, as before; what all three surveys agreed on was
-worth more than any one list. A mend can be the next round's fault (the black hearts, the flat stars), and its mend the
-round after's (the streaks, the slabs): the round after a mend is not optional, and a thing that three
-rounds cannot make right near the eye belongs far off or nowhere. Two faults this sitting were named from reading and were something
-else when drawn (the pale rims; the pentagons): hide the suspect and look. A thing's rank or amount shown through a soft threshold is a field of ghosts.
-The same tint that is right on average can be wrong in the sun (the heliotrope measured as its photographs
-did and was lime). Before a blind test, cut the build's stamp out of the pictures: it reads `-dirty` on one of
-each pair. From the afternoon: a critic's words say what is wrong and not which of two things is better. The
-fallen frond's close-up was built three times on words and settled in one blind choice, which is where it
-should have gone after the first. Two more causes named from reading were wrong (the dotted lines were not
-the ribs' and twigs' thickness; the mush in the middle distance was not how far off single things show):
-each cost a build to find out, and each was turned back. A blind choice is cheap (two minutes, five pairs) and
-says what a round of critics cannot: use it after the first build of anything, with the sides mixed by
-hand if the shuffle leaves them nearly all one way, and read a run of one letter against the key before
-believing it. A picture two kinds wear is changed for both: the
-lily's new green turned the sprouts teal, and the bench of one kind did not show it. And the hour of the
-"late afternoon" views (day phase 0.7) is mid-afternoon, with the sun still high: the critics' "late
+worth more than any one list. A mend can be the next round's fault (the black hearts, the flat stars), and its
+mend the round after's (the streaks, the slabs): the round after a mend is not optional, and a thing that
+three rounds cannot make right near the eye belongs far off or nowhere. Two faults this sitting were named
+from reading and were something else when drawn (the pale rims; the pentagons): hide the suspect and look. A
+thing's rank or amount shown through a soft threshold is a field of ghosts. The same tint that is right on
+average can be wrong in the sun (the heliotrope measured as its photographs did and was lime). Before a blind
+test, cut the build's stamp out of the pictures: it reads `-dirty` on one of each pair. From the afternoon: a
+critic's words say what is wrong and not which of two things is better. The fallen frond's close-up was built
+three times on words and settled in one blind choice, which is where it should have gone after the first. Two
+more causes named from reading were wrong (the dotted lines were not the ribs' and twigs' thickness; the mush
+in the middle distance was not how far off single things show): each cost a build to find out, and each was
+turned back. A blind choice is cheap (two minutes, five pairs) and says what a round of critics cannot: use it
+after the first build of anything, with the sides mixed by hand if the shuffle leaves them nearly all one way,
+and read a run of one letter against the key before believing it. A picture two kinds wear is changed for
+both: the lily's new green turned the sprouts teal, and the bench of one kind did not show it. And the hour of
+the "late afternoon" views (day phase 0.7) is mid-afternoon, with the sun still high: the critics' "late
 afternoon reads as noon" is partly the views' doing.
 
 

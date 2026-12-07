@@ -22,9 +22,11 @@ import {
 // of planks"; and eighty-four fine ones, which a fresh judge shown both blind passed over for the
 // sheet in five pairs of five: "too sparse and too straight... a pencil-thin bright rib, where
 // the photos show a broad grey board". Whoever tries again: as many leaflets as the picture has,
-// lying on the sand, on a rib as broad as a hand. What a blind choice did take, four pairs of
-// five, was a picture of its own for the sheet (dead-frond-picture.ts). docs/ROADMAP.md, "The
-// fourth sitting".)
+// lying on the sand, on a rib as broad as a hand. What blind choices did take was a picture of
+// its own for the sheet (dead-frond-picture.ts; four pairs of five) and the sheet rolled over on
+// one side with its rib lower (five of five). Slumped lower still, on a broad grey rib and
+// greyer, it was passed over in all five: "faint grey ladder shapes that almost vanish into the
+// ground". docs/ROADMAP.md, "The fourth sitting".)
 const FROND = {
   lengths: 7,
   long: 3.6,
