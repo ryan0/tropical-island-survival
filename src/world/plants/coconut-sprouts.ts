@@ -26,13 +26,16 @@ const SPROUT_LEAF: StrapLeaf = {
   channel: 0.5,
   footWidth: 0.3,
   widestAt: 0.6,
+  // (These multiply the lily's picture, which since 7 December 2026 has more red and has blue
+  // of its own, `plantsConfig.blueOfGreen`: they were set again then to the colours they gave
+  // before.)
   oldTint: [
-    [1.3, 1.02, 0.6],
-    [1.55, 1.0, 0.45],
+    [1.15, 1.02, 0.25],
+    [1.37, 1.0, 0.18],
   ],
   shade: [0.7, 1],
   // (a palm's green: darker and bluer than the lily's)
-  green: [0.74, 0.88, 1.5],
+  green: [0.66, 0.88, 0.38],
   // (a seedling's stalks are orange where they leave the nut)
   footTint: [2.1, 1.25, 0.5],
 };

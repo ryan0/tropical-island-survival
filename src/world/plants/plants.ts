@@ -44,7 +44,7 @@ import {
   type Gloss,
 } from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
-import { tonedPicture, type PlantPhotographs } from './photographs';
+import { softenedPicture, tonedPicture, type PlantPhotographs } from './photographs';
 import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
 import { plantsConfig, type PlantKindConfig } from './plants-config';
 import { drawSprigPictures, SPRIG_CELL_SHOWS } from './rosette-pictures';
@@ -582,12 +582,17 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     [kinds.fallenLeaf.shownWithin - 3, kinds.fallenLeaf.shownWithin],
     'fallen leaves',
   );
+  // (its fibres' lights and darks softened: a whole nut wears a skin, through which they show,
+  // and as stark as the photograph's bare fibre they were "combed hair")
   const huskPicture = new CanvasTexture(
-    tonedPicture(
-      photographs.coconutHusk,
-      photographs.coconutHusk.naturalWidth,
-      photographs.coconutHusk.naturalHeight,
-      plantsConfig.tones.coconutHusk,
+    softenedPicture(
+      tonedPicture(
+        photographs.coconutHusk,
+        photographs.coconutHusk.naturalWidth,
+        photographs.coconutHusk.naturalHeight,
+        plantsConfig.tones.coconutHusk,
+      ),
+      plantsConfig.fallenFromPalms.husksFibresSoftened,
     ),
   );
   huskPicture.wrapS = RepeatWrapping;
@@ -598,9 +603,16 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     photograph: HTMLImageElement,
     tone: Rgb,
     name: string,
+    blueOfGreen = 0,
   ): Pick<PlantPart, 'material' | 'shadowMaterial'> {
     const picture = new CanvasTexture(
-      tonedPicture(photograph, photograph.naturalWidth, photograph.naturalHeight, tone),
+      tonedPicture(
+        photograph,
+        photograph.naturalWidth,
+        photograph.naturalHeight,
+        tone,
+        blueOfGreen,
+      ),
     );
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF);
@@ -622,7 +634,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     };
   }
   // The spider lily's own picture: a stretch of its leaf, and a head of its flowers cut out.
-  const lily = cutOutLook(photographs.crinum, plantsConfig.tones.crinum, 'spider lily');
+  const lily = cutOutLook(
+    photographs.crinum,
+    plantsConfig.tones.crinum,
+    'spider lily',
+    plantsConfig.blueOfGreen.crinum,
+  );
   // The atoll fern's: one whole frond.
   const fern = cutOutLook(photographs.atollFern, plantsConfig.tones.atollFern, 'atoll fern');
   // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.

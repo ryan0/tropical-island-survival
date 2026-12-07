@@ -886,11 +886,13 @@ const NUT = {
   round: 10,
   along: 8,
   halfLength: 0.95,
-  thickness: 0.72,
-  ridges: 0.13,
+  // (stout, three-sided and blunt at both ends: slimmer, and running to a point, it was "one
+  // pointed egg")
+  thickness: 0.78,
+  ridges: 0.17,
   fatterEnd: 0.16,
   /** How its outline runs to each end: the lower the number, the blunter (its stalk's end, its far end). */
-  ends: [0.7, 1.15],
+  ends: [0.62, 0.86],
   /** Its husk's picture is laid so many times round it, and once along it: the fibres run from end to end. */
   huskRound: 3,
 };

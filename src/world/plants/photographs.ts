@@ -94,12 +94,15 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
 /**
  * A photograph at a size, its colours multiplied by `tone`: a photograph is as bright as its
  * camera made it, and a thing's own colour, which the island's sun then lights, is darker.
+ * `blueOfGreen` is for a leaf photographed with the sun behind it, which has no blue to multiply:
+ * each dot is given at least that share of its green as blue.
  */
 export function tonedPicture(
   photograph: CanvasImageSource,
   width: number,
   height: number,
   [red, green, blue]: Rgb,
+  blueOfGreen = 0,
 ): HTMLCanvasElement {
   const { canvas, context } = createCanvas(width, height, 'a photograph, toned');
   context.drawImage(photograph, 0, 0, width, height);
@@ -110,5 +113,43 @@ export function tonedPicture(
   context.globalCompositeOperation = 'destination-in';
   context.drawImage(photograph, 0, 0, width, height);
   context.globalCompositeOperation = 'source-over';
+  if (blueOfGreen > 0) {
+    // (dot by dot, once: no way of laying one picture over another gives a colour a share of
+    // another's)
+    const dots = context.getImageData(0, 0, width, height);
+    for (let at = 0; at < dots.data.length; at += 4) {
+      dots.data[at + 2] = Math.max(dots.data[at + 2], dots.data[at + 1] * blueOfGreen);
+    }
+    context.putImageData(dots, 0, 0);
+  }
+  return canvas;
+}
+
+/**
+ * A picture with every dot brought so far towards the mean of them all, 0 (not at all) to 1: its
+ * lights and darks softened, its colour as it was.
+ */
+export function softenedPicture(
+  picture: HTMLCanvasElement,
+  towardsItsMean: number,
+): HTMLCanvasElement {
+  const { width, height } = picture;
+  const { canvas, context } = createCanvas(width, height, 'a picture, softened');
+  context.drawImage(picture, 0, 0);
+  const dots = context.getImageData(0, 0, width, height);
+  const sum = [0, 0, 0];
+  for (let at = 0; at < dots.data.length; at += 4) {
+    sum[0] += dots.data[at];
+    sum[1] += dots.data[at + 1];
+    sum[2] += dots.data[at + 2];
+  }
+  const count = dots.data.length / 4;
+  for (let at = 0; at < dots.data.length; at += 4) {
+    for (let channel = 0; channel < 3; channel++) {
+      const mean = sum[channel] / count;
+      dots.data[at + channel] += (mean - dots.data[at + channel]) * towardsItsMean;
+    }
+  }
+  context.putImageData(dots, 0, 0);
   return canvas;
 }

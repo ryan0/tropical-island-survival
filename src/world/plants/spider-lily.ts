@@ -25,12 +25,12 @@ const LILY = {
   // (short, and the pale tan of old leaf bases: tall and green it was "a fan on a post")
   neck: { height: 0.15, radius: [0.09, 0.07], sides: 6 },
   // (a clump of them: with two dozen it was "a yucca-like fan of a few narrow leaves")
-  leaves: 36,
+  leaves: 40,
   /** A leaf's length and its greatest width (m), the innermost and the outermost. */
   length: [0.62, 1.12],
   // (a hand wide and more: narrower and folded to a channel, they were "narrow daggers in a
   // star like an agave")
-  width: [0.15, 0.215],
+  width: [0.16, 0.225],
   /** How far it rises from level where it leaves the neck (radians), the innermost and the outermost. */
   // (steeply, all of them, and arching over in their outer half: rising a little and bending
   // from the foot, they lay out flat round the neck, "a stiff, spiky agave-like rosette" from
@@ -47,26 +47,32 @@ const LILY = {
   footWidth: 0.6,
   // (widest a third of the way along, and a long point from there: widest half way and blunt,
   // a leaf was a paddle)
-  widestAt: 0.3,
-  tapers: 1.9,
+  // (and, the fourth time it was "an agave... narrow and pointed": a strap, as wide for most
+  // of its length as it is at its widest, and a short point)
+  widestAt: 0.42,
+  tapers: 2.7,
   /** The outermost so many are old: what their colour is multiplied by at foot and tip, and how far they droop more. */
-  old: 4,
+  // (yellow at the foot and brown by the tip, lying out on the ground: the photographs' clumps
+  // all have them)
+  old: 6,
   oldTint: [
     [1.25, 1.0, 0.62],
-    [1.45, 0.95, 0.42],
+    [1.3, 0.86, 0.45],
   ] as readonly [Triple, Triple],
   /** A living leaf's shade at its foot, down among the others, and along the rest of it. */
-  shade: [0.62, 1],
+  // (a little: at three fifths, the middle of the clump was "a faceted dark star")
+  shade: [0.8, 1],
   /**
-   * What a living leaf's colour is multiplied by: its picture is of a leaf with the sun behind it,
-   * which has next to no blue, and some is put back.
+   * What a living leaf's colour is multiplied by. (Nothing: its picture is of a leaf with the sun
+   * behind it, which has next to no blue, and that is put back in the picture itself,
+   * `plantsConfig.blueOfGreen`.)
    */
-  green: [1.0, 1, 1.75] as Triple,
+  green: [1.0, 1, 1] as Triple,
   /** The stalk of flowers: where its head is (m), and its thickness. */
   // (stout, and over the leaves: at their height its head was "a white puff" among them)
   stalk: { head: [0.14, 1.08, 0.07] as Triple, radius: 0.018 },
   /** The head of flowers: how far across (m), and what its picture's colours are multiplied by (white, where the leaves' tone would dim it). */
-  head: { across: 0.36, white: [1.56, 1.39, 1] as Triple },
+  head: { across: 0.36, white: [1.34, 1.34, 0.98] as Triple },
 } as const;
 
 const GOLDEN_ANGLE = 2.39996;

@@ -69,6 +69,8 @@ export const plantsConfig = {
     /** The middle of a crown, for that: within this share of its reach. */
     theBunchIsWithin: 0.4,
     shareOfNutsWeathered: 0.6,
+    /** How far the husk's picture is brought towards its mean colour, 0 to 1. */
+    husksFibresSoftened: 0.45,
     trunks: [0.02, 0.3],
     sprouts: [0.015, 0.45],
     /**
@@ -98,7 +100,7 @@ export const plantsConfig = {
   tones: {
     naupakaLeaf: [0.55, 0.6, 0.28],
     // (its photograph is of a leaf with the sun behind it, a bright yellow-green)
-    crinum: [0.7, 0.77, 1],
+    crinum: [0.79, 0.77, 1],
     // (its photograph is in hard sun, its fibres near white)
     coconutHusk: [0.72, 0.7, 0.68],
     // (Pisonia's leaf, dead: what each fallen leaf's own colour then multiplies)
@@ -124,6 +126,15 @@ export const plantsConfig = {
     // (its photograph is under cloud, a deep even green)
     beachPea: [1.0, 0.94, 0.9],
     beachSunflower: [0.86, 1, 1],
+  },
+  /**
+   * And for a photograph with none of a colour to multiply, the least share of a dot's green that
+   * it has as blue: the lily's leaf was photographed with the sun behind it and has no blue at
+   * all, where the photographs of the whole plant have a quarter to two fifths as much blue as
+   * green (ours measured a tenth: "acid yellow-green").
+   */
+  blueOfGreen: {
+    crinum: 0.5,
   },
   /**
    * The share of the sun's light that reaches a leaf of a tall tree's roof in the shade of the
