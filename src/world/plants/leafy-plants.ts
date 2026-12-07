@@ -155,6 +155,7 @@ function growWoodUnder(
  */
 export function beachShrub(random: Random, grown: number): PlantModel {
   const shrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
+  const everyRosette: SprigPlace[] = [];
   for (const { centre, radii, reachBelowMiddle, share } of NAUPAKA_MASSES) {
     const rosettes = shrub.addLeafMass({
       centre: times(centre, grown),
@@ -167,8 +168,9 @@ export function beachShrub(random: Random, grown: number): PlantModel {
       ...NAUPAKA,
     });
     growWoodUnder(shrub, rosettes, [centre[0] * grown, 0, centre[2] * grown], grown);
+    everyRosette.push(...rosettes);
   }
-  return shrub.model();
+  return { ...shrub.model(), sprigs: everyRosette };
 }
 
 // Beach sunflower (Wollastonia biflora; docs/ISLET.md): a scrambling thicket waist to chest

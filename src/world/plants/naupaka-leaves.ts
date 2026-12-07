@@ -1,0 +1,185 @@
+import { BufferGeometry, Float32BufferAttribute } from 'three';
+import type { Triple } from '../../core/maths';
+import { createRandomStreams } from '../../core/random';
+
+// A rosette of naupaka as its own leaves, for the rosettes within a few metres of the eye
+// (near-instances.ts draws it there over the plant's own shape). Each leaf is a shape of its
+// own, bent along its length and folded a little along its midrib, and its outline is the
+// outline of the leaf in the photograph its face is read from: there is no cut-out edge to show
+// its dots, and each leaf takes the light as it faces.
+
+// The leaf in the picture (pictures/naupaka-leaf.webp, 512 by 256): where its stalk and its tip
+// are, in the picture's dots, and how far its edge stands from its midrib at each share of the
+// way along, as a share of its length. Measured on the photograph: a broad spoon, widest seven
+// tenths of the way along. Its upper half is read for both halves of ours (the lower is turned
+// from the camera, and narrow).
+const PICTURE = { width: 512, height: 256, stalk: [46.7, 118.7], tip: [330, 141.3] } as const;
+const OUTLINE: readonly (readonly [along: number, edge: number])[] = [
+  [0.26, 0.095],
+  [0.5, 0.235],
+  [0.72, 0.28],
+  [0.9, 0.21],
+  [1, 0],
+];
+
+const LEAVES = 11;
+const GREEN: Triple = [1, 1, 1];
+/** A leaf this far round from the last (the golden angle), the first innermost. */
+const TURN_BETWEEN_LEAVES = 2.39996;
+// From the innermost leaf to the outermost: how far each stands up from lying flat (radians),
+// how long it is, and how far its tip bends back down.
+const RISES: readonly [inner: number, outer: number] = [1.25, 0.42];
+const LENGTHS: readonly [inner: number, outer: number] = [0.5, 1];
+const BENDS_BACK: readonly [inner: number, outer: number] = [0.08, 0.42];
+/** How far a leaf's edges stand above its midrib, as a share of its half width: it is folded like a boat, a little. */
+const FOLD = 0.16;
+/**
+ * How far each half's face is lit as leaning its own way. Less than the fold itself: lit as
+ * steeply as it is folded, a leaf was a light half and a dark half, like folded paper.
+ */
+const FOLD_IN_THE_LIGHT = 0.06;
+/** How many shapes of rosette there are: one for each of a leaf atlas's four sprigs. */
+export const ROSETTE_SHAPES = 4;
+/** This share of a rosette's outer leaves are old and yellowed, to this colour beside the green. */
+const YELLOWED = { share: 0.07, tint: [1.22, 1.08, 0.62] as Triple };
+const rosetteStreams = createRandomStreams(192837465);
+
+/** One leaf from the rosette's middle: `out` is the level way it grows, `rise` how steeply. */
+function addLeaf(
+  positions: number[],
+  uvs: number[],
+  normals: number[],
+  colours: number[],
+  out: number,
+  rise: number,
+  length: number,
+  bendsBack: number,
+  shade: number,
+  tint: Triple,
+): void {
+  const [stalkX, stalkY] = PICTURE.stalk;
+  const alongX = PICTURE.tip[0] - stalkX;
+  const alongY = PICTURE.tip[1] - stalkY;
+  const pictureLength = Math.hypot(alongX, alongY);
+  const cosOut = Math.cos(out);
+  const sinOut = Math.sin(out);
+  // The rows across the leaf, stalk to tip: its midrib and its two edges.
+  const rows: { middle: Triple; left: Triple; right: Triple; normal: Triple; uv: number[] }[] = [];
+  let level = 0;
+  let height = 0;
+  let last = 0;
+  for (const [along, edge] of [[0, 0.02] as const, ...OUTLINE]) {
+    const slope = rise - bendsBack * along * along * 2.2;
+    level += Math.cos(slope) * (along - last) * length;
+    height += Math.sin(slope) * (along - last) * length;
+    last = along;
+    const half = edge * length;
+    const middle: Triple = [cosOut * level, height, sinOut * level];
+    // Across the leaf: level, square to the way it grows; its edges lifted by the fold.
+    const acrossX = -sinOut;
+    const acrossZ = cosOut;
+    const lift = half * FOLD;
+    // The way the leaf's face looks at this row: up, leaned back along the leaf by its slope.
+    const normal: Triple = [-cosOut * Math.sin(slope), Math.cos(slope), -sinOut * Math.sin(slope)];
+    const edgeAt = (side: number): Triple => [
+      middle[0] + acrossX * half * side + normal[0] * lift,
+      middle[1] + normal[1] * lift,
+      middle[2] + acrossZ * half * side + normal[2] * lift,
+    ];
+    // Where the picture is read: along the midrib, and out to the leaf's upper edge for both sides.
+    const midU = (stalkX + alongX * along) / PICTURE.width;
+    const midV = 1 - (stalkY + alongY * along) / PICTURE.height;
+    const outU =
+      (stalkX + alongX * along + (alongY / pictureLength) * edge * pictureLength) / PICTURE.width;
+    const outV =
+      1 -
+      (stalkY + alongY * along - (alongX / pictureLength) * edge * pictureLength) / PICTURE.height;
+    rows.push({ middle, left: edgeAt(-1), right: edgeAt(1), normal, uv: [midU, midV, outU, outV] });
+  }
+  const corner = (point: Triple, normal: Triple, u: number, v: number, lit: number): void => {
+    positions.push(...point);
+    normals.push(...normal);
+    uvs.push(u, v);
+    colours.push(lit * tint[0], lit * tint[1], lit * tint[2]);
+  };
+  for (let row = 0; row + 1 < rows.length; row++) {
+    const a = rows[row];
+    const b = rows[row + 1];
+    // (darker towards the stalk, down among the other leaves)
+    const litA = shade * (0.6 + 0.4 * Math.min(1, row / 3));
+    const litB = shade * (0.6 + 0.4 * Math.min(1, (row + 1) / 3));
+    for (const side of ['left', 'right'] as const) {
+      // Each half's face leans a little its own way, by the fold.
+      const lean = side === 'left' ? -FOLD_IN_THE_LIGHT : FOLD_IN_THE_LIGHT;
+      const normalOf = (n: Triple): Triple => [n[0] + sinOut * lean, n[1], n[2] - cosOut * lean];
+      const na = normalOf(a.normal);
+      const nb = normalOf(b.normal);
+      // (wound the same way seen from above on both halves: wound opposite ways, one half was
+      // the leaf's upper side and the other its underside, a light half and a dark)
+      const triangles: (readonly [Triple, Triple, number, number, number])[][] =
+        side === 'left'
+          ? [
+              [
+                [a.middle, na, a.uv[0], a.uv[1], litA],
+                [b[side], nb, b.uv[2], b.uv[3], litB],
+                [a[side], na, a.uv[2], a.uv[3], litA],
+              ],
+              [
+                [a.middle, na, a.uv[0], a.uv[1], litA],
+                [b.middle, nb, b.uv[0], b.uv[1], litB],
+                [b[side], nb, b.uv[2], b.uv[3], litB],
+              ],
+            ]
+          : [
+              [
+                [a.middle, na, a.uv[0], a.uv[1], litA],
+                [a[side], na, a.uv[2], a.uv[3], litA],
+                [b[side], nb, b.uv[2], b.uv[3], litB],
+              ],
+              [
+                [a.middle, na, a.uv[0], a.uv[1], litA],
+                [b[side], nb, b.uv[2], b.uv[3], litB],
+                [b.middle, nb, b.uv[0], b.uv[1], litB],
+              ],
+            ];
+      for (const triangle of triangles) {
+        for (const [point, normal, u, v, lit] of triangle) corner(point, normal, u, v, lit);
+      }
+    }
+  }
+}
+
+/**
+ * A rosette of leaves round an upright stalk's end, its middle at the origin: the longest leaf is
+ * one long, so a rosette drawn at a size is about that far across from middle to leaf tip.
+ */
+export function createNaupakaRosette(which: number): BufferGeometry {
+  const random = rosetteStreams(`a rosette of naupaka, ${which}`);
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const normals: number[] = [];
+  const colours: number[] = [];
+  for (let leaf = 0; leaf < LEAVES; leaf++) {
+    const outward = leaf / (LEAVES - 1);
+    const mixed = ([inner, outer]: readonly [number, number]) => inner + (outer - inner) * outward;
+    addLeaf(
+      positions,
+      uvs,
+      normals,
+      colours,
+      leaf * TURN_BETWEEN_LEAVES + (random() - 0.5) * 0.55,
+      mixed(RISES) + (random() - 0.5) * 0.4,
+      mixed(LENGTHS) * (0.8 + random() * 0.4),
+      mixed(BENDS_BACK) * (0.5 + random()),
+      // (the young leaves in the middle are the lightest)
+      1.06 - 0.14 * outward + (random() - 0.5) * 0.08,
+      outward > 0.6 && random() < YELLOWED.share ? YELLOWED.tint : GREEN,
+    );
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  shape.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  shape.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
+  return shape;
+}

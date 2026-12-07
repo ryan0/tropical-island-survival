@@ -46,6 +46,8 @@ export interface Cut {
    * picture comes round again.
    */
   levelledOver?: readonly [number, number];
+  /** For `all`: how far its colours are taken towards grey, 0 to 1: a trunk's bark is grey, and a photograph's one orange knot, met again at every laying, is not. */
+  greyed?: number;
   /** Where it goes in the sheet, and how large: left, top, width, height in the sheet's dots. */
   into: readonly [number, number, number, number];
 }
@@ -61,6 +63,8 @@ export interface Sheet {
    * so that its foot runs on into its head with no line and nothing mirrored.
    */
   lapsDown?: number;
+  /** The same across its width (along a trunk): its cuts are made this many columns wider. */
+  lapsAcross?: number;
   /**
    * For a picture laid again and again: the rows at which one cut meets another, or the picture's
    * foot meets its head (row 0). Across each, the two sides are faded into one another, so that
@@ -70,14 +74,6 @@ export interface Sheet {
 }
 
 export const sources: Record<string, Source> = {
-  naupakaOnDune: {
-    file: 'islet-plants/for-pictures/naupaka-rosettes-on-dune-sand-midway-starr.jpg',
-    title:
-      'Starr-150404-0617-Scaevola taccada-getting covered in sand building dunes-North Beach Sand Island-Midway Atoll',
-    author: 'Forest and Kim Starr',
-    licence: 'CC BY 3.0 US',
-    page: 'https://commons.wikimedia.org/wiki/File:Starr-150404-0617-Scaevola_taccada-getting_covered_in_sand_building_dunes-North_Beach_Sand_Island-Midway_Atoll_(24910560959).jpg',
-  },
   morningGloryLeaves: {
     file: 'islet-plants/beach-morning-glory-leaves-on-coral-sand-from-above-midway.jpg',
     title:
@@ -100,6 +96,13 @@ export const sources: Record<string, Source> = {
     author: 'nasua',
     licence: 'CC BY 4.0',
     page: 'https://www.inaturalist.org/observations/411353708',
+  },
+  naupakaLeaf: {
+    file: 'islet-plants/for-pictures/naupaka-leaf-rosette-flat-on-maui-starr.jpg',
+    title: 'Starr-110209-0697-Scaevola taccada-leaves-Resort Management Group Nursery Kihei-Maui',
+    author: 'Forest and Kim Starr',
+    licence: 'CC BY 3.0 US',
+    page: 'https://commons.wikimedia.org/wiki/File:Starr-110209-0697-Scaevola_taccada-leaves-Resort_Management_Group_Nursery_Kihei-Maui_(24706729029).jpg',
   },
   beachSunflowerLeaves: {
     file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
@@ -127,46 +130,6 @@ const cell = (index: number): readonly [number, number, number, number] => [
 ];
 
 export const sheets: Sheet[] = [
-  {
-    // Naupaka's rosettes, each the end of a branch standing out of white sand under cloud: seen
-    // from a little above, so that the cup of leaves shows.
-    name: 'naupaka-rosettes',
-    size: [2 * CELL, 2 * CELL],
-    cuts: [
-      {
-        from: 'naupakaOnDune',
-        middle: [1437, 2875],
-        side: 370,
-        kept: 'leaf-on-pale',
-        within: [0.97, 0.97],
-        into: cell(0),
-      },
-      {
-        from: 'naupakaOnDune',
-        middle: [1825, 2725],
-        side: 340,
-        kept: 'leaf-on-pale',
-        within: [0.97, 0.8],
-        into: cell(1),
-      },
-      {
-        from: 'naupakaOnDune',
-        middle: [1817, 3085],
-        side: 410,
-        kept: 'leaf-on-pale',
-        within: [0.97, 0.97],
-        into: cell(2),
-      },
-      {
-        from: 'naupakaOnDune',
-        middle: [1170, 3255],
-        side: 540,
-        kept: 'leaf-on-pale',
-        within: [0.97, 0.97],
-        into: cell(3),
-      },
-    ],
-  },
   {
     // Beach morning glory: three of its leaves from above, each folded along its midrib as they
     // lie in the sun, and one of its flowers face on.
@@ -207,9 +170,10 @@ export const sheets: Sheet[] = [
     ],
   },
   {
-    // A coconut palm's bark: one long run of trunk, twelve leaf-scar rings of it, cut from one
-    // ring's line to another's so that where the picture ends and begins again along the trunk
-    // is one more ring; the photograph's middle, where the trunk faces the camera. The trunk's
+    // A coconut palm's bark: one long run of trunk, twelve leaf-scar rings of it; the
+    // photograph's middle, where the trunk faces the camera. Along the trunk too its end is
+    // lapped into its beginning (cut from ring line to ring line and butted, the join was a
+    // razor's line that the cracks stopped dead at). The trunk's
     // length runs across the picture, as the palm's shape reads it, so the photograph is turned
     // on its side. Every ring is brought to the same lightness and colour (one stained brown
     // showed up a trunk as a band at every laying), and round the girth the picture's foot is
@@ -218,15 +182,17 @@ export const sheets: Sheet[] = [
     name: 'coconut-bark',
     size: [1536, 384],
     lapsDown: 112,
+    lapsAcross: 64,
     cuts: [
       {
         from: 'coconutBark',
         middle: [450, 1087],
-        side: 1745,
+        side: 1818,
         turn: 90,
         kept: 'all',
         levelledOver: [28, 4],
-        into: [0, 0, 1536, 384 + 112],
+        greyed: 0.75,
+        into: [0, 0, 1536 + 64, 384 + 112],
       },
     ],
   },
@@ -266,6 +232,24 @@ export const sheets: Sheet[] = [
         side: 860,
         kept: 'yellow',
         into: cell(3),
+      },
+    ],
+  },
+  {
+    // One leaf of naupaka, its upper side, from stalk (left) to tip: the whole of its face,
+    // with what lies beside it in the photograph left in. Its outline is not cut here: a leaf
+    // drawn with this is a shape of its own (naupaka-leaves.ts), which reads only the leaf's face.
+    name: 'naupaka-leaf',
+    size: [512, 256],
+    cuts: [
+      {
+        from: 'naupakaLeaf',
+        middle: [2817, 2055],
+        side: 2500,
+        turn: -28.5,
+        kept: 'all',
+        levelledOver: [6, 1],
+        into: [0, 0, 512, 256],
       },
     ],
   },

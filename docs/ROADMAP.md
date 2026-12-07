@@ -2961,6 +2961,80 @@ second one is drawn, straight and three-sided (`Stem.drawnIn`). Still failing th
 pandanus's own round: no bark picture on root or trunk (flat light), the joints between a root's lengths show
 at arm's length, and each root lies half sunk in the trunk for a hand's length below where it leaves.
 
+**The bark, mended** (the same night). A helper looked through some 650 photographs for long runs of
+coconut trunk in even light and found three; the best (Colima, Mexico, about twelve rings in 70 cm of grey
+trunk; **its species is not confirmed**: a garden palm with a coconut's crown, and a queen palm cannot be
+ruled out) is the bark now, as one strip 1536 by 384, the trunk's length across it. Every ring is brought to
+the same lightness and colour and the whole taken three quarters of the way to grey (one ring stained brown
+showed as a band at every laying, and a row of orange knots round the girth); its end is lapped into its
+beginning both along the trunk and round it (butted, the join along was a razor's line; mirrored round, the
+cracks made moths). It is laid 11 times along a trunk, not 28; each palm's begins at a place of its own; the
+rings are moved a little closer and wider up the trunk; and it is read once more, broadly and blurred, for
+lighter and darker stretches. A third reading, finely, for grain, was taken out: it drew the rings again at a
+third their size, "like sawn timber" (the critic). The bench `palm-trunk` shows whole trunks, alone.
+
+**The second pair of eyes, first used.** A fresh helper shown only photographs and our pictures of the trunk
+and of the pandanus's roots went through the fault list. Acted on that night: the bark's seam, false grain,
+orange knots and tan colour (above); *gaps along every stem in the game* through which the sky sparkled (two
+sides of a stem worked out their shared corner's angle differently by a hair: `plant-shape.ts`); the
+pandanus's roots showing cut ends (they begin well inside the trunk and end well under the ground now) and
+its trunk tapering to a spike. **Still open from its list:**
+- *The trunk in shade is flat and near-black*, with no light from the sand or the sky's far side: the same
+  palm pale at arm's length in sun and dark from the other side. That is the island's light on every
+  upright thing, not the bark: one owner, to be looked at on its own.
+- *No foot:* no swollen bole, no skirt of roots (a photograph of one is now held); the trunk ends like a
+  post. *No relief:* the rings are lines, the outline a smooth tube.
+- *Leaning palms bend the wrong way* (more towards the top; a coconut leans at its foot and turns up).
+- *Two palms cross in an X* in the background: for the planting by one rule of space.
+- *The pandanus at arm's length: no.* Its roots are untextured slats of one width, about 34 where Midway's
+  tree has sixty, lit alike inside the cone and out, throwing no shade; trunk and branches a dark plain
+  grey, branches as thick as the trunk and through it at the fork; leaves thin stiff straps; no skirt of
+  dead leaves. It wants a round of its own, with a bark picture.
+
+**The hedge's leaf, done over** (the same night; step 2 of the order). What stands now:
+- *Nothing floats.* A mound's rosettes are gathered by where they lie round its foot; each ends a twig to a
+  fork it shares with its neighbours, forks are carried by branches to a few stems, stems go into the ground
+  (`growWoodUnder` in `leafy-plants.ts`). Twigs and branches are there only close up and grow out of what
+  they carry. The dark ball, the second layer of leaves and the straight stalks are gone.
+- *The nearest rosettes are their own leaves* (`naupaka-leaves.ts`): eleven to a rosette, each a shape whose
+  outline was measured on a photograph of one leaf and whose face is read from it, so that it has no cut-out
+  edge to show its dots; bent along its length, folded a little, lit as it faces, with the light on its far
+  side showing through. A pool draws them for the 150 rosettes nearest the eye, within 4.6 m
+  (`near-instances.ts`, `addParts`).
+- *Near and far are the one plant.* The cards' pictures are no longer cut from a photograph of rosettes: at
+  start-up each of four shapes of rosette is drawn once, looked at along its stalk, into the leaf atlas's
+  four cells (`rosette-pictures.ts`), and a rosette's own leaves are the shape its card's picture is of,
+  turned as the card is. Walking up from 8 m to arm's length the bush keeps its leaves where they were (the
+  bench `hedge-coming-up`). The scrub wears the same pictures.
+- *Still to do on it:* its leaves' outline has five points a side and shows corners at arm's length; no
+  gloss; no white half-flowers or berries (photographs of both are now held); one leaf's face for every
+  leaf; twigs straight; its green not measured again since the leaves changed; and the critic has not yet
+  seen it.
+
+**What the frame costs after all this** (thousand triangles in draws; the first sitting's start, its end,
+and now):
+
+| View | Start | After the first sitting | Now |
+|---|---|---|---|
+| From the sea | 974 in 528 | 1028 in 579 | 1045 in 579 |
+| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 |
+| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 |
+| The islet's middle | 799 in 323 | 894 in 354 | 1045 in 362 |
+| From the lagoon | 909 in 310 | 948 in 336 | 971 in 336 |
+| Above the home shore | 909 in 518 | 956 in 556 | 957 in 556 |
+| The east arm from the air | 799 in 506 | 815 in 524 | 815 in 524 |
+| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 |
+| Walking along the hedge | 831 in 396 | 939 in 432 | 1146 in 448 |
+
+A first build of the night's changes stood at 1547 at the hedge and was cut back (leaves of fewer
+triangles, real leaves only within 4.6 m, cards in place of cups where real leaves take over, the twigs'
+range pulled in from 9.5 m to 7). What is left is mostly triangles that are drawn as points (a twig not yet
+grown out is three sides of nothing: counted here, and cheap to draw) and every rosette's card out to 30 m.
+The page is 1.71 MB (683 kB as sent): the bark's strip is 241 kB of it. **The phone has not seen any of
+this; it read mid-50s to 60 before it.** The first things to cut "where least noticeable", when the
+performance pass comes: every third rosette's card beyond 15 m, grown in by degrees as the close-up parts
+are; twigs as two-sided ribbons; the bark's strip at half its size.
+
 ## Later
 
 - More passes on the reef.

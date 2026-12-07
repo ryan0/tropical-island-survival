@@ -26,6 +26,11 @@ export interface PlantModel {
   simpler: BufferGeometry | null;
   /** For the few within some metres, of a kind a player comes within arm's length of. */
   closeUp?: BufferGeometry;
+  /**
+   * For a kind whose sprigs are drawn as their own leaves for the nearest of them
+   * (near-instances.ts): where each sprig is in the model.
+   */
+  sprigs?: readonly SprigPlace[];
 }
 
 /** The dark heart of a bush: a plain ball that stops you seeing through it. */
@@ -135,8 +140,10 @@ function addStem(
   const [x1, y1, z1] = to;
   const turn = FULL_TURN / sides;
   for (let side = 0; side < sides; side++) {
+    // (the next side's first angle worked out the same way, to the last bit: worked out as this
+    // side's plus a turn, the two differed by a hair and the sky sparkled through the join)
     const a0 = side * turn;
-    const a1 = a0 + turn;
+    const a1 = (side + 1) * turn;
     const c0 = Math.cos(a0);
     const s0 = Math.sin(a0);
     const c1 = Math.cos(a1);

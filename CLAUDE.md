@@ -55,7 +55,11 @@ Ryan directs it and judges it on his phone; Claude writes it.
   before it builds anything (`src/world/plants/photographs.ts`); a kind seen at arm's length has a finer shape
   for the few of it near the eye (`hasCloseUp` in `plant-shape.ts`, `src/world/near-instances.ts`); and
   `tools/look/plant-bench.ts` draws one plant of a kind beside its photographs from the distances it is
-  judged at.
+  judged at. "Better than it was" is not the bar: a kind is gone through by a fault list (repetition, seams,
+  floating, clipping, popping, jagged edges, flat light, no thickness, straightness, scale), at a desktop's
+  size as well as the phone's, and by a fresh helper shown only the photographs and our pictures
+  (`docs/ROADMAP.md`, "Ryan's notes on the first sitting"). What is drawn finer near the eye must be the
+  same plant as what is drawn further off, and must come and go by degrees, never at once.
 - The player has no body to see yet, but the world is marked by him: prints in dry sand
   (`src/player/footprints.ts`), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
   `src/shaders/shared/wake-shape.glsl`, gives the sea's surface its slope and the floor its light) and his own

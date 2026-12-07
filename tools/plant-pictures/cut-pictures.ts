@@ -45,11 +45,12 @@ interface SheetDrawn {
 }
 
 /** Runs in the page: draws a sheet from its cuts. */
-async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown]: readonly [
+async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcross]: readonly [
   readonly [number, number],
   CutInPage[],
   number,
   number[],
+  number,
   number,
 ]): Promise<SheetDrawn> {
   // Each cut is worked on at this many times its size in the sheet, and then drawn down, which
@@ -57,7 +58,7 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown]: readonly
   const FINER = 2;
   // (drawn so many rows taller than it will be, where its foot is to be lapped into its head)
   const sheet = document.createElement('canvas');
-  sheet.width = size[0];
+  sheet.width = size[0] + lapsAcross;
   sheet.height = size[1] + lapsDown;
   const onSheet = sheet.getContext('2d');
   if (onSheet === null) throw new Error('no canvas');
@@ -143,6 +144,11 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown]: readonly
                 partAt(left + 1, top + 1, channel) * alongX) *
                 alongY;
             data[i + channel] *= whole[channel] / near;
+          }
+          const greyed = cut.greyed ?? 0;
+          const grey = data[i] * 0.3 + data[i + 1] * 0.6 + data[i + 2] * 0.1;
+          for (let channel = 0; channel < 3; channel++) {
+            data[i + channel] += (grey - data[i + channel]) * greyed;
           }
         }
       }
@@ -271,6 +277,26 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown]: readonly
     onSheet.drawImage(work, left, top, width, height);
   }
 
+  if (lapsAcross > 0) {
+    // The columns over the sheet's width are what comes after its last column in the
+    // photograph: its first columns are faded from those into themselves.
+    const pixels = onSheet.getImageData(0, 0, sheet.width, sheet.height);
+    const { data } = pixels;
+    for (let row = 0; row < sheet.height; row++) {
+      for (let column = 0; column < lapsAcross; column++) {
+        const own = column / lapsAcross;
+        const to = (row * sheet.width + column) * 4;
+        const from = (row * sheet.width + size[0] + column) * 4;
+        for (let channel = 0; channel < 3; channel++) {
+          data[to + channel] = data[to + channel] * own + data[from + channel] * (1 - own);
+        }
+      }
+    }
+    onSheet.putImageData(pixels, 0, 0);
+    const kept = onSheet.getImageData(0, 0, size[0], sheet.height);
+    sheet.width = size[0];
+    onSheet.putImageData(kept, 0, 0);
+  }
   if (lapsDown > 0) {
     // The rows over the sheet's height are what comes after its last row in the photograph: its
     // first rows are faded from those into themselves, so that the last row runs on into the first.
@@ -348,6 +374,7 @@ async function cutSheet(page: Page, sheet: Sheet): Promise<void> {
     WEBP_QUALITY,
     sheet.joinedAtRows ?? [],
     sheet.lapsDown ?? 0,
+    sheet.lapsAcross ?? 0,
   ] as const);
   const webp = bytesOf(drawn.webp);
   writeFileSync(path.join(PICTURES, `${sheet.name}.webp`), webp);

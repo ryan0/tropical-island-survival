@@ -3,7 +3,7 @@ import type { Rgb } from '../../core/maths';
 import beachCreeper from './pictures/beach-creeper.webp';
 import beachSunflower from './pictures/beach-sunflower.webp';
 import coconutBark from './pictures/coconut-bark.webp';
-import naupakaRosettes from './pictures/naupaka-rosettes.webp';
+import naupakaLeaf from './pictures/naupaka-leaf.webp';
 
 // Some plants' leaves are cut from photographs of the real plants, whose authors CREDITS.md names
 // (tools/plant-pictures/ does the cutting, and says what is cut from which). A browser reads a
@@ -11,8 +11,8 @@ import naupakaRosettes from './pictures/naupaka-rosettes.webp';
 // then made at once, as they are from pictures the program paints.
 
 export interface PlantPhotographs {
-  /** Four rosettes of naupaka's leaves, laid out as a leaf atlas's four sprigs are. */
-  naupakaRosettes: HTMLImageElement;
+  /** One leaf of naupaka, its upper side, stalk to tip along the picture (naupaka-leaves.ts reads it). */
+  naupakaLeaf: HTMLImageElement;
   /** Three leaves of beach morning glory from above, and one of its flowers face on. */
   beachCreeper: HTMLImageElement;
   /** Three clumps of the beach sunflower's leaves, and one of its flower heads face on. */
@@ -29,14 +29,14 @@ async function read(file: string): Promise<HTMLImageElement> {
 }
 
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
-  const [rosettes, creeper, sunflower, bark] = await Promise.all([
-    read(naupakaRosettes),
+  const [leaf, creeper, sunflower, bark] = await Promise.all([
+    read(naupakaLeaf),
     read(beachCreeper),
     read(beachSunflower),
     read(coconutBark),
   ]);
   return {
-    naupakaRosettes: rosettes,
+    naupakaLeaf: leaf,
     beachCreeper: creeper,
     beachSunflower: sunflower,
     coconutBark: bark,

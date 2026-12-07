@@ -178,16 +178,16 @@ export const palmsConfig = {
     metresAlong: 0.67,
     timesAlong: 11,
     timesRound: 8,
-    tone: [0.78, 0.74, 0.69],
+    tone: [0.76, 0.75, 0.74],
     /** Where a palm's stump reads it for the pale wood of its break (things-on-the-ground.ts). */
     nutsReadAt: [0.25, 0.25],
     /**
      * The picture read again broadly (so many times its usual laying, along and round) and
-     * blurred, for the trunk's lighter and darker stretches; and finely (so many times as
-     * often), for its grain. Each is mixed in by its share.
+     * blurred, for the trunk's lighter and darker stretches, mixed in by its share.
      */
     broad: { along: 0.23, round: 0.4, share: 0.85 },
-    fine: { times: 3.1, share: 0.25 },
+    /** The rings are moved along the trunk by up to this share of the picture's length, over so much of it. */
+    ringsVary: { by: 0.25, over: 0.8 },
   },
   /** Coconuts hang under the crown, set round the trunk this far apart (in radians) and out from it. */
   coconuts: {

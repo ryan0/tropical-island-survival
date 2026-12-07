@@ -10,25 +10,30 @@ import {
   Quaternion,
   RGBADepthPacking,
   Vector3,
+  type BufferGeometry,
   type IUniform,
   type Material,
   type Texture,
+  type WebGLRenderer,
 } from 'three';
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, mix, smoothstep } from '../../core/maths';
 import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
+import type { NearInstances } from '../near-instances';
 import type { IsletZones } from '../islet-zones';
 import type { GroundHeight, Landmarks } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
+import { createNaupakaRosette, ROSETTE_SHAPES } from './naupaka-leaves';
 import { lightLeavesFromBothSides } from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
-import type { PlantPhotographs } from './photographs';
+import { tonedPicture, type PlantPhotographs } from './photographs';
 import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
 import { plantsConfig, type PlantKindConfig } from './plants-config';
+import { drawSprigPictures, SPRIG_CELL_SHOWS } from './rosette-pictures';
 import { worldConfig } from '../world-config';
 
 export interface PlantsDependencies {
@@ -42,8 +47,12 @@ export interface PlantsDependencies {
   isInRock: IsInRock;
   /** The leaves that are cut from photographs. */
   photographs: PlantPhotographs;
+  /** Draws, once, the pictures of sprigs that are drawn as their own leaves near to. */
+  renderer: WebGLRenderer;
   /** The uniforms every shader shares: a shape for close up reads where the eye is. */
   uniforms: Record<string, IUniform>;
+  /** Draws a rosette's own leaves for the rosettes nearest the eye. */
+  nearInstances: NearInstances;
   /** The picture of one palm frond, for the fronds lying on the ground. */
   palmFrondPicture: Texture;
   /** The palms' bark, for the stumps of palms. */
@@ -65,6 +74,8 @@ interface PlantPart {
   closeUpMaterial?: Material;
   /** And its shadow, which must open as it does. */
   closeUpShadowMaterial?: Material;
+  /** For a kind whose sprigs are drawn as their own leaves for the nearest of them: that shape, and what it is drawn with. */
+  sprigAsLeaves?: { shapes: readonly BufferGeometry[]; material: Material };
   /**
    * For a kind whose leaves are one size however large it stands: its large ones, of `fromSize`
    * and over, are drawn with this model, made `grown` times as large each way, and not with the
@@ -125,6 +136,38 @@ const CELL_SIZE = 32;
 const DEGREE = FULL_TURN / 360;
 // The grove's trees are tried for between the grove's own directions and this many degrees beyond.
 const GROVE_TRIED_BEYOND = 3;
+/**
+ * Has a material draw each instance of a shape at its full size within the first of two distances
+ * from the eye and at none at the second: what is drawn only for the nearest of a kind rises out
+ * of what is drawn there anyway, and is not suddenly there. `name` is its shader's.
+ */
+function growingAsTheEyeNears(
+  material: MeshLambertMaterial,
+  uniforms: Record<string, IUniform>,
+  [fully, notAtAll]: readonly [number, number],
+  name: string,
+): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  material.customProgramCacheKey = () => name;
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
+    shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
+    shader.vertexShader =
+      'uniform vec3 uCameraPosition;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        [
+          '#include <begin_vertex>',
+          '#ifdef USE_INSTANCING',
+          ` transformed *= 1.0 - smoothstep( ${fully.toFixed(1)}, ${notAtAll.toFixed(1)}, distance( instanceMatrix[3].xz, uCameraPosition.xz ) );`,
+          '#endif',
+        ].join('\n'),
+      );
+  };
+  return material;
+}
+
 /**
  * Has a material move each corner of a shape for close up between where it is when open and
  * where it is when shut (plant-triangles.ts, `addOpening`), by how far the corner is from the eye.
@@ -238,9 +281,36 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     };
   }
   const { material: leaves, shadowMaterial: leafShadows } = leafyLook(models.leafAtlas);
-  // The hedge's leaves are naupaka's own, from a photograph.
+  // The nearest of its rosettes are drawn as their own leaves, growing out as the eye comes near.
+  const { rosettes } = plantsConfig;
+  const naupakaLeafPicture = new CanvasTexture(
+    tonedPicture(photographs.naupakaLeaf, 512, 256, plantsConfig.tones.naupakaLeaf),
+  );
+  naupakaLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  const rosetteShapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) =>
+    createNaupakaRosette(which),
+  );
+  const naupakaRosette = {
+    shapes: rosetteShapes,
+    material: growingAsTheEyeNears(
+      lightLeavesFromBothSides(
+        new MeshLambertMaterial({ map: naupakaLeafPicture, side: DoubleSide, vertexColors: true }),
+        'naupaka leaves',
+        rosettes.through,
+      ),
+      dependencies.uniforms,
+      [rosettes.grownWithin, rosettes.within],
+      'naupaka leaves',
+    ),
+  };
+  // The hedge's leaves are naupaka's own: further off, each rosette is a card bearing a picture
+  // of those same leaves, so that near and far are the one plant.
   const naupaka = leafyLook(
-    leafAtlasWith(models.leafAtlas, photographs.naupakaRosettes, plantsConfig.tones.naupaka),
+    leafAtlasWith(
+      models.leafAtlas,
+      drawSprigPictures(dependencies.renderer, rosetteShapes, naupakaLeafPicture),
+      [1, 1, 1],
+    ),
   );
   const creeper = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
@@ -307,6 +377,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         {
           model: models.beachShrub,
           ...naupaka,
+          sprigAsLeaves: naupakaRosette,
           larger: {
             model: models.beachShrubTall,
             fromSize: plantsConfig.tallHedgeFromSize,
@@ -636,6 +707,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     shadowMaterial: Material | undefined;
     closeUpMaterial: Material | undefined;
     closeUpShadowMaterial: Material | undefined;
+    sprigAsLeaves: PlantPart['sprigAsLeaves'];
     takes: (size: number) => boolean;
     /** Its model is this many times the size the kind's usual one is. */
     grown: number;
@@ -647,6 +719,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     for (const part of parts) {
       const { model, material, shadowMaterial, closeUpMaterial, closeUpShadowMaterial, larger } =
         part;
+      const { sprigAsLeaves } = part;
       const fromSize = larger?.fromSize ?? Infinity;
       drawn.push({
         mesh: new InstancedMesh(model.full, material, config.count),
@@ -654,6 +727,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         shadowMaterial,
         closeUpMaterial,
         closeUpShadowMaterial,
+        sprigAsLeaves,
         takes: (size) => size < fromSize,
         grown: 1,
         planted: 0,
@@ -665,6 +739,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         shadowMaterial,
         closeUpMaterial,
         closeUpShadowMaterial,
+        sprigAsLeaves,
         takes: (size) => size >= fromSize,
         grown: larger.grown,
         planted: 0,
@@ -738,6 +813,27 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       mesh.castShadow = config.castsShadow;
       mesh.receiveShadow = true;
       if (shadowMaterial !== undefined) mesh.customDepthMaterial = shadowMaterial;
+      if (drawn.sprigAsLeaves !== undefined && model.sprigs !== undefined) {
+        // Each sprig's leaves are the shape its card's picture is of.
+        const { shapes, material } = drawn.sprigAsLeaves;
+        const { sprigs } = model;
+        shapes.forEach((shape, picture) => {
+          dependencies.nearInstances.addParts(
+            {
+              kind: 'plants',
+              shape,
+              material,
+              most: Math.ceil(rosettes.atMost / shapes.length),
+              within: rosettes.within,
+              receivesShadow: true,
+            },
+            mesh,
+            sprigs.filter((sprig) => sprig.picture === picture),
+            config.reach,
+            1 / SPRIG_CELL_SHOWS,
+          );
+        });
+      }
       instanceCells.split(mesh, {
         kind: 'plants',
         reach: config.reach,

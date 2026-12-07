@@ -53,16 +53,17 @@ function meanBrightness(picture: HTMLCanvasElement): number {
 /**
  * A picture laid along a trunk again and again shows that it is: the same crack at the same place
  * on every palm, and up each one like the rungs of a ladder. So each palm's bark begins at a
- * place of its own along and round; and the picture is read twice more, broadly and blurred for
- * the lighter and darker stretches a real trunk has, and finely for its grain, which is what an
- * eye at arm's length sees. The coconuts under the crown, which this material also draws, are
+ * place of its own along and round; the picture is read once more, broadly and blurred, for the
+ * lighter and darker stretches a real trunk has; and its rings are drawn a little closer here
+ * and wider there. (It was read finely too, for grain: the rings came out at a third their
+ * size between the true ones, like the grain of sawn timber.) The coconuts under the crown, which this material also draws, are
  * not bark: they take the picture's mean and their own colour.
  */
 function barkLaidWithoutRepeating(
   material: MeshLambertMaterial,
   mean: number,
 ): MeshLambertMaterial {
-  const { broad, fine } = palmsConfig.bark;
+  const { broad, ringsVary } = palmsConfig.bark;
   material.customProgramCacheKey = () => 'palm bark';
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
@@ -75,6 +76,9 @@ function barkLaidWithoutRepeating(
           '#ifdef USE_INSTANCING',
           ' vUv += fract( vec2( dot( instanceMatrix[3].xz, vec2( 0.37, 0.11 ) ), dot( instanceMatrix[3].xz, vec2( 0.23, 0.71 ) ) ) );',
           '#endif',
+          // (the rings a little closer here and wider there up the trunk, so that the picture's
+          // coming round again keeps no beat)
+          `vUv.x += ${ringsVary.by.toFixed(2)} * sin( vUv.x * ${ringsVary.over.toFixed(2)} );`,
         ].join('\n'),
       );
     shader.fragmentShader =
@@ -85,8 +89,7 @@ function barkLaidWithoutRepeating(
           'vec4 texelColor = texture2D( map, vUv );',
           // (read before anything is decided by them: docs/DEVICE_NOTES.md)
           `float broadBark = dot( texture2D( map, vUv * vec2( ${broad.along.toFixed(3)}, ${broad.round.toFixed(3)} ) + 0.37, 5.0 ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
-          `float fineBark = dot( texture2D( map, vUv * ${fine.times.toFixed(2)} + 0.11 ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
-          `texelColor.rgb *= mix( 1.0, broadBark, ${broad.share.toFixed(2)} ) * mix( 1.0, fineBark, ${fine.share.toFixed(2)} );`,
+          `texelColor.rgb *= mix( 1.0, broadBark, ${broad.share.toFixed(2)} );`,
           `texelColor.rgb = mix( texelColor.rgb, vec3( ${mean.toFixed(4)} ), vIsNut );`,
           'diffuseColor *= texelColor;',
         ].join('\n'),

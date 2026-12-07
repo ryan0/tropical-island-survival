@@ -40,6 +40,12 @@ export interface SprigPlace {
   centre: Triple;
   /** The way it faces: out of the plant. */
   faces: Triple;
+  /** Half its card's width. */
+  size: number;
+  /** The way its card's picture runs across. */
+  across: Triple;
+  /** Which of the atlas's four sprigs its picture is, counted across the picture from its top left. */
+  picture: number;
 }
 
 /** One sprig of a leaf mass, before it is drawn at its size. */
@@ -260,10 +266,18 @@ export function addLeafMass(
     places.push({
       centre: sprig.centre,
       faces: [ay * ez - az * ey, az * ex - ax * ez, ax * ey - ay * ex],
+      size: sprig.size,
+      across: sprig.across,
+      picture: Math.round(sprig.cell[0] * 2) + 2 * (1 - Math.round(sprig.cell[1] * 2)),
     });
     addSprigCard(full, sprig, sprig.size, region);
     if (i % SIMPLER.every === 0) addSprigCard(simpler, sprig, sprig.size * SIMPLER.larger, region);
-    if (closeUp !== null) addSprigCup(closeUp, sprig, region);
+    // (a mass carried by its own wood, whose nearest sprigs are drawn as their own leaves, has
+    // no need of a cup: close up too its sprig is the card)
+    if (closeUp !== null) {
+      if (mass.hasNoSecondLayer === true) addSprigCard(closeUp, sprig, sprig.size, region);
+      else addSprigCup(closeUp, sprig, region);
+    }
   }
   if (closeUp === null || mass.hasNoSecondLayer === true) return places;
   const [rx, ry, rz] = mass.radii;

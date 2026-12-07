@@ -59,7 +59,7 @@ export const plantsConfig = {
    * sun (tools/look/).
    */
   tones: {
-    naupaka: [0.46, 0.6, 0.54],
+    naupakaLeaf: [0.6, 0.66, 0.3],
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
@@ -69,7 +69,18 @@ export const plantsConfig = {
    * and all are fully there by `by` metres. Every such kind's `closeUpWithin` is a little over
    * `from`, so that its squares change shapes while the two are the same.
    */
-  closeUpOpens: { from: 8.5, by: 3.5 },
+  closeUpOpens: { from: 6, by: 3 },
+  /**
+   * The naupaka rosettes nearest the eye are drawn as their own leaves (naupaka-leaves.ts): at
+   * most so many, those within `within` metres, each grown to its full size by `grownWithin`;
+   * and light on a leaf's far side shows through it tinted so.
+   */
+  rosettes: {
+    atMost: 150,
+    within: 4.6,
+    grownWithin: 3.4,
+    through: [0.26, 0.34, 0.1],
+  },
   /** A spider lily this many times its model's size or more is in flower. */
   lilyFlowersFromSize: 0.78,
   /** A hedge shrub this many times its model's size or more is the tall model, which has more leaves and not larger ones. */
@@ -94,7 +105,7 @@ export const plantsConfig = {
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the shrubs at hand)
       cellSize: 24,
-      closeUpWithin: 9.5,
+      closeUpWithin: 7,
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
@@ -115,7 +126,7 @@ export const plantsConfig = {
       shownWithin: 170,
       simplerBeyond: 30,
       castsShadow: true,
-      closeUpWithin: 9.5,
+      closeUpWithin: 7,
     },
     /** Pandanus: a forking stem on stilt roots, every branch ending in a mop of long drooping blades. */
     screwPine: {
@@ -227,7 +238,7 @@ export const plantsConfig = {
       castsShadow: true,
       apart: 2.2,
       cellSize: 32,
-      closeUpWithin: 9.5,
+      closeUpWithin: 7,
     },
   } satisfies Record<string, PlantKindConfig>,
 } as const;

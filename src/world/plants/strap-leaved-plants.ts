@@ -134,12 +134,15 @@ const PROP_ROOTS = {
   /** Each is drawn in so many straight lengths near to (and one from afar). */
   lengths: 4,
   /** Paler than the trunk: the grey-buff of a root that has never borne leaves. */
-  shade: [1.7, 1.8, 1.95],
+  shade: [1.3, 1.42, 1.6],
+  /** A root's top is this share of the trunk's thickness from its middle, well inside its bark; its foot this far under the ground. */
+  topInside: 0.35,
+  footUnder: 0.6,
 } as const;
 /** The trunk: thin at the ground, where the roots carry it, thickest where the last of them leave. */
 const PANDANUS_TRUNK = {
   ground: -0.2,
-  radiusAtGround: 0.06,
+  radiusAtGround: 0.11,
   rootsEnd: 0.55,
   radiusWhereRootsEnd: 0.145,
   forks: [0.08, 1.7, 0] as Triple,
@@ -200,8 +203,12 @@ export function screwPineStems(random: Random): PlantModel {
     const outZ = Math.sin(way);
     const { radius, leans } = pandanusTrunkAt(leavesAt);
     // (it begins just inside the trunk's surface, so that no gap shows where it leaves)
-    const top: Triple = [leans + outX * radius * 0.85, leavesAt, outZ * radius * 0.85];
-    const foot: Triple = [outX * landsAt, -0.25, outZ * landsAt];
+    const top: Triple = [
+      leans + outX * radius * roots.topInside,
+      leavesAt,
+      outZ * radius * roots.topInside,
+    ];
+    const foot: Triple = [outX * landsAt, -roots.footUnder, outZ * landsAt];
     const length = Math.hypot(foot[0] - top[0], foot[1] - top[1], foot[2] - top[2]);
     // (no two bow alike: some hang nearly straight, and each sways a finger's width to one side)
     const bow = roots.bows * length * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(k * 3.3 + 1)));
