@@ -32,9 +32,15 @@ const FROND = {
   swings: 0.5,
   halfWidth: 0.75,
   /** How high its rib stands at its highest, two fifths of the way along (m). */
-  arch: 0.36,
-  /** A leaflet's middle, as a share of the way out to its tip and of the rib's height there. */
-  leafletBends: { out: 0.55, down: 0.5 },
+  arch: 0.2,
+  /** A leaflet's middle, as a share of the way out to its tip. */
+  leafletsMiddle: 0.55,
+  // It lies rolled over on one side. That side's leaflets lie along the sand, spread so much
+  // wider, their middles at so much of the rib's height; the other side's stand off the rib,
+  // stiff, their middles so far above it (m, where they are longest) and their tips in the air,
+  // at so much of the rib's height. (Even on both sides, it "arches clear of the sand like a
+  // bridge and is a complete, symmetrical feather".)
+  liesOver: { spreads: 1.1, lyingMiddle: 0.3, standsUp: 0.09, tipInTheAir: 0.6 },
   /** The stalk: how long, and half its width at its foot and where the leaflets begin (m). */
   stalk: { long: 0.6, halfWide: [0.038, 0.018] },
   /** Half the width of the rib in the picture, as a share of one frond's band of it. */
@@ -49,10 +55,36 @@ function alongAFallenFrond(t: number, arch: number): { rib: Triple; reach: numbe
   };
 }
 
+/**
+ * Where a fallen frond's leaflets are at `side` of its rib (-1 and 1 are the two sides' tips, 0
+ * the rib): how high, and how far out.
+ */
+function acrossAFallenFrond(
+  side: number,
+  ribHeight: number,
+  reach: number,
+): { height: number; out: number } {
+  const { spreads, lyingMiddle, standsUp, tipInTheAir } = FROND.liesOver;
+  const isTip = Math.abs(side) === 1;
+  if (side === 0) return { height: ribHeight, out: 0 };
+  if (side < 0) {
+    return {
+      height: isTip ? 0.02 : Math.max(0.03, ribHeight * lyingMiddle),
+      out: side * reach * spreads,
+    };
+  }
+  return {
+    height: isTip
+      ? 0.04 + ribHeight * tipInTheAir
+      : ribHeight + (standsUp * reach) / FROND.halfWidth,
+    out: side * reach,
+  };
+}
+
 /** A fallen palm frond near the eye. */
 export function fallenFrond(): BufferGeometry {
   const frond = createTriangles();
-  const { out, down } = FROND.leafletBends;
+  const out = FROND.leafletsMiddle;
   let previous: Corner[] | null = null;
   for (let j = 0; j <= FROND.lengths; j++) {
     const t = j / FROND.lengths;
@@ -60,17 +92,16 @@ export function fallenFrond(): BufferGeometry {
     const [x, y, z] = rib;
     // From one side's tips over the rib to the other's: five corners across.
     const row: Corner[] = [-1, -out, 0, out, 1].map((side) => {
-      const fromRib = Math.abs(side);
-      const height = fromRib === 0 ? y : fromRib === 1 ? 0.02 : Math.max(0.03, y * down);
+      const leaflets = acrossAFallenFrond(side, y, reach);
       return [
         x,
-        height,
-        z + side * reach,
+        leaflets.height,
+        z + leaflets.out,
         t,
         0.5 + side / 2,
         0,
         1,
-        0.45 * side * (fromRib === 1 ? 0.5 : 1),
+        0.45 * side * (Math.abs(side) === 1 ? 0.5 : 1),
       ];
     });
     if (previous !== null) {
@@ -117,10 +148,12 @@ export function fallenFrondFromAfar(): BufferGeometry {
     const t = j / SEGMENTS;
     const { rib, reach } = alongAFallenFrond(t, FROND.arch);
     const [x, y, z] = rib;
+    const lying = acrossAFallenFrond(-1, y, reach);
+    const standing = acrossAFallenFrond(1, y, reach);
     const row: LeafRow = [
-      [x, 0.02, z - reach, t, 0, 0, 1, 0.3],
+      [x, lying.height, z + lying.out, t, 0, 0, 1, 0.3],
       [x, y, z, t, 0.5, 0, 1, 0],
-      [x, 0.02, z + reach, t, 1, 0, 1, -0.3],
+      [x, standing.height, z + standing.out, t, 1, 0, 1, -0.3],
     ];
     if (previous !== null) addLeafStrip(frond, previous, row);
     previous = row;
