@@ -40,8 +40,9 @@ kinds to add. The phone read 45 to 55 frames a second; a performance pass comes 
 `islet-2-plants-by-photograph`).* The plan he agreed: the broadleaf tree, the grove, the pandanus, each to
 photographs and a fresh critic; new kinds wait for the sitting after. All three are rebuilt from photographs
 (leaf, bark, form), and the trees' shared builders were remade on the way; **every critic still says no**
-(four on each tree, two on the pandanus, whose silhouette the last would "name at a glance"), each on a
-shorter list than the one before. What was done, what each critic said, what the frame costs and what is left
+(five on each tree, three on the pandanus, which the last would "name from walking up, but as a game
+asset"; and the first on the scrub and on the beach sunflower, to which nothing was done), each tree's list
+shorter than the one before. What was done, what each critic said, what the frame costs and what is left
 are in "The third sitting: the trees and the pandanus" (far below, before "Later"). **What to do first
 next:** (1) have Ryan look, on the desktop and the phone: the before-and-after sheets are 17 to 20 in
 `node_modules/.cache/look/plants-by-photograph/`, and `npm run compare` writes the views; the phone must
@@ -3311,6 +3312,9 @@ underneath, an outline against the sky), then by a fresh critic whose verdict is
   showed it; the model's lowest point was measured at 0.9 m under). And the black sprays: I named the flowers'
   petals, brighter than white, from reading; the picture the cards read (saved from the page) was not dark at
   all, and the cause was the darkening above.
+- *And a critic's words are not the cause either.* "The roots start in mid-air with square-cut tops": the
+  model was measured (its roots began on the trunk's axis), then the picture was cropped fourfold, and the
+  fault was another one: a root left the trunk nearly along it and lay flat against it.
 - *A build that fails leaves the last one's pictures.* One round was judged on stale pictures until the type
   check's two lines were read. Read the build's output before the pictures.
 - *The rule of space measures a crown from its model* (`levelReachOf` in `plants.ts`): larger sprays took
@@ -3323,24 +3327,40 @@ underneath, an outline against the sky), then by a fresh critic whose verdict is
   flower a quarter of a leaf).
 
 **The critics' verdicts, the last of each.** All are no; none of our pictures "would pass for a photograph at
-a desktop's size".
+a desktop's size". Each of these was the last word on its kind but for the three mends named after it.
 
-- *The grove tree (four critics).* The fourth, worst first: the roof ("separate puffy crowns", sky and sea
-  seen through the grove, where a real one is "a closed, dim roof over a crowded colonnade"); the feet
-  ("faceted, squared flares sitting on the litter, with no roots"); trunks and limbs ("clean noodle tubes"
-  with tidy forks, thin pink twigs, bark "too cream and too clean"). Right: the bark at arm's length, the
-  leaning stems in twos and threes, the dappled shade. Done since and unjudged: two more trees and one height
-  of roof, more and shallower ridges, grey twigs, a duller green.
-- *The broadleaf tree (four critics).* The fourth: the crown from below ("identical flat cards on straight,
-  bare tan sticks, with sky through it"); the habit (an upright fork on a tall trunk, where the real one
-  "throws out crooked, almost horizontal limbs" under a dense dome); the flowers ("flat red-orange discs
-  spread evenly", like fruit). Right: the trunk's lean, the forks, the bark's family. Done since and
-  unjudged: limbs level and crooked, a quarter more sprays, grey twigs, one apricot flower to a spray.
-- *The pandanus (two critics).* The second: someone who knows the plant "would name it at a glance" from
-  walking up and from its outline, "but only by its silhouette". Its roots are "sawn planks" leaning on the
-  trunk in a tepee; its skirts "identical, stiff, symmetric straw cones"; its leaves "flat, glowing lime
-  ribbons"; its fruit "a tangerine". Done since and unjudged: roots that begin inside the wood and bow,
-  ragged skirts, a greyer leaf that lets less light through, a fruit of more and deeper knobs.
+- *The grove tree (five critics).* The fifth, worst first: "an open roof of separate parasol crowns, with blue
+  sky everywhere and a sunlit floor. This is a park, not a Pisonia forest"; "faceted, hoof-like feet that
+  float on the litter: no roots, no flare into the soil, and stems crossing each other instead of fusing";
+  "clean, cream, rubber-hose trunks with regular curves, symmetric forks and straight twigs", with no knobs,
+  scars or staining. Right: "the multi-stemmed, leaning clumps with sinuous stems, at a mid distance", the
+  pale bark with its dots, the leaf's outline.
+- *The broadleaf tree (five critics).* The fifth: "the crown: see-through sticks with cards on them, not a
+  dense leafy dome"; "the limbs: thick tubes that hardly taper, spread from one point like fingers, and end
+  in stubs with rods stuck on"; "the leaves: flat pale-lime cards, with random black ones and no shading
+  through the crown", and coin-like flowers. Right: "the short, leaning, curving trunk with dappled sun on
+  it", bark that "reads as bark" at arm's length, the leaf's outline. Someone who knows the tree "might guess
+  it from the grey leaning trunk and the orange flecks".
+- *The pandanus (three critics).* The third: someone who knows the plant "would name it from walking-up, but
+  as a game asset, not as the plant". Its roots are "sawn planks with nail-hole dots and square ends" leaned
+  against the trunk; its heads "sparse yucca starbursts of flat, saturated green strips, with no spines, no
+  fold and no blue-grey cast"; its skirts "neat pale cones" and its fruit "a small orange clump". (That
+  picture of its roots was looked at closely afterwards: a root did leave the trunk, but nearly along it,
+  flat against it and with no swelling.)
+- *Done after those three reports and judged by no critic:* every tree's wood is stained dark where it stands
+  in the ground; a pandanus's root springs out of the trunk from a collar and turns down, and two more leave
+  from under the fork in place of the ones that hung in the air beside its branches; Cordia's bark is evened.
+- *The scrub (its first critic).* No. "Rosettes held up on straight, thin, bare poles in a radiating lattice,
+  in a sparse open clump", where the real plant has "crooked, leaning, stout stems and a dense mounded
+  canopy"; "dark bottle-green, opaque from below, with plastic hot spots", where the real leaves are "pale
+  lime-green, translucent when backlit"; "flat card leaves with pasted-on jagged star flowers and dashed
+  rims". Right: the leaf's spoon shape and size, the whorls at twig ends, its height. Nothing was done to it
+  this sitting.
+- *The beach sunflower (its first critic).* No: "they would guess a mallow or nasturtium patch". "Round,
+  notch-based leaves held flat on bare stalks", where the real leaf is "ovate to lance-ovate, with a drawn-out
+  point and coarse teeth"; "straight stems that fan out like spokes, with hard kinks, under a thicket you can
+  see through"; "too few flowers, sitting on the leaves with no stalks, and no seed heads". Right: the leaf's
+  veins and teeth, the flower heads' yellow, its place and height. Nothing was done to it this sitting.
 
 **What is left, by kind** (none of it a mend of a builder).
 
@@ -3349,27 +3369,32 @@ a desktop's size".
   palms' is.
 - *The grove:* a roof closed to the grove's edge and a floor in shade wants either more trees than find room
   or a mantle at its edge (a real grove's edge is leafy to the ground); surface roots want the ground's own
-  height under each root; stains, lichen and knots on the bark; thick, stubby twigs; its litter (dark, with
-  yellow leaves) is the ground's to draw.
-- *Cordia:* the leaf's gloss (its photographs shine: `shiningAsWaxDoes` is there for the near leaves); long
-  curving leaf stalks; a flower that is a ruffled trumpet with a calyx; a bark less black-and-white (the cut
-  is of a dark trunk, lightened threefold); burls at the foot.
+  height under each root; a clump's stems fused where they meet, not crossed; stains, lichen and knots on the
+  bark; thick, stubby twigs; its litter (dark, with yellow leaves) is the ground's to draw.
+- *Cordia:* a limb that tapers into its twigs (each ends in a stub with a rod on it) and a crown that hides
+  its wood from below; the leaf's gloss (its photographs shine; `shiningAsWaxDoes` and `inShadeOfLeaves` both
+  rewrite the same line of three.js's shader and cannot yet be had together); long curving leaf stalks; a
+  flower that is a ruffled trumpet with a calyx; burls at the foot.
 - *The pandanus:* a root's cap and a bark less like a board; skirts of curling ribbons; a leaf's keel and
   teeth; the fruit's own picture (its keys are in the Maui photograph; the leaf's picture has no room that
   does not bleed into the leaves far off); a trunk that leans.
+- *The scrub and the beach sunflower:* both critics name the stems first (straight, thin, fanned from one
+  point): the twigs' knees and the branches that carry them one after another are in `rosette-wood.ts` now
+  (`twigsCrook`) and neither shrub uses them yet; the scrub wants stout leaning trunks at its foot and a paler
+  green; the sunflower's leaf wants to be longer than wide, pointed, and held along its stems.
 
 **What the frame costs.** Thousands of triangles, and draws, from one spot each (`tools/look/frame-counts.ts`):
 
-| View | When the sitting began (`70ba049`) | At its end (`8b1d28f`) |
+| View | When the sitting began (`70ba049`) | At its end (`c0a8192`) |
 |---|---|---|
 | standing at the hedge | 1459 in 594 | 1568 in 614 |
 | inland from the beach | 1473 in 616 | 1557 in 638 |
-| home clearing | 1222 in 512 | 1403 in 527 |
-| the grove's inside | 1086 | 1314 in 394 |
+| home clearing | 1222 in 512 | 1404 in 527 |
+| the grove's inside | 1086 | 1316 in 394 |
 
 The plan was to hold the frame about where it was; the open views are 6 to 8% up, the home clearing 15% and
 the grove's inside 21%. A tree near the eye is now: the grove tree 3588 triangles of roof and 1608 of wood;
-Cordia 4580 and 880 (11216 for the few within 14 m); the pandanus 3920 of leaves, 806 of wood, 1152 of
+Cordia 4580 and 880 (11216 for the few within 14 m); the pandanus 3920 of leaves, 806 of wood, 1380 of
 roots; the heliotrope 3348 and 728. Where a performance pass would cut first: how far off the full shapes
 are drawn (`simplerBeyond`: 46 m for Cordia, 32 for the grove, 28 for the pandanus); the knees of a crown's
 branches, which doubled them; the pandanus's skirts; the sides of the grove's stems.
