@@ -27,7 +27,7 @@ interface TreeCrown {
   below: number;
   tallness: number;
   /** How its rosettes are set and stand (leaf-masses.ts). */
-  rosettes: Pick<LeafMass, 'facesSky' | 'hasNoSecondLayer' | 'cupped' | 'shell'>;
+  rosettes: Pick<LeafMass, 'facesSky' | 'hasNoSecondLayer' | 'cupped' | 'shell' | 'darkensBelow'>;
   /** A limb's end carries so many rosettes for a mass of the size given, each so large, down to so far below its middle. */
   toALimb: number;
   ofSize: number;
@@ -217,7 +217,13 @@ const CORDIA: RosetteTree = {
   crown: {
     below: 0,
     tallness: 0.62,
-    rosettes: { facesSky: 0.3, hasNoSecondLayer: true, cupped: 0.4, shell: [0.88, 1.03] },
+    rosettes: {
+      facesSky: 0.3,
+      hasNoSecondLayer: true,
+      cupped: 0.4,
+      shell: [0.88, 1.03],
+      darkensBelow: 0.3,
+    },
     // (a closed, dense dome: with fewer its twigs showed everywhere against the sky)
     // (and of large sprays: its leaves are a hand's length and more)
     // (no larger: the rule of space measures a crown by its sprays' reach, and with larger
@@ -368,7 +374,13 @@ const GROVE: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'> = {
     tallness: 0.55,
     // (its sprays face the sky, each much as the next: turned every way, the roof from
     // underneath was a chequer of black cards and lime ones)
-    rosettes: { facesSky: 0.5, hasNoSecondLayer: true, cupped: 0.45, shell: [0.86, 1.04] },
+    rosettes: {
+      facesSky: 0.5,
+      hasNoSecondLayer: true,
+      cupped: 0.45,
+      shell: [0.86, 1.04],
+      darkensBelow: 0.3,
+    },
     // (large sprays, and enough to close the roof: with fewer it was stars on blue sky, where
     // a real one is a closed green ceiling)
     // (few and large: its leaves are a hand and a half long, and a roof of them is coarse)

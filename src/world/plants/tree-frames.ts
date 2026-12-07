@@ -170,11 +170,27 @@ export function createWoodRuns(metresAlong: number): WoodRuns {
       const after = at + 1 < points.length ? unitOf(way(point, points[at + 1])) : before;
       return unitOf([before[0] + after[0], before[1] + after[1], before[2] + after[2]]);
     });
-    // Each ring's first corner lies as the last ring's did, as nearly as its own run lets it.
+    // Each ring's first corner lies as the last ring's did, as nearly as its own run lets it;
+    // the first ring's lies a way round of the run's own, by where its bark begins, so that no
+    // two runs show the same side of the bark's picture (a pandanus's roots were all "the same
+    // board, with the same rows of dark dots").
     const acrossAt: Triple[] = [];
+    const beginsRound = along * 2.39996;
     for (const [at, runs] of runsAt.entries()) {
+      const upright: Triple = Math.abs(runs[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const aside = unitOf([
+        runs[1] * upright[2] - runs[2] * upright[1],
+        runs[2] * upright[0] - runs[0] * upright[2],
+        runs[0] * upright[1] - runs[1] * upright[0],
+      ]);
       const like: Triple =
-        at > 0 ? acrossAt[at - 1] : Math.abs(runs[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        at > 0
+          ? acrossAt[at - 1]
+          : [
+              upright[0] * Math.cos(beginsRound) + aside[0] * Math.sin(beginsRound),
+              upright[1] * Math.cos(beginsRound) + aside[1] * Math.sin(beginsRound),
+              upright[2] * Math.cos(beginsRound) + aside[2] * Math.sin(beginsRound),
+            ];
       const alongTheRun = like[0] * runs[0] + like[1] * runs[1] + like[2] * runs[2];
       acrossAt.push(
         unitOf([

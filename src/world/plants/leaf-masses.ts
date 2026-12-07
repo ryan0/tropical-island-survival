@@ -28,6 +28,13 @@ export interface LeafMass {
    */
   hasNoSecondLayer?: boolean;
   /**
+   * For a tree's crown, which is looked up into: its sprigs low down and deep inside are
+   * darkened only this much of what a bush's are (0 to 1). A bush is seen from above, and its
+   * underside is dark; a crown's lowest sprays are the ones nearest the eye, the sun's own
+   * shadows shade them, and darkened as a bush's they were black leaves against the sky.
+   */
+  darkensBelow?: number;
+  /**
    * How far in and out of the ball's surface its sprigs are set, as shares of the ball's reach:
    * a loose crown's lie anywhere through the outer third of it. A plant whose leaves make one
    * closed roof has them all near the surface: set looser, the ones furthest out stood off the
@@ -132,9 +139,10 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   const anyCell = Math.floor(pick * 4);
   const named = sprigCells === undefined ? 0 : sprigCells[Math.floor(pick * sprigCells.length)];
   // Sprigs low down and deep inside are darker.
+  const darkens = mass.darkensBelow ?? 1;
   const shade =
-    (0.5 + 0.5 * Math.min(1, Math.max(0, (y + low) / (1 + low) + 0.15))) *
-    (0.62 + 0.5 * depth) *
+    (1 - darkens * (0.5 - 0.5 * Math.min(1, Math.max(0, (y + low) / (1 + low) + 0.15)))) *
+    (1 - darkens * (0.38 - 0.5 * depth)) *
     (0.85 + 0.3 * random());
 
   return {

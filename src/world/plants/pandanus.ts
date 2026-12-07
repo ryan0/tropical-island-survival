@@ -49,7 +49,8 @@ const FRAME: TreeFrame = {
   forksUp: 0.38,
   // (its branches are nearly as thick at a head as where they leave the trunk)
   radii: { first: [0.1, 0.09, 0.08], second: [0.075, 0.07, 0.062] },
-  wanders: 0.14,
+  // (crooked: evenly bent, they were hose)
+  wanders: 0.26,
   forks: { runsOn: 0.9, closesTo: 0.3, beginsInside: 1.1 },
   // (its rings a finger apart)
   bark: { roundTrunk: 2, roundLimb: 1, metresAlong: 0.3, limbSides: 7 },
@@ -82,13 +83,15 @@ export function pandanusWood(): PlantModel {
 // crowd where they meet it. (Twenty straight sticks aimed at the trunk's middle ran into one
 // another and into it: Ryan, 6 December 2026.)
 const PROP_ROOTS = {
-  count: 34,
+  // (few enough, and spread enough, that the ground shows between them: thirty-four close
+  // together were one pale fluted bell from afar)
+  count: 21,
   /** The heights at which they leave the trunk, the lowest and the highest. */
-  leaves: [0.45, 1.3],
-  /** How far from the trunk's foot they reach the ground, by how high they left it: a steep cone. */
-  lands: [0.2, 0.72],
-  /** Most are a finger thick, a few a wrist. */
-  thickness: [0.014, 0.034],
+  leaves: [0.4, 1.3],
+  /** How far from the trunk's foot they reach the ground, by how high they left it: a cone. */
+  lands: [0.24, 0.95],
+  /** From a thumb thick to a wrist. */
+  thickness: [0.017, 0.04],
   /** How far out of the straight line a root bows, as a share of its length. */
   bows: 0.07,
   /** A root's top is this share of the trunk's thickness from its middle, well inside its bark; its foot this far under the ground. */
@@ -112,8 +115,8 @@ export function pandanusRoots(): PlantModel {
     isFromAfar: boolean,
   ) => {
     // (a thin one in two lengths and a thick one in four, five-sided: they are many)
-    run([top, bend, foot], [thickness * 0.9, thickness, thickness * 1.08], 5, 1, undefined, {
-      lengthsAtMost: thickness > 0.02 ? 2 : 1,
+    run([top, bend, foot], [thickness * 0.9, thickness, thickness * 1.08], 6, 1, undefined, {
+      lengthsAtMost: thickness > 0.024 ? 2 : 1,
     });
     if (!isFromAfar) return;
     // (from afar straight and three-sided)
@@ -136,7 +139,7 @@ export function pandanusRoots(): PlantModel {
     const high = ((k * 7) % roots.count) / (roots.count - 1);
     const leavesAt = roots.leaves[0] + (roots.leaves[1] - roots.leaves[0]) * high;
     const landsAt = roots.lands[0] + (roots.lands[1] - roots.lands[0]) * high;
-    const thick = (0.5 + 0.5 * Math.sin(k * 2.7)) ** 3;
+    const thick = (0.5 + 0.5 * Math.sin(k * 2.7)) ** 2;
     const thickness = roots.thickness[0] + (roots.thickness[1] - roots.thickness[0]) * thick;
     const outX = Math.cos(way);
     const outZ = Math.sin(way);
@@ -186,18 +189,20 @@ const PICTURE = {
 
 const LEAVES = {
   /** A head's living leaves, the youngest first, in a spiral. */
-  toAHead: 30,
-  length: 1.35,
+  toAHead: 34,
+  length: 1.45,
   /** Half its width at its foot. */
   halfWidth: 0.047,
   /** How far its halves stand up from its midrib, as a share of its half width: it is a trough. */
   fold: 0.45,
   /** How far off the head's own way a leaf sets out, the youngest and the oldest (radians). */
-  setsOff: [0.2, 1.85],
+  setsOff: [0.2, 1.7],
+  /** The oldest leaf leaves the branch this far below the youngest. */
+  sheathes: 0.3,
   /** How far it droops over its length, the youngest and the oldest. */
-  droops: [0.2, 0.75],
+  droops: [0.3, 1.25],
   /** This share of the older leaves are broken over part way along, and hang from there. */
-  broken: 0.55,
+  broken: 0.75,
   lengths: 5,
   /** Its colour beside its picture's, at its foot and at its tip; the youngest are yellower. */
   atFoot: [0.62, 0.66, 0.6] as Triple,
@@ -210,13 +215,13 @@ const LEAVES = {
 // The dead leaves that hang under a head: so many to each head (no two heads alike), straw
 // where the greyed picture is tinted so, hanging close about the branch.
 const SKIRT = {
-  toAHead: [15, 10, 18, 9, 13],
+  toAHead: [22, 15, 26, 14, 19],
   length: [0.75, 1.15],
   halfWidth: 0.03,
   /** How far from straight down they hang (radians). */
-  hangsOut: [0.15, 0.5],
-  tint: [1.5, 1.16, 1.12] as Triple,
-  lengths: 3,
+  hangsOut: [0.04, 0.3],
+  tint: [1.9, 1.5, 1.3] as Triple,
+  lengths: 2,
 };
 
 // The fruit: a head of wedge-shaped keys, each a knob, orange where ripe. It hangs in the
@@ -407,10 +412,12 @@ export function pandanusLeaves(random: Random): PlantModel {
       const tint = 0.85 + 0.3 * random();
       const youth = Math.max(0, 1 - age / 0.25);
       const leaf: Leaf = {
+        // (each sheathes the branch's end a little below the last: all from one point, a
+        // head was a starburst on a bare tube)
         from: [
-          head[0] + points[0] * 0.1 * (1 - age),
-          head[1] + points[1] * 0.1 * (1 - age),
-          head[2] + points[2] * 0.1 * (1 - age),
+          head[0] + points[0] * (0.1 - LEAVES.sheathes * age) + out[0] * 0.03,
+          head[1] + points[1] * (0.1 - LEAVES.sheathes * age) + out[1] * 0.03,
+          head[2] + points[2] * (0.1 - LEAVES.sheathes * age) + out[2] * 0.03,
         ],
         sets: unit([
           Math.cos(off) * points[0] + Math.sin(off) * out[0],
