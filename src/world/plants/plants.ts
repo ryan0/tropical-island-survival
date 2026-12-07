@@ -689,9 +689,34 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       config: kinds.screwPine,
       crownKind: 'tree',
       parts: [
-        { model: models.screwPineLeaves, material: pandanusLeaves },
-        { model: models.screwPineStems, material: pandanusBark },
-        { model: models.screwPineRoots, material: pandanusRootBark },
+        // (its larger trees are old ones, of another shape: a grove is not one tree over and over)
+        {
+          model: models.screwPineLeaves,
+          material: pandanusLeaves,
+          larger: {
+            model: models.screwPineOldLeaves,
+            fromSize: plantsConfig.pandanus.isOldFromSize,
+            grown: 1,
+          },
+        },
+        {
+          model: models.screwPineStems,
+          material: pandanusBark,
+          larger: {
+            model: models.screwPineOldStems,
+            fromSize: plantsConfig.pandanus.isOldFromSize,
+            grown: 1,
+          },
+        },
+        {
+          model: models.screwPineRoots,
+          material: pandanusRootBark,
+          larger: {
+            model: models.screwPineOldRoots,
+            fromSize: plantsConfig.pandanus.isOldFromSize,
+            grown: 1,
+          },
+        },
       ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.screwPine.ground)) return 0;

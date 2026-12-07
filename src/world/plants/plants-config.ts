@@ -93,8 +93,8 @@ export const plantsConfig = {
    * The share of the sun's light that reaches a leaf of a tall tree's roof in the shade of the
    * leaves above it: they let it through, and from under a real roof the leaves glow.
    */
-  /** The pandanus: the share of its trees that bear a fruit, and how much of the light on a leaf's far side shows through it. */
-  pandanus: { bearFruit: 0.4, through: [0.1, 0.14, 0.07] },
+  /** The pandanus: the share of its trees that bear a fruit, how much of the light on a leaf's far side shows through it, and the size from which a tree is an old one, of its other shape (about half are). */
+  pandanus: { bearFruit: 0.4, through: [0.1, 0.14, 0.07], isOldFromSize: 1.05 },
   /** A grove tree of this size and over is an old one, of the grove's other shape: about half are. */
   groveTreeIsOldFromSize: 0.98,
   /** And a broadleaf tree likewise: about half are. */

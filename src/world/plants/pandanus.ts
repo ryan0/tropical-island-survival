@@ -12,14 +12,51 @@ import { createWoodRuns, frameWood, type TreeFrame } from './tree-frames';
 // is three models, each drawn with a picture of its own cut from photographs (plants.ts): its
 // trunk and branches in ringed bark, its roots in theirs, and its leaves, dead leaves and fruit.
 
-/** Where each branch ends, in a head of leaves. */
-const HEADS: readonly Triple[] = [
-  [1.0, 2.7, 0.2],
-  [-0.8, 3.0, 0.5],
-  [0.1, 3.5, -0.9],
-  [-0.3, 2.3, -0.5],
-  [0.5, 3.1, 0.9],
-];
+/** A shape of pandanus: where each branch ends in a head of leaves, where its trunk forks, which heads each limb from the fork carries, which head bears the fruit, and how far round its roots are turned. */
+interface PandanusShape {
+  heads: readonly Triple[];
+  forks: Triple;
+  carries: readonly (readonly number[])[];
+  fruitInHead: number;
+  rootsTurned: number;
+}
+
+// There are two shapes, so that a grove is not one tree over and over: the smaller trees have
+// five heads on a trunk that forks at a man's shoulder, and the larger are older, taller in
+// the trunk, with six heads that reach wider.
+const YOUNG: PandanusShape = {
+  heads: [
+    [1.0, 2.7, 0.2],
+    [-0.8, 3.0, 0.5],
+    [0.1, 3.5, -0.9],
+    [-0.3, 2.3, -0.5],
+    [0.5, 3.1, 0.9],
+  ],
+  forks: [0.08, 1.6, 0],
+  // (it forks in twos and threes, and its branches fork again: five from one point were the
+  // fingers of a hand)
+  carries: [[0, 4], [1, 3], [2]],
+  fruitInHead: 3,
+  rootsTurned: 0,
+};
+const OLD: PandanusShape = {
+  heads: [
+    [-1.25, 3.1, 0.3],
+    [0.9, 3.5, -0.7],
+    [0.2, 4.1, 1.0],
+    [-0.5, 3.8, -1.2],
+    [1.35, 2.9, 0.7],
+    [-0.9, 2.6, 1.25],
+  ],
+  forks: [-0.14, 1.95, 0],
+  carries: [
+    [0, 5],
+    [1, 3],
+    [2, 4],
+  ],
+  fruitInHead: 5,
+  rootsTurned: 1.3,
+};
 
 /** The trunk: thin at the ground, where the roots carry it, thickest where the last of them leave. */
 const TRUNK = {
@@ -27,52 +64,57 @@ const TRUNK = {
   radiusAtGround: 0.11,
   rootsEnd: 0.55,
   radiusWhereRootsEnd: 0.145,
-  forks: [0.08, 1.6, 0] as Triple,
   radiusAtFork: 0.12,
 };
 
-const FRAME: TreeFrame = {
-  trunk: {
-    points: [
-      [0, -0.9, 0],
-      [0, TRUNK.ground, 0],
-      [0, TRUNK.rootsEnd, 0],
-    ],
-    radii: [0.1, TRUNK.radiusAtGround, TRUNK.radiusWhereRootsEnd, TRUNK.radiusAtFork],
-    sides: 9,
-  },
-  fork: TRUNK.forks,
-  // (it forks in twos and threes, and its branches fork again: five from one point were the
-  // fingers of a hand)
-  carries: [[0, 4], [1, 3], [2]],
-  forksOut: 0.5,
-  forksUp: 0.38,
-  // (its branches are nearly as thick at a head as where they leave the trunk)
-  radii: { first: [0.1, 0.09, 0.08], second: [0.075, 0.07, 0.062] },
-  // (crooked: evenly bent, they were hose)
-  wanders: 0.26,
-  forks: { runsOn: 0.9, closesTo: 0.3, beginsInside: 1.1 },
-  // (its rings a finger apart)
-  bark: { roundTrunk: 2, roundLimb: 1, metresAlong: 0.3, limbSides: 7 },
-};
+/** A shape's trunk and branches. */
+function frameOf(shape: PandanusShape): TreeFrame {
+  return {
+    trunk: {
+      points: [
+        [0, -0.9, 0],
+        [0, TRUNK.ground, 0],
+        [0, TRUNK.rootsEnd, 0],
+      ],
+      radii: [0.1, TRUNK.radiusAtGround, TRUNK.radiusWhereRootsEnd, TRUNK.radiusAtFork],
+      sides: 9,
+    },
+    fork: shape.forks,
+    carries: shape.carries,
+    forksOut: 0.5,
+    forksUp: 0.38,
+    // (its branches are nearly as thick at a head as where they leave the trunk)
+    radii: { first: [0.1, 0.09, 0.08], second: [0.075, 0.07, 0.062] },
+    // (crooked: evenly bent, they were hose)
+    wanders: 0.26,
+    forks: { runsOn: 0.9, closesTo: 0.3, beginsInside: 1.1 },
+    // (its rings a finger apart)
+    bark: { roundTrunk: 2, roundLimb: 1, metresAlong: 0.3, limbSides: 7 },
+  };
+}
 
 /** How thick the trunk is at a height, and how far its middle has leaned along x by then. */
-function trunkAt(height: number): { radius: number; leans: number } {
-  const { ground, radiusAtGround, rootsEnd, radiusWhereRootsEnd, forks, radiusAtFork } = TRUNK;
+function trunkAt(shape: PandanusShape, height: number): { radius: number; leans: number } {
+  const { ground, radiusAtGround, rootsEnd, radiusWhereRootsEnd, radiusAtFork } = TRUNK;
   if (height <= rootsEnd) {
     const up = Math.max(0, (height - ground) / (rootsEnd - ground));
     return { radius: radiusAtGround + (radiusWhereRootsEnd - radiusAtGround) * up, leans: 0 };
   }
-  const up = (height - rootsEnd) / (forks[1] - rootsEnd);
+  const up = (height - rootsEnd) / (shape.forks[1] - rootsEnd);
   return {
     radius: radiusWhereRootsEnd + (radiusAtFork - radiusWhereRootsEnd) * up,
-    leans: forks[0] * up,
+    leans: shape.forks[0] * up,
   };
 }
 
 /** The pandanus's trunk and branches, to be drawn with its ringed bark. */
 export function pandanusWood(): PlantModel {
-  return frameWood(FRAME, HEADS);
+  return frameWood(frameOf(YOUNG), YOUNG.heads);
+}
+
+/** The larger, older pandanus's trunk and branches. */
+export function pandanusOldWood(): PlantModel {
+  return frameWood(frameOf(OLD), OLD.heads);
 }
 
 // The prop roots. A real one leaves the trunk's side, bows out and comes down to the ground like
@@ -101,15 +143,25 @@ const PROP_ROOTS = {
   metresAlong: 0.25,
   /** A root springs this far out of the trunk before it turns down. */
   springsOut: 0.07,
-  /** A few more leave from just under the fork and land far out: how high each leaves, and how far out it lands. */
+  /** A few more leave from just under the fork and land far out: how far under it each leaves, and how far out it lands. */
   fromHighUp: [
-    [1.42, 1.05],
-    [1.5, 1.2],
+    [0.18, 1.05],
+    [0.1, 1.2],
   ],
 } as const;
 
 /** The pandanus's prop roots, to be drawn with their own bark. */
 export function pandanusRoots(): PlantModel {
+  return rootsOf(YOUNG);
+}
+
+/** The larger, older pandanus's prop roots. */
+export function pandanusOldRoots(): PlantModel {
+  return rootsOf(OLD);
+}
+
+/** A shape's prop roots. */
+function rootsOf(shape: PandanusShape): PlantModel {
   const roots = PROP_ROOTS;
   const { wood, run } = createWoodRuns(roots.metresAlong);
   // A root begins at `within`, inside the trunk, thick as a collar, springs out and down to its
@@ -149,18 +201,22 @@ export function pandanusRoots(): PlantModel {
     // Its own side of the trunk, a little off the even spacing; and how high it leaves, which
     // steps round the trunk so that a root's neighbours leave well above or below it.
     const way =
-      ((k + 0.3 * Math.sin(k * 5.1)) / roots.count) * FULL_TURN + (k >= roots.count ? 0.4 : 0);
+      ((k + 0.3 * Math.sin(k * 5.1)) / roots.count) * FULL_TURN +
+      (k >= roots.count ? 0.4 : 0) +
+      shape.rootsTurned;
     const high = ((k * 7) % roots.count) / (roots.count - 1);
     // (the last few leave from under the fork and land far out, as a pandanus's highest do)
     const fromHighUp = k >= roots.count ? roots.fromHighUp[k - roots.count] : null;
     const leavesAt =
-      fromHighUp?.[0] ?? roots.leaves[0] + (roots.leaves[1] - roots.leaves[0]) * high;
+      fromHighUp === null
+        ? roots.leaves[0] + (roots.leaves[1] - roots.leaves[0]) * high
+        : shape.forks[1] - fromHighUp[0];
     const landsAt = fromHighUp?.[1] ?? roots.lands[0] + (roots.lands[1] - roots.lands[0]) * high;
     const thick = (0.5 + 0.5 * Math.sin(k * 2.7)) ** 2;
     const thickness = roots.thickness[0] + (roots.thickness[1] - roots.thickness[0]) * thick;
     const outX = Math.cos(way);
     const outZ = Math.sin(way);
-    const { radius, leans } = trunkAt(leavesAt);
+    const { radius, leans } = trunkAt(shape, leavesAt);
     const within: Triple = [
       leans + outX * radius * roots.topInside,
       leavesAt + 0.03,
@@ -238,10 +294,9 @@ const SKIRT = {
   ofAHead: [1, 0.7, 1.15, 0.6, 0.85],
 };
 
-// The fruit: a head of wedge-shaped keys, each a knob, orange where ripe. It hangs in the
-// lowest head. (The leaves' material draws it on some trees only: plants.ts.)
+// The fruit: a head of wedge-shaped keys, each a knob, orange where ripe. It hangs in a low
+// head (a shape says which). (The leaves' material draws it on some trees only: plants.ts.)
 const FRUIT = {
-  inHead: 3,
   /** Half its width and half its length. */
   radii: [0.088, 0.112],
   hangs: 0.2,
@@ -403,14 +458,24 @@ function addFruit(into: Triangles, from: Triple, hangs: Triple, isKnobbed: boole
 
 /** The pandanus's leaves, the dead ones under each head, and its fruit, to be drawn with the leaf's picture. `random` sets each leaf. */
 export function pandanusLeaves(random: Random): PlantModel {
+  return leavesOf(random, YOUNG);
+}
+
+/** The larger, older pandanus's leaves, dead leaves and fruit. */
+export function pandanusOldLeaves(random: Random): PlantModel {
+  return leavesOf(random, OLD);
+}
+
+/** A shape's leaves, the dead ones under each head, and its fruit. */
+function leavesOf(random: Random, shape: PandanusShape): PlantModel {
   const full = createTriangles();
   const simpler = createTriangles();
-  HEADS.forEach((head, which) => {
+  shape.heads.forEach((head, which) => {
     // The way the head points: on from its branch, and up.
     const fromFork = unit([
-      head[0] - TRUNK.forks[0],
-      head[1] - TRUNK.forks[1],
-      head[2] - TRUNK.forks[2],
+      head[0] - shape.forks[0],
+      head[1] - shape.forks[1],
+      head[2] - shape.forks[2],
     ]);
     const points = unit([fromFork[0] * 0.55, fromFork[1] * 0.55 + 0.8, fromFork[2] * 0.55]);
     const first = unit(cross(points, [0.31, 0.2, 0.93]));
@@ -470,7 +535,9 @@ export function pandanusLeaves(random: Random): PlantModel {
       addLeaf(full, leaf, age > 0.6 ? LEAVES.lengths - 1 : LEAVES.lengths, 1);
       if (k % 2 === 0) addLeaf(simpler, leaf, LEAVES.fromAfar.lengths, LEAVES.fromAfar.widened);
     }
-    for (let k = 0; k < SKIRT.toAHead[which]; k++) {
+    // (a skirt's fullness and length go by its head's number)
+    const skirt = which % SKIRT.toAHead.length;
+    for (let k = 0; k < SKIRT.toAHead[skirt]; k++) {
       const round = k * 2.39996 + which * 0.7;
       const out = outwards(round);
       const hangsOut = SKIRT.hangsOut[0] + (SKIRT.hangsOut[1] - SKIRT.hangsOut[0]) * random();
@@ -489,7 +556,7 @@ export function pandanusLeaves(random: Random): PlantModel {
         ]),
         faces: out,
         length:
-          (SKIRT.length[0] + (SKIRT.length[1] - SKIRT.length[0]) * random()) * SKIRT.ofAHead[which],
+          (SKIRT.length[0] + (SKIRT.length[1] - SKIRT.length[0]) * random()) * SKIRT.ofAHead[skirt],
         halfWidth: SKIRT.halfWidth * (0.7 + 0.6 * random()),
         fold: 0,
         isFlat: true,
@@ -503,7 +570,7 @@ export function pandanusLeaves(random: Random): PlantModel {
       addLeaf(full, leaf, SKIRT.lengths, 1);
       if (k % 2 === 0) addLeaf(simpler, leaf, 1, 2);
     }
-    if (which === FRUIT.inHead) {
+    if (which === shape.fruitInHead) {
       const side = outwards(2.2);
       const from: Triple = [
         head[0] + side[0] * 0.09 - points[0] * 0.04,

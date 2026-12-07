@@ -15,7 +15,14 @@ import {
   treeHeliotrope,
   treeHeliotropeWood,
 } from './rosette-trees';
-import { pandanusLeaves, pandanusRoots, pandanusWood } from './pandanus';
+import {
+  pandanusLeaves,
+  pandanusOldLeaves,
+  pandanusOldRoots,
+  pandanusOldWood,
+  pandanusRoots,
+  pandanusWood,
+} from './pandanus';
 import type { PlantModel } from './plant-shape';
 import { spiderLily } from './strap-leaved-plants';
 import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
@@ -48,6 +55,10 @@ export interface PlantModels {
   screwPineStems: PlantModel;
   /** Its prop roots, drawn with their own bark. */
   screwPineRoots: PlantModel;
+  /** Its larger trees are old ones, of another shape: their leaves, stems and roots. */
+  screwPineOldLeaves: PlantModel;
+  screwPineOldStems: PlantModel;
+  screwPineOldRoots: PlantModel;
   fallenFrond: PlantModel;
   vineMat: PlantModel;
   stump: PlantModel;
@@ -83,6 +94,7 @@ const GROVE_OLD_SEED = 186429753;
 const CORDIA_SEED = 297531864;
 const CORDIA_OLD_SEED = 531864297;
 const PANDANUS_SEED = 753186429;
+const PANDANUS_OLD_SEED = 318642975;
 // (five heads, each of 22 leaves of four numbers and 4 dead ones of three)
 const DRAWN_BY_THE_OLD_PANDANUS = 500;
 // (counted as it ran)
@@ -143,6 +155,9 @@ export function createPlantModels(): PlantModels {
     ),
     screwPineStems: pandanusWood(),
     screwPineRoots: pandanusRoots(),
+    screwPineOldLeaves: pandanusOldLeaves(createShapeRandom(PANDANUS_OLD_SEED)),
+    screwPineOldStems: pandanusOldWood(),
+    screwPineOldRoots: pandanusOldRoots(),
     fallenFrond: onlyShape(fallenFrond()),
     vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(createShapeRandom(CREEPER_SEED))),
     stump: onlyShape(stump()),

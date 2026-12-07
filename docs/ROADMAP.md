@@ -47,12 +47,12 @@ are in "The third sitting: the trees and the pandanus" (far below, before "Later
 next:** (1) have Ryan look, on the desktop and the phone: the before-and-after sheets are 17 to 20 in
 `node_modules/.cache/look/plants-by-photograph/`, and `REFERENCE=70ba049 npm run compare` writes the views
 against the commit the sitting began from; the phone must
-say what the frame rate is among the trees (the home clearing draws 12% more triangles than when the sitting
-began and the grove's inside 19%; elsewhere 5 to 9%, and about 30 more draws), and whether the two shaders new to it run there (the
+say what the frame rate is among the trees (the home clearing draws 11% more triangles than when the sitting
+began and the grove's inside 18%; elsewhere 6 to 8%, and 24 to 42 more draws), and whether the two shaders new to it run there (the
 sun's light coming round a leaf, `inShadeOfLeaves`; the pandanus's fruit on some trees only,
 `bearingFruitOnSome`); (2) with him, whether to go on at these three or to the new kinds: what is left on
 each is no longer a mend of a builder but a piece of its own (a grove's roof closed to its edge, roots laid on
-the ground as it lies, a second shape of pandanus, a fruit's own picture); (3) a frond's own leaflets
+the ground as it lies, a fruit's own picture); (3) a frond's own leaflets
 near the eye, which the plan left "if time is left" and there was none.
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
@@ -3353,10 +3353,11 @@ a desktop's size". Each of these was the last word on its kind but for the three
   fold and no blue-grey cast"; its skirts "neat pale cones" and its fruit "a small orange clump". (That
   picture of its roots was looked at closely afterwards: a root did leave the trunk, but nearly along it,
   flat against it and with no swelling.)
-- *Done after those reports and judged by no critic:* the grove tree and Cordia each have a second shape,
-  for their larger trees (an old grove tree is one great stem and a slender second; an old Cordia is stouter,
-  leans the other way and forks lower), about half of each (`groveTreeIsOldFromSize`,
-  `broadleafTreeIsOldFromSize`; a part's `larger` in `plants.ts`); and every tree's wood is stained dark where it stands
+- *Done after those reports and judged by no critic:* the grove tree, Cordia and the pandanus each have a
+  second shape, for their larger trees (an old grove tree is one great stem and a slender second; an old
+  Cordia is stouter, leans the other way and forks lower; an old pandanus is taller in the trunk, with six
+  heads), about half of each (`groveTreeIsOldFromSize`, `broadleafTreeIsOldFromSize`,
+  `pandanus.isOldFromSize`; a part's `larger` in `plants.ts`); and every tree's wood is stained dark where it stands
   in the ground; a pandanus's root springs out of the trunk from a collar and turns down, and two more leave
   from under the fork in place of the ones that hung in the air beside its branches; Cordia's bark is evened.
 - *The scrub (its first critic).* No. "Rosettes held up on straight, thin, bare poles in a radiating lattice,
@@ -3374,8 +3375,8 @@ a desktop's size". Each of these was the last word on its kind but for the three
 **What is left, by kind** (none of it a mend of a builder).
 
 - *All three:* one shape of each kind stood everywhere, turned and sized: "every tree has the same S-trunk
-  and fork". The grove tree and Cordia have two since (below: a kind's larger plants wear another model); the
-  pandanus still has one, and its numbers are its file's own, not yet a shape that can be given twice.
+  and fork". All three have two since (below: a kind's larger plants wear another model); a third, or what
+  is a tree's own worked out from where it stands as the palms' is, would go further.
 - *The grove:* a roof closed to the grove's edge and a floor in shade wants either more trees than find room
   or a mantle at its edge (a real grove's edge is leafy to the ground); surface roots want the ground's own
   height under each root; a clump's stems fused where they meet, not crossed; stains, lichen and knots on the
@@ -3396,14 +3397,14 @@ a desktop's size". Each of these was the last word on its kind but for the three
 
 | View | When the sitting began (`70ba049`) | At its end |
 |---|---|---|
-| standing at the hedge | 1459 in 594 | 1588 in 622 |
-| inland from the beach | 1473 in 616 | 1553 in 646 |
-| home clearing | 1222 in 512 | 1366 in 533 |
-| the grove's inside | 1086 | 1289 in 398 |
+| standing at the hedge | 1459 in 594 | 1581 in 631 |
+| inland from the beach | 1473 in 616 | 1557 in 658 |
+| home clearing | 1222 in 512 | 1357 in 536 |
+| the grove's inside | 1086 | 1283 in 404 |
 
-The plan was to hold the frame about where it was; the open views are 5 to 9% up, the home clearing 12% and
-the grove's inside 19%, and a frame has about 30 more draws (a third part for the pandanus, and the trees'
-second shapes). A tree near the eye is now: the grove tree 3588 triangles of roof and 1608 of wood;
+The plan was to hold the frame about where it was; the open views are 6 to 8% up, the home clearing 11% and
+the grove's inside 18%, and a frame has 24 to 42 more draws (a third part for the pandanus, and the three
+kinds' second shapes). A tree near the eye is now: the grove tree 3588 triangles of roof and 1608 of wood;
 Cordia 4580 and 880 (11216 for the few within 14 m); the pandanus 3920 of leaves, 806 of wood, 1380 of
 roots; the heliotrope 3348 and 728. Where a performance pass would cut first: how far off the full shapes
 are drawn (`simplerBeyond`: 46 m for Cordia, 32 for the grove, 28 for the pandanus); the knees of a crown's
