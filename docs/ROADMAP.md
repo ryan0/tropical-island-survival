@@ -58,36 +58,35 @@ near the eye, which the plan left "if time is left" and there was none.
 
 *The fourth sitting (7 December 2026, twelve hours while he was away; `islet-4-refine-and-lighten`, stacked on
 `islet-3-trees-by-photograph`).* His word: refine the vegetation, the ground cover and the ground, by fresh
-critics, with performance passes between "where not very noticeable visually"; new kinds welcome. Five
-rounds of three critics each (the stands, the small plants, the ground), two more on the ground alone and
-a sixth round of two at arm's length: **every one still says no**, and the lists changed more than they
-shortened. What changed most: the greens were measured against the photographs and the hedge is one bank,
-dark at heart from afar; the leaves cut from photographs have clean edges, the creepers and the sunflower
-their own leaves' shapes; nine new kinds (fern, sprouted nut, fallen trunk, beach pea, driftwood, dead bush,
-heap of nuts, fallen leaves, and a husk on the nuts); near the eye the short turf has blades of its own;
-and a frame draws fewer triangles than when the third sitting ended, with half as many plants again
-standing. What was done, what each critic said, what a frame costs and the blind tests are in "The fourth
-sitting" (far below, before "Later"). **What to do first next:** (1) have Ryan look, on the desktop and the
-phone: the before-and-after sheets are 22 on in `node_modules/.cache/look/plants-by-photograph/`, and
-`REFERENCE=578fb68 npm run compare` writes the views against the commit the sitting began from. The phone
-must say what the frame rate is (the triangles are down by a twentieth to a fifth, but the plants are kept
-in more and smaller squares and there are nine more kinds: an eighth to a quarter more draws than the
-sitting began with, and more objects for the program to go through each frame; each trade is a commit of
-its own, `8de6f35` and `8049124`, to turn back if the phone's panel shows the program's time up by more
-than the graphics card's is down), whether shadows cast by the simpler shapes are missed there, and
-whether the new materials run on its driver (the rock's surface on the washed-up lumps; a bush's leaf
-darker underneath, which asks which side of a triangle is seen; the beach's finds taking shadows); (2)
-with him, what next: what the critics still name is no longer a kind's own fault but the island's. In the
-order they come back to it: nothing darkens the ground where a thing touches it (nuts, lumps, driftwood,
-trunks, stumps: it wants a way of its own to be drawn, to agree first. A trial that is not in the build is
-sheet 39: a soft blot on the ground under each thing sets a heap, a lump and a nut down where they lie, and
-under a long bent limb a blot as wide as the limb's box is wrong, so a long thing wants a strip along it); leaves in the sun are a purer,
-lighter green than any photograph's and in shade near black, and a low sun is not yet warm (the light's);
-the stands do not grow into each other, and the palms are of one age; sand has no relief, and a frond's
-shadow no sharp edge; kinds not yet built (ironwood, a vine over the hedge, Guettarda); and two kinds want
-building again, not tuning: the spider lily ("an agave" in five rounds) and a fallen frond near the eye
-(three tries, and a blind choice went to the sheet it has: the note in `things-on-the-ground.ts` says what
-a fourth needs).
+critics, with performance passes between "where not very noticeable visually"; new kinds welcome. Five rounds
+of three critics each (the stands, the small plants, the ground), two more on the ground alone and a sixth
+round of two at arm's length: **every one still says no**, and the lists changed more than they shortened.
+What changed most: the greens were measured against the photographs and the hedge is one bank, dark at heart
+from afar; the leaves cut from photographs have clean edges, the creepers and the sunflower their own leaves'
+shapes; nine new kinds (fern, sprouted nut, fallen trunk, beach pea, driftwood, dead bush, heap of nuts,
+fallen leaves, and a husk on the nuts); near the eye the short turf has blades of its own; and a frame draws
+fewer triangles than when the third sitting ended, with half as many plants again standing. What was done,
+what each critic said, what a frame costs and the blind tests are in "The fourth sitting" (far below, before
+"Later"). **What to do first next:** (1) have Ryan look, on the desktop and the phone: the before-and-after
+sheets are 22 on in `node_modules/.cache/look/plants-by-photograph/`, and `REFERENCE=578fb68 npm run compare`
+writes the views against the commit the sitting began from. The phone must say what the frame rate is (the
+triangles are down by a twentieth to a fifth, but the plants are kept in more and smaller squares and there
+are nine more kinds: a ninth to a quarter more draws than the sitting began with, and more objects for the
+program to go through each frame; each trade is a commit of its own, `8de6f35` and `8049124`, to turn back if
+the phone's panel shows the program's time up by more than the graphics card's is down), whether shadows cast
+by the simpler shapes are missed there, and whether the new materials run on its driver (the rock's surface on
+the washed-up lumps; a bush's leaf darker underneath, which asks which side of a triangle is seen; the beach's
+finds taking shadows); (2) with him, what next: what the critics still name is no longer a kind's own fault
+but the island's. In the order they come back to it: nothing darkens the ground where a thing touches it
+(nuts, lumps, driftwood, trunks, stumps: it wants a way of its own to be drawn, to agree first. A trial that
+is not in the build is sheet 39: a soft blot on the ground under each thing sets a heap, a lump and a nut down
+where they lie, and under a long bent limb a blot as wide as the limb's box is wrong, so a long thing wants a
+strip along it); leaves in the sun are a purer, lighter green than any photograph's and in shade near black,
+and a low sun is not yet warm (the light's); the stands do not grow into each other, and the palms are of one
+age; sand has no relief, and a frond's shadow no sharp edge; kinds not yet built (ironwood, a vine over the
+hedge, Guettarda); and two kinds want building again, not tuning: the spider lily ("an agave" in five rounds)
+and a fallen frond near the eye (three tries, and a blind choice went to the sheet it has: the note in
+`things-on-the-ground.ts` says what a fourth needs).
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
@@ -3828,18 +3827,19 @@ last column is the build at `8049124` with every far-off saving turned back):
 
 | From | The sitting's start (`578fb68`) | After the fourth round (`f216ae4`) | Its end | Drawn in full |
 | --- | --- | --- | --- | --- |
-| Standing at the hedge | 1584 in 631 | 1357 in 706 | 1394 in 707 | 1607 in 649 |
-| Inland from the beach | 1556 in 658 | 1359 in 773 | 1399 in 773 | 1615 in 705 |
-| The home clearing | 1358 in 536 | 1023 in 640 | 1070 in 638 | 1267 in 567 |
-| The grove's inside | 1004 in 398 | 919 in 501 | 928 in 500 | 1064 in 447 |
-| From the lagoon | 1015 in 368 | 947 in 462 | 957 in 460 | 1070 in 414 |
-| Walking along the hedge | 1217 in 474 | 1094 in 585 | 1141 in 584 | 1374 in 529 |
+| Standing at the hedge | 1584 in 631 | 1357 in 706 | 1375 in 703 | 1607 in 649 |
+| Inland from the beach | 1556 in 658 | 1359 in 773 | 1381 in 769 | 1615 in 705 |
+| The home clearing | 1358 in 536 | 1023 in 640 | 1068 in 634 | 1267 in 567 |
+| The grove's inside | 1004 in 398 | 919 in 501 | 926 in 496 | 1064 in 447 |
+| From the lagoon | 1015 in 368 | 947 in 462 | 956 in 458 | 1070 in 414 |
+| Walking along the hedge | 1217 in 474 | 1094 in 585 | 1117 in 581 | 1374 in 529 |
 
 A redrawing of the shadows' picture: 846 thousand triangles at the start, 431 at the end. The third
 sitting ended at 1459 in 594 at the hedge, which was the aim to end under: by triangles it is met, with
-2,481 plants standing for 1,654; **by draws it is not**: an eighth to a quarter more than the sitting
+2,481 plants standing for 1,654; **by draws it is not**: a ninth to a quarter more than the sitting
 began with, from the smaller squares and from nine new kinds. (After the fourth round the afternoon added
-10 to 47 thousand triangles and no draws: the short turf's blades and the lily's fuller clump.) By the
+7 to 45 thousand triangles and took a few draws off: the short turf's blades and the lily's fuller clump
+on one side, the dune's tussocks out of the sea's picture on the other.) By the
 phone's own figure of 3.4 millionths of a second for a draw, a hundred more draws are a third of a
 thousandth of a second of the program's time in each frame; what 60 to 290 thousand fewer triangles are
 worth to the graphics card only the phone can say. How many times a dot of the screen is really coloured
