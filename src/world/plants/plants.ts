@@ -165,6 +165,7 @@ const PLANTED_IN_ORDER = [
   'peaMat',
   'fallenFrond',
   'deadBush',
+  'nutHeap',
   'driftwood',
   'coralLump',
   'coconut',
@@ -616,6 +617,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   );
 
   const isUnderAPalm = crownsOver(dependencies.palmCrowns);
+  const isUnderAPalmsBunch = crownsOver(
+    dependencies.palmCrowns.map((crown) => ({
+      ...crown,
+      reach: crown.reach * plantsConfig.fallenFromPalms.theBunchIsWithin,
+    })),
+  );
   /** The chance that a thing a palm drops lies at a spot: under a palm, or out in the open. */
   const fallenHere = (x: number, z: number, [inTheOpen, underAPalm]: Range) =>
     isUnderAPalm(x, z) ? underAPalm : inTheOpen;
@@ -950,6 +957,22 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      // Heaps of nuts: under the palms within a walk of home, where somebody gathered them.
+      name: 'nutHeap',
+      config: kinds.nutHeap,
+      parts: [{ model: models.nutHeap, material: husk }],
+      sizeAt({ x, z, height }) {
+        if (isOffGround(height, kinds.nutHeap.ground)) return 0;
+        if (!isUnderAPalm(x, z) || landmarks.pathDistance(x, z) < 1.5) return 0;
+        if (random() > 0.5 * landmarks.nearHome(x, z) ** 2) return 0;
+        return 0.9 + random() * 0.3;
+      },
+      chooseColour(colour) {
+        const brightness = 0.74 + random() * 0.2;
+        colour.setRGB(brightness, brightness, brightness * 1.02);
+      },
+    },
+    {
       // Dead bushes: where the salt cuts the hedge's front, the more the harder the sea beats;
       // a few behind the hedge among the scrub, and at the lagoon's fringe.
       name: 'deadBush',
@@ -1035,7 +1058,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       parts: [{ model: models.coconut, material: husk }],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.coconut.ground)) return 0;
-        const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.nuts);
+        // (they gather under the bunch they fell from: spread evenly under the whole crown,
+        // there was "too little that has fallen from the palms" anywhere to see)
+        const chance = isUnderAPalmsBunch(x, z)
+          ? plantsConfig.fallenFromPalms.nutsUnderTheBunch
+          : fallenHere(x, z, plantsConfig.fallenFromPalms.nuts);
         if (random() > chance * fewerFarFromHome(x, z)) return 0;
         return 0.13 + random() * 0.04;
       },

@@ -652,8 +652,39 @@ export function coconutFromAfar(): BufferGeometry {
   return nutOf(6, 4);
 }
 
+/** A nut where it lies: turned about the upright by `turn` and tipped by `tip` (radians), so many times the model's size, its foot at `at`; and of what colour beside the husk's own. */
+interface NutPlaced {
+  at: Triple;
+  turn: number;
+  tip: number;
+  size: number;
+  tint: Triple;
+}
+
 function nutOf(round: number, along: number): BufferGeometry {
   const triangles = createTriangles();
+  addNut(triangles, round, along, null);
+  return triangles.geometry();
+}
+
+function addNut(
+  triangles: Triangles,
+  round: number,
+  along: number,
+  placed: NutPlaced | null,
+): void {
+  // (where a corner of the model, or the way it faces, comes to in the heap: tipped end up, then turned)
+  const moved = ([x, y, z]: Triple, isAWay: boolean): Triple => {
+    if (placed === null) return [x, y, z];
+    const { at, turn, tip, size } = placed;
+    const tippedX = x * Math.cos(tip) - y * Math.sin(tip);
+    const tippedY = x * Math.sin(tip) + y * Math.cos(tip);
+    const turnedX = tippedX * Math.cos(turn) - z * Math.sin(turn);
+    const turnedZ = tippedX * Math.sin(turn) + z * Math.cos(turn);
+    return isAWay
+      ? [turnedX, tippedY, turnedZ]
+      : [at[0] + turnedX * size, at[1] + tippedY * size, at[2] + turnedZ * size];
+  };
   const corners: Corner[] = [];
   for (let ring = 0; ring <= along; ring++) {
     for (let segment = 0; segment <= round; segment++) {
@@ -669,16 +700,23 @@ function nutOf(round: number, along: number): BufferGeometry {
       const up = Math.sin(th);
       // Darker underneath, where it lies on the ground.
       const shade = 0.66 + 0.34 * (up * 0.5 + 0.5);
+      const [x, y, z] = moved(
+        [alongIt * NUT.halfLength, across * up + NUT.thickness * 0.8, across * Math.cos(th)],
+        false,
+      );
+      const faces = moved(
+        [alongIt * 0.5, up * Math.sin(ph) * 0.8 + 0.2, Math.cos(th) * Math.sin(ph)],
+        true,
+      );
+      const tint = placed?.tint ?? [1, 1, 1];
       corners.push([
-        alongIt * NUT.halfLength,
-        across * up + NUT.thickness * 0.8,
-        across * Math.cos(th),
+        x,
+        y,
+        z,
         (segment / round) * NUT.huskRound,
         ring / along,
-        alongIt * 0.5,
-        up * Math.sin(ph) * 0.8 + 0.2,
-        Math.cos(th) * Math.sin(ph),
-        shade,
+        ...faces,
+        placed === null ? shade : [shade * tint[0], shade * tint[1], shade * tint[2]],
       ]);
     }
   }
@@ -687,5 +725,62 @@ function nutOf(round: number, along: number): BufferGeometry {
   addBallTriangles(corners, round, along, (a, b, c) => {
     triangles.add(a, c, b);
   });
+}
+
+// A heap of nuts: gathered and left under the palms, as people leave them to husk or to dry, and
+// as every grove that is worked has. A ring of them on the sand, some on those, one or two on
+// top, lying every way; grey ones and brown.
+const NUT_HEAP = {
+  /** So many nuts in each layer from the sand up, each layer so far out from the heap's middle (m). */
+  layers: [
+    { nuts: 7, out: 0.34 },
+    { nuts: 4, out: 0.17 },
+    { nuts: 1, out: 0 },
+  ],
+  /** A nut is this many times the nut's model, and each layer lies this far above the last (m). */
+  nut: 0.15,
+  layerUp: 0.17,
+  /** Each strays this far from its place (m), and tips this far from lying level (radians). */
+  strays: 0.07,
+  tips: 0.5,
+  /** The share of them that are brown, lately fallen; the rest have weathered grey. */
+  brown: 0.35,
+  brownTint: [1.0, 0.76, 0.52] as Triple,
+} as const;
+
+function nutHeapOf(random: Random, round: number, along: number): BufferGeometry {
+  const triangles = createTriangles();
+  NUT_HEAP.layers.forEach(({ nuts, out }, layer) => {
+    const firstWay = random() * FULL_TURN;
+    for (let nut = 0; nut < nuts; nut++) {
+      const way = firstWay + (nut / nuts) * FULL_TURN;
+      const stray = () => (random() - 0.5) * 2 * NUT_HEAP.strays;
+      const grey = 0.8 + 0.3 * random();
+      const isBrown = random() < NUT_HEAP.brown;
+      const [red, green, blue] = NUT_HEAP.brownTint;
+      addNut(triangles, round, along, {
+        at: [
+          Math.cos(way) * out + stray(),
+          DRIFTWOOD.ground - 0.03 + layer * NUT_HEAP.layerUp,
+          Math.sin(way) * out + stray(),
+        ],
+        turn: random() * FULL_TURN,
+        tip: (random() - 0.5) * 2 * NUT_HEAP.tips,
+        size: NUT_HEAP.nut * (0.85 + 0.3 * random()),
+        tint: isBrown ? [grey * red, grey * green, grey * blue] : [grey, grey, grey],
+      });
+    }
+  });
   return triangles.geometry();
+}
+
+/** A heap of nuts: near the eye, and from further off. Both from one run of random numbers each, begun alike. */
+export function nutHeap(createRandom: () => Random): {
+  full: BufferGeometry;
+  simpler: BufferGeometry;
+} {
+  return {
+    full: nutHeapOf(createRandom(), NUT.round, NUT.along),
+    simpler: nutHeapOf(createRandom(), 5, 3),
+  };
 }

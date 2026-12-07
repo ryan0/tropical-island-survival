@@ -63,7 +63,11 @@ export const plantsConfig = {
 
   fallenFromPalms: {
     fronds: [0.04, 0.9],
-    nuts: [0.01, 0.5],
+    // (and most of all under the middle of a crown, where a bunch hangs: `nutsUnderTheBunch`)
+    nuts: [0.01, 0.3],
+    nutsUnderTheBunch: 0.9,
+    /** The middle of a crown, for that: within this share of its reach. */
+    theBunchIsWithin: 0.4,
     shareOfNutsWeathered: 0.6,
     trunks: [0.02, 0.3],
     sprouts: [0.015, 0.45],
@@ -336,6 +340,17 @@ export const plantsConfig = {
       castsShadow: false,
     },
     /** Lumps of coral rock washed up on the beach. */
+    /** A heap of nuts, gathered under the palms near home. */
+    nutHeap: {
+      count: 14,
+      stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.5] },
+      tries: 20000,
+      ground: [1.6, 8],
+      reach: 1,
+      shownWithin: 90,
+      simplerBeyond: 9,
+      castsShadow: true,
+    },
     /** A dead bush: a shrub's bare bleached frame, at the hedge's front and in the scrub. */
     deadBush: {
       count: 54,
@@ -368,7 +383,7 @@ export const plantsConfig = {
       castsShadow: true,
     },
     coconut: {
-      count: 360,
+      count: 460,
       tries: 40000,
       ground: [1.2, 9],
       reach: 1,
