@@ -53,8 +53,8 @@ const NUTS_BARK = [
   palmsConfig.bark.nutsReadAt[1] / palmsConfig.bark.timesRound,
 ] as const;
 const STUMP_BARK = {
-  alongAMetre: 4 / palmsConfig.bark.timesAlong,
-  round: 8 / palmsConfig.bark.timesRound,
+  alongAMetre: 1 / palmsConfig.bark.metresAlong / palmsConfig.bark.timesAlong,
+  round: 12 / palmsConfig.bark.timesRound,
 };
 
 /**

@@ -45,17 +45,20 @@ interface SheetDrawn {
 }
 
 /** Runs in the page: draws a sheet from its cuts. */
-async function drawSheet([size, cuts, quality, joinedAtRows]: readonly [
+async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown]: readonly [
   readonly [number, number],
   CutInPage[],
   number,
   number[],
+  number,
 ]): Promise<SheetDrawn> {
   // Each cut is worked on at this many times its size in the sheet, and then drawn down, which
   // softens its edge.
   const FINER = 2;
+  // (drawn so many rows taller than it will be, where its foot is to be lapped into its head)
   const sheet = document.createElement('canvas');
-  [sheet.width, sheet.height] = size;
+  sheet.width = size[0];
+  sheet.height = size[1] + lapsDown;
   const onSheet = sheet.getContext('2d');
   if (onSheet === null) throw new Error('no canvas');
 
@@ -87,51 +90,60 @@ async function drawSheet([size, cuts, quality, joinedAtRows]: readonly [
     onWork.setTransform(1, 0, 0, 1, 0, 0);
 
     if (cut.kept === 'all') {
-      // A photograph of bark is lighter on one side than the other, and squares of it laid edge
-      // to edge then show as panels: each part of the square is brought to the whole's own
-      // brightness, its colour kept, by how bright its neighbourhood is.
-      const LEVELLED_OVER = 4;
+      // A photograph of bark is lighter on one side than the other, and one stretch of it is
+      // stained where the rest is not: each part of the cut is brought to the whole's own
+      // brightness and colour, by what its neighbourhood's are.
+      const [partsAcross, partsDown] = cut.levelledOver ?? [4, 4];
       const pixels = onWork.getImageData(0, 0, acrossFine, downFine);
       const { data } = pixels;
-      const brightnessOf = (i: number) => data[i] * 0.3 + data[i + 1] * 0.6 + data[i + 2] * 0.1;
-      const sums = new Float64Array(LEVELLED_OVER * LEVELLED_OVER);
-      const counts = new Float64Array(LEVELLED_OVER * LEVELLED_OVER);
+      const sums = new Float64Array(partsAcross * partsDown * 3);
+      const counts = new Float64Array(partsAcross * partsDown);
       for (let y = 0; y < downFine; y++) {
         for (let x = 0; x < acrossFine; x++) {
           const part =
-            Math.floor((y * LEVELLED_OVER) / downFine) * LEVELLED_OVER +
-            Math.floor((x * LEVELLED_OVER) / acrossFine);
-          sums[part] += brightnessOf((y * acrossFine + x) * 4);
+            Math.floor((y * partsDown) / downFine) * partsAcross +
+            Math.floor((x * partsAcross) / acrossFine);
+          const i = (y * acrossFine + x) * 4;
+          sums[part * 3] += data[i];
+          sums[part * 3 + 1] += data[i + 1];
+          sums[part * 3 + 2] += data[i + 2];
           counts[part]++;
         }
       }
-      let whole = 0;
-      for (let part = 0; part < sums.length; part++) {
-        sums[part] /= counts[part];
-        whole += sums[part] / sums.length;
+      const whole = [0, 0, 0];
+      for (let part = 0; part < counts.length; part++) {
+        for (let channel = 0; channel < 3; channel++) {
+          sums[part * 3 + channel] /= counts[part];
+          whole[channel] += sums[part * 3 + channel] / counts.length;
+        }
       }
-      // (the neighbourhood's brightness at a dot, between the middles of the parts round it)
-      const partAt = (across: number, down: number) =>
+      // (the neighbourhood's colour at a dot, between the middles of the parts round it)
+      const partAt = (across: number, down: number, channel: number) =>
         sums[
-          Math.min(LEVELLED_OVER - 1, Math.max(0, down)) * LEVELLED_OVER +
-            Math.min(LEVELLED_OVER - 1, Math.max(0, across))
+          (Math.min(partsDown - 1, Math.max(0, down)) * partsAcross +
+            Math.min(partsAcross - 1, Math.max(0, across))) *
+            3 +
+            channel
         ];
       for (let y = 0; y < downFine; y++) {
         for (let x = 0; x < acrossFine; x++) {
-          const across = (x * LEVELLED_OVER) / acrossFine - 0.5;
-          const down = (y * LEVELLED_OVER) / downFine - 0.5;
+          const across = (x * partsAcross) / acrossFine - 0.5;
+          const down = (y * partsDown) / downFine - 0.5;
           const left = Math.floor(across);
           const top = Math.floor(down);
           const alongX = across - left;
           const alongY = down - top;
-          const near =
-            (partAt(left, top) * (1 - alongX) + partAt(left + 1, top) * alongX) * (1 - alongY) +
-            (partAt(left, top + 1) * (1 - alongX) + partAt(left + 1, top + 1) * alongX) * alongY;
-          const levelled = whole / near;
           const i = (y * acrossFine + x) * 4;
-          data[i] *= levelled;
-          data[i + 1] *= levelled;
-          data[i + 2] *= levelled;
+          for (let channel = 0; channel < 3; channel++) {
+            const near =
+              (partAt(left, top, channel) * (1 - alongX) +
+                partAt(left + 1, top, channel) * alongX) *
+                (1 - alongY) +
+              (partAt(left, top + 1, channel) * (1 - alongX) +
+                partAt(left + 1, top + 1, channel) * alongX) *
+                alongY;
+            data[i + channel] *= whole[channel] / near;
+          }
         }
       }
       onWork.putImageData(pixels, 0, 0);
@@ -259,6 +271,24 @@ async function drawSheet([size, cuts, quality, joinedAtRows]: readonly [
     onSheet.drawImage(work, left, top, width, height);
   }
 
+  if (lapsDown > 0) {
+    // The rows over the sheet's height are what comes after its last row in the photograph: its
+    // first rows are faded from those into themselves, so that the last row runs on into the first.
+    const pixels = onSheet.getImageData(0, 0, sheet.width, sheet.height);
+    const { data } = pixels;
+    const rowLength = sheet.width * 4;
+    for (let row = 0; row < lapsDown; row++) {
+      const own = row / lapsDown;
+      const from = (size[1] + row) * rowLength;
+      const to = row * rowLength;
+      for (let i = 0; i < rowLength; i++)
+        data[to + i] = data[to + i] * own + data[from + i] * (1 - own);
+    }
+    onSheet.putImageData(pixels, 0, 0);
+    const kept = onSheet.getImageData(0, 0, sheet.width, size[1]);
+    sheet.height = size[1];
+    onSheet.putImageData(kept, 0, 0);
+  }
   if (joinedAtRows.length > 0) {
     // Each row near a join is mixed with the row as far the other side of it, half and half at
     // the join and less with every row further off.
@@ -317,6 +347,7 @@ async function cutSheet(page: Page, sheet: Sheet): Promise<void> {
     cuts,
     WEBP_QUALITY,
     sheet.joinedAtRows ?? [],
+    sheet.lapsDown ?? 0,
   ] as const);
   const webp = bytesOf(drawn.webp);
   writeFileSync(path.join(PICTURES, `${sheet.name}.webp`), webp);

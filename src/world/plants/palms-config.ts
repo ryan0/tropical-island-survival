@@ -167,15 +167,18 @@ export const palmsConfig = {
     },
   } satisfies Record<string, TrunkDetail>,
   /**
-   * The bark is a photograph of a coconut trunk (photographs.ts), laid so many times along a
-   * trunk and so many round it: a length of it is two leaf-scar rings, a quarter of a metre. Its
-   * colours are multiplied by `tone`, which takes the camera's exposure out. The coconuts under
-   * the crown, which are drawn with it, read it at one spot of plain bark.
+   * The bark is a photograph of one long run of a coconut trunk (photographs.ts): twelve leaf-scar
+   * rings in two thirds of a metre, a hand's breadth of its girth, made to run on into itself
+   * both ways (tools/plant-pictures/cut-recipes.ts). It is laid so many times along a trunk and
+   * so many round it. Its colours are multiplied by `tone`, which takes the camera's exposure
+   * out, and a phone's blue.
    */
   bark: {
-    timesAlong: 28,
-    timesRound: 5,
-    tone: [0.86, 0.84, 0.78],
+    size: [1536, 384],
+    metresAlong: 0.67,
+    timesAlong: 11,
+    timesRound: 8,
+    tone: [0.78, 0.74, 0.69],
     /** Where a palm's stump reads it for the pale wood of its break (things-on-the-ground.ts). */
     nutsReadAt: [0.25, 0.25],
     /**
@@ -183,8 +186,8 @@ export const palmsConfig = {
      * blurred, for the trunk's lighter and darker stretches; and finely (so many times as
      * often), for its grain. Each is mixed in by its share.
      */
-    broad: { along: 0.09, round: 0.4, share: 0.85 },
-    fine: { times: 4.3, share: 0.45 },
+    broad: { along: 0.23, round: 0.4, share: 0.85 },
+    fine: { times: 3.1, share: 0.25 },
   },
   /** Coconuts hang under the crown, set round the trunk this far apart (in radians) and out from it. */
   coconuts: {

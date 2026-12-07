@@ -95,9 +95,6 @@ function barkLaidWithoutRepeating(
   return material;
 }
 
-/** The bark's picture is this many dots a side. */
-const BARK_SIDE = 512;
-
 export interface PalmsDependencies {
   /** The palms' own stream of random numbers. */
   random: Random;
@@ -392,7 +389,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   for (let drawn = 0; drawn < DRAWN_BY_THE_PAINTED_BARK; drawn++) random();
   const { bark } = palmsConfig;
   const barkPicture = new CanvasTexture(
-    tonedPicture(dependencies.photographs.coconutBark, BARK_SIDE, BARK_SIDE, bark.tone),
+    tonedPicture(dependencies.photographs.coconutBark, bark.size[0], bark.size[1], bark.tone),
   );
   barkPicture.wrapS = RepeatWrapping;
   barkPicture.wrapT = RepeatWrapping;

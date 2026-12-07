@@ -17,10 +17,7 @@ export interface PlantPhotographs {
   beachCreeper: HTMLImageElement;
   /** Three clumps of the beach sunflower's leaves, and one of its flower heads face on. */
   beachSunflower: HTMLImageElement;
-  /**
-   * A coconut palm's bark, to lay along a trunk again and again: the trunk's length runs across
-   * it, two leaf-scar rings to the picture.
-   */
+  /** A long run of a coconut palm's trunk: the trunk's length runs across it, twelve leaf-scar rings. */
   coconutBark: HTMLImageElement;
 }
 

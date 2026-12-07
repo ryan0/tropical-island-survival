@@ -39,6 +39,13 @@ export interface Cut {
    * (across, down): what belongs to a neighbour beyond it is left out. The whole square if left out.
    */
   within?: readonly [number, number];
+  /**
+   * For `all`: each part of the cut is brought to the whole's own brightness and colour, in so
+   * many parts across and down. Four each way evens a photograph's lighter side; many along a
+   * trunk makes every ring of its bark as light as the rest, so that none marks where the
+   * picture comes round again.
+   */
+  levelledOver?: readonly [number, number];
   /** Where it goes in the sheet, and how large: left, top, width, height in the sheet's dots. */
   into: readonly [number, number, number, number];
 }
@@ -48,6 +55,12 @@ export interface Sheet {
   name: string;
   size: readonly [number, number];
   cuts: Cut[];
+  /**
+   * For a picture laid again and again down its height (round a trunk's girth): its cuts are
+   * made this many rows taller than the sheet, and the rows over are faded into its first rows,
+   * so that its foot runs on into its head with no line and nothing mirrored.
+   */
+  lapsDown?: number;
   /**
    * For a picture laid again and again: the rows at which one cut meets another, or the picture's
    * foot meets its head (row 0). Across each, the two sides are faded into one another, so that
@@ -82,11 +95,11 @@ export const sources: Record<string, Source> = {
     page: 'https://commons.wikimedia.org/wiki/File:Starr-080614-9667-Ipomoea_pes_caprae_subsp_brasiliensis-flowers_and_leaves-Old_Fuel_Farm_Sand_Island-Midway_Atoll_(24921901345).jpg',
   },
   coconutBark: {
-    file: 'islet-plants/for-pictures/coconut-trunk-bark-leaf-scar-ring-maui-starr.jpg',
-    title: 'Starr-091026-8587-Cocos nucifera-trunk-Waihee-Maui',
-    author: 'Forest and Kim Starr',
-    licence: 'CC BY 3.0 US',
-    page: 'https://commons.wikimedia.org/wiki/File:Starr-091026-8587-Cocos_nucifera-trunk-Waihee-Maui_(24360061003).jpg',
+    file: 'islet-plants/for-pictures/coconut-trunk-long-run-grey-colima-inat.jpg',
+    title: 'iNaturalist observation 411353708, Cocos nucifera (photo 756724205)',
+    author: 'nasua',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/411353708',
   },
   beachSunflowerLeaves: {
     file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
@@ -194,46 +207,26 @@ export const sheets: Sheet[] = [
     ],
   },
   {
-    // A coconut palm's bark, to be laid along the trunk again and again: the trunk's length runs
-    // across the picture, as the palm's shape reads it, so the photograph is turned on its side.
-    // Two lengths of trunk across, each from one leaf-scar ring to the next, and two squares of
-    // the photograph round the girth, in the other order in the second length so that the one
-    // crack is not seen twice in a row.
+    // A coconut palm's bark: one long run of trunk, twelve leaf-scar rings of it, cut from one
+    // ring's line to another's so that where the picture ends and begins again along the trunk
+    // is one more ring; the photograph's middle, where the trunk faces the camera. The trunk's
+    // length runs across the picture, as the palm's shape reads it, so the photograph is turned
+    // on its side. Every ring is brought to the same lightness and colour (one stained brown
+    // showed up a trunk as a band at every laying), and round the girth the picture's foot is
+    // lapped into its head (laid mirrored instead, its cracks made moths). (A square holding
+    // two rings, laid 28 times along a trunk, was a ladder: Ryan, 6 December 2026.)
     name: 'coconut-bark',
-    size: [2 * CELL, 2 * CELL],
-    joinedAtRows: [0, CELL],
+    size: [1536, 384],
+    lapsDown: 112,
     cuts: [
       {
         from: 'coconutBark',
-        middle: [900, 1425],
-        side: 1650,
+        middle: [450, 1087],
+        side: 1745,
         turn: 90,
         kept: 'all',
-        into: cell(0),
-      },
-      {
-        from: 'coconutBark',
-        middle: [2600, 1425],
-        side: 1650,
-        turn: 90,
-        kept: 'all',
-        into: cell(2),
-      },
-      {
-        from: 'coconutBark',
-        middle: [2600, 1425],
-        side: 1650,
-        turn: 90,
-        kept: 'all',
-        into: cell(1),
-      },
-      {
-        from: 'coconutBark',
-        middle: [900, 1425],
-        side: 1650,
-        turn: 90,
-        kept: 'all',
-        into: cell(3),
+        levelledOver: [28, 4],
+        into: [0, 0, 1536, 384 + 112],
       },
     ],
   },
