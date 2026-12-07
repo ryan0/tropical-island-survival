@@ -2953,6 +2953,14 @@ triangles (inland from the beach 1097 to 1241 thousand; walking along the hedge 
 near is thinned any more. That is for the performance pass he has said will follow, "cutting where least
 noticeable". **Only a moving eye can say** whether the opening itself is seen: stills show nothing.
 
+**The pandanus's roots, mended** (the same night). Thirty-four roots in place of twenty sticks: each has a
+side of the trunk to itself, begins on the trunk's surface, bows out in a curve of four lengths and lands
+further out the higher it left, a steep cone as Midway's is; no two bow or sway alike. Measured with the
+layout's own numbers: of the 561 pairs none touch above the ground (the least gap is 0.6 cm). From afar every
+second one is drawn, straight and three-sided (`Stem.drawnIn`). Still failing the fault list, for the
+pandanus's own round: no bark picture on root or trunk (flat light), the joints between a root's lengths show
+at arm's length, and each root lies half sunk in the trunk for a hand's length below where it leaves.
+
 ## Later
 
 - More passes on the reef.

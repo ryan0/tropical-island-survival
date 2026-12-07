@@ -115,16 +115,50 @@ const SCREW_PINE_BRANCH_ENDS: readonly Triple[] = [
   [0.5, 3.1, 0.9],
 ];
 
+// The prop roots. A real one leaves the trunk's side, bows out and comes down to the ground like
+// a tent's rope; the higher it leaves, the further out it lands; and no two cross. Ours are made
+// so: each has a side of the trunk to itself (its own direction out from the trunk's middle, in
+// which it stays from top to foot) and begins on the trunk's surface, so that none can pass
+// through another or through the trunk; and neighbours leave at heights well apart, so that
+// they do not crowd where they meet it. (Twenty straight sticks aimed at the trunk's middle ran
+// into one another and into it: Ryan, 6 December 2026.)
 const PROP_ROOTS = {
-  count: 20,
-  /** How far from the trunk's foot they reach the ground, the inner and the outer. */
-  spread: [0.3, 0.85],
-  /** How far up the trunk they leave it. */
-  joinsAt: [0.6, 1.25],
-  thickness: 0.028,
+  count: 34,
+  /** The heights at which they leave the trunk, the lowest and the highest. */
+  leaves: [0.45, 1.3],
+  /** How far from the trunk's foot they reach the ground, by how high they left it: a steep cone. */
+  lands: [0.2, 0.72],
+  thickness: [0.015, 0.024],
+  /** How far out of the straight line a root bows, as a share of its length. */
+  bows: 0.07,
+  /** Each is drawn in so many straight lengths near to (and one from afar). */
+  lengths: 4,
   /** Paler than the trunk: the grey-buff of a root that has never borne leaves. */
-  shade: [1.5, 1.62, 1.8],
+  shade: [1.7, 1.8, 1.95],
 } as const;
+/** The trunk: thin at the ground, where the roots carry it, thickest where the last of them leave. */
+const PANDANUS_TRUNK = {
+  ground: -0.2,
+  radiusAtGround: 0.06,
+  rootsEnd: 0.55,
+  radiusWhereRootsEnd: 0.145,
+  forks: [0.08, 1.7, 0] as Triple,
+  radiusAtFork: 0.12,
+};
+/** How thick the trunk is at a height, and how far its middle has leaned along x by then. */
+function pandanusTrunkAt(height: number): { radius: number; leans: number } {
+  const { ground, radiusAtGround, rootsEnd, radiusWhereRootsEnd, forks, radiusAtFork } =
+    PANDANUS_TRUNK;
+  if (height <= rootsEnd) {
+    const up = (height - ground) / (rootsEnd - ground);
+    return { radius: radiusAtGround + (radiusWhereRootsEnd - radiusAtGround) * up, leans: 0 };
+  }
+  const up = (height - rootsEnd) / (forks[1] - rootsEnd);
+  return {
+    radius: radiusWhereRootsEnd + (radiusAtFork - radiusWhereRootsEnd) * up,
+    leans: forks[0] * up,
+  };
+}
 /** The trunk and branches are grey, which the bark's own picture, a tan, is this many times. */
 const PANDANUS_BARK: Triple = [1.12, 1.26, 1.45];
 // Pandanus leaves are a grey-green, bluer and paler than the dark green a strap leaf is by default.
@@ -132,35 +166,86 @@ const PANDANUS_GREEN: Triple = [1.2, 1.3, 1.45];
 
 export function screwPineStems(random: Random): PlantModel {
   const stems = createPlantShape(random, { inLeafAtlas: false });
+  const trunk = PANDANUS_TRUNK;
   stems.addStem({
-    from: [0, 0.55, 0],
-    to: [0.08, 1.7, 0],
-    fromRadius: 0.15,
-    toRadius: 0.12,
+    from: [0, trunk.ground, 0],
+    to: [0, trunk.rootsEnd, 0],
+    fromRadius: trunk.radiusAtGround,
+    toRadius: trunk.radiusWhereRootsEnd,
     barkStart: 0,
     shade: PANDANUS_BARK,
     sides: 8,
   });
-  // The prop roots: a cone of thin pale roots from the trunk to the ground, as many as a tree
-  // that leans on them has; the inner ones steep, the outer splayed. (Seven as thick as a wrist
-  // were a tripod.)
-  for (let k = 0; k < PROP_ROOTS.count; k++) {
-    const way = k * 2.39996;
-    const outer = k % 3;
-    const spread =
-      PROP_ROOTS.spread[0] + (PROP_ROOTS.spread[1] - PROP_ROOTS.spread[0]) * (outer / 2);
-    const joins =
-      PROP_ROOTS.joinsAt[0] +
-      (PROP_ROOTS.joinsAt[1] - PROP_ROOTS.joinsAt[0]) * ((k * 7) % 10) * 0.1;
-    stems.addStem({
-      from: [Math.cos(way) * spread, -0.25, Math.sin(way) * spread],
-      to: [Math.cos(way) * 0.06, joins, Math.sin(way) * 0.06],
-      fromRadius: PROP_ROOTS.thickness * 0.75,
-      toRadius: PROP_ROOTS.thickness,
-      barkStart: 0,
-      barkSpan: 0.05,
-      shade: PROP_ROOTS.shade,
-    });
+  stems.addStem({
+    from: [0, trunk.rootsEnd, 0],
+    to: trunk.forks,
+    fromRadius: trunk.radiusWhereRootsEnd,
+    toRadius: trunk.radiusAtFork,
+    barkStart: 0.2,
+    shade: PANDANUS_BARK,
+    sides: 8,
+  });
+  const roots = PROP_ROOTS;
+  for (let k = 0; k < roots.count; k++) {
+    // Its own side of the trunk, a little off the even spacing; and how high it leaves, which
+    // steps round the trunk so that a root's neighbours leave well above or below it.
+    const way = ((k + 0.3 * Math.sin(k * 5.1)) / roots.count) * FULL_TURN;
+    const high = ((k * 7) % roots.count) / (roots.count - 1);
+    const leavesAt = roots.leaves[0] + (roots.leaves[1] - roots.leaves[0]) * high;
+    const landsAt = roots.lands[0] + (roots.lands[1] - roots.lands[0]) * high;
+    const thickness =
+      roots.thickness[0] +
+      (roots.thickness[1] - roots.thickness[0]) * (0.5 + 0.5 * Math.sin(k * 2.7));
+    const outX = Math.cos(way);
+    const outZ = Math.sin(way);
+    const { radius, leans } = pandanusTrunkAt(leavesAt);
+    // (it begins just inside the trunk's surface, so that no gap shows where it leaves)
+    const top: Triple = [leans + outX * radius * 0.85, leavesAt, outZ * radius * 0.85];
+    const foot: Triple = [outX * landsAt, -0.25, outZ * landsAt];
+    const length = Math.hypot(foot[0] - top[0], foot[1] - top[1], foot[2] - top[2]);
+    // (no two bow alike: some hang nearly straight, and each sways a finger's width to one side)
+    const bow = roots.bows * length * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(k * 3.3 + 1)));
+    const sways = 0.014 * Math.sin(k * 4.7);
+    // It bows out and a little up, and is drawn as a curve through that bow.
+    const bend: Triple = [
+      (top[0] + foot[0]) / 2 + outX * bow * 2 - outZ * sways * 2,
+      (top[1] + foot[1]) / 2 + bow * 0.9,
+      (top[2] + foot[2]) / 2 + outZ * bow * 2 + outX * sways * 2,
+    ];
+    const along = (t: number): Triple => [
+      (1 - t) * (1 - t) * top[0] + 2 * t * (1 - t) * bend[0] + t * t * foot[0],
+      (1 - t) * (1 - t) * top[1] + 2 * t * (1 - t) * bend[1] + t * t * foot[1],
+      (1 - t) * (1 - t) * top[2] + 2 * t * (1 - t) * bend[2] + t * t * foot[2],
+    ];
+    for (let piece = 0; piece < roots.lengths; piece++) {
+      const from = (piece + 1) / roots.lengths;
+      const to = piece / roots.lengths;
+      stems.addStem({
+        from: along(from),
+        to: along(to),
+        fromRadius: thickness * (1 - 0.2 * from),
+        toRadius: thickness * (1 - 0.2 * to),
+        barkStart: 0,
+        barkSpan: 0.05,
+        shade: roots.shade,
+        sides: 6,
+        drawnIn: 'the nearer shapes',
+      });
+    }
+    // (from afar, every second one, straight and three-sided)
+    if (k % 2 === 0) {
+      stems.addStem({
+        from: foot,
+        to: top,
+        fromRadius: thickness * 1.2,
+        toRadius: thickness * 1.4,
+        barkStart: 0,
+        barkSpan: 0.05,
+        shade: roots.shade,
+        sides: 3,
+        drawnIn: 'the simpler shape',
+      });
+    }
   }
   for (const [x, y, z] of SCREW_PINE_BRANCH_ENDS) {
     const elbow: Triple = [0.08 + (x - 0.08) * 0.5, 1.6 + (y - 1.6) * 0.35, z * 0.5];

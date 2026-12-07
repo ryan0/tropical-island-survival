@@ -49,6 +49,11 @@ export interface Stem {
   /** A trunk thick enough to be walked up to wants more sides than a twig's five. */
   sides?: number;
   /**
+   * Which of the plant's shapes it is part of: all of them unless it says. A thing made of many
+   * thin stems (a cone of roots) has them bent and round near to, and few and straight from afar.
+   */
+  drawnIn?: 'the nearer shapes' | 'the simpler shape';
+  /**
    * How much of the bark picture's length it takes: the usual three tenths show its bands, which
    * a smooth-barked trunk wants next to none of.
    */
@@ -133,7 +138,13 @@ function addStem(
     const foot1: Corner = [x0 + c1 * r0, y0, z0 + s1 * r0, 0.2, v, c1, 0.2, s1, shade];
     const top1: Corner = [x1 + c1 * r1, y1, z1 + s1 * r1, 0.2, v + span, c1, 0.2, s1, shade];
     const top0: Corner = [x1 + c0 * r1, y1, z1 + s0 * r1, 0.1, v + span, c0, 0.2, s0, shade];
-    for (const level of [full, simpler, closeUp]) {
+    const levels =
+      stem.drawnIn === undefined
+        ? [full, simpler, closeUp]
+        : stem.drawnIn === 'the simpler shape'
+          ? [simpler]
+          : [full, closeUp];
+    for (const level of levels) {
       level?.add(foot0, foot1, top1, region);
       level?.add(foot0, top1, top0, region);
     }
