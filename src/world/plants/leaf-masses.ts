@@ -16,6 +16,17 @@ export interface LeafMass {
   reachBelowMiddle: number;
   /** The colour its leaves are, as a multiple of the atlas's green: left out for that green. */
   tint?: Triple;
+  /**
+   * How far its sprigs are turned from facing out of the ball towards facing the sky, 0 to 1: a
+   * shrub whose every branch ends in a cup of leaves holds them up to the light. Out of the ball
+   * if left out.
+   */
+  facesSky?: number;
+  /**
+   * Close up, each of its lower sprigs stands on a stalk of this thickness from the ground, as
+   * the ends of a shrub's branches do where its edge is seen from the side. None if left out.
+   */
+  stalks?: number;
 }
 
 /** One sprig of a leaf mass, before it is drawn at its size. */
@@ -50,9 +61,14 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   let ny = y + (random() - 0.5) * 0.9 + 0.25;
   let nz = dz + (random() - 0.5) * 0.9;
   const nl = Math.hypot(nx, ny, nz) || 1;
-  nx /= nl;
-  ny /= nl;
-  nz /= nl;
+  const towardsSky = mass.facesSky ?? 0;
+  nx = (nx / nl) * (1 - towardsSky);
+  ny = (ny / nl) * (1 - towardsSky) + towardsSky;
+  nz = (nz / nl) * (1 - towardsSky);
+  const turned = Math.hypot(nx, ny, nz) || 1;
+  nx /= turned;
+  ny /= turned;
+  nz /= turned;
   // Two directions in the card's plane. Any will do for a card that faces straight up.
   let tx = nz;
   const ty = 0;
@@ -137,17 +153,21 @@ const CUP_DEPTH = 0.42;
 const CUP_LIGHT_LEANS = 0.55;
 // Close up there is a second layer of sprigs inside the first, so many for each of the outer
 // ones, so much further in and so much darker: what is seen between the outer leaves is leaves.
-const INNER_SPRIGS = { share: 0.7, radii: 0.78, shade: 0.5 };
+const INNER_SPRIGS = { share: 0.5, radii: 0.88, shade: 0.62 };
+/** Of a mass's sprigs, which are drawn in its full shape and its simpler one, and how much larger. */
+const USUAL_THINNING = { full: { every: 1, larger: 1 }, simpler: { every: 3, larger: 1.6 } };
+const THINNING_PAST_CLOSE_UP = {
+  full: { every: 2, larger: 1.4 },
+  simpler: { every: 5, larger: 2.2 },
+};
 // (the inner sprigs are placed by a stream of their own, so that the shapes made before there
 // were any, and after them in the same stream, stay as they were)
 const innerStreams = createRandomStreams(564738291);
 
-function addSprigCup(
-  triangles: Triangles,
-  sprig: Sprig,
-  region: AtlasRegion | undefined,
-  darker = 1,
-): void {
+const darkened = (shade: Shade, by: number): Shade =>
+  typeof shade === 'number' ? shade * by : [shade[0] * by, shade[1] * by, shade[2] * by];
+
+function addSprigCup(triangles: Triangles, sprig: Sprig, region: AtlasRegion | undefined): void {
   const { size } = sprig;
   const [px, py, pz] = sprig.centre;
   const [u0, v0] = sprig.cell;
@@ -157,10 +177,7 @@ function addSprigCup(
   const ox = ay * ez - az * ey;
   const oy = az * ex - ax * ez;
   const oz = ax * ey - ay * ex;
-  const shade: Shade =
-    typeof sprig.shade === 'number'
-      ? sprig.shade * darker
-      : [sprig.shade[0] * darker, sprig.shade[1] * darker, sprig.shade[2] * darker];
+  const { shade } = sprig;
   const lift = CUP_DEPTH * size;
   const corner = (across: -1 | 1, along: -1 | 1): Corner => [
     px + (ax * across + ex * along) * size + ox * lift,
@@ -184,18 +201,67 @@ function addSprigCup(
   triangles.add(middle, d, a, region);
 }
 
+// A stalk is three-sided, runs to the ground this share of the way in towards the ball's middle,
+// and is the brown of a shrub's young wood beside its leaves.
+const STALK_SIDES = 3;
+const STALK_FOOT_INWARDS = 0.4;
+const STALK_SHADE: Triple = [0.42, 0.37, 0.33];
+/** Every second sprig this far down the ball or lower stands on a stalk, from 1 at the top to -1. */
+const STALKS_BELOW = 0;
+
+function addStalk(
+  triangles: Triangles,
+  sprig: Sprig,
+  mass: LeafMass,
+  thickness: number,
+  region: AtlasRegion | undefined,
+): void {
+  const [px, py, pz] = sprig.centre;
+  const footX = px + (mass.centre[0] - px) * STALK_FOOT_INWARDS;
+  const footZ = pz + (mass.centre[2] - pz) * STALK_FOOT_INWARDS;
+  for (let side = 0; side < STALK_SIDES; side++) {
+    const a0 = (side / STALK_SIDES) * FULL_TURN;
+    const a1 = ((side + 1) / STALK_SIDES) * FULL_TURN;
+    const c0 = Math.cos(a0);
+    const s0 = Math.sin(a0);
+    const c1 = Math.cos(a1);
+    const s1 = Math.sin(a1);
+    const r = thickness / 2;
+    const foot0: Corner = [footX + c0 * r, 0, footZ + s0 * r, 0.1, 0, c0, 0.3, s0, STALK_SHADE];
+    const foot1: Corner = [footX + c1 * r, 0, footZ + s1 * r, 0.2, 0, c1, 0.3, s1, STALK_SHADE];
+    const top1: Corner = [px + c1 * r, py, pz + s1 * r, 0.2, py, c1, 0.3, s1, STALK_SHADE];
+    const top0: Corner = [px + c0 * r, py, pz + s0 * r, 0.1, py, c0, 0.3, s0, STALK_SHADE];
+    triangles.add(foot0, foot1, top1, region);
+    triangles.add(foot0, top1, top0, region);
+  }
+}
+
 /** Further away, every third sprig is drawn, larger. Close up, each is a cup, over a layer of more. */
 export function addLeafMass(
   { full, simpler, closeUp }: ShapeLevels,
   random: Random,
   mass: LeafMass,
   region: AtlasRegion | undefined,
+  barkRegion: AtlasRegion | undefined,
 ): void {
+  // A kind with a shape for close up has its every sprig there, and thins sooner: its sprigs are
+  // small, so that they are the true size from a step away, and past some metres half as many
+  // half as large again cover it the same.
+  const thinned = closeUp === null ? USUAL_THINNING : THINNING_PAST_CLOSE_UP;
   for (let i = 0; i < mass.sprigs; i++) {
     const sprig = placeSprig(random, mass, i);
-    addSprigCard(full, sprig, sprig.size, region);
-    if (i % 3 === 0) addSprigCard(simpler, sprig, sprig.size * 1.6, region);
-    if (closeUp !== null) addSprigCup(closeUp, sprig, region);
+    if (i % thinned.full.every === 0) {
+      addSprigCard(full, sprig, sprig.size * thinned.full.larger, region);
+    }
+    if (i % thinned.simpler.every === 0) {
+      addSprigCard(simpler, sprig, sprig.size * thinned.simpler.larger, region);
+    }
+    if (closeUp === null) continue;
+    addSprigCup(closeUp, sprig, region);
+    const downTheBall = 1 - ((i + 0.5) / mass.sprigs) * (1 + mass.reachBelowMiddle);
+    if (mass.stalks !== undefined && downTheBall < STALKS_BELOW && i % 2 === 0) {
+      addStalk(closeUp, sprig, mass, mass.stalks, barkRegion);
+    }
   }
   if (closeUp === null) return;
   const [rx, ry, rz] = mass.radii;
@@ -206,6 +272,13 @@ export function addLeafMass(
   };
   const placedBy = innerStreams(`${mass.centre.join()} ${mass.sprigs}`);
   for (let i = 0; i < inner.sprigs; i++) {
-    addSprigCup(closeUp, placeSprig(placedBy, inner, i), region, INNER_SPRIGS.shade);
+    // (flat cards: what is behind the outer leaves is not seen from the side)
+    const sprig = placeSprig(placedBy, inner, i);
+    addSprigCard(
+      closeUp,
+      { ...sprig, shade: darkened(sprig.shade, INNER_SPRIGS.shade) },
+      sprig.size,
+      region,
+    );
   }
 }

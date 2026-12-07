@@ -16,6 +16,8 @@ export interface PlantModels {
   /** Bark on its own, for stems that are not part of a leafy plant. */
   bark: HTMLCanvasElement;
   beachShrub: PlantModel;
+  /** A tall hedge shrub: the same bush with more leaves, not larger ones. */
+  beachShrubTall: PlantModel;
   broadleafTree: PlantModel;
   scrubBush: PlantModel;
   rosette: PlantModel;
@@ -35,6 +37,13 @@ const SHAPE_SEED = 987654321;
 // (the flowers of the broadleaf tree and of the heliotrope have streams of their own, so that a
 // change to either moves no other plant's shape)
 const FLOWERS_SEED = 246813579;
+// A kind reworked against its photographs gets a stream of its own, so that its shape can change
+// and no other's does.
+const HEDGE_SEED = 135792468;
+/** The tall hedge shrub is the low one this many times as large each way (plants.ts draws it at one over this). */
+export const TALL_HEDGE_GROWN = 1.8;
+// 164 sprigs, eight numbers each.
+const DRAWN_BY_THE_OLD_HEDGE = 1312;
 
 /**
  * The random numbers the plants' shapes and pictures are made with. Not the island's layout: the
@@ -56,10 +65,14 @@ function onlyShape(full: BufferGeometry): PlantModel {
 export function createPlantModels(): PlantModels {
   const random = createShapeRandom(SHAPE_SEED);
   const { leafAtlas, bark } = drawLeafPictures(random);
+  // (the hedge's shrub was once made here from the shared stream: the numbers it drew are drawn
+  // and dropped, so that the kinds made after it keep their shapes until each has a stream of its own)
+  for (let drawn = 0; drawn < DRAWN_BY_THE_OLD_HEDGE; drawn++) random();
   return {
     leafAtlas,
     bark,
-    beachShrub: beachShrub(random),
+    beachShrub: beachShrub(createShapeRandom(HEDGE_SEED), 1),
+    beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), TALL_HEDGE_GROWN),
     broadleafTree: broadleafTree(random, createShapeRandom(FLOWERS_SEED)),
     scrubBush: scrubBush(random),
     rosette: rosette(random),

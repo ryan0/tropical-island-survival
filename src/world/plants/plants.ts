@@ -25,7 +25,7 @@ import { leafAtlasWith } from './leaf-atlas';
 import { lightLeavesFromBothSides } from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
 import type { PlantPhotographs } from './photographs';
-import { createPlantModels, type PlantModel } from './plant-models';
+import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
 import { plantsConfig, type PlantKindConfig } from './plants-config';
 import { worldConfig } from '../world-config';
 
@@ -55,6 +55,12 @@ interface PlantPart {
   material: Material;
   /** For a part cut out of a picture: its shadow must be cut out the same. */
   shadowMaterial?: Material;
+  /**
+   * For a kind whose leaves are one size however large it stands: its large ones, of `fromSize`
+   * and over, are drawn with this model, made `grown` times as large each way, and not with the
+   * usual one made larger.
+   */
+  larger?: { model: PlantModel; fromSize: number; grown: number };
 }
 
 /** A spot of ground a plant is offered: where it is, and where that lies on the ring of land. */
@@ -194,7 +200,17 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       name: 'beachShrub',
       config: kinds.beachShrub,
       crownKind: 'shrub',
-      parts: [{ model: models.beachShrub, ...naupaka }],
+      parts: [
+        {
+          model: models.beachShrub,
+          ...naupaka,
+          larger: {
+            model: models.beachShrubTall,
+            fromSize: plantsConfig.tallHedgeFromSize,
+            grown: TALL_HEDGE_GROWN,
+          },
+        },
+      ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.beachShrub.ground)) return 0;
         const front = hedgeBegins(spot);
@@ -459,6 +475,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const turn = new Quaternion();
   const tilt = new Euler();
   const scale = new Vector3();
+  const scaleOfModel = new Vector3();
   const position = new Vector3();
   const colour = new Color();
 
@@ -476,12 +493,46 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // (the ones of the kind being planted, for a kind that keeps its distance from its own)
   const standing: { x: number; z: number; size: number }[] = [];
 
+  /** One mesh of a kind being planted: those of the kind that it draws, and how. */
+  interface Drawn {
+    mesh: InstancedMesh;
+    model: PlantModel;
+    shadowMaterial: Material | undefined;
+    takes: (size: number) => boolean;
+    /** Its model is this many times the size the kind's usual one is. */
+    grown: number;
+    planted: number;
+  }
+
+  function meshesOf({ name, config, parts }: PlantKind): Drawn[] {
+    const drawn: Drawn[] = [];
+    for (const { model, material, shadowMaterial, larger } of parts) {
+      const fromSize = larger?.fromSize ?? Infinity;
+      drawn.push({
+        mesh: new InstancedMesh(model.full, material, config.count),
+        model,
+        shadowMaterial,
+        takes: (size) => size < fromSize,
+        grown: 1,
+        planted: 0,
+      });
+      if (larger === undefined) continue;
+      drawn.push({
+        mesh: new InstancedMesh(larger.model.full, material, config.count),
+        model: larger.model,
+        shadowMaterial,
+        takes: (size) => size >= fromSize,
+        grown: larger.grown,
+        planted: 0,
+      });
+    }
+    for (const { mesh } of drawn) mesh.name = name;
+    return drawn;
+  }
+
   function plant(kind: PlantKind): void {
     const { config, parts, sizeAt, chooseColour, crownKind, triedBetween } = kind;
-    const meshes = parts.map(
-      (part) => new InstancedMesh(part.model.full, part.material, config.count),
-    );
-    for (const mesh of meshes) mesh.name = kind.name;
+    const meshes = meshesOf(kind);
     const crownReach = CROWN_SHARE_OF_REACH * levelReachOf(parts[0].model);
     const { apart } = config;
     standing.length = 0;
@@ -519,23 +570,26 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         size * (0.8 + random() * 0.35),
         size * (0.85 + random() * 0.3),
       );
-      matrix.compose(position.set(x, height - 0.08 * size, z), turn, scale);
+      position.set(x, height - 0.08 * size, z);
       chooseColour(colour);
       // Checked last, after every random draw, so that the other plants do not move.
       if (isInRock(x, z, 0.3 * size)) continue;
 
-      for (const mesh of meshes) {
-        mesh.setMatrixAt(planted, matrix);
-        mesh.setColorAt(planted, colour);
+      for (const drawn of meshes) {
+        if (!drawn.takes(size)) continue;
+        matrix.compose(position, turn, scaleOfModel.copy(scale).divideScalar(drawn.grown));
+        drawn.mesh.setMatrixAt(drawn.planted, matrix);
+        drawn.mesh.setColorAt(drawn.planted, colour);
+        drawn.planted++;
       }
       if (crownKind !== undefined) crowns.push({ x, z, reach: crownReach * size, kind: crownKind });
       if (apart !== undefined) standing.push({ x, z, size });
       planted++;
     }
 
-    meshes.forEach((mesh, index) => {
-      const { model, shadowMaterial } = parts[index];
-      mesh.count = planted;
+    for (const { mesh, model, shadowMaterial, planted: ofThisModel } of meshes) {
+      if (ofThisModel === 0) continue;
+      mesh.count = ofThisModel;
       mesh.castShadow = config.castsShadow;
       mesh.receiveShadow = true;
       if (shadowMaterial !== undefined) mesh.customDepthMaterial = shadowMaterial;
@@ -556,7 +610,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
             ? null
             : { shape: model.closeUp, within: config.closeUpWithin },
       });
-    });
+    }
   }
 
   for (const kind of plantKinds) plant(kind);

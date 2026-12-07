@@ -42,6 +42,11 @@ const SPRIGS: readonly Sprig[] = [
 const SPRIG_RADIUS = 120;
 /** The four sprigs fill a square of this many dots at the atlas's left. */
 const SPRIGS_SIDE = 512;
+/** Where in the atlas the dark inside of a bush is. */
+const DARK_INSIDE = { left: 544, top: 0, width: 256, height: 512 };
+// A kind with leaves of its own has them inside it too, over this shade and darkened to this.
+const INSIDE_SHADE = 'rgb(30,42,20)';
+const INSIDE_DARKENED = 'rgb(105,110,100)';
 // From the outside in: fewer and shorter leaves, and paler, for the new ones in the middle.
 const SPRIG_RINGS = [
   { leaves: 9, reach: 1, green: 90 },
@@ -170,6 +175,18 @@ export function leafAtlasWith(
   context.drawImage(shared, 0, 0);
   context.clearRect(0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
   context.drawImage(toned.canvas, 0, 0);
+  // The dark inside of the bush is its own leaves in deep shade, and not the shared speckle,
+  // which a face held up to the bush sees as blocks.
+  const { left, top, width, height } = DARK_INSIDE;
+  context.fillStyle = INSIDE_SHADE;
+  context.fillRect(left, top, width, height);
+  for (let down = top; down < top + height; down += width) {
+    context.drawImage(toned.canvas, left, down, width, width);
+  }
+  context.globalCompositeOperation = 'multiply';
+  context.fillStyle = INSIDE_DARKENED;
+  context.fillRect(left, top, width, height);
+  context.globalCompositeOperation = 'source-over';
   return canvas;
 }
 

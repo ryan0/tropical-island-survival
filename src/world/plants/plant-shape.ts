@@ -154,7 +154,7 @@ export function createPlantShape(
       addDarkCore(levels, core, inAtlas('core'));
     },
     addLeafMass: (mass, placedBy = random) => {
-      addLeafMass(levels, placedBy, mass, inAtlas('leaf'));
+      addLeafMass(levels, placedBy, mass, inAtlas('leaf'), inAtlas('bark'));
     },
     addStem: (stem) => {
       addStem(levels, stem, inAtlas('bark'));

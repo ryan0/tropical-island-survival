@@ -59,8 +59,10 @@ export const plantsConfig = {
    * sun (tools/look/).
    */
   tones: {
-    naupaka: [0.62, 0.68, 0.8],
+    naupaka: [0.46, 0.6, 0.54],
   },
+  /** A hedge shrub this many times its model's size or more is the tall model, which has more leaves and not larger ones. */
+  tallHedgeFromSize: 1.35,
   belts: {
     hedgeBegins: [0.5, 3],
     hedgeDeep: [5, 12],
@@ -79,7 +81,9 @@ export const plantsConfig = {
       shownWithin: 170,
       simplerBeyond: 30,
       castsShadow: true,
-      closeUpWithin: 5,
+      // (small squares, so that the shape for close up is drawn for the few shrubs at hand)
+      cellSize: 24,
+      closeUpWithin: 3,
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {

@@ -9,58 +9,63 @@ import { createPlantShape, type PlantModel } from './plant-shape';
  * Beach shrub (naupaka): rounded mounds of glossy paddle-leaved scrub. A low spreading mound, one
  * big mass of sprigs and two on its shoulders, over a dark heart.
  */
-export function beachShrub(random: Random): PlantModel {
+// Naupaka, the beach shrub (docs/ISLET.md). Every branch ends in a cup of leaves held up to the
+// sky, and at a bush's edge the thin brown stems under them show. A cup is a hand and a half
+// across whatever the bush's size: a bush twice as tall has four times as many, not cups twice
+// as large, so a tall one is a model of its own (`grown`) and not the low one drawn larger.
+const NAUPAKA = { facesSky: 0.55, stalks: 0.03 } as const;
+const NAUPAKA_ROSETTE = 0.155;
+const NAUPAKA_ROSETTES = 220;
+// A bush is a mound with three lower ones against it: each mass's middle and reach, how far its
+// leaves go below its middle, and its share of the bush's rosettes.
+const NAUPAKA_MASSES: readonly {
+  centre: Triple;
+  radii: Triple;
+  reachBelowMiddle: number;
+  share: number;
+}[] = [
+  { centre: [0, 0.55, 0], radii: [1.0, 0.72, 1.0], reachBelowMiddle: 0.35, share: 0.4 },
+  { centre: [0, 0.5, 0], radii: [0.78, 0.56, 0.78], reachBelowMiddle: 0.4, share: 0.12 },
+  { centre: [0.66, 0.38, 0.32], radii: [0.62, 0.46, 0.62], reachBelowMiddle: 0.3, share: 0.19 },
+  { centre: [-0.56, 0.36, -0.5], radii: [0.64, 0.45, 0.64], reachBelowMiddle: 0.3, share: 0.19 },
+  { centre: [0.1, 0.3, 0.75], radii: [0.5, 0.36, 0.5], reachBelowMiddle: 0.3, share: 0.1 },
+];
+// (well inside the leaves: close up there is a second layer of them between it and the eye)
+const NAUPAKA_CORES: readonly { centre: Triple; radius: number; halfHeight: number }[] = [
+  { centre: [0, 0.42, 0], radius: 0.6, halfHeight: 0.42 },
+  { centre: [0.6, 0.3, 0.3], radius: 0.35, halfHeight: 0.26 },
+  { centre: [-0.5, 0.3, -0.45], radius: 0.36, halfHeight: 0.26 },
+];
+
+const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * factor, z * factor];
+
+/**
+ * A naupaka bush `grown` times the size of the low one, which is 1: the same mound, that many
+ * times as large each way, covered in rosettes of the one size.
+ */
+export function beachShrub(random: Random, grown: number): PlantModel {
   const shrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
-  shrub.addDarkCore({ centre: [0, 0.5, 0], radius: 0.72, halfHeight: 0.5, segments: 6, rings: 3 });
-  shrub.addDarkCore({
-    centre: [0.6, 0.36, 0.3],
-    radius: 0.42,
-    halfHeight: 0.3,
-    segments: 5,
-    rings: 3,
-  });
-  shrub.addDarkCore({
-    centre: [-0.5, 0.34, -0.45],
-    radius: 0.44,
-    halfHeight: 0.3,
-    segments: 5,
-    rings: 3,
-  });
-  shrub.addLeafMass({
-    centre: [0, 0.55, 0],
-    radii: [1.0, 0.72, 1.0],
-    sprigs: 66,
-    sprigSize: 0.19,
-    reachBelowMiddle: 0.35,
-  });
-  shrub.addLeafMass({
-    centre: [0, 0.5, 0],
-    radii: [0.78, 0.56, 0.78],
-    sprigs: 20,
-    sprigSize: 0.17,
-    reachBelowMiddle: 0.4,
-  });
-  shrub.addLeafMass({
-    centre: [0.66, 0.38, 0.32],
-    radii: [0.62, 0.46, 0.62],
-    sprigs: 30,
-    sprigSize: 0.165,
-    reachBelowMiddle: 0.3,
-  });
-  shrub.addLeafMass({
-    centre: [-0.56, 0.36, -0.5],
-    radii: [0.64, 0.45, 0.64],
-    sprigs: 30,
-    sprigSize: 0.165,
-    reachBelowMiddle: 0.3,
-  });
-  shrub.addLeafMass({
-    centre: [0.1, 0.3, 0.75],
-    radii: [0.5, 0.36, 0.5],
-    sprigs: 18,
-    sprigSize: 0.16,
-    reachBelowMiddle: 0.3,
-  });
+  for (const { centre, radius, halfHeight } of NAUPAKA_CORES) {
+    shrub.addDarkCore({
+      centre: times(centre, grown),
+      radius: radius * grown,
+      halfHeight: halfHeight * grown,
+      segments: 6,
+      rings: 3,
+    });
+  }
+  for (const { centre, radii, reachBelowMiddle, share } of NAUPAKA_MASSES) {
+    shrub.addLeafMass({
+      centre: times(centre, grown),
+      radii: times(radii, grown),
+      // (the leaves cover a surface, which grows as the square; a little less, for the far side
+      // of a tall bush is seen by nobody)
+      sprigs: Math.round(NAUPAKA_ROSETTES * share * grown ** 1.5),
+      sprigSize: NAUPAKA_ROSETTE,
+      reachBelowMiddle,
+      ...NAUPAKA,
+    });
+  }
   return shrub.model();
 }
 
