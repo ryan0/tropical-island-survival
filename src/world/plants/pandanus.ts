@@ -257,10 +257,12 @@ const PICTURE = {
 
 const LEAVES = {
   /** A head's living leaves, the youngest first, in a spiral. */
-  toAHead: 34,
+  // (a third more of them, each a little broader and in a length fewer, for the same triangles:
+  // with 34 a head was "a few stiff straps" where the tree's is a mop)
+  toAHead: 45,
   length: 1.45,
   /** Half its width at its foot. */
-  halfWidth: 0.047,
+  halfWidth: 0.052,
   /** How far its halves stand up from its midrib, as a share of its half width: it is a trough. */
   fold: 0.45,
   /** How far off the head's own way a leaf sets out, the youngest and the oldest (radians). */
@@ -271,7 +273,7 @@ const LEAVES = {
   droops: [0.3, 1.25],
   /** This share of the older leaves are broken over part way along, and hang from there. */
   broken: 0.75,
-  lengths: 5,
+  lengths: 4,
   /** Its colour beside its picture's, at its foot and at its tip; the youngest are yellower. */
   atFoot: [0.62, 0.66, 0.6] as Triple,
   atTip: [1, 1, 1] as Triple,
@@ -306,9 +308,11 @@ const FRUIT = {
   around: 12,
   rings: 7,
   standsOut: 0.24,
-  keyFills: 0.84,
-  key: [0.98, 0.62, 0.16] as Triple,
-  between: [0.3, 0.2, 0.06] as Triple,
+  // (its keys are packed tight, with a dark line between them: further apart and darker
+  // between, it was "an orange checkerboard")
+  keyFills: 0.93,
+  key: [0.94, 0.6, 0.18] as Triple,
+  between: [0.5, 0.33, 0.1] as Triple,
   atStalk: [0.5, 0.56, 0.2] as Triple,
 };
 
