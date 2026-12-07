@@ -38,8 +38,9 @@ const marks: Record<
   // A palm drops whole fronds and nuts, which lie out to where its crown reaches.
   palm: { litter: [0.35, 1.25], plantsAtFoot: null, litterMost: 1, isALowRoof: false },
   tree: { litter: [0.6, 1.2], plantsAtFoot: null, litterMost: 0.9, isALowRoof: false },
-  // Little lies under a shrub that can be seen; creepers and seedlings gather round its foot.
-  shrub: { litter: [0.5, 1.1], plantsAtFoot: [1.0, 2.4], litterMost: 0.5, isALowRoof: true },
+  // A shrub's dead leaves lie under it and a little way out; creepers and seedlings gather round
+  // its foot.
+  shrub: { litter: [0.6, 1.35], plantsAtFoot: [1.0, 2.4], litterMost: 0.7, isALowRoof: true },
 };
 /** The ground is darkest under a low roof within the first of these reaches out, and as open ground by the second. */
 const UNDER_A_LOW_ROOF: readonly [number, number] = [0.45, 1.15];

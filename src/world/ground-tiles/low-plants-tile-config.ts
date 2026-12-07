@@ -129,9 +129,12 @@ export const lowPlantsTileConfig = {
      * the leaves and all: a leaf of that colour was dark confetti on white sand, where Midway's
      * leaves in the sun are half as light again.)
      */
-    leaf: [0.33, 0.45, 0.19] as Rgb,
+    // (and with more red in it: a mat measured on the screen at noon had 1.3 of green to 1 of
+    // red, where four photographs of the plant's leaves have 1.04 to 1.13, and the leaves cut
+    // from one of those photographs, on the plants that stand on the same sand, 1.1)
+    leaf: [0.385, 0.43, 0.19] as Rgb,
     /** What a leaf moves towards as it varies: yellower, greyer, and old ones yellow-brown. */
-    yellowerLeaf: [0.4, 0.47, 0.17] as Rgb,
+    yellowerLeaf: [0.44, 0.455, 0.17] as Rgb,
     oldLeaf: [0.5, 0.44, 0.19] as Rgb,
     /** The shares of leaves turning yellower and greyer go as random squared, up to these. */
     mostYellowing: 0.5,
