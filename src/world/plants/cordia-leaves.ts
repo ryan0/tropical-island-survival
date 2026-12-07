@@ -20,26 +20,29 @@ const CORDIA_LEAF: RosetteLeaf = {
   // The leaf in the picture (pictures/cordia-leaf.webp, 512 by 256): the notch at its base at
   // the left, its tip at the right, its midrib low in the picture. The half above it is read.
   picture: { width: 512, height: 256, stalk: [72, 200], tip: [484, 230] },
-  // (a third of its length is stalk; then a blade hardly longer than it is wide, heart-based,
-  // broadest a third of the way along it, bluntly pointed)
-  stalk: 0.3,
+  // (a fifth of its length is stalk; then a blade half as long again as it is wide, round or
+  // a little heart-shaped at its base, widest two fifths of the way along it and drawn out to
+  // a point. As wide as long, it was a sea grape's coin.)
+  stalk: 0.2,
   outline: [
     [0.04, 0.012],
-    [0.3, 0.014],
-    [0.33, 0.2],
-    [0.42, 0.33],
-    [0.58, 0.36],
-    [0.74, 0.3],
-    [0.87, 0.19],
-    [0.95, 0.09],
+    [0.2, 0.014],
+    [0.23, 0.13],
+    [0.32, 0.235],
+    [0.46, 0.27],
+    [0.6, 0.245],
+    [0.74, 0.18],
+    [0.87, 0.095],
+    [0.95, 0.04],
     [1, 0],
   ],
   readInside: { edge: 0.9, fromStalk: 0.02 },
-  leaves: 7,
-  // (held out nearly flat on their stalks, the outermost drooping)
-  rises: [0.95, 0.12],
-  lengths: [0.6, 1],
-  bendsBack: [0.1, 0.55],
+  leaves: 10,
+  // (the young ones stand, the rest hang at every angle below the shoot: held out level all
+  // round it, they were a parasol)
+  rises: [0.95, -0.35],
+  lengths: [0.66, 1],
+  bendsBack: [0.15, 0.8],
   shades: [1.1, 0.95],
   laidOpen: { rises: [0.45, 0.05], bendsBack: 0.25 },
   fold: 0.12,
@@ -60,11 +63,12 @@ const FLOWER: Petals & {
 } = {
   count: 3,
   petals: 6,
-  long: 0.12,
-  wide: 0.062,
+  long: 0.19,
+  wide: 0.1,
   fansOver: FULL_TURN,
-  petal: [1, 0.5, 0.1],
-  throat: [1, 0.72, 0.2],
+  // (brighter than a leaf is lit: a flower in the crown's shade was the brown of a dead leaf)
+  petal: [1.7, 0.72, 0.1],
+  throat: [1.7, 1.05, 0.25],
   out: [0.06, 0.2],
   up: [0.3, 0.42],
 };

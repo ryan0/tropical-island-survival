@@ -79,8 +79,13 @@ export interface Stem {
    * The way the wood runs at each end of the stem (at a bend, half way between the stem before
    * and this one): its ring there is square to that. Left out, a stem's ends are level rings,
    * which suits an upright stem and flattens one that leans far over to a blade.
+   *
+   * `across` is the way each ring's first corner lies from its middle. Left out, it is worked
+   * out from the run alone, which serves a single stem; along a run of several, a ring so
+   * worked out could lie half a turn round from the last one, and the wood between them was
+   * wrung flat like a ribbon. Whoever lays a run carries it along from ring to ring.
    */
-  runs?: { atFoot: Triple; atTop: Triple };
+  runs?: { atFoot: Triple; atTop: Triple; across?: { atFoot: Triple; atTop: Triple } };
 }
 
 export interface PlantShape {
@@ -154,15 +159,27 @@ function ringPoint(
   sin: number,
   radius: number,
   runs: Triple | undefined,
+  across: Triple | undefined,
 ): { out: Triple; faces: Triple } {
   if (runs === undefined) return { out: [cos * radius, 0, sin * radius], faces: [cos, 0.2, sin] };
   const length = Math.hypot(runs[0], runs[1], runs[2]) || 1;
   const [ax, ay, az] = [runs[0] / length, runs[1] / length, runs[2] / length];
-  const [rx, ry, rz] = NO_STEMS_WAY;
-  // Two ways square to the run and to each other, turning the same way round as a level ring's.
-  let ux = ay * rz - az * ry;
-  let uy = az * rx - ax * rz;
-  let uz = ax * ry - ay * rx;
+  // Two ways square to the run and to each other, turning the same way round as a level ring's:
+  // the first is the way given, squared to the run, or else one worked out from the run alone.
+  let ux: number;
+  let uy: number;
+  let uz: number;
+  if (across === undefined) {
+    const [rx, ry, rz] = NO_STEMS_WAY;
+    ux = ay * rz - az * ry;
+    uy = az * rx - ax * rz;
+    uz = ax * ry - ay * rx;
+  } else {
+    const alongTheRun = across[0] * ax + across[1] * ay + across[2] * az;
+    ux = across[0] - alongTheRun * ax;
+    uy = across[1] - alongTheRun * ay;
+    uz = across[2] - alongTheRun * az;
+  }
   const ul = Math.hypot(ux, uy, uz) || 1;
   ux /= ul;
   uy /= ul;
@@ -200,16 +217,17 @@ function addStem(
       sin: number,
       radius: number,
       ringRuns: Triple | undefined,
+      ringAcross: Triple | undefined,
       u: number,
       along: number,
     ): Corner => {
-      const { out, faces } = ringPoint(cos, sin, radius, ringRuns);
+      const { out, faces } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
       return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shade];
     };
-    const foot0 = corner(from, c0, s0, r0, runs?.atFoot, u0, v);
-    const foot1 = corner(from, c1, s1, r0, runs?.atFoot, u1, v);
-    const top1 = corner(to, c1, s1, r1, runs?.atTop, u1, v + span);
-    const top0 = corner(to, c0, s0, r1, runs?.atTop, u0, v + span);
+    const foot0 = corner(from, c0, s0, r0, runs?.atFoot, runs?.across?.atFoot, u0, v);
+    const foot1 = corner(from, c1, s1, r0, runs?.atFoot, runs?.across?.atFoot, u1, v);
+    const top1 = corner(to, c1, s1, r1, runs?.atTop, runs?.across?.atTop, u1, v + span);
+    const top0 = corner(to, c0, s0, r1, runs?.atTop, runs?.across?.atTop, u0, v + span);
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];
       closeUp?.addOpening(foot0, top1, foot1, region, gone, gone, gone);

@@ -23,9 +23,11 @@ const PISONIA_LEAF: RosetteLeaf = {
     [1, 0],
   ],
   readInside: { edge: 0.88, fromStalk: 0.06 },
-  leaves: 8,
-  rises: [1.05, 0.22],
-  lengths: [0.55, 1],
+  // (enough, and the inner ones long enough, to fill the gaps between the outer: with eight
+  // its picture on a card was a star, "a maple's leaf")
+  leaves: 12,
+  rises: [1.05, 0.2],
+  lengths: [0.72, 1],
   bendsBack: [0.1, 0.75],
   shades: [1.1, 0.95],
   laidOpen: { rises: [0.45, 0.06], bendsBack: 0.25 },

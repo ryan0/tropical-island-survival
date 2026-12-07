@@ -353,7 +353,8 @@ export const sheets: Sheet[] = [
         side: 580,
         kept: 'all',
         levelledOver: [10, 10],
-        greyed: 0.25,
+        // (in the island's sun, less greyed, its trunks were a cream yellow)
+        greyed: 0.55,
         into: [0, 0, 512 + 72, 512 + 72],
       },
     ],

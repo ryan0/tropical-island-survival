@@ -339,6 +339,10 @@ export const plantBenches: Bench[] = [
       { name: 'trunk-at-arms-length', away: 1.8, eye: 1.6, aim: 1.4, bearing: 90 },
       { name: 'trunks-from-the-other-side', away: 2.2, eye: 1.6, aim: 1.6, bearing: 250 },
       { name: 'foot-and-roots', away: 2.6, eye: 1.4, aim: 0.3, bearing: 140 },
+      // (a fresh critic, 7 December 2026: "the limbs end in flat caps hanging above the litter".
+      // From one spot close to, what was wrong with the foot could not be told.)
+      { name: 'foot-from-5-m', away: 5, eye: 1.6, aim: 0.8, bearing: 140 },
+      { name: 'foot-from-the-other-side', away: 3.2, eye: 1.5, aim: 0.4, bearing: 320 },
       { name: 'fork-from-below', away: 2, eye: 1.6, aim: 4, bearing: 20, fieldOfView: 60 },
       { name: 'roof-from-underneath', away: 1.2, eye: 1.6, aim: 10, bearing: 60, fieldOfView: 75 },
       { name: 'walking-up', away: 12, eye: 1.7, aim: 5, bearing: 90, fieldOfView: 60 },

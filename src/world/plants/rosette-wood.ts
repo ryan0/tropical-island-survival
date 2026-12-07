@@ -32,6 +32,7 @@ export interface Wood {
    * For a crown looked up into from underneath, where straight twigs from one point were the
    * spokes of an umbrella: each twig has a knee, this share of its length off the straight
    * line, and a fork's twigs leave their branch one after another over this share of its end.
+   * Its branches, where they are there from afar, have a knee likewise.
    */
   twigsCrook?: { by: number; leaveOver: number };
 }
@@ -164,27 +165,50 @@ export function growWoodUnder(
       shrub.addStem({ ...stem(knee, tip, atKnee, wood.thick.tip), opensFrom: tip });
     }
   });
+  // A length of wood that is there from afar: straight, or with a knee of its own if the
+  // crown's wood is crooked.
+  const fromAfar = (from: Triple, to: Triple, fromRadius: number, toRadius: number) => {
+    const crook = wood.twigsCrook;
+    if (crook === undefined) {
+      shrub.addStem({ ...stem(from, to, fromRadius, toRadius), drawnIn: 'the nearer shapes' });
+      return;
+    }
+    const aside = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) * crook.by * 2;
+    const straight = midway(from, to, 0.4 + 0.25 * ofItsOwn(to, 5));
+    const knee: Triple = [
+      straight[0] + (ofItsOwn(to, 6) - 0.5) * aside,
+      straight[1] + (ofItsOwn(to, 7) - 0.5) * aside,
+      straight[2] + (ofItsOwn(to, 8) - 0.5) * aside,
+    ];
+    const atKnee = (fromRadius + toRadius) / 2;
+    shrub.addStem({ ...stem(from, knee, fromRadius, atKnee), drawnIn: 'the nearer shapes' });
+    shrub.addStem({ ...stem(knee, to, atKnee, toRadius), drawnIn: 'the nearer shapes' });
+  };
   branchGroups.forEach((group, which) => {
     const fork = branchForks[which];
     for (const twigFork of group) {
       // (a shrub's branch too is there only close up, and grows out of the fork it carries)
-      shrub.addStem(
-        wood.branchesFromAfar === true
-          ? {
-              ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
-              drawnIn: 'the nearer shapes',
-            }
-          : { ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig), opensFrom: twigFork },
-      );
+      if (wood.branchesFromAfar === true) {
+        fromAfar(fork, twigFork, wood.thick.branch, wood.thick.twig);
+      } else {
+        shrub.addStem({
+          ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
+          opensFrom: twigFork,
+        });
+      }
     }
     const inTheGround: Triple = [
       fork[0] + (foot[0] - fork[0]) * (1 - wood.footInwards),
       foot[1] - wood.rootedBelow,
       fork[2] + (foot[2] - fork[2]) * (1 - wood.footInwards),
     ];
-    shrub.addStem({
-      ...stem(inTheGround, fork, wood.thick.stem, wood.thick.branch),
-      drawnIn: 'the nearer shapes',
-    });
+    if (wood.branchesFromAfar === true) {
+      fromAfar(inTheGround, fork, wood.thick.stem, wood.thick.branch);
+    } else {
+      shrub.addStem({
+        ...stem(inTheGround, fork, wood.thick.stem, wood.thick.branch),
+        drawnIn: 'the nearer shapes',
+      });
+    }
   });
 }

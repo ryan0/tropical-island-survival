@@ -78,7 +78,7 @@ export const plantsConfig = {
     pisoniaLeaf: [0.86, 0.86, 0.66],
     // (measured against two photographs of the tree in sun: toned darker, its crown was half
     // as light as theirs and too green)
-    cordiaLeaf: [1, 0.8, 0.62],
+    cordiaLeaf: [1.05, 0.7, 0.81],
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
@@ -102,14 +102,14 @@ export const plantsConfig = {
     },
     // (Pisonia's is pale buff-grey: its photograph is in bright light, nearly white)
     pisonia: {
-      tone: [0.74, 0.75, 0.72],
+      tone: [0.72, 0.74, 0.76],
       lightened: 1,
       broad: { across: 0.27, down: 0.19, share: 0.7 },
     },
     // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)
     cordia: {
-      tone: [0.96, 0.95, 0.98],
-      lightened: 1.7,
+      tone: [1, 0.96, 0.9],
+      lightened: 3.1,
       broad: { across: 0.29, down: 0.21, share: 0.6 },
     },
   },
