@@ -40,6 +40,15 @@ export interface DarkCore {
   halfHeight: number;
   segments: number;
   rings: number;
+  /** Whether it is left out of the simpler shape, which is seen from too far to see into. */
+  notFromAfar?: boolean;
+  /** What its picture's colours are multiplied by: 1 if left out. */
+  shade?: number;
+  /**
+   * Close up it draws in to nothing as the eye comes near, by degrees: there the eye looks in
+   * among the plant's own wood and leaves, and a ball behind them is "a dark slab".
+   */
+  goesCloseUp?: boolean;
 }
 
 /** A stem from one point to another: five-sided, or of as many sides as it says. */
@@ -123,7 +132,16 @@ export interface PlantShapeOptions {
 
 function addDarkCore(
   { full, simpler, closeUp }: ShapeLevels,
-  { centre: [cx, cy, cz], radius, halfHeight, segments, rings }: DarkCore,
+  {
+    centre: [cx, cy, cz],
+    radius,
+    halfHeight,
+    segments,
+    rings,
+    notFromAfar,
+    goesCloseUp,
+    shade = 1,
+  }: DarkCore,
   region: AtlasRegion | undefined,
 ): void {
   const corners: Corner[] = [];
@@ -143,13 +161,28 @@ function addDarkCore(
         nx,
         ny * 0.6 + 0.4,
         nz,
+        shade,
       ]);
     }
   }
+  const gone = (corner: Corner): Corner => [cx, cy, cz, corner[3], corner[4], 0, 1, 0, shade];
+  const whole = (corner: Corner): Shut => [
+    corner[0],
+    corner[1],
+    corner[2],
+    corner[5],
+    corner[6],
+    corner[7],
+  ];
   addBallTriangles(corners, segments, rings, (a, b, c) => {
     full.add(a, b, c, region);
-    simpler.add(a, b, c, region);
-    closeUp?.add(a, b, c, region);
+    if (notFromAfar !== true) simpler.add(a, b, c, region);
+    if (closeUp === null) return;
+    if (goesCloseUp === true) {
+      closeUp.addOpening(gone(a), gone(b), gone(c), region, whole(a), whole(b), whole(c));
+    } else {
+      closeUp.add(a, b, c, region);
+    }
   });
 }
 

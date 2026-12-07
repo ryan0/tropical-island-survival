@@ -62,6 +62,14 @@ const NAUPAKA_MASSES: readonly {
   { centre: [-0.56, 0.36, -0.5], radii: [0.64, 0.45, 0.64], reachBelowMiddle: 0.65, share: 0.2 },
   { centre: [0.1, 0.3, 0.75], radii: [0.5, 0.36, 0.5], reachBelowMiddle: 0.6, share: 0.1 },
 ];
+// A mound's dark heart: a ball inside each of its larger masses, so much of the mass's size, of
+// the bush's own leaves in deep shade (leaf-atlas.ts). What is seen between a hedge's rosettes
+// from the beach is then the dark inside of the bush, as in every photograph of one, and not
+// the lit leaves of its far side; and nothing behind the ball is coloured, which on a screen
+// full of hedge is most of the hedge. Near the eye it draws in to nothing (plant-shape.ts).
+// (and darker than the leaves' own deep shade: lit by the sun on its top, it showed between the
+// rosettes as green bars)
+const NAUPAKA_HEART = { forAMassOfShare: 0.2, ofItsMass: 0.66, shade: 0.5 } as const;
 const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * factor, z * factor];
 
 /**
@@ -71,7 +79,20 @@ const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * fa
 export function beachShrub(random: Random, grown: number): PlantModel {
   const shrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
   const everyRosette: SprigPlace[] = [];
-  for (const { centre, radii, reachBelowMiddle, share } of NAUPAKA_MASSES) {
+  NAUPAKA_MASSES.forEach(({ centre, radii, reachBelowMiddle, share }, which) => {
+    // (first, so that it is drawn first and what is behind it is not coloured at all)
+    if (share >= NAUPAKA_HEART.forAMassOfShare) {
+      shrub.addDarkCore({
+        centre: times(centre, grown),
+        radius: radii[0] * grown * NAUPAKA_HEART.ofItsMass,
+        halfHeight: radii[1] * grown * NAUPAKA_HEART.ofItsMass,
+        segments: 6,
+        rings: 3,
+        notFromAfar: which > 0,
+        goesCloseUp: true,
+        shade: NAUPAKA_HEART.shade,
+      });
+    }
     const rosettes = shrub.addLeafMass({
       centre: times(centre, grown),
       radii: times(radii, grown),
@@ -85,7 +106,7 @@ export function beachShrub(random: Random, grown: number): PlantModel {
     growWoodUnder(shrub, rosettes, [centre[0] * grown, 0, centre[2] * grown], grown, NAUPAKA_WOOD);
 
     everyRosette.push(...rosettes);
-  }
+  });
   return { ...shrub.model(), sprigs: everyRosette };
 }
 
