@@ -2,8 +2,8 @@ import type { BufferGeometry } from 'three';
 import type { Random } from '../../core/random';
 import { beachCreeper } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
-import { beachShrub, beachSunflower, broadleafTree, groveTree, scrubBush } from './leafy-plants';
-import { treeHeliotrope, treeHeliotropeWood } from './rosette-trees';
+import { beachShrub, beachSunflower, broadleafTree, scrubBush } from './leafy-plants';
+import { groveTree, groveTreeWood, treeHeliotrope, treeHeliotropeWood } from './rosette-trees';
 import type { PlantModel } from './plant-shape';
 import { screwPineLeaves, screwPineStems, spiderLily } from './strap-leaved-plants';
 import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
@@ -38,6 +38,8 @@ export interface PlantModels {
   /** Its trunk and limbs, drawn with its bark on its own. */
   treeHeliotropeWood: PlantModel;
   groveTree: PlantModel;
+  /** Its stems, limbs and roots, drawn with its bark on its own. */
+  groveTreeWood: PlantModel;
   beachSunflower: PlantModel;
 }
 
@@ -57,6 +59,7 @@ const LILY_SEED = 975318642;
 const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
 const HELIOTROPE_SEED = 318642975;
+const GROVE_SEED = 642975318;
 // (counted as it ran)
 const DRAWN_BY_THE_OLD_HELIOTROPE = 2928;
 // (counted as it ran)
@@ -114,7 +117,9 @@ export function createPlantModels(): PlantModels {
       treeHeliotrope(createShapeRandom(HELIOTROPE_SEED)),
     ),
     treeHeliotropeWood: treeHeliotropeWood(),
-    groveTree: groveTree(random),
+    // (the last kind that drew from the shared stream: nothing after it needs its numbers dropped)
+    groveTree: groveTree(createShapeRandom(GROVE_SEED)),
+    groveTreeWood: groveTreeWood(),
     beachSunflower: beachSunflower(createShapeRandom(SUNFLOWER_SEED)),
   };
 }

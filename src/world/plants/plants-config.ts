@@ -74,20 +74,35 @@ export const plantsConfig = {
     naupakaLeaf: [0.6, 0.66, 0.3],
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
+    // (a soft light green: its photograph is in open shade and bright)
+    pisoniaLeaf: [0.86, 0.86, 0.66],
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
   /**
-   * Tree heliotrope's bark, cut from a photograph: its tone, how much lighter than the picture
-   * the trunk is drawn, and the picture read again broadly for the trunk's lighter and darker
-   * stretches (bark-laying.ts).
+   * The share of the sun's light that reaches a leaf of a tall tree's roof in the shade of the
+   * leaves above it: they let it through, and from under a real roof the leaves glow.
    */
-  heliotropeBark: {
-    // (its photograph's own tone, a shade warmer. It was drawn lighter while a stem's sides
-    // faced inwards and its far wall was what was seen, lit from behind.)
-    tone: [0.96, 0.92, 0.86],
-    lightened: 1,
-    broad: { across: 0.31, down: 0.23, share: 0.6 },
+  lightInARoofsShade: 0.5,
+  /**
+   * The trees' barks, cut from photographs: each one's tone, how much lighter or darker than
+   * its picture the wood is drawn, and the picture read again broadly for the wood's lighter and
+   * darker stretches (bark-laying.ts).
+   */
+  barks: {
+    // (the heliotrope's photograph's own tone, a shade warmer. It was drawn lighter while a
+    // stem's sides faced inwards and its far wall was what was seen, lit from behind.)
+    heliotrope: {
+      tone: [0.96, 0.92, 0.86],
+      lightened: 1,
+      broad: { across: 0.31, down: 0.23, share: 0.6 },
+    },
+    // (Pisonia's is pale buff-grey: its photograph is in bright light, nearly white)
+    pisonia: {
+      tone: [0.74, 0.75, 0.72],
+      lightened: 1,
+      broad: { across: 0.27, down: 0.19, share: 0.7 },
+    },
   },
   /**
    * A kind with a shape for close up opens it by degrees: a cup of leaves is a flat card, and the
@@ -284,7 +299,8 @@ export const plantsConfig = {
       ground: [1.6, 9],
       reach: 8,
       shownWithin: 520,
-      simplerBeyond: 55,
+      // (its roof's sprays are cups only near: from further its far shape of cards serves)
+      simplerBeyond: 32,
       castsShadow: true,
       apart: 6.2,
       cellSize: 64,

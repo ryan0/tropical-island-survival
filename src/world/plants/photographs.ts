@@ -6,6 +6,8 @@ import coconutBark from './pictures/coconut-bark.webp';
 import heliotropeBark from './pictures/heliotrope-bark.webp';
 import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
+import pisoniaBark from './pictures/pisonia-bark.webp';
+import pisoniaLeaf from './pictures/pisonia-leaf.webp';
 
 // Some plants' leaves are cut from photographs of the real plants, whose authors CREDITS.md names
 // (tools/plant-pictures/ does the cutting, and says what is cut from which). A browser reads a
@@ -19,6 +21,10 @@ export interface PlantPhotographs {
   heliotropeLeaf: HTMLImageElement;
   /** A third of a metre of a tree heliotrope's trunk, upright, lapped into itself both ways. */
   heliotropeBark: HTMLImageElement;
+  /** One leaf of Pisonia, its upper side, stalk to tip along the picture (pisonia-leaves.ts reads it). */
+  pisoniaLeaf: HTMLImageElement;
+  /** Two fifths of a metre of a Pisonia's pale trunk, upright, lapped into itself both ways. */
+  pisoniaBark: HTMLImageElement;
   /** Three leaves of beach morning glory from above, and one of its flowers face on. */
   beachCreeper: HTMLImageElement;
   /** Three clumps of the beach sunflower's leaves, and one of its flower heads face on. */
@@ -35,22 +41,22 @@ async function read(file: string): Promise<HTMLImageElement> {
 }
 
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
-  const [leaf, heliotrope, heliotropesBark, creeper, sunflower, bark] = await Promise.all([
-    read(naupakaLeaf),
-    read(heliotropeLeaf),
-    read(heliotropeBark),
-    read(beachCreeper),
-    read(beachSunflower),
-    read(coconutBark),
-  ]);
-  return {
-    naupakaLeaf: leaf,
-    heliotropeLeaf: heliotrope,
-    heliotropeBark: heliotropesBark,
-    beachCreeper: creeper,
-    beachSunflower: sunflower,
-    coconutBark: bark,
+  const files: Record<keyof PlantPhotographs, string> = {
+    naupakaLeaf,
+    heliotropeLeaf,
+    heliotropeBark,
+    pisoniaLeaf,
+    pisoniaBark,
+    beachCreeper,
+    beachSunflower,
+    coconutBark,
   };
+  const names = Object.keys(files) as (keyof PlantPhotographs)[];
+  const pictures = await Promise.all(names.map((name) => read(files[name])));
+  return Object.fromEntries(names.map((name, at) => [name, pictures[at]])) as Record<
+    keyof PlantPhotographs,
+    HTMLImageElement
+  >;
 }
 
 /**

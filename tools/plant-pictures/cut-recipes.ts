@@ -119,6 +119,20 @@ export const sources: Record<string, Source> = {
     licence: 'CC BY 3.0 US',
     page: 'https://commons.wikimedia.org/wiki/File:Starr-150329-0248-Tournefortia_argentea-bark_and_trunk-Turtle_Beach_Sand_Island-Midway_Atoll_(25177162471).jpg',
   },
+  pisoniaLeaf: {
+    file: 'islet-plants/for-pictures/pisonia-leaf-flat-on-open-shade-heron-island-inat.jpg',
+    title: 'iNaturalist observation 37969169, Pisonia grandis (photo 60273489)',
+    author: 'Thomas Mesaglio',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/37969169',
+  },
+  pisoniaBark: {
+    file: 'islet-plants/pisonia-trunks-and-bark-close-lady-musgrave.jpg',
+    title: 'Lady Musgrave Island. Intertwined Trees - panoramio',
+    author: 'Николай Максимович',
+    licence: 'CC BY 3.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Lady_Musgrave_Island._Intertwined_Trees_-_panoramio.jpg',
+  },
   beachSunflowerLeaves: {
     file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
     title: 'iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)',
@@ -286,6 +300,46 @@ export const sheets: Sheet[] = [
         // (finely: one smooth pale scar, left as light as it is, marked every laying)
         levelledOver: [10, 10],
         greyed: 0.35,
+        into: [0, 0, 512 + 72, 512 + 72],
+      },
+    ],
+  },
+  {
+    // One leaf of Pisonia, its upper side, hanging flat to the camera in open shade on Heron
+    // Island: stalk at the left, tip at the right. The half below its midrib is the one read (a
+    // small curled leaf lies against the other at its foot); its outline is drawn, not cut,
+    // since the leaves behind it are as green as it is (pisonia-leaves.ts).
+    name: 'pisonia-leaf',
+    size: [512, 256],
+    cuts: [
+      {
+        from: 'pisoniaLeaf',
+        middle: [1180, 1025],
+        side: 1138,
+        turn: -90,
+        kept: 'all',
+        levelledOver: [6, 2],
+        into: [0, 0, 512, 256],
+      },
+    ],
+  },
+  {
+    // Pisonia's bark: two fifths of a metre of a great trunk on Lady Musgrave Island (the one
+    // at the photograph's left, clear of the young stems twined beside it), pale and smooth,
+    // pitted with rows of small dark dots. Evened finely (the light on it is dappled) and
+    // lapped into itself both ways.
+    name: 'pisonia-bark',
+    size: [512, 512],
+    lapsDown: 72,
+    lapsAcross: 72,
+    cuts: [
+      {
+        from: 'pisoniaBark',
+        middle: [300, 1000],
+        side: 580,
+        kept: 'all',
+        levelledOver: [10, 10],
+        greyed: 0.25,
         into: [0, 0, 512 + 72, 512 + 72],
       },
     ],

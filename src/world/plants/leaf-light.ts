@@ -124,3 +124,23 @@ export function shiningAsWaxDoes(material: MeshLambertMaterial, gloss: Gloss): M
   };
   return material;
 }
+
+/**
+ * Has a material's leaves stand in a shade that is not dark: the leaves above let light through,
+ * and so a roof of leaves seen from underneath glows, where an opaque one would be near black
+ * under its own shadow. `share` of the sun's light reaches a leaf that is in shadow.
+ */
+export function inShadeOfLeaves(material: MeshLambertMaterial, share: number): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    if (!shader.fragmentShader.includes(THE_SUNS_LIGHT)) {
+      throw new Error("three.js's Lambert shader no longer works out the sun's light as expected");
+    }
+    shader.fragmentShader = shader.fragmentShader.replace(
+      THE_SUNS_LIGHT,
+      `reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * mix( getShadowMask(), 1.0, ${share.toFixed(2)} );`,
+    );
+  };
+  return material;
+}

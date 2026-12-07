@@ -33,7 +33,13 @@ import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { createHeliotropeRosette } from './heliotrope-leaves';
 import { ROSETTE_SHAPES, withPlainPatch } from './leaf-rosettes';
 import { createNaupakaRosette } from './naupaka-leaves';
-import { lightLeavesFromBothSides, shiningAsWaxDoes, type Gloss } from './leaf-light';
+import { createPisoniaSpray } from './pisonia-leaves';
+import {
+  inShadeOfLeaves,
+  lightLeavesFromBothSides,
+  shiningAsWaxDoes,
+  type Gloss,
+} from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
 import { tonedPicture, type PlantPhotographs } from './photographs';
 import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
@@ -278,20 +284,26 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   function leafyLook(
     atlas: HTMLCanvasElement,
     opens: { from: number; by: number } = plantsConfig.closeUpOpens,
+    lightInItsShade = 0,
   ): Pick<PlantPart, 'material' | 'shadowMaterial' | 'closeUpMaterial' | 'closeUpShadowMaterial'> {
     const picture = new CanvasTexture(atlas);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF);
-    const leafMaterial = (name: string) =>
-      lightLeavesFromBothSides(
+    // (a look whose shader differs has a name of its own: leaf-light.ts says why)
+    const named = (name: string) =>
+      lightInItsShade === 0 ? name : `${name}, ${lightInItsShade} of the light in its shade`;
+    const leafMaterial = (name: string) => {
+      const lit = lightLeavesFromBothSides(
         new MeshLambertMaterial({
           map: picture,
           alphaTest: LEAF_CUTOFF,
           side: DoubleSide,
           vertexColors: true,
         }),
-        name,
+        named(name),
       );
+      return lightInItsShade === 0 ? lit : inShadeOfLeaves(lit, lightInItsShade);
+    };
     const shadowMaterial = () =>
       new MeshDepthMaterial({
         depthPacking: RGBADepthPacking,
@@ -304,7 +316,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       closeUpMaterial: openingByDegrees(
         leafMaterial('leaf atlas'),
         dependencies.uniforms,
-        'leaf atlas, close up',
+        named('leaf atlas, close up'),
         opens,
       ),
       closeUpShadowMaterial: openingByDegrees(
@@ -320,16 +332,32 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // its rosettes are drawn as their own leaves, growing out as the eye comes near; further off
   // each is a card bearing a picture of those same leaves, so that near and far are the one plant.
   const { rosettes } = plantsConfig;
-  function rosetteLook(
-    name: string,
-    leaf: HTMLImageElement,
-    tone: Rgb,
-    createShape: (which: number, isLaidOpen: boolean) => BufferGeometry,
-    gloss: Gloss | null,
-    atMost: number,
-    through: Rgb,
-    opens: { from: number; by: number } = plantsConfig.closeUpOpens,
-  ): { look: ReturnType<typeof leafyLook>; asLeaves: NonNullable<PlantPart['sprigAsLeaves']> } {
+  function rosetteLook({
+    name,
+    leaf,
+    tone,
+    createShape,
+    gloss = null,
+    atMost,
+    through,
+    opens = plantsConfig.closeUpOpens,
+    lightInItsShade = 0,
+  }: {
+    /** Names its shaders. */
+    name: string;
+    leaf: HTMLImageElement;
+    tone: Rgb;
+    createShape: (which: number, isLaidOpen: boolean) => BufferGeometry;
+    /** How its leaves shine; they do not if left out. */
+    gloss?: Gloss | null;
+    /** So many of its rosettes at most, the nearest, are drawn leaf by leaf. */
+    atMost: number;
+    /** How much of the light on a leaf's far side shows through it, by colour. */
+    through: Rgb;
+    opens?: { from: number; by: number };
+    /** The share of the sun's light that reaches a leaf in the shade of the leaves above it: none if left out. */
+    lightInItsShade?: number;
+  }): { look: ReturnType<typeof leafyLook>; asLeaves: NonNullable<PlantPart['sprigAsLeaves']> } {
     const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     const shapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) => createShape(which, false));
@@ -346,6 +374,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         [1, 1, 1],
       ),
       opens,
+      lightInItsShade,
     );
     for (const shape of laidOpen) shape.dispose();
     return {
@@ -362,44 +391,61 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     };
   }
-  const { look: naupaka, asLeaves: naupakaRosette } = rosetteLook(
-    'naupaka leaves',
-    photographs.naupakaLeaf,
-    plantsConfig.tones.naupakaLeaf,
-    createNaupakaRosette,
-    rosettes.gloss,
-    rosettes.atMost,
-    rosettes.through,
-  );
+  const { look: naupaka, asLeaves: naupakaRosette } = rosetteLook({
+    name: 'naupaka leaves',
+    leaf: photographs.naupakaLeaf,
+    tone: plantsConfig.tones.naupakaLeaf,
+    createShape: createNaupakaRosette,
+    gloss: rosettes.gloss,
+    atMost: rosettes.atMost,
+    through: rosettes.through,
+  });
   // (a heliotrope's leaf is silky with down, and does not shine)
-  const { look: heliotrope, asLeaves: heliotropeRosette } = rosetteLook(
-    'heliotrope leaves',
-    photographs.heliotropeLeaf,
-    plantsConfig.tones.heliotropeLeaf,
-    createHeliotropeRosette,
-    null,
-    rosettes.atMostOfATree,
-    rosettes.throughAFeltedLeaf,
-    plantsConfig.closeUpOpensOnATree,
+  const { look: heliotrope, asLeaves: heliotropeRosette } = rosetteLook({
+    name: 'heliotrope leaves',
+    leaf: photographs.heliotropeLeaf,
+    tone: plantsConfig.tones.heliotropeLeaf,
+    createShape: createHeliotropeRosette,
+    atMost: rosettes.atMostOfATree,
+    through: rosettes.throughAFeltedLeaf,
+    opens: plantsConfig.closeUpOpensOnATree,
+  });
+  /** A tree's bark, cut from a photograph, laid along and round its wood without its repeating showing. */
+  function treeBark(
+    name: string,
+    photograph: HTMLImageElement,
+    { tone, lightened, broad }: (typeof plantsConfig.barks)[keyof typeof plantsConfig.barks],
+  ): MeshLambertMaterial {
+    const picture = new CanvasTexture(tonedPicture(photograph, 512, 512, tone));
+    picture.wrapS = RepeatWrapping;
+    picture.wrapT = RepeatWrapping;
+    picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+    return barkLaidWithoutRepeating(
+      new MeshLambertMaterial({
+        map: picture,
+        color: new Color().setScalar(lightened),
+        vertexColors: true,
+      }),
+      { name, mean: meanBrightness(picture.image as HTMLCanvasElement), broad },
+    );
+  }
+  const heliotropeBark = treeBark(
+    'heliotrope bark',
+    photographs.heliotropeBark,
+    plantsConfig.barks.heliotrope,
   );
-  const heliotropeBarkPicture = new CanvasTexture(
-    tonedPicture(photographs.heliotropeBark, 512, 512, plantsConfig.heliotropeBark.tone),
-  );
-  heliotropeBarkPicture.wrapS = RepeatWrapping;
-  heliotropeBarkPicture.wrapT = RepeatWrapping;
-  heliotropeBarkPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-  const heliotropeBark = barkLaidWithoutRepeating(
-    new MeshLambertMaterial({
-      map: heliotropeBarkPicture,
-      color: new Color().setScalar(plantsConfig.heliotropeBark.lightened),
-      vertexColors: true,
-    }),
-    {
-      name: 'heliotrope bark',
-      mean: meanBrightness(heliotropeBarkPicture.image as HTMLCanvasElement),
-      broad: plantsConfig.heliotropeBark.broad,
-    },
-  );
+  const pisoniaBark = treeBark('pisonia bark', photographs.pisoniaBark, plantsConfig.barks.pisonia);
+  // (its roof is far overhead: none of its sprays is drawn leaf by leaf. It is looked at from
+  // underneath, where its leaves glow with the light that comes through the ones above.)
+  const { look: pisonia } = rosetteLook({
+    name: 'pisonia leaves',
+    leaf: photographs.pisoniaLeaf,
+    tone: plantsConfig.tones.pisoniaLeaf,
+    createShape: createPisoniaSpray,
+    atMost: 0,
+    through: rosettes.through,
+    lightInItsShade: plantsConfig.lightInARoofsShade,
+  });
   const creeper = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
   );
@@ -736,7 +782,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         (grove.fromDirection - GROVE_TRIED_BEYOND) * DEGREE,
         (grove.toDirection + GROVE_TRIED_BEYOND) * DEGREE,
       ],
-      parts: [{ model: models.groveTree, material: leaves, shadowMaterial: leafShadows }],
+      parts: [
+        { model: models.groveTree, ...pisonia },
+        { model: models.groveTreeWood, material: pisoniaBark },
+      ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.groveTree.ground) || spot.grove < 0.5) return 0;
         return mix(0.72, 1.0, smoothstep(0.5, 1, spot.grove)) * (0.88 + random() * 0.3);
