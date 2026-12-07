@@ -3151,15 +3151,16 @@ more, broadly, for lighter and darker stretches; the palms' pictures are the sam
 The trunk swells at its foot and has ten sides; a limb that leans has each of its level rings drawn out along
 the lean (`runs` on a stem), or it is a blade. The bark is drawn half as light again as its photograph, whose
 camera made a pale bark a middle grey: at the photograph's tone the trunk under its crown was black.
-*Open:* a limb is lit as if it stood upright (its rings' faces look level), and meets the trunk in a butt
-end; the twigs of one fork fan out straight, which shows from under the crown; its flowers (curled white
+Such a limb is lit square to the way it runs: lit as an upright stem is, it was bright along its underside.
+*Open:* a limb meets the trunk in a butt end; the twigs of one fork fan out straight, which shows from under the crown; its flowers (curled white
 sprays) are only buds; the bark's picture can be told coming round again from three metres; no critic has
 seen it.
 
 **A test that waited five seconds** (`tests/built-page.spec.ts`). The page reads its photographs and only
 then builds itself, which the browser's "loaded" does not wait for. The test waited five seconds after
 "loaded" for the build's label, and passed only while the photographs happened to be read first; with two more
-of them it failed every time. It waits for the page to build now.
+of them it failed every time (and once before that on GitHub's slower machine, at `d7a2ba8`). It waits for the
+page to build now.
 
 ## Later
 

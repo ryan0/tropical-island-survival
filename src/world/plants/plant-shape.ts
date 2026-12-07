@@ -160,6 +160,22 @@ function drawnOutAlongTheLean(x: number, z: number, runs: Triple | undefined): [
   return [x + leanX * alongTheLean, z + leanZ * alongTheLean];
 }
 
+/**
+ * The way a stem's side faces at a point of its ring: level and out, tipped up a little, for an
+ * upright stem; square to the way the wood runs, for one whose run is given. (Lit as if it stood
+ * upright, a limb that leans far over was bright along its underside.)
+ */
+function facingOutFrom(cos: number, sin: number, runs: Triple | undefined): Triple {
+  if (runs === undefined) return [cos, 0.2, sin];
+  const length = Math.hypot(runs[0], runs[1], runs[2]) || 1;
+  const alongIt = (cos * runs[0] + sin * runs[2]) / length;
+  return [
+    cos - (alongIt * runs[0]) / length,
+    -(alongIt * runs[1]) / length,
+    sin - (alongIt * runs[2]) / length,
+  ];
+}
+
 function addStem(
   { full, simpler, closeUp }: ShapeLevels,
   stem: Stem,
@@ -186,10 +202,42 @@ function addStem(
     const [fx1, fz1] = drawnOutAlongTheLean(c1 * r0, s1 * r0, runs?.atFoot);
     const [tx0, tz0] = drawnOutAlongTheLean(c0 * r1, s0 * r1, runs?.atTop);
     const [tx1, tz1] = drawnOutAlongTheLean(c1 * r1, s1 * r1, runs?.atTop);
-    const foot0: Corner = [x0 + fx0, y0, z0 + fz0, u0, v, c0, 0.2, s0, shade];
-    const foot1: Corner = [x0 + fx1, y0, z0 + fz1, u1, v, c1, 0.2, s1, shade];
-    const top1: Corner = [x1 + tx1, y1, z1 + tz1, u1, v + span, c1, 0.2, s1, shade];
-    const top0: Corner = [x1 + tx0, y1, z1 + tz0, u0, v + span, c0, 0.2, s0, shade];
+    const foot0: Corner = [
+      x0 + fx0,
+      y0,
+      z0 + fz0,
+      u0,
+      v,
+      ...facingOutFrom(c0, s0, runs?.atFoot),
+      shade,
+    ];
+    const foot1: Corner = [
+      x0 + fx1,
+      y0,
+      z0 + fz1,
+      u1,
+      v,
+      ...facingOutFrom(c1, s1, runs?.atFoot),
+      shade,
+    ];
+    const top1: Corner = [
+      x1 + tx1,
+      y1,
+      z1 + tz1,
+      u1,
+      v + span,
+      ...facingOutFrom(c1, s1, runs?.atTop),
+      shade,
+    ];
+    const top0: Corner = [
+      x1 + tx0,
+      y1,
+      z1 + tz0,
+      u0,
+      v + span,
+      ...facingOutFrom(c0, s0, runs?.atTop),
+      shade,
+    ];
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];
       closeUp?.addOpening(foot0, foot1, top1, region, gone, gone, gone);
