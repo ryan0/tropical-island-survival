@@ -3,13 +3,14 @@ import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { addBladeCrown, type BladeCrown } from './blade-crowns';
 import type { AtlasRegion } from './leaf-atlas';
-import { addLeafMass, type LeafMass } from './leaf-masses';
+import { addLeafMass, type LeafMass, type SprigPlace } from './leaf-masses';
 import {
   addBallTriangles,
   createTriangles,
   type ShapeLevels,
   type Corner,
   type Shade,
+  type Shut,
   type Triangles,
 } from './plant-triangles';
 
@@ -54,6 +55,12 @@ export interface Stem {
    */
   drawnIn?: 'the nearer shapes' | 'the simpler shape';
   /**
+   * For a twig that is there only close up: it is part of the shape for close up alone, and
+   * shut it is a point here (its tip), so that it grows out as the eye comes near
+   * (plant-triangles.ts, `addOpening`).
+   */
+  opensFrom?: Triple;
+  /**
    * How much of the bark picture's length it takes: the usual three tenths show its bands, which
    * a smooth-barked trunk wants next to none of.
    */
@@ -66,7 +73,7 @@ export interface PlantShape {
    * `placedBy` is a stream of random numbers of its own for the mass's sprigs, in place of the
    * shape's: for a part added to a kind since, so that every shape made after it stays as it was.
    */
-  addLeafMass(mass: LeafMass, placedBy?: Random): void;
+  addLeafMass(mass: LeafMass, placedBy?: Random): SprigPlace[];
   addStem(stem: Stem): void;
   addBladeCrown(crown: BladeCrown): void;
   /** For a part that is none of these (a flower's petals): `draw` adds its triangles, once to each of the plant's shapes. */
@@ -138,6 +145,12 @@ function addStem(
     const foot1: Corner = [x0 + c1 * r0, y0, z0 + s1 * r0, 0.2, v, c1, 0.2, s1, shade];
     const top1: Corner = [x1 + c1 * r1, y1, z1 + s1 * r1, 0.2, v + span, c1, 0.2, s1, shade];
     const top0: Corner = [x1 + c0 * r1, y1, z1 + s0 * r1, 0.1, v + span, c0, 0.2, s0, shade];
+    if (stem.opensFrom !== undefined) {
+      const gone: Shut = [...stem.opensFrom, 0, 1, 0];
+      closeUp?.addOpening(foot0, foot1, top1, region, gone, gone, gone);
+      closeUp?.addOpening(foot0, top1, top0, region, gone, gone, gone);
+      continue;
+    }
     const levels =
       stem.drawnIn === undefined
         ? [full, simpler, closeUp]
@@ -167,9 +180,7 @@ export function createPlantShape(
     addDarkCore: (core) => {
       addDarkCore(levels, core, inAtlas('core'));
     },
-    addLeafMass: (mass, placedBy = random) => {
-      addLeafMass(levels, placedBy, mass, inAtlas('leaf'), inAtlas('bark'));
-    },
+    addLeafMass: (mass, placedBy = random) => addLeafMass(levels, placedBy, mass, inAtlas('leaf')),
     addStem: (stem) => {
       addStem(levels, stem, inAtlas('bark'));
     },

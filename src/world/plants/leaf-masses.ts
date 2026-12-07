@@ -23,16 +23,23 @@ export interface LeafMass {
    */
   facesSky?: number;
   /**
+   * Close up a mass has a second, darker layer of sprigs inside the first, so that it is not
+   * seen through. A plant whose inside is its own branches, grown to carry each sprig, has none.
+   */
+  hasNoSecondLayer?: boolean;
+  /**
    * Which of the atlas's four sprigs its own are, counted across the picture from its top left:
    * for a kind whose picture holds leaves in some cells and a flower in another. Any of the
    * four if left out.
    */
   sprigCells?: readonly number[];
-  /**
-   * Close up, each of its lower sprigs stands on a stalk of this thickness from the ground, as
-   * the ends of a shrub's branches do where its edge is seen from the side. None if left out.
-   */
-  stalks?: number;
+}
+
+/** Where a sprig of a mass was put, for whatever grows the branches that carry it. */
+export interface SprigPlace {
+  centre: Triple;
+  /** The way it faces: out of the plant. */
+  faces: Triple;
 }
 
 /** One sprig of a leaf mass, before it is drawn at its size. */
@@ -234,43 +241,6 @@ function addCardThatOpens(
   triangles.addOpening(card[0], card[2], card[3], region, gone, gone, gone);
 }
 
-// A stalk is three-sided, runs to the ground this share of the way in towards the ball's middle,
-// and is the brown of a shrub's young wood beside its leaves.
-const STALK_SIDES = 3;
-const STALK_FOOT_INWARDS = 0.4;
-const STALK_SHADE: Triple = [0.42, 0.37, 0.33];
-/** Every second sprig this far down the ball or lower stands on a stalk, from 1 at the top to -1. */
-const STALKS_BELOW = 0;
-
-function addStalk(
-  triangles: Triangles,
-  sprig: Sprig,
-  mass: LeafMass,
-  thickness: number,
-  region: AtlasRegion | undefined,
-): void {
-  const [px, py, pz] = sprig.centre;
-  const footX = px + (mass.centre[0] - px) * STALK_FOOT_INWARDS;
-  const footZ = pz + (mass.centre[2] - pz) * STALK_FOOT_INWARDS;
-  for (let side = 0; side < STALK_SIDES; side++) {
-    const a0 = (side / STALK_SIDES) * FULL_TURN;
-    const a1 = ((side + 1) / STALK_SIDES) * FULL_TURN;
-    const c0 = Math.cos(a0);
-    const s0 = Math.sin(a0);
-    const c1 = Math.cos(a1);
-    const s1 = Math.sin(a1);
-    const r = thickness / 2;
-    const foot0: Corner = [footX + c0 * r, 0, footZ + s0 * r, 0.1, 0, c0, 0.3, s0, STALK_SHADE];
-    const foot1: Corner = [footX + c1 * r, 0, footZ + s1 * r, 0.2, 0, c1, 0.3, s1, STALK_SHADE];
-    const top1: Corner = [px + c1 * r, py, pz + s1 * r, 0.2, py, c1, 0.3, s1, STALK_SHADE];
-    const top0: Corner = [px + c0 * r, py, pz + s0 * r, 0.1, py, c0, 0.3, s0, STALK_SHADE];
-    // (shut, a stalk is a point at its sprig: it is there only close up)
-    const gone: Shut = [px, py, pz, 0, 1, 0];
-    triangles.addOpening(foot0, foot1, top1, region, gone, gone, gone);
-    triangles.addOpening(foot0, top1, top0, region, gone, gone, gone);
-  }
-}
-
 /**
  * Further away, every third sprig is drawn, larger. Close up each is a cup over a second layer
  * of them: the same sprigs in the same places at the same size as in the full shape, so that
@@ -281,20 +251,21 @@ export function addLeafMass(
   random: Random,
   mass: LeafMass,
   region: AtlasRegion | undefined,
-  barkRegion: AtlasRegion | undefined,
-): void {
+): SprigPlace[] {
+  const places: SprigPlace[] = [];
   for (let i = 0; i < mass.sprigs; i++) {
     const sprig = placeSprig(random, mass, i);
+    const [ax, ay, az] = sprig.across;
+    const [ex, ey, ez] = sprig.along;
+    places.push({
+      centre: sprig.centre,
+      faces: [ay * ez - az * ey, az * ex - ax * ez, ax * ey - ay * ex],
+    });
     addSprigCard(full, sprig, sprig.size, region);
     if (i % SIMPLER.every === 0) addSprigCard(simpler, sprig, sprig.size * SIMPLER.larger, region);
-    if (closeUp === null) continue;
-    addSprigCup(closeUp, sprig, region);
-    const downTheBall = 1 - ((i + 0.5) / mass.sprigs) * (1 + mass.reachBelowMiddle);
-    if (mass.stalks !== undefined && downTheBall < STALKS_BELOW && i % 2 === 0) {
-      addStalk(closeUp, sprig, mass, mass.stalks, barkRegion);
-    }
+    if (closeUp !== null) addSprigCup(closeUp, sprig, region);
   }
-  if (closeUp === null) return;
+  if (closeUp === null || mass.hasNoSecondLayer === true) return places;
   const [rx, ry, rz] = mass.radii;
   const inner: LeafMass = {
     ...mass,
@@ -311,4 +282,5 @@ export function addLeafMass(
       region,
     );
   }
+  return places;
 }

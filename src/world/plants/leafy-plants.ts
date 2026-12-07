@@ -1,6 +1,7 @@
 import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { createPlantShape, type PlantModel } from './plant-shape';
+import type { SprigPlace } from './leaf-masses';
+import { createPlantShape, type PlantModel, type PlantShape } from './plant-shape';
 
 // The plants made of masses of leaves over dark cores, on stems. Each is one mesh: its leaves,
 // dark cores and stems all take their pictures from the leaf atlas.
@@ -13,7 +14,23 @@ import { createPlantShape, type PlantModel } from './plant-shape';
 // sky, and at a bush's edge the thin brown stems under them show. A cup is a hand and a half
 // across whatever the bush's size: a bush twice as tall has four times as many, not cups twice
 // as large, so a tall one is a model of its own (`grown`) and not the low one drawn larger.
-const NAUPAKA = { facesSky: 0.55, stalks: 0.03 } as const;
+const NAUPAKA = { facesSky: 0.55, hasNoSecondLayer: true } as const;
+// Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
+// that come out of the ground, so that nothing hangs in the air. A mound's rosettes are gathered
+// by where they lie round its foot, so many groups round and so many up (for a bush of size 1),
+// and those groups again; each fork is so far out from the mound's foot along the way to what it
+// carries; and each length of wood is so thick, from the stem at the ground to the twig.
+const NAUPAKA_WOOD = {
+  twigGroups: { round: 10, up: 3 },
+  branchGroups: 4,
+  forksAt: { branch: 0.36, twig: 0.7 },
+  thick: { stem: 0.026, branch: 0.016, twig: 0.01, tip: 0.007 },
+  /** Grey-brown, as a multiple of the atlas's bark, which is a tan. */
+  shade: [0.4, 0.42, 0.44] as Triple,
+  /** A stem enters the ground this far below it, and this share of the way in towards the mound's foot. */
+  rootedBelow: 0.12,
+  footInwards: 0.3,
+} as const;
 const NAUPAKA_ROSETTE = 0.155;
 const NAUPAKA_ROSETTES = 220;
 // A bush is a mound with three lower ones against it: each mass's middle and reach, how far its
@@ -30,14 +47,107 @@ const NAUPAKA_MASSES: readonly {
   { centre: [-0.56, 0.36, -0.5], radii: [0.64, 0.45, 0.64], reachBelowMiddle: 0.3, share: 0.19 },
   { centre: [0.1, 0.3, 0.75], radii: [0.5, 0.36, 0.5], reachBelowMiddle: 0.3, share: 0.1 },
 ];
-// (well inside the leaves: close up there is a second layer of them between it and the eye)
-const NAUPAKA_CORES: readonly { centre: Triple; radius: number; halfHeight: number }[] = [
-  { centre: [0, 0.42, 0], radius: 0.6, halfHeight: 0.42 },
-  { centre: [0.6, 0.3, 0.3], radius: 0.35, halfHeight: 0.26 },
-  { centre: [-0.5, 0.3, -0.45], radius: 0.36, halfHeight: 0.26 },
+const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * factor, z * factor];
+
+const midway = (a: Triple, b: Triple, share: number): Triple => [
+  a[0] + (b[0] - a[0]) * share,
+  a[1] + (b[1] - a[1]) * share,
+  a[2] + (b[2] - a[2]) * share,
 ];
 
-const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * factor, z * factor];
+function meanOf(points: readonly Triple[]): Triple {
+  const sum: [number, number, number] = [0, 0, 0];
+  for (const [x, y, z] of points) {
+    sum[0] += x;
+    sum[1] += y;
+    sum[2] += z;
+  }
+  return [sum[0] / points.length, sum[1] / points.length, sum[2] / points.length];
+}
+
+/** The things gathered by a key, in the order the keys were first met. */
+function gathered<Thing>(things: readonly Thing[], keyOf: (thing: Thing) => number): Thing[][] {
+  const groups = new Map<number, Thing[]>();
+  for (const thing of things) {
+    const key = keyOf(thing);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [thing]);
+    else group.push(thing);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * The wood that carries a mound's rosettes: from each, a twig back to a fork it shares with its
+ * neighbours; from each fork, a branch back to one of a few stems; and each stem down into the
+ * ground by the mound's foot. Twigs and branches are there only close up, and grow out of what
+ * they carry as the eye comes near; the stems are in the nearer shapes; from afar there is none.
+ */
+function growWoodUnder(
+  shrub: PlantShape,
+  rosettes: readonly SprigPlace[],
+  foot: Triple,
+  grown: number,
+): void {
+  const wood = NAUPAKA_WOOD;
+  const round = Math.round(wood.twigGroups.round * Math.sqrt(grown));
+  const up = Math.round(wood.twigGroups.up * Math.sqrt(grown));
+  const roundTheFoot = ([x, , z]: Triple) => Math.atan2(z - foot[2], x - foot[0]) / FULL_TURN + 0.5;
+  const upFromTheFoot = ([x, y, z]: Triple) =>
+    Math.atan2(y, Math.hypot(x - foot[0], z - foot[2])) / (FULL_TURN / 4);
+  const stem = (from: Triple, to: Triple, fromRadius: number, toRadius: number) => ({
+    from,
+    to,
+    fromRadius,
+    toRadius,
+    barkStart: 0,
+    barkSpan: 0.05,
+    shade: wood.shade,
+    sides: 3,
+  });
+
+  const twigGroups = gathered(
+    rosettes,
+    ({ centre }) =>
+      Math.min(round - 1, Math.floor(roundTheFoot(centre) * round)) * 16 +
+      Math.min(up - 1, Math.max(0, Math.floor(upFromTheFoot(centre) * up))),
+  );
+  const forks = twigGroups.map((group) => {
+    const fork = midway(foot, meanOf(group.map(({ centre }) => centre)), wood.forksAt.twig);
+    for (const { centre, faces } of group) {
+      // (a twig ends a little behind its rosette's middle, in the cup)
+      const tip: Triple = [
+        centre[0] - faces[0] * 0.01,
+        centre[1] - faces[1] * 0.01,
+        centre[2] - faces[2] * 0.01,
+      ];
+      shrub.addStem({ ...stem(fork, tip, wood.thick.twig, wood.thick.tip), opensFrom: tip });
+    }
+    return fork;
+  });
+  const branchGroups = gathered(forks, (fork) =>
+    Math.min(wood.branchGroups - 1, Math.floor(roundTheFoot(fork) * wood.branchGroups)),
+  );
+  for (const group of branchGroups) {
+    const fork = midway(foot, meanOf(group), wood.forksAt.branch);
+    for (const twigFork of group) {
+      // (a branch too is there only close up, and grows out of the fork it carries)
+      shrub.addStem({
+        ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
+        opensFrom: twigFork,
+      });
+    }
+    const inTheGround: Triple = [
+      fork[0] + (foot[0] - fork[0]) * (1 - wood.footInwards),
+      -wood.rootedBelow,
+      fork[2] + (foot[2] - fork[2]) * (1 - wood.footInwards),
+    ];
+    shrub.addStem({
+      ...stem(inTheGround, fork, wood.thick.stem, wood.thick.branch),
+      drawnIn: 'the nearer shapes',
+    });
+  }
+}
 
 /**
  * A naupaka bush `grown` times the size of the low one, which is 1: the same mound, that many
@@ -45,17 +155,8 @@ const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * fa
  */
 export function beachShrub(random: Random, grown: number): PlantModel {
   const shrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
-  for (const { centre, radius, halfHeight } of NAUPAKA_CORES) {
-    shrub.addDarkCore({
-      centre: times(centre, grown),
-      radius: radius * grown,
-      halfHeight: halfHeight * grown,
-      segments: 6,
-      rings: 3,
-    });
-  }
   for (const { centre, radii, reachBelowMiddle, share } of NAUPAKA_MASSES) {
-    shrub.addLeafMass({
+    const rosettes = shrub.addLeafMass({
       centre: times(centre, grown),
       radii: times(radii, grown),
       // (the leaves cover a surface, which grows as the square; a little less, for the far side
@@ -65,6 +166,7 @@ export function beachShrub(random: Random, grown: number): PlantModel {
       reachBelowMiddle,
       ...NAUPAKA,
     });
+    growWoodUnder(shrub, rosettes, [centre[0] * grown, 0, centre[2] * grown], grown);
   }
   return shrub.model();
 }
