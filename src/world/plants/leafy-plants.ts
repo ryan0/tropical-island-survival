@@ -116,7 +116,8 @@ export function beachShrub(random: Random, grown: number): PlantModel {
 // leaves and one flower head.
 const SUNFLOWER_LEAVES = [0, 1, 2] as const;
 const SUNFLOWER_FLOWER = [3] as const;
-const SUNFLOWER_CLUMP = 0.085;
+// (a leaf the size of a hand: smaller, the thicket was more stem than leaf)
+const SUNFLOWER_CLUMP = 0.115;
 // (the leaves' tone would dim the yellow)
 const SUNFLOWER_YELLOW: Triple = [1.7, 1.6, 1.3];
 // A sprawl of mounds: each one's middle, its reach and its share of the leaves.
@@ -134,7 +135,9 @@ const SUNFLOWER_FLOWERS = 36;
 // between them as dark slabs: now each is folded up a little, as its leaves stand round a stem's
 // end, and stands on a stem.)
 const SUNFLOWER_WOOD: Wood = {
-  twigGroups: { round: 8, up: 2 },
+  // (many forks of few stems each: with sixteen forks to a mound, a dozen stems left each one
+  // "like umbrella spokes")
+  twigGroups: { round: 12, up: 3 },
   branchGroups: 3,
   forksAt: { branch: 0.4, twig: 0.74 },
   thick: { stem: 0.016, branch: 0.011, twig: 0.007, tip: 0.0045 },

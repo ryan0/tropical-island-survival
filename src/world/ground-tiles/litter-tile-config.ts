@@ -43,9 +43,10 @@ export const litterTileConfig = {
       [0.5, 0.48, 0.45],
     ] satisfies Rgb[],
     // And the newly fallen, still yellow.
+    // (an ochre: yellower, they were "lemon" in the sun)
     freshLeaf: [
-      [0.64, 0.55, 0.33],
-      [0.7, 0.62, 0.3],
+      [0.61, 0.52, 0.34],
+      [0.65, 0.57, 0.33],
     ] satisfies Rgb[],
     // Coconut husk: the fibre inside and the smooth grey-brown skin.
     huskFibre: [0.54, 0.47, 0.38] satisfies Rgb,

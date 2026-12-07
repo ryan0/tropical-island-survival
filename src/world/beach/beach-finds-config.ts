@@ -30,6 +30,6 @@ export const beachFindsConfig = {
      * Worn bits of coral, pale and a little warm: an atoll has no other stone. (Dark grey, they
      * were a river's pebbles on white sand.)
      */
-    brightness: [0.6, 0.9],
+    brightness: [0.56, 0.8],
   },
 } as const;

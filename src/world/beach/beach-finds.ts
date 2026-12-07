@@ -31,6 +31,25 @@ interface Find {
 
 const TILT: Range = [-0.3, 0.3];
 const STRETCH: Range = [0.8, 1.2];
+// How far each corner of a pebble's ball is pushed in or out, as a share of its distance from the
+// middle: a worn lump of coral, where a ball of seven sides was "a faceted white block".
+const LUMPY: Range = [0.72, 1.18];
+
+/** A ball with its corners pushed in and out: no two outlines of it the same, and none a wheel's. */
+function lump(radius: number, random: Random): BufferGeometry {
+  const ball = new SphereGeometry(radius, 7, 5);
+  const corners = ball.getAttribute('position');
+  // (a ball's seam and its poles have several corners at one place, which must move as one)
+  const pushedAt = new Map<string, number>();
+  for (let corner = 0; corner < corners.count; corner++) {
+    const [x, y, z] = [corners.getX(corner), corners.getY(corner), corners.getZ(corner)];
+    const place = `${x.toFixed(4)} ${y.toFixed(4)} ${z.toFixed(4)}`;
+    const pushed = pushedAt.get(place) ?? within(random, LUMPY);
+    pushedAt.set(place, pushed);
+    corners.setXYZ(corner, x * pushed, y * pushed, z * pushed);
+  }
+  return ball;
+}
 
 /** Starfish, shells and pebbles lying on the sand round home. They never move. */
 export function createBeachFinds(dependencies: BeachFindsDependencies): void {
@@ -46,6 +65,8 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): void {
   function scatter(find: Find): void {
     const { random } = find;
     const mesh = addInstances(scene, find.shape, whiteMaterial(), find.count);
+    // (in a palm's shade and lit as if in the sun, a pebble paler than the sand was a white light)
+    mesh.receiveShadow = true;
     let placedCount = 0;
     for (let i = 0; i < find.count; i++) {
       const place = findPlace(
@@ -114,7 +135,7 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): void {
     random: randomStream('pebbles'),
     // (of seven sides and half in the sand: of five and lying on it, a pebble at the feet was
     // "a flat-shaded pentagon" that floated)
-    shape: placed(new SphereGeometry(0.05, 7, 5), [0, 0, 0], [1, 0.5, 0.8]),
+    shape: placed(lump(0.05, randomStream('a pebble’s shape')), [0, 0, 0], [1, 0.5, 0.8]),
     count: pebbles.count,
     size: pebbles.size,
     lift: 0,

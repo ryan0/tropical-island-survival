@@ -58,10 +58,10 @@ near the eye, which the plan left "if time is left" and there was none.
 
 *The fourth sitting (7 December 2026, twelve hours while he was away; `islet-4-refine-and-lighten`, stacked on
 `islet-3-trees-by-photograph`).* His word: refine the vegetation, the ground cover and the ground, by fresh
-critics, with performance passes between "where not very noticeable visually"; new kinds welcome. Three
-rounds of three critics each (the stands, the small plants, the ground) and four more on the ground alone:
+critics, with performance passes between "where not very noticeable visually"; new kinds welcome. Four
+rounds of three critics each (the stands, the small plants, the ground) and two more on the ground alone:
 **every one still says no**, and the lists changed more than they shortened. What changed most: the greens
-were measured against the photographs and the hedge is one dark-hearted bank; the leaves cut from
+were measured against the photographs and the hedge is one bank, dark at heart from afar; the leaves cut from
 photographs have clean edges, the creepers and the sunflower their own leaves' shapes; nine new kinds (fern,
 sprouted nut, fallen trunk, beach pea, driftwood, dead bush, heap of nuts, fallen leaves, and a husk on the
 nuts); and a frame draws fewer triangles than when the third sitting ended, with a third more plants
@@ -69,9 +69,10 @@ standing. What was done, what each critic said, what a frame costs and the blind
 "The fourth sitting" (far below, before "Later"). **What to do first next:** (1) have Ryan look, on the
 desktop and the phone: the before-and-after sheets are 22 on in
 `node_modules/.cache/look/plants-by-photograph/`, and `REFERENCE=578fb68 npm run compare` writes the views
-against the commit the sitting began from. The phone must say what the frame rate is (the counts are down,
-but the plants are kept in more and smaller squares: 8 to 11 in a hundred more draws, and more objects for
-the program to go through each frame; each trade is a commit of its own, `8de6f35` and `8049124`, to turn
+against the commit the sitting began from. The phone must say what the frame rate is (the triangles are down
+by a tenth to a quarter, but the plants are kept in more and smaller squares and there are nine more kinds:
+an eighth to a quarter more draws than the sitting began with, and more objects for the program to go
+through each frame; each trade is a commit of its own, `8de6f35` and `8049124`, to turn
 back if the phone's panel shows the program's time up by more than the graphics card's is down), whether
 shadows cast by the simpler shapes are missed there, and whether the new materials run on its driver (the
 rock's surface on the washed-up lumps; a bush's leaf darker underneath, which asks which side of a
@@ -3678,9 +3679,42 @@ taupe tubes"; the pandanus's roots "a broom of identical tubes"; palms all healt
 "rigid ribbons... like a comb"; nothing yellowed, eaten or torn in a living plant; no ironwood, no vine
 over a bush, no flotsam.
 
+**The fourth round** (three fresh critics on the build after all that: all "no"). It found one more fault
+of the sitting's own making (the hedge's heart again, above), and from its lists: the lilies stand waist to
+chest high and hang ("knee-high... an agave" twice running); the heap's nuts are of different girths and
+pale ("identical glossy dark-brown eggs"); driftwood is a colder silver ("clean beige"). What each of the
+three would leave alone: the shore palms' leans and overhang, the grove trunks' form and colour, the palm
+trunk's ringed bark and the fronds' dappled shade; the young palm at arm's length, the fallen trunk, a
+single runner of morning glory over bare sand; the dappled shade on the grove's floor, the land's broad
+layout (bare path, creepers and tussocks at the beach top, litter thickening under the trees), the creeper
+held up on its stalks.
+
+**What a frame costs after it all** (thousands of triangles in draws, `tools/look/frame-by-kind.ts`; the
+third column is the same build with every far-off saving turned back):
+
+| From | The sitting's start (`578fb68`) | Its end (`f216ae4`) | The end, drawn in full |
+| --- | --- | --- | --- |
+| Standing at the hedge | 1584 in 631 | 1357 in 706 | 1607 in 649 (at `8049124`) |
+| Inland from the beach | 1556 in 658 | 1359 in 773 | 1615 in 705 |
+| The home clearing | 1358 in 536 | 1023 in 640 | 1267 in 567 |
+| The grove's inside | 1004 in 398 | 919 in 501 | 1064 in 447 |
+| From the lagoon | 1015 in 368 | 947 in 462 | 1070 in 414 |
+| Walking along the hedge | 1217 in 474 | 1094 in 585 | 1374 in 529 |
+
+A redrawing of the shadows' picture: 846 thousand triangles at the start, 420 at the end. The third
+sitting ended at 1459 in 594 at the hedge, which was the aim to end under: by triangles it is met, with
+2,447 plants standing for 1,654; **by draws it is not**: an eighth to a quarter more than the sitting began
+with, from the smaller squares and from nine new kinds. How many times a dot of the screen is really
+coloured (what passes the depth test in the frame's own order and is not cut out; a scratch count) is as
+it was within a tenth, but for inland from the beach, where the denser hedge fills the view: 2.15 to 2.55.
+The cards' whole faces ("layers") are up by a seventh to a fifth. None of this is a frame rate: the phone
+must say whether the program's time, which the draws and the count of objects add to, is up by more than
+the graphics card's is down.
+
 **Lessons.** A critic's list changes more than it shortens, as before; what all three surveys agreed on was
-worth more than any one list. A mend can be the next round's fault (the black hearts, the flat stars): the
-round after a mend is not optional. Two faults this sitting were named from reading and were something
+worth more than any one list. A mend can be the next round's fault (the black hearts, the flat stars), and its mend the
+round after's (the streaks, the slabs): the round after a mend is not optional, and a thing that three
+rounds cannot make right near the eye belongs far off or nowhere. Two faults this sitting were named from reading and were something
 else when drawn (the pale rims; the pentagons): hide the suspect and look. A thing's rank or amount shown through a soft threshold is a field of ghosts.
 The same tint that is right on average can be wrong in the sun (the heliotrope measured as its photographs
 did and was lime). Before a blind test, cut the build's stamp out of the pictures: it reads `-dirty` on one of

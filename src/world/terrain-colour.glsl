@@ -159,7 +159,9 @@ const float THICKEST_MAT = 0.8;
 // How high stones and litter stand off the ground, in centimetres, for the shadows they throw; and the lowest
 // sun those are worked out for (the upward part of the unit vector towards it): lower, they would be endless.
 const float STONES_STAND = 2.5;
-const float LITTER_STANDS = 1.2;
+// (the litter by half a centimetre: by more, a leaf seen from a crouch lay over "an offset grey drop-shadow" of
+// itself, as a sticker does)
+const float LITTER_STANDS = 0.5;
 const float LOWEST_SUN_FOR_SHADOWS = 0.3;
 
 // The sea floor.

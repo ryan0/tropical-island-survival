@@ -994,11 +994,13 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         // (a leaf of the grove's trees is a hand and a half long; most are smaller)
         return 0.1 + random() * 0.12;
       },
-      // (tan, brown and grey-brown, and one in eight lately fallen and yellow)
+      // (tan, brown and grey-brown, and one in twelve lately fallen and an ochre yellow: brighter,
+      // its red was past what a screen shows and its veins with it, "flat lemon")
       chooseColour(colour) {
         const brightness = 0.7 + random() * 0.5;
-        if (random() < 0.12) {
-          colour.setRGB(brightness * 1.25, brightness * 1.15, brightness * 0.5);
+        if (random() < 0.08) {
+          const yellow = 0.74 + random() * 0.24;
+          colour.setRGB(yellow * 1.04, yellow * 0.95, yellow * 0.56);
           return;
         }
         const greyed = random();
@@ -1120,19 +1122,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
           ? plantsConfig.fallenFromPalms.nutsUnderTheBunch
           : fallenHere(x, z, plantsConfig.fallenFromPalms.nuts);
         if (random() > chance * fewerFarFromHome(x, z)) return 0;
-        return 0.13 + random() * 0.04;
+        return 0.105 + random() * 0.065;
       },
-      // A nut lately fallen is brown; one that has lain is a weathered grey, as most are. (Its
-      // husk's picture is a pale tan: these are what that is multiplied by.)
+      // A nut lately fallen is brown; one that has lain is a weathered grey to a pinkish tan, as
+      // most are, and pale. (Its husk's picture is a dark tan: these are what that is multiplied
+      // by. Darker, and all of a size, they were "identical glossy dark-brown eggs".)
       chooseColour(colour) {
-        const brightness = 0.72 + random() * 0.3;
         const weathered = random() < plantsConfig.fallenFromPalms.shareOfNutsWeathered ? 1 : 0;
+        const brightness = (weathered === 1 ? 0.98 : 0.8) + random() * 0.32;
         const redness = random();
         colour.setRGB(
           // (a nut lately fallen is an orange-brown: redder, it was "a red-orange ball")
-          brightness * (weathered === 1 ? 0.98 : 1.0 + 0.06 * redness),
-          brightness * (weathered === 1 ? 1 : 0.8 - 0.06 * redness),
-          brightness * (weathered === 1 ? 1.02 : 0.56),
+          brightness * (weathered === 1 ? 1.0 + 0.05 * redness : 1.0 + 0.06 * redness),
+          brightness * (weathered === 1 ? 1 : 0.82 - 0.06 * redness),
+          brightness * (weathered === 1 ? 1.0 - 0.05 * redness : 0.6),
         );
       },
     },

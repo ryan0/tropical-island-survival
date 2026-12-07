@@ -45,7 +45,8 @@ const FERN = {
   /** A frond's shade at its foot and along the rest of it. */
   shade: [0.82, 1],
   /** The dark of its stalk, as a multiple of the midrib's colour in the picture. */
-  stalkShade: 0.8,
+  // (lighter than the midrib: as dark as it, a stalk was "a black wire" against the sand)
+  stalkShade: 1.5,
 } as const;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
