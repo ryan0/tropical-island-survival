@@ -11,6 +11,7 @@ what was cut). Each is in the public domain or may be used with its author named
 | [iNaturalist observation 352358378, Wollastonia biflora (photo 642775232)](https://www.inaturalist.org/observations/352358378) | Saryu Mae 前 朝琉 | CC BY 4.0 |
 | [iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)](https://www.inaturalist.org/observations/352358378) | Saryu Mae 前 朝琉 | CC BY 4.0 |
 | [iNaturalist observation 411353708, Cocos nucifera (photo 756724205)](https://www.inaturalist.org/observations/411353708) | nasua | CC BY 4.0 |
+| [iNaturalist observation 415979301, Cocos nucifera (photo 766023362)](https://www.inaturalist.org/observations/415979301) | Peter de Lange | CC0 1.0 |
 | [iNaturalist observation 303085805, Cordia subcordata (photo 546265985)](https://www.inaturalist.org/observations/303085805) | John Tann | CC BY 4.0 |
 | [iNaturalist observation 340732348, Cordia subcordata (photo 620121459)](https://www.inaturalist.org/observations/340732348) | Subhadra Devi | CC BY 4.0 |
 | [iNaturalist observation 357444708, Crinum asiaticum (photo 651953994)](https://www.inaturalist.org/observations/357444708) | Antoine Marnat | CC BY 4.0 |

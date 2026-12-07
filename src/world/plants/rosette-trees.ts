@@ -157,8 +157,10 @@ const HELIOTROPE: RosetteTree = {
       branchGroups: 3,
       forksAt: { branch: 0.4, twig: 0.72 },
       thick: { stem: 0.035, branch: 0.02, twig: 0.009, tip: 0.006 },
-      // (the grey of its limbs' bark: a warm brown, its twigs were another tree's)
-      shade: [0.6, 0.72, 0.95],
+      // (the grey of its limbs' bark: a warm brown, its twigs were another tree's; and with
+      // less blue than a grey, for the blue its leaves' tint gives the whole crown, under which
+      // they were "navy wires")
+      shade: [0.67, 0.77, 0.8],
       rootedBelow: 0,
       footInwards: 0,
       // (they do not turn up into their rosettes, as a shrub's do at arm's length; but
@@ -257,8 +259,9 @@ const CORDIA: RosetteTree = {
       // (a finger thick, down to a pencil: thinner, they were hairlines, and the limbs ended
       // bluntly in brooms of them)
       thick: { stem: 0.048, branch: 0.03, twig: 0.015, tip: 0.009 },
-      // (a pale grey, as its twigs are: darker, in the crown's shade they were black wires)
-      shade: [0.74, 0.84, 1.0],
+      // (a pale grey, as its twigs are: darker, in the crown's shade they were black wires;
+      // with less blue than a grey, for the blue its leaves' tint gives the whole crown)
+      shade: [0.76, 0.875, 0.77],
       rootedBelow: 0,
       footInwards: 0,
       twigsTurnUp: false,

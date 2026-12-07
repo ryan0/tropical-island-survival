@@ -32,6 +32,8 @@ const SPROUT_LEAF: StrapLeaf = {
   shade: [0.7, 1],
   // (a palm's green: darker and bluer than the lily's)
   green: [0.74, 0.88, 1.5],
+  // (a seedling's stalks are orange where they leave the nut)
+  footTint: [2.1, 1.25, 0.5],
 };
 const SPROUT = {
   /** So many leaves near the eye and so many of them further off, each of so many lengths. */

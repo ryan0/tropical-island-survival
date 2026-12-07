@@ -133,15 +133,17 @@ const STUMP_RINGS = [
 ] as const;
 // Where a trunk broke: splinters of pale wood round the rim, and its soft heart rotted out and
 // dark, a hand below them. (A flat lid of pale wood, it was a tin's.)
-const BROKEN_WOOD: Triple = [1.15, 1.0, 0.8];
-const ROTTED_HEART: Triple = [0.5, 0.42, 0.34];
+// (wood long in the weather is grey-tan: orange, a fallen trunk's end was "sawn, from a lumber
+// yard")
+const BROKEN_WOOD: Triple = [0.94, 0.86, 0.74];
+const ROTTED_HEART: Triple = [0.4, 0.35, 0.3];
 const HEART_BELOW_RIM = 0.16;
 // The foot a fallen palm was torn out by: a blunt mass of dead roots, dark with the soil in it.
 const TORN_ROOTS: readonly [rim: Triple, middle: Triple] = [
-  [0.5, 0.43, 0.36],
-  [0.36, 0.31, 0.26],
+  [0.4, 0.36, 0.32],
+  [0.25, 0.23, 0.21],
 ];
-const ROOTS_STAND_OUT = 0.24;
+const ROOTS_STAND_OUT = 0.36;
 // The bark's picture is laid along a palm's trunk so many times a metre, and round a stump so
 // many times, as shares of how often the palms' material repeats it (palms-config.ts).
 const STUMP_BARK = {
@@ -151,7 +153,9 @@ const STUMP_BARK = {
 
 /** How far a trunk's broken rim stands above or below its ring, at an angle round it. */
 function splintered(th: number): number {
-  return 0.13 * Math.sin(th * 2 + 1) + 0.1 * Math.sin(th * 5) + 0.08 * Math.sin(th * 9 + 2);
+  // (a slanting break with a ragged edge: two great teeth were "a V-shaped notch", and many
+  // even ones a crown)
+  return 0.13 * Math.sin(th + 1) + 0.04 * Math.sin(th * 5) + 0.03 * Math.sin(th * 7 + 2);
 }
 
 /**
@@ -187,7 +191,7 @@ function addEnd(
  * unevenly at hip height, broken wood showing in the break.
  */
 export function stump(): BufferGeometry {
-  const SIDES = 10;
+  const SIDES = 14;
   const TOP = STUMP_RINGS.length - 1;
   const triangles = createTriangles();
   const rings = STUMP_RINGS.map(({ height, radius, roots }, j) => {
@@ -226,7 +230,7 @@ export function stump(): BufferGeometry {
 // A palm's trunk where it fell: a length of it lying along the ground, sunk a little into the
 // sand, the foot it stood on swollen and torn out at one end and a break at the other.
 const FALLEN_TRUNK = {
-  sides: 8,
+  sides: 12,
   /** Along it from its foot: how far (m), its radius there (m), and how far its middle lies off a straight line. */
   rings: [
     { along: -2.3, radius: 0.3, aside: 0 },
@@ -251,13 +255,19 @@ export function fallenTrunk(): BufferGeometry {
       const th = (a / sides) * FULL_TURN;
       const up = Math.sin(th);
       const across = Math.cos(th);
-      const broken = j === LAST ? 0.6 * splintered(th) : 0;
+      const broken = j === LAST ? splintered(th) : 0;
+      // (a trunk is not turned on a lathe: it swells and narrows a little along and round it)
+      const lumpy =
+        radius *
+        (1 + 0.05 * Math.sin(th * 3 + j * 1.7) + 0.03 * Math.sin(th * 2 - j)) *
+        // (its foot is a knot of roots)
+        (j === 0 ? 1 + 0.14 * Math.sin(th * 5) : 1);
       // Darker where it lies on the ground, and at the foot it was torn out by.
       const shade = (0.62 + 0.38 * (up * 0.5 + 0.5)) * (j === 0 ? 0.7 : 1);
       ring.push([
         along + broken,
-        radius * (1 - sunk) + up * radius,
-        aside + across * radius,
+        radius * (1 - sunk) + up * lumpy,
+        aside + across * lumpy,
         along * STUMP_BARK.alongAMetre,
         (a / sides) * round,
         0,
@@ -288,7 +298,7 @@ export function fallenTrunk(): BufferGeometry {
     TORN_ROOTS,
   );
   const [endX, endY, endZ] = endOf(LAST);
-  addEnd(triangles, rings[LAST], [endX - HEART_BELOW_RIM * 0.6, endY, endZ], [0.8, 0.6, 0]);
+  addEnd(triangles, rings[LAST], [endX - HEART_BELOW_RIM * 1.3, endY, endZ], [0.8, 0.6, 0]);
   return triangles.geometry();
 }
 
@@ -364,8 +374,8 @@ const NUT = {
   fatterEnd: 0.16,
   /** How its outline runs to each end: the lower the number, the blunter (its stalk's end, its far end). */
   ends: [0.7, 1.15],
-  /** The bark's picture round it and along it, so many times. */
-  bark: [1, 2],
+  /** Its husk's picture is laid so many times round it, and once along it: the fibres run from end to end. */
+  huskRound: 3,
 };
 
 /** A fallen nut near the eye. */
@@ -399,8 +409,8 @@ function nutOf(round: number, along: number): BufferGeometry {
         alongIt * NUT.halfLength,
         across * up + NUT.thickness * 0.8,
         across * Math.cos(th),
-        ((segment / round) * NUT.bark[0]) / palmsConfig.bark.timesAlong,
-        ((ring / along) * NUT.bark[1]) / palmsConfig.bark.timesRound,
+        (segment / round) * NUT.huskRound,
+        ring / along,
         alongIt * 0.5,
         up * Math.sin(ph) * 0.8 + 0.2,
         Math.cos(th) * Math.sin(ph),

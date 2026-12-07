@@ -20,13 +20,15 @@ const IN_THE_PICTURE = {
 
 const FERN = {
   /** So many fronds to a plant near the eye, and so many of them further off. */
-  fronds: 11,
-  frondsFromAfar: 6,
+  // (more and smaller fronds on shorter stalks: with eleven on stalks as long as a forearm it
+  // stood "on thin black stilts above the litter")
+  fronds: 16,
+  frondsFromAfar: 8,
   /** A frond's length (m); its width is this share of that, as in its picture. */
-  length: [0.5, 0.9],
+  length: [0.36, 0.74],
   breadth: 0.64,
   /** Its stalk: how long (m), and half its width. */
-  stalk: [0.18, 0.42],
+  stalk: [0.06, 0.24],
   stalkHalfWidth: 0.004,
   /** The fronds rise from within this far of the plant's middle (m). */
   footAcross: 0.3,
@@ -41,9 +43,9 @@ const FERN = {
   oldShare: 0.14,
   oldTint: [1.5, 1.1, 0.5] as Triple,
   /** A frond's shade at its foot and along the rest of it. */
-  shade: [0.7, 1],
+  shade: [0.82, 1],
   /** The dark of its stalk, as a multiple of the midrib's colour in the picture. */
-  stalkShade: 0.5,
+  stalkShade: 0.8,
 } as const;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
@@ -110,9 +112,11 @@ function addFrond(triangles: Triangles, random: Random, pieces: number): void {
         z + acrossZ * reach * side + faces[2] * up,
         u,
         side === 0 ? midrib : side < 0 ? edge : otherEdge,
-        faces[0] - acrossX * side * 0.3,
-        faces[1],
-        faces[2] - acrossZ * side * 0.3,
+        // (lit as if it leant further back than it does: a frond lets the light through, and
+        // one that stood with its back to the sun was near black)
+        faces[0] * 0.55 - acrossX * side * 0.3,
+        faces[1] * 0.55 + 0.45,
+        faces[2] * 0.55 - acrossZ * side * 0.3,
         colour,
       ];
     });

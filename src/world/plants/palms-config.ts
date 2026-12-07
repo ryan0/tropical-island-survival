@@ -268,8 +268,8 @@ export const palmsConfig = {
      */
     fromPalmToPalm: {
       droop: 0.34,
-      deepGreen: [0.9, 0.97, 0.94],
-      yellowGreen: [1.1, 1.04, 0.8],
+      deepGreen: [0.98, 0.945, 1.015],
+      yellowGreen: [1.2, 1.015, 0.865],
       thinCrowns: 0.3,
       lostFromAThinCrown: 0.3,
     },
@@ -296,7 +296,7 @@ export const palmsConfig = {
     pitch: { from: 0.8, range: 0.55 },
     arch: { from: 0.75, range: 0.35 },
     brightness: { from: 0.88, range: 0.24 },
-    tint: [1.03, 1.07, 0.84],
+    tint: [1.1, 1.06, 0.93],
     /** Its fronds spring from this far above the ground. */
     footHeight: 0.08,
     /** The room one takes among the other plants: its wood, its fronds' reach and its height. */

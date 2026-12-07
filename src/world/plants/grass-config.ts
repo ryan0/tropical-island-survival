@@ -108,7 +108,7 @@ export const grassConfig = {
       bendsOver: 1.25,
       deadShare: 0.45,
       thatch: 28,
-      green: [0.86, 0.98, 0.8],
+      green: [0.93, 0.98, 0.94],
       straw: [1.28, 1.14, 0.82],
     },
   },

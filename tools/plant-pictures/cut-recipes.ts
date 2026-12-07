@@ -42,6 +42,12 @@ export interface Cut {
    */
   within?: readonly [number, number];
   /**
+   * `within` as a leaf's outline and not an ellipse: broadest a third of the way along from its
+   * left end, which is round, to a point at its right. For a leaf with others against it all
+   * round, whose own outline cannot be found: cut within an ellipse it was a disc.
+   */
+  withinALeafsOutline?: boolean;
+  /**
    * For `all`: each part of the cut is brought to the whole's own brightness and colour, in so
    * many parts across and down. Four each way evens a photograph's lighter side; many along a
    * trunk makes every ring of its bark as light as the rest, so that none marks where the
@@ -50,6 +56,17 @@ export interface Cut {
   levelledOver?: readonly [number, number];
   /** For `all`: how far its colours are taken towards grey, 0 to 1: a trunk's bark is grey, and a photograph's one orange knot, met again at every laying, is not. */
   greyed?: number;
+  /**
+   * Its edge is rounded off: a tooth or a notch narrower than about this many of the sheet's
+   * dots goes. (A leaf's edge found dot by dot in a photograph is ragged, and near the eye the
+   * leaf looked torn.) Not for a thing with narrow parts of its own, which would go too.
+   */
+  smoothed?: number;
+  /**
+   * The sun's white glints on it are painted out with the colour beside them: in a picture laid
+   * on every leaf of a plant, each leaf had the same spark in the same place.
+   */
+  withoutGlints?: boolean;
   /** Where it goes in the sheet, and how large: left, top, width, height in the sheet's dots. */
   into: readonly [number, number, number, number];
 }
@@ -82,6 +99,13 @@ export const sources: Record<string, Source> = {
     author: 'Jacy Chen',
     licence: 'CC BY 4.0',
     page: 'https://www.inaturalist.org/observations/49113201',
+  },
+  coconutHusk: {
+    file: 'islet-plants/for-pictures/coconut-husk-weathered-fibres-on-beach-stones-te-paki-new-zealand-inat.jpg',
+    title: 'iNaturalist observation 415979301, Cocos nucifera (photo 766023362)',
+    author: 'Peter de Lange',
+    licence: 'CC0 1.0',
+    page: 'https://www.inaturalist.org/observations/415979301',
   },
   atollFern: {
     file: 'islet-plants/for-pictures/atoll-fern-whole-frond-flat-on-over-litter-even-light-aitutaki-inat.jpg',
@@ -258,6 +282,27 @@ export const sheets: Sheet[] = [
     ],
   },
   {
+    // A fallen coconut's husk: a stretch of a weathered nut's side, its skin worn off and its
+    // fibres bare, turned so that they stand upright, as a nut's run from end to end
+    // (things-on-the-ground.ts lays it so many times round a nut and once along it). Its right
+    // edge is lapped into its left, so that it comes round a nut with no line.
+    name: 'coconut-husk',
+    size: [256, 384],
+    lapsAcross: 48,
+    cuts: [
+      {
+        from: 'coconutHusk',
+        middle: [965, 750],
+        side: 560 * (304 / 256),
+        turn: 95,
+        kept: 'all',
+        // (the photograph's sun is on one side of the husk)
+        levelledOver: [6, 6],
+        into: [0, 0, 256 + 48, 384],
+      },
+    ],
+  },
+  {
     // The atoll's fern: one whole frond flat on, its stalk at the left and its tip at the right,
     // cut out of the dead leaves it lay over.
     name: 'atoll-fern',
@@ -301,7 +346,8 @@ export const sheets: Sheet[] = [
   },
   {
     // Beach morning glory: three of its leaves from above, each folded along its midrib as they
-    // lie in the sun, and one of its flowers face on.
+    // lie in the sun, and one of its flowers face on. Each leaf is turned so that its midrib
+    // runs across its cell's middle: the model folds a leaf there (beach-creeper.ts).
     name: 'beach-creeper',
     size: [2 * CELL, 2 * CELL],
     cuts: [
@@ -309,23 +355,33 @@ export const sheets: Sheet[] = [
         from: 'morningGloryLeaves',
         middle: [824, 1005],
         side: 440,
+        turn: -14,
         kept: 'green-leaf',
+        smoothed: 3,
+        withoutGlints: true,
         into: cell(0),
       },
       {
+        // (a broad leaf lying flat under the others: the one it replaced was seen edge on, and
+        // cut ragged; and the broadest in the photograph is white with the sun's glare)
         from: 'morningGloryLeaves',
-        middle: [1672, 730],
-        side: 185,
+        middle: [945, 880],
+        side: 262,
         kept: 'green-leaf',
-        within: [0.95, 0.95],
+        within: [0.92, 0.7],
+        smoothed: 3,
+        withoutGlints: true,
         into: cell(1),
       },
       {
         from: 'morningGloryLeaves',
         middle: [1590, 915],
         side: 300,
+        turn: 42,
         kept: 'green-leaf',
         within: [0.88, 0.88],
+        smoothed: 3,
+        withoutGlints: true,
         into: cell(2),
       },
       {
@@ -371,28 +427,33 @@ export const sheets: Sheet[] = [
     name: 'beach-sunflower',
     size: [2 * CELL, 2 * CELL],
     cuts: [
+      // (each cut no wider than its leaf: wider, a cell was a disc of one leaf and pieces of its
+      // neighbours, and the plant "round leaves")
       {
         from: 'beachSunflowerLeaves',
-        middle: [1250, 500],
-        side: 900,
+        middle: [1310, 530],
+        side: 740,
         kept: 'green-leaf',
-        within: [0.95, 0.95],
+        within: [0.97, 0.97],
         into: cell(0),
       },
       {
+        // (a leaf under its neighbours all round, turned so that its tip is at the right)
         from: 'beachSunflowerLeaves',
-        middle: [760, 850],
-        side: 900,
+        middle: [765, 815],
+        side: 760,
+        turn: 180,
         kept: 'green-leaf',
-        within: [0.95, 0.95],
+        within: [0.98, 0.9],
+        withinALeafsOutline: true,
         into: cell(1),
       },
       {
         from: 'beachSunflowerLeaves',
-        middle: [1200, 1000],
-        side: 700,
+        middle: [352, 492],
+        side: 430,
         kept: 'green-leaf',
-        within: [0.95, 0.95],
+        within: [0.75, 0.95],
         into: cell(2),
       },
       {

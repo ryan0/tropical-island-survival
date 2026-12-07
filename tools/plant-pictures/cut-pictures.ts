@@ -170,7 +170,14 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
         const lessBlue = (Math.max(red, green) - blue) / brightest;
         const x = ((i % acrossFine) + 0.5) / acrossFine - 0.5;
         const y = (Math.floor(i / acrossFine) + 0.5) / downFine - 0.5;
-        const isWithin = (x * 2) ** 2 / withinAcross ** 2 + (y * 2) ** 2 / withinDown ** 2 <= 1;
+        // (along the outline from -1 at its left end to 1 at its right, and across it)
+        const along = (x * 2) / withinAcross;
+        const across = (y * 2) / withinDown;
+        const isWithin =
+          cut.withinALeafsOutline === true
+            ? Math.abs(along) < 1 &&
+              Math.abs(across) <= (Math.sqrt(1 + along) * (1 - along) ** 0.8) / 1.036
+            : along ** 2 + across ** 2 <= 1;
         // A flower's pink has less green than red or blue.
         const lessGreen = (Math.min(red, blue) - green) / brightest;
         // (a leaf cut from among others is no darker than this: what is, is the shade between them)
@@ -230,6 +237,35 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
         if (i >= acrossFine) keep(i - acrossFine);
         if (i < count - acrossFine) keep(i + acrossFine);
       }
+      // A ragged edge rounded off: a dot is kept if most of the dots within reach of it are.
+      const reachOfSmoothing = Math.round((cut.smoothed ?? 0) * FINER);
+      if (reachOfSmoothing > 0) {
+        // (how many are kept above and to the left of each dot, to count a square's in four reads)
+        const acrossSums = acrossFine + 1;
+        const keptBefore = new Uint32Array(acrossSums * (downFine + 1));
+        for (let y = 0; y < downFine; y++) {
+          let inRow = 0;
+          for (let x = 0; x < acrossFine; x++) {
+            inRow += isKept[y * acrossFine + x];
+            keptBefore[(y + 1) * acrossSums + x + 1] = keptBefore[y * acrossSums + x + 1] + inRow;
+          }
+        }
+        const most = (2 * reachOfSmoothing + 1) ** 2 / 2;
+        for (let y = 0; y < downFine; y++) {
+          const top = Math.max(0, y - reachOfSmoothing);
+          const foot = Math.min(downFine, y + reachOfSmoothing + 1);
+          for (let x = 0; x < acrossFine; x++) {
+            const left = Math.max(0, x - reachOfSmoothing);
+            const right = Math.min(acrossFine, x + reachOfSmoothing + 1);
+            const keptRound =
+              keptBefore[foot * acrossSums + right] -
+              keptBefore[top * acrossSums + right] -
+              keptBefore[foot * acrossSums + left] +
+              keptBefore[top * acrossSums + left];
+            isKept[y * acrossFine + x] = keptRound > most ? 1 : 0;
+          }
+        }
+      }
       // Its outermost dots are half sand: one ring of them is taken off.
       const isInside = new Uint8Array(count);
       for (let i = 0; i < count; i++) {
@@ -251,7 +287,30 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
       // with leaf and not with sand.
       let ring: number[] = [];
       const isColoured = Uint8Array.from(isInside);
-      for (let i = 0; i < count; i++) if (isInside[i] === 1) ring.push(i);
+      if (cut.withoutGlints === true) {
+        // A glint is nearly white, and the dots round it are half glint: it and two rings round
+        // it are coloured afresh, as what is cut away is, from the leaf beside them.
+        const isGlint = new Uint8Array(count);
+        for (let i = 0; i < count; i++) {
+          const brightest = Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+          const weakest = Math.min(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+          if (isInside[i] === 1 && brightest > 200 && weakest > brightest * 0.7) isGlint[i] = 1;
+        }
+        for (let rings = 0; rings < 2 * FINER; rings++) {
+          const wider = Uint8Array.from(isGlint);
+          for (let i = acrossFine; i < count - acrossFine; i++) {
+            if (isGlint[i] === 1) {
+              wider[i - 1] = 1;
+              wider[i + 1] = 1;
+              wider[i - acrossFine] = 1;
+              wider[i + acrossFine] = 1;
+            }
+          }
+          isGlint.set(wider);
+        }
+        for (let i = 0; i < count; i++) if (isGlint[i] === 1) isColoured[i] = 0;
+      }
+      for (let i = 0; i < count; i++) if (isColoured[i] === 1) ring.push(i);
       for (let rings = 0; rings < 24 && ring.length > 0; rings++) {
         const next: number[] = [];
         for (const i of ring) {

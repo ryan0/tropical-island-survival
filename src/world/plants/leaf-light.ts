@@ -6,8 +6,10 @@ import type { Rgb } from '../../core/maths';
  * other way, which turns the far side of every leaf card black. A leaf is thin: light that
  * falls on one side shows on the other.
  *
- * With no `through`, the leaf is lit the same from both sides, as if its back did not exist.
- * With one, that share of the light on the far side is added, tinted: the yellow-green glow of
+ * With no `through`, the leaf is lit the same from both sides, as if its back did not exist;
+ * or its underside gives back `undersideGives` of that, where an underside seen is one in the
+ * plant's own shade (a bush's leaves, cupped to the sky and looked at from beside it). With a
+ * `through`, that share of the light on the far side is added, tinted: the yellow-green glow of
  * a frond seen from underneath with the sun above it.
  *
  * `name` must differ for every material this is called on. three.js shares one compiled shader
@@ -18,6 +20,7 @@ export function lightLeavesFromBothSides(
   material: MeshLambertMaterial,
   name: string,
   through: Rgb | null = null,
+  undersideGives = 1,
 ): MeshLambertMaterial {
   const patchBefore = material.onBeforeCompile.bind(material);
   material.customProgramCacheKey = () => name;
@@ -26,7 +29,9 @@ export function lightLeavesFromBothSides(
     if (through === null) {
       shader.fragmentShader = shader.fragmentShader.replace(
         /\( gl_FrontFacing \) \? (\w+) : \w+/g,
-        '$1',
+        undersideGives === 1
+          ? '$1'
+          : `( ( gl_FrontFacing ) ? $1 : $1 * ${undersideGives.toFixed(2)} )`,
       );
       return;
     }

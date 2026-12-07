@@ -95,7 +95,7 @@ export function beachShrub(random: Random, grown: number): PlantModel {
 // leaves and one flower head.
 const SUNFLOWER_LEAVES = [0, 1, 2] as const;
 const SUNFLOWER_FLOWER = [3] as const;
-const SUNFLOWER_CLUMP = 0.12;
+const SUNFLOWER_CLUMP = 0.105;
 // (the leaves' tone would dim the yellow)
 const SUNFLOWER_YELLOW: Triple = [1.7, 1.6, 1.3];
 // A sprawl of mounds: each one's middle, its reach and its share of the leaves.
@@ -105,7 +105,7 @@ const SUNFLOWER_MOUNDS: readonly { centre: Triple; radii: Triple; share: number 
   { centre: [-0.85, 0.3, -0.7], radii: [0.85, 0.42, 0.85], share: 0.2 },
   { centre: [0.2, 0.25, -1.05], radii: [0.7, 0.36, 0.7], share: 0.14 },
 ];
-const SUNFLOWER_CLUMPS = 300;
+const SUNFLOWER_CLUMPS = 360;
 const SUNFLOWER_FLOWERS = 36;
 
 // Its stems are thin and green, scrambling up from the foot of each mound to every clump of

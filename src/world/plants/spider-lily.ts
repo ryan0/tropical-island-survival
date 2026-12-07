@@ -22,15 +22,17 @@ const IN_THE_PICTURE = {
 
 const LILY = {
   /** Its neck, the bases of its leaves wrapped together: how tall, and its radius at the ground and at its top (m). */
-  neck: { height: 0.24, radius: [0.075, 0.058], sides: 6 },
-  leaves: 24,
+  // (short, and the pale tan of old leaf bases: tall and green it was "a fan on a post")
+  neck: { height: 0.15, radius: [0.09, 0.07], sides: 6 },
+  // (a clump of them: with two dozen it was "a yucca-like fan of a few narrow leaves")
+  leaves: 36,
   /** A leaf's length and its greatest width (m), the innermost and the outermost. */
   length: [0.62, 1.12],
-  width: [0.095, 0.14],
+  width: [0.11, 0.155],
   /** How far it rises from level where it leaves the neck (radians), the innermost and the outermost. */
-  rises: [1.45, 0.72],
+  rises: [1.45, 0.5],
   /** How far it has bent over by its tip (radians), the innermost and the outermost. */
-  bendsOver: [0.5, 1.4],
+  bendsOver: [0.55, 1.5],
   /** So many lengths to a leaf near the eye, and to one further off. */
   pieces: [5, 3],
   /** Its edges stand this share of its half width above its midrib: a channel. */
@@ -50,7 +52,7 @@ const LILY = {
    * What a living leaf's colour is multiplied by: its picture is of a leaf with the sun behind it,
    * which has next to no blue, and some is put back.
    */
-  green: [0.94, 1, 1.65] as Triple,
+  green: [1.0, 1, 1.75] as Triple,
   /** The stalk of flowers: where its head is (m), and its thickness. */
   stalk: { head: [0.12, 0.86, 0.06] as Triple, radius: 0.012 },
   /** The head of flowers: how far across (m), and what its picture's colours are multiplied by (white, where the leaves' tone would dim it). */
@@ -82,6 +84,8 @@ export interface StrapLeaf {
   shade: readonly [number, number];
   /** What a living leaf's colour is multiplied by. */
   green: Triple;
+  /** What its colour is multiplied by where it springs, fading out a third of the way along: a seedling palm's orange stalk. None if left out. */
+  footTint?: Triple;
 }
 
 /**
@@ -130,13 +134,19 @@ export function addStrapLeaf(
     const faces: Triple = [-Math.sin(slope) * outX, Math.cos(slope), -Math.sin(slope) * outZ];
     const lifts = strap.channel * half;
     const shade = light * mix(strap.shade[0], strap.shade[1], Math.min(1, along * 3));
+    const footShows = strap.footTint === undefined ? 0 : Math.max(0, 1 - along * 3);
+    const [footRed, footGreen, footBlue] = strap.footTint ?? [1, 1, 1];
     const colour: Triple = isOld
       ? [
           shade * mix(strap.oldTint[0][0], strap.oldTint[1][0], along),
           shade * mix(strap.oldTint[0][1], strap.oldTint[1][1], along),
           shade * mix(strap.oldTint[0][2], strap.oldTint[1][2], along),
         ]
-      : [shade * strap.green[0], shade * strap.green[1], shade * strap.green[2]];
+      : [
+          shade * strap.green[0] * mix(1, footRed, footShows),
+          shade * strap.green[1] * mix(1, footGreen, footShows),
+          shade * strap.green[2] * mix(1, footBlue, footShows),
+        ];
     // (it reads its stretch of the picture there and back, so that its veins run on unbroken)
     const u = piece % 2 === 0 ? alongFrom : alongTo;
     const row: Corner[] = [-1, 0, 1].map((side) => {
@@ -147,9 +157,11 @@ export function addStrapLeaf(
         z + acrossZ * half * side + faces[2] * up,
         u,
         mix(edge, otherEdge, (side + 1) / 2),
-        faces[0] - acrossX * side * 0.35,
-        faces[1],
-        faces[2] - acrossZ * side * 0.35,
+        // (lit as if it leant further back than it does: a leaf lets the light through, and one
+        // that stood with its back to the sun was black)
+        faces[0] * 0.6 - acrossX * side * 0.35,
+        faces[1] * 0.6 + 0.4,
+        faces[2] * 0.6 - acrossZ * side * 0.35,
         colour,
       ];
     });
@@ -236,7 +248,7 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
     [0, neck.height, 0],
     neck.radius,
     neck.sides,
-    [0.8, 0.86, 0.7],
+    [1.15, 1.0, 0.7],
   );
   // Further off, every other leaf, half as wide again.
   const each = isNear ? 1 : 2;

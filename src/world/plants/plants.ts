@@ -303,8 +303,13 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF);
     // (a look whose shader differs has a name of its own: leaf-light.ts says why)
+    // (a tree's roof is seen from underneath, where its leaves glow; a bush's leaves are seen
+    // from beside it, and their undersides are in its shade)
+    const undersideGives = lightInItsShade === 0 ? plantsConfig.undersideOfABushsLeafGives : 1;
     const named = (name: string) =>
-      lightInItsShade === 0 ? name : `${name}, ${lightInItsShade} of the light in its shade`;
+      lightInItsShade === 0
+        ? `${name}, its undersides ${undersideGives} as light`
+        : `${name}, ${lightInItsShade} of the light in its shade`;
     const leafMaterial = (name: string) => {
       const lit = lightLeavesFromBothSides(
         new MeshLambertMaterial({
@@ -314,6 +319,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
           vertexColors: true,
         }),
         named(name),
+        null,
+        undersideGives,
       );
       return lightInItsShade === 0
         ? lit
@@ -548,6 +555,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const sunflower = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower),
   );
+  // A fallen nut's husk: bare fibres from a photograph, laid round the nut and running on into
+  // themselves there (things-on-the-ground.ts). (It wore the palms' bark, and was "a cracked
+  // stone egg".)
+  const huskPicture = new CanvasTexture(
+    tonedPicture(
+      photographs.coconutHusk,
+      photographs.coconutHusk.naturalWidth,
+      photographs.coconutHusk.naturalHeight,
+      plantsConfig.tones.coconutHusk,
+    ),
+  );
+  huskPicture.wrapS = RepeatWrapping;
+  huskPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  const husk = new MeshLambertMaterial({ map: huskPicture, vertexColors: true });
   /** What a plant built of its own cut-out photograph is drawn with, and its shadow. */
   function cutOutLook(
     photograph: HTMLImageElement,
@@ -844,7 +865,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       parts: [
         { model: models.coconutSprout, ...lily },
         // (the nut: weathered grey, as one that has lain long enough to sprout is)
-        { model: models.sproutedNut, material: palmBark, tint: [1.05, 1.0, 0.92] },
+        { model: models.sproutedNut, material: husk, tint: [0.9, 0.88, 0.86] },
       ],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.sproutedNut.ground)) return 0;
@@ -946,7 +967,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     {
       name: 'coconut',
       config: kinds.coconut,
-      parts: [{ model: models.coconut, material: palmBark }],
+      parts: [{ model: models.coconut, material: husk }],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.coconut.ground)) return 0;
         const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.nuts);
@@ -954,15 +975,15 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         return 0.13 + random() * 0.04;
       },
       // A nut lately fallen is brown; one that has lain is a weathered grey, as most are. (Its
-      // husk is the palms' bark, which is grey: these are what that is multiplied by.)
+      // husk's picture is a pale tan: these are what that is multiplied by.)
       chooseColour(colour) {
-        const brightness = 0.9 + random() * 0.35;
+        const brightness = 0.72 + random() * 0.3;
         const weathered = random() < plantsConfig.fallenFromPalms.shareOfNutsWeathered ? 1 : 0;
         const redness = random();
         colour.setRGB(
-          brightness * (weathered === 1 ? 1.04 : 1.0 + 0.12 * redness),
-          brightness * (weathered === 1 ? 1 : 0.7 - 0.06 * redness),
-          brightness * (weathered === 1 ? 0.93 : 0.42),
+          brightness * (weathered === 1 ? 0.98 : 1.0 + 0.1 * redness),
+          brightness * (weathered === 1 ? 1 : 0.72 - 0.06 * redness),
+          brightness * (weathered === 1 ? 1.02 : 0.46),
         );
       },
     },

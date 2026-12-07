@@ -87,11 +87,13 @@ export const plantsConfig = {
    * sun (tools/look/).
    */
   tones: {
-    naupakaLeaf: [0.6, 0.66, 0.3],
+    naupakaLeaf: [0.55, 0.6, 0.28],
     // (its photograph is of a leaf with the sun behind it, a bright yellow-green)
     crinum: [0.64, 0.72, 1],
+    // (its photograph is in hard sun, its fibres near white)
+    coconutHusk: [0.72, 0.7, 0.68],
     // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
-    atollFern: [0.5, 0.56, 0.36],
+    atollFern: [0.52, 0.54, 0.34],
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
@@ -106,10 +108,11 @@ export const plantsConfig = {
     // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
     // (a grey, bluish green)
     pandanusLeaf: [0.46, 0.6, 0.63],
-    beachCreeper: [0.74, 0.78, 0.66],
+    // (a tone goes no higher than 1: its blue is all the photograph's)
+    beachCreeper: [0.79, 0.745, 1],
     // (its photograph is under cloud, a deep even green)
-    beachPea: [0.92, 0.95, 0.9],
-    beachSunflower: [0.78, 0.88, 0.66],
+    beachPea: [1.0, 0.94, 0.9],
+    beachSunflower: [0.86, 1, 1],
   },
   /**
    * The share of the sun's light that reaches a leaf of a tall tree's roof in the shade of the
@@ -122,6 +125,13 @@ export const plantsConfig = {
   /** And a broadleaf tree likewise: about half are. */
   broadleafTreeIsOldFromSize: 1.3,
   lightInARoofsShade: 0.5,
+  /**
+   * A bush's leaf seen from underneath gives back this share of the light its upper side does
+   * (leaf-light.ts). Lit alike from both sides, a hedge from the beach was half undersides as
+   * bright as its top: measured against a hedge at midday beside its sand, a fifth too light
+   * through its middle tones, and "an even lime".
+   */
+  undersideOfABushsLeafGives: 0.7,
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
   /**
