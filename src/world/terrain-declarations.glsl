@@ -143,6 +143,8 @@ vec2 laidTurned(vec2 p) {
   return vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6);
 }
 
+// How much darker the bottom of the deepest hollow is than the sand round it, for the sky it does not see.
+const float HOLLOW_SEES_LESS_SKY = 0.14;
 // One layer of dimples in loose sand (footprints, hollows the wind has rounded off): at most one round hollow in each
 // square of p, anywhere in it. Returns how much lighter (+) or darker (-) the spot is when lit from sunAlongGround:
 // inside a hollow the wall nearer the sun is in shade and the far wall catches the light.
@@ -162,5 +164,7 @@ float dimples(vec2 p, vec2 sunAlongGround) {
   float bowl = max(1.0 - dot(e, e), 0.0);   // 1 at the bottom of the hollow, 0 at its rim and beyond
   float isThere = step(0.3, shaped.y);
   float depth = 0.35 + 0.65 * shaped.z;
-  return -dot(d, sunAlongGround) * bowl * sqrt(bowl) * isThere * depth;
+  // (and its bottom sees less of the sky than the flat sand round it does, whatever the sun: with the sun
+  // overhead, and in shade, a beach shaded by its hollows' slopes alone was a plane, "no relief")
+  return (-dot(d, sunAlongGround) * sqrt(bowl) - HOLLOW_SEES_LESS_SKY * bowl) * bowl * isThere * depth;
 }
