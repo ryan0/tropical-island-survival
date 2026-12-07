@@ -104,6 +104,13 @@ export const sources: Record<string, Source> = {
     licence: 'CC BY 3.0 US',
     page: 'https://commons.wikimedia.org/wiki/File:Starr-110209-0697-Scaevola_taccada-leaves-Resort_Management_Group_Nursery_Kihei-Maui_(24706729029).jpg',
   },
+  heliotropeLeaf: {
+    file: 'islet-plants/tree-heliotrope-leaf-rosette-and-buds-close-midway.jpg',
+    title: 'Starr 080604-6021 Tournefortia argentea',
+    author: 'Forest and Kim Starr',
+    licence: 'CC BY 3.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Starr_080604-6021_Tournefortia_argentea.jpg',
+  },
   beachSunflowerLeaves: {
     file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
     title: 'iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)',
@@ -249,6 +256,28 @@ export const sheets: Sheet[] = [
         turn: -28.5,
         kept: 'all',
         levelledOver: [6, 1],
+        into: [0, 0, 512, 256],
+      },
+    ],
+  },
+  {
+    // One leaf of tree heliotrope, its upper side, lying along the picture from left to tip at
+    // right, its midrib 60 dots down: the half below the midrib is the one read (the other has a
+    // brown blemish that every leaf would wear). Only the leaf's outer two fifths are clear of
+    // its neighbours in the photograph, and they are what is here; a leaf drawn with this is a
+    // shape of its own (heliotrope-leaves.ts), which lays that face along its whole length.
+    name: 'heliotrope-leaf',
+    size: [512, 256],
+    cuts: [
+      {
+        from: 'heliotropeLeaf',
+        middle: [474, 976],
+        side: 688,
+        turn: 119.8,
+        kept: 'all',
+        // (finely, across and down: the photograph's leaf is blotched with yellow, and every leaf
+        // of ours would wear the same blotches)
+        levelledOver: [12, 6],
         into: [0, 0, 512, 256],
       },
     ],

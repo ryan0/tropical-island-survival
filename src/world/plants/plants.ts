@@ -17,7 +17,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { createCanvas } from '../../core/canvas';
-import { FULL_TURN, mix, smoothstep } from '../../core/maths';
+import { FULL_TURN, mix, smoothstep, type Rgb } from '../../core/maths';
 import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { NearInstances } from '../near-instances';
@@ -28,8 +28,10 @@ import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
-import { createNaupakaRosette, ROSETTE_SHAPES, withPlainPatch } from './naupaka-leaves';
-import { lightLeavesFromBothSides, shiningAsWaxDoes } from './leaf-light';
+import { createHeliotropeRosette } from './heliotrope-leaves';
+import { ROSETTE_SHAPES, withPlainPatch } from './leaf-rosettes';
+import { createNaupakaRosette } from './naupaka-leaves';
+import { lightLeavesFromBothSides, shiningAsWaxDoes, type Gloss } from './leaf-light';
 import { FROND_CUTOFF } from './palm-pictures';
 import { tonedPicture, type PlantPhotographs } from './photographs';
 import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
@@ -78,7 +80,12 @@ interface PlantPart {
   /** And its shadow, which must open as it does. */
   closeUpShadowMaterial?: Material;
   /** For a kind whose sprigs are drawn as their own leaves for the nearest of them: that shape, and what it is drawn with. */
-  sprigAsLeaves?: { shapes: readonly BufferGeometry[]; material: Material };
+  sprigAsLeaves?: {
+    shapes: readonly BufferGeometry[];
+    material: Material;
+    /** So many of the kind's sprigs at most, the nearest, are drawn so. */
+    atMost: number;
+  };
   /**
    * For a kind whose leaves are one size however large it stands: its large ones, of `fromSize`
    * and over, are drawn with this model, made `grown` times as large each way, and not with the
@@ -303,47 +310,65 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     };
   }
   const { material: leaves, shadowMaterial: leafShadows } = leafyLook(models.leafAtlas);
-  // The nearest of its rosettes are drawn as their own leaves, growing out as the eye comes near.
+  // A kind whose leaves stand in rosettes at its twigs' ends (leaf-rosettes.ts). The nearest of
+  // its rosettes are drawn as their own leaves, growing out as the eye comes near; further off
+  // each is a card bearing a picture of those same leaves, so that near and far are the one plant.
   const { rosettes } = plantsConfig;
-  const naupakaLeafPicture = new CanvasTexture(
-    withPlainPatch(tonedPicture(photographs.naupakaLeaf, 512, 256, plantsConfig.tones.naupakaLeaf)),
-  );
-  naupakaLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-  const rosetteShapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) =>
-    createNaupakaRosette(which),
-  );
-  const naupakaRosette = {
-    shapes: rosetteShapes,
-    material: growingAsTheEyeNears(
-      shiningAsWaxDoes(
-        lightLeavesFromBothSides(
-          new MeshLambertMaterial({
-            map: naupakaLeafPicture,
-            side: DoubleSide,
-            vertexColors: true,
-          }),
-          'naupaka leaves',
-          rosettes.through,
+  function rosetteLook(
+    name: string,
+    leaf: HTMLImageElement,
+    tone: Rgb,
+    createShape: (which: number, isLaidOpen: boolean) => BufferGeometry,
+    gloss: Gloss | null,
+    atMost: number,
+  ): { look: ReturnType<typeof leafyLook>; asLeaves: NonNullable<PlantPart['sprigAsLeaves']> } {
+    const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
+    picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+    const shapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) => createShape(which, false));
+    const lit = lightLeavesFromBothSides(
+      new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
+      name,
+      rosettes.through,
+    );
+    const laidOpen = shapes.map((_, which) => createShape(which, true));
+    const look = leafyLook(
+      leafAtlasWith(
+        models.leafAtlas,
+        drawSprigPictures(dependencies.renderer, laidOpen, picture),
+        [1, 1, 1],
+      ),
+    );
+    for (const shape of laidOpen) shape.dispose();
+    return {
+      look,
+      asLeaves: {
+        shapes,
+        atMost,
+        material: growingAsTheEyeNears(
+          gloss === null ? lit : shiningAsWaxDoes(lit, gloss),
+          dependencies.uniforms,
+          [rosettes.grownWithin, rosettes.within],
+          name,
         ),
-        rosettes.gloss,
-      ),
-      dependencies.uniforms,
-      [rosettes.grownWithin, rosettes.within],
-      'naupaka leaves',
-    ),
-  };
-  // The hedge's leaves are naupaka's own: further off, each rosette is a card bearing a picture
-  // of those same leaves, so that near and far are the one plant.
-  const naupaka = leafyLook(
-    leafAtlasWith(
-      models.leafAtlas,
-      drawSprigPictures(
-        dependencies.renderer,
-        rosetteShapes.map((_, which) => createNaupakaRosette(which, true)),
-        naupakaLeafPicture,
-      ),
-      [1, 1, 1],
-    ),
+      },
+    };
+  }
+  const { look: naupaka, asLeaves: naupakaRosette } = rosetteLook(
+    'naupaka leaves',
+    photographs.naupakaLeaf,
+    plantsConfig.tones.naupakaLeaf,
+    createNaupakaRosette,
+    rosettes.gloss,
+    rosettes.atMost,
+  );
+  // (a heliotrope's leaf is silky with down, and does not shine)
+  const { look: heliotrope, asLeaves: heliotropeRosette } = rosetteLook(
+    'heliotrope leaves',
+    photographs.heliotropeLeaf,
+    plantsConfig.tones.heliotropeLeaf,
+    createHeliotropeRosette,
+    null,
+    rosettes.atMostOfATree,
   );
   const creeper = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
@@ -648,7 +673,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       name: 'treeHeliotrope',
       config: kinds.treeHeliotrope,
       crownKind: 'tree',
-      parts: [{ model: models.treeHeliotrope, material: leaves, shadowMaterial: leafShadows }],
+      parts: [{ model: models.treeHeliotrope, ...heliotrope, sprigAsLeaves: heliotropeRosette }],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.treeHeliotrope.ground)) return 0;
         const front = hedgeBegins(spot);
@@ -870,7 +895,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       if (shadowMaterial !== undefined) mesh.customDepthMaterial = shadowMaterial;
       if (drawn.sprigAsLeaves !== undefined && model.sprigs !== undefined) {
         // Each sprig's leaves are the shape its card's picture is of.
-        const { shapes, material } = drawn.sprigAsLeaves;
+        const { shapes, material, atMost } = drawn.sprigAsLeaves;
         const { sprigs } = model;
         shapes.forEach((shape, picture) => {
           dependencies.nearInstances.addParts(
@@ -878,7 +903,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
               kind: 'plants',
               shape,
               material,
-              most: Math.ceil(rosettes.atMost / shapes.length),
+              most: Math.ceil(atMost / shapes.length),
               within: rosettes.within,
               receivesShadow: true,
             },

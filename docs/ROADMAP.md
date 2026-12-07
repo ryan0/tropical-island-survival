@@ -16,6 +16,19 @@ first sitting did are in "The plants against photographs" (far below, before "La
 `islet-2-plants-by-photograph`, stacked on `islet-1-plants-by-zone`, which is stacked on
 `phone-shadows-cost`. `main` (his) is at `5ac4ef2` in his checkout and not pushed.
 
+*Where that stands (7 December 2026, the end of the second sitting, which followed his notes on the first:
+"we need to be far more stringent").* Done to the stricter method: the palms' bark and the pandanus's roots
+mended; the hedge (naupaka) taken through two critics; the island planted again by one rule of space, with
+no clashes; the scrub, the beach sunflower and the tree heliotrope's crown built the hedge's way. **What to
+do first next:** (1) have Ryan look, on the desktop and the phone, and read the phone's frame rate among the
+plants: the frame draws about a third more triangles than when the sittings began, and the phone has seen
+none of the second sitting; (2) the trees' trunks, which at arm's length are still five flat sides of painted
+bands: photographs to cut their bark from were gathered at the sitting's end
+(`docs/reference-photos/islet-trees-for-pictures.md`), and a trunk wants a part of its own with bark laid as
+the palms' is; (3) the broadleaf tree's and the grove's leaves, which are the last painted ones; (4) the
+pandanus's own round. What each kind still lacks is listed under its paragraph in "The plants against
+photographs".
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 
@@ -3014,17 +3027,21 @@ its trunk tapering to a spike. **Still open from its list:**
 **What the frame costs after all this** (thousand triangles in draws; the first sitting's start, its end,
 and now):
 
-| View | Start | After the first sitting | Now |
-|---|---|---|---|
-| From the sea | 974 in 528 | 1028 in 579 | 1045 in 579 |
-| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 |
-| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 |
-| The islet's middle | 799 in 323 | 894 in 354 | 1045 in 362 |
-| From the lagoon | 909 in 310 | 948 in 336 | 971 in 336 |
-| Above the home shore | 909 in 518 | 956 in 556 | 957 in 556 |
-| The east arm from the air | 799 in 506 | 815 in 524 | 815 in 524 |
-| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 |
-| Walking along the hedge | 831 in 396 | 939 in 432 | 1146 in 448 |
+| View | Start | After the first sitting | After the hedge's leaves | At the second sitting's end |
+|---|---|---|---|---|
+| From the sea | 974 in 528 | 1028 in 579 | 1045 in 579 | 1004 in 599 |
+| Inland from the beach | 1097 in 526 | 1152 in 567 | 1253 in 575 | 1430 in 592 |
+| Home clearing | 882 in 439 | 967 in 477 | 1062 in 485 | 1189 in 491 |
+| The islet's middle | 799 in 323 | 894 in 354 | 1045 in 362 | 1088 in 368 |
+| From the lagoon | 909 in 310 | 948 in 336 | 971 in 336 | 924 in 339 |
+| Above the home shore | 909 in 518 | 956 in 556 | 957 in 556 | 899 in 574 |
+| The east arm from the air | 799 in 506 | 815 in 524 | 815 in 524 | 791 in 531 |
+| Standing at the hedge | 1069 in 509 | 1155 in 546 | 1307 in 560 | 1410 in 570 |
+| Walking along the hedge | 831 in 396 | 939 in 432 | 1146 in 448 | 1152 in 441 |
+
+(The last column is after everything below: the cups, the scrub, the sunflower and the heliotrope's leaves.
+Among the plants the frame is a third larger than at the start, and a fifth to a quarter larger than what the
+phone read at mid-50s to 60; from the sea and the air it is as it was.)
 
 A first build of the night's changes stood at 1547 at the hedge and was cut back (leaves of fewer
 triangles, real leaves only within 4.6 m, cards in place of cups where real leaves take over, the twigs'
@@ -3107,6 +3124,21 @@ mound's foot to every clump of leaves and every flower head, each clump folded u
 end, leaves down to the ground, and no dark lumps (they showed between the clumps as dark slabs). Its clumps
 are still photographs of leaves from above, cut out: round, and jagged at the edge close to. It wants leaves of
 its own near the eye, as the hedge has.
+
+**The tree heliotrope's crown** (7 December, the sitting's last piece; the first tree). Its leaves are its
+own: the face of one leaf cut from a photograph of a branch tip on Midway (`heliotrope-leaf`: only the outer
+two fifths of the leaf are clear of its neighbours there, and they are laid along the whole of ours, evened
+finely, since the photograph's leaf is blotched with yellow and every leaf would wear the blotches), on leaves
+shaped as its are, in whorls of twelve with a ball of buds in the middle of half of them
+(`heliotrope-leaves.ts`). The rosette builder is shared now (`leaf-rosettes.ts`: a kind gives its leaf's
+picture, outline and the way its whorl stands, and what it bears besides), and so is the way a kind's cards
+and near leaves are made from it (`rosetteLook` in `plants.ts`). Its crown is cups from afar, leaves near
+(56 rosettes at most: under a crown they are all round the eye), wood from each limb's end to every outer
+rosette, an inner darker shell where the dark lump was. Its green is measured against two photographs of the
+tree in sun (ours 81 102 38 over the crown at 6 m; the photographs 96 119 47 and 66 83 44). It does not shine:
+the leaf is silky. *Open:* **its trunk and limbs are untouched**, five flat sides of painted bands, the worst
+thing left on it at arm's length; the twigs of one fork fan out straight, which shows from under the crown;
+its flowers (curled white sprays) are only buds; no critic has seen it.
 
 ## Later
 

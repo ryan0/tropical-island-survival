@@ -293,6 +293,8 @@ export const plantBenches: Bench[] = [
     near: [-30, 150],
     views: [
       { name: 'at-arms-length', away: 1.6, eye: 1.6, aim: 1.2, bearing: 90 },
+      // (its crown hangs to a man's height: the leaves at its edge are met at arm's length)
+      { name: 'leaves-at-arms-length', away: 2.6, eye: 1.6, aim: 2.3, bearing: 90 },
       { name: 'walking-up', away: 6, eye: 1.7, aim: 1.5, bearing: 90 },
     ],
   },

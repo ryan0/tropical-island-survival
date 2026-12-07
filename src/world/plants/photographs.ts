@@ -3,6 +3,7 @@ import type { Rgb } from '../../core/maths';
 import beachCreeper from './pictures/beach-creeper.webp';
 import beachSunflower from './pictures/beach-sunflower.webp';
 import coconutBark from './pictures/coconut-bark.webp';
+import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
 
 // Some plants' leaves are cut from photographs of the real plants, whose authors CREDITS.md names
@@ -13,6 +14,8 @@ import naupakaLeaf from './pictures/naupaka-leaf.webp';
 export interface PlantPhotographs {
   /** One leaf of naupaka, its upper side, stalk to tip along the picture (naupaka-leaves.ts reads it). */
   naupakaLeaf: HTMLImageElement;
+  /** The face of one leaf of tree heliotrope, its midrib along the picture (heliotrope-leaves.ts reads it). */
+  heliotropeLeaf: HTMLImageElement;
   /** Three leaves of beach morning glory from above, and one of its flowers face on. */
   beachCreeper: HTMLImageElement;
   /** Three clumps of the beach sunflower's leaves, and one of its flower heads face on. */
@@ -29,14 +32,16 @@ async function read(file: string): Promise<HTMLImageElement> {
 }
 
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
-  const [leaf, creeper, sunflower, bark] = await Promise.all([
+  const [leaf, heliotrope, creeper, sunflower, bark] = await Promise.all([
     read(naupakaLeaf),
+    read(heliotropeLeaf),
     read(beachCreeper),
     read(beachSunflower),
     read(coconutBark),
   ]);
   return {
     naupakaLeaf: leaf,
+    heliotropeLeaf: heliotrope,
     beachCreeper: creeper,
     beachSunflower: sunflower,
     coconutBark: bark,

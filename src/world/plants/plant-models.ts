@@ -46,8 +46,8 @@ export interface PlantModels {
 }
 
 const SHAPE_SEED = 987654321;
-// (the flowers of the broadleaf tree and of the heliotrope have streams of their own, so that a
-// change to either moves no other plant's shape)
+// (the flowers of the broadleaf tree have a stream of their own, so that a change to them moves
+// no other plant's shape)
 const FLOWERS_SEED = 246813579;
 // A kind reworked against its photographs gets a stream of its own, so that its shape can change
 // and no other's does.
@@ -60,6 +60,9 @@ const CREEPER_SEED = 864197532;
 const LILY_SEED = 975318642;
 const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
+const HELIOTROPE_SEED = 318642975;
+// (counted as it ran)
+const DRAWN_BY_THE_OLD_HELIOTROPE = 2928;
 // (counted as it ran)
 const DRAWN_BY_THE_OLD_SCRUB = 1776;
 const DRAWN_BY_THE_OLD_ROSETTE = 75;
@@ -110,7 +113,10 @@ export function createPlantModels(): PlantModels {
     coralLump: onlyShape(coralLump()),
     coconut: onlyShape(coconut()),
     // (the kinds added since come last, so that the older ones keep the shapes they had)
-    treeHeliotrope: treeHeliotrope(random, createShapeRandom(FLOWERS_SEED + 1)),
+    treeHeliotrope: inPlaceOf(
+      DRAWN_BY_THE_OLD_HELIOTROPE,
+      treeHeliotrope(createShapeRandom(HELIOTROPE_SEED)),
+    ),
     groveTree: groveTree(random),
     beachSunflower: beachSunflower(createShapeRandom(SUNFLOWER_SEED)),
   };

@@ -72,6 +72,8 @@ export const plantsConfig = {
    */
   tones: {
     naupakaLeaf: [0.6, 0.66, 0.3],
+    // (pale and a little grey: measured against two photographs of the tree in sun)
+    heliotropeLeaf: [0.92, 0.96, 1],
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
@@ -89,6 +91,8 @@ export const plantsConfig = {
    */
   rosettes: {
     atMost: 150,
+    /** Of a tree's, whose crown is all round the eye when it is under it, and each rosette a great many triangles. */
+    atMostOfATree: 56,
     within: 4.6,
     grownWithin: 3.4,
     through: [0.26, 0.34, 0.1],
@@ -249,10 +253,12 @@ export const plantsConfig = {
       ground: [1.1, 9],
       reach: 5,
       shownWithin: 320,
-      simplerBeyond: 40,
+      simplerBeyond: 30,
       castsShadow: true,
       apart: 5.5,
-      cellSize: 48,
+      // (small squares, so that the shape for close up is drawn for the trees at hand)
+      cellSize: 28,
+      closeUpWithin: 7,
     },
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
     groveTree: {

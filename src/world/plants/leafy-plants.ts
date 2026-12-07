@@ -33,6 +33,8 @@ interface Wood {
   /** A stem enters the ground this far below it, and this share of the way in towards the mound's foot. */
   rootedBelow: number;
   footInwards: number;
+  /** Whether a twig turns up into its rosette along the rosette's stalk: a shrub's at arm's length; a tree's crown is not seen so near, and is spared the triangles. */
+  twigsTurnUp: boolean;
 }
 const NAUPAKA_WOOD: Wood = {
   twigGroups: { round: 10, up: 3 },
@@ -43,6 +45,7 @@ const NAUPAKA_WOOD: Wood = {
   shade: [0.92, 0.98, 1.02],
   rootedBelow: 0.12,
   footInwards: 0.3,
+  twigsTurnUp: true,
 };
 const NAUPAKA_ROSETTE = 0.22;
 const NAUPAKA_ROSETTES = 236;
@@ -95,7 +98,7 @@ function gathered<Thing>(things: readonly Thing[], keyOf: (thing: Thing) => numb
 /**
  * The wood that carries a mound's rosettes: from each, a twig back to a fork it shares with its
  * neighbours; from each fork, a branch back to one of a few stems; and each stem down into the
- * ground by the mound's foot. Twigs and branches are there only close up, and grow out of what
+ * ground by the mound's foot (or, for a tree's crown, back to the end of the limb that is its foot). Twigs and branches are there only close up, and grow out of what
  * they carry as the eye comes near; the stems are in the nearer shapes; from afar there is none.
  */
 function growWoodUnder(
@@ -109,7 +112,7 @@ function growWoodUnder(
   const up = Math.round(wood.twigGroups.up * Math.sqrt(grown));
   const roundTheFoot = ([x, , z]: Triple) => Math.atan2(z - foot[2], x - foot[0]) / FULL_TURN + 0.5;
   const upFromTheFoot = ([x, y, z]: Triple) =>
-    Math.atan2(y, Math.hypot(x - foot[0], z - foot[2])) / (FULL_TURN / 4);
+    Math.atan2(y - foot[1], Math.hypot(x - foot[0], z - foot[2])) / (FULL_TURN / 4);
   const stem = (from: Triple, to: Triple, fromRadius: number, toRadius: number) => ({
     from,
     to,
@@ -136,6 +139,10 @@ function growWoodUnder(
         centre[1] - faces[1] * 0.01,
         centre[2] - faces[2] * 0.01,
       ];
+      if (!wood.twigsTurnUp) {
+        shrub.addStem({ ...stem(fork, tip, wood.thick.twig, wood.thick.tip), opensFrom: tip });
+        continue;
+      }
       // It comes up into its rosette along the rosette's own stalk: straight from the fork, a
       // bush's twigs were "a bundle of skewers".
       const length = Math.hypot(tip[0] - fork[0], tip[1] - fork[1], tip[2] - fork[2]);
@@ -164,7 +171,7 @@ function growWoodUnder(
     }
     const inTheGround: Triple = [
       fork[0] + (foot[0] - fork[0]) * (1 - wood.footInwards),
-      -wood.rootedBelow,
+      foot[1] - wood.rootedBelow,
       fork[2] + (foot[2] - fork[2]) * (1 - wood.footInwards),
     ];
     shrub.addStem({
@@ -230,6 +237,7 @@ const SUNFLOWER_WOOD: Wood = {
   shade: [0.7, 0.98, 0.62],
   rootedBelow: 0.1,
   footInwards: 0.4,
+  twigsTurnUp: true,
 };
 /** How steeply a clump's leaves stand round their stem's end. */
 const SUNFLOWER_CUPPED = 0.5;
@@ -373,6 +381,7 @@ const SCRUB_WOOD: Wood = {
   shade: NAUPAKA_WOOD.shade,
   rootedBelow: 0.15,
   footInwards: 0.5,
+  twigsTurnUp: true,
 };
 /** A head of the size the largest is has this many rosettes; a smaller one fewer, as its surface is less. */
 const SCRUB_ROSETTES = { toAHead: 62, ofSize: 0.85 };
@@ -397,12 +406,6 @@ export function scrubBush(random: Random): PlantModel {
   return { ...scrub.model(), sprigs: everyRosette };
 }
 
-// A heliotrope's leaves are a pale green, lighter and a little greyer than the hedge's for their
-// felt of fine hairs (silver only in some lights: made grey they were not the plant, by the
-// photographs; made the hedge's own green they could not be told from it), and its crown is
-// sprinkled with curled heads of small cream flowers.
-const HELIOTROPE_PALE: Triple = [1.22, 1.26, 1.42];
-const HELIOTROPE_CREAM: Triple = [2.5, 2.05, 2.7];
 // Its limbs: where each ends, and the size of the mass of leaves it carries.
 const HELIOTROPE_LIMBS: readonly Limb[] = [
   [2.5, 3.3, 0.5, 1.45],
@@ -412,15 +415,34 @@ const HELIOTROPE_LIMBS: readonly Limb[] = [
   [1.5, 3.9, 1.8, 1.25],
   [0.2, 4.4, 0.0, 1.7],
 ];
+// Its leaves are its own (heliotrope-leaves.ts), in rosettes at the twigs' ends as naupaka's are
+// and built the same way: a cup bearing their picture from afar, the leaves themselves near the
+// eye, and wood to every one. A limb's end carries so many rosettes for a mass of the size given,
+// each so large; an inner, darker shell of a few more keeps the sky from showing through the
+// crown where the dark lump once did.
+const HELIOTROPE = { facesSky: 0.3, hasNoSecondLayer: true, cupped: 0.62 } as const;
+const HELIOTROPE_ROSETTES = { toALimb: 62, ofSize: 1.45, size: 0.3 };
+const HELIOTROPE_INNER = { share: 0.3, radii: 0.62, tint: [0.6, 0.62, 0.6] as Triple };
+const HELIOTROPE_WOOD: Wood = {
+  twigGroups: { round: 6, up: 3 },
+  branchGroups: 3,
+  forksAt: { branch: 0.4, twig: 0.72 },
+  thick: { stem: 0.035, branch: 0.02, twig: 0.011, tip: 0.008 },
+  // (grey-brown: its bark is corky and furrowed, darker than naupaka's)
+  shade: [0.74, 0.74, 0.76],
+  rootedBelow: 0,
+  footInwards: 0,
+  twigsTurnUp: false,
+};
 
 /**
  * Tree heliotrope, the small tree of every atoll's beach top: a short, thick, leaning trunk that
  * forks low into limbs running out nearly level, each ending in a rounded mass of big pale
  * rosettes that hangs well down, so that the whole is a dome wider than it is tall.
- * `flowersPlacedBy` is its flowers' own stream of random numbers.
  */
-export function treeHeliotrope(random: Random, flowersPlacedBy: Random): PlantModel {
-  const tree = createPlantShape(random, { inLeafAtlas: true });
+export function treeHeliotrope(random: Random): PlantModel {
+  const tree = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
+  const everyRosette: SprigPlace[] = [];
   const fork: Triple = [0.35, 1.5, 0.15];
   tree.addStem({
     from: [0, -0.3, 0],
@@ -433,6 +455,7 @@ export function treeHeliotrope(random: Random, flowersPlacedBy: Random): PlantMo
   for (const [x, y, z, size] of HELIOTROPE_LIMBS) {
     // Out first, and only then up: the limbs run nearly level under the crown.
     const elbow: Triple = [x * 0.6, 1.7 + (y - 1.7) * 0.45, z * 0.6];
+    const end: Triple = [x * 0.92, y - 0.25, z * 0.92];
     tree.addStem({
       from: fork,
       to: elbow,
@@ -443,48 +466,40 @@ export function treeHeliotrope(random: Random, flowersPlacedBy: Random): PlantMo
     });
     tree.addStem({
       from: elbow,
-      to: [x * 0.92, y - 0.25, z * 0.92],
+      to: end,
       fromRadius: 0.09,
       toRadius: 0.04,
       barkStart: 0.5,
       shade: 1.15,
     });
-    tree.addDarkCore({
-      centre: [x, y - 0.1, z],
-      radius: size * 0.6,
-      halfHeight: size * 0.3,
-      segments: 5,
-      rings: 3,
-    });
-    tree.addLeafMass({
-      centre: [x, y - 0.1, z],
+    const centre: Triple = [x, y - 0.1, z];
+    const count = HELIOTROPE_ROSETTES.toALimb * (size / HELIOTROPE_ROSETTES.ofSize) ** 2;
+    const rosettes = tree.addLeafMass({
+      centre,
       radii: [size, size * 0.56, size],
-      sprigs: Math.round(33 * size),
-      sprigSize: 0.32,
+      sprigs: Math.round(count),
+      sprigSize: HELIOTROPE_ROSETTES.size,
       reachBelowMiddle: 0.7,
-      tint: HELIOTROPE_PALE,
+      ...HELIOTROPE,
     });
-    tree.addLeafMass({
-      centre: [x, y - 0.15, z],
-      radii: [size * 0.62, size * 0.36, size * 0.62],
-      sprigs: Math.round(9 * size),
-      sprigSize: 0.28,
+    const inner = tree.addLeafMass({
+      centre,
+      radii: [
+        size * HELIOTROPE_INNER.radii,
+        size * 0.56 * HELIOTROPE_INNER.radii,
+        size * HELIOTROPE_INNER.radii,
+      ],
+      sprigs: Math.round(count * HELIOTROPE_INNER.share),
+      sprigSize: HELIOTROPE_ROSETTES.size,
       reachBelowMiddle: 0.9,
-      tint: HELIOTROPE_PALE,
+      tint: HELIOTROPE_INNER.tint,
+      ...HELIOTROPE,
     });
-    tree.addLeafMass(
-      {
-        centre: [x, y - 0.1, z],
-        radii: [size * 1.05, size * 0.6, size * 1.05],
-        sprigs: Math.round(7 * size),
-        sprigSize: 0.1,
-        reachBelowMiddle: 0.3,
-        tint: HELIOTROPE_CREAM,
-      },
-      flowersPlacedBy,
-    );
+    // (the inner shell's are behind the outer's and have no twigs of their own)
+    growWoodUnder(tree, rosettes, end, 1, HELIOTROPE_WOOD);
+    everyRosette.push(...rosettes, ...inner);
   }
-  return tree.model();
+  return { ...tree.model(), sprigs: everyRosette };
 }
 
 // A grove tree's trunks are pale grey and smooth, and its leaves a light green that the sky

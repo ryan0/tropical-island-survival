@@ -47,7 +47,9 @@ Ryan directs it and judges it on his phone; Claude writes it.
   the beach, a hedge the salt cuts into a ramp where the sea beats hardest, a belt of silver heliotrope and
   pandanus, a grove of tall pale-trunked trees east of home, a fringe at the lagoon. A spot knows its belt by
   how far it lies behind the back of each beach (`src/world/islet-zones.ts`), each kind has its rule
-  (`src/world/plants/plants.ts`), and `docs/ISLET.md` has what grows where, what it gave the people who
+  (`src/world/plants/plants.ts`), every plant asks one register for room, the largest first, so that none
+  stands through another (`src/world/standing-room.ts`; `tools/look/standing-count.ts` counts what breaks its
+  rule, and none is the bar), and `docs/ISLET.md` has what grows where, what it gave the people who
   lived on it, and what to build next. Realism is where the plants start, and not a law. Each kind is being
   brought to photographs of the real plant, the ones a player comes nearest first (`docs/ROADMAP.md`, "The
   plants against photographs"): its leaves, flowers and bark are cut from photographs that may be shipped
