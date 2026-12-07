@@ -90,9 +90,13 @@ export interface UnderWaterPictureFrame {
 export interface UnderWaterPicture {
   /**
    * Sorts the scene into what the picture holds and what it does not. Call once everything is
-   * in the scene: a thing added later is drawn into the picture whatever it is.
+   * in the scene: a thing added later is drawn into the picture whatever it is. `comeAndGo` has
+   * each mesh whose instances come and go (the few of a kind near the eye), with every place one
+   * of them may come to stand at, as matrices: it is sorted by those. (Unsorted, the hedge's
+   * leaves near the eye were drawn into the picture on every frame, far from any water: a
+   * hundred thousand triangles, standing at the hedge.)
    */
-  sortScene(): void;
+  sortScene(comeAndGo: ReadonlyMap<Object3D, Float32Array>): void;
   /** Draws the picture for the frame about to be drawn, while the eye is above a sea that is there. */
   update(frame: UnderWaterPictureFrame): void;
   /**
@@ -165,6 +169,19 @@ function areAllClearOfSea(
     const x = thing.position.x + places[at + X_IN_MATRIX];
     const z = thing.position.z + places[at + Z_IN_MATRIX];
     if (foot <= seaLevel + clearAbove(x, z)) return false;
+  }
+  return true;
+}
+
+/** Whether every one of some places, each a matrix, is where the sea never reaches. */
+function areAllPlacesClearOfSea(
+  places: Float32Array,
+  seaLevel: number,
+  { clearAbove }: SeaReach,
+): boolean {
+  for (let at = 0; at < places.length; at += NUMBERS_IN_A_MATRIX) {
+    const clear = clearAbove(places[at + X_IN_MATRIX], places[at + Z_IN_MATRIX]);
+    if (places[at + HEIGHT_IN_MATRIX] <= seaLevel + clear) return false;
   }
   return true;
 }
@@ -290,16 +307,20 @@ export function createUnderWaterPicture(
       isCoveredDrawnTwice = isDrawnTwice;
     },
 
-    sortScene() {
+    sortScene(comeAndGo) {
       const seaLevel = uniforms.uSeaLevel.value;
       scene.updateMatrixWorld();
       scene.traverse((thing: Object3D & { material?: Material | Material[] }) => {
         if (thing.material === undefined) return;
 
         const isSquareOfInstances = thing instanceof InstancedMesh && !thing.matrixAutoUpdate;
-        const isClear = isSquareOfInstances
-          ? areAllClearOfSea(thing, seaLevel, seaReach)
-          : isClearOfSea(thing, seaLevel);
+        const mayStandAt = comeAndGo.get(thing);
+        const isClear =
+          mayStandAt !== undefined
+            ? areAllPlacesClearOfSea(mayStandAt, seaLevel, seaReach)
+            : isSquareOfInstances
+              ? areAllClearOfSea(thing, seaLevel, seaReach)
+              : isClearOfSea(thing, seaLevel);
         if (takesNoFog(thing.material) || isClear) {
           thing.layers.set(NOT_IN_PICTURE);
         } else if (

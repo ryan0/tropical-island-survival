@@ -236,7 +236,7 @@ const FALLEN_TRUNK = {
     { along: 2.3, radius: 0.145, aside: 0 },
   ],
   /** How much of its thickness is under the sand, as a share of its radius at each place. */
-  sunk: 0.45,
+  sunk: 0.62,
 };
 
 export function fallenTrunk(): BufferGeometry {

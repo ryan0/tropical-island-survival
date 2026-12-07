@@ -47,6 +47,9 @@ export const plantsConfig = {
    * a nut, takes one, out in the open and under a palm's crown. And the share of the nuts that
    * have lain long enough to weather grey.
    */
+  /** A washed-up lump of coral's surface, as a rock's is drawn (rocks/rock-colour.glsl). */
+  coralLumpSurface: { scale: 4, crack: 0.2, pit: 0.6, bump: 0.6, bleach: 0.45, barnacle: 0 },
+
   fallenFromPalms: {
     fronds: [0.04, 0.9],
     nuts: [0.01, 0.5],

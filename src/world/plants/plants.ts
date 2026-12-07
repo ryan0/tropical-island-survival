@@ -25,6 +25,7 @@ import type { NearInstances } from '../near-instances';
 import type { IsletZones } from '../islet-zones';
 import type { GroundHeight, Landmarks } from '../landmarks';
 import type { StandingRoom } from '../standing-room';
+import { createRockMaterial } from '../rocks/rock-material';
 import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
@@ -539,6 +540,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }),
     'plain leaves',
   );
+  // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.
+  const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, dependencies.uniforms);
   // A frond on the ground is dead: the palms' frond with its green taken out, the colour of straw.
   const deadFrond = new CanvasTexture(
     withoutItsGreen(dependencies.palmFrondPicture.image as HTMLCanvasElement, DEAD_FROND),
@@ -780,12 +783,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // picture, which is the palms' frond with the green taken out, and dark: as it is, a frond
       // on the sand was a black comb, where a dead frond is tan.)
       chooseColour(colour) {
-        const brightness = 1.35 + random() * 0.65;
+        const brightness = 1.2 + random() * 0.55;
         const age = random();
         colour.setRGB(
-          brightness * (1.06 - 0.16 * age),
-          brightness * (1 - 0.1 * age),
-          brightness * (0.86 + 0.1 * age),
+          brightness * (1 - 0.12 * age),
+          brightness * (0.97 - 0.05 * age),
+          brightness * (0.96 + 0.14 * age),
         );
       },
     },
@@ -815,7 +818,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // Scattered over the beach, thickest along the drift line and at the back where storms throw it.
       name: 'coralLump',
       config: kinds.coralLump,
-      parts: [{ model: models.coralLump, material: plainLeaves }],
+      parts: [{ model: models.coralLump, material: coralRock }],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.coralLump.ground)) return 0;
         const isWhereItGathers = height > 1.45 || (height > 0.75 && height < 0.95);
@@ -883,7 +886,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       // (weathered: greyer and paler than a standing trunk's)
       chooseColour(colour) {
         const brightness = 0.95 + random() * 0.35;
-        colour.setRGB(brightness, brightness * 0.96, brightness * 0.9);
+        colour.setRGB(brightness, brightness * 0.98, brightness * 0.95);
       },
     },
     {

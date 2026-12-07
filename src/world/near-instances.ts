@@ -52,6 +52,13 @@ export interface NearInstances {
     sizeTimes: number,
   ): void;
   update(eyeX: number, eyeZ: number): void;
+  /**
+   * Each mesh a pool is drawn with, and every place its instances may come to stand at: the
+   * matrices of all of its kind, as an instanced mesh holds its own. (What is sorted once by where
+   * it stands, as the picture of what is under the sea is, cannot go by the pool's own instances:
+   * they come and go.)
+   */
+  readonly placesOfEach: ReadonlyMap<InstancedMesh, Float32Array>;
 }
 
 interface Pool {
@@ -81,6 +88,7 @@ const SQUARES_IN_A_ROW = 4096;
 
 export function createNearInstances(scene: Scene, instanceCells: InstanceCells): NearInstances {
   const pools: Pool[] = [];
+  const placesOfEach = new Map<InstancedMesh, Float32Array>();
   let filledAtX = Infinity;
   let filledAtZ = Infinity;
 
@@ -222,6 +230,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
     // (its instances are wherever the eye is: three.js cannot know its bounds)
     mesh.frustumCulled = false;
     scene.add(mesh);
+    placesOfEach.set(mesh, matrices);
     instanceCells.adopt(kind, mesh);
     pools.push({
       parts,
@@ -252,5 +261,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       filledAtZ = eyeZ;
       for (const pool of pools) fill(pool, eyeX, eyeZ);
     },
+
+    placesOfEach,
   };
 }

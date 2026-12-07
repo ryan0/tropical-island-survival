@@ -30,7 +30,7 @@ const vec3 PLAIN_FLOOR_SAND = vec3(0.77, 0.72, 0.61);
 
 // The sand's grains at the feet: the grit's picture read so many times finer, and how strongly it shows.
 const float GRAINS_FINER = 4.7;
-const float GRAINS_SHOW = 4.5;
+const float GRAINS_SHOW = 5.0;
 // Each close-up detail fades with distance; beyond where it has faded to nothing it is not worked out at all.
 const float DIMPLES_WITHIN = 120.0;
 const float WIND_RIPPLES_WITHIN = 90.0;
@@ -64,7 +64,7 @@ const vec3 WARM_SAND = vec3(0.722, 0.715, 0.703);
 const vec3 GREY_SAND = vec3(0.706, 0.71, 0.712);
 // Inland the sand is a shade greyer than the beach's, for the dust of old leaves (the sand's colour is multiplied
 // by this); and in deep shade, where what falls rots where it lies, it and the litter are darker and browner.
-const vec3 GROVE_SAND = vec3(0.85, 0.845, 0.83);
+const vec3 GROVE_SAND = vec3(0.905, 0.9, 0.885);
 const vec3 DEEP_SHADE_STAIN = vec3(0.80, 0.76, 0.70);
 const vec3 UNDER_A_SHRUB = vec3(0.46, 0.47, 0.45);
 // Soil. Where litter has lain and rotted longest the sand has turned to a dark crumb of humus (measured on the
@@ -81,7 +81,7 @@ const vec2 SOIL_BETWEEN = vec2(0.45, 0.8);
 const vec3 BLEACHED_LITTER = vec3(1.14, 1.16, 1.18);
 // A path is sand trodden smooth and clean, paler than the grove's: the grove's sand is multiplied by this on it.
 // (As gravel like the ground round it, a path could not be told from a bank of gravel.)
-const vec3 PATH_SAND = vec3(1.1, 1.095, 1.08);
+const vec3 PATH_SAND = vec3(1.05, 1.045, 1.035);
 // The pictures' own colours are multiplied by these, to bring each to what the photographs measure with the game's
 // light on it (docs/LOOK.md, "Colour, measured"): the gravel a grey with next to no colour in it (the sun's
 // light warms it), the litter a greyer straw.
@@ -128,6 +128,12 @@ const float BED_RELIEF = 0.7;
 const vec3 LITTER = vec3(0.1, 0.22, 0.6);
 // (and more of it where it has made soil)
 const float LITTER_ON_SOIL = 0.2;
+// (and how far its drifts take it up and down)
+const float LITTER_DRIFTS = 0.5;
+// The hollows of trodden sand inland: how strongly they are shaded, as a share of a beach's, and within what
+// distance of the eye they are worked out (m).
+const float INLAND_HOLLOWS = 0.6;
+const float INLAND_HOLLOWS_WITHIN = 30.0;
 // The wrack the sea leaves along the tide line: how thickly, at most; and how much darker than the trees' litter
 // (its colour is multiplied by this).
 const float WRACK = 0.42;
@@ -308,7 +314,10 @@ float fineGrit = (texelColor.g - uGritAverage) * exp(-cameraDistance * 0.02);
 float coarseGrit = (texture2D(map, vUv * 0.23 + 0.37).g - uGritAverage) * 0.10 * exp(-cameraDistance * 0.006);
 // (And once finer, for the ground at the feet: a dot is 3 mm, the grains of coarse coral sand. Without it the sand
 // a step away was the first reading's dots drawn large and soft: plaster.)
-float grains = (texture2D(map, vUv * GRAINS_FINER + 0.13).g - uGritAverage) * GRAINS_SHOW * exp(-cameraDistance * 0.3);
+// (Its soft clumps are taken out, by the same reading blurred: so small, they were blotches on the sand.)
+vec2 grainsAt = vUv * GRAINS_FINER + 0.13;
+float grains = (texture2D(map, grainsAt).g - texture2D(map, grainsAt, 2.5).g) * GRAINS_SHOW
+  * exp(-cameraDistance * 0.3);
 float grit = (fineGrit + coarseGrit + grains) * (1.0 - 0.75 * smoothstep(0.0, 0.5, waterDepth));
 
 // What lies on the ground, from its pictures (ground-tiles.ts). They have mipmaps, so they are read here, before
@@ -627,19 +636,27 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float deepShade = treeCover.b;
       float patchy = groundFbm(xz * 0.33 + 40.0) - 0.5;
 
-      float fromPath = footpathDistance(xz) + (groundNoise(xz * 0.9) - 0.5) * 0.7 + (groundNoise(xz * 4.0) - 0.5) * 0.25;
-      float onPath = smoothstep(1.05, 0.72, fromPath) * inland;
-      float offPath = 1.0 - smoothstep(1.9, 0.9, fromPath) * inland;
+      // (A path's edge wanders by a step and more, and what lies beside it thins towards it over a couple of
+      // steps: with an edge a hand wide and a foot's wander it was a paved ribbon.)
+      float fromPath = footpathDistance(xz) + (groundNoise(xz * 0.23 + 3.0) - 0.5) * 1.3
+        + (groundNoise(xz * 0.9) - 0.5) * 0.8 + (groundNoise(xz * 4.0) - 0.5) * 0.25;
+      float onPath = smoothstep(1.25, 0.55, fromPath) * inland;
+      float offPath = 1.0 - smoothstep(2.5, 0.8, fromPath) * inland;
 
       // The sand itself, inland: a shade greyer for the dust of old leaves, and darker where the shade is deep
       // and what falls rots where it lies.
       vec3 ground = sand * mix(vec3(1.0), GROVE_SAND, max(inland, 0.6 * backOfBeach));
       ground *= mix(vec3(1.0), DEEP_SHADE_STAIN, deepShade * inland);
+      // (Inland too the sand is trodden and pitted, less than a beach's: one layer of hollows.)
+      if (cameraDistance < INLAND_HOLLOWS_WITHIN)
+        ground *= 1.0 + INLAND_HOLLOWS * dimples(xz * 1.3 + 9.0, sunAlongGround) * inland
+          * (1.0 - smoothstep(0.5 * INLAND_HOLLOWS_WITHIN, INLAND_HOLLOWS_WITHIN, cameraDistance));
 
       // Soil, in small patches where the litter has rotted longest. Its edge is a crumb's: dark over pale in
       // specks and tongues, by the ground's fine noise, never a line.
+      // (and by the ground's own wander over a step or two: without it a tree's patch of soil was a disc)
       float soilGathers = dot(SOIL_GATHERS, vec3(underCrown, deepShade, lushness))
-        + 2.0 * (groundFbm(xz * 0.23 + 57.0) - 0.5) + 0.5 * patchy;
+        + 2.0 * (groundFbm(xz * 0.23 + 57.0) - 0.5) + 0.5 * patchy + 0.6 * (groundNoise(xz * 0.8 + 11.0) - 0.5);
       float soil = smoothstep(SOIL_BETWEEN.x, SOIL_BETWEEN.y, soilGathers) * inland * offPath;
       float crumb = 0.5 * groundNoise(xz * 1.9 + 21.0) + 0.32 * groundNoise(xz * 7.3 + 3.0)
         + 0.18 * groundNoise(xz * 23.0);
@@ -672,8 +689,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
 
       // 2. Litter. A thin drift along the back of the beach; inland a little everywhere, and thick under the
       // crowns it falls from. None on a path: feet clear it.
+      // (It gathers in drifts a step or two across, with barer ground between.)
       float litter = backOfBeach * LITTER.x + inland * LITTER.y + underCrown * LITTER.z + patchy * 0.5
-        + LITTER_ON_SOIL * soilCover;
+        + LITTER_ON_SOIL * soilCover + LITTER_DRIFTS * (groundNoise(xz * 0.7 + 5.0) - 0.5);
       litter = clamp(litter, 0.0, 1.0) * offPath * backOfBeach;
       float litterCover = coverOf(litterTile, litter, LITTER_FULL_COVER, farOff);
       float litterTowardsSun = coverOf(litterTileSunward, litter, LITTER_FULL_COVER, farOff);

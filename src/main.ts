@@ -770,7 +770,7 @@ function frame(now: number): void {
   }
   requestAnimationFrame(frame);
 }
-underWaterPicture.sortScene();
+underWaterPicture.sortScene(nearInstances.placesOfEach);
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the
 // screen, with nothing moved between. The frame does it once (above).
