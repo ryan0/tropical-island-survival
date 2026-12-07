@@ -3857,7 +3857,14 @@ rounds cannot make right near the eye belongs far off or nowhere. Two faults thi
 else when drawn (the pale rims; the pentagons): hide the suspect and look. A thing's rank or amount shown through a soft threshold is a field of ghosts.
 The same tint that is right on average can be wrong in the sun (the heliotrope measured as its photographs
 did and was lime). Before a blind test, cut the build's stamp out of the pictures: it reads `-dirty` on one of
-each pair.
+each pair. From the afternoon: a critic's words say what is wrong and not which of two things is better. The
+fallen frond's close-up was built three times on words and settled in one blind choice, which is where it
+should have gone after the first. Two more causes named from reading were wrong (the dotted lines were not
+the ribs' and twigs' thickness; the mush in the middle distance was not how far off single things show):
+each cost a build to find out, and each was turned back. A picture two kinds wear is changed for both: the
+lily's new green turned the sprouts teal, and the bench of one kind did not show it. And the hour of the
+"late afternoon" views (day phase 0.7) is mid-afternoon, with the sun still high: the critics' "late
+afternoon reads as noon" is partly the views' doing.
 
 
 ## Later

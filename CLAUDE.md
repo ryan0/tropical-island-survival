@@ -68,7 +68,9 @@ Ryan directs it and judges it on his phone; Claude writes it.
   photographs"). What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`), and a saving is
   kept where a fresh helper, shown a build with it and one without from the same views (the build's stamp
   cut off, the sides shuffled), cannot pick the cheaper; where it can, the cheaper shape is mended first
-  (`docs/ROADMAP.md`, "The fourth sitting").
+  (`docs/ROADMAP.md`, "The fourth sitting"). A finer shape added near the eye is put to the same helper the
+  other way about, and kept only where it is picked over what it replaces: critics' words alone rebuilt a
+  fallen frond three times before a blind choice of five pairs took it out (`docs/DECISIONS.md`, 43).
 - The player has no body to see yet, but the world is marked by him: prints in dry sand
   (`src/player/footprints.ts`), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
   `src/shaders/shared/wake-shape.glsl`, gives the sea's surface its slope and the floor its light) and his own
