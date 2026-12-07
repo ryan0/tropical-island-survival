@@ -25,8 +25,8 @@ const CORDIA_LEAF: RosetteLeaf = {
   // a point. As wide as long, it was a sea grape's coin.)
   stalk: 0.2,
   outline: [
-    [0.04, 0.012],
-    [0.2, 0.014],
+    [0.04, 0.02],
+    [0.2, 0.02],
     [0.23, 0.13],
     [0.32, 0.235],
     [0.46, 0.27],
@@ -37,12 +37,12 @@ const CORDIA_LEAF: RosetteLeaf = {
     [1, 0],
   ],
   readInside: { edge: 0.9, fromStalk: 0.02 },
-  leaves: 9,
+  leaves: 7,
   // (one after another along the shoot's end, the young ones standing, the rest hanging at
   // every angle below it: held out level all round its tip, they were a parasol)
   rises: [0.55, -0.4],
   lengths: [0.62, 1],
-  alongAShoot: { from: -0.72, to: 0.2, splay: 1.2, twig: [0.5, 0.5, 0.46] },
+  alongAShoot: { from: -0.55, to: 0.3, splay: 2.2, twig: [0.5, 0.5, 0.46] },
   bendsBack: [0.15, 0.8],
   shades: [1.1, 0.95],
   laidOpen: { rises: [0.3, 0.0], bendsBack: 0.25 },
@@ -60,13 +60,14 @@ const IN_FLOWER = 2;
 const FLOWER: Petals & { count: number; up: readonly [number, number] } = {
   count: 2,
   petals: 6,
-  long: 0.12,
-  wide: 0.066,
+  long: 0.15,
+  wide: 0.08,
   fansOver: FULL_TURN,
   flares: 0.7,
-  // (brighter than a leaf is lit: a flower in the crown's shade was the brown of a dead leaf)
-  petal: [1.7, 0.72, 0.1],
-  throat: [1.5, 0.9, 0.2],
+  // (no brighter than white: a spray's picture is drawn no lighter than its lightest corner,
+  // and with petals lighter than that, every spray in flower was a dark one)
+  petal: [1, 0.42, 0.05],
+  throat: [1, 0.66, 0.14],
   up: [0.1, 0.2],
 };
 

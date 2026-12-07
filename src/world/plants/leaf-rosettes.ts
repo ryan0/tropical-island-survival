@@ -68,9 +68,10 @@ export interface RosetteLeaf {
    * For a tree whose leaves stand one after another along the end of a shoot, and not in a
    * whorl at its tip: the shoot lies across the spray from `from` to `to` (in leaf lengths, the
    * spray's middle at 0), the oldest leaf at its `from` end and the youngest at its tip, each
-   * to one side and the next to the other, so far round from the way the shoot runs (radians;
-   * less towards the tip). The shoot itself is drawn, of this colour. All from one point, a
-   * spray's picture on a card was one leaf of many lobes, "a papaya's or a maple's".
+   * to one side and the next to the other, up to so far round from the way the shoot runs
+   * (radians). The shoot itself is drawn, of this colour. All from one point, a spray's
+   * picture on a card was one leaf of many lobes, "a papaya's or a maple's"; and such a spray's
+   * leaves are not darkened towards their stalks, which made of it a star with a dark middle.
    */
   alongAShoot?: { from: number; to: number; splay: number; twig: Triple };
 }
@@ -194,9 +195,10 @@ function addLeaf(
   for (let row = 0; row + 1 < rows.length; row++) {
     const a = rows[row];
     const b = rows[row + 1];
-    // (darker towards the stalk, down among the other leaves)
-    const litA = shade * (0.6 + 0.4 * Math.min(1, row / 3));
-    const litB = shade * (0.6 + 0.4 * Math.min(1, (row + 1) / 3));
+    // (darker towards the stalk, down among the other leaves of a whorl)
+    const atStalk = kind.alongAShoot === undefined ? 0.6 : 0.9;
+    const litA = shade * (atStalk + (1 - atStalk) * Math.min(1, row / 3));
+    const litB = shade * (atStalk + (1 - atStalk) * Math.min(1, (row + 1) / 3));
     for (const side of ['left', 'right'] as const) {
       // The way each corner faces: the row's, leaned across the leaf by where on the half it is.
       const towardsItsEdge = side === 'left' ? 1 : -1;
@@ -306,9 +308,11 @@ export function createRosette(
     addLeaf(
       kind,
       gathered,
+      // (along a shoot, each to a side of its own and any way from nearly along it to as far
+      // round as the splay: evenly fanned, a spray was "a hand", a schefflera's leaf)
       shoot === undefined
         ? leaf * TURN_BETWEEN_LEAVES + (random() - 0.5) * 0.55
-        : toOneSide * shoot.splay * (0.4 + 0.6 * outward) + (random() - 0.5) * 0.55,
+        : toOneSide * shoot.splay * (0.18 + 0.82 * random()),
       mixed(rises) + (random() - 0.5) * 0.4,
       mixed(kind.lengths) * (0.8 + random() * 0.4),
       mixed(kind.bendsBack) * (0.5 + random()) * bends,

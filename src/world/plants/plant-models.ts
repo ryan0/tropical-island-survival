@@ -11,8 +11,9 @@ import {
   treeHeliotrope,
   treeHeliotropeWood,
 } from './rosette-trees';
+import { pandanusLeaves, pandanusRoots, pandanusWood } from './pandanus';
 import type { PlantModel } from './plant-shape';
-import { screwPineLeaves, screwPineStems, spiderLily } from './strap-leaved-plants';
+import { spiderLily } from './strap-leaved-plants';
 import { coconut, coralLump, fallenFrond, stump } from './things-on-the-ground';
 
 export type { PlantModel } from './plant-shape';
@@ -38,6 +39,8 @@ export interface PlantModels {
   screwPineLeaves: PlantModel;
   /** Drawn with the bark on its own. */
   screwPineStems: PlantModel;
+  /** Its prop roots, drawn with their own bark. */
+  screwPineRoots: PlantModel;
   fallenFrond: PlantModel;
   vineMat: PlantModel;
   stump: PlantModel;
@@ -67,6 +70,9 @@ const SCRUB_SEED = 753186429;
 const HELIOTROPE_SEED = 318642975;
 const GROVE_SEED = 642975318;
 const CORDIA_SEED = 297531864;
+const PANDANUS_SEED = 753186429;
+// (five heads, each of 22 leaves of four numbers and 4 dead ones of three)
+const DRAWN_BY_THE_OLD_PANDANUS = 500;
 // (counted as it ran)
 const DRAWN_BY_THE_OLD_BROADLEAF = 4208;
 // (counted as it ran)
@@ -117,8 +123,12 @@ export function createPlantModels(): PlantModels {
     scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(createShapeRandom(SCRUB_SEED))),
     rosette: inPlaceOf(DRAWN_BY_THE_OLD_ROSETTE, spiderLily(createShapeRandom(LILY_SEED), false)),
     rosetteInFlower: spiderLily(createShapeRandom(LILY_SEED), true),
-    screwPineLeaves: screwPineLeaves(random),
-    screwPineStems: screwPineStems(random),
+    screwPineLeaves: inPlaceOf(
+      DRAWN_BY_THE_OLD_PANDANUS,
+      pandanusLeaves(createShapeRandom(PANDANUS_SEED)),
+    ),
+    screwPineStems: pandanusWood(),
+    screwPineRoots: pandanusRoots(),
     fallenFrond: onlyShape(fallenFrond()),
     vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(createShapeRandom(CREEPER_SEED))),
     stump: onlyShape(stump()),

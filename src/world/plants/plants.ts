@@ -31,6 +31,7 @@ import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { createCordiaSpray } from './cordia-leaves';
+import { bearingFruitOnSome } from './pandanus';
 import { createHeliotropeRosette } from './heliotrope-leaves';
 import { ROSETTE_SHAPES, withPlainPatch } from './leaf-rosettes';
 import { createNaupakaRosette } from './naupaka-leaves';
@@ -447,6 +448,40 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   );
   const pisoniaBark = treeBark('pisonia bark', photographs.pisoniaBark, plantsConfig.barks.pisonia);
   const cordiaBark = treeBark('cordia bark', photographs.cordiaBark, plantsConfig.barks.cordia);
+  const pandanusBark = treeBark(
+    'pandanus bark',
+    photographs.pandanusBark,
+    plantsConfig.barks.pandanus,
+  );
+  const pandanusRootBark = treeBark(
+    'pandanus root bark',
+    photographs.pandanusRootBark,
+    plantsConfig.barks.pandanusRoot,
+  );
+  // The pandanus's leaves, the dead ones under its heads and its fruit read one picture, laid
+  // again and again along a leaf: its lowest rows are painted white for the fruit, which is
+  // coloured by its corners alone.
+  const pandanusPicture = tonedPicture(
+    photographs.pandanusLeaf,
+    512,
+    256,
+    plantsConfig.tones.pandanusLeaf,
+  );
+  const onPandanusPicture = pandanusPicture.getContext('2d');
+  if (onPandanusPicture === null) throw new Error("the pandanus's picture cannot be drawn on");
+  onPandanusPicture.fillStyle = '#fff';
+  onPandanusPicture.fillRect(0, 224, 512, 32);
+  const pandanusLeafPicture = new CanvasTexture(pandanusPicture);
+  pandanusLeafPicture.wrapS = RepeatWrapping;
+  pandanusLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  const pandanusLeaves = bearingFruitOnSome(
+    lightLeavesFromBothSides(
+      new MeshLambertMaterial({ map: pandanusLeafPicture, side: DoubleSide, vertexColors: true }),
+      'pandanus leaves',
+      plantsConfig.pandanus.through,
+    ),
+    plantsConfig.pandanus.bearFruit,
+  );
   const { look: cordia, asLeaves: cordiaSpray } = rosetteLook({
     name: 'cordia leaves',
     leaf: photographs.cordiaLeaf,
@@ -479,8 +514,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const sunflower = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower),
   );
-  const barkPicture = new CanvasTexture(models.bark);
-  const bark = new MeshLambertMaterial({ map: barkPicture, vertexColors: true });
   const plainLeaves = lightLeavesFromBothSides(
     new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }),
     'plain leaves',
@@ -613,8 +646,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       config: kinds.screwPine,
       crownKind: 'tree',
       parts: [
-        { model: models.screwPineLeaves, material: plainLeaves },
-        { model: models.screwPineStems, material: bark },
+        { model: models.screwPineLeaves, material: pandanusLeaves },
+        { model: models.screwPineStems, material: pandanusBark },
+        { model: models.screwPineRoots, material: pandanusRootBark },
       ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.screwPine.ground)) return 0;

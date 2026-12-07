@@ -10,25 +10,27 @@ const PISONIA_LEAF: RosetteLeaf = {
   // The leaf in the picture (pictures/pisonia-leaf.webp, 512 by 256), stalk at the left and tip
   // at the right. The half below its midrib is read: a small curled leaf lies against the other.
   picture: { width: 512, height: 256, stalk: [36, 144], tip: [474, 113], readsOtherHalf: true },
-  // (a short stalk, then a broad oval a little under twice as long as wide, widest two fifths
-  // of the way along, drawn out to a point)
+  // (a short stalk, then a broad oval a little under twice as long as wide, widest half way
+  // along, blunt, with a short point)
   outline: [
     [0.06, 0.012],
     [0.1, 0.06],
-    [0.22, 0.2],
-    [0.4, 0.285],
-    [0.58, 0.265],
-    [0.75, 0.185],
-    [0.9, 0.08],
+    [0.22, 0.21],
+    [0.4, 0.3],
+    [0.58, 0.295],
+    [0.75, 0.235],
+    [0.89, 0.13],
+    [0.96, 0.055],
     [1, 0],
   ],
   readInside: { edge: 0.88, fromStalk: 0.06 },
   // (along the end of a shoot, the old ones hanging: in a whorl from one point, its picture
   // on a card was a star, "a maple's leaf")
-  leaves: 9,
-  rises: [0.5, -0.3],
-  lengths: [0.66, 1],
-  alongAShoot: { from: -0.72, to: 0.2, splay: 1.15, twig: [0.62, 0.6, 0.52] },
+  // (few, and large: a roof of its leaves is coarse, each a hand and a half long)
+  leaves: 6,
+  rises: [0.45, -0.25],
+  lengths: [0.7, 1],
+  alongAShoot: { from: -0.5, to: 0.3, splay: 2.3, twig: [0.62, 0.6, 0.52] },
   bendsBack: [0.1, 0.75],
   shades: [1.1, 0.95],
   laidOpen: { rises: [0.3, 0.02], bendsBack: 0.25 },

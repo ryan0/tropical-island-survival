@@ -147,6 +147,27 @@ export const sources: Record<string, Source> = {
     licence: 'CC BY 4.0',
     page: 'https://www.inaturalist.org/observations/303085805',
   },
+  pandanusLeaf: {
+    file: 'islet-plants/for-pictures/pandanus-leaf-flat-on-with-hand-funafuti.jpg',
+    title: 'iNaturalist observation 190045610, Pandanus tectorius (photo 333052288)',
+    author: 'Debra Baker',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/190045610',
+  },
+  pandanusStemBark: {
+    file: 'islet-plants/for-pictures/pandanus-stem-bark-ringed-leaf-scars-shade-hana-maui-starr.jpg',
+    title: 'Starr-040209-0098-Pandanus tectorius-bark-Hana Hwy-Maui',
+    author: 'Forest and Kim Starr',
+    licence: 'CC BY 3.0 US',
+    page: 'https://commons.wikimedia.org/wiki/File:Starr-040209-0098-Pandanus_tectorius-bark-Hana_Hwy-Maui_(24071347893).jpg',
+  },
+  pandanusRootBark: {
+    file: 'islet-plants/for-pictures/pandanus-prop-root-bark-square-on-shade-kahanu-maui-starr.jpg',
+    title: 'Starr-091104-0752-Pandanus tectorius-prop roots-Kahanu Gardens NTBG Kaeleku Hana-Maui',
+    author: 'Forest and Kim Starr',
+    licence: 'CC BY 3.0 US',
+    page: 'https://commons.wikimedia.org/wiki/File:Starr-091104-0752-Pandanus_tectorius-prop_roots-Kahanu_Gardens_NTBG_Kaeleku_Hana-Maui_(24961222356).jpg',
+  },
   beachSunflowerLeaves: {
     file: 'islet-plants/for-pictures/beach-sunflower-leaves-flat-on-coral-rock-yonaguni.jpg',
     title: 'iNaturalist observation 352358378, Wollastonia biflora (photo 642775549)',
@@ -396,6 +417,76 @@ export const sheets: Sheet[] = [
         // (well greyed: the photograph's bark is green with algae in its wet shade, and lit by the
         // island's sun the trunk was olive)
         greyed: 0.75,
+        into: [0, 0, 512 + 72, 512 + 72],
+      },
+    ],
+  },
+  {
+    // Half of a pandanus's leaf, from beside its midrib (the picture's top) to its edge, a hand's
+    // length of it along the picture, lapped into itself so that it can be laid again and again
+    // along a leaf: seen from underneath on Funafuti, in open shade. Below it the same greyed,
+    // for the dead leaves that hang under a head, which are tinted to straw; the rows under
+    // that are left clear, and painted white when the picture is read, for what is coloured by
+    // its corners alone (pandanus.ts).
+    name: 'pandanus-leaf',
+    size: [512, 256],
+    lapsAcross: 32,
+    cuts: [
+      {
+        from: 'pandanusLeaf',
+        middle: [1218, 993],
+        side: 1100,
+        turn: -5.7,
+        kept: 'all',
+        levelledOver: [8, 1],
+        into: [0, 0, 512 + 32, 112],
+      },
+      {
+        from: 'pandanusLeaf',
+        middle: [1218, 993],
+        side: 1100,
+        turn: -5.7,
+        kept: 'all',
+        levelledOver: [8, 1],
+        greyed: 1,
+        into: [0, 112, 512 + 32, 112],
+      },
+    ],
+  },
+  {
+    // A pandanus's stem, ringed close by the scars of its fallen leaves: a wet forest's, green
+    // with algae, and so greyed nearly all the way; lapped into itself both ways.
+    name: 'pandanus-bark',
+    size: [512, 512],
+    lapsDown: 72,
+    lapsAcross: 72,
+    cuts: [
+      {
+        from: 'pandanusStemBark',
+        middle: [590, 800],
+        side: 1100,
+        kept: 'all',
+        levelledOver: [10, 10],
+        greyed: 0.85,
+        into: [0, 0, 512 + 72, 512 + 72],
+      },
+    ],
+  },
+  {
+    // A pandanus's prop root: ribbed along its length and set with short spines, upright.
+    name: 'pandanus-root-bark',
+    size: [512, 512],
+    lapsDown: 72,
+    lapsAcross: 72,
+    cuts: [
+      {
+        from: 'pandanusRootBark',
+        middle: [1278, 1728],
+        side: 1450,
+        turn: -5,
+        kept: 'all',
+        levelledOver: [10, 10],
+        greyed: 0.5,
         into: [0, 0, 512 + 72, 512 + 72],
       },
     ],

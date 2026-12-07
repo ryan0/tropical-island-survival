@@ -79,6 +79,8 @@ export const plantsConfig = {
     // (measured against two photographs of the tree in sun: toned darker, its crown was half
     // as light as theirs and too green)
     cordiaLeaf: [1.05, 0.7, 0.81],
+    // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
+    pandanusLeaf: [0.58, 0.68, 0.52],
     beachCreeper: [0.74, 0.78, 0.66],
     beachSunflower: [0.78, 0.88, 0.66],
   },
@@ -86,6 +88,8 @@ export const plantsConfig = {
    * The share of the sun's light that reaches a leaf of a tall tree's roof in the shade of the
    * leaves above it: they let it through, and from under a real roof the leaves glow.
    */
+  /** The pandanus: the share of its trees that bear a fruit, and how much of the light on a leaf's far side shows through it. */
+  pandanus: { bearFruit: 0.4, through: [0.18, 0.24, 0.07] },
   lightInARoofsShade: 0.5,
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
@@ -113,9 +117,20 @@ export const plantsConfig = {
     // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)
     // (toned against the green of the light under its own crown, in which it was mint)
     cordia: {
-      tone: [1, 0.84, 0.8],
-      lightened: 2.6,
+      tone: [0.92, 0.84, 0.84],
+      lightened: 3,
       broad: { across: 0.29, down: 0.21, share: 0.6 },
+    },
+    // (a pandanus's stem is a pale grey; its roots a little browner)
+    pandanus: {
+      tone: [1, 0.96, 0.9],
+      lightened: 1.5,
+      broad: { across: 0.33, down: 0.21, share: 0.5 },
+    },
+    pandanusRoot: {
+      tone: [1, 0.93, 0.84],
+      lightened: 1.35,
+      broad: { across: 0.29, down: 0.23, share: 0.5 },
     },
   },
   /**
@@ -196,7 +211,8 @@ export const plantsConfig = {
       ground: [2.5, 9],
       reach: 7,
       shownWithin: 420,
-      simplerBeyond: 60,
+      // (its crown of leaves along shoots is half as many triangles again as the one it replaced)
+      simplerBeyond: 46,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
       closeUpWithin: 14,
@@ -222,7 +238,7 @@ export const plantsConfig = {
       ground: [1.4, 6],
       reach: 4,
       shownWithin: 200,
-      simplerBeyond: 40,
+      simplerBeyond: 28,
       castsShadow: true,
     },
     /** Knee-high stars of strap leaves on the ground. */
