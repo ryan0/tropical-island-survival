@@ -81,6 +81,7 @@ import { createFire } from './world/camp/fire';
 import { createGentleFloorPicture } from './sea/gentle-floor-picture';
 import { createSeaReach } from './sea/sea-reach';
 import { createInstanceCells } from './world/instance-cells';
+import { createNearInstances } from './world/near-instances';
 import { createKeptGroundHeight } from './world/kept-ground-height';
 import { createIslandShape } from './world/island-shape';
 import { createIsletZones } from './world/islet-zones';
@@ -137,6 +138,7 @@ const clouds = createClouds({
   pictureWidth: cloudPictureWidth,
 });
 const instanceCells = createInstanceCells(scene);
+const nearInstances = createNearInstances(scene, instanceCells);
 const dayCycle = createDayCycle();
 const skyLight = createSkyLight();
 const uniforms = createSharedUniforms(
@@ -247,6 +249,7 @@ createGrass({
   isUnderGrove: (x, z) => isletZones.grove(x, z) > 0.5,
   uniforms,
   instanceCells,
+  nearInstances,
 });
 const plants = createPlants({
   random: randomStream('plants'),
@@ -718,6 +721,7 @@ function frame(now: number): void {
   uniforms.uShoreBandShown.value = water.isBandShown ? 1 : 0;
 
   instanceCells.update(camera.position);
+  nearInstances.update(camera.position.x, camera.position.z);
 
   underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
   underWaterPictureFrame.isSeaDrained = isSeaDrained;

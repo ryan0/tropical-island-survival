@@ -19,6 +19,25 @@ export interface CrossedCards {
   height: number;
 }
 
+/**
+ * A tuft as it is drawn within a few metres: a tussock of blades over its cards. Colours
+ * are multiples of the tuft's own, as its cards' picture is.
+ */
+export interface Tussock {
+  blades: number;
+  /** Stalks that stand above the blades and end in a seed head. */
+  stalks: number;
+  /** A blade's width at its foot and a seed head's half width, in metres at the tuft's own size. */
+  bladeWidth: number;
+  seedHead: number;
+  /** How far a blade bends over from foot to tip, in radians, for the usual blade. */
+  bendsOver: number;
+  /** The share of its blades that are dead, and the colour of straw. */
+  deadShare: number;
+  green: readonly [number, number, number];
+  straw: readonly [number, number, number];
+}
+
 export const grassConfig = {
   /** Short turf: most of the grass. */
   turf: {
@@ -48,6 +67,16 @@ export const grassConfig = {
     /** Paler than the turf round it: this share of the turf's colour, with this added. */
     turfShare: 0.75,
     paler: [0.15, 0.15, 0.07],
+    tussock: {
+      blades: 56,
+      stalks: 7,
+      bladeWidth: 0.03,
+      seedHead: 0.035,
+      bendsOver: 0.7,
+      deadShare: 0.3,
+      green: [0.9, 0.96, 0.78],
+      straw: [1.2, 1.05, 0.72],
+    },
   },
 
   /** Dune grass, here and there on the sand below the turf's edge. */
@@ -63,6 +92,17 @@ export const grassConfig = {
     size: { least: 0.5, spread: 0.45 },
     colour: [0.58, 0.62, 0.55],
     shade: { least: 0.9, spread: 0.2 },
+    // Bunchgrass (docs/ISLET.md): half its blades dead, as Midway's and Laysan's are.
+    tussock: {
+      blades: 64,
+      stalks: 0,
+      bladeWidth: 0.03,
+      seedHead: 0,
+      bendsOver: 1.0,
+      deadShare: 0.5,
+      green: [0.86, 0.98, 0.8],
+      straw: [1.28, 1.14, 0.82],
+    },
   },
 
   /** Where grass grows on land. */
@@ -103,6 +143,12 @@ export const grassConfig = {
     reach: 2.5,
     /** Grass further off than this is not drawn. */
     shownWithin: 110,
+    /**
+     * A kind with a tussock has it drawn, over its cards, for the tufts within this far of the
+     * eye: for so many of each kind at most, the nearest.
+     */
+    tussocksWithin: 7,
+    tussocksAtMost: 40,
   },
 
   /** Beds of short blades on the sandy floor of the lagoon, 1-4 m down. */

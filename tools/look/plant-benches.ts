@@ -95,11 +95,34 @@ export const plantBenches: Bench[] = [
   },
   {
     name: 'grass',
-    kind: 'grassTuft',
+    kind: 'grass-seedHeads',
     near: [-8, 145],
     views: [
-      { name: 'at-the-feet', away: 0.9, eye: 1.6, aim: 0.1, bearing: 90 },
-      { name: 'walking-up', away: 3, eye: 1.7, aim: 0.1, bearing: 90 },
+      { name: 'at-the-feet', away: 1.1, eye: 1.6, aim: 0.25, bearing: 90 },
+      { name: 'walking-up', away: 3, eye: 1.7, aim: 0.3, bearing: 90 },
+    ],
+  },
+  {
+    name: 'bunchgrass',
+    kind: 'grass-dune',
+    near: [10, 158],
+    views: [
+      {
+        name: 'at-the-feet',
+        away: 1.1,
+        eye: 1.6,
+        aim: 0.2,
+        bearing: 90,
+        photo: 'islet-plants/lepturus-tussock-green-and-dead-blades-knee-height-midway.jpg',
+      },
+      {
+        name: 'walking-up',
+        away: 3,
+        eye: 1.7,
+        aim: 0.3,
+        bearing: 90,
+        photo: 'islet-plants/lepturus-tussock-on-beach-sand-from-knee-height-laysan.jpg',
+      },
     ],
   },
   {

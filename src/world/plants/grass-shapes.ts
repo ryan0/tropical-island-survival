@@ -6,8 +6,10 @@ import {
   MeshLambertMaterial,
   type IUniform,
 } from 'three';
+import { FULL_TURN } from '../../core/maths';
+import { createRandomStreams } from '../../core/random';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
-import type { CrossedCards } from './grass-config';
+import type { CrossedCards, Tussock } from './grass-config';
 import { lightLeavesFromBothSides } from './leaf-light';
 
 /** Upright cards crossed at the middle, standing on y = 0. */
@@ -32,6 +34,88 @@ export function createCrossedCards({ count, width, height }: CrossedCards): Buff
   shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
   shape.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
   shape.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  shape.setIndex(corners);
+  return shape;
+}
+
+// A blade is a ribbon of three lengths, bending over as it goes; so many times as wide at its
+// foot as at its tip, and darker there, down among the others.
+const BLADE_LENGTHS = 3;
+const BLADE_TIP_SHARE = 0.25;
+const BLADE_FOOT_SHADE = 0.55;
+// (the tussocks' blades are placed by a stream of their own: the grass's one stream goes on as it did)
+const tussockStreams = createRandomStreams(718293645);
+
+/**
+ * A tussock of bunchgrass, standing on y = 0 in the room the tuft's cards take: blades from one
+ * foot, a few upright and most leaning out and bending over, some of them dead and the colour of
+ * straw, and on some kinds stalks that end in a seed head. Its colours are multiples of the
+ * tuft's own colour, as its cards' picture is.
+ */
+export function createTussock(kind: string, cards: CrossedCards, tussock: Tussock): BufferGeometry {
+  const random = tussockStreams(kind);
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const colours: number[] = [];
+  const corners: number[] = [];
+  const reach = cards.width / 2;
+
+  function addBlade(isStalk: boolean): void {
+    const way = random() * FULL_TURN;
+    // From upright: a stalk stands, a blade leans out, more of them a little than a lot.
+    const leans = isStalk ? random() * 0.25 : 0.12 + 1.05 * random() ** 1.3;
+    const bendsOver = isStalk ? 0.15 : tussock.bendsOver * (0.5 + random());
+    const length = cards.height * (isStalk ? 1.05 : 0.6 + 0.5 * random()) * (1 - 0.3 * leans);
+    const isDead = !isStalk && random() < tussock.deadShare;
+    const [red, green, blue] = isStalk || isDead ? tussock.straw : tussock.green;
+    const light = 0.85 + random() * 0.3;
+    const width = (isStalk ? 0.35 : 0.6 + random() * 0.6) * tussock.bladeWidth;
+    const acrossX = -Math.sin(way);
+    const acrossZ = Math.cos(way);
+    let x = Math.cos(way) * random() * 0.05;
+    let y = 0;
+    let z = Math.sin(way) * random() * 0.05;
+    const first = positions.length / 3;
+    for (let step = 0; step <= BLADE_LENGTHS; step++) {
+      const along = step / BLADE_LENGTHS;
+      const half = (width / 2) * (1 - (1 - BLADE_TIP_SHARE) * along);
+      const shade = light * (BLADE_FOOT_SHADE + (1 - BLADE_FOOT_SHADE) * Math.sqrt(along));
+      for (const side of [-1, 1]) {
+        positions.push(x + acrossX * half * side, y, z + acrossZ * half * side);
+        // (lit as the ground is, each blade leaning the light a little its own way)
+        normals.push(Math.cos(way) * 0.3, 1, Math.sin(way) * 0.3);
+        colours.push(red * shade, green * shade, blue * shade);
+      }
+      if (step === BLADE_LENGTHS) break;
+      const slope = Math.min(1.9, leans + bendsOver * ((step + 0.5) / BLADE_LENGTHS) ** 1.5);
+      const out = Math.min(reach, Math.sin(slope) * (length / BLADE_LENGTHS));
+      x += Math.cos(way) * out;
+      z += Math.sin(way) * out;
+      y = Math.max(0.02, y + Math.cos(slope) * (length / BLADE_LENGTHS));
+      const at = first + step * 2;
+      corners.push(at, at + 1, at + 3, at, at + 3, at + 2);
+    }
+    if (!isStalk) return;
+    // A seed head: a narrow diamond at the stalk's tip.
+    const head = positions.length / 3;
+    const [headRed, headGreen, headBlue] = tussock.straw;
+    const size = tussock.seedHead;
+    positions.push(x, y - size, z, x + acrossX * size * 0.3, y, z + acrossZ * size * 0.3);
+    positions.push(x, y + size * 1.6, z, x - acrossX * size * 0.3, y, z - acrossZ * size * 0.3);
+    for (let corner = 0; corner < 4; corner++) {
+      normals.push(0, 1, 0);
+      colours.push(headRed * 1.05, headGreen * 1.05, headBlue);
+    }
+    corners.push(head, head + 1, head + 2, head, head + 2, head + 3);
+  }
+
+  for (let blade = 0; blade < tussock.blades; blade++) addBlade(false);
+  for (let stalk = 0; stalk < tussock.stalks; stalk++) addBlade(true);
+
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  shape.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
   shape.setIndex(corners);
   return shape;
 }
@@ -68,6 +152,31 @@ export function createSwayingMaterial(
   keepCoverageFarOff(map, TUFT_CUTOFF);
   const material = lightLeavesFromBothSides(
     new MeshLambertMaterial({ map, alphaTest: TUFT_CUTOFF, side: DoubleSide }),
+    name,
+  );
+  const lightLeaves = material.onBeforeCompile.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    lightLeaves(shader, renderer);
+    shader.uniforms.uTime = uniforms.uTime;
+    shader.uniforms.uWind = uniforms.uWind;
+    shader.vertexShader =
+      'uniform float uTime,uWind;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
+  };
+  return material;
+}
+
+/**
+ * The material of a tussock's blades (`createTussock`): their own colours, lit the same from both
+ * sides and bent by the wind as the tuft's cards are. `name` must differ for each kind.
+ */
+export function createSwayingBlades(
+  sway: number,
+  name: string,
+  uniforms: Record<string, IUniform>,
+): MeshLambertMaterial {
+  const material = lightLeavesFromBothSides(
+    new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }),
     name,
   );
   const lightLeaves = material.onBeforeCompile.bind(material);
