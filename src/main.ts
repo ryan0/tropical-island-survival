@@ -734,7 +734,7 @@ function frame(now: number): void {
   breaker.chooseDetail(camera.position, underWater.isCameraUnder);
   uniforms.uShoreBandShown.value = water.isBandShown ? 1 : 0;
 
-  instanceCells.update(camera.position);
+  instanceCells.update(camera.position, renderer.shadowMap.needsUpdate);
   nearInstances.update(camera.position.x, camera.position.z);
 
   underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;

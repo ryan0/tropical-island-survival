@@ -367,13 +367,23 @@ const NUT = {
   bark: [1, 2],
 };
 
+/** A fallen nut near the eye. */
 export function coconut(): BufferGeometry {
+  return nutOf(NUT.round, NUT.along);
+}
+
+/** The same nut from further off, and for its shadow. */
+export function coconutFromAfar(): BufferGeometry {
+  return nutOf(6, 4);
+}
+
+function nutOf(round: number, along: number): BufferGeometry {
   const triangles = createTriangles();
   const corners: Corner[] = [];
-  for (let ring = 0; ring <= NUT.along; ring++) {
-    for (let segment = 0; segment <= NUT.round; segment++) {
-      const th = (segment / NUT.round) * FULL_TURN;
-      const ph = (ring / NUT.along) * Math.PI;
+  for (let ring = 0; ring <= along; ring++) {
+    for (let segment = 0; segment <= round; segment++) {
+      const th = (segment / round) * FULL_TURN;
+      const ph = (ring / along) * Math.PI;
       const alongIt = -Math.cos(ph);
       const towardsFarEnd = alongIt * 0.5 + 0.5;
       const across =
@@ -388,8 +398,8 @@ export function coconut(): BufferGeometry {
         alongIt * NUT.halfLength,
         across * up + NUT.thickness * 0.8,
         across * Math.cos(th),
-        ((segment / NUT.round) * NUT.bark[0]) / palmsConfig.bark.timesAlong,
-        ((ring / NUT.along) * NUT.bark[1]) / palmsConfig.bark.timesRound,
+        ((segment / round) * NUT.bark[0]) / palmsConfig.bark.timesAlong,
+        ((ring / along) * NUT.bark[1]) / palmsConfig.bark.timesRound,
         alongIt * 0.5,
         up * Math.sin(ph) * 0.8 + 0.2,
         Math.cos(th) * Math.sin(ph),
@@ -397,7 +407,7 @@ export function coconut(): BufferGeometry {
       ]);
     }
   }
-  addBallTriangles(corners, NUT.round, NUT.along, (a, b, c) => {
+  addBallTriangles(corners, round, along, (a, b, c) => {
     triangles.add(a, b, c);
   });
   return triangles.geometry();

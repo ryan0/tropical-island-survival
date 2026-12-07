@@ -73,8 +73,8 @@ export interface UnderWaterPictureDependencies {
   waterMaterials: Pick<WaterMaterials, 'show'>;
   /** How far the sea's surface ever goes from its still level, at a place. */
   seaReach: SeaReach;
-  /** The ground, which leaves out of a drawing what the sea always covers. */
-  ground: Pick<Terrain, 'drawWhatSeaCovers'>;
+  /** The ground, which leaves out of a drawing what the sea always covers, or what it never reaches. */
+  ground: Pick<Terrain, 'drawWhatSeaCovers' | 'drawWhatSeaReaches'>;
 }
 
 export interface UnderWaterPictureFrame {
@@ -370,6 +370,7 @@ export function createUnderWaterPicture(
       waterMaterials.show(false);
       intoSeaPicture.begin(eyeOverSea, eyeOverRaisingLevel, uniforms.uRaisingShare.value);
       camera.layers.disable(NOT_IN_PICTURE);
+      ground.drawWhatSeaReaches();
       renderer.setRenderTarget(picture);
 
       renderer.render(scene, camera);

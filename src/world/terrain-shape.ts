@@ -194,10 +194,14 @@ export function createTerrainShape(groundHeight: GroundHeight): BufferGeometry {
   return shape;
 }
 
-/** A tile of the ground, and how many of its triangles' corners come before those the sea always covers. */
+/**
+ * A tile of the ground, and how many of its triangles' corners come before those the sea always
+ * covers; and, of those, how many come first of all as triangles the sea never reaches.
+ */
 export interface GroundTile {
   shape: BufferGeometry;
   cornersNotCovered: number;
+  cornersClear: number;
 }
 
 /**
@@ -210,11 +214,13 @@ export interface GroundTile {
  *
  * A tile's triangles are put in order: those with every corner so deep that the sea's surface
  * always covers it (`isAlwaysCovered`) come last, so that a drawing can leave them out by
- * stopping short.
+ * stopping short; and those with every corner so high that the sea never reaches it
+ * (`isAlwaysClear`) come first, so that a drawing can leave those out by starting late.
  */
 export function cutIntoTiles(
   whole: BufferGeometry,
   isAlwaysCovered: (x: number, height: number, z: number) => boolean,
+  isAlwaysClear: (x: number, height: number, z: number) => boolean,
 ): GroundTile[] {
   const corners = whole.getAttribute('position');
   const order = whole.getIndex();
@@ -222,8 +228,13 @@ export function cutIntoTiles(
   const names = Object.keys(whole.attributes);
   const isCovered = (corner: number) =>
     isAlwaysCovered(corners.getX(corner), corners.getY(corner), corners.getZ(corner));
+  const isClear = (corner: number) =>
+    isAlwaysClear(corners.getX(corner), corners.getY(corner), corners.getZ(corner));
 
-  const trianglesOfTile = new Map<string, { notCovered: number[]; covered: number[] }>();
+  const trianglesOfTile = new Map<
+    string,
+    { clear: number[]; between: number[]; covered: number[] }
+  >();
   for (let first = 0; first < order.count; first += 3) {
     const a = order.getX(first);
     const b = order.getX(first + 1);
@@ -243,15 +254,20 @@ export function cutIntoTiles(
     const tile = span > config.tileSide ? 'sea floor' : `${across},${down}`;
     let triangles = trianglesOfTile.get(tile);
     if (triangles === undefined) {
-      triangles = { notCovered: [], covered: [] };
+      triangles = { clear: [], between: [], covered: [] };
       trianglesOfTile.set(tile, triangles);
     }
-    const ofKind = isCovered(a) && isCovered(b) && isCovered(c) ? 'covered' : 'notCovered';
+    const ofKind =
+      isCovered(a) && isCovered(b) && isCovered(c)
+        ? 'covered'
+        : isClear(a) && isClear(b) && isClear(c)
+          ? 'clear'
+          : 'between';
     triangles[ofKind].push(a, b, c);
   }
 
-  return [...trianglesOfTile.values()].map(({ notCovered, covered }) => {
-    const wholesCorners = [...notCovered, ...covered];
+  return [...trianglesOfTile.values()].map(({ clear, between, covered }) => {
+    const wholesCorners = [...clear, ...between, ...covered];
     // The tile's own corners, numbered as its triangles first name them.
     const ownNumber = new Map<number, number>();
     const tilesOrder = wholesCorners.map((corner) => {
@@ -279,6 +295,10 @@ export function cutIntoTiles(
     shape.setIndex(tilesOrder);
     // (what three.js goes by to tell whether the tile is in view)
     shape.computeBoundingSphere();
-    return { shape, cornersNotCovered: notCovered.length };
+    return {
+      shape,
+      cornersNotCovered: clear.length + between.length,
+      cornersClear: clear.length,
+    };
   });
 }

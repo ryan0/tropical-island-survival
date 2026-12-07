@@ -27,6 +27,7 @@ import type { PlantModel } from './plant-shape';
 import { spiderLily } from './spider-lily';
 import {
   coconut,
+  coconutFromAfar,
   coralLump,
   coralLumpFromAfar,
   fallenFrond,
@@ -175,7 +176,7 @@ export function createPlantModels(): PlantModels {
     stump: onlyShape(stump()),
     fallenTrunk: onlyShape(fallenTrunk()),
     coralLump: { full: coralLump(), simpler: coralLumpFromAfar() },
-    coconut: onlyShape(coconut()),
+    coconut: { full: coconut(), simpler: coconutFromAfar() },
     // (the kinds added since come last, so that the older ones keep the shapes they had)
     treeHeliotrope: inPlaceOf(
       DRAWN_BY_THE_OLD_HELIOTROPE,

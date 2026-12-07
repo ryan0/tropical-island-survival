@@ -172,6 +172,12 @@ export interface Terrain {
    */
   drawWhatSeaCovers(isDrawn: boolean): void;
   /**
+   * For the drawing that follows, the picture of what is under the sea: the ground is drawn but
+   * for what the sea never reaches, which is never behind its surface. (All of the land was
+   * drawn into that picture, on every frame.)
+   */
+  drawWhatSeaReaches(): void;
+  /**
    * Its material. With the define TERRAIN_BARE (a debug switch) none of the colouring is worked
    * out: the ground is drawn in the plain colour of its corners, to read what the colouring costs.
    */
@@ -282,7 +288,8 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
   const tilesOfGround = cutIntoTiles(
     shape,
     (x, height, z) => height < seaLevel - seaReach.alwaysUnder(x, z),
-  ).map(({ shape: tileShape, cornersNotCovered }) => {
+    (x, height, z) => height > seaLevel + seaReach.clearAbove(x, z),
+  ).map(({ shape: tileShape, cornersNotCovered, cornersClear }) => {
     const tile = new Mesh(tileShape, material);
     tile.matrixAutoUpdate = false;
     tile.receiveShadow = true;
@@ -290,7 +297,8 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     // the ground.
     tile.renderOrder = 1;
     tiles.add(tile);
-    return { tile, cornersNotCovered };
+    const corners = tileShape.getIndex()?.count ?? 0;
+    return { tile, cornersNotCovered, cornersClear, corners };
   });
   scene.add(tiles);
   return {
@@ -301,6 +309,12 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
         tile.geometry.setDrawRange(0, isDrawn ? Infinity : cornersNotCovered);
         // (a tile with nothing to draw is not handed to the graphics card at all)
         tile.visible = isDrawn || cornersNotCovered > 0;
+      }
+    },
+    drawWhatSeaReaches() {
+      for (const { tile, cornersClear, corners } of tilesOfGround) {
+        tile.geometry.setDrawRange(cornersClear, Infinity);
+        tile.visible = corners > cornersClear;
       }
     },
   };

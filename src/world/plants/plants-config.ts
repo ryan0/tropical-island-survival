@@ -308,7 +308,7 @@ export const plantsConfig = {
       ground: [1.2, 9],
       reach: 1,
       shownWithin: 45,
-      simplerBeyond: 0,
+      simplerBeyond: 7,
       castsShadow: true,
     },
     /** The snapped-off foot of a palm. */

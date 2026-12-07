@@ -16,7 +16,11 @@ import {
 //     the pixels hidden behind them;
 //   - small things that cannot be made out from far away need not be drawn there at all;
 //   - a square far enough off can be drawn with a simpler shape: fewer, larger leaves are
-//     the same plant to the eye at that range.
+//     the same plant to the eye at that range;
+//   - and a kind that has a simpler shape casts its shadow with it at every distance: a
+//     shadow's dot on the ground is a hand across, and tells a cup of leaves from a card of
+//     them no better than the far eye does. (With every near square's full shape in it, a
+//     redrawing of the shadows, twice a second as the sun turns, was 850 thousand triangles.)
 
 export interface SimplerShape {
   shape: BufferGeometry;
@@ -49,8 +53,12 @@ export interface SplitOptions {
 export interface InstanceCells {
   /** Adds the mesh's instances to the scene, square by square. Returns the meshes it made. */
   split(mesh: InstancedMesh, options: SplitOptions): InstancedMesh[];
-  /** Picks the full shape, the simpler shape or nothing for every square, by its distance. */
-  update(cameraPosition: Vector3): void;
+  /**
+   * Picks the full shape, the simpler shape or nothing for every square, by its distance.
+   * `areShadowsDue`: whether the frame about to be drawn draws the shadows afresh, for which
+   * the squares that cast them with their simpler shapes have those brought out.
+   */
+  update(cameraPosition: Vector3, areShadowsDue: boolean): void;
   /** A debug switch: draws a whole kind of thing, or leaves it out of the picture and the shadows. */
   show(kind: InstanceKind, isShown: boolean): void;
   isShown(kind: InstanceKind): boolean;
@@ -75,6 +83,11 @@ interface Cell {
   radius: number;
   simplerBeyond: number;
   shownWithin: number;
+  /**
+   * For a square whose simpler shape casts its shadows: whether that shape is there for the
+   * shadows alone, and draws nothing on the screen (the full shape is on it).
+   */
+  simplerOnlyCasts: { now: boolean } | null;
 }
 
 const USUAL_CELL_SIZE = 64;
@@ -215,6 +228,24 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           closeUpMesh.visible = false;
           made.push(closeUpMesh);
         }
+        // The simpler shape casts the square's shadows, whichever shape is on the screen. Where
+        // that is another, the simpler one is brought out for the shadows' drawing alone: on
+        // the screen it is told it has no instances, and three.js draws nothing of it. (three.js
+        // 0.128 asks a mesh before and after it is drawn on the screen, and not for a shadow.)
+        let simplerOnlyCasts: { now: boolean } | null = null;
+        if (simplerMesh !== null && whole.castShadow) {
+          const onlyCasts = { now: false };
+          const casting = simplerMesh;
+          full.castShadow = false;
+          if (closeUpMesh !== null) closeUpMesh.castShadow = false;
+          casting.onBeforeRender = () => {
+            if (onlyCasts.now) casting.count = 0;
+          };
+          casting.onAfterRender = () => {
+            casting.count = count;
+          };
+          simplerOnlyCasts = onlyCasts;
+        }
         if (simplerMesh !== null || closeUpMesh !== null || shownWithin !== 0) {
           cells.push({
             full,
@@ -225,6 +256,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             radius,
             simplerBeyond: simpler?.beyond ?? 0,
             shownWithin,
+            simplerOnlyCasts,
           });
         }
       }
@@ -232,7 +264,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       return made;
     },
 
-    update(cameraPosition) {
+    update(cameraPosition, areShadowsDue) {
       for (const cell of cells) {
         const distance =
           Math.hypot(
@@ -244,8 +276,12 @@ export function createInstanceCells(scene: Scene): InstanceCells {
         const isNear = cell.simpler === null || distance < cell.simplerBeyond;
         const isCloseUp = cell.closeUp !== null && distance < cell.closeUpWithin;
         cell.full.visible = isShown && isNear && !isCloseUp;
-        if (cell.simpler !== null) cell.simpler.visible = isShown && !isNear;
         if (cell.closeUp !== null) cell.closeUp.visible = isShown && isCloseUp;
+        if (cell.simpler === null) continue;
+
+        const casts = areShadowsDue && cell.simplerOnlyCasts !== null;
+        cell.simpler.visible = isShown && (!isNear || casts);
+        if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = isNear;
       }
     },
 
