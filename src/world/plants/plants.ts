@@ -1084,9 +1084,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       name: 'stump',
       config: kinds.stump,
       parts: [{ model: models.stump, material: palmBark }],
-      sizeAt({ x, z, height }) {
-        if (isOffGround(height, kinds.stump.ground)) return 0;
-        if (random() > 0.1 * landmarks.nearHome(x, z)) return 0;
+      // (a palm's stump stands where palms stand: among the grove's own trunks, three in one
+      // view, they were "brown block-like stumps" against the trees' feet)
+      sizeAt({ x, z, height, grove: inTheGrove }) {
+        if (isOffGround(height, kinds.stump.ground) || inTheGrove > 0.2) return 0;
+        const chance = isUnderAPalm(x, z) ? 0.2 : 0.04;
+        if (random() > chance * landmarks.nearHome(x, z)) return 0;
         return 0.8 + random() * 0.6;
       },
       chooseColour(colour) {

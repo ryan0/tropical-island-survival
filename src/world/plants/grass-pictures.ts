@@ -74,7 +74,9 @@ function drawSeedHead(context: CanvasRenderingContext2D, seedHead: SeedHead): vo
   context.rotate(seedHead.tilt);
   context.fillStyle = rgb(...seedHead.colour);
   context.beginPath();
-  context.ellipse(0, 0, 1.7, 8, 0, 0, FULL_TURN);
+  // (a thin spike: half as wide again, on a card drawn two and three times its size, a head
+  // was "a cattail club")
+  context.ellipse(0, 0, 0.95, 7, 0, 0, FULL_TURN);
   context.fill();
   context.restore();
 }

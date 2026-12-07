@@ -115,8 +115,8 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
     const head = positions.length / 3;
     const [headRed, headGreen, headBlue] = tussock.straw;
     const size = tussock.seedHead;
-    positions.push(x, y - size, z, x + acrossX * size * 0.3, y, z + acrossZ * size * 0.3);
-    positions.push(x, y + size * 1.6, z, x - acrossX * size * 0.3, y, z - acrossZ * size * 0.3);
+    positions.push(x, y - size, z, x + acrossX * size * 0.22, y, z + acrossZ * size * 0.22);
+    positions.push(x, y + size * 3, z, x - acrossX * size * 0.22, y, z - acrossZ * size * 0.22);
     for (let corner = 0; corner < 4; corner++) {
       normals.push(0, 1, 0);
       colours.push(headRed * 1.05, headGreen * 1.05, headBlue);

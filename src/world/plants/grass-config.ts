@@ -75,12 +75,14 @@ export const grassConfig = {
       blades: 60,
       stalks: 5,
       bladeWidth: 0.016,
-      seedHead: 0.016,
+      // (a thin spike: a tussock is drawn two and three times its shape's size, and its heads
+      // with it, which were "cattail clubs")
+      seedHead: 0.008,
       bendsOver: 0.8,
-      deadShare: 0.3,
+      deadShare: 0.42,
       thatch: 12,
       green: [0.9, 0.96, 0.78],
-      straw: [1.2, 1.05, 0.72],
+      straw: [1.15, 1.05, 0.82],
     },
   },
 
@@ -109,7 +111,7 @@ export const grassConfig = {
       deadShare: 0.45,
       thatch: 28,
       green: [0.93, 0.98, 0.94],
-      straw: [1.28, 1.14, 0.82],
+      straw: [1.18, 1.1, 0.92],
     },
   },
 
