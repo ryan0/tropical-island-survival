@@ -48,6 +48,11 @@ export interface Cut {
    */
   withinALeafsOutline?: boolean;
   /**
+   * With `withinALeafsOutline`, for a leaf with a saw's edge: so many teeth along each side, each
+   * pointing to the tip. Smooth if left out.
+   */
+  toothed?: number;
+  /**
    * For `all`: each part of the cut is brought to the whole's own brightness and colour, in so
    * many parts across and down. Four each way evens a photograph's lighter side; many along a
    * trunk makes every ring of its bark as light as the rest, so that none marks where the
@@ -441,7 +446,8 @@ export const sheets: Sheet[] = [
       // (each cut no wider than its leaf: wider, a cell was a disc of one leaf and pieces of its
       // neighbours, and the plant "round leaves". And each to a leaf's outline with its tip at
       // the right: the photograph's shoot is a broad-leaved one, and cut whole its leaves were
-      // "round and toothed... pennywort", where the plant's on a beach are pointed ovals.)
+      // "round and toothed... pennywort", where the plant's on a beach are pointed ovals. And
+      // the outline toothed, as the leaf is: smooth, they were "toothless hearts".)
       {
         from: 'beachSunflowerLeaves',
         middle: [1335, 515],
@@ -450,6 +456,7 @@ export const sheets: Sheet[] = [
         kept: 'green-leaf',
         within: [0.98, 0.7],
         withinALeafsOutline: true,
+        toothed: 11,
         into: cell(0),
       },
       {
@@ -461,6 +468,7 @@ export const sheets: Sheet[] = [
         kept: 'green-leaf',
         within: [0.98, 0.72],
         withinALeafsOutline: true,
+        toothed: 11,
         into: cell(1),
       },
       {
@@ -471,6 +479,7 @@ export const sheets: Sheet[] = [
         kept: 'green-leaf',
         within: [0.95, 0.66],
         withinALeafsOutline: true,
+        toothed: 11,
         into: cell(2),
       },
       {

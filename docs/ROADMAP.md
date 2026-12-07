@@ -3776,7 +3776,7 @@ those were mended:
   is between the beige of the fourth round and the blue of the fifth.
 - *Tried and turned back:* the lone stones on the sand, "ghosts... that read as stains", were given twice
   their shade, and each had a dark copy beside it, as when that was first tried.
-- *Not touched, and why:* the sunflower's leaves want teeth, which is a new cut of its photographs; the
+- *Not touched, and why:* the
   fern's fronds seen from behind are "dark solid straps"; a creeper's far mat is a picture laid flat; a
   trunk meets the ground as a cylinder; nothing on the ground darkens it where they touch. The last is the
   one both critics come back to every round, for nuts, lumps, driftwood, trunks and stumps alike, and it
@@ -3807,6 +3807,9 @@ pineapple top" for the fifth time.
 - *The lily's flowers* are a white the sun does not push past what a screen shows ("a glowing fuzzy tuft"),
   and its old leaves four and a dull straw to brown (six of a bright yellow were a skirt round every lily
   alike). A nut is darker underneath, where it turns to the sand.
+- *The sunflower's leaves have teeth* ("toothless hearts", "a bean", in two rounds): the cutter can saw an
+  outline's edge (`toothed` in `cut-recipes.ts`), and its three leaves were cut again with eleven teeth a
+  side. Its stems still leave one point "on wire".
 - *The lily's shape, left:* five rounds of numbers have not made it a lily. Its colour now measures as the
   photographs' do. What is wrong is how it is built: a leaf of five straight lengths is "faceted", the one
   stretch of leaf its picture holds, read there and back, is "a smeared diagonal-streak texture", and from

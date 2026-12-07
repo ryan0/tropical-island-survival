@@ -173,10 +173,23 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
         // (along the outline from -1 at its left end to 1 at its right, and across it)
         const along = (x * 2) / withinAcross;
         const across = (y * 2) / withinDown;
+        // (a saw's edge steps in after each tooth and runs out again to the next, the teeth
+        // pointing to the tip, deepest half way along and none at either end; so far in, as a
+        // share of the leaf's half width there. It is named here, where the page that does the
+        // cutting can read it.)
+        const toothDeep = 0.065;
+        const alongTheEdge = (along + 1) / 2;
+        const toothedBy =
+          cut.toothed === undefined
+            ? 1
+            : 1 -
+              toothDeep *
+                Math.sin(Math.PI * Math.min(1, Math.max(0, alongTheEdge))) *
+                (1 - ((alongTheEdge * cut.toothed) % 1));
         const isWithin =
           cut.withinALeafsOutline === true
             ? Math.abs(along) < 1 &&
-              Math.abs(across) <= (Math.sqrt(1 + along) * (1 - along) ** 0.8) / 1.036
+              Math.abs(across) <= ((Math.sqrt(1 + along) * (1 - along) ** 0.8) / 1.036) * toothedBy
             : along ** 2 + across ** 2 <= 1;
         // A flower's pink has less green than red or blue.
         const lessGreen = (Math.min(red, blue) - green) / brightest;
