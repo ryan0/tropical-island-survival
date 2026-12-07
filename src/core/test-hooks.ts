@@ -31,6 +31,8 @@ interface SceneHooks {
     crestStage: number,
     hollowness: number,
   ): readonly [number, number];
+  /** How many plants stand, and how many pairs of them break the rule of space (world/standing-room.ts). */
+  standing(): { standing: number; clashes: number };
 }
 
 declare global {
@@ -62,6 +64,7 @@ export interface HookedSystems {
     crestStage: number,
     hollowness: number,
   ) => readonly [number, number];
+  standing: () => { standing: number; clashes: number };
   /** Sets the clock the waves run by. */
   setWaveTime: (time: number) => void;
   jumpToTimeOfDay: (phase: number) => void;
@@ -121,6 +124,7 @@ export function createTestHooks(): TestHooks {
         seaFloor: systems.seaFloor,
         breakerArc: systems.breakerArc,
         breakerFrontPoint: systems.breakerFrontPoint,
+        standing: systems.standing,
       };
     },
   };

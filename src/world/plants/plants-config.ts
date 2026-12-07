@@ -27,6 +27,18 @@ export interface PlantKindConfig {
    * drawn with it. Left out for a kind that has none.
    */
   closeUpWithin?: number;
+  /**
+   * How one of the kind stands, for the room it asks for among the others (standing-room.ts):
+   * its storey, how far its wood reaches at the ground, and the heights its leaves begin at and
+   * reach to, all for one of size 1. Left out for what merely lies on the ground.
+   */
+  stands?: {
+    storey: 'tree' | 'shrub' | 'ground';
+    wood: number;
+    leaves: readonly [from: number, to: number];
+    creeps?: boolean;
+    crownsMeet?: boolean;
+  };
 }
 
 export const plantsConfig = {
@@ -97,6 +109,7 @@ export const plantsConfig = {
     /** Rounded mounds of glossy paddle-leaved scrub (naupaka), packed into a hedge along the back of the beach. */
     beachShrub: {
       count: 425,
+      stands: { storey: 'shrub', wood: 0, leaves: [0, 1.3] },
       tries: 90000,
       ground: [1.25, 9],
       reach: 3.5,
@@ -110,6 +123,7 @@ export const plantsConfig = {
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
       count: 30,
+      stands: { storey: 'tree', wood: 0.3, leaves: [2.3, 5.6] },
       tries: 40000,
       ground: [2.5, 9],
       reach: 7,
@@ -120,6 +134,7 @@ export const plantsConfig = {
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
     scrubBush: {
       count: 115,
+      stands: { storey: 'shrub', wood: 0, leaves: [0, 1.7] },
       tries: 60000,
       ground: [1.5, 11],
       reach: 3.5,
@@ -131,6 +146,7 @@ export const plantsConfig = {
     /** Pandanus: a forking stem on stilt roots, every branch ending in a mop of long drooping blades. */
     screwPine: {
       count: 64,
+      stands: { storey: 'tree', wood: 0.75, leaves: [1.9, 4.6] },
       tries: 40000,
       ground: [1.4, 6],
       reach: 4,
@@ -141,6 +157,7 @@ export const plantsConfig = {
     /** Knee-high stars of strap leaves on the ground. */
     rosette: {
       count: 360,
+      stands: { storey: 'ground', wood: 0.1, leaves: [0, 1] },
       tries: 60000,
       ground: [1.8, 10],
       reach: 2,
@@ -161,6 +178,7 @@ export const plantsConfig = {
     /** A mat of creeping beach vine. */
     vineMat: {
       count: 230,
+      stands: { storey: 'ground', wood: 0, leaves: [0, 0.15], creeps: true },
       tries: 60000,
       ground: [1.0, 8],
       reach: 2.5,
@@ -192,6 +210,7 @@ export const plantsConfig = {
     /** The snapped-off foot of a palm. */
     stump: {
       count: 26,
+      stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.6] },
       tries: 20000,
       ground: [2, 8],
       reach: 2,
@@ -206,6 +225,7 @@ export const plantsConfig = {
      */
     treeHeliotrope: {
       count: 92,
+      stands: { storey: 'tree', wood: 0.3, leaves: [0.9, 4.2] },
       tries: 60000,
       ground: [1.1, 9],
       reach: 5,
@@ -218,6 +238,7 @@ export const plantsConfig = {
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
     groveTree: {
       count: 25,
+      stands: { storey: 'tree', wood: 0.7, leaves: [4.5, 12], crownsMeet: true },
       tries: 60000,
       ground: [1.6, 9],
       reach: 8,
@@ -230,6 +251,7 @@ export const plantsConfig = {
     /** Beach sunflower: scrambling thickets at the wood's edge behind the hedge and at the lagoon's. */
     beachSunflower: {
       count: 44,
+      stands: { storey: 'shrub', wood: 0, leaves: [0, 1.15] },
       tries: 40000,
       ground: [1.5, 9],
       reach: 2.4,

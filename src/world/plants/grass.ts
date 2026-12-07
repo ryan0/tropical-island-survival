@@ -13,6 +13,7 @@ import { FULL_TURN } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { NearInstances } from '../near-instances';
+import type { StandingRoom } from '../standing-room';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import { grassConfig, TUFT_KINDS, type TuftKind } from './grass-config';
@@ -47,6 +48,8 @@ export interface GrassDependencies {
   instanceCells: InstanceCells;
   /** Draws a tuft's every blade for the few tufts nearest the eye. */
   nearInstances: NearInstances;
+  /** What stands where: no tuft grows inside a shrub or a trunk. */
+  standingRoom: StandingRoom;
 }
 
 interface Look {
@@ -88,7 +91,8 @@ function addTufts(
     // None inside a rock. (One there has drawn its numbers all the same, so that the others
     // stand as they did; it was once kept at no size, a matrix of noughts, for which three.js's
     // shader divides by nought in turning the normal.)
-    if (isInRock(x, z, clearOfRocks)) continue;
+    // And none inside a shrub or a trunk (standing-room.ts): its blades came up through the hedge.
+    if (isInRock(x, z, clearOfRocks) || dependencies.standingRoom.isTakenAt(x, z)) continue;
     const scale = new Vector3(size, height, size);
     mesh.setMatrixAt(standing, tuftMatrix(x, tuft.ground - sunk, z, turn, scale));
     const [red, green, blue] = colour;

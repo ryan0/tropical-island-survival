@@ -20,6 +20,7 @@ import type { InstanceCells } from '../instance-cells';
 import type { IsletZones } from '../islet-zones';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
+import type { StandingRoom } from '../standing-room';
 import type { Crown } from '../tree-cover-map';
 import { lightLeavesFromBothSides } from './leaf-light';
 import { DRAWN_BY_THE_PAINTED_BARK, FROND_CUTOFF, paintFrondPicture } from './palm-pictures';
@@ -103,6 +104,8 @@ export interface PalmsDependencies {
   random: Random;
   /** The young palms' own, so that the grown ones stand as they did before there were any. */
   youngRandom: Random;
+  /** What stands where: each palm is written down in it, and each young one asks it for room. */
+  standingRoom: StandingRoom;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
   /** Where a spot lies on the ring of land (the plants' belts: plants.ts). */
@@ -325,6 +328,18 @@ function findYoungSpots(dependencies: PalmsDependencies, grown: readonly PalmSpo
     const isClear = (others: readonly PalmSpot[], by: number) =>
       others.every((other) => Math.hypot(other.x - x, other.z - z) >= by);
     if (!isClear(spots, young.apart) || !isClear(grown, young.fromAGrownPalm[0])) continue;
+    // It asks for room as a shrub does: a fountain of fronds from the ground, twice a man's height.
+    const asStanding = {
+      x,
+      z,
+      storey: 'shrub' as const,
+      wood: young.standsAs.wood,
+      crown: young.standsAs.crown,
+      leavesFrom: 0,
+      leavesTo: young.standsAs.height,
+    };
+    if (!dependencies.standingRoom.hasRoomFor(asStanding)) continue;
+    dependencies.standingRoom.take(asStanding);
     spots.push({ x, z, ground: height, isByLagoon: false });
   }
   return spots;
@@ -363,6 +378,35 @@ function growYoungFronds(
     );
     frondMesh.setColorAt(first + f, colour);
   }
+}
+
+// How a grown palm stands, for the room it takes (standing-room.ts), as shares of its size: how
+// far its swollen foot reaches, how much of its fronds' length its crown reaches level, and how
+// far below the crown's middle its lowest fronds hang.
+const FOOT_REACH = 0.34;
+const CROWN_SHARE = 0.8;
+const HANGS_BELOW_CROWN = 2.6;
+/** Two palms' trunks come no nearer each other than this, anywhere along them; one that would is leaned afresh so many times. */
+const TRUNKS_APART = 0.9;
+const LEANS_TRIED = 4;
+const SAMPLED_ALONG_A_TRUNK = 6;
+
+/** Whether two trunks, each a line from foot to crown, come too near each other anywhere. */
+function comeTooNear(footA: Vector3, crownA: Vector3, footB: Vector3, crownB: Vector3): boolean {
+  if (footA.distanceTo(footB) > footA.distanceTo(crownA) + footB.distanceTo(crownB)) return false;
+  for (let a = 1; a <= SAMPLED_ALONG_A_TRUNK; a++) {
+    for (let b = 1; b <= SAMPLED_ALONG_A_TRUNK; b++) {
+      const alongA = a / SAMPLED_ALONG_A_TRUNK;
+      const alongB = b / SAMPLED_ALONG_A_TRUNK;
+      const apart = Math.hypot(
+        footA.x + (crownA.x - footA.x) * alongA - footB.x - (crownB.x - footB.x) * alongB,
+        footA.y + (crownA.y - footA.y) * alongA - footB.y - (crownB.y - footB.y) * alongB,
+        footA.z + (crownA.z - footA.z) * alongA - footB.z - (crownB.z - footB.z) * alongB,
+      );
+      if (apart < TRUNKS_APART) return true;
+    }
+  }
+  return false;
 }
 
 function createTrunk(trunk: TrunkConfig): Trunk {
@@ -410,16 +454,38 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   };
 
   const spots = findSpots(dependencies);
-  const youngSpots = findYoungSpots(dependencies, spots);
   const grownFronds = spots.length * fronds.perPalm;
+  // (room for every young palm there may be: how many there are is known once the grown stand)
   const frondMesh = new InstancedMesh(
     frondShape,
     frondMaterial,
-    grownFronds + youngSpots.length * palmsConfig.young.fronds,
+    grownFronds + palmsConfig.young.count * palmsConfig.young.fronds,
   );
   const crowns: Crown[] = [];
+  const { standingRoom } = dependencies;
+  // Each palm's trunk as a line from its foot to its crown: no two may cross.
+  const trunkLines: { foot: Vector3; crown: Vector3 }[] = [];
+  const crossesAnother = (palm: Palm, foot: Vector3): boolean =>
+    trunkLines.some((other) => comeTooNear(foot, palm.crown, other.foot, other.crown));
   spots.forEach((spot, index) => {
-    const palm = placePalm(random, spot, index);
+    const foot = new Vector3(spot.x, spot.ground, spot.z);
+    let palm = placePalm(random, spot, index);
+    // One that would lean through another is given another lean, a few times over.
+    for (let again = 0; again < LEANS_TRIED && crossesAnother(palm, foot); again++) {
+      palm = placePalm(random, spot, index);
+    }
+    trunkLines.push({ foot, crown: palm.crown });
+    const crownHeight = palm.crown.y - spot.ground;
+    standingRoom.take({
+      x: spot.x,
+      z: spot.z,
+      storey: 'tree',
+      wood: FOOT_REACH * palm.size,
+      crown: CROWN_SHARE * fronds.length * palm.size * palm.crownSize,
+      leavesFrom: crownHeight - HANGS_BELOW_CROWN * palm.size,
+      leavesTo: crownHeight + fronds.length * palm.size,
+      crownsMeet: true,
+    });
     trunksByKind[palm.kind].palms.push(palm.matrix);
     crowns.push({
       x: palm.crown.x,
@@ -430,6 +496,8 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     growFronds(random, palm, frondMesh, index * fronds.perPalm);
   });
 
+  const youngSpots = findYoungSpots(dependencies, spots);
+  frondMesh.count = grownFronds + youngSpots.length * palmsConfig.young.fronds;
   youngSpots.forEach((spot, index) => {
     growYoungFronds(
       dependencies.youngRandom,

@@ -213,7 +213,6 @@ export const plantBenches: Bench[] = [
   {
     name: 'spider-lily',
     kind: 'rosette',
-    alone: true,
     near: [-8, 145],
     views: [
       {
@@ -237,7 +236,6 @@ export const plantBenches: Bench[] = [
   {
     name: 'beach-sunflower',
     kind: 'beachSunflower',
-    alone: true,
     near: [-8, 142],
     views: [
       {
@@ -271,7 +269,6 @@ export const plantBenches: Bench[] = [
   {
     name: 'pandanus',
     kind: 'screwPine',
-    alone: true,
     near: [0, 140],
     views: [
       { name: 'roots-at-arms-length', away: 1.4, eye: 1.6, aim: 0.7, bearing: 90 },

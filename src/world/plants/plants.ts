@@ -23,6 +23,7 @@ import type { InstanceCells } from '../instance-cells';
 import type { NearInstances } from '../near-instances';
 import type { IsletZones } from '../islet-zones';
 import type { GroundHeight, Landmarks } from '../landmarks';
+import type { StandingRoom } from '../standing-room';
 import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
@@ -37,8 +38,10 @@ import { drawSprigPictures, SPRIG_CELL_SHOWS } from './rosette-pictures';
 import { worldConfig } from '../world-config';
 
 export interface PlantsDependencies {
-  /** The stream that places the plants. (Their shapes come from a stream of their own.) */
-  random: Random;
+  /** A stream of its own for each kind's places, by the kind's name. (Their shapes come from streams of their own.) */
+  randomFor: (kind: string) => Random;
+  /** What stands where: each plant asks it for room, and is written down in it. */
+  standingRoom: StandingRoom;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
   /** Where a spot lies on the ring of land: the plants grow in belts that follow its shores. */
@@ -120,6 +123,22 @@ export interface Plants {
   /** The crown of every shrub and tree as it lies over the ground, for the litter under it. */
   crowns: Crown[];
 }
+
+const PLANTED_IN_ORDER = [
+  'groveTree',
+  'broadleafTree',
+  'treeHeliotrope',
+  'screwPine',
+  'beachShrub',
+  'scrubBush',
+  'beachSunflower',
+  'rosette',
+  'stump',
+  'vineMat',
+  'fallenFrond',
+  'coralLump',
+  'coconut',
+] as const;
 
 /** A crown's litter lies within this share of how far the model's leaves reach, at their widest. */
 const CROWN_SHARE_OF_REACH = 0.8;
@@ -238,8 +257,11 @@ function withoutItsGreen(picture: HTMLCanvasElement, tint: string): HTMLCanvasEl
 const LEAF_CUTOFF = 0.5;
 
 export function createPlants(dependencies: PlantsDependencies): Plants {
-  const { random, groundHeight, landmarks, isletZones, isInRock, instanceCells, photographs } =
+  const { groundHeight, landmarks, isletZones, isInRock, instanceCells, photographs } =
     dependencies;
+  const { standingRoom } = dependencies;
+  // (each kind's own stream, set as its planting begins: its rule and its colours draw from it)
+  let random: Random = dependencies.randomFor('before any');
   const { kinds } = plantsConfig;
   const models = createPlantModels();
   /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
@@ -363,7 +385,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const inPandanusGrove = (x: number, z: number) =>
     Math.sin(x * 0.11 + 1.7 * Math.sin(z * 0.07)) * Math.sin(z * 0.13 + 0.5) > 0.3;
 
-  // The order is the order they are planted in, which the stream of random numbers depends on.
+  // (they are planted in PLANTED_IN_ORDER, each from its own stream of random numbers)
   const plantKinds: PlantKind[] = [
     {
       // The hedge behind the ocean beach. Where the sea beats hardest its salt cuts the scrub
@@ -751,8 +773,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
 
   function plant(kind: PlantKind): void {
     const { config, parts, sizeAt, chooseColour, crownKind, triedBetween } = kind;
+    random = dependencies.randomFor(kind.name);
     const meshes = meshesOf(kind);
-    const crownReach = CROWN_SHARE_OF_REACH * levelReachOf(parts[0].model);
+    const reach = levelReachOf(parts[0].model);
+    const crownReach = CROWN_SHARE_OF_REACH * reach;
+    const { stands } = config;
     const { apart } = config;
     standing.length = 0;
     let planted = 0;
@@ -774,6 +799,24 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       spot.grove = isletZones.grove(x, z);
       const size = sizeAt(spot);
       if (size === 0) continue;
+      // The room it asks for among what stands already; what merely lies on the ground asks
+      // only not to lie inside a trunk or a shrub.
+      const asStanding =
+        stands === undefined
+          ? null
+          : {
+              x,
+              z,
+              storey: stands.storey,
+              wood: stands.wood * size,
+              crown: reach * size,
+              leavesFrom: stands.leaves[0] * size,
+              leavesTo: stands.leaves[1] * size,
+              creeps: stands.creeps,
+              crownsMeet: stands.crownsMeet,
+            };
+      if (asStanding === null ? standingRoom.isTakenAt(x, z) : !standingRoom.hasRoomFor(asStanding))
+        continue;
       if (
         apart !== undefined &&
         standing.some(
@@ -803,6 +846,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       }
       if (crownKind !== undefined) crowns.push({ x, z, reach: crownReach * size, kind: crownKind });
       if (apart !== undefined) standing.push({ x, z, size });
+      if (asStanding !== null) standingRoom.take(asStanding);
       planted++;
     }
 
@@ -859,6 +903,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     }
   }
 
-  for (const kind of plantKinds) plant(kind);
+  // The largest first, so that the smaller find their room round them: trees, shrubs, the
+  // ground's plants, and last what merely lies there.
+  for (const name of PLANTED_IN_ORDER) {
+    const kind = plantKinds.find((one) => one.name === name);
+    if (kind === undefined) throw new Error(`no kind of plant is called ${name}`);
+    plant(kind);
+  }
   return { crowns };
 }

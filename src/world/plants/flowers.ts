@@ -11,6 +11,7 @@ import { mix } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
 import { addInstances, coloursAreSet, createInstancePlacer, whiteMaterial } from '../instances';
 import type { IsletZones } from '../islet-zones';
+import type { StandingRoom } from '../standing-room';
 import type { GroundHeight, Landmarks } from '../landmarks';
 import { ANY_DIRECTION, findPlace, squareAround } from '../placing';
 import type { IsInRock } from '../rocks/rocks';
@@ -19,6 +20,8 @@ import { flowersConfig as config } from './flowers-config';
 import { plantsConfig } from './plants-config';
 
 export interface FlowersDependencies {
+  /** What stands where: no flower grows inside a shrub or a trunk. */
+  standingRoom: StandingRoom;
   scene: Scene;
   /** The flowers' own stream. */
   random: Random;
@@ -95,6 +98,7 @@ export function createFlowers(dependencies: FlowersDependencies): void {
         !isInRock(x, z, config.clearOfRocks) &&
         landmarks.pathDistance(x, z) > config.clearOfPaths &&
         isletZones.grove(x, z) < 0.5 &&
+        !dependencies.standingRoom.isTakenAt(x, z) &&
         random() < flowersAt(x, z).taken,
     );
     if (place === null) continue;

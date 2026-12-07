@@ -3035,6 +3035,42 @@ this; it read mid-50s to 60 before it.** The first things to cut "where least no
 performance pass comes: every third rosette's card beyond 15 m, grown in by degrees as the close-up parts
 are; twigs as two-sided ribbons; the bark's strip at half its size.
 
+**The island planted again by one rule of space** (the same night; step 3). `src/world/standing-room.ts`
+keeps what stands where and owns the one rule for what may stand beside what: wood keeps clear of wood; a
+trunk stands at a shrub's edge and never up through its middle; shrubs merge to half their reaches, as a
+hedge is one mass; leaves at the same height keep apart, but a shrub or a lily may stand under a crown that
+begins well above it; a plant of the ground is not swallowed by a shrub, though creepers run in under its
+edge; a palm's fronds may go in among the next palm's and a grove's roof is closed. Everything asks it for
+room and is written down in it, the largest first: the palms (two that would lean through each other are
+leaned afresh), the young palms, then the trees, the shrubs, the ground's plants and what merely lies there
+(`PLANTED_IN_ORDER` in `plants.ts`); grass and flowers come last and none grows inside a shrub or a trunk.
+Each kind of plant now places itself from a stream of random numbers of its own, by name, as the rest of the
+island does. `node tools/look/standing-count.ts` says how many stand and how many pairs break the rule:
+**1,654 stand and none does**, and every kind still found its full number (2,246 of the turf's 9,000 tufts
+had been inside shrubs). Every plant on the island has moved; the benches find their plants afresh.
+*Not yet in the rule:* a leaning palm's crown is taken to be over its foot; a hedge shrub's leaves may still
+run through a neighbour's of another kind at the half they are allowed to merge; nothing leans away from
+its neighbour towards the light, and nothing clumps by seed fall but the young palms.
+
+**The critic on the hedge** (the same night): at arm's length no, at 3 to 4 m no, at 9 m nearly. Acted on
+at once: its leaves were "short round paddles" (drawn in to a spoon two and a half times as long as wide; the
+photograph's leaf is a nursery plant's and broad); its rosettes "plates on sticks" (now cups: the outer
+leaves too stand well up, and a rosette is a quarter larger, so the dome closes); its wood "chocolate rods"
+(a pale tan-grey now); a bright fringe and dark pinholes at the leaves' edges (the picture is read a little
+inside the leaf's own edge and stalk); one yellow leaf to every rosette, "yellow balls" from 8 m (rarer and
+duller); grass up through the bush (gone with the planting by the rule of space). **Still open from its
+list:**
+- *No gloss:* the brightest of our leaves reach two thirds of the photographs' brightest; "matte lime
+  plastic". And under cloud the bush is lit as it is in sun.
+- *No shade inside or under it:* the ground at its foot is hardly darker than open ground; real naupaka is a
+  dark cave under a closed roof, over a litter of its dead leaves.
+- *Twigs appear between 6 m and 4 m* (it saw them switch on in stills), straight, of one thickness, meeting
+  in butt ends; and no stems show from further off, where the rosettes then hang.
+- *Sameness:* every rosette is built the one way and faces much the same way; the tree behind wears a like
+  whorl, so shrub and tree read as one plant at two sizes (the broadleaf tree's painted leaf: its own round).
+- *No thickness* to a leaf; *no white half-flowers or berries*, which mark the plant; no sprawl of stems
+  onto the sand at its edge.
+
 ## Later
 
 - More passes on the reef.

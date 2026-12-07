@@ -260,6 +260,8 @@ export const palmsConfig = {
     tint: [1.03, 1.07, 0.84],
     /** Its fronds spring from this far above the ground. */
     footHeight: 0.08,
+    /** The room one takes among the other plants: its wood, its fronds' reach and its height. */
+    standsAs: { wood: 0.12, crown: 1.2, height: 2.4 },
   },
 
   /** How far a palm, fronds and all, can reach from its foot. */

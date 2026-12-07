@@ -72,6 +72,8 @@ interface SceneDebugHooks {
       render: { triangles: number; calls: number };
     };
   };
+  /** How many plants stand, and how many pairs of them break the rule of space. */
+  standing(): { standing: number; clashes: number };
 }
 
 interface Window {

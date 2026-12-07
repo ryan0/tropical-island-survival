@@ -14,13 +14,21 @@ import { createRandomStreams } from '../../core/random';
 // tenths of the way along. Its upper half is read for both halves of ours (the lower is turned
 // from the camera, and narrow).
 const PICTURE = { width: 512, height: 256, stalk: [46.7, 118.7], tip: [330, 141.3] } as const;
+// (The photograph's leaf is a nursery plant's, broad for its length: a beach leaf is two and a
+// half times as long as it is wide, a spoon with a wedge for a handle, and ours was "short round
+// paddles" until its edge was drawn in to that. The picture is read out to the photograph's own
+// edge all the same, so that the whole of its face is on ours.)
 const OUTLINE: readonly (readonly [along: number, edge: number])[] = [
-  [0.26, 0.095],
-  [0.5, 0.235],
-  [0.72, 0.28],
-  [0.9, 0.21],
+  [0.14, 0.035],
+  [0.36, 0.105],
+  [0.58, 0.185],
+  [0.78, 0.2],
+  [0.93, 0.13],
   [1, 0],
 ];
+// The picture is read a little inside the leaf's own edge and stalk: at them it holds the light
+// rim and the dark gaps of what lay round the leaf, which showed as a fringe and as pinholes.
+const READ_INSIDE = { edge: 0.82, fromStalk: 0.12 };
 
 const LEAVES = 11;
 const GREEN: Triple = [1, 1, 1];
@@ -28,9 +36,11 @@ const GREEN: Triple = [1, 1, 1];
 const TURN_BETWEEN_LEAVES = 2.39996;
 // From the innermost leaf to the outermost: how far each stands up from lying flat (radians),
 // how long it is, and how far its tip bends back down.
-const RISES: readonly [inner: number, outer: number] = [1.25, 0.42];
+// (a rosette is a cup, a head like a lettuce's: its outer leaves too stand well up and only
+// their tips turn out. Lying nearly flat they were "plates on sticks".)
+const RISES: readonly [inner: number, outer: number] = [1.38, 0.82];
 const LENGTHS: readonly [inner: number, outer: number] = [0.5, 1];
-const BENDS_BACK: readonly [inner: number, outer: number] = [0.08, 0.42];
+const BENDS_BACK: readonly [inner: number, outer: number] = [0.04, 0.62];
 /** How far a leaf's edges stand above its midrib, as a share of its half width: it is folded like a boat, a little. */
 const FOLD = 0.16;
 /**
@@ -41,7 +51,7 @@ const FOLD_IN_THE_LIGHT = 0.06;
 /** How many shapes of rosette there are: one for each of a leaf atlas's four sprigs. */
 export const ROSETTE_SHAPES = 4;
 /** This share of a rosette's outer leaves are old and yellowed, to this colour beside the green. */
-const YELLOWED = { share: 0.07, tint: [1.22, 1.08, 0.62] as Triple };
+const YELLOWED = { share: 0.05, tint: [1.12, 1.04, 0.72] as Triple };
 const rosetteStreams = createRandomStreams(192837465);
 
 /** One leaf from the rosette's middle: `out` is the level way it grows, `rise` how steeply. */
@@ -87,13 +97,13 @@ function addLeaf(
       middle[2] + acrossZ * half * side + normal[2] * lift,
     ];
     // Where the picture is read: along the midrib, and out to the leaf's upper edge for both sides.
-    const midU = (stalkX + alongX * along) / PICTURE.width;
-    const midV = 1 - (stalkY + alongY * along) / PICTURE.height;
-    const outU =
-      (stalkX + alongX * along + (alongY / pictureLength) * edge * pictureLength) / PICTURE.width;
+    const read = READ_INSIDE.fromStalk + (1 - READ_INSIDE.fromStalk) * along * 0.97;
+    const readEdge = edge * READ_INSIDE.edge * pictureLength;
+    const midU = (stalkX + alongX * read) / PICTURE.width;
+    const midV = 1 - (stalkY + alongY * read) / PICTURE.height;
+    const outU = (stalkX + alongX * read + (alongY / pictureLength) * readEdge) / PICTURE.width;
     const outV =
-      1 -
-      (stalkY + alongY * along - (alongX / pictureLength) * edge * pictureLength) / PICTURE.height;
+      1 - (stalkY + alongY * read - (alongX / pictureLength) * readEdge) / PICTURE.height;
     rows.push({ middle, left: edgeAt(-1), right: edgeAt(1), normal, uv: [midU, midV, outU, outV] });
   }
   const corner = (point: Triple, normal: Triple, u: number, v: number, lit: number): void => {
@@ -171,8 +181,8 @@ export function createNaupakaRosette(which: number): BufferGeometry {
       mixed(RISES) + (random() - 0.5) * 0.4,
       mixed(LENGTHS) * (0.8 + random() * 0.4),
       mixed(BENDS_BACK) * (0.5 + random()),
-      // (the young leaves in the middle are the lightest)
-      1.06 - 0.14 * outward + (random() - 0.5) * 0.08,
+      // (the young leaves in the middle are the lightest: pale, tight, standing up)
+      1.16 - 0.24 * outward + (random() - 0.5) * 0.08,
       outward > 0.6 && random() < YELLOWED.share ? YELLOWED.tint : GREEN,
     );
   }

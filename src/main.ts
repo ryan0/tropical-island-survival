@@ -82,6 +82,7 @@ import { createGentleFloorPicture } from './sea/gentle-floor-picture';
 import { createSeaReach } from './sea/sea-reach';
 import { createInstanceCells } from './world/instance-cells';
 import { createNearInstances } from './world/near-instances';
+import { createStandingRoom } from './world/standing-room';
 import { createKeptGroundHeight } from './world/kept-ground-height';
 import { createIslandShape } from './world/island-shape';
 import { createIsletZones } from './world/islet-zones';
@@ -139,6 +140,7 @@ const clouds = createClouds({
 });
 const instanceCells = createInstanceCells(scene);
 const nearInstances = createNearInstances(scene, instanceCells);
+const standingRoom = createStandingRoom();
 const dayCycle = createDayCycle();
 const skyLight = createSkyLight();
 const uniforms = createSharedUniforms(
@@ -232,6 +234,7 @@ const isletZones = createIsletZones(
 const palms = createPalms({
   random: randomStream('palms'),
   youngRandom: randomStream('young palms'),
+  standingRoom,
   groundHeight: island.groundHeight,
   landmarks,
   isletZones,
@@ -242,19 +245,9 @@ const palms = createPalms({
   maxAnisotropy,
   photographs: plantPhotographs,
 });
-createGrass({
-  random: randomStream('grass'),
-  groundHeight: island.groundHeight,
-  landmarks,
-  sandbank: island.sandbank,
-  isInRock: rocks.isInRock,
-  isUnderGrove: (x, z) => isletZones.grove(x, z) > 0.5,
-  uniforms,
-  instanceCells,
-  nearInstances,
-});
 const plants = createPlants({
-  random: randomStream('plants'),
+  randomFor: (kind) => randomStream(`plants: ${kind}`),
+  standingRoom,
   groundHeight: island.groundHeight,
   landmarks,
   isletZones,
@@ -269,6 +262,19 @@ const plants = createPlants({
   instanceCells,
   maxAnisotropy,
 });
+// (after the palms and the plants: no tuft grows inside one)
+createGrass({
+  random: randomStream('grass'),
+  groundHeight: island.groundHeight,
+  landmarks,
+  sandbank: island.sandbank,
+  isInRock: rocks.isInRock,
+  isUnderGrove: (x, z) => isletZones.grove(x, z) > 0.5,
+  uniforms,
+  instanceCells,
+  nearInstances,
+  standingRoom,
+});
 uniforms.uTreeCover.value = createTreeCoverMap([...palms.crowns, ...plants.crowns]);
 createFlowers({
   scene,
@@ -277,6 +283,7 @@ createFlowers({
   isInRock: rocks.isInRock,
   landmarks,
   isletZones,
+  standingRoom,
 });
 createBeachFinds({
   scene,
@@ -523,6 +530,7 @@ testHooks.install({
   seaFloor,
   breakerArc: crests.arc,
   breakerFrontPoint: frontPoint,
+  standing: () => standingRoom.count(),
   setWaveTime(time) {
     uniforms.uTime.value = time;
   },

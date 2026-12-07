@@ -14,7 +14,7 @@ import { createPlantShape, type PlantModel, type PlantShape } from './plant-shap
 // sky, and at a bush's edge the thin brown stems under them show. A cup is a hand and a half
 // across whatever the bush's size: a bush twice as tall has four times as many, not cups twice
 // as large, so a tall one is a model of its own (`grown`) and not the low one drawn larger.
-const NAUPAKA = { facesSky: 0.55, hasNoSecondLayer: true } as const;
+const NAUPAKA = { facesSky: 0.42, hasNoSecondLayer: true } as const;
 // Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
 // that come out of the ground, so that nothing hangs in the air. A mound's rosettes are gathered
 // by where they lie round its foot, so many groups round and so many up (for a bush of size 1),
@@ -25,13 +25,13 @@ const NAUPAKA_WOOD = {
   branchGroups: 4,
   forksAt: { branch: 0.36, twig: 0.7 },
   thick: { stem: 0.026, branch: 0.016, twig: 0.01, tip: 0.007 },
-  /** Grey-brown, as a multiple of the atlas's bark, which is a tan. */
-  shade: [0.4, 0.42, 0.44] as Triple,
+  /** A pale tan-grey, as a multiple of the atlas's bark, which is a tan. (Darker, it was "chocolate rods".) */
+  shade: [0.92, 0.98, 1.02] as Triple,
   /** A stem enters the ground this far below it, and this share of the way in towards the mound's foot. */
   rootedBelow: 0.12,
   footInwards: 0.3,
 } as const;
-const NAUPAKA_ROSETTE = 0.155;
+const NAUPAKA_ROSETTE = 0.19;
 const NAUPAKA_ROSETTES = 220;
 // A bush is a mound with three lower ones against it: each mass's middle and reach, how far its
 // leaves go below its middle, and its share of the bush's rosettes.
