@@ -337,6 +337,10 @@ export const plantBenches: Bench[] = [
       { name: 'outline-against-the-sky', away: 9, eye: 0.5, aim: 3, bearing: 300, fieldOfView: 45 },
       { name: 'from-14-m', away: 14, eye: 1.7, aim: 2.4, bearing: 90, fieldOfView: 30 },
       { name: 'under-the-crown', away: 2.5, eye: 1.6, aim: 2.6, bearing: 90, fieldOfView: 60 },
+      // (its fruit hangs in a low head: from four sides, so that one of them shows it)
+      { name: 'fruit-from-the-north', away: 2.4, eye: 1.7, aim: 3, bearing: 0, fieldOfView: 50 },
+      { name: 'fruit-from-the-south', away: 2.4, eye: 1.7, aim: 3, bearing: 180, fieldOfView: 50 },
+      { name: 'fruit-from-the-west', away: 2.4, eye: 1.7, aim: 3, bearing: 270, fieldOfView: 50 },
       { name: 'walking-up', away: 7, eye: 1.7, aim: 2, bearing: 90 },
     ],
   },

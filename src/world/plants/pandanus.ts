@@ -294,18 +294,20 @@ const SKIRT = {
   ofAHead: [1, 0.7, 1.15, 0.6, 0.85],
 };
 
-// The fruit: a head of wedge-shaped keys, each a knob, orange where ripe. It hangs in a low
+// The fruit: a head of wedge-shaped keys, each standing out of it, orange where ripe. It hangs in a low
 // head (a shape says which). (The leaves' material draws it on some trees only: plants.ts.)
 const FRUIT = {
   /** Half its width and half its length. */
-  radii: [0.088, 0.112],
+  radii: [0.105, 0.13],
   hangs: 0.2,
-  around: 14,
-  rings: 8,
-  knobs: 0.3,
-  knob: [1, 0.62, 0.12] as Triple,
-  between: [0.42, 0.26, 0.05] as Triple,
-  atStalk: [0.45, 0.5, 0.16] as Triple,
+  /** So many keys round it and so many rings of them; each stands so far out of the ball and fills so much of its cell. */
+  around: 12,
+  rings: 7,
+  standsOut: 0.1,
+  keyFills: 0.8,
+  key: [0.98, 0.62, 0.16] as Triple,
+  between: [0.3, 0.2, 0.06] as Triple,
+  atStalk: [0.5, 0.56, 0.2] as Triple,
 };
 
 const UP: Triple = [0, 1, 0];
@@ -401,9 +403,14 @@ function addLeaf(into: Triangles, leaf: Leaf, lengths: number, widened: number):
   }
 }
 
-/** A head of keys hanging from `from` the way `hangs` runs: a knobbed ball, or from afar a plain one. */
-function addFruit(into: Triangles, from: Triple, hangs: Triple, isKnobbed: boolean): void {
-  const { radii, around, rings, knobs, knob, between, atStalk } = FRUIT;
+/**
+ * A head of keys hanging from `from` the way `hangs` runs: a dark ball with a key standing out of
+ * it over each of its cells, each key a facet of its own shade, lit as it faces; or from afar a
+ * plain ball of the keys' colour. (Knobbed by pushing every second corner of one ball out, it
+ * was smooth wedges, "a tangerine", "peeled segments".)
+ */
+function addFruit(into: Triangles, from: Triple, hangs: Triple, hasKeys: boolean): void {
+  const { radii, around, rings, standsOut, key, between, atStalk } = FRUIT;
   const middle: Triple = [
     from[0] + hangs[0] * radii[1],
     from[1] + hangs[1] * radii[1],
@@ -412,20 +419,25 @@ function addFruit(into: Triangles, from: Triple, hangs: Triple, isKnobbed: boole
   const axis: Triple = [-hangs[0], -hangs[1], -hangs[2]];
   const first = unit(cross(axis, Math.abs(axis[1]) < 0.9 ? UP : [1, 0, 0]));
   const second = cross(axis, first);
-  const corner = (ring: number, segment: number): Corner => {
-    const down = (ring / rings) * Math.PI;
-    const round = (segment / around) * FULL_TURN;
-    const isKnob = isKnobbed && ring > 0 && ring < rings && (ring + segment) % 2 === 0;
-    const out = Math.sin(down) * radii[0] * (isKnob ? 1 + knobs : 1);
-    const along = Math.cos(down) * radii[1] * (isKnob ? 1 + knobs : 1);
-    const normal: Triple = [
-      Math.sin(down) * (Math.cos(round) * first[0] + Math.sin(round) * second[0]) +
-        Math.cos(down) * axis[0],
-      Math.sin(down) * (Math.cos(round) * first[1] + Math.sin(round) * second[1]) +
-        Math.cos(down) * axis[1],
-      Math.sin(down) * (Math.cos(round) * first[2] + Math.sin(round) * second[2]) +
-        Math.cos(down) * axis[2],
-    ];
+  /** The way out of the ball's middle at so far down it and so far round. */
+  const outAt = (down: number, round: number): Triple => [
+    Math.sin(down) * (Math.cos(round) * first[0] + Math.sin(round) * second[0]) +
+      Math.cos(down) * axis[0],
+    Math.sin(down) * (Math.cos(round) * first[1] + Math.sin(round) * second[1]) +
+      Math.cos(down) * axis[1],
+    Math.sin(down) * (Math.cos(round) * first[2] + Math.sin(round) * second[2]) +
+      Math.cos(down) * axis[2],
+  ];
+  /** A corner on the ball made so many times as large, facing `faces`. */
+  const corner = (
+    down: number,
+    round: number,
+    large: number,
+    faces: Triple,
+    colour: Triple,
+  ): Corner => {
+    const out = Math.sin(down) * radii[0] * large;
+    const along = Math.cos(down) * radii[1] * large;
     return [
       middle[0] +
         out * (Math.cos(round) * first[0] + Math.sin(round) * second[0]) +
@@ -438,20 +450,57 @@ function addFruit(into: Triangles, from: Triple, hangs: Triple, isKnobbed: boole
         along * axis[2],
       PICTURE.plain[0],
       PICTURE.plain[1],
-      normal[0],
-      normal[1],
-      normal[2],
-      ring <= 1 ? atStalk : isKnob || !isKnobbed ? knob : between,
+      faces[0],
+      faces[1],
+      faces[2],
+      colour,
     ];
+  };
+  const quad = (
+    downs: readonly [number, number],
+    rounds: readonly [number, number],
+    large: number,
+    faces: Triple | null,
+    colour: Triple,
+  ) => {
+    const at = (down: number, round: number) =>
+      corner(down, round, large, faces ?? outAt(down, round), colour);
+    const a = at(downs[0], rounds[0]);
+    const b = at(downs[1], rounds[0]);
+    const c = at(downs[1], rounds[1]);
+    const d = at(downs[0], rounds[1]);
+    into.add(a, b, d);
+    into.add(b, c, d);
   };
   for (let ring = 0; ring < rings; ring++) {
     for (let segment = 0; segment < around; segment++) {
-      const a = corner(ring, segment);
-      const b = corner(ring + 1, segment);
-      const c = corner(ring + 1, segment + 1);
-      const d = corner(ring, segment + 1);
-      into.add(a, b, d);
-      into.add(b, c, d);
+      const downs: [number, number] = [(ring / rings) * Math.PI, ((ring + 1) / rings) * Math.PI];
+      // (each ring of keys is set half a key round from the last, as bricks are)
+      const set = ring % 2 === 0 ? 0 : 0.5;
+      const rounds: [number, number] = [
+        ((segment + set) / around) * FULL_TURN,
+        ((segment + set + 1) / around) * FULL_TURN,
+      ];
+      // (green towards its stalk, and no two keys one shade)
+      const ripe = Math.min(1, ring / (rings * 0.45));
+      const shade = 0.82 + 0.36 * (0.5 + 0.5 * Math.sin(ring * 7.3 + segment * 4.1));
+      const colour = mixed(atStalk, key, ripe).map((c) => c * shade) as [number, number, number];
+      if (!hasKeys) {
+        quad(downs, rounds, 1, null, colour);
+        continue;
+      }
+      quad(downs, rounds, 1, null, between);
+      // The key: the cell drawn in towards its own middle, and stood out of the ball.
+      const downMid = (downs[0] + downs[1]) / 2;
+      const roundMid = (rounds[0] + rounds[1]) / 2;
+      const drawnIn = (value: number, mid: number) => mid + (value - mid) * FRUIT.keyFills;
+      quad(
+        [drawnIn(downs[0], downMid), drawnIn(downs[1], downMid)],
+        [drawnIn(rounds[0], roundMid), drawnIn(rounds[1], roundMid)],
+        1 + standsOut,
+        outAt(downMid, roundMid),
+        colour,
+      );
     }
   }
 }

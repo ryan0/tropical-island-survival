@@ -3357,7 +3357,8 @@ a desktop's size". Each of these was the last word on its kind but for the three
   second shape, for their larger trees (an old grove tree is one great stem and a slender second; an old
   Cordia is stouter, leans the other way and forks lower; an old pandanus is taller in the trunk, with six
   heads), about half of each (`groveTreeIsOldFromSize`, `broadleafTreeIsOldFromSize`,
-  `pandanus.isOldFromSize`; a part's `larger` in `plants.ts`); and every tree's wood is stained dark where it stands
+  `pandanus.isOldFromSize`; a part's `larger` in `plants.ts`); the pandanus's fruit is a dark ball with a key
+  standing out of each of its cells, each its own shade; and every tree's wood is stained dark where it stands
   in the ground; a pandanus's root springs out of the trunk from a collar and turns down, and two more leave
   from under the fork in place of the ones that hung in the air beside its branches; Cordia's bark is evened.
 - *The scrub (its first critic).* No. "Rosettes held up on straight, thin, bare poles in a radiating lattice,
@@ -3386,7 +3387,7 @@ a desktop's size". Each of these was the last word on its kind but for the three
   rewrite the same line of three.js's shader and cannot yet be had together); long curving leaf stalks; a
   flower that is a ruffled trumpet with a calyx; burls at the foot.
 - *The pandanus:* a root's cap and a bark less like a board; skirts of curling ribbons; a leaf's keel and
-  teeth; the fruit's own picture (its keys are in the Maui photograph; the leaf's picture has no room that
+  teeth; the fruit's own picture in place of its plain keys (its keys are in the Maui photograph; the leaf's picture has no room that
   does not bleed into the leaves far off); a trunk that leans.
 - *The scrub and the beach sunflower:* both critics name the stems first (straight, thin, fanned from one
   point): the twigs' knees and the branches that carry them one after another are in `rosette-wood.ts` now
