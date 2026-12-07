@@ -3803,6 +3803,15 @@ pineapple top" for the fifth time.
   what a next try needs: as many leaflets as the picture has, lying on the sand, on a rib as broad as a
   hand. Three builds and an afternoon's hour went on it; what is kept of them is the rule that an addition
   is put to the same blind test as a saving (`DECISIONS.md`, 43).
+- *And two tries that keep the sheet, by the same test.* A broad rib proud of it, a lower arch and no two
+  stretches hanging alike: three pairs of five for the trial and two against, and by the judge's own
+  reasons the rib won where it showed ("the woody spine that dominates" a dead frond) and the lower arch
+  lost ("a flat, short-toothed comb" against a tent with "body and shade"). The rib alone on the sheet as it
+  is: one pair of five, three against, and reasons that were of leaflets' number and spacing, which did not
+  differ. Not kept. Both of those judges chose the same letter every time they chose: where two ways differ
+  little a judge leans to one side, so the sides must be mixed, and a run of one letter read against the
+  key is "cannot tell". What every frond judge says both ways still lack is the same: leaflets "broken,
+  split, curled, clumped, missing and frayed", greyed unevenly, and fronds in heaps and not singly.
 - *The naupaka's flowers, "jagged pale star cut-outs" for two rounds:* five petals each run to a point
   made a paper crown. They are round-ended (`blunt` in `addPetals`).
 - *The lily's flowers* are a white the sun does not push past what a screen shows ("a glowing fuzzy tuft"),
@@ -3878,7 +3887,10 @@ each pair. From the afternoon: a critic's words say what is wrong and not which 
 fallen frond's close-up was built three times on words and settled in one blind choice, which is where it
 should have gone after the first. Two more causes named from reading were wrong (the dotted lines were not
 the ribs' and twigs' thickness; the mush in the middle distance was not how far off single things show):
-each cost a build to find out, and each was turned back. A picture two kinds wear is changed for both: the
+each cost a build to find out, and each was turned back. A blind choice is cheap (two minutes, five pairs) and
+says what a round of critics cannot: use it after the first build of anything, with the sides mixed by
+hand if the shuffle leaves them nearly all one way, and read a run of one letter against the key before
+believing it. A picture two kinds wear is changed for both: the
 lily's new green turned the sprouts teal, and the bench of one kind did not show it. And the hour of the
 "late afternoon" views (day phase 0.7) is mid-afternoon, with the sun still high: the critics' "late
 afternoon reads as noon" is partly the views' doing.
