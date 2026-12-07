@@ -180,7 +180,10 @@ export const plantsConfig = {
    * and all are fully there by `by` metres. Every such kind's `closeUpWithin` is a little over
    * `from`, so that its squares change shapes while the two are the same.
    */
-  closeUpOpens: { from: 6, by: 3 },
+  // (from just beyond where a shrub's nearest rosettes begin to be drawn as their own leaves,
+  // `rosettes.within`, to just within where those are full grown: a rosette's cup sinks under
+  // its leaves over the same steps as they grow)
+  closeUpOpens: { from: 4.9, by: 3.2 },
   /** The same for a tree, whose crown is looked up into from further off than a shrub is looked down on. */
   closeUpOpensOnATree: { from: 13, by: 8 },
   /**

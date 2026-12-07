@@ -22,6 +22,7 @@ const NAUPAKA = {
   cupped: 0.8,
   // (one closed roof of rosettes)
   shell: [0.9, 1.03],
+  cupSinksUnder: { flatter: 0.45, smaller: 0.88 },
 } as const;
 // Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
 // that come out of the ground, so that nothing hangs in the air. A mound's rosettes are gathered

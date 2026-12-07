@@ -42,6 +42,15 @@ export interface LeafMass {
    */
   shell?: readonly [inner: number, outer: number];
   /**
+   * For a mass whose nearest sprigs are drawn as their own leaves (plants.ts, `sprigAsLeaves`):
+   * close up, as the eye comes near, each cup sinks under those leaves: it lies so much flatter
+   * (a share of how far its corners stand up) and is so much smaller. The leaves are drawn
+   * over the cup, which bears their picture and is lit as part of the bush's round, and they
+   * are not quite where it shows them: left where it was, the cup showed round every leaf's
+   * edge as a line of pale dots ("dashed pale rims"); only made smaller, as outlines on them.
+   */
+  cupSinksUnder?: { flatter: number; smaller: number };
+  /**
    * How steeply its sprigs stand as cups, in radians from lying flat. A plant whose every twig
    * ends in a cup of leaves has each sprig's card folded up into one at every distance but the
    * furthest, and its picture is of those leaves laid open (rosette-pictures.ts): seen from the
@@ -276,6 +285,7 @@ function addStandingCup(
   sprig: Sprig,
   steepness: number,
   region: AtlasRegion | undefined,
+  sinksUnder?: LeafMass['cupSinksUnder'],
 ): void {
   const { size, shade } = sprig;
   const [px, py, pz] = sprig.centre;
@@ -287,10 +297,10 @@ function addStandingCup(
   const oz = ax * ey - ay * ex;
   const out = Math.cos(steepness) * size;
   const up = Math.sin(steepness) * size;
-  const corner = (across: -1 | 1, along: -1 | 1): Corner => [
-    px + (ax * across + ex * along) * out + ox * up,
-    py + (ay * across + ey * along) * out + oy * up,
-    pz + (az * across + ez * along) * out + oz * up,
+  const corner = (across: -1 | 1, along: -1 | 1, smaller = 1, flatter = 1): Corner => [
+    px + ((ax * across + ex * along) * out + ox * up * flatter) * smaller,
+    py + ((ay * across + ey * along) * out + oy * up * flatter) * smaller,
+    pz + ((az * across + ez * along) * out + oz * up * flatter) * smaller,
     u0 + (across + 1) * 0.25,
     v0 + (along + 1) * 0.25,
     sprig.litAs[0] - (ax * across + ex * along) * CUP_LIGHT_LEANS,
@@ -300,8 +310,31 @@ function addStandingCup(
   ];
   const middle: Corner = [px, py, pz, u0 + 0.25, v0 + 0.25, ...sprig.litAs, shade];
   const corners = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+  if (sinksUnder === undefined) {
+    for (let from = 0; from < 4; from++) {
+      triangles.add(middle, corners[from], corners[(from + 1) % 4], region);
+    }
+    return;
+  }
+  const { smaller, flatter } = sinksUnder;
+  const drawnIn = [
+    corner(-1, -1, smaller, flatter),
+    corner(1, -1, smaller, flatter),
+    corner(1, 1, smaller, flatter),
+    corner(-1, 1, smaller, flatter),
+  ];
+  const whole = (at: Corner): Shut => [at[0], at[1], at[2], at[5], at[6], at[7]];
   for (let from = 0; from < 4; from++) {
-    triangles.add(middle, corners[from], corners[(from + 1) % 4], region);
+    const to = (from + 1) % 4;
+    triangles.addOpening(
+      middle,
+      drawnIn[from],
+      drawnIn[to],
+      region,
+      whole(middle),
+      whole(corners[from]),
+      whole(corners[to]),
+    );
   }
 }
 
@@ -353,7 +386,7 @@ export function addLeafMass(
     if (closeUp !== null) {
       // (a standing cup is the same close up; a card that is no cup, carried by its own wood,
       // stays a card; any other opens into a cup as the eye nears)
-      if (cupped !== undefined) addStandingCup(closeUp, sprig, cupped, region);
+      if (cupped !== undefined) addStandingCup(closeUp, sprig, cupped, region, mass.cupSinksUnder);
       else if (mass.hasNoSecondLayer === true) addSprigCard(closeUp, sprig, sprig.size, region);
       else addSprigCup(closeUp, sprig, region);
     }
