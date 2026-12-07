@@ -37,14 +37,15 @@ const CORDIA_LEAF: RosetteLeaf = {
     [1, 0],
   ],
   readInside: { edge: 0.9, fromStalk: 0.02 },
-  leaves: 10,
-  // (the young ones stand, the rest hang at every angle below the shoot: held out level all
-  // round it, they were a parasol)
-  rises: [0.95, -0.35],
-  lengths: [0.66, 1],
+  leaves: 9,
+  // (one after another along the shoot's end, the young ones standing, the rest hanging at
+  // every angle below it: held out level all round its tip, they were a parasol)
+  rises: [0.55, -0.4],
+  lengths: [0.62, 1],
+  alongAShoot: { from: -0.72, to: 0.2, splay: 1.2, twig: [0.5, 0.5, 0.46] },
   bendsBack: [0.15, 0.8],
   shades: [1.1, 0.95],
-  laidOpen: { rises: [0.45, 0.05], bendsBack: 0.25 },
+  laidOpen: { rises: [0.3, 0.0], bendsBack: 0.25 },
   fold: 0.12,
   facesAcross: { atMidrib: -0.05, atEdge: 0.2 },
   yellowed: { share: 0.04, tint: [1.3, 1.05, 0.5] },
@@ -53,38 +54,34 @@ const CORDIA_LEAF: RosetteLeaf = {
 const PLAIN = plainSpotOf(CORDIA_LEAF.picture);
 /** One shape of spray in four is in flower. */
 const IN_FLOWER = 2;
-// (lengths as shares of the longest leaf's, stalk and all: a flower is a third of a leaf's blade
-// across; so many to a spray, standing so far out from its middle and so far up, above the
-// last leaves' stalks)
-const FLOWER: Petals & {
-  count: number;
-  out: readonly [number, number];
-  up: readonly [number, number];
-} = {
-  count: 3,
+// (lengths as shares of the longest leaf's, stalk and all: a flower is a quarter of a leaf
+// across, a crinkled trumpet; a spray in flower has two, at its shoot's tip, standing so far
+// above it)
+const FLOWER: Petals & { count: number; up: readonly [number, number] } = {
+  count: 2,
   petals: 6,
-  long: 0.19,
-  wide: 0.1,
+  long: 0.12,
+  wide: 0.066,
   fansOver: FULL_TURN,
+  flares: 0.7,
   // (brighter than a leaf is lit: a flower in the crown's shade was the brown of a dead leaf)
   petal: [1.7, 0.72, 0.1],
-  throat: [1.7, 1.05, 0.25],
-  out: [0.06, 0.2],
-  up: [0.3, 0.42],
+  throat: [1.5, 0.9, 0.2],
+  up: [0.1, 0.2],
 };
 
-/** What a spray of Cordia bears beside its leaves: on one shape in four, its orange flowers. */
+/** What a spray of Cordia bears beside its leaves: on one shape in four, its orange flowers at the shoot's tip. */
 function adorn(gathered: Gathered, which: number, random: Random): void {
   if (which !== IN_FLOWER) return;
+  const tip = CORDIA_LEAF.alongAShoot?.to ?? 0;
   for (let flower = 0; flower < FLOWER.count; flower++) {
     const round = random() * FULL_TURN;
-    const out = FLOWER.out[0] + (FLOWER.out[1] - FLOWER.out[0]) * random();
     const up = FLOWER.up[0] + (FLOWER.up[1] - FLOWER.up[0]) * random();
-    const centre: Triple = [Math.cos(round) * out, up, Math.sin(round) * out];
-    // A trumpet looked into from above: its face nearly level, tipped a little outwards.
+    const centre: Triple = [tip + 0.1 * Math.cos(round), up, 0.14 * Math.sin(round)];
+    // A trumpet looked into from above: its mouth tipped outwards, away from the shoot's tip.
     const across: Triple = [-Math.sin(round), 0, Math.cos(round)];
-    const along: Triple = [Math.cos(round) * 0.97, -0.24, Math.sin(round) * 0.97];
-    const normal: Triple = [Math.cos(round) * 0.24, 0.97, Math.sin(round) * 0.24];
+    const along: Triple = [Math.cos(round) * 0.9, -0.44, Math.sin(round) * 0.9];
+    const normal: Triple = [Math.cos(round) * 0.44, 0.9, Math.sin(round) * 0.44];
     addPetals(gathered, FLOWER, centre, across, along, normal, PLAIN);
   }
 }

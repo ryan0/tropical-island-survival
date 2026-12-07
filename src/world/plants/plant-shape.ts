@@ -86,6 +86,12 @@ export interface Stem {
    * wrung flat like a ribbon. Whoever lays a run carries it along from ring to ring.
    */
   runs?: { atFoot: Triple; atTop: Triple; across?: { atFoot: Triple; atTop: Triple } };
+  /**
+   * For a trunk's foot, which is not round: it stands out in so many ridges, the first so far
+   * round (radians), by this share of its thickness at each end, as a trunk does where its
+   * roots leave it. (Round, a trunk met the ground "like a fence post", "a vase".)
+   */
+  flutes?: { count: number; turn: number; atFoot: number; atTop: number };
 }
 
 export interface PlantShape {
@@ -224,10 +230,53 @@ function addStem(
       const { out, faces } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
       return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shade];
     };
-    const foot0 = corner(from, c0, s0, r0, runs?.atFoot, runs?.across?.atFoot, u0, v);
-    const foot1 = corner(from, c1, s1, r0, runs?.atFoot, runs?.across?.atFoot, u1, v);
-    const top1 = corner(to, c1, s1, r1, runs?.atTop, runs?.across?.atTop, u1, v + span);
-    const top0 = corner(to, c0, s0, r1, runs?.atTop, runs?.across?.atTop, u0, v + span);
+    const { flutes } = stem;
+    const fluted = (angle: number, by: number) =>
+      flutes === undefined
+        ? 1
+        : 1 + by * (0.5 + 0.5 * Math.cos(flutes.count * angle + flutes.turn)) ** 2;
+    const footBy = flutes?.atFoot ?? 0;
+    const topBy = flutes?.atTop ?? 0;
+    const foot0 = corner(
+      from,
+      c0,
+      s0,
+      r0 * fluted(a0, footBy),
+      runs?.atFoot,
+      runs?.across?.atFoot,
+      u0,
+      v,
+    );
+    const foot1 = corner(
+      from,
+      c1,
+      s1,
+      r0 * fluted(a1, footBy),
+      runs?.atFoot,
+      runs?.across?.atFoot,
+      u1,
+      v,
+    );
+    const top1 = corner(
+      to,
+      c1,
+      s1,
+      r1 * fluted(a1, topBy),
+      runs?.atTop,
+      runs?.across?.atTop,
+      u1,
+      v + span,
+    );
+    const top0 = corner(
+      to,
+      c0,
+      s0,
+      r1 * fluted(a0, topBy),
+      runs?.atTop,
+      runs?.across?.atTop,
+      u0,
+      v + span,
+    );
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];
       closeUp?.addOpening(foot0, top1, foot1, region, gone, gone, gone);

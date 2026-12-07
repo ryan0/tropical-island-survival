@@ -129,8 +129,17 @@ export function shiningAsWaxDoes(material: MeshLambertMaterial, gloss: Gloss): M
  * Has a material's leaves stand in a shade that is not dark: the leaves above let light through,
  * and so a roof of leaves seen from underneath glows, where an opaque one would be near black
  * under its own shadow. `share` of the sun's light reaches a leaf that is in shadow.
+ *
+ * And the sun's light is scattered among a crown's leaves: `wraps` is how far it comes round a
+ * leaf that is turned from it, as a share of the whole (none at 0). Lit by where it faces alone,
+ * a hanging leaf with the sun overhead had none on either side, and a crown was "near-black
+ * rosettes beside lime ones".
  */
-export function inShadeOfLeaves(material: MeshLambertMaterial, share: number): MeshLambertMaterial {
+export function inShadeOfLeaves(
+  material: MeshLambertMaterial,
+  share: number,
+  wraps = 0,
+): MeshLambertMaterial {
   const patchBefore = material.onBeforeCompile.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     patchBefore(shader, renderer);
@@ -140,6 +149,22 @@ export function inShadeOfLeaves(material: MeshLambertMaterial, share: number): M
     shader.fragmentShader = shader.fragmentShader.replace(
       THE_SUNS_LIGHT,
       `reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * mix( getShadowMask(), 1.0, ${share.toFixed(2)} );`,
+    );
+    if (wraps === 0) return;
+    const wrapped = (dot: string) =>
+      `( saturate( ${dot} * ${(1 - wraps).toFixed(2)} + ${wraps.toFixed(2)} ) - saturate( ${dot} ) )`;
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <lights_lambert_vertex>',
+      [
+        '#include <lights_lambert_vertex>',
+        '#if NUM_DIR_LIGHTS > 0',
+        ' float sunOnLeaf = dot( geometry.normal, directionalLights[ 0 ].direction );',
+        ` vLightFront += ${wrapped('sunOnLeaf')} * PI * directionalLights[ 0 ].color;`,
+        ' #ifdef DOUBLE_SIDED',
+        `  vLightBack += ${wrapped('- sunOnLeaf')} * PI * directionalLights[ 0 ].color;`,
+        ' #endif',
+        '#endif',
+      ].join('\n'),
     );
   };
   return material;

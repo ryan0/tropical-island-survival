@@ -303,7 +303,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         }),
         named(name),
       );
-      return lightInItsShade === 0 ? lit : inShadeOfLeaves(lit, lightInItsShade);
+      return lightInItsShade === 0
+        ? lit
+        : inShadeOfLeaves(lit, lightInItsShade, plantsConfig.sunComesRoundALeafInACrown);
     };
     const shadowMaterial = () =>
       new MeshDepthMaterial({
@@ -361,11 +363,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     const shapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) => createShape(which, false));
-    const lit = lightLeavesFromBothSides(
+    const litFromBothSides = lightLeavesFromBothSides(
       new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
       name,
       through,
     );
+    // (a crown's leaves near the eye are lit as the same crown's further off are)
+    const lit =
+      lightInItsShade === 0
+        ? litFromBothSides
+        : inShadeOfLeaves(
+            litFromBothSides,
+            lightInItsShade,
+            plantsConfig.sunComesRoundALeafInACrown,
+          );
     const laidOpen = shapes.map((_, which) => createShape(which, true));
     const look = leafyLook(
       leafAtlasWith(

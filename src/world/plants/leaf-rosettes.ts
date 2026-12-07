@@ -64,6 +64,15 @@ export interface RosetteLeaf {
   facesAcross: { atMidrib: number; atEdge: number };
   /** This share of a rosette's outer leaves are old and yellowed, to this colour beside the green. */
   yellowed: { share: number; tint: Triple };
+  /**
+   * For a tree whose leaves stand one after another along the end of a shoot, and not in a
+   * whorl at its tip: the shoot lies across the spray from `from` to `to` (in leaf lengths, the
+   * spray's middle at 0), the oldest leaf at its `from` end and the youngest at its tip, each
+   * to one side and the next to the other, so far round from the way the shoot runs (radians;
+   * less towards the tip). The shoot itself is drawn, of this colour. All from one point, a
+   * spray's picture on a card was one leaf of many lobes, "a papaya's or a maple's".
+   */
+  alongAShoot?: { from: number; to: number; splay: number; twig: Triple };
 }
 
 /** How many shapes of rosette a kind has: one for each of a leaf atlas's four sprigs. */
@@ -130,6 +139,7 @@ function addLeaf(
   bendsBack: number,
   shade: number,
   tint: Triple,
+  from: Triple = [0, 0, 0],
 ): void {
   const { picture, readInside, facesAcross, stalk = 0 } = kind;
   const [stalkX, stalkY] = picture.stalk;
@@ -152,7 +162,7 @@ function addLeaf(
     height += Math.sin(slope) * (along - last) * length;
     last = along;
     const halfWidth = edge * length;
-    const middle: Triple = [cosOut * level, height, sinOut * level];
+    const middle: Triple = [from[0] + cosOut * level, from[1] + height, from[2] + sinOut * level];
     // Across the leaf: level, square to the way it grows; its edges lifted by the fold.
     const acrossX = -sinOut;
     const acrossZ = cosOut;
@@ -234,6 +244,44 @@ function addLeaf(
   }
 }
 
+/** The shoot a spray's leaves stand along: a strip seen from above and below, and one seen from the side. */
+function addShoot(
+  gathered: Gathered,
+  { from, to, twig }: NonNullable<RosetteLeaf['alongAShoot']>,
+  readAt: readonly [number, number],
+): void {
+  const thick = 0.022;
+  const foot = from - 0.12;
+  const strips: readonly (readonly [across: Triple, normal: Triple])[] = [
+    [
+      [0, 0, 1],
+      [0, 1, 0],
+    ],
+    [
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  ];
+  for (const [across, normal] of strips) {
+    const corner = (along: number, side: number, share: number): [Triple, Triple] => [
+      [along, across[1] * thick * side * share - 0.01, across[2] * thick * side * share],
+      twig,
+    ];
+    addPlain(
+      gathered,
+      [corner(foot, -1, 1), corner(foot, 1, 1), corner(to, 1, 0.5)],
+      normal,
+      readAt,
+    );
+    addPlain(
+      gathered,
+      [corner(foot, -1, 1), corner(to, 1, 0.5), corner(to, -1, 0.5)],
+      normal,
+      readAt,
+    );
+  }
+}
+
 /**
  * A rosette of leaves round an upright stalk's end, its middle at the origin: the longest leaf is
  * one long, so a rosette drawn at a size is about that far across from middle to leaf tip.
@@ -250,21 +298,27 @@ export function createRosette(
   const bends = isLaidOpen ? kind.laidOpen.bendsBack : 1;
   const random = rosetteStreams(`${kind.name}, ${which}`);
   const gathered: Gathered = { positions: [], uvs: [], normals: [], colours: [] };
+  const shoot = kind.alongAShoot;
   for (let leaf = 0; leaf < kind.leaves; leaf++) {
     const outward = leaf / (kind.leaves - 1);
     const mixed = ([inner, outer]: readonly [number, number]) => inner + (outer - inner) * outward;
+    const toOneSide = leaf % 2 === 0 ? 1 : -1;
     addLeaf(
       kind,
       gathered,
-      leaf * TURN_BETWEEN_LEAVES + (random() - 0.5) * 0.55,
+      shoot === undefined
+        ? leaf * TURN_BETWEEN_LEAVES + (random() - 0.5) * 0.55
+        : toOneSide * shoot.splay * (0.4 + 0.6 * outward) + (random() - 0.5) * 0.55,
       mixed(rises) + (random() - 0.5) * 0.4,
       mixed(kind.lengths) * (0.8 + random() * 0.4),
       mixed(kind.bendsBack) * (0.5 + random()) * bends,
       // (the young leaves in the middle are the lightest: pale, tight, standing up)
       mixed(kind.shades) + (random() - 0.5) * 0.08,
       outward > 0.6 && random() < kind.yellowed.share ? kind.yellowed.tint : GREEN,
+      shoot === undefined ? undefined : [shoot.to + (shoot.from - shoot.to) * outward, 0, 0],
     );
   }
+  if (shoot !== undefined) addShoot(gathered, shoot, plainSpotOf(kind.picture));
   // (after the leaves, so that they are the leaves they were before there were flowers)
   adorn?.(gathered, which, random);
   const shape = new BufferGeometry();
@@ -324,6 +378,8 @@ export interface Petals {
   fansOver: number;
   petal: Triple;
   throat: Triple;
+  /** For a trumpet: how far its petals' ends stand out of the fan's plane, as a share of their length. Flat if left out. */
+  flares?: number;
 }
 
 /**
@@ -350,9 +406,13 @@ export function addPetals(
   };
   for (let petal = 0; petal < flower.petals; petal++) {
     const angle = Math.PI / 2 + ((petal + 0.5) / flower.petals - 0.5) * flower.fansOver;
-    const tip = reach(angle, flower.long, 0);
-    const left = reach(angle, flower.long * 0.62, flower.wide);
-    const right = reach(angle, flower.long * 0.62, -flower.wide);
+    const raised = (point: Triple, share: number): Triple => {
+      const by = (flower.flares ?? 0) * flower.long * share;
+      return [point[0] + normal[0] * by, point[1] + normal[1] * by, point[2] + normal[2] * by];
+    };
+    const tip = raised(reach(angle, flower.long, 0), 1);
+    const left = raised(reach(angle, flower.long * 0.62, flower.wide), 0.7);
+    const right = raised(reach(angle, flower.long * 0.62, -flower.wide), 0.7);
     addPlain(
       gathered,
       [

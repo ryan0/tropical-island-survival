@@ -29,7 +29,7 @@ interface RosetteTree {
  */
 interface TreeFrame {
   /** Where the trunk is at each point below its fork, and how thick at each and at the fork. */
-  trunk: { points: readonly Triple[]; radii: readonly number[]; sides: number };
+  trunk: { points: readonly Triple[]; radii: readonly number[]; sides: number; flutes?: Flutes };
   fork: Triple;
   /** Which of the crown's masses each limb from the trunk's fork carries, by number. */
   carries: readonly (readonly number[])[];
@@ -102,6 +102,13 @@ function endsOf(limbs: readonly Limb[], inwards: number, below: number): Triple[
   return limbs.map(([x, y, z]) => [x * inwards, y - below, z * inwards]);
 }
 
+/** A trunk's ridges where its roots leave it: so many, the first so far round, standing out by this share of its thickness at each of a run's points. */
+interface Flutes {
+  count: number;
+  turn: number;
+  by: readonly number[];
+}
+
 /** How a bark's picture is laid: along the wood once in so many metres. */
 interface WoodRuns {
   wood: PlantShape;
@@ -119,6 +126,8 @@ interface WoodRuns {
     leaves?: Triple,
     /** For thin wood seen only from near (a root): fewer lengths to a stretch, and none of it from afar. */
     thin?: { lengthsAtMost: number },
+    /** For a trunk's foot: its ridges (plant-shape.ts, `flutes`), and how far they stand out at each point. */
+    flutes?: Flutes,
   ) => void;
 }
 
@@ -144,13 +153,14 @@ function alongACurve(
   radii: readonly number[],
   leaves: Triple | undefined,
   lengthsAtMost: number,
-): { points: Triple[]; radii: number[] } {
+  flutedBy: readonly number[],
+): { points: Triple[]; radii: number[]; flutedBy: number[] } {
   const last = points.length - 1;
   const heading = (at: number): Triple =>
     at === 0 && leaves !== undefined
       ? unitOf(leaves)
       : unitOf(way(points[Math.max(at - 1, 0)], points[Math.min(at + 1, last)]));
-  const curve = { points: [points[0]], radii: [radii[0]] };
+  const curve = { points: [points[0]], radii: [radii[0]], flutedBy: [flutedBy[0] ?? 0] };
   for (let at = 0; at < last; at++) {
     const from = points[at];
     const to = points[at + 1];
@@ -175,6 +185,8 @@ function alongACurve(
         h00 * from[2] + h10 * chord * sets[2] + h01 * to[2] + h11 * chord * arrives[2],
       ]);
       curve.radii.push(radii[at] + (radii[at + 1] - radii[at]) * t);
+      const fluted = flutedBy[at] ?? 0;
+      curve.flutedBy.push(fluted + ((flutedBy[at + 1] ?? 0) - fluted) * t);
     }
   }
   return curve;
@@ -193,6 +205,7 @@ function createWoodRuns(metresAlong: number): WoodRuns {
     round: number,
     leaves: Triple | undefined,
     drawnIn: 'the nearer shapes' | 'the simpler shape',
+    flutes: Flutes | undefined,
   ): number => {
     // The way it runs at each point: at a bend, half way between the two stems that meet there.
     const runsAt = points.map((point, at): Triple => {
@@ -233,6 +246,15 @@ function createWoodRuns(metresAlong: number): WoodRuns {
           atTop: runsAt[at + 1],
           across: { atFoot: acrossAt[at], atTop: acrossAt[at + 1] },
         },
+        flutes:
+          flutes === undefined
+            ? undefined
+            : {
+                count: flutes.count,
+                turn: flutes.turn,
+                atFoot: flutes.by[at] ?? 0,
+                atTop: flutes.by[at + 1] ?? 0,
+              },
         drawnIn,
       });
       taken += span;
@@ -241,15 +263,26 @@ function createWoodRuns(metresAlong: number): WoodRuns {
   };
   return {
     wood,
-    run(points, radii, sides, round, leaves, thin) {
+    run(points, radii, sides, round, leaves, thin, flutes) {
       const curve = alongACurve(
         points,
         radii,
         leaves,
         thin?.lengthsAtMost ?? LENGTHS_TO_A_STRETCH_AT_MOST,
+        flutes?.by ?? [],
       );
-      if (thin === undefined) lay(points, radii, sides, round, leaves, 'the simpler shape');
-      along += lay(curve.points, curve.radii, sides, round, leaves, 'the nearer shapes');
+      if (thin === undefined) {
+        lay(points, radii, sides, round, leaves, 'the simpler shape', flutes);
+      }
+      along += lay(
+        curve.points,
+        curve.radii,
+        sides,
+        round,
+        leaves,
+        'the nearer shapes',
+        flutes === undefined ? undefined : { ...flutes, by: curve.flutedBy },
+      );
     },
   };
 }
@@ -271,6 +304,8 @@ function treeWood(tree: RosetteTree): PlantModel {
       isLimb ? bark.limbSides : trunk.sides,
       isLimb ? bark.roundLimb : bark.roundTrunk,
       leaves,
+      undefined,
+      isLimb ? undefined : trunk.flutes,
     );
   };
   const trunkAtFork = trunk.radii[trunk.radii.length - 1];
@@ -391,8 +426,9 @@ const HELIOTROPE: RosetteTree = {
         [0.1, 0.08, 0.04],
         [0.16, 0.52, 0.07],
       ],
-      radii: [0.66, 0.4, 0.3, 0.25],
+      radii: [0.6, 0.36, 0.3, 0.25],
       sides: 10,
+      flutes: { count: 4, turn: 0.9, by: [0.8, 0.5, 0.06] },
     },
     fork: [0.46, 1.12, 0.2],
     carries: [
@@ -469,11 +505,14 @@ const CORDIA: RosetteTree = {
       points: [
         [-0.14, -0.9, -0.02],
         [0, 0.08, 0],
-        [0.3, 0.72, 0.1],
+        [0.1, 0.38, 0.03],
+        [0.3, 0.74, 0.1],
         [0.44, 1.3, 0.05],
       ],
-      radii: [0.42, 0.27, 0.22, 0.205, 0.2],
+      radii: [0.44, 0.29, 0.235, 0.22, 0.205, 0.2],
       sides: 10,
+      // (a flared, knobbly foot)
+      flutes: { count: 5, turn: 0.7, by: [0.9, 0.6, 0.12] },
     },
     fork: [0.4, 1.85, -0.1],
     carries: [
@@ -483,33 +522,36 @@ const CORDIA: RosetteTree = {
     ],
     forksOut: 0.42,
     forksUp: 0.45,
-    radii: { first: [0.165, 0.135, 0.11], second: [0.095, 0.065, 0.035] },
+    radii: { first: [0.165, 0.135, 0.11], second: [0.095, 0.07, 0.048] },
     wanders: 0.3,
     forks: { runsOn: 0.9, closesTo: 0.22, beginsInside: 1.1 },
-    bark: { roundTrunk: 5, roundLimb: 2, metresAlong: 0.32, limbSides: 6 },
+    bark: { roundTrunk: 5, roundLimb: 3, metresAlong: 0.32, limbSides: 6 },
   },
   crown: {
     below: 0,
     tallness: 0.62,
     rosettes: { facesSky: 0.3, hasNoSecondLayer: true, cupped: 0.4, shell: [0.88, 1.03] },
     // (a closed, dense dome: with fewer its twigs showed everywhere against the sky)
-    toALimb: 66,
+    // (and of large sprays: its leaves are a hand's length and more)
+    toALimb: 54,
     ofSize: 1.3,
-    size: 0.36,
+    size: 0.46,
     reachBelowMiddle: 0.7,
     inner: { share: 0.4, radii: 0.66, tint: [0.8, 0.84, 0.8], reachBelowMiddle: 0.9 },
     wood: {
       twigGroups: { round: 6, up: 2 },
       branchGroups: 3,
       forksAt: { branch: 0.4, twig: 0.72 },
-      thick: { stem: 0.03, branch: 0.018, twig: 0.009, tip: 0.006 },
+      // (a finger thick, down to a pencil: thinner, they were hairlines, and the limbs ended
+      // bluntly in brooms of them)
+      thick: { stem: 0.048, branch: 0.03, twig: 0.015, tip: 0.009 },
       // (a pale grey, as its twigs are: darker, in the crown's shade they were black wires)
       shade: [1.0, 1.06, 1.16],
       rootedBelow: 0,
       footInwards: 0,
       twigsTurnUp: false,
       // (its twigs are grey and crooked, bare but at their ends)
-      twigsCrook: { by: 0.16, leaveOver: 0.6 },
+      twigsCrook: { by: 0.22, leaveOver: 0.6 },
       branchesFromAfar: true,
     },
     hasTwigs: true,
@@ -541,59 +583,61 @@ const GROVE_LIMBS: readonly Limb[] = [
   [0.0, 11.9, 0.0, 3.1],
 ];
 // Where each stem leaves the ground, the knee it bends at, the fork it ends in, how thick it is
-// at breast height, and which limbs it carries. They are slender and they wander: a real grove
-// is a thicket of pale stems a hand's span to two across, none straight.
+// at breast height, and which limbs it carries. One is old and thick, the others slender, and
+// all wander: a real grove is a thicket of pale stems of every age, none straight.
 const GROVE_STEMS: readonly {
   foot: Triple;
   knee: Triple;
   fork: Triple;
   radius: number;
   limbs: readonly number[];
+  /** Its foot's ridges: so many, the first so far round. */
+  ridges: readonly [count: number, turn: number];
 }[] = [
   {
     foot: [0.3, 0.1, 0.1],
-    knee: [0.95, 2.6, 0.55],
+    knee: [1.05, 2.6, 0.6],
     fork: [0.5, 5.4, 0.2],
-    radius: 0.25,
+    radius: 0.33,
     limbs: [0, 4, 5],
+    ridges: [4, 0.4],
   },
   {
-    foot: [-0.35, 0.1, -0.3],
-    knee: [-1.2, 2.2, -0.9],
-    fork: [-1.0, 4.4, -1.6],
+    foot: [-0.4, 0.1, -0.35],
+    knee: [-1.3, 2.2, -0.85],
+    fork: [-1.0, 4.4, -1.7],
     radius: 0.2,
     limbs: [1, 2],
+    ridges: [3, 1.9],
   },
   {
-    foot: [-0.2, 0.1, 0.5],
-    knee: [-0.45, 1.9, 1.45],
-    fork: [-0.95, 3.9, 1.7],
-    radius: 0.16,
+    foot: [-0.25, 0.1, 0.55],
+    knee: [-0.4, 1.9, 1.55],
+    fork: [-1.0, 3.9, 1.75],
+    radius: 0.14,
     limbs: [3],
+    ridges: [3, 0.2],
   },
 ];
 const GROVE_WOOD = {
   // A stem is so thick, as shares of its thickness at breast height: under the ground, where
-  // it enters it (it flares to its roots: sheer, a stem was a pipe stood on the litter), at its
-  // shin, its knee and its fork; its shin is this share of the way from foot to knee; and it
-  // stands so far under the ground.
-  stem: { thick: [2.5, 1.9, 1.12, 0.94, 0.74], shinAt: 0.24, underGround: 1, sides: 12, round: 4 },
+  // it enters it, at its shin, its knee and its fork; its shin is this share of the way from
+  // foot to knee; and it stands so far under the ground. Its foot is not round: it stands out
+  // in ridges where its roots leave it, by these shares of its thickness at each of those
+  // places. (Sheer and round, a stem was a pipe stood on the litter; with roots of their own
+  // shapes pegged into it, it stood on claws.)
+  stem: {
+    thick: [1.9, 1.4, 1.08, 0.94, 0.74],
+    ridgedBy: [1.0, 0.6, 0.1],
+    shinAt: 0.24,
+    underGround: 1,
+    // (enough sides that a ridge is rounded: with twelve, each was a spike of two faces)
+    sides: 16,
+    round: 4,
+  },
   // A limb goes out and up in three reaches, bowing a little to one side on the way (a straight
   // one is a candlestick's): so thick at each, as shares of its stem's thickness, and at its end.
-  limb: { thick: [0.6, 0.42, 0.27], atEnd: 0.05, sides: 6, round: 2, bows: 0.55 },
-  // Roots run out over the ground from each stem's foot and dive: so many to a stem (the
-  // thickest first), each leaving the stem so high, reaching so far beyond it, so thick along it.
-  // It goes down all the way, and steeply, winding so far to either side of its line: laid
-  // level along the ground, on ground that fell away it stood clear of it and writhed.
-  roots: {
-    toAStem: [3, 2, 2],
-    leavesAt: 0.42,
-    reach: [1.0, 0.35],
-    thick: [0.62, 0.54, 0.42, 0.3, 0.1],
-    winds: 0.09,
-    sides: 5,
-    round: 1,
-  },
+  limb: { thick: [0.6, 0.42, 0.27], atEnd: 0.07, sides: 6, round: 2, bows: 0.6 },
   forks: { runsOn: 0.9, closesTo: 0.22, beginsInside: 1.1 },
   metresAlong: 0.42,
 };
@@ -634,7 +678,7 @@ const GROVE: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'> = {
     tallness: 0.55,
     // (its sprays face the sky, each much as the next: turned every way, the roof from
     // underneath was a chequer of black cards and lime ones)
-    rosettes: { facesSky: 0.7, hasNoSecondLayer: true, cupped: 0.45, shell: [0.86, 1.04] },
+    rosettes: { facesSky: 0.5, hasNoSecondLayer: true, cupped: 0.45, shell: [0.86, 1.04] },
     // (large sprays, and enough to close the roof: with fewer it was stars on blue sky, where
     // a real one is a closed green ceiling)
     toALimb: 84,
@@ -645,7 +689,9 @@ const GROVE: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'> = {
     wood: {
       twigGroups: { round: 6, up: 2 },
       branchGroups: 3,
-      forksAt: { branch: 0.4, twig: 0.72 },
+      // (its branches run on nearly to its sprays: it has no twigs, and ended short of
+      // them its leaves hovered over bare whorls of wood)
+      forksAt: { branch: 0.45, twig: 0.92 },
       thick: { stem: 0.07, branch: 0.04, twig: 0.015, tip: 0.01 },
       // (pale, as its bark is: darker, its twigs were another tree's)
       shade: [1.22, 1.28, 1.38],
@@ -660,16 +706,16 @@ const GROVE: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'> = {
   },
 };
 
-/** The grove tree's roof of leaves; `groveTreeWood` is its stems, limbs and roots. */
+/** The grove tree's roof of leaves; `groveTreeWood` is its stems and limbs. */
 export function groveTree(random: Random): PlantModel {
   return treeCrown(random, GROVE);
 }
 
-/** The grove tree's stems, limbs and roots, to be drawn with its bark's own picture. */
+/** The grove tree's stems and limbs, to be drawn with its bark's own picture. */
 export function groveTreeWood(): PlantModel {
-  const { stem: stems, limb: limbs, roots, forks } = GROVE_WOOD;
+  const { stem: stems, limb: limbs, forks } = GROVE_WOOD;
   const { wood, run } = createWoodRuns(GROVE_WOOD.metresAlong);
-  GROVE_STEMS.forEach(({ foot, knee, fork, radius }, which) => {
+  for (const { foot, knee, fork, radius, ridges } of GROVE_STEMS) {
     const atFork = radius * stems.thick[4];
     const shin: Triple = [
       foot[0] + (knee[0] - foot[0]) * stems.shinAt,
@@ -688,39 +734,11 @@ export function groveTreeWood(): PlantModel {
       [...stems.thick.map((share) => radius * share), atFork * forks.closesTo],
       stems.sides,
       stems.round,
+      undefined,
+      undefined,
+      { count: ridges[0], turn: ridges[1], by: stems.ridgedBy },
     );
-    // Its roots: each leaves the stem's flare above the ground, on the side away from the
-    // tree's middle or a little to one side of that, comes down to the ground and runs out
-    // along it, and dives. (From the tree's middle, between the stems, they were pegs.)
-    const outwards = Math.atan2(foot[2], foot[0]);
-    const count = roots.toAStem[which];
-    for (let root = 0; root < count; root++) {
-      const angle =
-        outwards + ((root + 0.5) / count - 0.5) * 2.6 + 0.3 * Math.sin(which * 3.1 + root);
-      const reach = roots.reach[0] + roots.reach[1] * Math.sin(which * 2.3 + root * 1.7);
-      const atGround = radius * stems.thick[1];
-      const winds = roots.winds * (root % 2 === 0 ? 1 : -1);
-      const out = (far: number, height: number, aside = 0): Triple => [
-        foot[0] + Math.cos(angle) * far - Math.sin(angle) * aside,
-        height,
-        foot[2] + Math.sin(angle) * far + Math.cos(angle) * aside,
-      ];
-      run(
-        [
-          out(atGround * 0.15, roots.leavesAt),
-          out(atGround * 0.95, 0.27),
-          out(atGround + reach * 0.34, 0.08, winds),
-          out(atGround + reach * 0.7, -0.25, -winds),
-          out(atGround + reach, -0.9),
-        ],
-        roots.thick.map((share) => radius * share),
-        roots.sides,
-        roots.round,
-        undefined,
-        { lengthsAtMost: 3 },
-      );
-    }
-  });
+  }
   for (const which of GROVE_LIMBS.keys()) {
     const { stem, points } = groveLimb(which);
     const atFork = stem.radius * stems.thick[4];

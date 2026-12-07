@@ -89,16 +89,21 @@ export function growWoodUnder(
   const roundTheFoot = ([x, , z]: Triple) => Math.atan2(z - foot[2], x - foot[0]) / FULL_TURN + 0.5;
   const upFromTheFoot = ([x, y, z]: Triple) =>
     Math.atan2(y - foot[1], Math.hypot(x - foot[0], z - foot[2])) / (FULL_TURN / 4);
-  const stem = (from: Triple, to: Triple, fromRadius: number, toRadius: number) => ({
-    from,
-    to,
-    fromRadius,
-    toRadius,
-    barkStart: 0,
-    barkSpan: 0.05,
-    shade: wood.shade,
-    sides: 3,
-  });
+  const stem = (from: Triple, to: Triple, fromRadius: number, toRadius: number) => {
+    // (its rings square to its own way: level, a branch that ran nearly level was a flat ribbon)
+    const runs: Triple = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    return {
+      from,
+      to,
+      fromRadius,
+      toRadius,
+      barkStart: 0,
+      barkSpan: 0.05,
+      shade: wood.shade,
+      sides: 3,
+      runs: { atFoot: runs, atTop: runs },
+    };
+  };
 
   const twigGroups = gathered(
     rosettes,

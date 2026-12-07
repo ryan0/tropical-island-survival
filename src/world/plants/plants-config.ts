@@ -87,6 +87,8 @@ export const plantsConfig = {
    * leaves above it: they let it through, and from under a real roof the leaves glow.
    */
   lightInARoofsShade: 0.5,
+  /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
+  sunComesRoundALeafInACrown: 0.4,
   /**
    * The trees' barks, cut from photographs: each one's tone, how much lighter or darker than
    * its picture the wood is drawn, and the picture read again broadly for the wood's lighter and
@@ -101,15 +103,18 @@ export const plantsConfig = {
       broad: { across: 0.31, down: 0.23, share: 0.6 },
     },
     // (Pisonia's is pale buff-grey: its photograph is in bright light, nearly white)
+    // (a warm buff-grey. The light in a crown's shade is green and blue: toned grey, its trunks
+    // were bone in the sun and a cold blue-grey out of it.)
     pisonia: {
-      tone: [0.72, 0.74, 0.76],
+      tone: [0.8, 0.76, 0.7],
       lightened: 1,
       broad: { across: 0.27, down: 0.19, share: 0.7 },
     },
     // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)
+    // (toned against the green of the light under its own crown, in which it was mint)
     cordia: {
-      tone: [1, 0.96, 0.9],
-      lightened: 3.1,
+      tone: [1, 0.84, 0.8],
+      lightened: 2.6,
       broad: { across: 0.29, down: 0.21, share: 0.6 },
     },
   },
