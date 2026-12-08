@@ -131,6 +131,14 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     WAKE_STEPS: String(seaConfig.wake.steps),
     GENTLE_FLOOR_SPAN: glslFloat(GENTLE_FLOOR_SPAN),
     GENTLE_FLOOR_FALLS: glslFloat(seaConfig.gentleFloorPicture.fallsNoFasterThan),
+    // (Land may be left out of the picture of what is under the sea from this height over the still sea
+    // (sea-reach.ts); less a hand, by which the floor's picture and its triangles disagree.)
+    LAND_NOT_IN_PICTURE_ABOVE: glslFloat(
+      Math.min(
+        seaConfig.underWaterPicture.clearOfTheSea.withinOuterShore,
+        seaConfig.underWaterPicture.clearOfTheSea.offshore,
+      ) - 0.15,
+    ),
     OBSTACLE_FOAM_REACH: glslFloat(waterConfig.surfObstacles.foamReach),
     OBSTACLE_FOAM_REACH_BY_RADIUS: glslFloat(waterConfig.surfObstacles.foamReachByRadius),
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),

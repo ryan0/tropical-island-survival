@@ -397,6 +397,9 @@ const float BENDS_NO_DEEPER_THAN = 5.0;
 // than the first of these depths of water, and the water at this spot is deeper than the second (m), the
 // picture is looked at this many dots of the screen to each side, and the deepest of what is found is taken.
 const vec2 OUTLINE_SUSPECTED = vec2(0.12, 0.25);
+// Water this deep (m) read behind a spot whose floor is land out of the picture means the picture holds
+// nothing there: no sheet on a beach is so thick.
+const float DEEP_OVER_LAND = 0.5;
 const float OUTLINE_LOOKED_PAST = 4.0;
 // The picture is drawn for a flat sea at its still level. Where a wave has run up a beach the surface lies on
 // sand that stands above that level, and where it has drawn back, on sand below it: that sand is in the picture
@@ -1393,6 +1396,15 @@ void main() {
   }
   // (how far under the still sea the thing behind this spot lies)
   float depthBehind = depthHeld(behind.a);
+  // Land the sea never reaches is not in the picture (sea-reach.ts), and where the picture holds nothing it
+  // reads as the deepest water. A sheet of the sea is drawn a little towards the eye (water-materials.ts),
+  // which from high up and far off comes to metres: it then lay on the screen over the land behind the beach
+  // and drew the deep there, a dark blue band along the back of every beach. Where the floor under a spot
+  // stands that far out of the still sea and yet the picture has deep water behind it, the spot is not the
+  // sea's to draw.
+  if (hasFloor > 0.5 && depthRound - liftOverSea < -LAND_NOT_IN_PICTURE_ABOVE && depthBehind > DEEP_OVER_LAND) {
+    discard;
+  }
 
   // ---- How much the water hides what is under it ----
 
