@@ -27,7 +27,7 @@ import type { GroundHeight, Landmarks } from '../landmarks';
 import type { StandingRoom } from '../standing-room';
 import { createRockMaterial } from '../rocks/rock-material';
 import type { IsInRock } from '../rocks/rocks';
-import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
+import { crownsOver, type Crown, type CrownKind, type LyingWood } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
@@ -154,6 +154,8 @@ interface PlantKind {
 export interface Plants {
   /** The crown of every shrub and tree as it lies over the ground, for the litter under it. */
   crowns: Crown[];
+  /** Every length of wood that lies on the ground, for its shade on the ground beside it. */
+  lyingWood: LyingWood[];
 }
 
 const PLANTED_IN_ORDER = [
@@ -180,6 +182,9 @@ const PLANTED_IN_ORDER = [
   'coralLump',
   'coconut',
 ] as const;
+
+/** How a kind varies in its form if its settings do not say (plants-config.ts, `variesInForm`). */
+const AS_MOST_KINDS_VARY = { leans: 0.06, across: [0.85, 1.15], tall: [0.8, 1.15] } as const;
 
 /** A crown's litter lies within this share of how far the model's leaves reach, at their widest. */
 const CROWN_SHARE_OF_REACH = 0.8;
@@ -1449,6 +1454,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const tinted = new Color();
 
   const crowns: Crown[] = [];
+  const lyingWood: LyingWood[] = [];
   const farShapes = createFarShapes();
 
   const spot: Spot = {
@@ -1576,11 +1582,19 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       )
         continue;
 
-      tilt.set((random() - 0.5) * 0.12, random() * FULL_TURN, (random() - 0.5) * 0.12, 'XYZ');
+      // (as many numbers drawn whatever the kind: so that a kind given a form of its own moves
+      // no other plant, and none of its own)
+      const { leans, across, tall } = config.variesInForm ?? AS_MOST_KINDS_VARY;
+      tilt.set(
+        (random() - 0.5) * 2 * leans,
+        random() * FULL_TURN,
+        (random() - 0.5) * 2 * leans,
+        'XYZ',
+      );
       scale.set(
-        size * (0.85 + random() * 0.3),
-        size * (0.8 + random() * 0.35),
-        size * (0.85 + random() * 0.3),
+        size * (across[0] + random() * (across[1] - across[0])),
+        size * (tall[0] + random() * (tall[1] - tall[0])),
+        size * (across[0] + random() * (across[1] - across[0])),
       );
       position.set(x, height - 0.08 * size, z);
       let groundCurvesAway = false;
@@ -1595,6 +1609,16 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour);
       // Checked last, after every random draw, so that the other plants do not move.
       if (isInRock(x, z, 0.3 * size) || groundCurvesAway) continue;
+      if (lies !== null && config.shadesTheGround !== undefined) {
+        // (its length runs as `laidOnTheGround` has it: along its own x, turned by its yaw)
+        const cos = Math.cos(tilt.y);
+        const sin = Math.sin(tilt.y);
+        lyingWood.push({
+          from: [x + lies.from * scale.x * cos, z - lies.from * scale.x * sin],
+          to: [x + lies.to * scale.x * cos, z - lies.to * scale.x * sin],
+          halfThick: config.shadesTheGround * size,
+        });
+      }
       if (colourFromAfar !== undefined) {
         farShapes.add({
           x,
@@ -1708,5 +1732,5 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     dependencies.scene.add(plantsFromAfar);
     instanceCells.adopt('plants', plantsFromAfar);
   }
-  return { crowns };
+  return { crowns, lyingWood };
 }

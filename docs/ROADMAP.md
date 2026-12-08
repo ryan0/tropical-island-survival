@@ -4283,6 +4283,26 @@ rest of his eleven notes, in the order agreed).
   is bleached, shredded thatch packed in the heart and matted round the foot; the tufts too
   alike, and under the trees separate tufts where the real grass is a low patchy sward. A
   flat mat drawn under a tussock was a sheet of green paper. Sheet 53.
+- *One shrub by its form (his 11), the second pilot.* The study found no model of naupaka to
+  have, so the pilot is of form by numbers: `variesInForm` in a kind's settings says how one
+  of the kind differs from the next in its lean, its breadth each way and its height, and is
+  drawn with as many random numbers as before, so that nothing moves. *Two blind rounds, the
+  first of them the teaching one.* (1) Each hedge shrub squat or tall at random about its
+  model's form: the judge took whichever bush of a pair was "wider and lower", in all five
+  pairs, which was the new one in two and the old in three. (2) So every one wider than its
+  model and lower, each by its own share: five pairs of five ("one low continuous mass",
+  "broad low domes two to three times as wide as high", against "compact balls... like potted
+  garden shrubs"). Not lower than two thirds: at three fifths a lone bush was "close to a flat
+  pancake". *What the judges still list:* every bush the same symmetric dome, none a wedge or
+  lopsided; the hedge a row of bushes that can be counted, its top scalloped at a bush's
+  width; and its edge a hard leafy skirt, where the real edge thins out in low rosettes on
+  single stems and branches trailing over the sand (a young plant of a few full-sized rosettes
+  is a model yet to be made: the bush drawn small has doll's leaves). Sheet 54.
+- *Lying wood shades the sand beside it* (`tree-cover-map.ts`, `BESIDE_LYING_WOOD`; driftwood
+  and fallen trunks): what every driftwood judge listed, "it lies on the ground instead of in
+  it". Taken in five blind pairs of five, two clearly and three by small margins, and called
+  too soft and wide for a shadow ("a painted grey pool on open sand"): now as narrow as the
+  map's dots allow. Sheet 55.
 - *What a frame draws now* (the six views): 1413 thousand triangles in 715 draws, 1429 in 786,
   1128 in 646, 957 in 511, 979 in 471, 1137 in 601: within a hundredth of before the sitting
   either way (the trunks' feet and the tussocks cost triangles; fewer tussocks and tall tufts

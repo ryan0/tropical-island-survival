@@ -534,6 +534,28 @@ so steeply that they read as bare ribs.
 than near ones until 19 November 2026.) Ryan, the same day: "the ground textures/cover do not look great", to be
 refined over a good number of passes against real references "for a more realistic and aesthetic look".
 
+### The ground's own things against photographs (8 December 2026)
+
+What fresh judges and critics said of each, shown it beside photographs (`docs/ROADMAP.md`, "The sixth
+sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the photographs):
+
+- **Driftwood** is bleached "bone-white to silver-grey in sun, mid grey in shade", "as bright as or brighter
+  than the sand", a cool silver and not a warm one; its grain and long cracks run along the limb; its broken
+  ends are as pale as the rest, worn round or splintered; it lies part sunk, with sand banked against it.
+  Ours passes at ten metres and not at arm's length: its ends are dark, it is not bedded, it is two shapes.
+- **A tussock of bunchgrass** is two to three times wider than it is tall; its blades, a few millimetres
+  wide, leave a broad foot at every angle from upright to lying on the sand; a third of it to all of it is
+  straw, bleached grey-tan, packed in the heart and matted round the foot; its green is a greyish blue-green,
+  dark against the sand; tussocks stand apart, no two alike. Under trees the grass is a low patchy sward.
+- **A tree's foot** has no clean line where bark meets ground: sand is lapped against it, litter lies in
+  the angles of its roots, the ground is darker and more littered at it than a step away, and the bark
+  itself changes towards the ground (stained, mossy, lichened). A coconut's is a swollen bole ending in a
+  mass of fine roots; a broadleaf's sends out rounded ridges that dive into the soil.
+- **Rejected:** a flat mat drawn under a tussock ("a sheet of green paper"); a skirt of roots drawn round a
+  palm's foot as a shape of its own ("a pleated curtain"); driftwood warmed to bone and softly shaded
+  ("a fresh brown log", "a bone"); a scanned limb drawn a fifth of its size for a stick ("a small smooth
+  cream stick"); a tussock of a few long blades thrown out among short ones ("small agaves").
+
 ### Leaves against photographs (7 December 2026)
 
 What the photographs measure (`tools/look/leaf-colour.ts`): the dots of a picture that are leaf (far less blue

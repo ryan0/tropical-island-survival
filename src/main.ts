@@ -281,7 +281,10 @@ createGrass({
   standingRoom,
   seaReach,
 });
-uniforms.uTreeCover.value = createTreeCoverMap([...palms.crowns, ...plants.crowns]);
+uniforms.uTreeCover.value = createTreeCoverMap(
+  [...palms.crowns, ...plants.crowns],
+  plants.lyingWood,
+);
 createBeachFinds({
   scene,
   randomStream,

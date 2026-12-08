@@ -34,6 +34,23 @@ export interface PlantKindConfig {
    */
   liesOnTheGround?: boolean;
   /**
+   * For wood that lies on the ground: half its thickness at size 1 (m). The ground is then in
+   * its shade beside and under it (tree-cover-map.ts).
+   */
+  shadesTheGround?: number;
+  /**
+   * How much one of the kind differs from the next in its form, over and above its size: how
+   * far it may lean from upright (radians), and between what shares of its size it is across,
+   * each way by itself, and tall. Left out, a kind leans by a few degrees and is within a
+   * sixth of its size each way: which, for a kind that is one model, is the same thing
+   * everywhere.
+   */
+  variesInForm?: {
+    leans: number;
+    across: readonly [least: number, most: number];
+    tall: readonly [least: number, most: number];
+  };
+  /**
    * How one of the kind stands, for the room it asks for among the others (standing-room.ts):
    * its storey, how far its wood reaches at the ground, and the heights its leaves begin at and
    * reach to, all for one of size 1. Left out for what merely lies on the ground.
@@ -334,6 +351,14 @@ export const plantsConfig = {
       // (small squares, so that the shape for close up is drawn for the shrubs at hand)
       cellSize: 14,
       closeUpWithin: 7,
+      // (wider than its model and lower, each by its own share: a mound of it is "much wider
+      // than tall, roughly three to six times", and merges with the next. Varied at random
+      // about its model's own form, squat or tall, a fresh judge took whichever bush of a pair
+      // was the wider and lower, in all five pairs: two the new forms', three the old. Then
+      // all of them wider and lower: five pairs of five, "one low continuous mass" against
+      // "compact balls... like potted garden shrubs". Not lower than two thirds: at three
+      // fifths and half as wide again a lone bush was "close to a flat pancake".)
+      variesInForm: { leans: 0.1, across: [1.0, 1.42], tall: [0.66, 0.98] },
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
@@ -471,6 +496,7 @@ export const plantsConfig = {
      */
     driftwood: {
       liesOnTheGround: true,
+      shadesTheGround: 0.12,
       count: 54,
       // (the room a forked limb takes: with a thin stick's, a tuft of grass grew through its fork)
       stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.3] },
@@ -483,6 +509,7 @@ export const plantsConfig = {
     },
     driftwoodLog: {
       liesOnTheGround: true,
+      shadesTheGround: 0.12,
       count: 36,
       stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.3] },
       tries: 30000,
@@ -551,6 +578,7 @@ export const plantsConfig = {
     /** A palm's trunk lying where it fell. */
     fallenTrunk: {
       liesOnTheGround: true,
+      shadesTheGround: 0.17,
       count: 46,
       stands: { storey: 'ground', wood: 0.2, leaves: [0, 0.4] },
       tries: 20000,

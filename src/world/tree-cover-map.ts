@@ -109,6 +109,53 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
   }
 }
 
+/** A length of wood lying on the ground, from end to end, and half its thickness (m). */
+export interface LyingWood {
+  from: readonly [x: number, z: number];
+  to: readonly [x: number, z: number];
+  halfThick: number;
+}
+
+/**
+ * How lying wood marks the ground: the sand is in the wood's own shade beside and under it, so
+ * dark at the wood (as a share of a shrub's low roof's) and gone so far out from it (m). Every
+ * judge of the driftwood said the same of it, in five rounds: it "lies on the ground instead of
+ * in it... little or no dark line where wood meets sand" (8 December 2026).
+ */
+// (wide for a thing a hand thick: the map's dots are two fifths of a metre, and a shade gone
+// in that distance was not to be seen at all. Gone by four fifths of a metre it was taken in
+// five blind pairs of five, and was still "soft, wide and on both sides of the wood, where the
+// photographs have it crisp, narrow and on one side... a painted grey pool on open sand":
+// so darker at the wood and gone sooner, which is as narrow as the map can draw.)
+const BESIDE_LYING_WOOD = { shade: 1, goneBy: 0.55 } as const;
+
+function drawLyingWood(pixels: Uint8Array, { from, to, halfThick }: LyingWood): void {
+  const { shade, goneBy } = BESIDE_LYING_WOOD;
+  const reach = halfThick + goneBy;
+  const firstColumn = Math.max(0, Math.floor(dotsAcross(Math.min(from[0], to[0]) - reach)));
+  const lastColumn = Math.min(size - 1, Math.ceil(dotsAcross(Math.max(from[0], to[0]) + reach)));
+  const firstRow = Math.max(0, Math.floor(dotsAcross(Math.min(from[1], to[1]) - reach)));
+  const lastRow = Math.min(size - 1, Math.ceil(dotsAcross(Math.max(from[1], to[1]) + reach)));
+  const alongX = to[0] - from[0];
+  const alongZ = to[1] - from[1];
+  const lengthSquared = alongX * alongX + alongZ * alongZ || 1;
+  for (let row = firstRow; row <= lastRow; row++) {
+    for (let column = firstColumn; column <= lastColumn; column++) {
+      const x = ((column + 0.5) / size - 0.5) * span;
+      const z = ((row + 0.5) / size - 0.5) * span;
+      // (how far the dot is from the nearest point of the wood's length)
+      const along = Math.min(
+        1,
+        Math.max(0, ((x - from[0]) * alongX + (z - from[1]) * alongZ) / lengthSquared),
+      );
+      const fromWood = Math.hypot(x - from[0] - alongX * along, z - from[1] - alongZ * along);
+      const shaded = shade * (1 - smoothstep(halfThick, reach, fromWood));
+      const alpha = (row * size + column) * 4 + 3;
+      pixels[alpha] = Math.max(pixels[alpha], Math.round(255 * shaded));
+    }
+  }
+}
+
 function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot']>): void {
   const { shade, shadeBetween, litter, litterBetween } = AT_A_TRUNKS_FOOT;
   const middleColumn = dotsAcross(x);
@@ -169,15 +216,20 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
  * The map, `span` metres square about the atoll's centre. Red: how much litter lies here, under
  * a crown. Green: how near the foot of a shrub this is, where creepers gather. Blue: how deep the
  * shade is, by how many crowns stand over the spot. Alpha: how far under a shrub's low roof it
- * is, or in the shade at a trunk's foot. Smoothly filtered and without mipmaps, so
+ * is, or in the shade at a trunk's foot or beside lying wood. Smoothly filtered and without
+ * mipmaps, so
  * that it may be read inside a branch (docs/DEVICE_NOTES.md).
  */
-export function createTreeCoverMap(crowns: readonly Crown[]): DataTexture {
+export function createTreeCoverMap(
+  crowns: readonly Crown[],
+  lyingWood: readonly LyingWood[] = [],
+): DataTexture {
   const pixels = new Uint8Array(size * size * 4);
   for (const crown of crowns) {
     drawCrown(pixels, crown);
     if (crown.foot !== undefined) drawFoot(pixels, crown.foot);
   }
+  for (const wood of lyingWood) drawLyingWood(pixels, wood);
   const map = new DataTexture(pixels, size, size, RGBAFormat);
   map.magFilter = LinearFilter;
   map.minFilter = LinearFilter;
