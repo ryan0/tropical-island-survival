@@ -19,7 +19,26 @@ export interface Crown {
   /** How far it reaches from its middle, in metres. */
   reach: number;
   kind: CrownKind;
+  /** Where its trunk enters the ground, if it has one, and how thick it is there (m). */
+  foot?: { x: number; z: number; radius: number };
 }
+
+/**
+ * How a trunk marks the ground at its foot: the ground is in the trunk's own shade there
+ * whatever the sky (`shade`, as a share of a shrub's low roof's, from so far out from the bark
+ * to so far), and what the tree drops lies thickest against it (`litter`, likewise). A trunk met
+ * litter that ran flat and unchanged to its bark: "the ground at base of tree... should more
+ * visually match the fact there is a tree sprouting from it" (Ryan, 7 December 2026).
+ */
+// (four fifths as dark at the bark as under a shrub, out to a step: at three fifths, a fresh
+// judge shown the feet with it and without "could not see any difference in the ground round
+// the feet"; as dark as a shrub's and wider, the grove's great trunks stood in black pits)
+const AT_A_TRUNKS_FOOT = {
+  shade: 0.8,
+  shadeBetween: [0.15, 1.05],
+  litter: 1,
+  litterBetween: [0.4, 1.7],
+} as const;
 
 /**
  * How each kind marks the ground, by how many of its reaches out a spot lies. Litter is all there
@@ -90,6 +109,29 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
   }
 }
 
+function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot']>): void {
+  const { shade, shadeBetween, litter, litterBetween } = AT_A_TRUNKS_FOOT;
+  const middleColumn = dotsAcross(x);
+  const middleRow = dotsAcross(z);
+  const reach = ((radius + Math.max(shadeBetween[1], litterBetween[1])) / span) * size + 1;
+  const firstRow = Math.max(0, Math.floor(middleRow - reach));
+  const lastRow = Math.min(size - 1, Math.ceil(middleRow + reach));
+  const firstColumn = Math.max(0, Math.floor(middleColumn - reach));
+  const lastColumn = Math.min(size - 1, Math.ceil(middleColumn + reach));
+  for (let row = firstRow; row <= lastRow; row++) {
+    for (let column = firstColumn; column <= lastColumn; column++) {
+      const metresAcross = ((column + 0.5 - middleColumn) / size) * span;
+      const metresDown = ((row + 0.5 - middleRow) / size) * span;
+      const fromBark = Math.hypot(metresAcross, metresDown) - radius;
+      const red = (row * size + column) * 4;
+      const lies = litter * (1 - smoothstep(litterBetween[0], litterBetween[1], fromBark));
+      pixels[red] = Math.max(pixels[red], Math.round(255 * lies));
+      const shaded = shade * (1 - smoothstep(shadeBetween[0], shadeBetween[1], fromBark));
+      pixels[red + 3] = Math.max(pixels[red + 3], Math.round(255 * shaded));
+    }
+  }
+}
+
 /** The side of a square of the grid `crownsOver` keeps, in metres. */
 const GRID_SQUARE = 1;
 
@@ -127,12 +169,15 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
  * The map, `span` metres square about the atoll's centre. Red: how much litter lies here, under
  * a crown. Green: how near the foot of a shrub this is, where creepers gather. Blue: how deep the
  * shade is, by how many crowns stand over the spot. Alpha: how far under a shrub's low roof it
- * is. Smoothly filtered and without mipmaps, so
+ * is, or in the shade at a trunk's foot. Smoothly filtered and without mipmaps, so
  * that it may be read inside a branch (docs/DEVICE_NOTES.md).
  */
 export function createTreeCoverMap(crowns: readonly Crown[]): DataTexture {
   const pixels = new Uint8Array(size * size * 4);
-  for (const crown of crowns) drawCrown(pixels, crown);
+  for (const crown of crowns) {
+    drawCrown(pixels, crown);
+    if (crown.foot !== undefined) drawFoot(pixels, crown.foot);
+  }
   const map = new DataTexture(pixels, size, size, RGBAFormat);
   map.magFilter = LinearFilter;
   map.minFilter = LinearFilter;

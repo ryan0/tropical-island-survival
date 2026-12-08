@@ -1623,7 +1623,19 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         }
         drawn.planted++;
       }
-      if (crownKind !== undefined) crowns.push({ x, z, reach: crownReach * size, kind: crownKind });
+      if (crownKind !== undefined) {
+        crowns.push({
+          x,
+          z,
+          reach: crownReach * size,
+          kind: crownKind,
+          // (a tree's trunk marks the ground at its foot: tree-cover-map.ts)
+          foot:
+            crownKind === 'tree' && stands !== undefined
+              ? { x, z, radius: stands.wood * size }
+              : undefined,
+        });
+      }
       if (apart !== undefined) standing.push({ x, z, size });
       if (asStanding !== null) standingRoom.take(asStanding);
       planted++;

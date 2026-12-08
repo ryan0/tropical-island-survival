@@ -118,14 +118,17 @@ const HELIOTROPE: RosetteTree = {
   ends: endsOf(HELIOTROPE_LIMBS, 0.92, 0.25),
   frame: {
     trunk: {
+      // (its foot spreads in the last hand's height above the ground, in ridges where its roots
+      // leave it: spread evenly up to its knee, it was a post stood on the litter)
       points: [
         [0.1, -0.9, 0.04],
         [0.1, 0.08, 0.04],
+        [0.115, 0.3, 0.05],
         [0.16, 0.52, 0.07],
       ],
-      radii: [0.6, 0.36, 0.3, 0.25],
-      sides: 10,
-      flutes: { count: 4, turn: 0.9, by: [0.55, 0.36, 0.05] },
+      radii: [0.95, 0.5, 0.33, 0.3, 0.25],
+      sides: 14,
+      flutes: { count: 4, turn: 0.9, by: [0.8, 0.62, 0.14, 0.04] },
     },
     fork: [0.46, 1.12, 0.2],
     carries: [
@@ -206,14 +209,15 @@ const CORDIA: RosetteTree = {
       points: [
         [-0.14, -0.9, -0.02],
         [0, 0.08, 0],
+        [0.05, 0.25, 0.015],
         [0.1, 0.38, 0.03],
         [0.3, 0.74, 0.1],
         [0.44, 1.3, 0.05],
       ],
-      radii: [0.44, 0.29, 0.235, 0.22, 0.205, 0.2],
-      sides: 10,
-      // (a flared, knobbly foot)
-      flutes: { count: 5, turn: 0.7, by: [0.6, 0.4, 0.08] },
+      radii: [0.72, 0.41, 0.255, 0.235, 0.22, 0.205, 0.2],
+      sides: 14,
+      // (a flared, knobbly foot, spread in the last hand's height above the ground)
+      flutes: { count: 5, turn: 0.7, by: [0.8, 0.62, 0.14, 0.05] },
     },
     fork: [0.42, 1.7, -0.1],
     carries: [
@@ -304,13 +308,14 @@ const CORDIA_OLD: RosetteTree = {
       points: [
         [0.14, -0.9, 0.04],
         [0, 0.08, 0],
+        [-0.06, 0.25, -0.02],
         [-0.12, 0.36, -0.04],
         [-0.34, 0.7, -0.1],
         [-0.42, 1.12, 0.02],
       ],
-      radii: [0.5, 0.33, 0.27, 0.25, 0.235, 0.23],
-      sides: 10,
-      flutes: { count: 6, turn: 2.1, by: [0.6, 0.4, 0.08] },
+      radii: [0.82, 0.47, 0.29, 0.27, 0.25, 0.235, 0.23],
+      sides: 14,
+      flutes: { count: 6, turn: 2.1, by: [0.8, 0.62, 0.14, 0.05] },
     },
     fork: [-0.32, 1.48, 0.14],
     carries: [
@@ -424,14 +429,24 @@ const GROVE_OLD: GroveShape = {
 };
 const GROVE_WOOD = {
   // A stem is so thick, as shares of its thickness at breast height: under the ground, where
-  // it enters it, at its shin, its knee and its fork; its shin is this share of the way from
+  // it enters it, at its ankle, at its shin, its knee and its fork; its shin is this share of the way from
   // foot to knee; and it stands so far under the ground. Its foot is not round: it stands out
   // in ridges where its roots leave it, by these shares of its thickness at each of those
   // places. (Sheer and round, a stem was a pipe stood on the litter; with roots of their own
   // shapes pegged into it, it stood on claws.)
+  // (And it spreads in its last hand's height: its ankle, so far above the ground, is hardly
+  // thicker than its shin. Spread evenly from the ground to its shin, half a metre up, a foot
+  // was a post that widened: "the ground at base of tree... should more visually match the
+  // fact there is a tree sprouting from it", Ryan, 7 December 2026.)
   stem: {
-    thick: [1.9, 1.4, 1.08, 0.94, 0.74],
-    ridgedBy: [0.55, 0.36, 0.06],
+    // (a swollen foot more than a buttressed one, as a Pisonia's is: its bark is pale and
+    // smooth, and in ridges as deep as the darker trees' its foot stood in flat fins, "a tent's
+    // flaps")
+    // (and then hardly ridged at all: at a quarter of its thickness its foot was still "flat
+    // and faceted, with pointed corners at the hem... more like a tent or a skirt than roots")
+    thick: [2.3, 1.66, 1.15, 1.08, 0.94, 0.74],
+    ridgedBy: [0.2, 0.12, 0.04, 0.02],
+    ankleUp: 0.22,
     shinAt: 0.24,
     underGround: 1,
     // (enough sides that a ridge is rounded: with twelve, each was a spike of two faces)
@@ -547,7 +562,7 @@ function groveWood(shape: GroveShape): PlantModel {
   const { stem: stems, limb: limbs, forks } = GROVE_WOOD;
   const { wood, run } = createWoodRuns(GROVE_WOOD.metresAlong);
   for (const { foot, knee, fork, radius, ridges, limbs: carried } of shape.stems) {
-    const atFork = radius * stems.thick[4];
+    const atFork = radius * stems.thick[5];
     const shin: Triple = [
       foot[0] + (knee[0] - foot[0]) * stems.shinAt,
       foot[1] + (knee[1] - foot[1]) * stems.shinAt,
@@ -557,6 +572,11 @@ function groveWood(shape: GroveShape): PlantModel {
       [
         [foot[0], foot[1] - stems.underGround, foot[2]],
         foot,
+        [
+          foot[0] + ((shin[0] - foot[0]) * stems.ankleUp) / (shin[1] - foot[1]),
+          foot[1] + stems.ankleUp,
+          foot[2] + ((shin[2] - foot[2]) * stems.ankleUp) / (shin[1] - foot[1]),
+        ],
         shin,
         knee,
         fork,
@@ -577,7 +597,7 @@ function groveWood(shape: GroveShape): PlantModel {
   }
   for (const which of shape.limbs.keys()) {
     const { stem, points } = groveLimb(shape, which);
-    const atFork = stem.radius * stems.thick[4];
+    const atFork = stem.radius * stems.thick[5];
     run(
       [pastIt(stem.knee, stem.fork, -atFork * forks.beginsInside), ...points],
       [...limbs.thick.map((share) => stem.radius * share), limbs.atEnd],

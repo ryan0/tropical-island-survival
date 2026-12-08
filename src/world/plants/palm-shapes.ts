@@ -83,15 +83,25 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
     new Vector3(top[0], top[1], 0),
   );
   const tube = new TubeGeometry(line, segmentsAlong, TRUNK_RADIUS, segmentsRound, false);
+  // A swollen foot, and a boss of fibre and old leaf bases under the crown. (The foot swells
+  // half as much again as it did: a trunk met the sand "on a hard line, with no flare".)
+  const thicknessAlong = (u: number) =>
+    girth * (1.25 - 0.62 * u + 1.5 * Math.exp(-u * 16) + 0.75 * Math.exp(-(1 - u) * 9));
   const position = tube.attributes.position;
   const middle = new Vector3();
+  const { spreads, spreadsWithin, knobs, knobbedBy } = palmsConfig.foot;
+  const atTheGround = uAtHeight(line, 0);
+  const length = line.getLength();
   for (let i = 0; i < position.count; i++) {
     const u = Math.min(1, Math.floor(i / (segmentsRound + 1)) / segmentsAlong);
     line.getPointAt(u, middle);
-    // A swollen foot, and a boss of fibre and old leaf bases under the crown. (The foot swells
-    // half as much again as it did: a trunk met the sand "on a hard line, with no flare".)
-    const thickness =
-      girth * (1.25 - 0.62 * u + 1.5 * Math.exp(-u * 16) + 0.75 * Math.exp(-(1 - u) * 9));
+    // Its foot spreads in its last hand's height above the sand, and in knobs, where its roots
+    // break out of it by the hundred: so far round the trunk this corner is, and so high.
+    const round = ((i % (segmentsRound + 1)) / segmentsRound) * Math.PI * 2;
+    const aboveGround = Math.max(0, (u - atTheGround) * length);
+    const atItsFoot = Math.exp(-aboveGround / spreadsWithin);
+    const knobbed = Math.sin(knobs * round + 1.3) + 0.6 * Math.sin((knobs + 3) * round + 4.1);
+    const thickness = thicknessAlong(u) * (1 + atItsFoot * (spreads + knobbedBy * knobbed));
     position.setXYZ(
       i,
       middle.x + (position.getX(i) - middle.x) * thickness,
@@ -122,6 +132,18 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
     parts.push({ shape: createCoconut(top, n, detail), colour: palmsConfig.coconuts.colour });
   }
   return joinShapes(parts);
+}
+
+/** How far along a trunk's line, 0 to 1, it stands at a height above the ground (m): found by halving. */
+function uAtHeight(line: QuadraticBezierCurve3, height: number): number {
+  let low = 0;
+  let high = 0.5;
+  for (let step = 0; step < 20; step++) {
+    const middle = (low + high) / 2;
+    if (line.getPointAt(middle).y < height) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 }
 
 /** One shape of loose triangles made of several, each part with its colour on its corners. */

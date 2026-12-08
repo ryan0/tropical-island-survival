@@ -498,6 +498,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       z: palm.crown.z,
       reach: fronds.length * palm.size * palm.crownSize,
       kind: 'palm',
+      foot: { x: spot.x, z: spot.z, radius: palmsConfig.footRadius * palm.size },
     });
     growFronds(random, palm, frondMesh, index * fronds.perPalm);
   });

@@ -93,7 +93,8 @@ export const worldConfig = {
    * in metres, centred on the atoll, and its dots across: under a metre each, where the smallest
    * crown it marks is some 3 m across.
    */
-  treeCoverMap: { span: 400, size: 512 },
+  // (a dot is two fifths of a metre: at twice that, a trunk's foot was too small to mark)
+  treeCoverMap: { span: 400, size: 1024 },
 
   /**
    * The pictures of what lies on the ground (ground-tiles/): the share of each its things cover

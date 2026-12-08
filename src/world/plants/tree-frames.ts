@@ -99,6 +99,9 @@ const stainedAt = (height: number): number => {
   return AT_THE_GROUND + (1 - AT_THE_GROUND) * up * up * (3 - 2 * up);
 };
 
+/** A fluted trunk's rings are level from under the ground up to this height in its model (m): just over the ground's own. */
+const A_FOOT_IS_LEVEL_UP_TO = 0.12;
+
 const A_LENGTH_IS_SO_MANY_THICKNESSES = 0.9;
 const LENGTHS_TO_A_STRETCH_AT_MOST = 3;
 
@@ -178,6 +181,9 @@ export function createWoodRuns(metresAlong: number): WoodRuns {
     // The way it runs at each point: at a bend, half way between the two stems that meet there.
     const runsAt = points.map((point, at): Triple => {
       if (at === 0 && leaves !== undefined) return unitOf(leaves);
+      // (a trunk's foot stands level in the ground however the trunk leans above it: squared to
+      // a leaning stem, a spread foot stood out of the ground on its one side like a tent's flap)
+      if (flutes !== undefined && point[1] <= A_FOOT_IS_LEVEL_UP_TO) return [0, 1, 0];
       const before =
         at > 0 ? unitOf(way(points[at - 1], point)) : unitOf(way(point, points[at + 1]));
       const after = at + 1 < points.length ? unitOf(way(point, points[at + 1])) : before;

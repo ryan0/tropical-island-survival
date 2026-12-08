@@ -152,6 +152,20 @@ export const palmsConfig = {
       frondSize: 1.15,
     },
   } satisfies Record<TrunkKind, TrunkConfig>,
+  /** A trunk's thickness where it enters the ground, from its middle, for a palm of size 1 (m): the ground is marked by it (tree-cover-map.ts). */
+  footRadius: 0.48,
+  /**
+   * A palm's foot: over and above its trunk's long swelling, it spreads by this share of its
+   * thickness where it enters the sand, the spread wearing off over so many metres up it (a
+   * hand's height); and it stands out in so many knobs round it, by this share, where its roots
+   * break out. (A trunk met the ground as a smooth cone: "the ground at base of tree... should
+   * more visually match the fact there is a tree sprouting from it", Ryan, 7 December 2026. A
+   * skirt of roots drawn round it as a shape of its own, fifteen roots and then twenty-three
+   * uneven ones, was a pleated curtain both times, and is out.)
+   */
+  // (over two hands' height: over one it was "concave, like the base of a chess pawn", where a
+  // palm thickens gradually)
+  foot: { spreads: 0.32, spreadsWithin: 0.3, knobs: 4, knobbedBy: 0.07 },
   /** The trunks close up, and the simpler ones drawn further away. */
   trunkDetail: {
     // (round enough that a trunk at arm's length has no corners: drawn for the palms at hand)
@@ -161,7 +175,12 @@ export const palmsConfig = {
       coconutSegmentsRound: 8,
       coconutSegmentsDown: 6,
     },
-    full: { segmentsAlong: 12, segmentsRound: 7, coconutSegmentsRound: 8, coconutSegmentsDown: 6 },
+    full: {
+      segmentsAlong: 12,
+      segmentsRound: 7,
+      coconutSegmentsRound: 8,
+      coconutSegmentsDown: 6,
+    },
     simpler: {
       segmentsAlong: 5,
       segmentsRound: 5,

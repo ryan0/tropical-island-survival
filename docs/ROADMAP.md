@@ -4233,9 +4233,32 @@ rest of his eleven notes, in the order agreed).
   (plants, grass, far shapes). *What this says of the fourth sitting's blind pairs:* the saving
   that drew them only near "could not be told" because nothing was drawn either way. A saving
   wants a picture that shows the thing is still there, as a trial does. Sheet 51.
-- *What a frame draws now* (the six views): 1424 thousand triangles in 716 draws, 1432 in 786,
-  1124 in 648, 959 in 514, 979 in 473, 1152 in 602: the triangles of before the sitting, and
-  two to nine draws more (the leaves' squares, now drawn, and the fresh fronds').
+- *The feet of trees (his 8).* Three things, taken together by a fresh judge in five blind
+  pairs of five against photographs of real feet ("spreads at the ground into root-like lobes...
+  reads as rooted"; before, "a post set in the sand", "sits on the litter like a barrel").
+  (1) **A tree's foot spreads in its last hand's height**, in ridges where its roots leave it:
+  a new ring a hand above the ground on the heliotrope's, the Cordia's and the grove tree's
+  trunks, hardly thicker than the shin, and the ring at the ground half as wide again and more
+  deeply ridged (`rosette-trees.ts`; the foot's rings level however the trunk leans,
+  `tree-frames.ts`: squared to a leaning stem, a spread foot stood out of the ground on one
+  side). The grove tree's, pale and smooth, is a swelling and hardly ridged: ridged as deeply
+  as the dark-barked trees' it stood in flat fins, "a tent or a skirt". (2) **A palm's foot
+  swells and knobs** over two hands' height (`palms-config.ts`, `foot`). A skirt of roots
+  drawn round it as a shape of its own, fifteen bold roots and then twenty-three uneven ones,
+  was a pleated curtain both times and is out; so, earlier, were roots pegged into the grove
+  tree ("it stood on claws"). (3) **The ground is marked at every trunk's foot**
+  (`tree-cover-map.ts`, `AT_A_TRUNKS_FOOT`): in the trunk's own shade whatever the sky, four
+  fifths as dark at the bark as under a shrub, and the tree's litter thickest against it; the
+  map is twice as fine for it (a dot is two fifths of a metre). At three fifths as dark the
+  judge "could not see any difference in the ground"; as dark as a shrub's and wider, the
+  grove's trunks stood in black pits. *What the judge still listed of both:* a clean hard line
+  where bark meets ground, with nothing lapped against it or leaning on it; the bark the same
+  to its bottom edge (a real foot is stained, mossy, lichened); no roots that are roots. Sheet
+  52.
+- *What a frame draws now* (the six views): 1432 thousand triangles in 716 draws, 1440 in 786,
+  1129 in 648, 964 in 514, 985 in 473, 1156 in 602: five to eight thousand triangles over
+  before the sitting (the trunks' rounder, ringed feet) and two to nine draws (the leaves'
+  squares, now drawn, and the fresh fronds').
 
 ## Later
 
