@@ -4,6 +4,8 @@
 // is written from `sources` (docs/ROADMAP.md, "The plants against photographs"). The photographs
 // themselves are in reference-photos/, which git does not keep: `page` says where each came from.
 
+import { TUFT_BOXES, TUFT_SHEET } from '../../src/world/plants/grass-tuft-boxes.ts';
+
 export interface Source {
   /** In the folder of reference photographs. */
   file: string;
@@ -26,13 +28,38 @@ export type Kept =
   /** A white flower, with its cream buds, on what is dark or green. */
   | 'white'
   /** All of the square: bark, which has nothing behind it. */
-  | 'all';
+  | 'all'
+  /**
+   * One blade of grass, scanned flat on black: it is straightened, each row of it drawn out to
+   * the strip's whole width, tip at the top, and what is kept is not its colour but what it is
+   * made of. A dot's green says how far it is living blade (255) or dead (0), and its red and
+   * blue how light it is beside the mean of its kind (128 where it is as light). The page gives
+   * a living dot one grass's green and a dead one its straw (grass-blades.ts): the scan is of a
+   * meadow grass, and the blades' veins, spots and dried tips are what is wanted of it.
+   */
+  | 'blade-on-black'
+  /**
+   * A whole tuft of grass from a scan's sheet, with the sheet's own mask of where it is
+   * (`mask`): kept as what it is made of, as a blade is, and clear where the mask is. The
+   * sheet's colour is already multiplied by its mask, which is undone, so that a blade's edge
+   * is not half black.
+   */
+  | 'tuft-with-its-mask';
 
 export interface Cut {
   from: string;
   /** The square of the photograph taken: its middle and its side, in the photograph's own dots. */
   middle: readonly [number, number];
   side: number;
+  /**
+   * For `blade-on-black`: the box taken is `side` across and this tall, and `middle` is a dot of
+   * the blade itself, from which it is followed up and down row by row (so a neighbour's blade in
+   * the box is left out). For `tuft-with-its-mask`: the box taken is `side` across and this
+   * tall, about `middle`.
+   */
+  tall?: number;
+  /** For `tuft-with-its-mask`: the source that is the mask of this one, white where the tuft is. */
+  mask?: string;
   /** Degrees it is turned by, clockwise, about its middle. */
   turn?: number;
   kept: Kept;
@@ -155,6 +182,27 @@ export const sources: Record<string, Source> = {
     author: 'Forest and Kim Starr',
     licence: 'CC BY 3.0 US',
     page: 'https://commons.wikimedia.org/wiki/File:Starr-080614-9667-Ipomoea_pes_caprae_subsp_brasiliensis-flowers_and_leaves-Old_Fuel_Farm_Sand_Island-Midway_Atoll_(24921901345).jpg',
+  },
+  grassBlades: {
+    file: 'islet-plants/for-pictures/grass-blades-scanned-on-black-poly-haven-grass-medium-02.jpg',
+    title: 'Grass Medium 02 (Poly Haven), the picture of its scanned blades',
+    author: 'Rico Cilliers',
+    licence: 'CC0 1.0',
+    page: 'https://polyhaven.com/a/grass_medium_02',
+  },
+  grassTufts: {
+    file: 'islet-plants/for-pictures/grass-tufts-scanned-on-black-poly-haven-grass-medium-01.jpg',
+    title: 'Grass Medium 01 (Poly Haven), the picture of its tufts',
+    author: 'Rob Tuytel and Rico Cilliers',
+    licence: 'CC0 1.0',
+    page: 'https://polyhaven.com/a/grass_medium_01',
+  },
+  grassTuftsMask: {
+    file: 'islet-plants/for-pictures/grass-tufts-mask-poly-haven-grass-medium-01.png',
+    title: 'Grass Medium 01 (Poly Haven), the mask of its tufts',
+    author: 'Rob Tuytel and Rico Cilliers',
+    licence: 'CC0 1.0',
+    page: 'https://polyhaven.com/a/grass_medium_01',
   },
   coconutRoots: {
     file: 'islet-plants/for-pictures/coconut-foot-root-stubs-kahului-maui-starr.jpg',
@@ -444,6 +492,106 @@ export const sheets: Sheet[] = [
         kept: 'pink',
         within: [0.86, 0.97],
         into: cell(3),
+      },
+    ],
+  },
+  {
+    // Five whole tufts of grass, side on, as real ones are: hundreds of fine blades that cross
+    // and arch, straw at their feet. The cards of every tuft on the island are drawn from them
+    // (grass-pictures.ts). Each box of the scan's sheet is taken clear of what the sheet has
+    // beside and under it.
+    name: 'grass-tufts',
+    size: TUFT_SHEET,
+    cuts: (
+      [
+        [1410, 3325, 1180, 530],
+        [2895, 3312, 970, 404],
+        [480, 3791, 720, 442],
+        [1530, 3840, 1080, 408],
+        [2815, 3813, 890, 554],
+      ] as const
+    ).map(([x, y, side, tall], tuft) => ({
+      from: 'grassTufts',
+      mask: 'grassTuftsMask',
+      middle: [x, y] as const,
+      side,
+      tall,
+      kept: 'tuft-with-its-mask' as const,
+      into: TUFT_BOXES[tuft],
+    })),
+  },
+  {
+    // Eight blades of grass, each a strip an eighth of the sheet's width, tip at the top: five
+    // living (a short clean one, one with a dried and curled tip, a broad one, a long narrow
+    // one, another with a dried tip) and three dead (a twisted one, a thin shred, a split
+    // sheath). grass-blades.ts says which strip is which.
+    name: 'grass-blades',
+    size: [256, 256],
+    cuts: [
+      {
+        from: 'grassBlades',
+        middle: [787, 980],
+        side: 150,
+        tall: 1020,
+        kept: 'blade-on-black',
+        into: [0, 0, 32, 256],
+      },
+      {
+        from: 'grassBlades',
+        middle: [1389, 1086],
+        side: 650,
+        tall: 1480,
+        kept: 'blade-on-black',
+        into: [32, 0, 32, 256],
+      },
+      {
+        from: 'grassBlades',
+        middle: [1906, 1034],
+        side: 300,
+        tall: 1980,
+        kept: 'blade-on-black',
+        into: [64, 0, 32, 256],
+      },
+      {
+        from: 'grassBlades',
+        middle: [1081, 1935],
+        side: 130,
+        tall: 1040,
+        turn: 90,
+        kept: 'blade-on-black',
+        into: [96, 0, 32, 256],
+      },
+      {
+        from: 'grassBlades',
+        middle: [341, 1000],
+        side: 560,
+        tall: 1310,
+        kept: 'blade-on-black',
+        into: [128, 0, 32, 256],
+      },
+      {
+        from: 'grassBlades',
+        middle: [985, 838],
+        side: 540,
+        tall: 1450,
+        kept: 'blade-on-black',
+        into: [160, 0, 32, 256],
+      },
+      {
+        from: 'grassBlades',
+        middle: [1230, 1283],
+        side: 220,
+        tall: 730,
+        kept: 'blade-on-black',
+        into: [192, 0, 32, 256],
+      },
+      {
+        from: 'grassBlades',
+        middle: [1685, 901],
+        side: 130,
+        tall: 740,
+        kept: 'blade-on-black',
+        into: [224, 0, 32, 256],
       },
     ],
   },

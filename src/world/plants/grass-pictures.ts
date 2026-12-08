@@ -1,6 +1,8 @@
 import { createCanvas, type Canvas } from '../../core/canvas';
 import { FULL_TURN, type Rgb } from '../../core/maths';
 import type { Random } from '../../core/random';
+import type { TuftLaid } from './grass-config';
+import { TUFT_BOXES } from './grass-tuft-boxes';
 
 // The pictures on the tufts' cards. Each is drawn in units, 128 to a side, at twice as many
 // pixels to keep the detail; blades grow up from the bottom edge. Colours here are red, green,
@@ -27,7 +29,6 @@ interface SeedHead {
 const UNITS = 128;
 const PIXELS = 256;
 const BOTTOM = UNITS;
-const MIDDLE = UNITS / 2;
 
 function startPicture(): Canvas {
   const picture = createCanvas(PIXELS, PIXELS, 'the grass');
@@ -81,103 +82,117 @@ function drawSeedHead(context: CanvasRenderingContext2D, seedHead: SeedHead): vo
   context.restore();
 }
 
+// One of the scanned tufts laid into a tussock's picture (`TuftLaid`): which
+// (grass-tuft-boxes.ts), where its middle is across the picture and how wide and tall it is
+// there, as shares of the picture's width and height. It stands on the picture's foot. `dried`
+// is the tuft all dead, of straw; `light` what its colours are multiplied by.
+
+/** The five scanned tufts in one grass's colours: as they are, and each all dead. */
+export interface TuftsInItsColours {
+  alive: HTMLCanvasElement;
+  dried: HTMLCanvasElement;
+}
+
+// (a dot of a scanned tuft is up to twice as light as its kind; so much of that is kept, that a
+// light green's lightest dots are not all one white)
+const A_TUFTS_LIGHTS_KEPT = 0.8;
+
 /**
- * A dome of blades for a card: each leans as far aside as it will and is the shorter for it, so
- * that their tips trace a low arch from the sand on one side to the sand on the other; the dead
- * ones, of straw, are drawn first and lie lowest, under and outside the green.
+ * The sheet of scanned tufts (tools/plant-pictures, `grass-tufts`) in one grass's colours. The
+ * sheet says what each dot is made of: how far it is living or dead, and how light beside its
+ * kind. `green` and `straw` are multiples of the tuft's own colour.
  */
-function drawDome(
-  context: CanvasRenderingContext2D,
-  random: Random,
-  dome: {
-    blades: number;
-    deadShare: number;
-    /** How far across its foot is, how far aside its tips reach, and how tall it stands (units). */
-    foot: number;
-    reach: number;
-    tall: number;
-    widths: readonly [least: number, spread: number];
-    green: () => Rgb;
-    straw: () => Rgb;
-  },
+export function tuftsInItsColours(
+  sheet: HTMLImageElement,
+  green: Rgb,
+  straw: Rgb,
+): TuftsInItsColours {
+  const coloured = (isDried: boolean): HTMLCanvasElement => {
+    const { canvas, context } = createCanvas(sheet.naturalWidth, sheet.naturalHeight, 'the tufts');
+    context.drawImage(sheet, 0, 0);
+    const dots = context.getImageData(0, 0, canvas.width, canvas.height);
+    const { data } = dots;
+    for (let at = 0; at < data.length; at += 4) {
+      const light = 1 + (data[at] / 128 - 1) * A_TUFTS_LIGHTS_KEPT;
+      const living = isDried ? 0 : data[at + 1] / 255;
+      for (let channel = 0; channel < 3; channel++) {
+        data[at + channel] =
+          255 * (straw[channel] + (green[channel] - straw[channel]) * living) * light;
+      }
+    }
+    context.putImageData(dots, 0, 0);
+    return canvas;
+  };
+  return { alive: coloured(false), dried: coloured(true) };
+}
+
+/** A tussock's picture is this many dots across and down: its blades are a dot or two wide. */
+const TUSSOCK_PICTURE = [512, 256] as const;
+// A tussock is darker down among its blades: its picture's foot is this dark, and it is all
+// light from this share of its height up.
+const DARK_AT_ITS_FOOT = 0.55;
+const LIGHT_FROM = 0.45;
+
+/**
+ * A tussock for a card, made of real tufts: the scanned ones laid over one another, the first
+ * behind, each standing on the picture's foot. The dead are laid first and widest, under and
+ * outside the green, and the picture darkens towards its foot.
+ *
+ * (It was painted: a hundred slivers fanned from one foot, each of one colour. On a card near
+ * the eye those were "broad flat blades", and the card "cut paper".)
+ */
+export function drawTussockOfTufts(
+  tufts: TuftsInItsColours,
+  laid: readonly TuftLaid[],
+): HTMLCanvasElement {
+  const [width, height] = TUSSOCK_PICTURE;
+  const { canvas, context } = createCanvas(width, height, 'a tussock');
+  context.imageSmoothingQuality = 'high';
+  for (const { tuft, middle, across, tall, flipped, dried, light } of laid) {
+    const [left, top, boxWidth, boxHeight] = TUFT_BOXES[tuft];
+    context.save();
+    context.translate(middle * width, height);
+    context.scale(flipped === true ? -1 : 1, 1);
+    context.filter = light === undefined ? 'none' : `brightness(${light})`;
+    context.drawImage(
+      dried === true ? tufts.dried : tufts.alive,
+      left,
+      top,
+      boxWidth,
+      boxHeight,
+      (-across * width) / 2,
+      -tall * height,
+      across * width,
+      tall * height,
+    );
+    context.restore();
+  }
+  // (only where a tuft was drawn: the clear stays clear)
+  context.globalCompositeOperation = 'source-atop';
+  const shade = context.createLinearGradient(0, height, 0, height * (1 - LIGHT_FROM));
+  shade.addColorStop(0, `rgba(0,0,0,${1 - DARK_AT_ITS_FOOT})`);
+  shade.addColorStop(1, 'rgba(0,0,0,0)');
+  context.fillStyle = shade;
+  context.fillRect(0, 0, width, height);
+  context.globalCompositeOperation = 'source-over';
+  return canvas;
+}
+
+/** Pale seed heads on a tussock's picture, each a thin spike at this share of the picture across and up. */
+export function drawSeedHeadsOn(
+  picture: HTMLCanvasElement,
+  heads: readonly (readonly [across: number, up: number, tilt: number])[],
+  colour: Rgb,
 ): void {
-  const dead = Math.round(dome.blades * dome.deadShare);
-  for (let i = 0; i < dome.blades; i++) {
-    const isDead = i < dead;
-    const root = MIDDLE + (random() - 0.5) * dome.foot;
-    // (the dead lie out further and lower than the green)
-    const aside = (random() * 2 - 1) * (isDead ? 1 : 0.85);
-    const arch = Math.sqrt(Math.max(0, 1 - aside * aside));
-    const height =
-      dome.tall * (isDead ? 0.3 + 0.4 * random() : 0.45 + 0.55 * random()) * (0.3 + 0.7 * arch);
-    const width = dome.widths[0] + random() * dome.widths[1];
-    drawBlade(context, {
-      root,
-      width,
-      height,
-      lean: aside * dome.reach,
-      colour: isDead ? dome.straw() : dome.green(),
-    });
+  const context = picture.getContext('2d');
+  if (context === null) throw new Error('a tussock that cannot be drawn on');
+  context.save();
+  // (drawSeedHead draws in the units of a picture 128 to a side)
+  context.scale(picture.width / UNITS, picture.height / UNITS);
+  for (const [across, up, tilt] of heads) {
+    drawSeedHead(context, { x: across * UNITS, y: (1 - up) * UNITS, tilt, colour });
   }
-}
-
-/** Turf: a low tussock, many fine blades arching out all round from one crowded base, a third of them dry. */
-export function drawTurf(random: Random): HTMLCanvasElement {
-  const { canvas, context } = startPicture();
-  drawDome(context, random, {
-    blades: 110,
-    deadShare: 0.45,
-    foot: 30,
-    reach: 54,
-    tall: 104,
-    widths: [1.2, 1.5],
-    green: () => [205 + random() * 40, 236 + random() * 19, 185 + random() * 30],
-    straw: () => [250, 226 + random() * 12, 150 + random() * 20],
-  });
-  return canvas;
-}
-
-/** Taller grass, every third blade tipped with a pale seed head. */
-export function drawSeedHeadGrass(random: Random): HTMLCanvasElement {
-  const { canvas, context } = startPicture();
-  for (let i = 0; i < 40; i++) {
-    const root = MIDDLE + (random() - 0.5) * 46;
-    const height = 60 + random() * 62;
-    const lean = (root - MIDDLE) * (0.6 + random() * 0.8) + (random() - 0.5) * 24;
-    const width = 1.5 + random() * 1.5;
-    const colour: Rgb = [225 + random() * 25, 240, 198 + random() * 20];
-    drawBlade(context, { root, width, height, lean, colour });
-    if (i % 3 !== 0) continue;
-
-    const seedHead: SeedHead = {
-      x: root + lean,
-      y: BOTTOM - height + 4,
-      tilt: lean * 0.012,
-      colour: [238 + random() * 12, 222, 165],
-    };
-    drawSeedHead(context, seedHead);
-  }
-  return canvas;
-}
-
-/**
- * Dune grass, the atoll's bunchgrass: a low dome of fine pale blades from a broad foot, half of
- * them dead straw. (Thirty-four long blades splayed from a narrow base, all green, were "a V of
- * straight blades from one point... the same neat all-green shuttlecock".)
- */
-export function drawDuneGrass(random: Random): HTMLCanvasElement {
-  const { canvas, context } = startPicture();
-  drawDome(context, random, {
-    blades: 96,
-    deadShare: 0.5,
-    foot: 26,
-    reach: 58,
-    tall: 112,
-    widths: [0.9, 1.1],
-    green: () => [142 + random() * 14, 162 + random() * 12, 142 + random() * 16],
-    straw: () => [220, 204 + random() * 12, 172 + random() * 18],
-  });
-  return canvas;
+  context.restore();
 }
 
 /** Sea grass: a few broad ribbons spread across the card. */

@@ -17,8 +17,14 @@ import type { SeaReach } from '../../sea/sea-reach';
 import type { StandingRoom } from '../standing-room';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
+import { bladesInItsColours } from './grass-blades';
 import { grassConfig, TUFT_KINDS, type TuftKind } from './grass-config';
-import { drawDuneGrass, drawSeaGrass, drawSeedHeadGrass, drawTurf } from './grass-pictures';
+import {
+  drawSeaGrass,
+  drawSeedHeadsOn,
+  drawTussockOfTufts,
+  tuftsInItsColours,
+} from './grass-pictures';
 import { drawAmount, placeSeaGrass, placeTufts, type Tuft } from './grass-placement';
 import {
   createCrossedCards,
@@ -53,6 +59,10 @@ export interface GrassDependencies {
   standingRoom: StandingRoom;
   /** How high the sea ever reaches at a place: no tuft roots where it does. */
   seaReach: SeaReach;
+  /** The sheet of scanned blades a tussock's blades wear (grass-blades.ts). */
+  bladesSheet: HTMLImageElement;
+  /** The sheet of scanned tufts its cards' pictures are made of (grass-pictures.ts). */
+  tuftsSheet: HTMLImageElement;
 }
 
 interface Look {
@@ -61,6 +71,8 @@ interface Look {
   /** A tussock of blades, drawn over its cards for the few tufts nearest the eye. */
   tussock: { shape: BufferGeometry; material: MeshLambertMaterial; reachShare: { value: number } };
 }
+
+const NUMBERS_THE_PAINTED_PICTURES_TOOK = 1638;
 
 /** For leaf-light.ts, which needs a different name for each material. */
 const MATERIAL_NAMES: Record<TuftKind, string> = {
@@ -162,11 +174,29 @@ function addSeaGrass(dependencies: GrassDependencies): void {
 
 export function createGrass(dependencies: GrassDependencies): void {
   const { random, uniforms } = dependencies;
+  // The grass's one stream gave its first numbers to the three pictures it painted of its
+  // tufts. They are made of scanned tufts now and take none: those numbers are passed over, so
+  // that every tuft stands where it did.
+  for (let passed = 0; passed < NUMBERS_THE_PAINTED_PICTURES_TOOK; passed++) random();
+  const pictureOf = (kind: TuftKind): HTMLCanvasElement =>
+    drawTussockOfTufts(
+      tuftsInItsColours(
+        dependencies.tuftsSheet,
+        grassConfig[kind].tussock.green,
+        grassConfig[kind].tussock.straw,
+      ),
+      grassConfig[kind].madeOf,
+    );
   const pictures: Record<TuftKind, HTMLCanvasElement> = {
-    turf: drawTurf(random),
-    seedHeads: drawSeedHeadGrass(random),
-    dune: drawDuneGrass(random),
+    turf: pictureOf('turf'),
+    seedHeads: pictureOf('seedHeads'),
+    dune: pictureOf('dune'),
   };
+  drawSeedHeadsOn(
+    pictures.seedHeads,
+    grassConfig.seedHeads.seedHeadsAt,
+    grassConfig.seedHeads.seedHeadsColour,
+  );
   const lookOf = (kind: TuftKind): Look => {
     // (how far the kind's pool of tussocks reaches: they rise by it, near-instances.ts)
     const reachShare = { value: 1 };
@@ -181,6 +211,11 @@ export function createGrass(dependencies: GrassDependencies): void {
       tussock: {
         shape: createTussock(kind, grassConfig[kind].cards, grassConfig[kind].tussock),
         material: createSwayingBlades(
+          bladesInItsColours(
+            dependencies.bladesSheet,
+            grassConfig[kind].tussock.green,
+            grassConfig[kind].tussock.straw,
+          ),
           grassConfig[kind].sway,
           `${MATERIAL_NAMES[kind]}, its blades`,
           uniforms,

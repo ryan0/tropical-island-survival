@@ -281,6 +281,8 @@ createGrass({
   nearInstances,
   standingRoom,
   seaReach,
+  bladesSheet: plantPhotographs.grassBlades,
+  tuftsSheet: plantPhotographs.grassTufts,
 });
 uniforms.uTreeCover.value = createTreeCoverMap(
   [...palms.crowns, ...plants.crowns],

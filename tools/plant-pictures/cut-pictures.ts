@@ -30,11 +30,14 @@ const chosen = sheets.filter((sheet) => wanted?.includes(sheet.name) ?? true);
 if (chosen.length === 0) throw new Error('no sheet has any of those names');
 
 function asDataUrl(file: string): string {
-  return `data:image/jpeg;base64,${readFileSync(file).toString('base64')}`;
+  const kind = file.endsWith('.png') ? 'png' : 'jpeg';
+  return `data:image/${kind};base64,${readFileSync(file).toString('base64')}`;
 }
 
 interface CutInPage extends Cut {
   photograph: string;
+  /** The picture that is its mask, for a cut that has one. */
+  maskPhotograph?: string;
 }
 
 interface SheetDrawn {
@@ -64,17 +67,241 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
   const onSheet = sheet.getContext('2d');
   if (onSheet === null) throw new Error('no canvas');
 
+  /**
+   * A blade scanned on black, straightened: followed row by row from a dot of it, each row's
+   * run of it drawn out to the whole width, and written as what it is made of (cut-recipes.ts,
+   * `blade-on-black`). It is worked on at the scan's own size, where its hair of a tip is still
+   * a dot or two across.
+   */
+  function straightenedBlade(cut: CutInPage, photograph: HTMLImageElement): HTMLCanvasElement {
+    const across = cut.side;
+    const down = cut.tall ?? cut.side;
+    const box = document.createElement('canvas');
+    box.width = across;
+    box.height = down;
+    const onBox = box.getContext('2d');
+    if (onBox === null) throw new Error('no canvas');
+    onBox.fillStyle = '#000';
+    onBox.fillRect(0, 0, across, down);
+    onBox.translate(across / 2, down / 2);
+    onBox.rotate(((cut.turn ?? 0) * Math.PI) / 180);
+    onBox.drawImage(photograph, -cut.middle[0], -cut.middle[1]);
+    onBox.setTransform(1, 0, 0, 1, 0, 0);
+    const { data } = onBox.getImageData(0, 0, across, down);
+    // (the scan's ground is black, and a JPEG's black is not quite)
+    const isBlade = (x: number, y: number): boolean => {
+      const i = (y * across + x) * 4;
+      return Math.max(data[i], data[i + 1], data[i + 2]) > 44;
+    };
+    // The row's run of blade that laps a stretch of the row most, if any comes within `reach`
+    // dots of it.
+    const runBy = (y: number, from: number, to: number, reach: number): [number, number] | null => {
+      let best: [number, number] | null = null;
+      let bestLap = -reach - 1;
+      for (let x = 0; x < across; x++) {
+        if (!isBlade(x, y)) continue;
+        let end = x;
+        while (end < across && isBlade(end, y)) end++;
+        const lap = Math.min(end, to) - Math.max(x, from);
+        if (lap > bestLap) {
+          bestLap = lap;
+          best = [x, end];
+        }
+        x = end;
+      }
+      return best;
+    };
+    const runs: ([number, number] | null)[] = new Array<[number, number] | null>(down).fill(null);
+    const middleRow = Math.floor(down / 2);
+    const first = runBy(middleRow, Math.floor(across / 2) - 1, Math.floor(across / 2) + 1, across);
+    if (first === null) throw new Error(`${cut.from}: no blade at the middle of its box`);
+    runs[middleRow] = first;
+    for (const step of [-1, 1]) {
+      let last = first;
+      for (let y = middleRow + step; y >= 0 && y < down; y += step) {
+        const next = runBy(y, last[0], last[1], 2);
+        if (next === null) break;
+        runs[y] = next;
+        last = next;
+      }
+    }
+    // A row past either end of the blade is as the blade's last row.
+    const firstRow = runs.findIndex((run) => run !== null);
+    const lastRow = down - 1 - [...runs].reverse().findIndex((run) => run !== null);
+    const rowOf = (y: number) => Math.min(lastRow, Math.max(firstRow, y));
+    const runAt = (y: number): [number, number] => runs[rowOf(y)] ?? first;
+
+    const light = (i: number) => data[i] * 0.3 + data[i + 1] * 0.6 + data[i + 2] * 0.1;
+    // How far a dot is living blade: a green one has a twentieth more green than red and
+    // upwards (the scan's grass is a yellow green), a dried one a twentieth less and downwards.
+    const living = (i: number) => {
+      const greener = (data[i + 1] - data[i]) / Math.max(1, data[i + 1]);
+      const share = Math.min(1, Math.max(0, (greener + 0.06) / 0.11));
+      return share * share * (3 - 2 * share);
+    };
+    // (a run's outermost dots are half black: they are left out of a run wide enough to spare them)
+    const inset = (run: [number, number]): [number, number] =>
+      run[1] - run[0] > 4 ? [run[0] + 1, run[1] - 1] : run;
+    let lightOfLiving = 0;
+    let livingDots = 0;
+    let lightOfDead = 0;
+    let deadDots = 0;
+    for (let y = firstRow; y <= lastRow; y++) {
+      const [from, to] = inset(runAt(y));
+      for (let x = from; x < to; x++) {
+        const i = (y * across + x) * 4;
+        const share = living(i);
+        lightOfLiving += light(i) * share;
+        livingDots += share;
+        lightOfDead += light(i) * (1 - share);
+        deadDots += 1 - share;
+      }
+    }
+    const meanLiving = lightOfLiving / Math.max(1, livingDots);
+    const meanDead = lightOfDead / Math.max(1, deadDots);
+    // (a blade all of one kind has no mean of the other: its own stands for it)
+    const meanOf = (share: number) =>
+      (deadDots < 1 ? meanLiving : meanDead) * (1 - share) +
+      (livingDots < 1 ? meanDead : meanLiving) * share;
+
+    const WIDE = 64;
+    const straight = document.createElement('canvas');
+    straight.width = WIDE;
+    straight.height = down;
+    const onStraight = straight.getContext('2d');
+    if (onStraight === null) throw new Error('no canvas');
+    const strip = onStraight.createImageData(WIDE, down);
+    for (let y = 0; y < down; y++) {
+      const row = rowOf(y);
+      const [from, to] = inset(runAt(y));
+      // (a hair of a tip is a dot or two of blade mixed with black: its lightest dot is its colour)
+      let lightest = (row * across + from) * 4;
+      for (let x = from; x < to; x++) {
+        const i = (row * across + x) * 4;
+        if (light(i) > light(lightest)) lightest = i;
+      }
+      for (let x = 0; x < WIDE; x++) {
+        const at = from + ((x + 0.5) / WIDE) * (to - from);
+        const i = to - from <= 4 ? lightest : (row * across + Math.min(to - 1, Math.floor(at))) * 4;
+        const share = living(i);
+        const lightBesideItsKind = Math.min(255, (128 * light(i)) / Math.max(1, meanOf(share)));
+        const o = (y * WIDE + x) * 4;
+        strip.data[o] = lightBesideItsKind;
+        strip.data[o + 1] = share * 255;
+        strip.data[o + 2] = lightBesideItsKind;
+        strip.data[o + 3] = 255;
+      }
+    }
+    onStraight.putImageData(strip, 0, 0);
+    console.log(
+      `${cut.from} at ${cut.middle.join(',')}: rows ${firstRow} to ${lastRow} of ${down}, ` +
+        `${Math.round((100 * livingDots) / Math.max(1, livingDots + deadDots))}% living`,
+    );
+    return straight;
+  }
+
+  /**
+   * A whole tuft from a scan's sheet, clear where the sheet's mask is, and written as what it
+   * is made of (cut-recipes.ts, `tuft-with-its-mask`), at the scan's own size.
+   */
+  function tuftByItsMask(
+    cut: CutInPage,
+    photograph: HTMLImageElement,
+    mask: HTMLImageElement,
+  ): HTMLCanvasElement {
+    const across = cut.side;
+    const down = cut.tall ?? cut.side;
+    const boxOf = (picture: HTMLImageElement): Uint8ClampedArray => {
+      const box = document.createElement('canvas');
+      box.width = across;
+      box.height = down;
+      const onBox = box.getContext('2d');
+      if (onBox === null) throw new Error('no canvas');
+      onBox.fillStyle = '#000';
+      onBox.fillRect(0, 0, across, down);
+      onBox.drawImage(picture, across / 2 - cut.middle[0], down / 2 - cut.middle[1]);
+      return onBox.getImageData(0, 0, across, down).data;
+    };
+    const colour = boxOf(photograph);
+    const shown = boxOf(mask);
+    const tuft = document.createElement('canvas');
+    tuft.width = across;
+    tuft.height = down;
+    const onTuft = tuft.getContext('2d');
+    if (onTuft === null) throw new Error('no canvas');
+    const dots = onTuft.createImageData(across, down);
+    // (the sheet's colour is its blades' multiplied by its mask: divided by it, it is theirs)
+    const own = (i: number, channel: number) =>
+      Math.min(255, (colour[i + channel] * 255) / Math.max(1, shown[i]));
+    const light = (i: number) => own(i, 0) * 0.3 + own(i, 1) * 0.6 + own(i, 2) * 0.1;
+    const living = (i: number) => {
+      const greener = (own(i, 1) - own(i, 0)) / Math.max(1, own(i, 1));
+      const share = Math.min(1, Math.max(0, (greener + 0.06) / 0.11));
+      return share * share * (3 - 2 * share);
+    };
+    let lightOfLiving = 0;
+    let livingDots = 0;
+    let lightOfDead = 0;
+    let deadDots = 0;
+    for (let i = 0; i < colour.length; i += 4) {
+      if (shown[i] < 128) continue;
+      const share = living(i);
+      lightOfLiving += light(i) * share;
+      livingDots += share;
+      lightOfDead += light(i) * (1 - share);
+      deadDots += 1 - share;
+    }
+    const meanLiving = lightOfLiving / Math.max(1, livingDots);
+    const meanDead = lightOfDead / Math.max(1, deadDots);
+    for (let i = 0; i < colour.length; i += 4) {
+      // (where the mask is faint, what is left of the colour after a JPEG is noise)
+      if (shown[i] < 100) continue;
+      const share = living(i);
+      const lightBesideItsKind = Math.min(
+        255,
+        (128 * light(i)) / Math.max(1, meanDead + (meanLiving - meanDead) * share),
+      );
+      dots.data[i] = lightBesideItsKind;
+      dots.data[i + 1] = share * 255;
+      dots.data[i + 2] = lightBesideItsKind;
+      dots.data[i + 3] = shown[i];
+    }
+    onTuft.putImageData(dots, 0, 0);
+    console.log(
+      `${cut.from} at ${cut.middle.join(',')}: ` +
+        `${Math.round((100 * livingDots) / Math.max(1, livingDots + deadDots))}% living`,
+    );
+    return tuft;
+  }
+
   const photographs = new Map<string, HTMLImageElement>();
   for (const cut of cuts) {
-    if (photographs.has(cut.photograph)) continue;
-    const image = new Image();
-    image.src = cut.photograph;
-    await image.decode();
-    photographs.set(cut.photograph, image);
+    for (const source of [cut.photograph, cut.maskPhotograph]) {
+      if (source === undefined || photographs.has(source)) continue;
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      photographs.set(source, image);
+    }
   }
 
   for (const cut of cuts) {
     const [left, top, width, height] = cut.into;
+    if (cut.kept === 'blade-on-black') {
+      const photograph = photographs.get(cut.photograph);
+      if (photograph === undefined) throw new Error('no photograph');
+      onSheet.imageSmoothingQuality = 'high';
+      onSheet.drawImage(straightenedBlade(cut, photograph), left, top, width, height);
+      continue;
+    }
+    if (cut.kept === 'tuft-with-its-mask') {
+      const photograph = photographs.get(cut.photograph);
+      const mask = photographs.get(cut.maskPhotograph ?? '');
+      if (photograph === undefined || mask === undefined) throw new Error('no photograph');
+      onSheet.imageSmoothingQuality = 'high';
+      onSheet.drawImage(tuftByItsMask(cut, photograph, mask), left, top, width, height);
+      continue;
+    }
     const acrossFine = width * FINER;
     const downFine = height * FINER;
     const work = document.createElement('canvas');
@@ -443,6 +670,8 @@ async function cutSheet(page: Page, sheet: Sheet): Promise<void> {
   const cuts = sheet.cuts.map((cut) => ({
     ...cut,
     photograph: asDataUrl(path.join(PHOTOS, sources[cut.from].file)),
+    maskPhotograph:
+      cut.mask === undefined ? undefined : asDataUrl(path.join(PHOTOS, sources[cut.mask].file)),
   }));
   const drawn = await page.evaluate(drawSheet, [
     sheet.size,
@@ -467,6 +696,9 @@ async function cutSheet(page: Page, sheet: Sheet): Promise<void> {
 mkdirSync(PICTURES, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage();
+page.on('console', (message) => {
+  console.log(`   ${message.text()}`);
+});
 for (const sheet of chosen) await cutSheet(page, sheet);
 await browser.close();
 writeCredits();

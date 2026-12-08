@@ -19,6 +19,17 @@ export interface CrossedCards {
   height: number;
 }
 
+/** One of the scanned tufts laid into a tussock's picture (grass-pictures.ts has what each part is). */
+export interface TuftLaid {
+  tuft: number;
+  middle: number;
+  across: number;
+  tall: number;
+  flipped?: boolean;
+  dried?: boolean;
+  light?: number;
+}
+
 /**
  * A tuft as it is drawn within a few metres: a tussock of blades over its cards. Colours
  * are multiples of the tuft's own, as its cards' picture is.
@@ -68,6 +79,16 @@ export const grassConfig = {
      * turf's own green, the tufts were "vivid emerald stars" beside the beach's sage.
      */
     greyed: 0.5,
+    /**
+     * Its cards' picture, of scanned tufts (the first behind): a low dense tussock, two fifths
+     * of it dead, the dead under and outside the green.
+     */
+    madeOf: [
+      { tuft: 3, middle: 0.5, across: 1, tall: 0.6, dried: true },
+      { tuft: 1, middle: 0.5, across: 0.92, tall: 0.78, dried: true, light: 0.92 },
+      { tuft: 0, middle: 0.5, across: 0.9, tall: 0.86 },
+      { tuft: 1, middle: 0.5, across: 0.74, tall: 1, flipped: true },
+    ] as TuftLaid[],
     // (Its cards alone, a tuft at the feet was "the same dark star" every time, cut off straight
     // along its foot: the nearest have blades of their own, as the taller grasses do.)
     tussock: {
@@ -104,6 +125,21 @@ export const grassConfig = {
     /** Paler than the turf round it: this share of the turf's colour, with this added. */
     turfShare: 0.75,
     paler: [0.15, 0.15, 0.07],
+    /** Its cards' picture: an upright tussock, half dead, with seed heads over it (`seedHeadsAt`: across, up, tilt). */
+    madeOf: [
+      { tuft: 4, middle: 0.5, across: 0.95, tall: 0.8, dried: true },
+      { tuft: 0, middle: 0.5, across: 0.8, tall: 0.82, dried: true, light: 0.92 },
+      { tuft: 4, middle: 0.5, across: 0.85, tall: 0.9, flipped: true },
+      { tuft: 2, middle: 0.52, across: 0.6, tall: 0.86 },
+    ] as TuftLaid[],
+    seedHeadsAt: [
+      [0.3, 0.86, -0.25],
+      [0.41, 0.93, -0.1],
+      [0.5, 0.95, 0.05],
+      [0.58, 0.9, 0.15],
+      [0.69, 0.84, 0.3],
+    ],
+    seedHeadsColour: [243, 222, 165],
     // (Its blades half as wide as they were and its seed heads thin spikes: broad, they were
     // "ribbons" with "cattails" over them.)
     tussock: {
@@ -161,6 +197,16 @@ export const grassConfig = {
     /** This share of the tussocks are dry: nearly all straw, and greyer. What their colour is multiplied by. */
     dryShare: 0.25,
     dry: [1.1, 0.98, 0.84],
+    /**
+     * Its cards' picture: a low dome wider than it is tall, half of it dead: a skirt of straw
+     * lying out wide and a dead heart, under a spray of green.
+     */
+    madeOf: [
+      { tuft: 3, middle: 0.5, across: 1, tall: 0.62, dried: true },
+      { tuft: 0, middle: 0.5, across: 0.8, tall: 0.72, dried: true, light: 0.9 },
+      { tuft: 3, middle: 0.48, across: 0.94, tall: 0.82, flipped: true },
+      { tuft: 4, middle: 0.52, across: 0.7, tall: 1 },
+    ] as TuftLaid[],
     // Bunchgrass (docs/ISLET.md): half its blades dead, as Midway's and Laysan's are; fine wiry
     // blades that arch over all round, out of a foot of dead thatch. (Fifty blades as wide as a
     // thumb, all from one point, were "a yucca".)

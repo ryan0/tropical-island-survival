@@ -9,6 +9,7 @@ import {
 import { FULL_TURN } from '../../core/maths';
 import { createRandomStreams } from '../../core/random';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
+import { BLADE_STRIPS, BLADES_PICTURE_DARKER_BY, STRIP_SHARE_WORN } from './grass-blades';
 import type { CrossedCards, Tussock } from './grass-config';
 import { lightLeavesFromBothSides } from './leaf-light';
 
@@ -38,13 +39,30 @@ export function createCrossedCards({ count, width, height }: CrossedCards): Buff
   return shape;
 }
 
-// A blade is a ribbon of three lengths, bending over as it goes; so many times as wide at its
-// foot as at its tip, and darker there, down among the others.
-const BLADE_LENGTHS = 3;
-const BLADE_TIP_SHARE = 0.25;
+// A blade is a ribbon of four lengths, its rings closer at its foot, where it leaves its sheath,
+// than at its tip. It is lance-shaped: half as wide at its foot as where it is widest, a third
+// to a half of the way up, and from there to a point. (Widest at its foot and narrowing evenly,
+// it was a spike.)
+const BLADE_RINGS_AT = [0, 0.2, 0.45, 0.75, 1];
+const BLADE_FOOT_SHARE = 0.45;
+const BLADE_TIP_SHARE = 0.04;
+const BLADE_WIDEST_AT = { least: 0.3, spread: 0.2 };
 const BLADE_FOOT_SHADE = 0.42;
+// From its foot to its tip a living blade turns about its own length by up to this either way
+// (radians), and a dead one by up to this: a dead blade is twisted, and a living one is seldom
+// quite flat to the eye.
+const BLADE_TWISTS = { living: 1.2, dead: 3.4 };
+// (how far a blade's facing follows its twist: at 1, one edge on to the sun would be black)
+const TWIST_SHOWS_IN_ITS_LIGHT = 0.5;
 // (the tussocks' blades are placed by a stream of their own: the grass's one stream goes on as it did)
 const tussockStreams = createRandomStreams(718293645);
+
+function bladesWidthAt(along: number, widestAt: number): number {
+  if (along <= widestAt) {
+    return BLADE_FOOT_SHARE + (1 - BLADE_FOOT_SHARE) * Math.sin(((along / widestAt) * Math.PI) / 2);
+  }
+  return Math.max(BLADE_TIP_SHARE, 1 - ((along - widestAt) / (1 - widestAt)) ** 1.6);
+}
 
 /**
  * A tussock of bunchgrass, standing on y = 0 in the room the tuft's cards take: a low dome,
@@ -53,8 +71,8 @@ const tussockStreams = createRandomStreams(718293645);
  * kinked; the lower and the further out a blade lies the likelier it is dead and the colour of
  * straw; dead stems stand grey in its middle; and short dead blades lie out flat round its foot,
  * its thatch. (A mat drawn under it as one flat shape was a sheet of green paper.) On some kinds
- * stalks end in a seed head. Its colours are multiples of the tuft's own colour, as its
- * cards' picture is.
+ * stalks end in a seed head. Each blade wears the picture of a real one (grass-blades.ts), a
+ * living blade a living one's and a dead blade a dead one's; its corners carry its shade alone.
  *
  * (It was a vase: a few dozen broad straight green blades up and out from one point, the same on
  * every beach. "Every tuft is the same neat all-green shuttlecock... with clean sand right up
@@ -67,9 +85,12 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
   const positions: number[] = [];
   const normals: number[] = [];
   const colours: number[] = [];
+  const uvs: number[] = [];
   const corners: number[] = [];
   const reach = cards.width / 2;
   const footAcross = tussock.footAcross * cards.width;
+  const lengths = BLADE_RINGS_AT.length - 1;
+  const pick = (strips: readonly number[]) => strips[Math.floor(random() * strips.length)];
 
   function addBlade(as: 'blade' | 'stalk' | 'thatch' | 'dead stem'): void {
     const isStalk = as === 'stalk';
@@ -104,10 +125,18 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
       isThatch ||
       isDeadStem ||
       (!isStalk && random() < tussock.deadShare * (0.45 + 1.1 * lyingOut));
-    const [red, green, blue] = isStalk || isDead ? tussock.straw : tussock.green;
     // (the thatch and the dead stems are old and greyed)
-    const light = (0.82 + random() * 0.34) * (isThatch ? 0.8 : isDeadStem ? 0.72 : 1);
+    const light =
+      BLADES_PICTURE_DARKER_BY *
+      (0.82 + random() * 0.34) *
+      (isThatch ? 0.8 : isDeadStem ? 0.72 : 1);
     const width = (isStalk || isDeadStem ? 0.4 : 0.6 + random() * 0.6) * tussock.bladeWidth;
+    const strip =
+      isStalk || isDeadStem
+        ? BLADE_STRIPS.sheath
+        : pick(isDead ? BLADE_STRIPS.dead : BLADE_STRIPS.living);
+    const widestAt = BLADE_WIDEST_AT.least + BLADE_WIDEST_AT.spread * random();
+    const twists = (random() * 2 - 1) * (isDead ? BLADE_TWISTS.dead : BLADE_TWISTS.living);
     // (a tussock is many shoots side by side: its blades rise from a foot a hand or two across)
     const fromMiddle = Math.sqrt(random()) * (isStalk ? 0.2 : 0.5) * footAcross;
     const footWay = random() * FULL_TURN;
@@ -116,43 +145,61 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
     let z = Math.sin(footWay) * fromMiddle;
     const kinksAt = !isStalk && random() < tussock.kinked ? 1 + Math.floor(random() * 2) : -1;
     const first = positions.length / 3;
-    for (let step = 0; step <= BLADE_LENGTHS; step++) {
-      const along = step / BLADE_LENGTHS;
-      const slope = Math.min(1.9, leans + bendsOver * ((step + 0.5) / BLADE_LENGTHS) ** 1.5);
-      const half = (width / 2) * (1 - (1 - BLADE_TIP_SHARE) * along);
+    for (let ring = 0; ring <= lengths; ring++) {
+      const along = BLADE_RINGS_AT[ring];
+      const runsFor = ring < lengths ? BLADE_RINGS_AT[ring + 1] - along : 0;
+      const slope = Math.min(1.9, leans + bendsOver * (along + runsFor / 2) ** 1.5);
+      // (a stalk and a dead stem are of one width to their ends)
+      const half =
+        (width / 2) * (isStalk || isDeadStem ? 1 - 0.5 * along : bladesWidthAt(along, widestAt));
       const shade = light * (BLADE_FOOT_SHADE + (1 - BLADE_FOOT_SHADE) * Math.sqrt(along));
-      const acrossX = -Math.sin(way);
-      const acrossZ = Math.cos(way);
+      // The blade's own frame here: the way it runs, and square to that, level and upward.
+      const runs = Math.min(slope, Math.PI / 2);
+      const levelX = -Math.sin(way);
+      const levelZ = Math.cos(way);
+      const upwardX = -Math.cos(runs) * Math.cos(way);
+      const upwardY = Math.sin(runs);
+      const upwardZ = -Math.cos(runs) * Math.sin(way);
+      const turned = twists * along;
+      const acrossX = levelX * Math.cos(turned) + upwardX * Math.sin(turned);
+      const acrossY = upwardY * Math.sin(turned);
+      const acrossZ = levelZ * Math.cos(turned) + upwardZ * Math.sin(turned);
       for (const side of [-1, 1]) {
-        positions.push(x + acrossX * half * side, y, z + acrossZ * half * side);
+        positions.push(
+          x + acrossX * half * side,
+          Math.max(0.004, y + acrossY * half * side),
+          z + acrossZ * half * side,
+        );
         // (each blade faces as it leans: an upright one out from the tussock, one lying out
         // the sky; half way to the ground's own facing, so that a tussock has a lit side and
         // a shaded one and is not cut paper. Lit as the ground alone, every blade was "one
-        // even tone".)
-        const upright = Math.cos(Math.min(slope, Math.PI / 2));
+        // even tone". And as it twists it faces a little aside, so that one blade is not of
+        // one light from foot to tip.)
+        const upright = Math.cos(runs);
+        const aside = Math.sin(turned) * TWIST_SHOWS_IN_ITS_LIGHT;
         normals.push(
-          Math.cos(way) * upright * 0.5,
-          0.5 + 0.5 * Math.sin(Math.min(slope, Math.PI / 2)),
-          Math.sin(way) * upright * 0.5,
+          Math.cos(way) * upright * 0.5 + levelX * aside,
+          0.5 + 0.5 * Math.sin(runs),
+          Math.sin(way) * upright * 0.5 + levelZ * aside,
         );
-        colours.push(red * shade, green * shade, blue * shade);
+        colours.push(shade, shade, shade);
+        uvs.push((strip + 0.5 + (side * STRIP_SHARE_WORN) / 2) / BLADE_STRIPS.across, along);
       }
-      if (step === BLADE_LENGTHS) break;
+      if (ring === lengths) break;
       // (a kinked blade turns aside and down where it has broken)
-      if (step === kinksAt) way += (random() - 0.5) * 1.6;
-      const kinked = step >= kinksAt && kinksAt >= 0 ? 0.5 : 0;
-      const runs = Math.min(1.9, slope + kinked);
-      const out = Math.min(reach, Math.sin(runs) * (length / BLADE_LENGTHS));
+      if (ring === kinksAt) way += (random() - 0.5) * 1.6;
+      const kinked = ring >= kinksAt && kinksAt >= 0 ? 0.5 : 0;
+      const goes = Math.min(1.9, slope + kinked);
+      const out = Math.min(reach, Math.sin(goes) * length * runsFor);
       x += Math.cos(way) * out;
       z += Math.sin(way) * out;
-      y = Math.max(0.015, y + Math.cos(runs) * (length / BLADE_LENGTHS));
-      const at = first + step * 2;
+      y = Math.max(0.015, y + Math.cos(goes) * length * runsFor);
+      const at = first + ring * 2;
       corners.push(at, at + 1, at + 3, at, at + 3, at + 2);
     }
     if (!isStalk) return;
     // A seed head: a narrow diamond at the stalk's tip.
     const head = positions.length / 3;
-    const [headRed, headGreen, headBlue] = tussock.straw;
     const size = tussock.seedHead;
     const acrossX = -Math.sin(way);
     const acrossZ = Math.cos(way);
@@ -160,7 +207,8 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
     positions.push(x, y + size * 3, z, x - acrossX * size * 0.22, y, z - acrossZ * size * 0.22);
     for (let corner = 0; corner < 4; corner++) {
       normals.push(0, 1, 0);
-      colours.push(headRed * 1.05, headGreen * 1.05, headBlue);
+      colours.push(light * 1.05, light * 1.05, light);
+      uvs.push((BLADE_STRIPS.sheath + 0.5) / BLADE_STRIPS.across, 0.5);
     }
     corners.push(head, head + 1, head + 2, head, head + 2, head + 3);
   }
@@ -174,6 +222,7 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
   shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
   shape.setAttribute('normal', new Float32BufferAttribute(normals, 3));
   shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
+  shape.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
   shape.setIndex(corners);
   return shape;
 }
@@ -207,7 +256,8 @@ export function createSwayingMaterial(
   uniforms: Record<string, IUniform>,
 ): MeshLambertMaterial {
   const map = new CanvasTexture(picture);
-  keepCoverageFarOff(map, TUFT_CUTOFF);
+  // (a tuft's blades are a dot or two across in its picture: coloured to their edges)
+  keepCoverageFarOff(map, TUFT_CUTOFF, true);
   const material = lightLeavesFromBothSides(
     new MeshLambertMaterial({ map, alphaTest: TUFT_CUTOFF, side: DoubleSide }),
     name,
@@ -225,10 +275,12 @@ export function createSwayingMaterial(
 }
 
 /**
- * The material of a tussock's blades (`createTussock`): their own colours, lit the same from both
- * sides and bent by the wind as the tuft's cards are. `name` must differ for each kind.
+ * The material of a tussock's blades (`createTussock`): the picture of real blades in the
+ * grass's colours (`bladesInItsColours`), lit the same from both sides and bent by the wind as
+ * the tuft's cards are. `name` must differ for each kind.
  */
 export function createSwayingBlades(
+  picture: HTMLCanvasElement,
   sway: number,
   name: string,
   uniforms: Record<string, IUniform>,
@@ -238,7 +290,11 @@ export function createSwayingBlades(
   reachShare: { value: number },
 ): MeshLambertMaterial {
   const material = lightLeavesFromBothSides(
-    new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }),
+    new MeshLambertMaterial({
+      map: new CanvasTexture(picture),
+      vertexColors: true,
+      side: DoubleSide,
+    }),
     name,
   );
   const lightLeaves = material.onBeforeCompile.bind(material);

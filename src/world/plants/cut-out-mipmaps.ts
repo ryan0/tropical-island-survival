@@ -21,10 +21,68 @@ function opacityReachedBy(share: number, opacities: Uint8ClampedArray, dots: num
 }
 
 /**
+ * Gives every clear dot beside a drawn one the colour of the drawn dots round it, so many dots
+ * out. A canvas keeps no colour where it is clear, so a clear dot is black; and the graphics
+ * card, drawing a picture larger than it is, mixes each dot with the next: the rim of a thing
+ * cut out was mixed with black, a dark line round every blade as thin as two dots.
+ */
+function colourTheClearBesideTheDrawn(dots: ImageData, dotsOut: number): void {
+  const { data, width, height } = dots;
+  let isColoured = new Uint8Array(width * height);
+  for (let dot = 0; dot < isColoured.length; dot++) isColoured[dot] = data[dot * 4 + 3] > 0 ? 1 : 0;
+  for (let ring = 0; ring < dotsOut; ring++) {
+    const after = Uint8Array.from(isColoured);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const dot = y * width + x;
+        if (isColoured[dot] === 1) continue;
+        let red = 0;
+        let green = 0;
+        let blue = 0;
+        let beside = 0;
+        for (const [stepX, stepY] of NEIGHBOURS) {
+          const nextX = x + stepX;
+          const nextY = y + stepY;
+          if (nextX < 0 || nextX >= width || nextY < 0 || nextY >= height) continue;
+          const next = nextY * width + nextX;
+          if (isColoured[next] === 0) continue;
+          red += data[next * 4];
+          green += data[next * 4 + 1];
+          blue += data[next * 4 + 2];
+          beside++;
+        }
+        if (beside === 0) continue;
+        data[dot * 4] = red / beside;
+        data[dot * 4 + 1] = green / beside;
+        data[dot * 4 + 2] = blue / beside;
+        after[dot] = 1;
+      }
+    }
+    isColoured = after;
+  }
+}
+const NEIGHBOURS = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+] as const;
+/** How many dots out from a drawn one the clear ones are coloured: the card reads the next dot, and its smaller copies' next. */
+const COLOURED_OUT_BY = 2;
+
+/**
  * Gives a cut-out picture smaller copies that keep as much of it drawn as the full picture has.
  * `cutoff` is the material's alphaTest. Call it before the picture is first drawn.
+ *
+ * With `colouredToItsEdges`, the picture and its copies are sent to the graphics card as dots
+ * and not as canvases, their clear dots beside a drawn one coloured as it is
+ * (`colourTheClearBesideTheDrawn`): for a picture of things a dot or two across.
  */
-export function keepCoverageFarOff(picture: CanvasTexture, cutoff: number): void {
+export function keepCoverageFarOff(
+  picture: CanvasTexture,
+  cutoff: number,
+  colouredToItsEdges = false,
+): void {
   const full = picture.image as HTMLCanvasElement;
   const cutoffOpacity = cutoff * 255;
   const fullContext = full.getContext('2d');
@@ -57,6 +115,14 @@ export function keepCoverageFarOff(picture: CanvasTexture, cutoff: number): void
     halvedFrom = halved.canvas;
   }
   // (three.js sends these to the graphics card in place of making its own)
-  picture.mipmaps = copies;
+  picture.mipmaps = colouredToItsEdges
+    ? copies.map((copy) => {
+        const context = copy.getContext('2d');
+        if (context === null) throw new Error('a cut-out picture that cannot be read');
+        const dots = context.getImageData(0, 0, copy.width, copy.height);
+        colourTheClearBesideTheDrawn(dots, COLOURED_OUT_BY);
+        return dots;
+      })
+    : copies;
   picture.generateMipmaps = false;
 }
