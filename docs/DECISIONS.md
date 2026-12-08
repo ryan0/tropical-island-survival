@@ -264,7 +264,10 @@ the git tag `build-78`.
     and the judge's account of what both of a pair still shared was the brief for the next. So too the
     frond in the end: what its judges had all described was its picture, not its shape, and a dead frond's
     own picture and then a new lie were each chosen; a third trial was passed over in all five pairs, and
-    there it stopped.
+    there it stopped. Two things the choice does not do. It says which of two is nearer, not that either
+    is near: the lily chosen twice was still the next critic's first fault. And it does not count the
+    cost: what is chosen for its looks is then built as cheaply as a fresh judge cannot tell from it (the
+    lily's leaf of sixteen lengths, chosen, became ten that shorten towards the tip).
 44. **A leaf on the ground throws a shadow only where its edge has curled.** A shadow all along every edge of
     every thing in the litter's picture is the same grey copy beside each, which is how a sticker lies, and
     critics in three rounds said so. The ground's fine noise says where an edge has lifted

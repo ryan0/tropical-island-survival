@@ -559,7 +559,11 @@ than green, no less green than red), their mean, and that as a share of the same
   to 1.31 of green to red and 0.25 to 0.39 of blue to green. Ours was 69 100 11 (1.44 and 0.11: "acid"), and no
   tone mended the blue, because its leaf was photographed with the sun behind it and has none to multiply. A
   picture like that is given blue as a share of its own green, dot by dot (`plantsConfig.blueOfGreen`): at a
-  half, the lily measures 76 99 32. (The same blue added flat turns the leaf's dark veins teal.)
+  half, the lily measures 76 99 32. (The same blue added flat turns the leaf's dark veins teal.) How light
+  it is was not measured until the sitting's end: beside the same picture's sand the three photographs have
+  it 0.47, 0.46 and 0.56 as light; ours was 0.50 in the sun and 0.38 in shade ("dark olive"). Its living
+  leaves are 1.28 times its picture (`LILY.green`): 0.57 and 0.43. Measure a kind's lightness beside the
+  sand in sun and in shade both, as well as its green to red.
 - **The beach sunflower** matches on the whole (78 123 32 for 81 127 45 and 77 115 33) and not in its lightest
   fifth (148 224 60 for 128 171 75 and 137 172 69): in the sun every leaf of ours is a purer, lighter green
   than a photograph's, which is the light on leaves and no kind's own tone.
