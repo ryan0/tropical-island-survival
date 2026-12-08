@@ -4110,6 +4110,34 @@ things mended on the phone:
   black where the picture after it had them lit; drawn again by itself it did not. Not found: the
   tool's own state, the shadows' picture being drawn afresh with the shapes of one spot and the eye at
   another, is the first suspect.)
+- *The squares, dissolving* (`dissolving.ts`, `instance-cells.ts`). A square gives its full shape up for
+  its simpler one over the last three metres of the full shape's reach, and goes from sight over the last
+  three before it is shown no more: meanwhile it is drawn through a stipple that leaves out a share of
+  the screen's dots, and the shape coming in takes exactly the dots the other leaves. How far gone a
+  mesh is, it carries as an attribute all its instances share (a uniform would be the material's, and
+  one material draws many squares); a mesh with none is whole (`defaultAttributeValues`). The dots are
+  left out at the very end of a shader, after every picture is read. Each square dissolves as one, by
+  its nearest corner, and not each plant by its own distance, as was first meant: a square is as wide
+  as the full shape reaches, so every near square would have drawn both its shapes in every frame,
+  some seventy draws more; as it is, both are drawn only in the squares on their way, 5 to 13 draws and
+  8 to 20 thousand triangles more in a frame (1409 in 713 at the hedge, 1416 in 781 inland, 1106 in 640
+  in the clearing, 943 in 506 in the grove, 964 in 468 from the lagoon, 1132 in 593 along the hedge).
+  Shapes for close up change at once still: they are built to be the same shape where they change.
+- *What changes at once, before and after both* (the walk along the hedge, 46 spots; `--back` is how far
+  back the first picture's shapes are chosen from, which must be the way between two changes that
+  happen at once and not the way between the spots looked at):
+
+  | | Of the picture, changed | Nine in ten under | Worst | Spots over a tenth |
+  |---|---|---|---|---|
+  | Before: the shapes of one filling back (0.7 m) | 3.94 hundredths | 14.8 | 21.0 | 6 of 46 |
+  | After: of half a metre back, every pool filled again | 1.11 | 5.4 | 9.4 | none |
+  | After: of one filling back (0.2 m), a few pools filled | 0.27 | 0.4 | 3.8 | none |
+  | After: of one frame back (0.025 m) | 0.01 | 0.02 | 0.4 | none |
+
+  What a frame now changes at once lies between the second line and the third. In the worst spots
+  that are left the eye stands inside a bush or under a crown, and every leaf near it is there in both
+  pictures, a little larger or smaller. Only the phone can say how the stipple looks as it moves
+  (sheet 47 has it still, dot for dot: nothing to see), and what the fillings cost a frame.
 
 ## Later
 

@@ -2,7 +2,7 @@
 // another, or come and go, a step on.
 //
 //   node tools/look/walk-changes.ts <folder> [--page <index.html>] [--walk "along the hedge"]
-//     [--metres 40] [--step 0.5] [--size 800x500] [--top 12]
+//     [--metres 40] [--step 0.5] [--back <as the step>] [--size 800x500] [--top 12]
 //
 // A still cannot show a swap, and two stills chosen by hand miss most of them: the fourth
 // sitting's savings passed pairs of stills, shuffled, and on the phone "many of the transitions
@@ -14,6 +14,13 @@
 // between the two pictures is what that step swapped, and nothing else; what is brought in by
 // degrees in a shader goes by where the eye is, is the same in both, and rightly does not show.
 // And at every step the scene says which kinds had squares change shape or count.
+//
+// --back is how far back along the walk the first picture's shapes are chosen from, where that
+// is not the step: what changes in one frame is what jars, and what changes a little in every
+// frame does not, so the way back should be the way the eye goes between two changes that happen
+// at once (the pools of near things are filled again every 0.2 m: near-instances.ts), however far
+// apart the spots looked at are. A square that dissolves from one shape to another over three
+// metres changes by that much of itself over the way back, which is then counted with the rest.
 //
 // It prints, for each kind, how often it changed and how much of the picture changed with it,
 // worst first, and writes <folder>/<walk>/changes.json with every step, and the two pictures of
@@ -56,6 +63,7 @@ const { values, positionals } = parseArgs({
     walk: { type: 'string' },
     metres: { type: 'string', default: '40' },
     step: { type: 'string', default: '0.5' },
+    back: { type: 'string' },
     size: { type: 'string', default: '800x500' },
     top: { type: 'string', default: '12' },
   },
@@ -65,6 +73,7 @@ const [folder] = positionals;
 const [width, height] = values.size.split('x').map(Number);
 const step = Number(values.step);
 const steps = Math.round(Number(values.metres) / step);
+const back = values.back === undefined ? step : Number(values.back);
 const walks = values.walk === undefined ? Object.keys(WALKS) : [values.walk];
 
 /** What is drawn of each kind: for each of its shapes (by its corners), how many of it. */
@@ -190,19 +199,31 @@ for (const name of walks) {
   const into = path.join(folder, name.replaceAll(' ', '-'));
   mkdirSync(into, { recursive: true });
   const walked: Step[] = [];
-  let eyeBefore: [number, number, number] | undefined;
   for (let taken = 0; taken <= steps; taken++) {
     const x = walk.from[0] - Math.sin(walk.yaw) * taken * step;
     const z = walk.from[1] - Math.cos(walk.yaw) * taken * step;
-    const view: ReferenceView = {
+    const viewFrom = (alongX: number, alongZ: number): ReferenceView => ({
       name,
       shows: name,
-      pose: [x, EYE_HEIGHT, z, walk.yaw, walk.pitch],
+      pose: [alongX, EYE_HEIGHT, alongZ, walk.yaw, walk.pitch],
       heightIsAboveGround: true,
       fieldOfView: 60,
       moments: [moment],
-    };
-    // The view as the step before chose its shapes, and as this step does.
+    });
+    const view = viewFrom(x, z);
+    // Where the eye was the way back along the walk: it is put there, so that everything is as
+    // it was there, and then here with the shapes still chosen from there.
+    await chooseShapesFrom(undefined);
+    await showMoment(
+      page,
+      viewFrom(x + Math.sin(walk.yaw) * back, z + Math.cos(walk.yaw) * back),
+      moment,
+    );
+    const eyeBefore = await page.evaluate(() => {
+      const { position } = window.__scene.camera;
+      return [position.x, position.y, position.z] as [number, number, number];
+    });
+    // The view as it was chosen from there, and as it is chosen from here.
     await chooseShapesFrom(eyeBefore);
     await showMoment(page, view, moment);
     const asBefore = await takePicture(page, view);
@@ -221,10 +242,6 @@ for (const name of walks) {
       writeFileSync(path.join(into, `${numbered}-as-now.png`), asNow);
     }
     walked.push({ at: [x, z], ...held, changed });
-    eyeBefore = await page.evaluate(() => {
-      const { position } = window.__scene.camera;
-      return [position.x, position.y, position.z] as [number, number, number];
-    });
   }
   writeFileSync(
     path.join(into, 'changes.json'),
@@ -246,7 +263,7 @@ for (const name of walks) {
   }
   const all = walked.reduce((sum, each) => sum + each.changedShare, 0);
   console.log(
-    `\n== ${name}: ${steps} steps of ${step} m; swaps changed ${(all / steps).toFixed(2)} hundredths of the picture a step`,
+    `\n== ${name}: ${steps} steps of ${step} m, the shapes of ${back} m back; swaps changed ${(all / steps).toFixed(2)} hundredths of the picture a step`,
   );
   for (const [kind, each] of [...byKind].sort(
     (a, b) =>

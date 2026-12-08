@@ -7,6 +7,7 @@ import {
   type Material,
   type Scene,
 } from 'three';
+import { createGoes, dissolvingByStipple, GOES_ATTRIBUTE, setGoes } from './dissolving';
 
 // three.js draws an instanced mesh in full, on screen or not, in the picture and again in the
 // shadow pass. So a finished, static instanced mesh (plants, rocks) is regrouped into one mesh
@@ -84,6 +85,8 @@ interface Cell {
   full: InstancedMesh;
   simpler: InstancedMesh | null;
   closeUp: InstancedMesh | null;
+  /** How far gone the full shape and the simpler one are drawn (dissolving.ts). */
+  goes: { full: InstancedBufferAttribute; simpler: InstancedBufferAttribute | null };
   closeUpWithin: number;
   middle: Vector3;
   radius: number;
@@ -97,6 +100,11 @@ interface Cell {
 }
 
 const USUAL_CELL_SIZE = 64;
+// A square gives one shape up for another, and comes and goes, over this much of the eye's way
+// (m): the last of the way out to where the simpler shape takes over, and to where the square
+// is shown no more. (Half of it to either side of where the simpler takes over drew the full
+// shape that much further off: 85 thousand triangles more in a frame along the hedge.)
+const DISSOLVES_OVER = 3;
 // A layer the camera does not draw: a kind that is left out is put on it. (Not `visible`, which says
 // which of a square's two shapes is drawn.)
 const NOT_DRAWN_LAYER = 31;
@@ -253,10 +261,23 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           simplerOnlyCasts = onlyCasts;
         }
         if (simplerMesh !== null || closeUpMesh !== null || shownWithin !== 0) {
+          // Each of the square's shapes that comes and goes by degrees carries how far gone it
+          // is: in a list of attributes of its own, the shape's own being every square's.
+          const goes = { full: createGoes(), simpler: simplerMesh === null ? null : createGoes() };
+          full.geometry.attributes = { ...full.geometry.attributes, [GOES_ATTRIBUTE]: goes.full };
+          dissolvingByStipple(full.material);
+          if (simplerMesh !== null && goes.simpler !== null) {
+            simplerMesh.geometry.attributes = {
+              ...simplerMesh.geometry.attributes,
+              [GOES_ATTRIBUTE]: goes.simpler,
+            };
+            dissolvingByStipple(simplerMesh.material);
+          }
           cells.push({
             full,
             simpler: simplerMesh,
             closeUp: closeUpMesh,
+            goes,
             closeUpWithin: closeUp?.within ?? 0,
             middle,
             radius,
@@ -278,16 +299,33 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             cameraPosition.y - cell.middle.y,
             cameraPosition.z - cell.middle.z,
           ) - cell.radius;
-        const isShown = cell.shownWithin === 0 || distance < cell.shownWithin;
-        const isNear = cell.simpler === null || distance < cell.simplerBeyond;
+        // How far it has gone from sight altogether, over the last of the way to where it is
+        // shown no more; and how far its full shape has given way to its simpler one.
+        const goneFromSight =
+          cell.shownWithin === 0
+            ? 0
+            : Math.min(1, Math.max(0, 1 + (distance - cell.shownWithin) / DISSOLVES_OVER));
+        const fullGone =
+          cell.simpler === null
+            ? 0
+            : Math.min(1, Math.max(0, 1 + (distance - cell.simplerBeyond) / DISSOLVES_OVER));
+        const isShown = goneFromSight < 1;
         const isCloseUp = cell.closeUp !== null && distance < cell.closeUpWithin;
-        cell.full.visible = isShown && isNear && !isCloseUp;
+        cell.full.visible = isShown && fullGone < 1 && !isCloseUp;
         if (cell.closeUp !== null) cell.closeUp.visible = isShown && isCloseUp;
-        if (cell.simpler === null) continue;
+        if (cell.simpler === null || cell.goes.simpler === null) {
+          setGoes(cell.goes.full, goneFromSight, false);
+          continue;
+        }
+        setGoes(cell.goes.full, fullGone, false);
+        // (the simpler shape takes the dots the full one leaves; and it is the one that goes
+        // from sight, far beyond where the two change places)
+        if (goneFromSight > 0) setGoes(cell.goes.simpler, goneFromSight, false);
+        else setGoes(cell.goes.simpler, 1 - fullGone, true);
 
         const casts = areShadowsDue && cell.simplerOnlyCasts !== null;
-        cell.simpler.visible = isShown && (!isNear || casts);
-        if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = isNear;
+        cell.simpler.visible = isShown && (fullGone > 0 || casts);
+        if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = fullGone === 0;
       }
     },
 
