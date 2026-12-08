@@ -306,3 +306,23 @@ the git tag `build-78`.
     share of the lamp's light and not of the sky's, so that cloud, dusk and the moon dim it as they dim
     the sand. Whether a kind is "in the open" is the kind's to say, not a spot's: a young shrub against a
     mound's shaded side is the lighter of the two, which its judge saw.
+48. **A tree's roots are ridges of its trunk's own skin.** Roots built as shapes of their own failed four
+    times: laid at the model's level they stood clear of ground that fell away, pegged into a foot they
+    were claws, and a palm's skirt of them was a pleated curtain twice. A trunk's skin is closed to the
+    ground wherever the ground lies, so a root is a ridge of it (`flutes` in `plant-shape.ts`): the trunk
+    has rings at and just under the ground where the ridges stand out by more than its own thickness, each
+    ridge with a reach of its own, narrower the further it runs, turned aside as it goes, rounded at its
+    end; its flanks face as flanks do (every corner had faced straight out of a round stem, and a ridge
+    had no lit side and no dark one), and the nooks between ridges are dark. A stem that stands in a
+    clump reaches its roots away from its neighbours. The many corners a root
+    wants are in the shape for the trees at arm's length only. Fourteen blind rounds of five pairs settled
+    it on 8 December 2026, ten kept and four lost, and the four that lost were each a judge's own "too
+    much" taken at its word: a heliotrope with no spread ("too much flare... photo 4 has almost none")
+    lost four of five to its skirt and was "a post pushed into the sand"; a young tree's roots made fewer
+    and shorter ("too much and too regular for a young tree") lost all five and were "a clubbed foot";
+    lighter nooks ("black hollows... as if it stood on legs") lost all five; a grove tree with fewer
+    roots, and none on its slender stems ("a slight plain swelling is truer than a set of toes"), lost
+    all five and its stems were "pipes or sawn posts". What won each time was more
+    shape, differently made: the heliotrope's skirt narrowed and broken into ridges, the roots' tips
+    rounded. Decision 43 again: a fault names what is wrong with one picture, and the mend that takes the
+    thing away is not the mend that makes it right.

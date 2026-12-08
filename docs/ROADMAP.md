@@ -133,6 +133,30 @@ that lie on the sand without sand against them or anything over them (driftwood,
 driftwood scan (the one found is CC BY behind a login: his to fetch); and kinds that are one model (every
 tussock, every seedling, every fallen frond alike).
 
+*The seventh sitting (8 December 2026, the morning, four hours while he was out; the same branch,
+uncommitted: he was asked whether to commit and had not answered).* He looked at the sixth: "This looks
+good", and three notes. **"Still more refinement is needed at the bases of trees"**: every kind of trunk
+has a new foot, by fifteen blind rounds, four of them lost (a palm's swollen bole that is widest at the
+sand, and a leaning palm that rises from a mound; a Cordia's roots, which run out over the ground and go
+under, and the grove tree's the same, reaching away from its clump; a heliotrope's narrow ridged foot;
+every ridge lit as its flanks face, its nooks dark). **"The
+driftwood looks great but I think less would be better or else swap out some of the larger pieces with
+more smaller sticks"**: two fifths as many of the large pieces, and 66 sticks from a third scan.
+**"Fps on phone has dropped to about 35-45... for now lets focus on lowhanging fruit and or things I do
+not have to test directly"**: nothing found off the phone explains a fifth of the frame rate, and what
+was found is written down with five switches for the panel that will say in two minutes on the phone
+where it went ("The seventh sitting", far below, before "Later"). **What to do first next:** (1) have
+Ryan look (sheets 58 to 60; `REFERENCE=dd105b8 npm run compare`), and answer what he was asked: which
+feet still bother him and whether it is the line at the ground (the judges' first fault at every foot,
+and not mendable without the ground's shader or the bark's: two ways are written in the section, his to
+choose), and whether the work is to be committed. (2) The phone, with the panel's cost switches on one at
+a time at the hedge, each read against the frame rate with none on: `no stipple` first (if it gives
+frames back, every plant's material throwing dots away is what the phone's graphics card pays for, and
+the mend is to stipple only the squares that are dissolving), then `hide the hedge's young`, `hide the
+hedge`, `hide plants`, `hide grass`. (3) The performance rounds he spoke of, beginning with what those
+readings name; off the phone the largest saving found is the wood inside the shapes for arm's length
+(three quarters to five sixths of their triangles).
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 
@@ -4412,6 +4436,132 @@ rest of his eleven notes, in the order agreed).
   (the trunks' feet and the tussocks cost triangles; fewer tussocks and tall tufts near the eye
   gave them back); the hedge's young are the three and a half hundredths more at the hedge,
   and most of the draws.
+
+**The seventh sitting** (8 December 2026, the morning, four hours while he was out, on
+`islet-5-mend-and-study`, uncommitted: his three notes on the sixth). Fifteen blind rounds of
+five pairs, four lost; pictures to be compared drawn one run at a time (three runs at once gave
+one build shadows another had not: `tools/look/README.md`).
+
+- *Less driftwood, and sticks (his note).* 36 large pieces where there were 90 (22 forked limbs,
+  14 logs). Among them 66 sticks, three shapes (broken, crooked, forked; 0.7 to 1.9 m) cut from a
+  third scan, Poly Haven's "Dry Branches Medium 01" (CC0): 800 to 1,250 triangles each, one
+  picture of 512 dots for the three (`tools/scans/scan-recipes.ts`, `piece`; `driftwood.ts`,
+  `driftwoodStick`). They are planted last, so nothing else moved. A fresh judge took the sticks
+  in five pairs of five over the fewer large pieces alone, three of them narrowly: the forked
+  twig is the weakest ("wire, rebar or charred" on its shaded side), sticks "lie on top of the
+  sand", one runs into a palm's foot, and they are "few and lonely". `simplify` stalls at a
+  seventh of a stick's triangles whatever error it is allowed (its picture's seams), so a stick
+  has one shape. The page is some 190 kB heavier. Sheet 58.
+- *The feet of trees (his note), kind by kind.* What every foot shares is in decision 48: a
+  root is a ridge of the trunk's own skin.
+  - **A fluted foot's ridges are round and unequal** (four of five): a ridge has five corners
+    at least where it had two or three ("flat and faceted, with pointed corners", a dark wedge
+    on the sand), and each its own reach.
+  - **A ridge is lit as its flanks face** (five of five: "rounded limbs with clefts between"
+    for "tent cloth between poles"). Every corner of a stem had faced straight out of it, as a
+    round stem's does. **And the nooks between ridges are dark**, by half (five of five; by
+    three tenths lost all five, though two judges had called the nooks black: "the foot is one
+    even tone and looks moulded"). A dark band all round the join with the ground, tried
+    first, was a black skirt and went no further.
+  - **A palm's foot is a bole**: it swells in its last two hands' height, is widest at the
+    sand, knobbed there and a little lopsided, and its root band is a dull grey-brown (five of
+    five over the straight cone it had been, whatever its settings said: a trunk's rings were
+    half a metre apart; then four of five and a tie for less tuck at the sand, the grey band
+    and the leaning palm). Its rings at the foot are its own now (`ringsAtItsFoot`), each
+    square to the trunk where it stands. **A leaning palm rises from a mound**: its line
+    leaves the ground no flatter than a third of a metre out for a metre up, where it had lain
+    in the sand as "a straight drum joined at a kink" with its open end showing; and its
+    swelling goes by each corner's own height over the ground, not by how far along the trunk
+    its ring is. A skirt of roots in the last hand's breadth was a plinth, and half as wide
+    again on one side "a cone cut on the slant".
+  - **A Cordia's foot is roots**: three to five of unequal reach, each a ridge from the knee
+    that runs out a pace over the ground and goes under, narrower as it goes (five of five,
+    young; five of five, old, whose roots are fewer, longer, and wander). **Their tips are
+    rounded** (five of five; flatter-backed they ended like sawn logs, which no judge was
+    shown). A young tree's made fewer and shorter, as its judge had asked, lost all five.
+  - **The grove tree's stems stand on roots too** (five of five over its swollen bell: "a
+    pipe on a flange with a hard round rim"). Its stems stand two or three in a clump, so a
+    stem's roots reach away from the clump's middle and a quarter as far towards its
+    neighbours (`facesOut`). Fewer roots to a stem and none to speak of on the slender ones,
+    as that judge had asked ("for the thin leaning stems a slight plain swelling is truer"),
+    lost all five: "pipes or sawn posts". Still wrong, by both judges: it "stands on its
+    toes" (a dark hollow under the trunk between the front roots), each stem has a foot of
+    its own where real ones are "fused into a single lumpy shared base", and the longest
+    root is "a straight flat plank that ends as if sawn off".
+  - **A heliotrope's foot is narrow and ridged** (five of five over its skirt). With no spread
+    at all, as its photograph and two judges had it, it lost four of five: "a post pushed into
+    the sand".
+  - *Dropped before a judge:* leaves laid against a foot (brown on brown in the trunk's shade:
+    not seen); two scans of roots (they are patches of forest soil).
+  - *What the judges still put first, at every foot:* nothing is banked against the bark or
+    caught between the roots, and "the shade stops at the bark" (the ground in the nooks is as
+    bright as open litter); the foot wears the trunk's bark, stretched; a root is a straight
+    spoke with a crease along its back; a palm has no mound of fine roots; and, not a foot's,
+    "where the fork joins the trunk there is a hard crease with zig-zag, smeared bark" on the
+    heliotrope, which "catches the eye more than the foot does" (drawn by itself from four
+    sides: the crease is where a limb of six sides, begun a fifth thinner than the trunk on
+    the trunk's own line, comes out through the trunk's side at an angle; and the trunk's
+    close beyond its fork is a short cone over which its bark fans out. Not mended: a fork is
+    a study of its own, and was gone through once on 7 December). Two ways to the first, neither
+    begun, both his to agree: a low heap at each foot drawn with the ground's own material (the
+    ground's shader on an instanced shape: its colour is the ground's by construction); or the
+    bark's last hand's breadth cut away along a ragged line, so that the ground behind shows (a
+    piece of shader on every bark, for the phone to pass).
+  - *What it costs.* A root wants thirteen corners, so a tree with roots has a shape of its
+    wood for arm's length (`hasFinerFoot`, `tree-frames.ts`; within 14 m) and five corners to a
+    root beyond, its crest still one of them. A young Cordia's wood is 1,346 triangles from
+    afar and 2,386 at arm's length, where it was 1,004; an old one's 1,596 and 3,036; a
+    heliotrope's 940 and 1,388, where it was 856; a palm's trunk 976 at arm's length, where it
+    was 548, and 464 beyond, where it was 408. A grove tree's stems are 2,338 or 2,938
+    triangles where they were 1,416 or 1,832, and 5,042 or 6,602 at arm's length; for that
+    shape its squares are 20 m where they were 64 (`cellSize`), which also leaves out of a
+    frame the grove trees that are not in view. From thirty paces off a rooted foot keeps
+    only the rings that lie more than half its thickness apart (`fewerRings`). Walking in
+    from the beach, what a step swaps is 1.80 hundredths
+    of the picture before the feet's work and after it (`walk-changes.ts`): the new shape for
+    arm's length changes nothing that is counted. Through the grove it is 0.76 hundredths a
+    step before and after, but the grove trees' own squares change at 23 steps of 80 where
+    they changed at 2 (2.7 hundredths in all, where 0.08): smaller squares change oftener
+    and less at a time, and only the eye in motion can say whether that shows. Sheet 59 has
+    each foot before and after
+    with the low plants hidden; sheet 60 as a walker meets them, among the ferns.
+- *The frame rate (his note): what was found without the phone.* Nothing that explains a fifth.
+  - The program's own time for a frame from the top of the beach, looking inland (desktop;
+    `tools/look/program-time.ts`, new, `--pose 6,1.7,166.5,0,-0.1`): 3.85 ms at the fourth
+    sitting's end (when the phone read 45 to 55), 4.52 before the sixth, 4.6 after it, 4.35
+    now. The rise is the fifth sitting's (the stipple's bookkeeping, more squares of
+    plants), and it is three quarters of a millisecond of a desktop's processor.
+  - What a frame draws rose seven hundredths over the same three sittings (1381 thousand
+    triangles at the hedge then, 1478 after the sixth). A draw costs the phone some 3.4
+    microseconds by his own earlier reading, so merging draws is worth almost nothing.
+  - *A guess, to be put to the phone and not believed before:* since the fifth sitting every
+    material that draws a square of plants, rocks or coral ends its fragment shader by throwing
+    dots away (the stipple), whether or not that square is dissolving. A graphics card of the
+    phone's kind sorts out what is hidden before it colours anything, and cannot for a
+    material that may throw a dot away. The panel's new **`no stipple`** builds every such
+    material without it (`drawnWholeForNow`, `dissolving.ts`): if the frame rate comes back
+    with it on, the mend is to stipple only the squares that are dissolving.
+  - Four more switches say what a kind costs by leaving it out: `hide the hedge's young`,
+    `hide the fallen leaves`, `hide the driftwood`, `hide the hedge`
+    (`instanceCells.showNamed`).
+  - *The largest saving found off the phone, not taken:* the wood inside the shapes for arm's
+    length. A hedge shrub's is 4,458 triangles of which 3,720 are wood; the beach sunflower's
+    10,084 of which 7,956; the scrub bush's 2,698 of which 2,112; a heliotrope's crown 7,216
+    of which 5,860. Only the hedge's young were thinned (676 to 496 near, 400 to 256), unjudged:
+    200 to 1,700 dots of 960,000 differ.
+  - *Seen and not taken up:* the picture of what is under the sea is 221 thousand of the
+    hedge's 1,488 thousand triangles, with the eye looking inland, and 359 thousand of the 994
+    thousand from the lagoon: coral and rock by the thousand, each a few dots of a picture 400
+    across. A shape from afar for a patch of them, as the shrubs have, is a performance
+    round's work, and the water's look is in it.
+- *What a frame draws now* (the six views): 1484 thousand triangles in 749 draws, 1472 in 814,
+  1151 in 652, 1012 in 531, 893 in 487, 1179 in 615. After the sixth sitting: 1478 in 729, 1464
+  in 795, 1134 in 655, 960 in 518, 979 in 477, 1179 in 617. Half a hundredth more at the
+  hedge and inland, one and a half in the home clearing (the palms' and the Cordias' feet,
+  the sticks, less what the fewer large pieces of driftwood and the young's thinner wood
+  gave back); five more inside the grove, for its stems' roots; nine fewer from the lagoon,
+  for the grove's smaller squares. The 18 more draws at the hedge are those squares seen
+  from afar.
 
 ## Later
 

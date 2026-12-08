@@ -212,6 +212,7 @@ hair from the same view drawn alone (the sky turns with the day, and the day is 
 | `leaf-colour.ts` | The leaves of a picture, a photograph's or ours: their mean colour, their green to their red, how light they are beside the picture's own sand; and a part's dots from dark to light in fifths |
 | `frame-counts.ts` | What a whole frame draws in some views: its triangles and its draws |
 | `frame-by-kind.ts` | The same kind by kind and picture by picture, with the shadows' redrawing if asked; and how many times over each kind covers the screen |
+| `program-time.ts` | The program's own time for a frame (its JavaScript, by the browser's profiler, over frames stepped at one spot with the day running) and the functions that take most of it: a count of the program's work, build against build, and not what a frame costs the phone |
 | `plant-bench.ts`, `plant-benches.ts` | One plant of a kind, drawn from the distances it is judged at, beside its photographs |
 | `standing-count.ts` | How many plants stand, and how many stand through another |
 | `walk-changes.ts` | Walks the eye a step at a time and draws each view twice, with the plants' shapes as chosen a step back and as chosen now: what a step swaps, how much of the picture it changes, and which kinds changed |
@@ -227,5 +228,8 @@ hair from the same view drawn alone (the sky turns with the day, and the day is 
 - **One material to a part.** A blade of grass across a patch of sand turns its colour and doubles its spread.
 - **The pictures come from the software renderer**, as the tests' do: stills and colour can be trusted, motion
   and frame rate cannot. And the phone shows Adaptive colour, which deepens everything, photographs included.
+- **Pictures to be compared are drawn one run at a time.** Two or three runs of the page at once, on one
+  machine, gave pictures whose shadows differed from the same build's drawn alone (softer, and a tree's shade
+  lying where it had not: 8 December 2026, the trees' feet): a blind round would have judged the shadows.
 - **Natural light under water.** A flash puts back the red that water takes away: `SOURCES.md` in each folder
   of photographs says which were lit by one.

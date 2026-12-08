@@ -551,6 +551,22 @@ sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the p
   the angles of its roots, the ground is darker and more littered at it than a step away, and the bark
   itself changes towards the ground (stained, mossy, lichened). A coconut's is a swollen bole ending in a
   mass of fine roots; a broadleaf's sends out rounded ridges that dive into the soil.
+  *Kind by kind, from the seventh sitting's judges (8 December, the morning):* a coconut's bole "swells
+  in a convex curve" over two hands' height and "is widest at or within a few centimetres of the ground",
+  "lumpy and lopsided", a dull grey-brown at the sand and not orange; a leaning palm's is "a broad
+  upright mound and the trunk curves out of it". A Cordia's roots (and any tall broadleaf's) "are few
+  and unequal, several times longer than wide", each "a ridge whose crest starts one to two
+  trunk-widths up the trunk", "round-backed like half-buried pipes"; they "come down steeply, then bend
+  to run flat, wander, and are still thick where they go under"; "the hollows between roots and the
+  join with the ground are the darkest places", and the trunk "comes straight down to the ground between
+  the roots". A Pisonia's stems, several from one spot, are "fused into a single lumpy shared base",
+  and its slender ones "enter the ground with hardly any flare": yet ours with plain slender stems
+  were "pipes or sawn posts", and each stem keeps roots of its own. A heliotrope's trunk "goes into
+  the sand nearly straight", its bark's plates "chunky...
+  darker and more broken towards the sand": yet drawn with no spread at all ours was "a post pushed into
+  the sand", and what passed is a narrow foot broken into ridges. *Still owed at every foot:* "the shade
+  stops at the bark" (the ground in the hollows is as bright as open litter), nothing is banked against
+  the bark or caught between the roots, and the foot wears the trunk's own bark stretched over it.
 - **A frond lately fallen** is seldom green. On the palm a frond turns before it falls, "yellow-olive
   leaflets and golden midrib"; on the ground it is "russet to orange-brown with limp, folded leaflets", then
   "silver-straw to grey-brown". A leaflet browns from its tip, in blotches, and is never one colour from end
