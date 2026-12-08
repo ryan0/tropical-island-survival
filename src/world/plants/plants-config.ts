@@ -34,6 +34,11 @@ export interface PlantKindConfig {
    */
   liesOnTheGround?: boolean;
   /**
+   * For a long thing that lies on the ground: whether its whole length keeps clear of bushes,
+   * trunks and logs, and not its middle only.
+   */
+  keepsItsLengthClear?: boolean;
+  /**
    * For wood that lies on the ground: half its thickness at size 1 (m). The ground is then in
    * its shade beside and under it (tree-cover-map.ts).
    */
@@ -86,8 +91,12 @@ export const plantsConfig = {
 
   fallenFromPalms: {
     fronds: [0.04, 0.9],
-    /** The share of the leaves under a tree that fell lately: still green, and gone yellow. */
-    leavesStillGreen: 0.07,
+    /**
+     * The share of the leaves under a tree that fell lately: still green, and gone yellow. (At
+     * seven green in a hundred they were "sprinkled evenly... like confetti" to a critic, who
+     * found the yellow "nearer the photographs' new fall".)
+     */
+    leavesStillGreen: 0.03,
     leavesGoneYellow: 0.1,
     // (and rather more under the middle of a crown, where a bunch hangs: `nutsUnderTheBunch`.
     // At nine in ten there, three times the rest of the crown's, each palm had a knot of nuts at
@@ -172,8 +181,8 @@ export const plantsConfig = {
     fallenLeaf: [0.86, 0.74, 0.5],
     // (and what a leaf lately fallen multiplies that by again to be green: greener than the
     // dead leaf's olive, and no lighter. At 0.7 1.0 0.82, and lighter, it was a parrot's green
-    // among the browns)
-    fallenLeafStillGreen: [0.8, 0.98, 0.74],
+    // among the browns; at 0.8 0.98 0.74 still "one saturated green", bright in deep shade)
+    fallenLeafStillGreen: [0.86, 0.96, 0.72],
     // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
     atollFern: [0.52, 0.54, 0.34],
     // (pale and a little grey: measured against two photographs of the tree in sun)
@@ -294,6 +303,8 @@ export const plantsConfig = {
    */
   rosettes: {
     atMost: 150,
+    /** And of the hedge's young, which are few rosettes each and stand at the eye's feet a few at a time. */
+    atMostOfTheYoung: 40,
     /** Of a tree's, whose crown is all round the eye when it is under it, and each rosette a great many triangles. */
     atMostOfATree: 56,
     within: 4.6,
@@ -329,6 +340,22 @@ export const plantsConfig = {
   lilyFlowersFromSize: 1.02,
   /** A hedge shrub this many times its model's size or more is the tall model, which has more leaves and not larger ones. */
   tallHedgeFromSize: 1.35,
+  /**
+   * The hedge's young stand at the edges of its shrubs, on the side of the open beach: from
+   * so far in under a shrub's outermost leaves to so far out from them at their thickest, and
+   * none beyond `goneBy` (m); none further behind the hedge's front, or the lagoon's beach,
+   * than `behind`; and in patches (where the ground's broad pattern of banks runs above
+   * `patchAbove`, and a few between).
+   */
+  youngHedge: {
+    thickest: [-0.3, 0.6],
+    goneBy: 1.9,
+    behind: 2.5,
+    patchAbove: -0.15,
+    shareOutsideAPatch: 0.2,
+    /** The chance that a spot at a shrub's edge, in a patch, has one. */
+    atMostAChanceOf: 0.7,
+  },
   belts: {
     hedgeBegins: [0.5, 3],
     hedgeDeep: [5, 12],
@@ -359,6 +386,30 @@ export const plantsConfig = {
       // "compact balls... like potted garden shrubs". Not lower than two thirds: at three
       // fifths and half as wide again a lone bush was "close to a flat pancake".)
       variesInForm: { leans: 0.1, across: [1.0, 1.42], tall: [0.66, 0.98] },
+    },
+    /**
+     * Young naupaka at the edges of the hedge's shrubs, where it is spreading over the open
+     * sand: a dozen rosettes on thin stems, a hand or two high.
+     */
+    youngBeachShrub: {
+      // (as many as find room at the shrubs' edges)
+      count: 1800,
+      // (its foot is wood to the grass, which keeps off it: a tussock grew through one)
+      stands: { storey: 'shrub', wood: 0.1, leaves: [0, 0.27] },
+      tries: 90000,
+      // (lower on the beach than the hedge: its young stand at the seaward feet of its front bushes)
+      ground: [1.05, 9],
+      reach: 1.2,
+      // (a hand or two high: a few dots of the screen from this far, before the hedge's own
+      // green. Shown to 70 m they were a dozen draws of a few thousand triangles in views that
+      // have no hedge near.)
+      shownWithin: 45,
+      // (its simpler shape is a fifteenth of its triangles, and at ten paces it is as good)
+      simplerBeyond: 10,
+      castsShadow: true,
+      cellSize: 14,
+      closeUpWithin: 6,
+      variesInForm: { leans: 0.16, across: [0.8, 1.3], tall: [0.7, 1.1] },
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
@@ -413,6 +464,7 @@ export const plantsConfig = {
     /** A dried palm frond lying under the trees. */
     fallenFrond: {
       liesOnTheGround: true,
+      keepsItsLengthClear: true,
       count: 800,
       tries: 40000,
       ground: [1.8, 9],
@@ -427,6 +479,7 @@ export const plantsConfig = {
      */
     freshFrond: {
       liesOnTheGround: true,
+      keepsItsLengthClear: true,
       count: 64,
       tries: 12000,
       ground: [1.8, 9],
@@ -496,6 +549,7 @@ export const plantsConfig = {
      */
     driftwood: {
       liesOnTheGround: true,
+      keepsItsLengthClear: true,
       shadesTheGround: 0.12,
       count: 54,
       // (the room a forked limb takes: with a thin stick's, a tuft of grass grew through its fork)
@@ -509,6 +563,7 @@ export const plantsConfig = {
     },
     driftwoodLog: {
       liesOnTheGround: true,
+      keepsItsLengthClear: true,
       shadesTheGround: 0.12,
       count: 36,
       stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.3] },
@@ -578,6 +633,7 @@ export const plantsConfig = {
     /** A palm's trunk lying where it fell. */
     fallenTrunk: {
       liesOnTheGround: true,
+      keepsItsLengthClear: true,
       shadesTheGround: 0.17,
       count: 46,
       stands: { storey: 'ground', wood: 0.2, leaves: [0, 0.4] },

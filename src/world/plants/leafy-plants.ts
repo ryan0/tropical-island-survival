@@ -16,15 +16,19 @@ import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
 // across whatever the bush's size: a bush twice as tall has four times as many, not cups twice
 // as large, so a tall one is a model of its own (`grown`) and not the low one drawn larger.
 // (its rosettes are cups, as steep as their outer leaves stand: naupaka-leaves.ts)
-const NAUPAKA = {
+const NAUPAKA_ROSETTES_STAND = {
   facesSky: 0.42,
   hasNoSecondLayer: true,
   cupped: 0.8,
   // (one closed roof of rosettes)
   shell: [0.9, 1.03],
   cupSinksUnder: { flatter: 0.7, smaller: 0.86 },
+} as const;
+const NAUPAKA = {
+  ...NAUPAKA_ROSETTES_STAND,
   darkInside: { share: 0.16, radii: 0.7, shade: 0.4, larger: 1.5 },
 } as const;
+
 // Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
 // that come out of the ground, so that nothing hangs in the air. A mound's rosettes are gathered
 // by where they lie round its foot, so many groups round and so many up (for a bush of size 1),
@@ -79,10 +83,21 @@ const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * fa
  * times as large each way, covered in rosettes of the one size.
  */
 export function beachShrub(random: Random, grown: number): PlantModel {
+  return naupakaMound(random, grown, NAUPAKA, NAUPAKA_WOOD, true);
+}
+
+/** The bush's mound, `grown` times its size, its rosettes standing and lit as told, on that wood. */
+function naupakaMound(
+  random: Random,
+  grown: number,
+  rosettesStand: typeof NAUPAKA | typeof YOUNG_NAUPAKA,
+  wood: Wood,
+  hasDarkHeart: boolean,
+): PlantModel {
   const shrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
   const everyRosette: SprigPlace[] = [];
   NAUPAKA_MASSES.forEach(({ centre, radii, reachBelowMiddle, share }, which) => {
-    if (which === 0) {
+    if (which === 0 && hasDarkHeart) {
       shrub.addDarkCore({
         centre: times(centre, grown),
         radius: radii[0] * grown * NAUPAKA_HEART.ofItsMass,
@@ -102,13 +117,48 @@ export function beachShrub(random: Random, grown: number): PlantModel {
       sprigs: Math.round(NAUPAKA_ROSETTES * share * grown ** 1.5),
       sprigSize: NAUPAKA_ROSETTE,
       reachBelowMiddle,
-      ...NAUPAKA,
+      ...rosettesStand,
     });
-    growWoodUnder(shrub, rosettes, [centre[0] * grown, 0, centre[2] * grown], grown, NAUPAKA_WOOD);
+    growWoodUnder(shrub, rosettes, [centre[0] * grown, 0, centre[2] * grown], grown, wood);
 
     everyRosette.push(...rosettes);
   });
   return { ...shrub.model(), sprigs: everyRosette };
+}
+
+// A young naupaka (the hedge's young: plants.ts) is the low bush's mound a fifth of its size
+// each way: a dozen rosettes of the full size, low on the sand, on a foot of stems. (The low
+// bush drawn small has a doll's leaves.) It is too few leaves to have a dark inside, and its
+// low rosettes are hardly darkened; its wood is thinner than a bush's, and a tan to olive brown
+// (the bush's own was "short, thick, cream-white pegs, like cut chalk").
+//
+// It was put to fresh judges three times on 8 December 2026, five blind pairs each, and is as
+// it first was. It was taken over a hedge without young in all five. Rebuilt on that
+// judge's words as a few rosettes held up to the sky on thin forking stems, it lost four of
+// five: "spindly shuttlecocks of straight sticks with small tufts", taken only seen from above.
+// Then the first again with every cup lit from the sky, to mend its one plain fault (below):
+// it lost all five, "one flat mid-green... paper cut-outs beside the lit mound".
+//
+// The fault, which all three judges put first and which stands: "unlit leaves go black... reads
+// as a bug up close". The cups on the side of a plant away from the sun are lit as that side of
+// a ball, the sun at noon stands only two fifths of the way up the southern sky
+// (sky-config.ts), and a leaf's back is seven tenths of its front: 20 36 5 beside leaves at 84
+// 129 32. In a bush that side is hidden and in the bush's shade. (Found by drawing only the
+// fronts of faces, when they went; by taking every shadow away, when they stayed; and by
+// lighting every corner from straight above, when they came to two thirds.) What mends it is
+// light in the shade, as the leaves drawn near the eye have light through them, and not flatter
+// light: docs/ROADMAP.md, "The sixth sitting".
+const YOUNG_NAUPAKA_GROWN = 0.2;
+const YOUNG_NAUPAKA = { ...NAUPAKA_ROSETTES_STAND, darkensBelow: 0.25 } as const;
+const YOUNG_NAUPAKA_WOOD: Wood = {
+  ...NAUPAKA_WOOD,
+  thick: { stem: 0.026, branch: 0.018, twig: 0.011, tip: 0.008 },
+  shade: [0.74, 0.74, 0.62],
+};
+
+/** A young naupaka: a dozen rosettes low on the sand, on a foot of stems. */
+export function youngBeachShrub(random: Random): PlantModel {
+  return naupakaMound(random, YOUNG_NAUPAKA_GROWN, YOUNG_NAUPAKA, YOUNG_NAUPAKA_WOOD, false);
 }
 
 // Beach sunflower (Wollastonia biflora; docs/ISLET.md): a scrambling thicket waist to chest

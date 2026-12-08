@@ -109,6 +109,28 @@ can make their own later... as a basic form of storage"); some of the triangles 
 changes, within about a twentieth of the fourth sitting's counts. **What to do first next** is whatever of
 that order is not yet marked done in "Ryan's notes on the fourth sitting".
 
+*The sixth sitting (8 December 2026, the night, while he slept; the same branch).* The rest of that order is
+done: no heaps and far fewer nuts; driftwood from two scans of real branches; fronds and leaves lately
+fallen; the feet of trees; the grass as low tussocks in patches; the hedge's shrubs wider and lower, each by
+its own share; and, with the hours left, the fallen things gone over again and the hedge's young at its
+edge. Everything kept was taken by a fresh judge in five blind pairs, and what lost is written down beside
+it: seventeen rounds, eight of them lost or drawn ("The sixth sitting", far below, before "Later"). Only the close-up
+shapes' swap is owed, parked at his word. **What to do first next:** (1) have Ryan look, on the desktop and
+the phone: the before-and-after sheets are 49 to 57 in `node_modules/.cache/look/plants-by-photograph/`,
+and `REFERENCE=b177d8b npm run compare` writes the views against the commit the sitting began from. The
+phone must say what the frame rate is at the hedge (a frame there draws three and a half hundredths more
+triangles than before the sitting, for the hedge's young), whether the one new piece of shader runs on its
+driver (bare wood's grain laid along the driftwood, `wood-grain.ts`, which reads an attribute of its own),
+how the page's start feels (it is 230 kB heavier for the scans, and the map of what stands over the ground
+is four times the dots), and what a still cannot: the tussocks in the wind, and whether the hedge's young
+are seen to come in at 45 m. (2) With him, what next. What the judges still put first, in the order it
+came back: **light in the shade of small things** (the hedge's young go black on the side away from the
+sun, "a bug up close"; the fallen green leaves are "near-black blots in shade"; it is the fourth sitting's
+"in shade near black", and it is the light's or the leaf shader's to mend, not any one kind's); things
+that lie on the sand without sand against them or anything over them (driftwood, fronds, leaves); a real
+driftwood scan (the one found is CC BY behind a login: his to fetch); and kinds that are one model (every
+tussock, every seedling, every fallen frond alike).
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 
@@ -4303,10 +4325,76 @@ rest of his eleven notes, in the order agreed).
   it". Taken in five blind pairs of five, two clearly and three by small margins, and called
   too soft and wide for a shadow ("a painted grey pool on open sand"): now as narrow as the
   map's dots allow. Sheet 55.
-- *What a frame draws now* (the six views): 1413 thousand triangles in 715 draws, 1429 in 786,
-  1128 in 646, 957 in 511, 979 in 471, 1137 in 601: within a hundredth of before the sitting
-  either way (the trunks' feet and the tussocks cost triangles; fewer tussocks and tall tufts
-  near the eye give them back), and up to five draws more.
+- *What has fallen, gone over again* (after the plan's six items, with the hours left). A critic
+  shown six views of the grove's floor beside seven photographs listed eleven faults. Four
+  were taken up, one change to a round:
+  - *The lately fallen frond's colour, twice.* Turned to russet with a bare stalk at its foot,
+    it was taken over the green and yellow in five pairs of five ("a frond that has turned and
+    is drying", where the green was "a highlighter-yellow feather... cut from a healthy palm a
+    minute ago"); but "a pure orange-red that no photograph shows... dark green beside rust".
+    So a yellower picture, turned by each frond's own colour to green (one in five), yellow or
+    tan: taken over the russet in five pairs of five ("yellow-olive leaflets and golden
+    midrib... near the turning fronds" of a living crown). *Still listed:* whole leaflets
+    coloured salmon as stripes, where a real one browns from its tip in blotches; one colour
+    from end to end; a painted bar for a midrib; no frond at the tan-brown stage between gold
+    and grey; and the shape's old faults (a stiff comb in one plane, no broad butt, no shadow
+    under it), which are decision 43's ground and were left alone.
+  - *The single fallen leaves:* three in a hundred still green where seven were, duller, and
+    every leaf lying flatter (its curl two thirds of what it was). Taken in five pairs of five
+    and "close to invisible": the judge found it by counting dots. What it saw was the curl
+    ("tipped up and brightly lit, like blades stuck in the sand" against "leaves on the
+    ground"). *Still listed:* nothing darkens the sand under a leaf; the green ones are one
+    glossy lime in sun and near-black blots in shade; every leaf the same clean almond.
+  - *Long things that lie on the ground keep their whole length clear* of bushes, trunks and
+    logs (`keepsItsLengthClear`: five points along a frond, a log or a fallen trunk are asked
+    of the register, where its middle alone was), and the driftwood is planted before what
+    falls from the palms, which then keeps clear of it. The critic had four fronds through
+    bushes, trunks and a log in six views. Not put to a judge: it is a mend of clipping. One
+    fallen trunk of twenty found no room.
+  - *A fresh nut's colour* was browned a little for "a smooth orange ball", could not be seen
+    from two steps in thirteen views, and was put back. The nut's faults are its form and its
+    seating ("smooth, clean, evenly coloured balls... none sunk into litter"), and its form has
+    had its rounds (`things-on-the-ground.ts`).
+  - *Not taken up:* old fronds all whole and of one size, none broken, none across another;
+    the carpet's leaves flat and of one shape; the leaflet ribs all straight and a metre long;
+    no husks, split shells or seeds. Sheet 56.
+- *The hedge's young* (`youngBeachShrub`, new): what both shrub judges listed last, an edge
+  that "meets the sand abruptly... a hard leafy skirt". Young naupaka stand at the edges of
+  the hedge's bushes on the side of the open beach, and the lagoon fringe's, in patches: the
+  bush's own mound a fifth of its size, a dozen rosettes of the full size (the bush drawn small
+  has a doll's leaves), the nearest drawn leaf by leaf from a small pool of their own. Some
+  1,270 of them, planted last of all so that nothing else moves; none where the sea may reach
+  (`seaReach`, which the plants now have as the grass has: one low plant had its whole square
+  drawn again into the picture of what is under the sea). *Three blind rounds, five pairs
+  each, and it is as it first was:*
+  1. *With them against without: five of five.* "The gap between the mounds is filling in and
+     the mounds' ends feather out", against "two potted bushes on swept sand".
+  2. *Rebuilt on that judge's fault list* (a few rosettes held up to the sky on thin forking
+     stems, kept to the bushes' feet): *one of five.* "Spindly shuttlecocks of straight sticks
+     with small tufts... a shrunken shrub"; taken only seen from above, where its rosettes
+     were "the best thing in the set".
+  3. *The first again with every cup lit from the sky*, to mend its black leaves, kept to the
+     bushes' feet and all one green: *none of five.* "One flat mid-green... paper cut-outs
+     beside the lit mound", where the first has "the mound's own bright-and-dark light".
+  *What stands, and all three judges put first:* "unlit leaves go black... reads as a bug up
+  close". The cause was found by trials (`leafy-plants.ts` has them): the cups on the side of
+  a plant away from the sun are lit as that side of a ball, and the sun at noon is only two
+  fifths of the way up the southern sky; a bush hides that side, a seedling shows it. **The
+  next thing for the young is light in their shade** (the cups' shader has none through a leaf,
+  as the leaves drawn near the eye have), put to a judge against this; not flatter light.
+  *Also listed:* each a tight clump "like a piece cut off the mound", where a real young plant
+  is one to a few rosettes each on its own stem; stems as short pegs (now thinner and brown,
+  for "cream-white... like cut chalk"; not judged by itself); no shadow of its own on the
+  sand; ones and twos where a dune has colonies of dozens; leaves a little larger than the
+  mound's beside them. *What it costs:* at the hedge some 50 thousand triangles and 13 draws,
+  six draws elsewhere (shown to 45 m; its shape from ten paces is 18 triangles). A bench
+  (`hedge-young`). Sheet 57.
+- *What a frame draws now* (the six views): 1478 thousand triangles in 729 draws, 1464 in 795,
+  1134 in 655, 960 in 518, 979 in 477, 1179 in 617. Before the sitting: 1427 in 714, 1435 in
+  782, 1124 in 641, 961 in 507, 982 in 469, 1150 in 594. The plan's six items came out even
+  (the trunks' feet and the tussocks cost triangles; fewer tussocks and tall tufts near the eye
+  gave them back); the hedge's young are the three and a half hundredths more at the hedge,
+  and most of the draws.
 
 ## Later
 

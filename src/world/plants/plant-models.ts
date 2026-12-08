@@ -2,7 +2,7 @@ import type { BufferGeometry } from 'three';
 import type { Random } from '../../core/random';
 import { beachCreeper, beachPea } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
-import { beachShrub, beachSunflower, scrubBush } from './leafy-plants';
+import { beachShrub, beachSunflower, scrubBush, youngBeachShrub } from './leafy-plants';
 import {
   broadleafTree,
   broadleafTreeOld,
@@ -54,6 +54,7 @@ export interface PlantModels {
   beachShrub: PlantModel;
   /** A tall hedge shrub: the same bush with more leaves, not larger ones. */
   beachShrubTall: PlantModel;
+  beachShrubYoung: PlantModel;
   broadleafTree: PlantModel;
   /** Its trunk and limbs, drawn with its bark on its own. */
   broadleafTreeWood: PlantModel;
@@ -167,6 +168,7 @@ export function createPlantModels(scans: PlantScans): PlantModels {
     bark,
     beachShrub: inPlaceOf(DRAWN_BY_THE_OLD_HEDGE, beachShrub(createShapeRandom(HEDGE_SEED), 1)),
     beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), TALL_HEDGE_GROWN),
+    beachShrubYoung: youngBeachShrub(createShapeRandom(HEDGE_SEED + 2)),
     broadleafTree: inPlaceOf(
       DRAWN_BY_THE_OLD_BROADLEAF,
       broadleafTree(createShapeRandom(CORDIA_SEED)),

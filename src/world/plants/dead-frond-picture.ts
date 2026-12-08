@@ -51,6 +51,8 @@ interface Fallen {
   runGone: number;
   /** How far out of line its leaflets lie, as a share of a long-dead frond's. */
   outOfLine: number;
+  /** The share of its rib, from its foot, that is bare stalk: its leaflets begin beyond it. */
+  stalk: number;
   /**
    * What a leaflet's colour runs between, as the picture's numbers (the page brightens them),
    * stretch by stretch of the frond; and the colour of a few, and their share.
@@ -73,6 +75,8 @@ const LONG_DEAD: Fallen = {
   liesOnItsNeighbour: 0.22,
   runGone: 0.05,
   outOfLine: 1,
+  // (its leaflets from its very foot, as its picture has been since it was chosen blind)
+  stalk: 0,
   runsFrom: [98, 83, 56],
   runsTo: [74, 68, 60],
   aFew: [66, 49, 34],
@@ -85,9 +89,11 @@ const LONG_DEAD: Fallen = {
     lit: 'rgba(150,128,88,0.55)',
   },
 };
-// One lately fallen: a deep green by the rib (a living frond's, as the palms' own picture has
-// it) to a yellow-green, stretch by stretch, every leaflet yellower to its end, and a few gone
-// straw already; its rib green-yellow, brown only where it clasped the trunk.
+// One lately fallen: a yellow-green by the rib to a dull yellow, stretch by stretch, every
+// leaflet yellower to its end, and a few gone straw already; its rib green-yellow, brown only
+// where it clasped the trunk. Each frond's own colour then turns it green, yellow or tan
+// (plants.ts). (From a living frond's deep green by the rib, a turned frond was "dark green
+// beside rust... a green frond tinted brown".)
 const LATELY_FALLEN: Fallen = {
   name: 'a frond lately fallen',
   broken: 0.07,
@@ -95,15 +101,18 @@ const LATELY_FALLEN: Fallen = {
   liesOnItsNeighbour: 0.1,
   runGone: 0.012,
   outOfLine: 0.45,
-  runsFrom: [50, 84, 30],
-  runsTo: [116, 112, 50],
-  aFew: [122, 104, 62],
+  // (a seventh of it: with leaflets from "the very end of a thin, straight rib" it was "a flat
+  // comb with no stalk")
+  stalk: 0.15,
+  runsFrom: [72, 96, 36],
+  runsTo: [128, 120, 64],
+  aFew: [134, 112, 78],
   aFewShare: 0.08,
   turnsTowardsItsEnd: 0.45,
   rib: {
     foot: [70, 56, 30],
-    middle: [104, 112, 48],
-    tip: [96, 110, 44],
+    middle: [124, 122, 62],
+    tip: [114, 116, 56],
     lit: 'rgba(160,168,96,0.55)',
   },
 };
@@ -212,7 +221,8 @@ function paintFallenFrondPicture(fallen: Fallen, maxAnisotropy: number): CanvasT
     let angleBefore: number = LEAFLET.leaves[0];
     for (let i = 0; i < LEAFLETS_EACH_SIDE; i++) {
       const along = i / (LEAFLETS_EACH_SIDE - 1);
-      const x = RIB.from + along * (RIB.to - RIB.from) + (random() - 0.5) * 5;
+      const alongRib = fallen.stalk + (1 - fallen.stalk) * along;
+      const x = RIB.from + alongRib * (RIB.to - RIB.from) + (random() - 0.5) * 5;
       // (a stretch of the frond greys together, and its neighbour stretch less or more)
       weathered = Math.min(1, Math.max(0, weathered + (random() - 0.5) * 0.3));
       if (stillGone === 0 && random() < fallen.runGone) {

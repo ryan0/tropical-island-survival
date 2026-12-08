@@ -113,6 +113,38 @@ export const plantBenches: Bench[] = [
     ],
   },
   {
+    // The hedge's young, at its bushes' feet: looked down on from a step away, and from the beach.
+    name: 'hedge-young',
+    kind: 'youngBeachShrub',
+    near: [5, 162],
+    views: [
+      {
+        name: 'at-the-feet',
+        away: 1,
+        eye: 1.6,
+        aim: 0.15,
+        bearing: 90,
+        photo: 'islet-plants/naupaka-low-plant-on-sand-from-above-laysan.jpg',
+      },
+      {
+        name: 'walking-up',
+        away: 3,
+        eye: 1.7,
+        aim: 0.2,
+        bearing: 90,
+        photo: 'islet-plants/naupaka-rosettes-rising-out-of-dune-sand-midway.jpg',
+      },
+      {
+        name: 'from-the-beach',
+        away: 8,
+        eye: 1.7,
+        aim: 0.3,
+        bearing: 90,
+        photo: 'islet-plants/naupaka-mound-edge-meeting-beach-sand-midway.jpg',
+      },
+    ],
+  },
+  {
     name: 'creepers',
     kind: 'vineMat',
     near: [10, 158],

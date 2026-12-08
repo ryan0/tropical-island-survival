@@ -46,5 +46,6 @@ export function createPisoniaSpray(which: number, isLaidOpen = false): BufferGeo
 
 /** One of its leaves lying where it fell, curled a little as a dead leaf dries. */
 export function createFallenPisoniaLeaf(): BufferGeometry {
-  return createFallenLeaf(PISONIA_LEAF, 0.45);
+  // (curled a little: by half as much again, one seen at the feet "looks propped on edge")
+  return createFallenLeaf(PISONIA_LEAF, 0.28);
 }

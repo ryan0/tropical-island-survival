@@ -44,8 +44,9 @@ Ryan directs it and judges it on his phone; Claude writes it.
   the sun sets and crosses the sky through the night, among stars that are points, the bright ones in their
   real places, turning about the pole (`src/sky/stars.ts`).
 - The land's plants stand in belts that follow the shores, as a real atoll islet's do: creepers on the back of
-  the beach, a hedge the salt cuts into a ramp where the sea beats hardest, a belt of silver heliotrope and
-  pandanus, a grove of tall pale-trunked trees east of home, a fringe at the lagoon. A spot knows its belt by
+  the beach, a hedge the salt cuts into a ramp where the sea beats hardest, its young in a skirt at its feet,
+  a belt of silver heliotrope and pandanus, a grove of tall pale-trunked trees east of home, a fringe at the
+  lagoon. A spot knows its belt by
   how far it lies behind the back of each beach (`src/world/islet-zones.ts`), each kind has its rule
   (`src/world/plants/plants.ts`), every plant asks one register for room, the largest first, so that none
   stands through another (`src/world/standing-room.ts`; `tools/look/standing-count.ts` counts what breaks its

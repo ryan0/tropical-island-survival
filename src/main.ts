@@ -256,6 +256,7 @@ const plants = createPlants({
   landmarks,
   isletZones,
   isInRock: rocks.isInRock,
+  seaReach,
   photographs: plantPhotographs,
   scans: plantScans,
   renderer,

@@ -23,8 +23,10 @@ import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { NearInstances } from '../near-instances';
 import type { IsletZones } from '../islet-zones';
+import { soilPatches } from '../ground-patterns';
 import type { GroundHeight, Landmarks } from '../landmarks';
 import type { StandingRoom } from '../standing-room';
+import type { SeaReach } from '../../sea/sea-reach';
 import { createRockMaterial } from '../rocks/rock-material';
 import type { IsInRock } from '../rocks/rocks';
 import { crownsOver, type Crown, type CrownKind, type LyingWood } from '../tree-cover-map';
@@ -65,6 +67,8 @@ export interface PlantsDependencies {
   isletZones: IsletZones;
   /** Whether a point is inside a rock or within `margin` of one. */
   isInRock: IsInRock;
+  /** How high the sea ever reaches, at a place. */
+  seaReach: SeaReach;
   /** The leaves that are cut from photographs. */
   photographs: PlantPhotographs;
   /** The shapes that are scans of real things. */
@@ -171,17 +175,29 @@ const PLANTED_IN_ORDER = [
   'sproutedNut',
   'stump',
   'fallenTrunk',
+  // (the driftwood before what falls from the palms, which then keeps clear of it: a frond lay
+  // through a log that was not yet there to ask about)
+  'driftwood',
+  'driftwoodLog',
   'vineMat',
   'peaMat',
   'fallenFrond',
   'freshFrond',
   'deadBush',
   'fallenLeaf',
-  'driftwood',
-  'driftwoodLog',
   'coralLump',
   'coconut',
+  // (the hedge's young last of all: they come up where there is room among what is there)
+  'youngBeachShrub',
 ] as const;
+
+/** A long thing that lies on the ground is asked for room at these shares of its length, and keeps this far from wood (m). */
+const ALONG_A_LYING_THING = [0.08, 0.3, 0.5, 0.7, 0.92];
+const LYING_THINGS_CLEAR_OF_WOOD = 0.1;
+
+/** A plant's foot is set this far into the ground, for one of size 1 (m); none here is over twice that size. */
+const FOOT_IN_THE_GROUND = 0.08;
+const SUNK_AT_MOST = 2 * FOOT_IN_THE_GROUND;
 
 /** How a kind varies in its form if its settings do not say (plants-config.ts, `variesInForm`). */
 const AS_MOST_KINDS_VARY = { leans: 0.06, across: [0.85, 1.15], tall: [0.8, 1.15] } as const;
@@ -804,6 +820,19 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     (1 - smoothstep(back - edge, back + edge, metresIn));
   const hedgeBegins = ({ exposure }: Spot) => between(belts.hedgeBegins, exposure);
   const hedgeEnds = (spot: Spot) => hedgeBegins(spot) + between(belts.hedgeDeep, spot.exposure);
+  /**
+   * How far a spot lies beyond the leaves of the nearest shrub planted so far (m): under 0 among
+   * them. The hedge's young are shrubs too, so that one may stand by another, a step further out.
+   */
+  const beyondTheNearestShrub = (x: number, z: number) => {
+    let nearest = Infinity;
+    for (const crown of crowns) {
+      if (crown.kind !== 'shrub') continue;
+      const beyond = Math.hypot(crown.x - x, crown.z - z) - crown.reach / CROWN_SHARE_OF_REACH;
+      if (beyond < nearest) nearest = beyond;
+    }
+    return nearest;
+  };
   /** Pandanus stands in groves of a few trees: where this broad pattern runs high. */
   const inPandanusGrove = (x: number, z: number) =>
     Math.sin(x * 0.11 + 1.7 * Math.sin(z * 0.07)) * Math.sin(z * 0.13 + 0.5) > 0.3;
@@ -845,6 +874,52 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
       chooseColour(colour) {
         const brightness = 0.92 + random() * 0.3;
+        colour.setRGB(
+          brightness * (0.9 + random() * 0.16),
+          brightness,
+          brightness * (0.85 + random() * 0.2),
+        );
+      },
+    },
+    {
+      // The hedge's young, at the edges of its bushes on the side of the open beach, and the
+      // lagoon fringe's: a hedge spreads by them, and its edge thins out through them. (Without
+      // them it ended "abruptly... a hard leafy skirt" on bare sand, "potted bushes on swept
+      // sand". Kept to the bushes' feet, none a step out on the open sand, and all of one even
+      // green, they lost five blind pairs of five with their light: leafy-plants.ts.)
+      name: 'youngBeachShrub',
+      config: kinds.youngBeachShrub,
+      crownKind: 'shrub',
+      parts: [
+        {
+          model: models.beachShrubYoung,
+          ...naupaka,
+          sprigAsLeaves: { ...naupakaRosette, atMost: rosettes.atMostOfTheYoung },
+        },
+      ],
+      sizeAt(spot) {
+        if (isOffGround(spot.height, kinds.youngBeachShrub.ground)) return 0;
+        // (they stand lower on the beach than anything else that grows: none where the sea may
+        // reach, or its square would be drawn again into the picture of what is under the sea)
+        if (spot.height - SUNK_AT_MOST <= dependencies.seaReach.clearAbove(spot.x, spot.z))
+          return 0;
+        const { thickest, goneBy, behind, patchAbove, shareOutsideAPatch, atMostAChanceOf } =
+          plantsConfig.youngHedge;
+        const atTheHedgesFront = spot.behindOcean < hedgeBegins(spot) + behind;
+        const atTheFringesFront = spot.behindLagoon < behind;
+        if (!atTheHedgesFront && !atTheFringesFront) return 0;
+        const beyond = beyondTheNearestShrub(spot.x, spot.z);
+        const atAShrubsEdge =
+          smoothstep(thickest[0] - 0.3, thickest[0], beyond) *
+          (1 - smoothstep(thickest[1], goneBy, beyond));
+        const inAPatch = soilPatches(spot.x * 1.6 + 57, spot.z * 1.6 - 23) > patchAbove;
+        const chance = atMostAChanceOf * atAShrubsEdge * (inAPatch ? 1 : shareOutsideAPatch);
+        if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
+        // (its rosettes are the size they are: one is larger by having a few more of them)
+        return 0.85 + random() * 0.4;
+      },
+      chooseColour(colour) {
+        const brightness = 0.95 + random() * 0.3;
         colour.setRGB(
           brightness * (0.9 + random() * 0.16),
           brightness,
@@ -1089,17 +1164,24 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         if (random() > chance * fewerFarFromHome(x, z)) return 0;
         return 0.75 + random() * 0.45;
       },
-      // Green as it fell, or yellow as the palm let it go: its picture is a living frond's
-      // green, which the longer it has lain is the more a yellow and then an ochre.
+      // Green as a gust tore it off, for one in five; yellowing as the palm let it go; and
+      // turning to tan, as most are a week on. Its picture is a yellow-green to a dull yellow, and
+      // this turns it. Two blind rounds, 8 December 2026, each five pairs of five. All green or
+      // clear yellow, and lighter, they were "lime-bright... lit from within" to a critic shown
+      // them beside photographs, in none of which a green frond lay: so turned to russet, taken
+      // over the green ("a frond that has turned and is drying") but "a pure orange-red that no
+      // photograph shows... dark green beside rust". Then a yellower picture turned to tan,
+      // taken over the russet: "yellow-olive leaflets and golden midrib... near the turning
+      // fronds" of a palm's crown.
       chooseColour(colour) {
-        // (multiplied further towards yellow, the yellowest were an orange past what a screen
-        // shows: "lime" and "lemon" in the sun)
-        const brightness = 1.1 + random() * 0.3;
-        const yellowed = random() ** 1.5;
+        const turned = random();
+        const yellowed = smoothstep(0.2, 0.5, turned);
+        const tan = smoothstep(0.5, 0.9, turned);
+        const brightness = 0.85 + random() * 0.25;
         colour.setRGB(
-          brightness * (1 + 0.32 * yellowed),
-          brightness * (1 + 0.04 * yellowed),
-          brightness * (1 - 0.15 * yellowed),
+          brightness * (0.74 + 0.38 * yellowed + 0.08 * tan),
+          brightness * (0.96 + 0.04 * yellowed - 0.1 * tan),
+          brightness * (0.78 + 0.02 * yellowed + 0.12 * tan),
         );
       },
     },
@@ -1161,8 +1243,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
       // (tan, brown and grey-brown, and one in twelve lately fallen and an ochre yellow: brighter,
       // its red was past what a screen shows and its veins with it, "flat lemon")
-      // And lately fallen: one in fourteen still the green of the living leaf, a little
-      // yellowed already ("would expect to see some fallen fresher/green leaves").
+      // And lately fallen: a few still green, a little yellowed already ("would expect to see
+      // some fallen fresher/green leaves"). (One in fourteen, and lighter, they were "sprinkled
+      // evenly... like confetti", bright in deep shade: the yellow ones are "nearer the
+      // photographs' new fall than the green".)
       chooseColour(colour) {
         const brightness = 0.7 + random() * 0.5;
         const fell = random();
@@ -1174,7 +1258,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         }
         if (fell < leavesGoneYellow + leavesStillGreen) {
           const [red, green, blue] = plantsConfig.tones.fallenLeafStillGreen;
-          const lightness = 0.76 + random() * 0.26;
+          const lightness = 0.68 + random() * 0.22;
           const yellowing = random() * 0.5;
           colour.setRGB(
             lightness * red * (1 + 0.3 * yellowing),
@@ -1596,19 +1680,34 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         size * (tall[0] + random() * (tall[1] - tall[0])),
         size * (across[0] + random() * (across[1] - across[0])),
       );
-      position.set(x, height - 0.08 * size, z);
+      position.set(x, height - FOOT_IN_THE_GROUND * size, z);
       let groundCurvesAway = false;
       if (lies !== null) {
         const lying = laidOnTheGround(lies, x, z, tilt.y, scale.x, scale.z, groundHeight);
         // (turned first, then tilted about its own length and breadth)
         tilt.set(lying.roll, tilt.y, lying.pitch, 'YZX');
-        position.y = lying.height - 0.08 * size;
+        position.y = lying.height - FOOT_IN_THE_GROUND * size;
         groundCurvesAway = lying.groundCurvesBy > plantsConfig.lyingThings.groundCurvesAtMost;
       }
       turn.setFromEuler(tilt);
       chooseColour(colour);
       // Checked last, after every random draw, so that the other plants do not move.
       if (isInRock(x, z, 0.3 * size) || groundCurvesAway) continue;
+      // (nor does a long thing lie through a bush, a trunk or a log: its middle had room, and
+      // its ends "come up through the bush's leaves", "run straight into" a trunk)
+      if (lies !== null && config.keepsItsLengthClear === true) {
+        const cos = Math.cos(tilt.y);
+        const sin = Math.sin(tilt.y);
+        const liesThroughSomething = ALONG_A_LYING_THING.some((share) => {
+          const along = (lies.from + (lies.to - lies.from) * share) * scale.x;
+          return standingRoom.isTakenAt(
+            x + along * cos,
+            z - along * sin,
+            LYING_THINGS_CLEAR_OF_WOOD,
+          );
+        });
+        if (liesThroughSomething) continue;
+      }
       if (lies !== null && config.shadesTheGround !== undefined) {
         // (its length runs as `laidOnTheGround` has it: along its own x, turned by its yaw)
         const cos = Math.cos(tilt.y);

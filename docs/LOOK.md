@@ -551,6 +551,26 @@ sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the p
   the angles of its roots, the ground is darker and more littered at it than a step away, and the bark
   itself changes towards the ground (stained, mossy, lichened). A coconut's is a swollen bole ending in a
   mass of fine roots; a broadleaf's sends out rounded ridges that dive into the soil.
+- **A frond lately fallen** is seldom green. On the palm a frond turns before it falls, "yellow-olive
+  leaflets and golden midrib"; on the ground it is "russet to orange-brown with limp, folded leaflets", then
+  "silver-straw to grey-brown". A leaflet browns from its tip, in blotches, and is never one colour from end
+  to end. No photograph has a green frond on the ground; one in five of ours is green all the same, by
+  Ryan's own note ("would expect to see some fallen fresher/green").
+- **Young naupaka** at a hedge's edge is the hedge's own leaf at its own size, in "a tight cupped rosette
+  held up on a bare stalk a hand to a forearm high", its stems "stout, tan, ringed, often leaning"; it
+  stands as a skirt against the parent mound or as a colony of dozens thinning outward, never one alone
+  on open sand; it is "evenly a little lighter and yellower than the hedge", with dry brown leaves at
+  its foot. A hard edge over bare sand is real too, and tidier.
+- **A plant of few leaves in the open wants light in its shade.** The sun at noon stands two fifths of
+  the way up the southern sky here, and the cups on the side of a young shrub away from it, lit as that
+  side of a ball, have a quarter of the light of the ones beside them: "unlit leaves go black... reads as
+  a bug up close", where on white sand "the shade is filled with light" and shaded leaves "stay a glossy
+  mid green". In a bush that side is hidden, and in the bush's own shade. Lighting every cup from the sky
+  instead is no mend: "one flat mid-green... paper cut-outs beside the lit mound".
+- **Rejected:** a frond turned russet ("a pure orange-red that no photograph shows... dark green beside
+  rust"); a young shrub as a few rosettes held up on thin forking stems ("spindly shuttlecocks of straight
+  sticks with small tufts", taken only when seen from above), and one lit evenly from the sky; a fresh nut browned a little (not to be
+  seen from two steps).
 - **Rejected:** a flat mat drawn under a tussock ("a sheet of green paper"); a skirt of roots drawn round a
   palm's foot as a shape of its own ("a pleated curtain"); driftwood warmed to bone and softly shaded
   ("a fresh brown log", "a bone"); a scanned limb drawn a fifth of its size for a stick ("a small smooth
