@@ -95,6 +95,8 @@ interface PlantPart {
     material: Material;
     /** So many of the kind's sprigs at most, the nearest, are drawn so. */
     atMost: number;
+    /** How far the pools of them reach, which their growing goes by (near-instances.ts). */
+    reachShare: { value: number };
   };
   /**
    * For a kind whose leaves are one size however large it stands: its large ones, of `fromSize`
@@ -186,6 +188,9 @@ const CELL_SIZE = 32;
 const DEGREE = FULL_TURN / 360;
 // The grove's trees are tried for between the grove's own directions and this many degrees beyond.
 const GROVE_TRIED_BEYOND = 3;
+/** For what grows or opens as the eye nears with no pool that may be full: its distances as they are. */
+const NO_POOL_TO_FILL = { value: 1 };
+
 /**
  * Has a material draw each instance of a shape at its full size within the first of two distances
  * from the eye and at none at the second: what is drawn only for the nearest of a kind rises out
@@ -196,6 +201,7 @@ function growingAsTheEyeNears(
   uniforms: Record<string, IUniform>,
   [fully, notAtAll]: readonly [number, number],
   name: string,
+  reachShare: { value: number } = NO_POOL_TO_FILL,
 ): MeshLambertMaterial {
   const patchBefore = material.onBeforeCompile.bind(material);
   material.customProgramCacheKey = () => name;
@@ -203,14 +209,15 @@ function growingAsTheEyeNears(
     patchBefore(shader, renderer);
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
+    shader.uniforms.uNearReach = reachShare;
     shader.vertexShader =
-      'uniform vec3 uCameraPosition;\n' +
+      'uniform vec3 uCameraPosition;\nuniform float uNearReach;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         [
           '#include <begin_vertex>',
           '#ifdef USE_INSTANCING',
-          ` transformed *= 1.0 - smoothstep( ${fully.toFixed(1)}, ${notAtAll.toFixed(1)}, distance( instanceMatrix[3].xz, uCameraPosition.xz ) );`,
+          ` transformed *= 1.0 - smoothstep( ${fully.toFixed(1)} * uNearReach, ${notAtAll.toFixed(1)} * uNearReach, distance( instanceMatrix[3].xz, uCameraPosition.xz ) );`,
           '#endif',
         ].join('\n'),
       );
@@ -229,6 +236,7 @@ function openingByDegrees<Opening extends Material>(
   uniforms: Record<string, IUniform>,
   name: string,
   { from, by }: { from: number; by: number },
+  reachShare: { value: number } = NO_POOL_TO_FILL,
 ): Opening {
   const howFarShut = [
     '#ifdef USE_INSTANCING',
@@ -236,7 +244,7 @@ function openingByDegrees<Opening extends Material>(
     '#else',
     ' vec4 cornerPlaced = modelMatrix * vec4( position, 1.0 );',
     '#endif',
-    `float shut = smoothstep( ${by.toFixed(1)}, ${from.toFixed(1)}, distance( cornerPlaced.xz, uCameraPosition.xz ) );`,
+    `float shut = smoothstep( ${by.toFixed(1)} * uNearReach, ${from.toFixed(1)} * uNearReach, distance( cornerPlaced.xz, uCameraPosition.xz ) );`,
   ].join('\n');
   const patchBefore = material.onBeforeCompile.bind(material);
   // (its distances are part of its shader, and so of its shader's name)
@@ -245,9 +253,10 @@ function openingByDegrees<Opening extends Material>(
     patchBefore(shader, renderer);
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
+    shader.uniforms.uNearReach = reachShare;
     const isLit = shader.vertexShader.includes('#include <defaultnormal_vertex>');
     shader.vertexShader =
-      'attribute vec3 shutPosition;\nattribute vec3 shutNormal;\nuniform vec3 uCameraPosition;\n' +
+      'attribute vec3 shutPosition;\nattribute vec3 shutNormal;\nuniform vec3 uCameraPosition;\nuniform float uNearReach;\n' +
       (isLit
         ? shader.vertexShader
             .replace(
@@ -336,6 +345,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     atlas: HTMLCanvasElement,
     opens: { from: number; by: number } = plantsConfig.closeUpOpens,
     lightInItsShade = 0,
+    reachShare: { value: number } = NO_POOL_TO_FILL,
   ): Pick<PlantPart, 'material' | 'shadowMaterial' | 'closeUpMaterial' | 'closeUpShadowMaterial'> {
     const picture = new CanvasTexture(atlas);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
@@ -378,12 +388,14 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         dependencies.uniforms,
         named('leaf atlas, close up'),
         opens,
+        reachShare,
       ),
       closeUpShadowMaterial: openingByDegrees(
         shadowMaterial(),
         dependencies.uniforms,
         "leaf atlas's shadow, close up",
         opens,
+        reachShare,
       ),
     };
   }
@@ -435,6 +447,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
             plantsConfig.sunComesRoundALeafInACrown,
           );
     const laidOpen = shapes.map((_, which) => createShape(which, true));
+    // How far the pools of its leaves reach (near-instances.ts): the leaves grow by it, and a
+    // shrub's cups sink under them by it, over the same steps. (A tree's shapes open from
+    // further off than its leaves are drawn, by distances of their own.)
+    const reachShare = { value: 1 };
     const look = leafyLook(
       leafAtlasWith(
         models.leafAtlas,
@@ -443,6 +459,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       ),
       opens,
       lightInItsShade,
+      opens === plantsConfig.closeUpOpens ? reachShare : NO_POOL_TO_FILL,
     );
     for (const shape of laidOpen) shape.dispose();
     return {
@@ -455,7 +472,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
           dependencies.uniforms,
           [rosettes.grownWithin, rosettes.within],
           name,
+          reachShare,
         ),
+        reachShare,
       },
     };
   }
@@ -1519,7 +1538,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       if (shadowMaterial !== undefined) mesh.customDepthMaterial = shadowMaterial;
       if (drawn.sprigAsLeaves !== undefined && model.sprigs !== undefined) {
         // Each sprig's leaves are the shape its card's picture is of.
-        const { shapes, material, atMost } = drawn.sprigAsLeaves;
+        const { shapes, material, atMost, reachShare } = drawn.sprigAsLeaves;
         const { sprigs } = model;
         shapes.forEach((shape, picture) => {
           dependencies.nearInstances.addParts(
@@ -1530,6 +1549,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
               most: Math.ceil(atMost / shapes.length),
               within: rosettes.within,
               receivesShadow: true,
+              reachShare,
             },
             mesh,
             sprigs.filter((sprig) => sprig.picture === picture),

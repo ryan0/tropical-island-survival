@@ -152,12 +152,22 @@ async function whatIsDrawn(): Promise<Drawn> {
         name: string;
         count: number;
         geometry: { index: { count: number } | null; attributes: { position: { count: number } } };
+        instanceMatrix: { array: ArrayLike<number> };
       };
       if (mesh.isInstancedMesh !== true || !mesh.visible || mesh.count === 0) return;
       const corners = String(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count);
       const kind = mesh.name === '' ? '(unnamed)' : mesh.name;
       drawn[kind] ??= {};
       drawn[kind][corners] = (drawn[kind][corners] ?? 0) + mesh.count;
+      // (a pool of the nearest holds as many after a filling as before it, and other ones: where
+      // they stand, summed, tells one filling from the next)
+      if (!mesh.name.endsWith(', near')) return;
+      let stands = 0;
+      for (let instance = 0; instance < mesh.count; instance++) {
+        stands += mesh.instanceMatrix.array[instance * 16 + 12] * 31;
+        stands += mesh.instanceMatrix.array[instance * 16 + 14] * 17;
+      }
+      drawn[kind].stands = Math.round(stands * 10);
     });
     return drawn;
   });

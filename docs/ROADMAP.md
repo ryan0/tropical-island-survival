@@ -4092,8 +4092,24 @@ things mended on the phone:
   hand long are there at once, and gone at once, larger and brighter than the cups they stand for. (The
   growing by degrees goes by distance alone; it was built for a pool that is never full.) The near
   blades of the grass change the same way. *The squares*: a 16 m square of shrubs, or a tree's crown,
-  changes shape in one frame, and a broadleaf tree's two shapes differ in tone. Not yet mended: how to
-  bring both in by degrees touches every plant's material, and is put to Ryan first.
+  changes shape in one frame, and a broadleaf tree's two shapes differ in tone. Ryan agreed the order: the
+  near leaves and grass, then the squares, then a far shape for the far shore.
+- *The near leaves and grass, mended* (`near-instances.ts`). A thing now enters and leaves its pool at no
+  size: a pool says how far it reaches (the furthest it holds when it is full, as a share of how far it
+  may), and what grows as the eye nears grows by that share of its distances; a shrub's cups sink under
+  their leaves by the same share (`uNearReach`; several pools may share one, and it is then the least of
+  theirs). A pool is filled again when the eye has moved 0.2 m from where it was filled, not 0.7, so that
+  the share moves in small steps; and only three pools are filled in a frame, the rest in the frames
+  after, since a filling goes through every instance round the eye. At the five worst steps of the walk
+  along the hedge the picture changed by 20, 21, 20, 14 and 24 hundredths before and by 12, 1, 9, 3 and
+  6 with it (the same steps, half a metre apart; sheet 46). Over the whole walk the average hardly
+  moves (1.7 hundredths a step either way): what is left is many small changes, a leaf's size moving a
+  little at each filling, where before a few leaves were there or gone. Only the phone can say whether
+  that reads as still; and what three fillings a frame cost it.
+  (One picture of the tool's, shapes of a step back under a heliotrope's crown, had the near leaves
+  black where the picture after it had them lit; drawn again by itself it did not. Not found: the
+  tool's own state, the shadows' picture being drawn afresh with the shapes of one spot and the eye at
+  another, is the first suspect.)
 
 ## Later
 

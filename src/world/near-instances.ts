@@ -24,6 +24,16 @@ export interface NearShape {
   most: number;
   within: number;
   receivesShadow: boolean;
+  /**
+   * For a shape that grows out as the eye nears: where the pool writes how far it reaches, as a
+   * share of `within`. A pool that is full holds the nearest and no more, and the furthest it
+   * holds may be well inside `within`: grown by its distance alone, a thing then came into the
+   * pool, or left it, at its full size (beside a hedge the 150 nearest rosettes are all within
+   * arm's reach, and leaves a hand long were there and gone at every filling). The shader that
+   * grows it goes by this share, so that what the pool holds furthest off is nothing yet.
+   * Several pools may write to the one: it is then the least of theirs.
+   */
+  reachShare?: { value: number };
 }
 
 /** A part of a model that a shape is drawn at (a sprig of a shrub): where it is in the model, the way it faces, and its size. */
@@ -76,21 +86,33 @@ interface Pool {
   /** The nearest found so far in a filling, nearest first, and how far each is. */
   nearest: Uint32Array;
   distances: Float32Array;
+  reachShare: { value: number } | null;
+  /** Where the eye was when it was last filled, and how far it then reached, as a share of how far it may. */
+  filledAtX: number;
+  filledAtZ: number;
+  reaches: number;
 }
 
 const NUMBERS_IN_A_MATRIX = 16;
 const X = 12;
 const Z = 14;
-// The pools are filled again when the eye has moved this far.
-const FILLED_AGAIN_AFTER = 0.7;
+// A pool is filled again when the eye has moved this far from where it was last filled. (A full
+// pool's reach is taken at each filling, and what grows by it changes size a little all at once:
+// the shorter the way between fillings, the less.) A filling goes through every instance round
+// the eye, so only so many pools are filled in a frame, the others in the frames after; but a
+// pool the eye has moved this much further from is filled whatever the frame has done already
+// (the eye was put somewhere, or runs).
+const FILLED_AGAIN_AFTER = 0.2;
+const FILLED_AT_ONCE_BEYOND = 0.5;
+const POOLS_FILLED_A_FRAME = 3;
 // Squares are numbered across by so many to a row: far more than an island is squares wide.
 const SQUARES_IN_A_ROW = 4096;
 
 export function createNearInstances(scene: Scene, instanceCells: InstanceCells): NearInstances {
   const pools: Pool[] = [];
   const placesOfEach = new Map<InstancedMesh, Float32Array>();
-  let filledAtX = Infinity;
-  let filledAtZ = Infinity;
+  /** The pool a frame's fillings begin from: the next one each frame, so that none waits for ever. */
+  let firstTried = 0;
 
   const squareOf = (x: number, z: number, side: number) =>
     Math.floor(z / side) * SQUARES_IN_A_ROW + Math.floor(x / side);
@@ -109,7 +131,8 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
   const partSize = new Vector3();
   const UP = new Vector3(0, 1, 0);
 
-  function fill(pool: Pool, eyeX: number, eyeZ: number): void {
+  /** Fills a pool with the nearest; gives how far it then reaches, as a share of how far it may. */
+  function fill(pool: Pool, eyeX: number, eyeZ: number): number {
     const { mesh, matrices, colours, within, bySquare, nearest, distances, parts, reach } = pool;
     const most = nearest.length;
     const side = within + reach;
@@ -192,10 +215,11 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
     mesh.count = found;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true;
+    return found === most ? distances[most - 1] / within : 1;
   }
 
   function addPool(
-    { kind, shape, material, most, within, receivesShadow }: NearShape,
+    { kind, shape, material, most, within, receivesShadow, reachShare }: NearShape,
     instancesOf: InstancedMesh,
     parts: readonly NearPart[] | null,
     reach: number,
@@ -243,8 +267,11 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       bySquare,
       nearest: new Uint32Array(most),
       distances: new Float32Array(most),
+      reachShare: reachShare ?? null,
+      filledAtX: Infinity,
+      filledAtZ: Infinity,
+      reaches: 1,
     });
-    filledAtX = Infinity;
   }
 
   return {
@@ -256,10 +283,26 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
     },
 
     update(eyeX, eyeZ) {
-      if (Math.hypot(eyeX - filledAtX, eyeZ - filledAtZ) < FILLED_AGAIN_AFTER) return;
-      filledAtX = eyeX;
-      filledAtZ = eyeZ;
-      for (const pool of pools) fill(pool, eyeX, eyeZ);
+      let filled = 0;
+      for (let tried = 0; tried < pools.length; tried++) {
+        const pool = pools[(firstTried + tried) % pools.length];
+        const moved = Math.hypot(eyeX - pool.filledAtX, eyeZ - pool.filledAtZ);
+        if (moved < FILLED_AGAIN_AFTER) continue;
+        if (moved < FILLED_AT_ONCE_BEYOND && filled >= POOLS_FILLED_A_FRAME) continue;
+        pool.reaches = fill(pool, eyeX, eyeZ);
+        pool.filledAtX = eyeX;
+        pool.filledAtZ = eyeZ;
+        filled++;
+      }
+      if (pools.length > 0) firstTried = (firstTried + 1) % pools.length;
+      if (filled === 0) return;
+      // What grows by a pool's reach goes by the least of the pools that share it.
+      for (const pool of pools) if (pool.reachShare !== null) pool.reachShare.value = 1;
+      for (const pool of pools) {
+        if (pool.reachShare !== null) {
+          pool.reachShare.value = Math.min(pool.reachShare.value, pool.reaches);
+        }
+      }
     },
 
     placesOfEach,

@@ -59,7 +59,7 @@ interface Look {
   shape: BufferGeometry;
   material: MeshLambertMaterial;
   /** A tussock of blades, drawn over its cards for the few tufts nearest the eye. */
-  tussock: { shape: BufferGeometry; material: MeshLambertMaterial };
+  tussock: { shape: BufferGeometry; material: MeshLambertMaterial; reachShare: { value: number } };
 }
 
 /** For leaf-light.ts, which needs a different name for each material. */
@@ -162,24 +162,30 @@ export function createGrass(dependencies: GrassDependencies): void {
     seedHeads: drawSeedHeadGrass(random),
     dune: drawDuneGrass(random),
   };
-  const lookOf = (kind: TuftKind): Look => ({
-    shape: createCrossedCards(grassConfig[kind].cards),
-    material: createSwayingMaterial(
-      pictures[kind],
-      grassConfig[kind].sway,
-      MATERIAL_NAMES[kind],
-      uniforms,
-    ),
-    tussock: {
-      shape: createTussock(kind, grassConfig[kind].cards, grassConfig[kind].tussock),
-      material: createSwayingBlades(
+  const lookOf = (kind: TuftKind): Look => {
+    // (how far the kind's pool of tussocks reaches: they rise by it, near-instances.ts)
+    const reachShare = { value: 1 };
+    return {
+      shape: createCrossedCards(grassConfig[kind].cards),
+      material: createSwayingMaterial(
+        pictures[kind],
         grassConfig[kind].sway,
-        `${MATERIAL_NAMES[kind]}, its blades`,
+        MATERIAL_NAMES[kind],
         uniforms,
-        [grassConfig.tufts.tussocksGrownWithin, grassConfig.tufts.tussocksWithin],
       ),
-    },
-  });
+      tussock: {
+        shape: createTussock(kind, grassConfig[kind].cards, grassConfig[kind].tussock),
+        material: createSwayingBlades(
+          grassConfig[kind].sway,
+          `${MATERIAL_NAMES[kind]}, its blades`,
+          uniforms,
+          [grassConfig.tufts.tussocksGrownWithin, grassConfig.tufts.tussocksWithin],
+          reachShare,
+        ),
+        reachShare,
+      },
+    };
+  };
   const looks: Record<TuftKind, Look> = {
     turf: lookOf('turf'),
     seedHeads: lookOf('seedHeads'),
