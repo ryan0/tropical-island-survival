@@ -19,7 +19,6 @@ what was cut). Each is in the public domain or may be used with its author named
 | [iNaturalist observation 293942497, Crinum asiaticum (photo 529039936)](https://www.inaturalist.org/observations/293942497) | Mike Bowie | CC BY 4.0 |
 | [iNaturalist observation 281138831, a bleached driftwood branch (photo 505001075)](https://www.inaturalist.org/observations/281138831) | Bennett Grappone | CC BY 4.0 |
 | [Grass Medium 02 (Poly Haven), the picture of its scanned blades](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers | CC0 1.0 |
-| [Grass Medium 01 (Poly Haven), the picture of its tufts](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel and Rico Cilliers | CC0 1.0 |
 | [Starr-150329-0248-Tournefortia argentea-bark and trunk-Turtle Beach Sand Island-Midway Atoll](https://commons.wikimedia.org/wiki/File:Starr-150329-0248-Tournefortia_argentea-bark_and_trunk-Turtle_Beach_Sand_Island-Midway_Atoll_(25177162471).jpg) | Forest and Kim Starr | CC BY 3.0 US |
 | [Starr 080604-6021 Tournefortia argentea](https://commons.wikimedia.org/wiki/File:Starr_080604-6021_Tournefortia_argentea.jpg) | Forest and Kim Starr | CC BY 3.0 |
 | [Starr-080614-9667-Ipomoea pes caprae subsp brasiliensis-flowers and leaves-Old Fuel Farm Sand Island-Midway Atoll](https://commons.wikimedia.org/wiki/File:Starr-080614-9667-Ipomoea_pes_caprae_subsp_brasiliensis-flowers_and_leaves-Old_Fuel_Farm_Sand_Island-Midway_Atoll_(24921901345).jpg) | Forest and Kim Starr | CC BY 3.0 US |

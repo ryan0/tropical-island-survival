@@ -30,14 +30,11 @@ const chosen = sheets.filter((sheet) => wanted?.includes(sheet.name) ?? true);
 if (chosen.length === 0) throw new Error('no sheet has any of those names');
 
 function asDataUrl(file: string): string {
-  const kind = file.endsWith('.png') ? 'png' : 'jpeg';
-  return `data:image/${kind};base64,${readFileSync(file).toString('base64')}`;
+  return `data:image/jpeg;base64,${readFileSync(file).toString('base64')}`;
 }
 
 interface CutInPage extends Cut {
   photograph: string;
-  /** The picture that is its mask, for a cut that has one. */
-  maskPhotograph?: string;
 }
 
 interface SheetDrawn {
@@ -200,114 +197,13 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
     return straight;
   }
 
-  /**
-   * A whole tuft from a scan's sheet, clear where the sheet's mask is, and written as what it
-   * is made of (cut-recipes.ts, `tuft-with-its-mask`), at the scan's own size.
-   */
-  function tuftByItsMask(
-    cut: CutInPage,
-    photograph: HTMLImageElement,
-    mask: HTMLImageElement,
-  ): HTMLCanvasElement {
-    const across = cut.side;
-    const down = cut.tall ?? cut.side;
-    const boxOf = (picture: HTMLImageElement): Uint8ClampedArray => {
-      const box = document.createElement('canvas');
-      box.width = across;
-      box.height = down;
-      const onBox = box.getContext('2d');
-      if (onBox === null) throw new Error('no canvas');
-      onBox.fillStyle = '#000';
-      onBox.fillRect(0, 0, across, down);
-      onBox.drawImage(picture, across / 2 - cut.middle[0], down / 2 - cut.middle[1]);
-      return onBox.getImageData(0, 0, across, down).data;
-    };
-    const colour = boxOf(photograph);
-    const shown = boxOf(mask);
-    // Only the tuft: what the box holds of the sheet's other things stands apart from it, and
-    // drawn with it was "small upright orange dashes... on bare sand". A dot is the tuft's if
-    // it can be reached from the middle of the box's foot through dots of the mask, stepping
-    // over gaps of a dot or two (a thin blade's mask is broken where it is faint).
-    const dotsInBox = across * down;
-    const STEPS_OVER = 2;
-    const isTufts = new Uint8Array(dotsInBox);
-    const reached: number[] = [];
-    const reach = (x: number, y: number): void => {
-      if (x < 0 || x >= across || y < 0 || y >= down) return;
-      const dot = y * across + x;
-      if (isTufts[dot] === 1 || shown[dot * 4] < 100) return;
-      isTufts[dot] = 1;
-      reached.push(dot);
-    };
-    for (let x = Math.floor(across * 0.3); x < across * 0.7; x++) {
-      for (let y = Math.floor(down * 0.8); y < down; y++) reach(x, y);
-    }
-    for (let dot = reached.pop(); dot !== undefined; dot = reached.pop()) {
-      const x = dot % across;
-      const y = Math.floor(dot / across);
-      for (let stepY = -STEPS_OVER; stepY <= STEPS_OVER; stepY++) {
-        for (let stepX = -STEPS_OVER; stepX <= STEPS_OVER; stepX++) reach(x + stepX, y + stepY);
-      }
-    }
-    const tuft = document.createElement('canvas');
-    tuft.width = across;
-    tuft.height = down;
-    const onTuft = tuft.getContext('2d');
-    if (onTuft === null) throw new Error('no canvas');
-    const dots = onTuft.createImageData(across, down);
-    // (the sheet's colour is its blades' multiplied by its mask: divided by it, it is theirs)
-    const own = (i: number, channel: number) =>
-      Math.min(255, (colour[i + channel] * 255) / Math.max(1, shown[i]));
-    const light = (i: number) => own(i, 0) * 0.3 + own(i, 1) * 0.6 + own(i, 2) * 0.1;
-    const living = (i: number) => {
-      const greener = (own(i, 1) - own(i, 0)) / Math.max(1, own(i, 1));
-      const share = Math.min(1, Math.max(0, (greener + 0.06) / 0.11));
-      return share * share * (3 - 2 * share);
-    };
-    let lightOfLiving = 0;
-    let livingDots = 0;
-    let lightOfDead = 0;
-    let deadDots = 0;
-    for (let i = 0; i < colour.length; i += 4) {
-      if (shown[i] < 128 || isTufts[i / 4] === 0) continue;
-      const share = living(i);
-      lightOfLiving += light(i) * share;
-      livingDots += share;
-      lightOfDead += light(i) * (1 - share);
-      deadDots += 1 - share;
-    }
-    const meanLiving = lightOfLiving / Math.max(1, livingDots);
-    const meanDead = lightOfDead / Math.max(1, deadDots);
-    for (let i = 0; i < colour.length; i += 4) {
-      // (where the mask is faint, what is left of the colour after a JPEG is noise)
-      if (isTufts[i / 4] === 0) continue;
-      const share = living(i);
-      const lightBesideItsKind = Math.min(
-        255,
-        (128 * light(i)) / Math.max(1, meanDead + (meanLiving - meanDead) * share),
-      );
-      dots.data[i] = lightBesideItsKind;
-      dots.data[i + 1] = share * 255;
-      dots.data[i + 2] = lightBesideItsKind;
-      dots.data[i + 3] = shown[i];
-    }
-    onTuft.putImageData(dots, 0, 0);
-    console.log(
-      `${cut.from} at ${cut.middle.join(',')}: ` +
-        `${Math.round((100 * livingDots) / Math.max(1, livingDots + deadDots))}% living`,
-    );
-    return tuft;
-  }
-
   const photographs = new Map<string, HTMLImageElement>();
   for (const cut of cuts) {
-    for (const source of [cut.photograph, cut.maskPhotograph]) {
-      if (source === undefined || photographs.has(source)) continue;
-      const image = new Image();
-      image.src = source;
-      await image.decode();
-      photographs.set(source, image);
-    }
+    if (photographs.has(cut.photograph)) continue;
+    const image = new Image();
+    image.src = cut.photograph;
+    await image.decode();
+    photographs.set(cut.photograph, image);
   }
 
   for (const cut of cuts) {
@@ -317,14 +213,6 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
       if (photograph === undefined) throw new Error('no photograph');
       onSheet.imageSmoothingQuality = 'high';
       onSheet.drawImage(straightenedBlade(cut, photograph), left, top, width, height);
-      continue;
-    }
-    if (cut.kept === 'tuft-with-its-mask') {
-      const photograph = photographs.get(cut.photograph);
-      const mask = photographs.get(cut.maskPhotograph ?? '');
-      if (photograph === undefined || mask === undefined) throw new Error('no photograph');
-      onSheet.imageSmoothingQuality = 'high';
-      onSheet.drawImage(tuftByItsMask(cut, photograph, mask), left, top, width, height);
       continue;
     }
     const acrossFine = width * FINER;
@@ -695,8 +583,6 @@ async function cutSheet(page: Page, sheet: Sheet): Promise<void> {
   const cuts = sheet.cuts.map((cut) => ({
     ...cut,
     photograph: asDataUrl(path.join(PHOTOS, sources[cut.from].file)),
-    maskPhotograph:
-      cut.mask === undefined ? undefined : asDataUrl(path.join(PHOTOS, sources[cut.mask].file)),
   }));
   const drawn = await page.evaluate(drawSheet, [
     sheet.size,

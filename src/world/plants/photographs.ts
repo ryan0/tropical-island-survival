@@ -15,7 +15,6 @@ import driftwoodLimb from './pictures/driftwood-limb.webp';
 import driftwoodLog from './pictures/driftwood-log.webp';
 import driftwoodSticks from './pictures/driftwood-sticks.webp';
 import grassBlades from './pictures/grass-blades.webp';
-import grassTufts from './pictures/grass-tufts.webp';
 import heliotropeBark from './pictures/heliotrope-bark.webp';
 import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
@@ -74,8 +73,6 @@ export interface PlantPhotographs {
   driftwoodSticks: HTMLImageElement;
   /** Eight scanned blades of grass, each straightened into a strip: what each dot is made of, not its colour (grass-blades.ts reads it). */
   grassBlades: HTMLImageElement;
-  /** Five scanned tufts of grass side on, cut out: what each dot is made of, as the blades' sheet (grass-pictures.ts reads it by grass-tuft-boxes.ts). */
-  grassTufts: HTMLImageElement;
 }
 
 async function read(file: string): Promise<HTMLImageElement> {
@@ -109,7 +106,6 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     driftwoodLog,
     driftwoodSticks,
     grassBlades,
-    grassTufts,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
   const pictures = await Promise.all(names.map((name) => read(files[name])));
