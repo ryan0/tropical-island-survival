@@ -504,6 +504,8 @@ const GROVE_WOOD = {
     ridgedUnderGround: 1.2,
     ridgedAtShin: 0.03,
     reachesTowardsItsNeighbours: 0.25,
+    // (its bark is pale: it takes this share of a foot's stain and of the dark of its nooks)
+    darkened: 0.45,
     shinAt: 0.24,
     underGround: 1,
     // (enough sides that a ridge is rounded: with twelve, each was a spike of two faces)
@@ -665,6 +667,7 @@ function groveWood(shape: GroveShape): PlantModel {
           stems.ridgedAtShin,
         ],
         ...ROOTS_RUN_OUT,
+        darkened: stems.darkened,
         facesOut:
           fromTheClumpsMiddle === 0
             ? undefined

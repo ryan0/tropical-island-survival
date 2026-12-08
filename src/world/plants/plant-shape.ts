@@ -150,6 +150,11 @@ export interface Stem {
     wanders?: number;
     faces?: { round: number; least: number };
     /**
+     * The share it takes of the dark of its nooks and of its roots' stain (all of it if left
+     * out): pale bark shows a shade that dark bark hides.
+     */
+    darkened?: number;
+    /**
      * The rings before this stem's foot and after its top, in the run it is a length of: how
      * thick the run is there, by how much its ridges stand out, and how far off it is. With
      * them a corner faces as the run's skin slopes along it, and the same in the length next
@@ -425,9 +430,11 @@ function addStem(
     // flank, and only where the ridges stand well out: by how far it lay behind the fullest
     // ridge, the dark was on a short ridge's lit top too, and "a hand or two up the trunk,
     // which the shade of a hollow would not do".)
+    const darkened = flutes?.darkened ?? 1;
     const inAHollow = (angle: number, by: number) =>
       (1 -
-        A_HOLLOW_IS_DARK.by *
+        darkened *
+          A_HOLLOW_IS_DARK.by *
           Math.min(
             1,
             Math.max(0, by * (1 - onACrest(angle, by)) ** 2 - A_HOLLOW_IS_DARK.from) /
@@ -436,7 +443,8 @@ function addStem(
       (flutes?.narrows === undefined
         ? 1
         : 1 -
-          A_ROOT_IS_STAINED.by *
+          darkened *
+            A_ROOT_IS_STAINED.by *
             Math.min(1, (by * ridgedAt(angle, by)) / A_ROOT_IS_STAINED.fullAt));
     const footBy = flutes?.atFoot ?? 0;
     const topBy = flutes?.atTop ?? 0;

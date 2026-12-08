@@ -76,6 +76,13 @@ export interface Flutes {
    * the share of their reach its ridges keep the other way, where its neighbours stand.
    */
   facesOut?: { x: number; z: number; least: number };
+  /**
+   * The share the trunk takes of a foot's darkening: its stain towards the ground, the dark of
+   * its nooks and its roots' stain (all of it if left out). Pale bark shows a shade that dark
+   * bark hides: with all of it, a pale tree's bottom was "a bit unnaturally dark" (Ryan, 8
+   * December 2026), "dipped in grey paint".
+   */
+  darkened?: number;
 }
 
 /** How a bark's picture is laid: along the wood once in so many metres. */
@@ -266,7 +273,10 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
         barkSpan: span,
         barkRound: round,
         sides,
-        lit: { atFoot: stainedAt(points[at][1]), atTop: stainedAt(points[at + 1][1]) },
+        lit: {
+          atFoot: 1 - (1 - stainedAt(points[at][1])) * (flutes?.darkened ?? 1),
+          atTop: 1 - (1 - stainedAt(points[at + 1][1])) * (flutes?.darkened ?? 1),
+        },
         runs: {
           atFoot: runsAt[at],
           atTop: runsAt[at + 1],
@@ -283,6 +293,7 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
                 uneven: flutes.uneven,
                 narrows: flutes.narrows,
                 wanders: flutes.wanders,
+                darkened: flutes.darkened,
                 // (a level ring's corner at an angle round it looks that angle less the
                 // run's own turn, from +x towards +z)
                 faces:
