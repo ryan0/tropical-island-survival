@@ -80,6 +80,8 @@ interface Window {
   __scene: SceneDebugHooks;
   /** Camera placed by the tests: x, y, z, yaw, pitch. */
   __cameraPose?: [number, number, number, number, number];
+  /** A spot the plants' shapes are chosen from, wherever the picture is drawn from (tools/look/walk-changes.ts). */
+  __shapesChosenFrom?: readonly [x: number, y: number, z: number];
   /** Set by `stopClockAt`; cleared to let the wave clock and the weather run again. */
   __isClockStopped?: boolean;
   /** Wind strength and cloud cover while the clock is stopped. */

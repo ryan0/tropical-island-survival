@@ -40,6 +40,7 @@ declare global {
     __scene?: SceneHooks;
     __isClockStopped?: boolean;
     __cameraPose?: CameraPose;
+    __shapesChosenFrom?: readonly [x: number, y: number, z: number];
     __wind?: number;
     __cloudCover?: number;
     __isAutomaticQualityOff?: boolean;
@@ -85,6 +86,12 @@ export interface TestHooks {
   wind(): number | undefined;
   /** A pose a test has put the camera in, whatever the player does. */
   cameraPose(): CameraPose | undefined;
+  /**
+   * A spot a tool has the plants' shapes chosen from, wherever the picture is drawn from: the
+   * same view with the shapes of a step back beside it shows what a step swaps and nothing else
+   * (tools/look/walk-changes.ts).
+   */
+  shapesChosenFrom(): readonly [x: number, y: number, z: number] | undefined;
   install(systems: HookedSystems): void;
 }
 
@@ -100,6 +107,7 @@ export function createTestHooks(): TestHooks {
     cloudCover: () => window.__cloudCover,
     wind: () => window.__wind,
     cameraPose: () => window.__cameraPose,
+    shapesChosenFrom: () => window.__shapesChosenFrom,
 
     install(systems) {
       window.__scene = {

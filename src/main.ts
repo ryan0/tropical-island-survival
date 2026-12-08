@@ -599,6 +599,8 @@ const glareFrame: SunGlareFrame = {
 };
 const waterFrame: WaterFrame = { player: player.position, wind: 0, isCameraUnderWater: false };
 const eyeLooks = new Vector3();
+/** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
+const shapesChosenFrom = new Vector3();
 const frameRecorded: FrameRecorded = {
   realSeconds: 0,
   programSeconds: 0,
@@ -724,8 +726,11 @@ function frame(now: number): void {
   breaker.chooseDetail(camera.position, underWater.isCameraUnder);
   uniforms.uShoreBandShown.value = water.isBandShown ? 1 : 0;
 
-  instanceCells.update(camera.position, renderer.shadowMap.needsUpdate);
-  nearInstances.update(camera.position.x, camera.position.z);
+  const chosenFrom = testHooks.shapesChosenFrom();
+  if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
+  else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
+  instanceCells.update(shapesChosenFrom, renderer.shadowMap.needsUpdate);
+  nearInstances.update(shapesChosenFrom.x, shapesChosenFrom.z);
 
   underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
   underWaterPictureFrame.isSeaDrained = isSeaDrained;

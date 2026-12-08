@@ -4071,9 +4071,29 @@ things mended on the phone:
   - *Settled for the pilots:* an attribution-only model may ship as the photographs do, credited in
     `CREDITS.md` ("models may do the same": Ryan, 7 December 2026). Share-alike and every other licence
     stay out.
-- *Next of the order:* the second step, what comes and goes (1 and 5): a tool that draws each kind a step
-  either side of every change of shape from the walking eye and ranks what changes most; then the shapes
-  made to agree, the change brought in by degrees, and a cheap far shape for every shrub.
+- *The second step begun: what a step swaps, measured* (`tools/look/walk-changes.ts`). Two frames a step
+  apart cannot show a swap: at half a metre the whole picture slides, and a swap is lost in it (tried
+  first; a step moved the picture by ten to thirty of 255 and a swap by four). So the page lets a tool
+  part where the shapes are chosen from and where the picture is drawn from (`__shapesChosenFrom`), and
+  each step's view is drawn twice, with the shapes of a step back and of now: what differs is the swap
+  alone. Four walks of 32 m:
+
+  | Walk | Of the picture, changed by swaps at a step | The worst steps |
+  |---|---|---|
+  | Along the hedge | 2.97 hundredths on average | 24, 21, 20 and 20 hundredths |
+  | In from the beach | 1.51 | 18, 15, 13 |
+  | Through the grove | 0.13 | under 1 |
+  | In from the lagoon, towards home | 0.08 | under 1 |
+
+  So what jars is near the eye and not far off. Looked at (sheet 45), the worst steps are of two sorts.
+  *The leaves drawn for the nearest rosettes* (`near-instances.ts`): a pool holds the 150 nearest within
+  4.6 m and is filled again every 0.7 m. Beside a hedge there are several hundred within that reach, so
+  which of them the pool holds changes among rosettes already near enough to be full grown: leaves a
+  hand long are there at once, and gone at once, larger and brighter than the cups they stand for. (The
+  growing by degrees goes by distance alone; it was built for a pool that is never full.) The near
+  blades of the grass change the same way. *The squares*: a 16 m square of shrubs, or a tree's crown,
+  changes shape in one frame, and a broadleaf tree's two shapes differ in tone. Not yet mended: how to
+  bring both in by degrees touches every plant's material, and is put to Ryan first.
 
 ## Later
 
