@@ -315,8 +315,11 @@ the git tag `build-78`.
     end; its flanks face as flanks do (every corner had faced straight out of a round stem, and a ridge
     had no lit side and no dark one), and the nooks between ridges are dark. A stem that stands in a
     clump reaches its roots away from its neighbours. The many corners a root
-    wants are in the shape for the trees at arm's length only. Fourteen blind rounds of five pairs settled
-    it on 8 December 2026, ten kept and four lost, and the four that lost were each a judge's own "too
+    wants are in the shape for the trees at arm's length only, gathered towards each root's crest, and a
+    corner faces as the skin slopes along the stem as well as round it: a root's back faces the sky (with
+    three corners across it, all facing square to the stem, its flank fell into its own shadow along a
+    hard edge, "a bit of a seam"). Fourteen blind rounds of five pairs settled the first of it on the
+    morning of 8 December 2026, ten kept and four lost, and the four that lost were each a judge's own "too
     much" taken at its word: a heliotrope with no spread ("too much flare... photo 4 has almost none")
     lost four of five to its skirt and was "a post pushed into the sand"; a young tree's roots made fewer
     and shorter ("too much and too regular for a young tree") lost all five and were "a clubbed foot";
@@ -326,3 +329,20 @@ the git tag `build-78`.
     shape, differently made: the heliotrope's skirt narrowed and broken into ridges, the roots' tips
     rounded. Decision 43 again: a fault names what is wrong with one picture, and the mend that takes the
     thing away is not the mend that makes it right.
+49. **A colour on the wood does not hide the line where wood meets ground, but for a palm's roots.** A
+    trunk, a stump or a log is a shape that goes on under the ground, and the line where the two cross
+    is as sharp as a knife: every judge of the trees' feet put it first, and Ryan sent three pictures of
+    it in an afternoon (8 December 2026: a palm, a heliotrope, a fallen trunk). Four ways were weighed.
+    (1) *The wood takes the ground's tone in its last hand's breadth*, by its height in its own model,
+    ragged by the bark's cracks. Built, and lost its blind round everywhere but on the palms: a root lies
+    within that hand's breadth along all its length and was toned from end to end, dark bark does not
+    show it, and under a log it is one more stripe. (2) *The same band as a picture of what is truly
+    there*: kept for the palms, whose foot is a band of root stubs (`root-stubs.ts`, five pairs of five),
+    because there something real replaces the bark; it does not move the line either, it takes the
+    eye off it. (3) *The bark cut away along a ragged line*, to show the true ground behind: not built.
+    The cut is made in the wood's own model, and on ground that falls away a trunk would stand on air.
+    (4) *The ground itself heaped against the wood*: not built. It is what the photographs show (sand
+    banked on bark, litter in the nooks of roots, a log half sunk), and it needs either the ground's
+    shader on a shape placed by the hundred, which is at the phone's thirteen pictures, or the ground's
+    own triangles raised at each foot. This is the one that would answer the heliotrope and the log, and
+    it is a change to how the ground is drawn: to be agreed before it is begun.

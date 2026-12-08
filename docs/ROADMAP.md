@@ -133,8 +133,8 @@ that lie on the sand without sand against them or anything over them (driftwood,
 driftwood scan (the one found is CC BY behind a login: his to fetch); and kinds that are one model (every
 tussock, every seedling, every fallen frond alike).
 
-*The seventh sitting (8 December 2026, the morning, four hours while he was out; the same branch,
-uncommitted: he was asked whether to commit and had not answered).* He looked at the sixth: "This looks
+*The seventh sitting (8 December 2026, the morning, four hours while he was out, and the afternoon with
+him; the same branch).* He looked at the sixth: "This looks
 good", and three notes. **"Still more refinement is needed at the bases of trees"**: every kind of trunk
 has a new foot, by fifteen blind rounds, four of them lost (a palm's swollen bole that is widest at the
 sand, and a leaning palm that rises from a mound; a Cordia's roots, which run out over the ground and go
@@ -145,17 +145,23 @@ more smaller sticks"**: two fifths as many of the large pieces, and 66 sticks fr
 **"Fps on phone has dropped to about 35-45... for now lets focus on lowhanging fruit and or things I do
 not have to test directly"**: nothing found off the phone explains a fifth of the frame rate, and what
 was found is written down with five switches for the panel that will say in two minutes on the phone
-where it went ("The seventh sitting", far below, before "Later"). **What to do first next:** (1) have
-Ryan look (sheets 58 to 60; `REFERENCE=dd105b8 npm run compare`), and answer what he was asked: which
-feet still bother him and whether it is the line at the ground (the judges' first fault at every foot,
-and not mendable without the ground's shader or the bark's: two ways are written in the section, his to
-choose), and whether the work is to be committed. (2) The phone, with the panel's cost switches on one at
-a time at the hedge, each read against the frame rate with none on: `no stipple` first (if it gives
-frames back, every plant's material throwing dots away is what the phone's graphics card pays for, and
-the mend is to stipple only the squares that are dissolving), then `hide the hedge's young`, `hide the
-hedge`, `hide plants`, `hide grass`. (3) The performance rounds he spoke of, beginning with what those
-readings name; off the phone the largest saving found is the wood inside the shapes for arm's length
-(three quarters to five sixths of their triangles).
+where it went ("The seventh sitting", far below, before "Later"). He came back at noon, had the
+morning's work committed (`5be1072`), and said which feet: "mainly... the larger trees such as the palms
+and the groves. lack of roots and swelling"; the phone read 35 to 45 with it, as before. That afternoon,
+with him looking: the grove tree's foot more swollen under its roots, roots stained darker as they run, a
+seam along a root's back mended at its cause (a shadow's edge on a root three corners across), and **a
+band of root stubs at every palm's foot** from a photograph, seven more rounds of which two lost.
+**What to do first next:** (1) the clear line where a heliotrope, a root or a log meets the ground,
+which he named three times and no colour on the wood mends: decision 49 has the four ways weighed, and
+the one that would answer it (the ground itself heaped against the wood) is a change to how the ground
+is drawn, his to agree. (2) The phone, with the panel's cost switches on one at a time at the hedge,
+each read against the frame rate with none on: `no stipple` first (if it gives frames back, every
+plant's material throwing dots away is what the phone's graphics card pays for, and the mend is to
+stipple only the squares that are dissolving), then `hide the hedge's young`, `hide the hedge`, `hide
+plants`, `hide grass`; and whether the palms' new piece of shader runs on its driver. (3) The
+performance rounds he spoke of, beginning with what those readings name; off the phone the largest
+saving found is the wood inside the shapes for arm's length (three quarters to five sixths of their
+triangles).
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
@@ -4502,11 +4508,8 @@ one build shadows another had not: `tools/look/README.md`).
     sides: the crease is where a limb of six sides, begun a fifth thinner than the trunk on
     the trunk's own line, comes out through the trunk's side at an angle; and the trunk's
     close beyond its fork is a short cone over which its bark fans out. Not mended: a fork is
-    a study of its own, and was gone through once on 7 December). Two ways to the first, neither
-    begun, both his to agree: a low heap at each foot drawn with the ground's own material (the
-    ground's shader on an instanced shape: its colour is the ground's by construction); or the
-    bark's last hand's breadth cut away along a ragged line, so that the ground behind shows (a
-    piece of shader on every bark, for the phone to pass).
+    a study of its own, and was gone through once on 7 December). The first of these was
+    taken up the same afternoon, below.
   - *What it costs.* A root wants thirteen corners, so a tree with roots has a shape of its
     wood for arm's length (`hasFinerFoot`, `tree-frames.ts`; within 14 m) and five corners to a
     root beyond, its crest still one of them. A young Cordia's wood is 1,346 triangles from
@@ -4525,6 +4528,52 @@ one build shadows another had not: `tools/look/README.md`).
     and less at a time, and only the eye in motion can say whether that shows. Sheet 59 has
     each foot before and after
     with the low plants hidden; sheet 60 as a walker meets them, among the ferns.
+- *The afternoon, with Ryan back and looking.* His answers to the morning's questions: the
+  feet that bother him are "mainly... the larger trees such as the palms and the groves. lack of
+  roots and swelling"; "yes you may commit" (the morning's work went to the branch at `5be1072`);
+  and "feel free to carry on with more rounds". The phone reads 35 to 45 with the morning's
+  feet, as before them. Then three pictures of his own, taken up in turn:
+  - **"A bit of a seam"** along a grove tree's root, "but [they] look better". Found by trials:
+    with the tree casting no shadow there is no seam, and with the nooks not darkened it is
+    only softer. A root's back was a box, three corners across it, every one facing square to
+    the stem: its flank fell into the root's own shadow along one hard edge. So a rooted foot's
+    corners are gathered towards each root's crest (`CORNERS_GATHER_AT_A_CREST`), a corner
+    faces as the skin slopes along the stem as well as round it (a root's back faces the
+    sky), and a root's back rounds over where it had been clipped flat. Both pairs of the
+    Cordia took it ("round backs, a gradual turn from light to dark" for "folded card") and
+    all five of the grove tree. The grove's roots made taller and narrower with it lost all
+    three ("knife-crested, flat-flanked... a ruled line") and went back. What it brought: on
+    the pale trees a root in shade is "a cold, even slate blue-grey", lit by the sky alone.
+  - Before it, two rounds on the grove tree, his "lack of roots and swelling": **a more
+    swollen base under its roots** (five of five: "binds the two stems into one swollen
+    base"), and **roots stained darker the further they run** (five of five over clean ones,
+    Cordia and grove: "sink into the shaded ground" for "cones laid on the litter").
+  - **"Not such a clear line with the ground"**, of a palm and a heliotrope, and **"same clear
+    line for the large deadwood"**. *Kept, for the palms:* **a palm's foot is a band of root
+    stubs** (`root-stubs.ts`). In its last hand's breadth the bark gives way, dot by dot, to
+    the picture of a real coconut's root stubs: higher in the bark's cracks than on its
+    plates, along an edge that wanders round the trunk, by how far over the ground a dot is in
+    the trunk's own model. The picture is Forest and Kim Starr's photograph of a foot (CC BY
+    2.0; `coconut-roots` in `cut-recipes.ts`), found by a helper with seven others that may
+    be shipped (Wikimedia Commons had none: all its coconut roots are share-alike). Five
+    pairs of five ("the ragged dark skirt of stubs at the sand is what [the photographs] show
+    under the bark, where the [other] is a clean cone of bark standing on the litter like a
+    post"). Put in after the bark's own shades the band was "a bright sock"; of one height all
+    round, "a damp stain or scorch mark"; and after the round it was greyed, for "too dark and
+    too brown-black". Still wrong: "it is paint on a smooth cone" (a real band bulges past the
+    trunk and the bark overhangs it as a lip), and from ten paces its knobs are "a ring of
+    pebbles". *Lost, for everything else:* the same band in one tone of the ground's, on the
+    trees' barks, the fallen trunk and the driftwood, lost its round (three pairs against,
+    two not told apart): a root lies within a hand's breadth of the ground along all its
+    length and went "charred or tarred" from end to end, on a dark-barked heliotrope it could
+    not be seen, and on a log "the yellow band gained nothing". It is out. **The clear line
+    under a heliotrope, a root and a log is therefore still there**, and what its judge asked
+    for is not a colour: "nothing is banked against or lying over the wood: no sand, soil or
+    litter". That is the ground's to do (it must rise against the wood, or lie over it), and
+    is his to decide: decision 49 has the ways weighed.
+  - *For the phone:* one piece of shader more on the palms' bark (a `varying`, a few sums and
+    one more picture read). The page is 80 kB heavier for the root stubs' picture. Counts are
+    as the morning's.
 - *The frame rate (his note): what was found without the phone.* Nothing that explains a fifth.
   - The program's own time for a frame from the top of the beach, looking inland (desktop;
     `tools/look/program-time.ts`, new, `--pose 6,1.7,166.5,0,-0.1`): 3.85 ms at the fourth
