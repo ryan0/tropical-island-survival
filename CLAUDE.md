@@ -63,9 +63,10 @@ Ryan directs it and judges it on his phone; Claude writes it.
   tree's trunk and limbs are laid by one builder (`src/world/plants/tree-frames.ts`), its roots ridges of
   its trunk's own skin (`docs/DECISIONS.md`, 48); a palm's foot is a band of root stubs from a photograph
   (`src/world/plants/root-stubs.ts`; `docs/DECISIONS.md`, 49, has what was tried against the clear line
-  where other wood meets the ground); the grass is made of scans of real tufts and blades that say what
-  a dot is made of, each grass giving them its own colours, and the nearest tussocks stand as their
-  blades alone (`grass-pictures.ts`, `grass-blades.ts`; `docs/DECISIONS.md`, 50); and
+  where other wood meets the ground); a tussock's blades wear scans of real blades that say what a dot
+  is made of, each grass giving them its own colours; the nearest tussocks stand as their blades alone,
+  and a tuft's card is a picture of that same tussock, so that far is made from near and not beside it
+  (`grass-blades.ts`, `grass-pictures.ts`; `docs/DECISIONS.md`, 50); and
   `tools/look/plant-bench.ts` draws one plant of a kind beside its photographs from the distances it is
   judged at. "Better than it was" is not the bar: a kind is gone through by a fault list (repetition, seams,
   floating, clipping, popping, jagged edges, flat light, no thickness, straightness, scale), at a desktop's
@@ -76,7 +77,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`src/world/dissolving.ts`); what is drawn for the nearest of a kind grows by how far its pool
   reaches (`src/world/near-instances.ts`); beyond where a bush is shown as itself it stands as a mound
   (`src/world/plants/far-shapes.ts`). A still cannot show a swap: what a step changes at once is
-  measured by walking the eye (`tools/look/walk-changes.ts`). A kind's green is
+  measured by walking the eye (`tools/look/walk-changes.ts`), and what changes by degrees is looked at in a walk up to the thing, a picture every half metre (`tools/look/walk-up.ts`): five pairs of stills passed a grass whose far
+  mound turned into another plant at five paces. A kind's green is
   set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
   photographs"). What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`), and a saving is
   kept where a fresh helper, shown a build with it and one without from the same views (the build's stamp

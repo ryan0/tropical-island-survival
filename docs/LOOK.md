@@ -552,8 +552,9 @@ sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the p
   unequal lengths", the long ones arching over and trailing on the sand "to twice the radius"; the dead
   are "tan to grey-brown, narrower and curled", shredded and tangled, "under and outside the green",
   round "a dark grey-brown" heart of thatch; slender jointed flower spikes stand above the leaves. Ours
-  has the blades, the dead and the heart; it has not the spikes, its far tussocks are "featureless olive
-  mounds" beside its near ones, and inland it is tufts on bare litter and not a sward.
+  has the blades, the dead and the heart; it has not the spikes, and inland it is tufts on bare litter
+  and not a sward. Its far tussocks are a picture of its near ones, and are thin for it: a tussock's bulk
+  wants to be the plant's own (more blades, more dead), not the card's.
 - **A tree's foot** has no clean line where bark meets ground: sand is lapped against it, litter lies in
   the angles of its roots, the ground is darker and more littered at it than a step away, and the bark
   itself changes towards the ground (stained, mossy, lichened). A coconut's is a swollen bole ending in a
@@ -601,7 +602,8 @@ sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the p
   ("a fresh brown log", "a bone"); a scanned limb drawn a fifth of its size for a stick ("a small smooth
   cream stick"); a tussock of a few long blades thrown out among short ones ("small agaves"); a card of
   grass near the eye, whatever its picture ("five or six thick fuzzy arms" from above, "a blur... with
-  no blade in focus" at arm's length); a tussock most of whose blades are short ("meagre"), or with a
+  no blade in focus" at arm's length); a card bearing another plant than the blades it gives way to
+  (scanned tufts of a meadow grass: "the transitions on the grass are far too obvious and jarring"); a tussock most of whose blades are short ("meagre"), or with a
   heart of rust-brown; dead blades the width and shape of living ones ("cream-white paper strips").
 
 ### Leaves against photographs (7 December 2026)

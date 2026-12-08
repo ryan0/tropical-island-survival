@@ -154,12 +154,14 @@ band of root stubs at every palm's foot** from a photograph, seven more rounds o
 Later the same afternoon he read the phone's switches at the hedge (35 frames a second; 45 without the
 hedge, 38 without its young, 60 without any plants; the stipple, the driftwood and the fallen leaves
 nothing), asked for the grass to be refined and for the study's free assets to be used "to iterate and
-improve on our existing, more informed", and the grass was remade from Poly Haven's scans of real grass
-in four blind rounds (decision 50; "The seventh sitting", far below).
+improve on our existing, more informed", and the grass was remade with Poly Haven's scans of real
+blades in four blind rounds; he then found its change from far to near "far too obvious and jarring",
+and its cards are now a picture of the near tussock itself (decision 50; "The seventh sitting", far
+below).
 **What to do first next:** (1) the phone's reading at the hedge with `nothing cut out` on, which says
 whether the hedge's cost is its leaves' cards being cut out by their pictures
 (`docs/DEVICE_NOTES.md`, "What the plants cost the Pixel 10"), and then the hedge's mend by that; and
-whether the near tussocks of grass come in smoothly as one walks. (2) Each other kind against the asset
+whether the grass is now one plant from far to near as one walks up to it. (2) Each other kind against the asset
 the study found for it, the palm's foot against the scan of a real root boll first; the Sketchfab
 models want Ryan's account to download. (3) The close-up shapes' swap. (4) The clear line where a
 heliotrope, a root or a log meets the ground, which no colour on the wood mends: decision 49 has the
@@ -4593,17 +4595,16 @@ one build shadows another had not: `tools/look/README.md`).
   existing, more informed"). Decision 50 has the why; sheet 62 the first round's before and
   after, 63 the last's.
   - *What it is now.* Poly Haven's two CC0 grass models were fetched (no account needed; in
-    `reference-models/`). Their pictures are cut into two sheets that say what each dot is
-    made of, living or dead and how light, not its colour (`tools/plant-pictures`:
-    `blade-on-black` straightens a scanned blade into a strip; `tuft-with-its-mask` takes a
-    whole tuft by the scan's own mask, undoes the mask's multiplying of its colour, and keeps
-    only what is joined to the tuft). Every tuft's cards wear a picture of those real tufts
-    laid over one another in the grass's own green and straw (`grassConfig.<kind>.madeOf`),
-    dead at the foot with a brown heart. The few nearest of each grass stand as blades alone,
-    their cards shrinking away as the eye comes near: a dense tussock of flat, lance-shaped,
-    twisting blades that wear the scanned blades, dead ones narrower and curled, on a low
-    mound and heart of dark thatch. Every tuft stands where it did (the grass's stream passes
-    over the 1,638 numbers its painted pictures took).
+    `reference-models/`). Eight blades scanned flat are cut into a sheet that says what each
+    dot is made of, living or dead and how light, not its colour (`tools/plant-pictures`:
+    `blade-on-black` straightens a scanned blade into a strip), and each grass gives them its
+    own green and straw. The few nearest of each grass stand as blades alone, their cards
+    shrinking away as the eye comes near: a dense tussock of flat, lance-shaped, twisting
+    blades of unequal length that wear the scanned blades, dead ones narrower and curled, on a
+    low mound and heart of dark thatch. Further off a tuft is its cards, and their picture is
+    drawn from that same tussock, seen from beside it (`drawTussockFromItsBlades`). Every tuft
+    stands where it did (the grass's stream passes over the 1,638 numbers its painted pictures
+    took).
   - *The rounds, each five blind pairs against the photographs.* (1) Cards of real tufts and
     scanned blades, against the painted grass: four of five; lost the pair looking down
     ("five or six thick fuzzy arms, like starfish"). (2) The nearest as dense blades alone,
@@ -4617,27 +4618,35 @@ one build shadows another had not: `tools/look/README.md`).
     ones hang outside and under the green, and the heart is dark brown: the Laysan knee-height
     tussock"); it lost the pair inland, narrowly, where the turf's dead blades, now narrow,
     left "a few thin grey-green wires" of tufts that had had body.
+  - ***"The transitions on the grass are far too obvious and jarring; it does look better at
+    arm's length though"*** (Ryan, the same evening, of rounds 1, 2 and 4 as pushed). Drawn
+    as a walk up to one tussock, a picture every half metre from eight metres to two
+    (`tools/look/walk-up.ts`, new; sheets 64 and 65): a full,
+    pale, fuzzy mound (the cards, of the meadow grass's scanned tufts) shrank away between
+    five metres and four, and a flat, darker, sparse starburst (our blades) stood in its
+    place. Three judges had written "near and far are two different plants"; stills at chosen
+    distances took it all the same. *The mend:* the cards' picture is drawn from the tussock's
+    own blades, and the cards are as large as the tussock; the scanned tufts, their sheet
+    (180 kB) and the code that cut and laid them are out. The same walk is then one plant from
+    eight metres to two, on the beach and in the thick turf. Not yet judged blind as stills,
+    and for him to see walking. The far tussocks are thinner than the scanned tufts were.
   - *Still wrong, by the last judge, worst first.* Every blade is "a straight stiff spike
     from one point... a sea urchin", where real blades arch, kink, cross and lie along the
     sand, from many shoots with jointed stems; too little dead, and none of it "grey, curled,
-    frayed, broken-topped stems standing as tall as the green"; "near and far are still two
-    plants" (pale soft mounds behind, dark flat starbursts in front: the cards' picture and the
-    blades want one tone and one outline); the outer blades thin to "one-pixel dark wires" and
-    show no face, and a tussock throws no shadow of its blades on the sand (the grass casts
-    none); inland "it is not turf", separate tufts on bare litter where the photograph has a
-    low even sward, which is the ground's to draw as much as the grass's; and no flower spikes
-    (the scan's sheet has seed-head stalks, unused).
+    frayed, broken-topped stems standing as tall as the green"; the outer blades thin to
+    "one-pixel dark wires" and show no face, and a tussock throws no shadow of its blades on
+    the sand (the grass casts none); inland "it is not turf", separate tufts on bare litter
+    where the photograph has a low even sward, which is the ground's to draw as much as the
+    grass's; and no flower spikes.
   - *What it costs.* A frame is 1,510 thousand triangles at the hedge where it was 1,484, and
     1,191 in the home clearing where it was 1,151 (the turf's pool of 40 near tussocks is 59
-    thousand); draws as they were. The page is 270 kB heavier (the tufts' sheet is 180 kB of
-    it, most of that its mask: it could be cut smaller). *For the phone:* the cards' picture
-    is sent as dots with smaller copies of its own (as a canvas's were), the blades' material
-    reads one picture where it read none, and the cards' shader shrinks them near the eye; and
-    whether the near tussocks come in smoothly as one walks is for the phone and the eye
-    (`walk-changes.ts`, in from the beach: in the thick turf the picture changed by 1 to 4
-    hundredths at a step where it had by under 1, the cards being sized by the pool's reach,
-    which changes at every filling; they now follow it by degrees, `reachShareEased` in
-    `near-instances.ts`, which the tool, leaping from step to step, cannot show).
+    thousand); draws as they were. The page is 24 kB heavier. *For the phone:* the cards'
+    picture is sent as dots with smaller copies of its own (as a canvas's were), the blades'
+    material reads one picture where it read none, and the cards' shader shrinks them near the
+    eye. In the thick turf the cards were sized by the pool's reach, which changes at every
+    filling (`walk-changes.ts`, in from the beach: 1 to 4 hundredths of the picture at a step
+    where it had been under 1); they follow it by degrees now (`reachShareEased` in
+    `near-instances.ts`), which the tool, leaping from step to step, cannot show.
 - *The order agreed for what is left of his eleven notes* (8 December, the afternoon; he added
   the grass and "use the free assets"): (1) the grass, above; (2) each other kind against the
   asset the study found for it, those a player comes nearest first: the palm's foot against
