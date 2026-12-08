@@ -4255,10 +4255,38 @@ rest of his eleven notes, in the order agreed).
   where bark meets ground, with nothing lapped against it or leaning on it; the bark the same
   to its bottom edge (a real foot is stained, mossy, lichened); no roots that are roots. Sheet
   52.
-- *What a frame draws now* (the six views): 1432 thousand triangles in 716 draws, 1440 in 786,
-  1129 in 648, 964 in 514, 985 in 473, 1156 in 602: five to eight thousand triangles over
-  before the sitting (the trunks' rounder, ringed feet) and two to nine draws (the leaves'
-  squares, now drawn, and the fresh fronds').
+- *The grass (his 10).* A critic shown the grass beside the bunchgrass's photographs passed
+  none of it: every tuft "the same neat all-green shuttlecock, a V of straight blades from one
+  point, with clean sand right up to its foot", "sown a metre or two apart", where the real
+  tussock is "two to three times wider than tall", hundreds of fine blades "at every angle from
+  upright to lying on the sand", "a third of the plant to all of it" straw. Rebuilt, and taken
+  by a fresh judge in five blind pairs of five. **The tussock** (`grass-shapes.ts`,
+  `createTussock`): a low dome; blades from upright to lying out, the upright the shorter,
+  arching, a fifth to a quarter kinked; the lower and further out a blade the likelier dead;
+  dead stems in its middle; a ring of flat thatch; each blade facing as it leans, so that a
+  tussock has a lit side. **Its cards' pictures** to match (`grass-pictures.ts`, `drawDome`):
+  the old upright fan showed through the blades near the eye. **Its colour**: the beach
+  tussock's tint is now a grey that hardly tints, its green and its straw its blades' own
+  (as a sage that multiplied both, a tussock half dead was green from foot to tip); one in
+  four is dry. **Where it stands** (`grass-placement.ts`): the beach's grass in patches, by the
+  ground's pattern of bare soil read far from where the turf reads it, a few grown tussocks
+  and their young, with bare sand between (617 where 991 stood singly); no tuft within its own
+  reach of wood (it grew through logs and trunks' feet: `standingRoom.isTakenAt` takes a
+  reach); the tall seed-head grass lower than it is wide and 534 where 1,367 were ("tall
+  yellow sheaves" that "match nothing in the photographs"); the turf greyed by half ("vivid
+  emerald stars"). *A second round, lost:* a tussock from several shoots, most blades short
+  and a few thrown far out, longer to one side, with a dark heart: passed over in all five
+  pairs ("a few broad, stiff blades... small agaves"), and taken out; the judge did take its
+  greyer green and its thinner, mixed-size patches, which stay. *What both judges still list:*
+  every tuft a neat starburst of straight clean spikes from one point, where real blades bend,
+  cross and tangle and long ones trail on the sand; the dead as whole yellow blades, where it
+  is bleached, shredded thatch packed in the heart and matted round the foot; the tufts too
+  alike, and under the trees separate tufts where the real grass is a low patchy sward. A
+  flat mat drawn under a tussock was a sheet of green paper. Sheet 53.
+- *What a frame draws now* (the six views): 1413 thousand triangles in 715 draws, 1429 in 786,
+  1128 in 646, 957 in 511, 979 in 471, 1137 in 601: within a hundredth of before the sitting
+  either way (the trunks' feet and the tussocks cost triangles; fewer tussocks and tall tufts
+  near the eye give them back), and up to five draws more.
 
 ## Later
 

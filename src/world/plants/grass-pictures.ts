@@ -81,20 +81,59 @@ function drawSeedHead(context: CanvasRenderingContext2D, seedHead: SeedHead): vo
   context.restore();
 }
 
-/** Turf: a tussock - many fine blades fanning out from one crowded base, most of them short, a few dry. */
+/**
+ * A dome of blades for a card: each leans as far aside as it will and is the shorter for it, so
+ * that their tips trace a low arch from the sand on one side to the sand on the other; the dead
+ * ones, of straw, are drawn first and lie lowest, under and outside the green.
+ */
+function drawDome(
+  context: CanvasRenderingContext2D,
+  random: Random,
+  dome: {
+    blades: number;
+    deadShare: number;
+    /** How far across its foot is, how far aside its tips reach, and how tall it stands (units). */
+    foot: number;
+    reach: number;
+    tall: number;
+    widths: readonly [least: number, spread: number];
+    green: () => Rgb;
+    straw: () => Rgb;
+  },
+): void {
+  const dead = Math.round(dome.blades * dome.deadShare);
+  for (let i = 0; i < dome.blades; i++) {
+    const isDead = i < dead;
+    const root = MIDDLE + (random() - 0.5) * dome.foot;
+    // (the dead lie out further and lower than the green)
+    const aside = (random() * 2 - 1) * (isDead ? 1 : 0.85);
+    const arch = Math.sqrt(Math.max(0, 1 - aside * aside));
+    const height =
+      dome.tall * (isDead ? 0.3 + 0.4 * random() : 0.45 + 0.55 * random()) * (0.3 + 0.7 * arch);
+    const width = dome.widths[0] + random() * dome.widths[1];
+    drawBlade(context, {
+      root,
+      width,
+      height,
+      lean: aside * dome.reach,
+      colour: isDead ? dome.straw() : dome.green(),
+    });
+  }
+}
+
+/** Turf: a low tussock, many fine blades arching out all round from one crowded base, a third of them dry. */
 export function drawTurf(random: Random): HTMLCanvasElement {
   const { canvas, context } = startPicture();
-  for (let i = 0; i < 95; i++) {
-    const root = MIDDLE + (random() - 0.5) * 50;
-    const isDry = random() < 0.22;
-    const height = 22 + random() * random() * 100;
-    const width = 1.6 + random() * 1.9;
-    const lean = (root - MIDDLE) * (0.5 + random() * 0.9) + (random() - 0.5) * 26;
-    const colour: Rgb = isDry
-      ? [250, 232, 150]
-      : [205 + random() * 40, 236 + random() * 19, 185 + random() * 30];
-    drawBlade(context, { root, width, height, lean, colour });
-  }
+  drawDome(context, random, {
+    blades: 110,
+    deadShare: 0.45,
+    foot: 30,
+    reach: 54,
+    tall: 104,
+    widths: [1.2, 1.5],
+    green: () => [205 + random() * 40, 236 + random() * 19, 185 + random() * 30],
+    straw: () => [250, 226 + random() * 12, 150 + random() * 20],
+  });
   return canvas;
 }
 
@@ -121,17 +160,23 @@ export function drawSeedHeadGrass(random: Random): HTMLCanvasElement {
   return canvas;
 }
 
-/** Dune grass: long pale blades splayed wide from a narrow base. */
+/**
+ * Dune grass, the atoll's bunchgrass: a low dome of fine pale blades from a broad foot, half of
+ * them dead straw. (Thirty-four long blades splayed from a narrow base, all green, were "a V of
+ * straight blades from one point... the same neat all-green shuttlecock".)
+ */
 export function drawDuneGrass(random: Random): HTMLCanvasElement {
   const { canvas, context } = startPicture();
-  for (let i = 0; i < 34; i++) {
-    const root = MIDDLE + (random() - 0.5) * 30;
-    const width = 1.4 + random() * 1.6;
-    const height = 60 + random() * 62;
-    const lean = (root - MIDDLE) * 1.6 + (random() - 0.5) * 60;
-    const colour: Rgb = [246, 240 + random() * 12, 200 + random() * 24];
-    drawBlade(context, { root, width, height, lean, colour });
-  }
+  drawDome(context, random, {
+    blades: 96,
+    deadShare: 0.5,
+    foot: 26,
+    reach: 58,
+    tall: 112,
+    widths: [0.9, 1.1],
+    green: () => [142 + random() * 14, 162 + random() * 12, 142 + random() * 16],
+    straw: () => [220, 204 + random() * 12, 172 + random() * 18],
+  });
   return canvas;
 }
 

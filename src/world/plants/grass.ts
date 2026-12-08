@@ -95,7 +95,12 @@ function addTufts(
     // stand as they did; it was once kept at no size, a matrix of noughts, for which three.js's
     // shader divides by nought in turning the normal.)
     // And none inside a shrub or a trunk (standing-room.ts): its blades came up through the hedge.
-    if (isInRock(x, z, clearOfRocks) || dependencies.standingRoom.isTakenAt(x, z)) continue;
+    // (nor against one: a tussock's blades lie out a hand and more from its foot, and one
+    // rooted at a log's edge or a trunk's foot grew through it)
+    const liesOut = grassConfig.tufts.keepsFromWood * size;
+    if (isInRock(x, z, clearOfRocks) || dependencies.standingRoom.isTakenAt(x, z, liesOut)) {
+      continue;
+    }
     // And none where the sea reaches, which grass does not root in. (A handful of dune tufts
     // low on a steep beach had every tussock of the kind drawn a second time each frame, into
     // the picture of what is under the sea: sea/under-water-picture.ts sorts a kind by every

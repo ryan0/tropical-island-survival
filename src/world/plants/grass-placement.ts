@@ -82,12 +82,25 @@ function hasRoom(tufts: TuftPlacer['tufts'], kind: TuftKind): boolean {
 function offerDuneGrass(placer: TuftPlacer, spot: GroundSpot, edge: number): void {
   const { random, tufts } = placer;
   const isOnDune = spot.ground > dune.lowestGround && edge > dune.lowestEdge;
-  if (!isOnDune || random() >= dune.share || !hasRoom(tufts, 'dune')) return;
+  // (the pattern is read far from where the turf reads it, so that the two are not the one)
+  const inAPatch = soilPatches(spot.x + 173, spot.z - 91) > dune.patchAbove;
+  const share = inAPatch ? dune.share : dune.shareOutsideAPatch;
+  if (!isOnDune || random() >= share || !hasRoom(tufts, 'dune')) return;
 
   const shade = drawAmount(random, dune.shade);
-  const size = drawAmount(random, dune.size);
+  // (a few grown ones and their young about them)
+  const isGrown = random() < dune.grownShare;
+  const size = isGrown
+    ? dune.size.least + dune.size.spread * (0.5 + 0.5 * random())
+    : drawAmount(random, dune.size) * dune.youngAreSmaller;
+  // (no two tussocks alike: one in four is dry, nearly all straw)
+  const [dryRed, dryGreen, dryBlue] = random() < dune.dryShare ? dune.dry : [1, 1, 1];
   const [red, green, blue] = dune.colour;
-  tufts.dune.push({ ...spot, size, colour: [red * shade, green * shade, blue * shade] });
+  tufts.dune.push({
+    ...spot,
+    size,
+    colour: [red * shade * dryRed, green * shade * dryGreen, blue * shade * dryBlue],
+  });
 }
 
 function addTuft(
@@ -129,9 +142,10 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
   const spreadSize = least + withLushness * lushness + random() * spread;
   const clumpScale = random() < turf.tallClumps ? turf.tallScale : turf.shortScale;
   const turfSize = spreadSize * clumpScale;
-  const red = colour[0] * shade;
-  const green = colour[1] * shade;
-  const blue = colour[2] * shade;
+  const grey = (colour[0] + colour[1] + colour[2]) / 3;
+  const red = mix(colour[0], grey, turf.greyed) * shade;
+  const green = mix(colour[1], grey, turf.greyed) * shade;
+  const blue = mix(colour[2], grey, turf.greyed) * shade;
 
   if (pick > seedHeads.pickedAbove && pick <= seedHeads.pickedUpTo) {
     const size = drawAmount(random, seedHeads.size);

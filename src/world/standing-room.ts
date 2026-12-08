@@ -36,8 +36,12 @@ export interface StandingRoom {
   hasRoomFor(candidate: Standing): boolean;
   /** Writes down a thing that has been planted. */
   take(standing: Standing): void;
-  /** Whether a small thing with no leaves to speak of (a tuft of grass, a flower) would be inside a shrub or a trunk here. */
-  isTakenAt(x: number, z: number): boolean;
+  /**
+   * Whether a small thing with no leaves to speak of (a tuft of grass, a flower) would be inside
+   * a shrub or a trunk here; with `reach`, whether a thing that reaches so far from its foot
+   * (m) would lie against wood.
+   */
+  isTakenAt(x: number, z: number, reach?: number): boolean;
   /** How many things stand, and how many pairs of them break the rule: none, if everything asked first. */
   count(): { standing: number; clashes: number };
 }
@@ -134,10 +138,10 @@ export function createStandingRoom(): StandingRoom {
       else square.push(standing);
     },
 
-    isTakenAt: (x, z) =>
+    isTakenAt: (x, z, reach = 0) =>
       anyNear(x, z, (other) => {
         const apart = Math.hypot(other.x - x, other.z - z);
-        if (other.wood > 0 && apart < other.wood + RULE.smallThingAtWood) return true;
+        if (other.wood > 0 && apart < other.wood + RULE.smallThingAtWood + reach) return true;
         return other.storey === 'shrub' && apart < RULE.smallThingInAShrub * other.crown;
       }),
 
