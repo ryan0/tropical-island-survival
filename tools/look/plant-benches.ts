@@ -313,15 +313,6 @@ export const plantBenches: Bench[] = [
     ],
   },
   {
-    name: 'nut-heap',
-    kind: 'nutHeap',
-    near: [-8, 145],
-    views: [
-      { name: 'walking-up', away: 4, eye: 1.7, aim: 0.2, bearing: 60 },
-      { name: 'at-the-feet', away: 1.5, eye: 1.6, aim: 0.15, bearing: 150 },
-    ],
-  },
-  {
     name: 'dead-bush',
     kind: 'deadBush',
     near: HOME_SHORE,

@@ -38,7 +38,6 @@ import {
   driftwoodFromAfar,
   fallenFrond,
   fallenFrondFromAfar,
-  nutHeap,
   fallenTrunk,
   stump,
 } from './things-on-the-ground';
@@ -86,7 +85,6 @@ export interface PlantModels {
   coralLump: PlantModel;
   driftwood: PlantModel;
   deadBush: PlantModel;
-  nutHeap: PlantModel;
   fallenLeaf: PlantModel;
   coconut: PlantModel;
   treeHeliotrope: PlantModel;
@@ -117,7 +115,6 @@ const SPROUT_SEED = 864209753;
 const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
 const DEAD_BUSH_SEED = 642097531;
-const NUT_HEAP_SEED = 209753186;
 const HELIOTROPE_SEED = 318642975;
 const GROVE_SEED = 642975318;
 const GROVE_OLD_SEED = 186429753;
@@ -202,7 +199,6 @@ export function createPlantModels(): PlantModels {
     coralLump: { full: coralLump(), simpler: coralLumpFromAfar() },
     driftwood: { full: driftwood(), simpler: driftwoodFromAfar() },
     deadBush: deadBush(() => createShapeRandom(DEAD_BUSH_SEED)),
-    nutHeap: nutHeap(() => createShapeRandom(NUT_HEAP_SEED)),
     fallenLeaf: onlyShape(createFallenPisoniaLeaf()),
     coconut: { full: coconut(), simpler: coconutFromAfar() },
     // (the kinds added since come last, so that the older ones keep the shapes they had)

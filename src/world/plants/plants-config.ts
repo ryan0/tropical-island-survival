@@ -69,9 +69,12 @@ export const plantsConfig = {
 
   fallenFromPalms: {
     fronds: [0.04, 0.9],
-    // (and most of all under the middle of a crown, where a bunch hangs: `nutsUnderTheBunch`)
+    // (and rather more under the middle of a crown, where a bunch hangs: `nutsUnderTheBunch`.
+    // At nine in ten there, three times the rest of the crown's, each palm had a knot of nuts at
+    // its foot: with the heaps somebody had gathered, "the piles of coconuts are not natural",
+    // Ryan, 7 December 2026. There are no heaps now: a player may come to make their own.)
     nuts: [0.01, 0.3],
-    nutsUnderTheBunch: 0.9,
+    nutsUnderTheBunch: 0.5,
     /** The middle of a crown, for that: within this share of its reach. */
     theBunchIsWithin: 0.4,
     shareOfNutsWeathered: 0.6,
@@ -420,17 +423,6 @@ export const plantsConfig = {
       castsShadow: false,
       cellSize: 8,
     },
-    /** A heap of nuts, gathered under the palms near home. */
-    nutHeap: {
-      count: 14,
-      stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.5] },
-      tries: 20000,
-      ground: [1.6, 8],
-      reach: 1,
-      shownWithin: 90,
-      simplerBeyond: 9,
-      castsShadow: true,
-    },
     /** A dead bush: a shrub's bare bleached frame, at the hedge's front and in the scrub. */
     deadBush: {
       count: 54,
@@ -464,7 +456,9 @@ export const plantsConfig = {
       castsShadow: true,
     },
     coconut: {
-      count: 460,
+      // (460 of them were "probably too many fallen coconuts in general": a nut or two under a
+      // palm in three now)
+      count: 140,
       tries: 40000,
       ground: [1.2, 9],
       reach: 1,

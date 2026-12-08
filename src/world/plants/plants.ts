@@ -169,7 +169,6 @@ const PLANTED_IN_ORDER = [
   'peaMat',
   'fallenFrond',
   'deadBush',
-  'nutHeap',
   'fallenLeaf',
   'driftwood',
   'coralLump',
@@ -1108,24 +1107,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
-      // Heaps of nuts: under the palms within a walk of home, where somebody gathered them.
-      name: 'nutHeap',
-      config: kinds.nutHeap,
-      parts: [{ model: models.nutHeap, material: husk }],
-      sizeAt({ x, z, height }) {
-        if (isOffGround(height, kinds.nutHeap.ground)) return 0;
-        if (!isUnderAPalm(x, z) || landmarks.pathDistance(x, z) < 1.5) return 0;
-        if (random() > 0.5 * landmarks.nearHome(x, z) ** 2) return 0;
-        return 0.9 + random() * 0.3;
-      },
-      // (pale: weathered nuts are grey to pinkish tan, and as dark as the lately fallen they were
-      // "glossy dark-brown eggs")
-      chooseColour(colour) {
-        const brightness = 1.0 + random() * 0.25;
-        colour.setRGB(brightness * 1.03, brightness, brightness * 0.98);
-      },
-    },
-    {
       // Dead bushes: where the salt cuts the hedge's front, the more the harder the sea beats;
       // a few behind the hedge among the scrub, and at the lagoon's fringe.
       name: 'deadBush',
@@ -1213,8 +1194,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       parts: [{ model: models.coconut, material: husk }],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.coconut.ground)) return 0;
-        // (they gather under the bunch they fell from: spread evenly under the whole crown,
-        // there was "too little that has fallen from the palms" anywhere to see)
+        // (rather more of them under the bunch they fell from than under the crown's edge: a nut
+        // bounces and rolls a step or two from where it lands)
         const chance = isUnderAPalmsBunch(x, z)
           ? plantsConfig.fallenFromPalms.nutsUnderTheBunch
           : fallenHere(x, z, plantsConfig.fallenFromPalms.nuts);

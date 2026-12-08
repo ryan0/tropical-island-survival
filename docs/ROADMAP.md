@@ -4154,8 +4154,22 @@ things mended on the phone:
   1435 in 782 inland, 1124 in 641 in the clearing, 961 in 507 in the grove, 982 in 469 from the lagoon,
   1150 in 594 along the hedge: a thirtieth more triangles than the fourth sitting ended with, and a
   fiftieth more draws. 2,406 plants stand, none clashing.
+- *Ryan on the second step* (8 December, from the phone): "a bit better, the close up shape swapping
+  at once is still jarring we will have to come back to this but it is okay for now better to focus
+  on the other list items first". So the close-up shapes' swap (they change at once where the square
+  comes within `closeUpWithin`) is **owed, and parked at his word**: when it is taken up, it wants
+  the squares' stipple or the near pools' growing, and `walk-changes.ts` measures it.
 - *Next of the order:* the pilots from the study (driftwood from a scan, one shrub by its form, the
   grass), then the ground's own (far fewer nuts and no heaps, fresh green fall, the feet of trees).
+
+**The sixth sitting** (8 December 2026, six hours of the night, on `islet-5-mend-and-study`: the
+rest of his eleven notes, in the order agreed).
+
+- *Fallen nuts (his 6).* The heaps are gone, kind, model and bench: "perhaps the player can make
+  their own later... as a basic form of storage but none for now". And 140 nuts lie on the island
+  where 460 did, the chance under a bunch brought from nine in ten to five (three times the rest
+  of the crown's, it knotted them at each palm's foot): 124 now lie alone and 16 in pairs, where
+  154 of 460 lay within a step and a half of another. Sheet 49.
 
 ## Later
 
