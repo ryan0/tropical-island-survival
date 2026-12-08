@@ -26,6 +26,7 @@ import {
 import type { PlantModel } from './plant-shape';
 import { atollFern } from './atoll-fern';
 import { coconutSprout, sproutedNut } from './coconut-sprouts';
+import type { PlantScans } from './scans';
 import { spiderLily } from './spider-lily';
 import { createFallenPisoniaLeaf } from './pisonia-leaves';
 import {
@@ -84,6 +85,7 @@ export interface PlantModels {
   fallenTrunk: PlantModel;
   coralLump: PlantModel;
   driftwood: PlantModel;
+  driftwoodLog: PlantModel;
   deadBush: PlantModel;
   fallenLeaf: PlantModel;
   coconut: PlantModel;
@@ -151,7 +153,7 @@ function onlyShape(full: BufferGeometry): PlantModel {
 }
 
 /** Every picture and model, made in the order that their one stream of random numbers expects. */
-export function createPlantModels(): PlantModels {
+export function createPlantModels(scans: PlantScans): PlantModels {
   const random = createShapeRandom(SHAPE_SEED);
   const { leafAtlas, bark } = drawLeafPictures(random);
   // A kind reworked has a stream of its own. It was once made here from the shared stream: the
@@ -197,7 +199,14 @@ export function createPlantModels(): PlantModels {
     stump: onlyShape(stump()),
     fallenTrunk: onlyShape(fallenTrunk()),
     coralLump: { full: coralLump(), simpler: coralLumpFromAfar() },
-    driftwood: { full: driftwood(), simpler: driftwoodFromAfar() },
+    driftwood: {
+      full: driftwood(scans.driftwoodLimb, 'limb'),
+      simpler: driftwoodFromAfar(scans.driftwoodLimb, 'limb'),
+    },
+    driftwoodLog: {
+      full: driftwood(scans.driftwoodLog, 'log'),
+      simpler: driftwoodFromAfar(scans.driftwoodLog, 'log'),
+    },
     deadBush: deadBush(() => createShapeRandom(DEAD_BUSH_SEED)),
     fallenLeaf: onlyShape(createFallenPisoniaLeaf()),
     coconut: { full: coconut(), simpler: coconutFromAfar() },

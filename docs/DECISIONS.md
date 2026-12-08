@@ -277,3 +277,14 @@ the git tag `build-78`.
     times anything is nought: the lily's leaf, photographed against the sun, has no blue. `tonedPicture`
     gives each dot at least a share of its green as blue (`plantsConfig.blueOfGreen`), set by measure
     against photographs of the whole plant.
+46. **What a rule builds badly may be a scan of the real thing, cut down; and it wears a grain of the page's
+    own.** Driftwood built by a rule (round wood on a curve, three stubs) was passed over for a scan of a real
+    dead branch in five blind pairs of five (8 December 2026): what a broken, knotted, crooked thing is, a
+    rule does not say in few numbers. A scan ships as the photographs do: public domain, CC0 or CC BY,
+    credited, its source kept off the repository and fetched by its recipe (`tools/scans/`). It is cut down
+    until a fresh eye cannot tell (a twelfth of its triangles here), and it is not shipped with a picture
+    large enough to hold up at arm's length: a picture laid again and again by the page (bare wood's grain,
+    along the limb) carries what is seen near, and the scan's own picture, small, only its patches, knots and
+    broken ends. A scan is also bleached, stretched and lit by the page's numbers: it is a shape and a
+    surface to start from, as a photograph is, and not a finished thing. One scan is one shape: a kind
+    wants two at least, or every piece is plainly the same.

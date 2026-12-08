@@ -84,6 +84,13 @@ export const plantsConfig = {
     sprouts: [0.015, 0.45],
   },
 
+  /**
+   * A scanned limb of driftwood wears bare wood's grain over its own picture (wood-grain.ts):
+   * the photograph of a bleached branch (`tones.driftwood`), laid so many times round the limb
+   * and so many times a metre along it; and that picture's mean lightness, toned (0 to 1).
+   */
+  driftwoodsGrain: { round: 3, alongAMetre: 1.4, mean: 0.6 },
+
   /** Nothing is planted this near the hut or the footpaths. */
   clearOfHut: 6.5,
   clearOfPaths: 2.3,
@@ -434,11 +441,26 @@ export const plantsConfig = {
       simplerBeyond: 12,
       castsShadow: true,
     },
-    /** Driftwood at the top of the beaches: limbs the sea threw up, bleached silver. */
+    /**
+     * Driftwood at the top of the beaches: limbs the sea threw up, bleached silver. Two pieces,
+     * a forked limb and a log: of one shape alone, "every piece is plainly the same".
+     */
     driftwood: {
       liesOnTheGround: true,
-      count: 90,
-      stands: { storey: 'ground', wood: 0.15, leaves: [0, 0.3] },
+      count: 54,
+      // (the room a forked limb takes: with a thin stick's, a tuft of grass grew through its fork)
+      stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.3] },
+      tries: 30000,
+      ground: [0.9, 2.6],
+      reach: 2,
+      shownWithin: 140,
+      simplerBeyond: 14,
+      castsShadow: true,
+    },
+    driftwoodLog: {
+      liesOnTheGround: true,
+      count: 36,
+      stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.3] },
       tries: 30000,
       ground: [0.9, 2.6],
       reach: 2,

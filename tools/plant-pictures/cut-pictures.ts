@@ -14,6 +14,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type Page } from '@playwright/test';
+import { writeCredits } from '../credits.ts';
 import { sheets, sources, type Cut, type Sheet } from './cut-recipes.ts';
 
 const repository = path.resolve(import.meta.dirname, '../..');
@@ -463,29 +464,9 @@ async function cutSheet(page: Page, sheet: Sheet): Promise<void> {
   }
 }
 
-function credits(): string {
-  const used = new Set(sheets.flatMap((sheet) => sheet.cuts.map((cut) => cut.from)));
-  const rows = [...used]
-    .sort()
-    .map((name) => sources[name])
-    .map(({ title, author, licence, page }) => `| [${title}](${page}) | ${author} | ${licence} |`);
-  return [
-    '# Credits',
-    '',
-    "The leaves and bark of some of the island's plants are cut from these photographs",
-    '(`tools/plant-pictures/cut-recipes.ts` says which part of each, `src/world/plants/pictures/` holds',
-    'what was cut). Each is in the public domain or may be used with its author named, as here.',
-    '',
-    '| Photograph | Author | Licence |',
-    '|---|---|---|',
-    ...rows,
-    '',
-  ].join('\n');
-}
-
 mkdirSync(PICTURES, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const sheet of chosen) await cutSheet(page, sheet);
 await browser.close();
-writeFileSync(path.join(repository, 'CREDITS.md'), credits());
+writeCredits();

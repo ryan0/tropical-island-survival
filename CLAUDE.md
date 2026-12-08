@@ -55,7 +55,9 @@ Ryan directs it and judges it on his phone; Claude writes it.
   brought to photographs of the real plant, the ones a player comes nearest first (`docs/ROADMAP.md`, "The
   plants against photographs"): its leaves, flowers and bark are cut from photographs that may be shipped
   (`tools/plant-pictures/`; public domain or attribution only, named in `CREDITS.md`), which the page reads
-  before it builds anything (`src/world/plants/photographs.ts`); a kind seen at arm's length has a finer shape
+  before it builds anything (`src/world/plants/photographs.ts`); what a rule builds badly may be a scan of
+  the real thing cut down to a twelfth of its triangles, as driftwood is (`tools/scans/`,
+  `src/world/plants/scans.ts`; `docs/DECISIONS.md`, 46); a kind seen at arm's length has a finer shape
   for the few of it near the eye (`hasCloseUp` in `plant-shape.ts`, `src/world/near-instances.ts`); every
   tree's trunk and limbs are laid by one builder (`src/world/plants/tree-frames.ts`); and
   `tools/look/plant-bench.ts` draws one plant of a kind beside its photographs from the distances it is
@@ -271,4 +273,4 @@ they catch only what is broken; a test that fails there is named on the run's ow
 | `docs/study/` | The study of 7 December 2026: free models and textures for our kinds, each licence read at its source, and how each species grows and varies |
 | `docs/DEVICE_NOTES.md` | What the phone taught us about shaders |
 | `docs/HISTORY.md` | Notes from builds 26-78: what changed and why |
-| `CREDITS.md` | Whose photographs the plants' leaves and bark are cut from (written by `tools/plant-pictures/cut-pictures.ts`) |
+| `CREDITS.md` | Whose photographs the plants' leaves and bark are cut from, and whose scans the driftwood is cut down from (written by `tools/credits.ts`, which the tools that cut them call) |

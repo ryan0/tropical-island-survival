@@ -48,6 +48,8 @@ import { createFarShapes } from './far-shapes';
 import { FROND_CUTOFF } from './palm-pictures';
 import { softenedPicture, tonedPicture, type PlantPhotographs } from './photographs';
 import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
+import type { PlantScans } from './scans';
+import { grainedAlongItsLength } from './wood-grain';
 import { plantsConfig, type PlantKindConfig } from './plants-config';
 import { drawSprigPictures, SPRIG_CELL_SHOWS } from './rosette-pictures';
 import { worldConfig } from '../world-config';
@@ -65,6 +67,8 @@ export interface PlantsDependencies {
   isInRock: IsInRock;
   /** The leaves that are cut from photographs. */
   photographs: PlantPhotographs;
+  /** The shapes that are scans of real things. */
+  scans: PlantScans;
   /** Draws, once, the pictures of sprigs that are drawn as their own leaves near to. */
   renderer: WebGLRenderer;
   /** The uniforms every shader shares: a shape for close up reads where the eye is. */
@@ -171,6 +175,7 @@ const PLANTED_IN_ORDER = [
   'deadBush',
   'fallenLeaf',
   'driftwood',
+  'driftwoodLog',
   'coralLump',
   'coconut',
 ] as const;
@@ -348,7 +353,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // (each kind's own stream, set as its planting begins: its rule and its colours draw from it)
   let random: Random = dependencies.randomFor('before any');
   const { kinds } = plantsConfig;
-  const models = createPlantModels();
+  const models = createPlantModels(dependencies.scans);
   /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
   function leafyLook(
     atlas: HTMLCanvasElement,
@@ -675,6 +680,27 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   weatheredWoodPicture.wrapT = RepeatWrapping;
   weatheredWoodPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
   const weatheredWood = new MeshLambertMaterial({ map: weatheredWoodPicture, vertexColors: true });
+  // A piece of driftwood is a scan, and wears the scan's own picture, every part of it its own
+  // patch: under bare wood's grain, which runs on however near the eye is.
+  function scannedWood(picture: HTMLImageElement, name: string): MeshLambertMaterial {
+    const toned = new CanvasTexture(
+      tonedPicture(
+        picture,
+        picture.naturalWidth,
+        picture.naturalHeight,
+        plantsConfig.tones.driftwood,
+      ),
+    );
+    toned.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+    return grainedAlongItsLength(
+      new MeshLambertMaterial({ map: toned, vertexColors: true }),
+      weatheredWoodPicture,
+      plantsConfig.driftwoodsGrain,
+      name,
+    );
+  }
+  const driftwoodLimb = scannedWood(photographs.driftwoodLimb, 'the limb of driftwood');
+  const driftwoodLog = scannedWood(photographs.driftwoodLog, 'the log of driftwood');
   /** What a plant built of its own cut-out photograph is drawn with, and its shadow. */
   function cutOutLook(
     photograph: HTMLImageElement,
@@ -1139,14 +1165,19 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         );
       },
     },
-    {
-      // Driftwood: thrown up along the top of the ocean beach, where the creepers begin and the
-      // hedge's front stops it; less of it behind the lagoon's beach, which no storm beats on.
-      name: 'driftwood',
-      config: kinds.driftwood,
-      parts: [{ model: models.driftwood, material: weatheredWood }],
+    // Driftwood: thrown up along the top of the ocean beach, where the creepers begin and the
+    // hedge's front stops it; less of it behind the lagoon's beach, which no storm beats on.
+    ...(
+      [
+        ['driftwood', models.driftwood, driftwoodLimb],
+        ['driftwoodLog', models.driftwoodLog, driftwoodLog],
+      ] as const
+    ).map(([name, model, material]): PlantKind => ({
+      name,
+      config: kinds[name],
+      parts: [{ model, material }],
       sizeAt(spot) {
-        if (isOffGround(spot.height, kinds.driftwood.ground)) return 0;
+        if (isOffGround(spot.height, kinds[name].ground)) return 0;
         const front = hedgeBegins(spot);
         const atTheBeachTop = inBelt(spot.behindOcean, front - 5, front + 1, 1);
         const behindTheLagoonBeach = inBelt(spot.behindLagoon, -1.5, 1, 0.7);
@@ -1166,7 +1197,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
           brightness * (0.99 - 0.05 * buff),
         );
       },
-    },
+    })),
     {
       // Scattered over the beach, thickest along the drift line and at the back where storms throw it.
       name: 'coralLump',

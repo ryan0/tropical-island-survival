@@ -90,6 +90,7 @@ import { createLandmarks } from './world/landmarks';
 import { createGrass } from './world/plants/grass';
 import { createPalms } from './world/plants/palms';
 import { readPlantPhotographs } from './world/plants/photographs';
+import { readPlantScans } from './world/plants/scans';
 import { createPlants } from './world/plants/plants';
 import { createReef } from './world/reef/reef';
 import { createRocks } from './world/rocks/rocks';
@@ -120,8 +121,12 @@ const { renderer, canvas, scene, camera, fog, intoSeaPicture } = createStage(
   pageElement('hint'),
 );
 const randomStream = createRandomStreams(worldConfig.seed);
-// (the only wait before the island is built: the browser reads these pictures in its own time)
-const plantPhotographs = await readPlantPhotographs();
+// (the only wait before the island is built: the browser reads these pictures, and the shapes
+// that are scans of real things, in its own time)
+const [plantPhotographs, plantScans] = await Promise.all([
+  readPlantPhotographs(),
+  readPlantScans(),
+]);
 const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 const { hasCamp } = worldConfig;
 
@@ -252,6 +257,7 @@ const plants = createPlants({
   isletZones,
   isInRock: rocks.isInRock,
   photographs: plantPhotographs,
+  scans: plantScans,
   renderer,
   uniforms,
   nearInstances,

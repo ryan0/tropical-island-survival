@@ -10,6 +10,8 @@ import cordiaBark from './pictures/cordia-bark.webp';
 import cordiaLeaf from './pictures/cordia-leaf.webp';
 import crinum from './pictures/crinum.webp';
 import driftwood from './pictures/driftwood.webp';
+import driftwoodLimb from './pictures/driftwood-limb.webp';
+import driftwoodLog from './pictures/driftwood-log.webp';
 import heliotropeBark from './pictures/heliotrope-bark.webp';
 import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
@@ -58,6 +60,10 @@ export interface PlantPhotographs {
   crinum: HTMLImageElement;
   /** A stretch of a branch the sea and the sun have bleached, its grain and cracks upright; it runs on into itself both ways (things-on-the-ground.ts lays it round a limb and along it). */
   driftwood: HTMLImageElement;
+  /** The picture of the scanned limb of driftwood, bleached: each part of the limb has its own patch of it (scans.ts has the limb). */
+  driftwoodLimb: HTMLImageElement;
+  /** The same of the scanned log. */
+  driftwoodLog: HTMLImageElement;
 }
 
 async function read(file: string): Promise<HTMLImageElement> {
@@ -86,6 +92,8 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     coconutHusk,
     beachPea,
     driftwood,
+    driftwoodLimb,
+    driftwoodLog,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
   const pictures = await Promise.all(names.map((name) => read(files[name])));

@@ -9,6 +9,10 @@ node_modules/
 # (the folder at the top only: the lists of what it holds are docs/reference-photos/, and are kept)
 /reference-photos/
 
+# the scans that shapes are cut down from: kept on each machine as the photographs are
+# (tools/scans/scan-recipes.ts says where each came from, and cut-scans.ts --fetch fetches them)
+/reference-models/
+
 # the raw notes behind a research report: kept on the machine; the report itself is in docs/research/
 research_notes/
 

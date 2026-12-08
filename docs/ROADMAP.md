@@ -4170,6 +4170,32 @@ rest of his eleven notes, in the order agreed).
   where 460 did, the chance under a bunch brought from nine in ten to five (three times the rest
   of the crown's, it knotted them at each palm's foot): 124 now lie alone and 16 in pairs, where
   154 of 460 lay within a step and a half of another. Sheet 49.
+- *Driftwood (his 9), the first pilot from the study.* Driftwood is now **two scans of real dead
+  branches** (Poly Haven's, CC0, in `CREDITS.md`): a forked limb and a stouter log, each cut down
+  from some 14,800 triangles to about 1,180 near the eye and 220 to 270 from afar, 19 kB and 5
+  kB a shape, with a picture 512 dots a side (50 to 70 kB). `tools/scans/cut-scans.ts` does the
+  cutting (welding and cutting down by glTF Transform's command line, which Ryan installed; the
+  lie on the ground by the spread of its corners; the picture drawn down, shaded in its hollows
+  and bleached in a browser's canvas) and `scan-recipes.ts` says what from which; the scans
+  themselves are in `reference-models/`, which git does not keep, and `--fetch` fetches them.
+  The page reads the shapes with the photographs before it builds anything
+  (`src/world/plants/scans.ts`; the file's layout, 13 bytes a corner, is `scanned-shape.ts`,
+  which tool and page share). *The blind choice:* a fresh judge shown the built limb and the
+  scan in five shuffled pairs beside photographs took the scan in all five ("thick, crooked...
+  a ragged broken end and a snapped stub, which is what a real limb is"; the built one's "shapes
+  are not wood's... horns, tusks or wire"). *Its faults by that judge, and their mends:* tan and
+  cream, where the photographs' wood is silver in sun and grey in shade (a twentieth of the
+  scan's own colour kept where a fifth was, and its bark's patches darker: as light as the old
+  photograph's mean they were white in the sun and showed nothing); one stumpy shape repeated
+  (drawn 1.4 and 1.9 times slimmer for its length, and the second scan as a kind of its own,
+  `driftwoodLog`, 36 of the 90); on the sand and not in it (sunk a hand deep, and shaded where
+  it meets the sand); and soft near the eye, with no grain along the limb: **bare wood's grain
+  is laid over the scan's picture** (`wood-grain.ts`: the photograph of a bleached branch the
+  built driftwood wore, along the limb's length and round it by the way each part faces), under
+  which a picture of 1,024 dots, three times the weight, could not be told from 512 at twice
+  size. The page is 230 kB heavier (2.70 MB; 165 kB zipped). A frame draws what it did: the
+  fewer nuts pay for it (1423 thousand triangles in 709 draws at the hedge, 1431 in 776, 1124
+  in 641, 958 in 505, 979 in 467, 1152 in 595). Sheet 50.
 
 ## Later
 

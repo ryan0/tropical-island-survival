@@ -26,3 +26,12 @@ what was cut). Each is in the public domain or may be used with its author named
 | [Starr-040209-0098-Pandanus tectorius-bark-Hana Hwy-Maui](https://commons.wikimedia.org/wiki/File:Starr-040209-0098-Pandanus_tectorius-bark-Hana_Hwy-Maui_(24071347893).jpg) | Forest and Kim Starr | CC BY 3.0 US |
 | [Lady Musgrave Island. Intertwined Trees - panoramio](https://commons.wikimedia.org/wiki/File:Lady_Musgrave_Island._Intertwined_Trees_-_panoramio.jpg) | Николай Максимович | CC BY 3.0 |
 | [iNaturalist observation 37969169, Pisonia grandis (photo 60273489)](https://www.inaturalist.org/observations/37969169) | Thomas Mesaglio | CC BY 4.0 |
+
+Some things are scans of the real thing, cut down to a small part of their triangles and their
+picture's size (`tools/scans/scan-recipes.ts` says how far, `src/world/plants/scans/` holds the
+shapes). Each is in the public domain or may be used with its author named, as here.
+
+| Scan | Author | Licence |
+|---|---|---|
+| [Dead Quiver Branch 01 (Poly Haven)](https://polyhaven.com/a/dead_quiver_branch_01) | Greg Zaal and Jenelle van Heerden | CC0 1.0 |
+| [Dead Quiver Branch 02 (Poly Haven)](https://polyhaven.com/a/dead_quiver_branch_02) | Greg Zaal and Jenelle van Heerden | CC0 1.0 |

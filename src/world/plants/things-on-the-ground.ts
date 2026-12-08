@@ -1,4 +1,4 @@
-import type { BufferGeometry } from 'three';
+import { BufferAttribute, BufferGeometry } from 'three';
 import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { palmsConfig } from './palms-config';
@@ -10,6 +10,8 @@ import {
   type LeafRow,
   type Triangles,
 } from './plant-triangles';
+import type { ScannedShape } from './scanned-shape';
+import type { Scan } from './scans';
 
 // Things lying on the ground under the trees, and things washed up on the beach.
 
@@ -344,28 +346,32 @@ export function fallenTrunk(): BufferGeometry {
 }
 
 // Driftwood: a limb the sea has thrown up at the top of the beach and left, stripped of its bark
-// and bleached silver, half in the sand, with the stubs of its broken branches standing off it.
-// Every photograph of an atoll's beach has some, and the islet had none: nothing on it had died
-// but the palms. It wears a pale tree's bark, read along its length for the grain of bare wood.
+// and bleached silver, a little sunk in the sand. Every photograph of an atoll's beach has some.
+// Each piece is a scan of a real dead branch, cut down to a twelfth of its triangles (scans.ts;
+// tools/scans/ bleaches its picture): a forked limb with its ends broken off, and a stouter log
+// with a knob at one end. Built by a rule, round wood on a curve with three stubs standing off
+// it, driftwood "could be refined" (Ryan, 7 December 2026), and a fresh judge shown both blind
+// took the scan in five pairs of five: "thick, crooked... a ragged broken end and a snapped
+// stub, which is what a real limb is", where the built one's "shapes are not wood's... horns,
+// tusks or wire". What is still built so, the dead bush, is lit and barked by the same numbers.
 const DRIFTWOOD = {
-  sides: [7, 4] as const,
-  /** Along it from its butt: how far (m), its radius (m), and how far aside and up off the sand its middle lies. */
-  limb: [
-    // (thick at its butt and thin at its end: of nearly one thickness it was "a smooth pipe")
-    { along: -1.35, radius: 0.14, aside: 0, up: 0 },
-    { along: -0.7, radius: 0.105, aside: 0.09, up: 0.01 },
-    { along: 0, radius: 0.085, aside: 0.14, up: 0.03 },
-    { along: 0.7, radius: 0.06, aside: 0.02, up: 0.09 },
-    { along: 1.35, radius: 0.032, aside: -0.16, up: 0.2 },
-  ],
-  /** Its broken branches: the place on the limb each leaves from, which way round the limb and how far up from level it stands (radians), its length and its radius (m). */
-  stubs: [
-    { from: 1, round: 0.9, tilt: 0.75, length: 0.5, radius: 0.045 },
-    { from: 2, round: -1.3, tilt: 0.4, length: 0.95, radius: 0.052 },
-    { from: 3, round: 0.4, tilt: 0.95, length: 0.4, radius: 0.034 },
-  ],
-  /** How much of its thickness is under the sand at its butt, as a share of its radius: its thin end stands clear. */
-  sunk: 0.5,
+  /**
+   * Each piece's length (m): the scans are of branches as long as a forearm, and are drawn this
+   * long; and how many times slimmer for its length than its scan each is drawn. (At the scan's
+   * own stoutness every piece was "short and thick... stumpy", where a drifted limb is long.)
+   */
+  pieces: {
+    limb: { length: 3.1, slimmer: 1.4 },
+    log: { length: 2.5, slimmer: 1.9 },
+  },
+  /** How far its lowest point lies under the sand (m): it lies in the sand, not on it. */
+  sunk: 0.11,
+  /**
+   * Where it meets the sand it is in its own shade: what its colour is multiplied by at the
+   * sand's level, and how far up (m) that wears off. (Lit alike to its foot, "ends and arches
+   * seem to hang just clear of the ground".)
+   */
+  shadedAtTheSand: { to: 0.5, within: 0.14 },
   /** The ground's level in the model: every thing is planted with its origin so far under the ground (plants.ts). */
   ground: 0.08,
   /** The bark's picture is laid so many times a metre along it and so many times round it. */
@@ -481,66 +487,68 @@ function addRoundWood(
   return rings;
 }
 
-function driftwoodOf(sides: number, hasStubs: boolean): BufferGeometry {
-  const { limb, stubs, sunk, ground, broken } = DRIFTWOOD;
-  const triangles = createTriangles();
-  const places = limb.map(({ along, radius, aside, up }) => ({
-    at: [along, ground + radius * (1 - sunk) + up, aside] as Triple,
-    radius,
-  }));
-  const run = curved(places, hasStubs ? 2 : 1);
-  const rings = addRoundWood(triangles, run, sides, 0, true);
-  const last = run.length - 1;
-  addEnd(triangles, [...rings[0]].reverse(), run[0].at, [-1, 0.2, 0], broken);
-  addEnd(triangles, rings[last], run[last].at, [1, 0.3, 0], broken);
-  if (!hasStubs) return triangles.geometry();
-  for (const { from, round, tilt, length, radius } of stubs) {
-    const foot = places[from].at;
-    const runs: Triple = [
-      0.35 * Math.cos(tilt),
-      Math.sin(tilt) * Math.cos(round),
-      Math.cos(tilt) * Math.sin(round),
-    ];
-    const reach = Math.hypot(...runs);
-    const end: Triple = [
-      foot[0] + (runs[0] / reach) * length,
-      Math.max(ground + radius, foot[1] + (Math.abs(runs[1]) / reach) * length),
-      foot[2] + (runs[2] / reach) * length,
-    ];
-    // (crooked: straight, a stub was a peg)
-    const knee: Triple = [
-      (foot[0] + end[0]) / 2 + 0.16 * length * Math.sin(from * 2.3),
-      (foot[1] + end[1]) / 2 + 0.08 * length,
-      (foot[2] + end[2]) / 2 + 0.16 * length * Math.cos(from * 1.7),
-    ];
-    // (and thinning to where it snapped: of nearly one thickness to a flat end, "a square peg")
-    const stub = addRoundWood(
-      triangles,
-      curved(
-        [
-          { at: foot, radius },
-          { at: knee, radius: radius * 0.72 },
-          { at: end, radius: radius * 0.38 },
-        ],
-        1,
-      ),
-      Math.max(3, sides - 2),
-      from,
-      true,
-    );
-    addEnd(triangles, stub[stub.length - 1], end, [runs[0] / reach, 0.5, runs[2] / reach], broken);
+/** Which piece of driftwood: each is a scan of its own. */
+export type DriftwoodPiece = keyof typeof DRIFTWOOD.pieces;
+
+/**
+ * A scanned piece as driftwood: `shape` made so many times its size that the piece's shape for
+ * near the eye (`sizedBy`) is the piece's length, sunk into the sand, and lit as round wood is.
+ */
+function driftwoodOf(
+  shape: ScannedShape,
+  sizedBy: ScannedShape,
+  piece: DriftwoodPiece,
+): BufferGeometry {
+  const { sunk, ground, silver, underside, shadedAtTheSand } = DRIFTWOOD;
+  const { length, slimmer } = DRIFTWOOD.pieces[piece];
+  let from = Infinity;
+  let to = -Infinity;
+  for (let at = 0; at < sizedBy.positions.length; at += 3) {
+    from = Math.min(from, sizedBy.positions[at]);
+    to = Math.max(to, sizedBy.positions[at]);
   }
-  return triangles.geometry();
+  const longer = length / (to - from);
+  const stouter = longer / slimmer;
+  const positions = new Float32Array(shape.positions.length);
+  const normals = new Float32Array(shape.positions.length);
+  const colours = new Float32Array(shape.positions.length);
+  for (let at = 0; at < positions.length; at += 3) {
+    positions[at] = shape.positions[at] * longer;
+    positions[at + 1] = shape.positions[at + 1] * stouter + ground - sunk;
+    positions[at + 2] = shape.positions[at + 2] * stouter;
+    // (drawn out along its length, its sides face a little more squarely out from it)
+    const [alongIt, up, aside] = [
+      shape.normals[at] / slimmer,
+      shape.normals[at + 1],
+      shape.normals[at + 2],
+    ];
+    const faces = Math.hypot(alongIt, up, aside) || 1;
+    normals[at] = alongIt / faces;
+    normals[at + 1] = up / faces;
+    normals[at + 2] = aside / faces;
+    const aboveTheSand = (positions[at + 1] - ground) / shadedAtTheSand.within;
+    const inItsOwnShade =
+      shadedAtTheSand.to + (1 - shadedAtTheSand.to) * Math.min(1, Math.max(0, aboveTheSand));
+    const lit = silver * (underside + (1 - underside) * (normals[at + 1] * 0.5 + 0.5));
+    colours.fill(lit * inItsOwnShade, at, at + 3);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new BufferAttribute(shape.uvs, 2));
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new BufferAttribute(colours, 3));
+  geometry.setIndex(new BufferAttribute(shape.triangles, 1));
+  return geometry;
 }
 
-/** A limb of driftwood near the eye. */
-export function driftwood(): BufferGeometry {
-  return driftwoodOf(DRIFTWOOD.sides[0], true);
+/** A piece of driftwood near the eye. */
+export function driftwood(scan: Scan, piece: DriftwoodPiece): BufferGeometry {
+  return driftwoodOf(scan.near, scan.near, piece);
 }
 
-/** The same from further off, and for its shadow: the limb alone, of fewer sides. */
-export function driftwoodFromAfar(): BufferGeometry {
-  return driftwoodOf(DRIFTWOOD.sides[1], false);
+/** The same from further off, and for its shadow: the scan cut down further. */
+export function driftwoodFromAfar(scan: Scan, piece: DriftwoodPiece): BufferGeometry {
+  return driftwoodOf(scan.afar, scan.near, piece);
 }
 
 // A dead bush: the bare, bleached frame of a shrub the salt or a dry year has killed, still
