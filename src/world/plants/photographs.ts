@@ -12,6 +12,7 @@ import crinum from './pictures/crinum.webp';
 import driftwood from './pictures/driftwood.webp';
 import driftwoodLimb from './pictures/driftwood-limb.webp';
 import driftwoodLog from './pictures/driftwood-log.webp';
+import driftwoodSticks from './pictures/driftwood-sticks.webp';
 import heliotropeBark from './pictures/heliotrope-bark.webp';
 import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
@@ -64,6 +65,8 @@ export interface PlantPhotographs {
   driftwoodLimb: HTMLImageElement;
   /** The same of the scanned log. */
   driftwoodLog: HTMLImageElement;
+  /** And of the three scanned sticks, which share one. */
+  driftwoodSticks: HTMLImageElement;
 }
 
 async function read(file: string): Promise<HTMLImageElement> {
@@ -94,6 +97,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     driftwood,
     driftwoodLimb,
     driftwoodLog,
+    driftwoodSticks,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
   const pictures = await Promise.all(names.map((name) => read(files[name])));

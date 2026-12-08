@@ -14,6 +14,15 @@ import {
   type Triangles,
 } from './plant-triangles';
 
+// A hollow between a foot's ridges is darker than a ridge by up to this share of its light:
+// none of it where the ridges stand out by under `from` of the stem's thickness, all of it
+// where they stand out by `fullAt` more.
+const A_HOLLOW_IS_DARK = { by: 0.5, from: 0.1, fullAt: 0.4 };
+// A ridge that narrows as it runs out (a root) is at its full reach wherever it would have
+// been within this share of it: 1 is a ridge that comes to a crest. (At 1.6 a root ended like
+// a sawn log.)
+const A_ROOTS_BACK_IS_FLAT_FROM = 1.2;
+
 // A plant shape collects the triangles of one kind of plant, part by part (a dark core, a mass of
 // leaves, a stem, a crown of blades), and writes each part twice: in full, and thinned out for
 // the simpler shape drawn for plants further away. Building both at once from the same random
@@ -110,9 +119,26 @@ export interface Stem {
   /**
    * For a trunk's foot, which is not round: it stands out in so many ridges, the first so far
    * round (radians), by this share of its thickness at each end, as a trunk does where its
-   * roots leave it. (Round, a trunk met the ground "like a fence post", "a vase".)
+   * roots leave it. (Round, a trunk met the ground "like a fence post", "a vase".) `uneven` is
+   * how far one ridge may fall short of another, as a share of its reach: a real foot's roots
+   * are of every size, and with every ridge alike it was a star. `narrows` is how much
+   * narrower a ridge is for each share of the stem's thickness it stands out by: a root that
+   * runs out over the ground is no wider than where it left the trunk (not at all if left out).
+   * `wanders` is how far round the stem a ridge may turn aside for each such share (radians):
+   * a root does not run out straight. `faces` is for a stem that stands in a clump with
+   * others: its ridges reach furthest at that angle round it, and only `least` of that the
+   * other way, where its neighbours stand.
    */
-  flutes?: { count: number; turn: number; atFoot: number; atTop: number };
+  flutes?: {
+    count: number;
+    turn: number;
+    atFoot: number;
+    atTop: number;
+    uneven?: number;
+    narrows?: number;
+    wanders?: number;
+    faces?: { round: number; least: number };
+  };
   /** How light it is at each end beside its shade: a trunk is stained dark where it stands in the ground. As it is if left out. */
   lit?: { atFoot: number; atTop: number };
 }
@@ -277,8 +303,18 @@ function addStem(
       u: number,
       along: number,
       lit: number,
+      turnedBy: number,
     ): Corner => {
-      const { out, faces } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
+      const { out } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
+      // (it faces straight out of a round stem; on a ridge's flank, as the flank does)
+      const turned = Math.hypot(1, turnedBy);
+      const { faces } = ringPoint(
+        (cos + turnedBy * sin) / turned,
+        (sin - turnedBy * cos) / turned,
+        1,
+        ringRuns,
+        ringAcross,
+      );
       const shaded: Shade =
         lit === 1
           ? shade
@@ -288,11 +324,69 @@ function addStem(
       return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shaded];
     };
     const { flutes } = stem;
-    const fluted = (angle: number, by: number) =>
-      flutes === undefined
-        ? 1
-        : // (rounded ridges: sharper, a foot stood on fins)
-          1 + by * (0.5 + 0.5 * Math.cos(flutes.count * angle + flutes.turn));
+    // (a ridge's crest lies on a corner: between two, it was cut flat)
+    const crestsApart = flutes === undefined ? 1 : (flutes.count * FULL_TURN) / sides;
+    const firstCrest =
+      flutes === undefined ? 0 : Math.round(flutes.turn / crestsApart) * crestsApart;
+    // A number from 0 to 1 that is the ridge's own at an angle round the stem, one for each
+    // `salt`: a ridge differs from the next in its reach and in the way it wanders.
+    const ofTheRidgeAt = (angle: number, salt: number): number => {
+      if (flutes === undefined) return 0;
+      const ridge =
+        Math.floor((flutes.count * angle + firstCrest) / FULL_TURN + 0.5) % flutes.count;
+      const ofItsOwn = Math.sin(ridge * 12.9898 + flutes.turn * 78.233 + salt) * 43758.5453;
+      return ofItsOwn - Math.floor(ofItsOwn);
+    };
+    // How near a ridge's crest an angle round the stem is, 1 on it and 0 half way to the next,
+    // where the ridges stand out by `by` of the stem's thickness.
+    const onACrest = (angle: number, by: number): number => {
+      if (flutes === undefined) return 0;
+      const aside = (flutes.wanders ?? 0) * by * (2 * ofTheRidgeAt(angle, 4.1) - 1);
+      // (rounded ridges: sharper, a foot stood on fins)
+      const rounded = 0.5 + 0.5 * Math.cos(flutes.count * (angle - aside) + firstCrest);
+      // (a ridge that narrows is flat across its back for a little way either side of its
+      // crest, and so ends rounded: narrowing to its crest alone, a root was "a straight cone
+      // tapering evenly to a sharp point", "a claw", "with a knife-edged back")
+      return flutes.narrows === undefined
+        ? rounded
+        : Math.min(1, A_ROOTS_BACK_IS_FLAT_FROM * rounded ** (1 + flutes.narrows * by));
+    };
+    // How far the ridge at an angle stands out, as a share of the most one may: each has a
+    // reach of its own, and two meet where both have none.
+    const reachAt = (angle: number): number => {
+      if (flutes === undefined) return 0;
+      const ofItsOwn = 1 - (flutes.uneven ?? 0) * ofTheRidgeAt(angle, 0);
+      if (flutes.faces === undefined) return ofItsOwn;
+      const facing = 0.5 + 0.5 * Math.cos(angle - flutes.faces.round);
+      const { least } = flutes.faces;
+      return ofItsOwn * (least + (1 - least) * facing * facing * (3 - 2 * facing));
+    };
+    const ridgedAt = (angle: number, by: number) => reachAt(angle) * onACrest(angle, by);
+    const fluted = (angle: number, by: number) => 1 + by * ridgedAt(angle, by);
+    // How fast a ridged stem thickens round it at an angle, as a share of its thickness there:
+    // by so much its skin is turned from facing straight out. (Every corner faced straight
+    // out, as a round stem's: a ridge had no lit flank and no dark one, and a foot's ridges
+    // were "one flat tone".)
+    const A_HAIR_ROUND = 0.01;
+    const flankAt = (angle: number, by: number) =>
+      by === 0
+        ? 0
+        : (by * (ridgedAt(angle + A_HAIR_ROUND, by) - ridgedAt(angle - A_HAIR_ROUND, by))) /
+          (2 * A_HAIR_ROUND * fluted(angle, by));
+    // The hollows between a foot's ridges are its darkest places: lit like the ridges, a foot
+    // in shade was "one flat tone", and its ridges did not read as roots. (By how far a
+    // corner is from a crest, whatever that ridge's reach, most of it well down a ridge's
+    // flank, and only where the ridges stand well out: by how far it lay behind the fullest
+    // ridge, the dark was on a short ridge's lit top too, and "a hand or two up the trunk,
+    // which the shade of a hollow would not do".)
+    const inAHollow = (angle: number, by: number) =>
+      1 -
+      A_HOLLOW_IS_DARK.by *
+        Math.min(
+          1,
+          Math.max(0, by * (1 - onACrest(angle, by)) ** 2 - A_HOLLOW_IS_DARK.from) /
+            A_HOLLOW_IS_DARK.fullAt,
+        );
     const footBy = flutes?.atFoot ?? 0;
     const topBy = flutes?.atTop ?? 0;
     const foot0 = corner(
@@ -304,7 +398,8 @@ function addStem(
       runs?.across?.atFoot,
       u0,
       v,
-      stem.lit?.atFoot ?? 1,
+      (stem.lit?.atFoot ?? 1) * inAHollow(a0, footBy),
+      flankAt(a0, footBy),
     );
     const foot1 = corner(
       from,
@@ -315,7 +410,8 @@ function addStem(
       runs?.across?.atFoot,
       u1,
       v,
-      stem.lit?.atFoot ?? 1,
+      (stem.lit?.atFoot ?? 1) * inAHollow(a1, footBy),
+      flankAt(a1, footBy),
     );
     const top1 = corner(
       to,
@@ -326,7 +422,8 @@ function addStem(
       runs?.across?.atTop,
       u1,
       v + span,
-      stem.lit?.atTop ?? 1,
+      (stem.lit?.atTop ?? 1) * inAHollow(a1, topBy),
+      flankAt(a1, topBy),
     );
     const top0 = corner(
       to,
@@ -337,7 +434,8 @@ function addStem(
       runs?.across?.atTop,
       u0,
       v + span,
-      stem.lit?.atTop ?? 1,
+      (stem.lit?.atTop ?? 1) * inAHollow(a0, topBy),
+      flankAt(a0, topBy),
     );
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];

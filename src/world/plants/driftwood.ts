@@ -29,8 +29,16 @@ const DRIFTWOOD = {
    * bring down an arm that stood in the air ("flattened like a slab pressed into the creepers").
    */
   pieces: {
-    limb: { length: 3.1, slimmer: 1.4, sunk: 0.15 },
-    log: { length: 2.5, slimmer: 1.9, sunk: 0.13 },
+    limb: { length: 3.1, slimmer: 1.4, sunk: 0.15, isAStick: false },
+    log: { length: 2.5, slimmer: 1.9, sunk: 0.13, isAStick: false },
+    // Sticks, which lie about every large piece in the photographs: scans of dry sticks as
+    // long as an arm, at a little over their own size and no slimmer, hardly sunk. ("I think
+    // less would be better or else swap out some of the larger pieces with more smaller sticks":
+    // Ryan, 8 December 2026. A limb's scan drawn a fifth of its size had been "a small smooth
+    // cream stick": a stick wants a shape of its own.)
+    brokenStick: { length: 0.85, slimmer: 1, sunk: 0.02, isAStick: true },
+    crookedStick: { length: 1.15, slimmer: 1, sunk: 0.025, isAStick: true },
+    forkedStick: { length: 1.45, slimmer: 1, sunk: 0.03, isAStick: true },
   },
   /**
    * Where it meets the sand it is in its own shade: what its colour is multiplied by at the
@@ -38,6 +46,11 @@ const DRIFTWOOD = {
    * seem to hang just clear of the ground".)
    */
   shadedAtTheSand: { to: 0.5, within: 0.14 },
+  /**
+   * A stick is thinner than a wrist: its own shade at the sand wears off within this (m), and
+   * the way it runs at a corner is found from the corners within this far (m).
+   */
+  aStick: { shadedWithin: 0.035, grainFollowsTheWoodWithin: 0.12 },
   /**
    * What its picture's colour is multiplied by on its top, and how much of that its underside
    * keeps. (Bleached wood in the sun is "about as bright as the sand", and round: its underside
@@ -135,8 +148,12 @@ function driftwoodOf(
   sizedBy: ScannedShape,
   piece: DriftwoodPiece,
 ): BufferGeometry {
-  const { shadedAtTheSand, lit, underside, grainFollowsTheWoodWithin } = DRIFTWOOD;
-  const { length, slimmer, sunk } = DRIFTWOOD.pieces[piece];
+  const { shadedAtTheSand, lit, underside, aStick } = DRIFTWOOD;
+  const { length, slimmer, sunk, isAStick } = DRIFTWOOD.pieces[piece];
+  const shadedWithin = isAStick ? aStick.shadedWithin : shadedAtTheSand.within;
+  const grainFollowsTheWoodWithin = isAStick
+    ? aStick.grainFollowsTheWoodWithin
+    : DRIFTWOOD.grainFollowsTheWoodWithin;
   let from = Infinity;
   let to = -Infinity;
   for (let at = 0; at < sizedBy.positions.length; at += 3) {
@@ -166,7 +183,7 @@ function driftwoodOf(
   const colours = new Float32Array(shape.positions.length);
   for (let at = 0; at < positions.length; at += 3) {
     positions[at + 1] += GROUND_IN_A_MODEL - sunk;
-    const aboveTheSand = (positions[at + 1] - GROUND_IN_A_MODEL) / shadedAtTheSand.within;
+    const aboveTheSand = (positions[at + 1] - GROUND_IN_A_MODEL) / shadedWithin;
     const inItsOwnShade =
       shadedAtTheSand.to + (1 - shadedAtTheSand.to) * Math.min(1, Math.max(0, aboveTheSand));
     const faced = lit * (underside + (1 - underside) * (normals[at + 1] * 0.5 + 0.5));
@@ -190,4 +207,9 @@ export function driftwood(scan: Scan, piece: DriftwoodPiece): BufferGeometry {
 /** The same from further off, and for its shadow: the scan cut down further. */
 export function driftwoodFromAfar(scan: Scan, piece: DriftwoodPiece): BufferGeometry {
   return driftwoodOf(scan.afar, scan.near, piece);
+}
+
+/** A stick of driftwood, which has the one shape. */
+export function driftwoodStick(shape: ScannedShape, piece: DriftwoodPiece): BufferGeometry {
+  return driftwoodOf(shape, shape, piece);
 }

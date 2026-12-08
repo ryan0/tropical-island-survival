@@ -35,3 +35,4 @@ shapes). Each is in the public domain or may be used with its author named, as h
 |---|---|---|
 | [Dead Quiver Branch 01 (Poly Haven)](https://polyhaven.com/a/dead_quiver_branch_01) | Greg Zaal and Jenelle van Heerden | CC0 1.0 |
 | [Dead Quiver Branch 02 (Poly Haven)](https://polyhaven.com/a/dead_quiver_branch_02) | Greg Zaal and Jenelle van Heerden | CC0 1.0 |
+| [Dry Branches Medium 01 (Poly Haven)](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers | CC0 1.0 |

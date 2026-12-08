@@ -11,6 +11,7 @@ import {
   createGoes,
   DISSOLVES_OVER,
   dissolvingByStipple,
+  drawnWholeForNow,
   GOES_ATTRIBUTE,
   setGoes,
 } from './dissolving';
@@ -75,6 +76,12 @@ export interface InstanceCells {
   /** A debug switch: draws a whole kind of thing, or leaves it out of the picture and the shadows. */
   show(kind: InstanceKind, isShown: boolean): void;
   isShown(kind: InstanceKind): boolean;
+  /** The same for the meshes of one name (one kind of plant, with what is drawn for the nearest of it). */
+  showNamed(name: string, isShown: boolean): void;
+  isNamedShown(name: string): boolean;
+  /** A debug switch: every square drawn with no stipple in its shader, coming and going at once, or through the stipple as usual. */
+  drawWhole(isWhole: boolean): void;
+  readonly isDrawnWhole: boolean;
   /** Every square's meshes of a kind, for the debug panel's measuring. */
   meshesOf(kind: InstanceKind): readonly InstancedMesh[];
   /** Counts a mesh made elsewhere (near-instances.ts) as one of a kind's, so that the debug switch leaves it out with them. */
@@ -120,8 +127,26 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   const cells: Cell[] = [];
   const meshesOfKind: Record<InstanceKind, InstancedMesh[]> = { plants: [], rocks: [], coral: [] };
   const kindsLeftOut = new Set<InstanceKind>();
+  const namesLeftOut = new Set<string>();
+  const stippled = new Set<Material>();
+  let isDrawnWhole = false;
   let keepBindings = true;
   const layersWhenShown = new Map<InstancedMesh, number>();
+
+  /** Takes a mesh out of every drawing while its kind or its name is left out, and puts it back on the layers it was on. */
+  function sortOntoLayers(kind: InstanceKind, mesh: InstancedMesh): void {
+    // (what is drawn for the nearest of a kind is named after it: near-instances.ts)
+    const isLeftOut = kindsLeftOut.has(kind) || namesLeftOut.has(mesh.name.replace(/, near$/, ''));
+    const layersBefore = layersWhenShown.get(mesh);
+    if (isLeftOut && layersBefore === undefined) {
+      // (the sea's picture has sorted some onto layers of its own)
+      layersWhenShown.set(mesh, mesh.layers.mask);
+      mesh.layers.set(NOT_DRAWN_LAYER);
+    } else if (!isLeftOut && layersBefore !== undefined) {
+      mesh.layers.mask = layersBefore;
+      layersWhenShown.delete(mesh);
+    }
+  }
 
   /** One mesh of a square. It shares the vertex buffers of `shape` and, for the simpler level, the instance buffers of `full`. */
   function addCellMesh(
@@ -267,12 +292,14 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           const goes = { full: createGoes(), simpler: simplerMesh === null ? null : createGoes() };
           full.geometry.attributes = { ...full.geometry.attributes, [GOES_ATTRIBUTE]: goes.full };
           dissolvingByStipple(full.material);
+          for (const each of [full.material].flat()) stippled.add(each);
           if (simplerMesh !== null && goes.simpler !== null) {
             simplerMesh.geometry.attributes = {
               ...simplerMesh.geometry.attributes,
               [GOES_ATTRIBUTE]: goes.simpler,
             };
             dissolvingByStipple(simplerMesh.material);
+            for (const each of [simplerMesh.material].flat()) stippled.add(each);
           }
           cells.push({
             full,
@@ -335,16 +362,26 @@ export function createInstanceCells(scene: Scene): InstanceCells {
 
       if (isShown) kindsLeftOut.delete(kind);
       else kindsLeftOut.add(kind);
-      for (const mesh of meshesOfKind[kind]) {
-        // (brought back onto the layers it was on: the sea's picture has sorted some onto its own)
-        if (isShown) mesh.layers.mask = layersWhenShown.get(mesh) ?? mesh.layers.mask;
-        else {
-          layersWhenShown.set(mesh, mesh.layers.mask);
-          mesh.layers.set(NOT_DRAWN_LAYER);
-        }
-      }
+      for (const mesh of meshesOfKind[kind]) sortOntoLayers(kind, mesh);
     },
     isShown: (kind) => !kindsLeftOut.has(kind),
+    showNamed(name, isShown) {
+      if (isShown === !namesLeftOut.has(name)) return;
+
+      if (isShown) namesLeftOut.delete(name);
+      else namesLeftOut.add(name);
+      for (const kind of Object.keys(meshesOfKind) as InstanceKind[]) {
+        for (const mesh of meshesOfKind[kind]) sortOntoLayers(kind, mesh);
+      }
+    },
+    isNamedShown: (name) => !namesLeftOut.has(name),
+    drawWhole(isWhole) {
+      isDrawnWhole = isWhole;
+      for (const material of stippled) drawnWholeForNow(material, isWhole);
+    },
+    get isDrawnWhole() {
+      return isDrawnWhole;
+    },
     meshesOf: (kind) => meshesOfKind[kind],
     adopt(kind, mesh) {
       meshesOfKind[kind].push(mesh);

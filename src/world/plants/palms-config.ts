@@ -43,6 +43,12 @@ export interface KindChance {
 export interface TrunkDetail {
   segmentsAlong: number;
   segmentsRound: number;
+  /**
+   * The heights above the ground (m) of rings of corners added at its foot, lowest first: a
+   * trunk's own are evenly spaced, half a metre apart, and a foot that spreads in a hand's
+   * height had one of them in it. None for a trunk seen only from afar.
+   */
+  ringsAtItsFoot: readonly number[];
   coconutSegmentsRound: number;
   coconutSegmentsDown: number;
 }
@@ -165,25 +171,50 @@ export const palmsConfig = {
    */
   // (over two hands' height: over one it was "concave, like the base of a chess pawn", where a
   // palm thickens gradually)
-  foot: { spreads: 0.32, spreadsWithin: 0.3, knobs: 4, knobbedBy: 0.07 },
+  // (And then with rings of corners enough at its foot to have a shape there at all, 8 December
+  // 2026: it had been a straight cone from the ground to half a metre up, whatever these said.
+  // Its swelling is `spreads` over `spreadsWithin`, less `tucksIn` of that over `tucksInWithin`
+  // at the sand; its knobs are its root band's, dying out by `knobbedWithin`; all of it is
+  // greater on one side than the other by `lopsidedBy`; and a trunk leaves the ground leaning
+  // out by `leansAtMost` for each metre up, at most. With `tucksIn` at 0.3 it won five blind
+  // pairs of five from the cone and was still "a lathe-turned bowl bottom", where a real foot
+  // "is widest at or within a few centimetres of the ground"; spread again in its last hand's
+  // breadth, as a skirt of roots, it stood on a plinth; and half as wide again on one side as
+  // the other it was "a cone cut on the slant".)
+  foot: {
+    spreads: 0.4,
+    spreadsWithin: 0.3,
+    tucksIn: 0.15,
+    tucksInWithin: 0.06,
+    lopsidedBy: 0.2,
+    knobs: 5,
+    knobbedBy: 0.05,
+    knobbedWithin: 0.14,
+    leansAtMost: 0.36,
+  },
   /** The trunks close up, and the simpler ones drawn further away. */
   trunkDetail: {
     // (round enough that a trunk at arm's length has no corners: drawn for the palms at hand)
     closeUp: {
       segmentsAlong: 14,
-      segmentsRound: 11,
+      // (enough that a knob of its root band is not a corner)
+      segmentsRound: 16,
+      // (the upper ones for a leaning palm, which turns upward in its first metre)
+      ringsAtItsFoot: [0, 0.04, 0.09, 0.16, 0.26, 0.4, 0.62, 0.9, 1.3],
       coconutSegmentsRound: 8,
       coconutSegmentsDown: 6,
     },
     full: {
       segmentsAlong: 12,
       segmentsRound: 7,
+      ringsAtItsFoot: [0, 0.1, 0.28, 0.6],
       coconutSegmentsRound: 8,
       coconutSegmentsDown: 6,
     },
     simpler: {
       segmentsAlong: 5,
       segmentsRound: 5,
+      ringsAtItsFoot: [],
       coconutSegmentsRound: 5,
       coconutSegmentsDown: 4,
     },
@@ -214,6 +245,9 @@ export const palmsConfig = {
      */
     upTheTrunk: {
       foot: { shade: [0.64, 0.6, 0.52], to: 0.2 },
+      // (and darker again in its last hand's height, where its roots break out: its shade at
+      // the sand, wearing off over so many metres)
+      rootBand: { shade: [0.74, 0.74, 0.72], within: 0.13 },
       underCrown: { shade: [0.82, 0.76, 0.66], from: 0.66 },
     },
     /**

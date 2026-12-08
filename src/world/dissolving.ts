@@ -31,10 +31,17 @@ const STIPPLE = `
 const MAIN_BEGINS = /void\s+main\s*\(\s*\)\s*\{/;
 
 const dissolving = new WeakSet<Material>();
+/** Those of them the debug panel has drawn with no stipple for now. */
+const drawnWhole = new WeakSet<Material>();
+const isDrawnWholeForNow = (material: Material) => drawnWhole.has(material);
 
 /**
  * Has a material draw a mesh through the stipple, by the mesh's `goes`. A mesh without the
  * attribute is drawn whole. A material is changed once, however many squares it draws.
+ *
+ * The debug panel can have the stipple taken out of the shader again, to read what it costs
+ * (`drawnWholeForNow`): a shader that may leave a dot out is one the graphics card cannot take
+ * its shortcuts with, and since 7 December 2026 that is every shader a square is drawn with.
  */
 export function dissolvingByStipple(material: Material | Material[]): void {
   for (const each of Array.isArray(material) ? material : [material]) {
@@ -45,9 +52,11 @@ export function dissolvingByStipple(material: Material | Material[]): void {
     // text of what changes it, which from here on is this function's for all of them)
     const nameBefore = each.customProgramCacheKey.bind(each);
     const changedBefore = each.onBeforeCompile.toString();
-    each.customProgramCacheKey = () => `${nameBefore()}, ${changedBefore}, dissolving`;
+    each.customProgramCacheKey = () =>
+      `${nameBefore()}, ${changedBefore}, ${isDrawnWholeForNow(each) ? 'whole' : 'dissolving'}`;
     each.onBeforeCompile = (shader, renderer) => {
       changeBefore(shader, renderer);
+      if (isDrawnWholeForNow(each)) return;
       shader.vertexShader =
         `attribute vec2 ${GOES};\nvarying vec2 vGoes;\n` +
         shader.vertexShader.replace(MAIN_BEGINS, (begins) => `${begins}\n vGoes = ${GOES};`);
@@ -66,6 +75,17 @@ export function dissolvingByStipple(material: Material | Material[]): void {
       [GOES]: [0, 0],
     };
   }
+}
+
+/**
+ * A debug switch: has a material that draws through the stipple drawn with no stipple in its
+ * shader, or with it again. Its squares then come and go at once.
+ */
+export function drawnWholeForNow(material: Material, isWhole: boolean): void {
+  if (isDrawnWholeForNow(material) === isWhole) return;
+  if (isWhole) drawnWhole.add(material);
+  else drawnWhole.delete(material);
+  material.needsUpdate = true;
 }
 
 /** The attribute an instance of a far shape says how far off it begins to be drawn with (m). */

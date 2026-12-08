@@ -190,6 +190,11 @@ const PLANTED_IN_ORDER = [
   'coconut',
   // (the hedge's young last of all: they come up where there is room among what is there)
   'youngBeachShrub',
+  // (and the sticks of driftwood after them: thin things, which lie where room is left and
+  // move nothing else)
+  'driftwoodStickBroken',
+  'driftwoodStickCrooked',
+  'driftwoodStickForked',
 ] as const;
 
 /** A long thing that lies on the ground is asked for room at these shares of its length, and keeps this far from wood (m). */
@@ -765,6 +770,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   }
   const driftwoodLimb = scannedWood(photographs.driftwoodLimb, 'the limb of driftwood');
   const driftwoodLog = scannedWood(photographs.driftwoodLog, 'the log of driftwood');
+  const driftwoodSticks = scannedWood(photographs.driftwoodSticks, 'the sticks of driftwood');
   /** What a plant built of its own cut-out photograph is drawn with, and its shadow. */
   function cutOutLook(
     photograph: HTMLImageElement,
@@ -1350,10 +1356,13 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     // hedge's front stops it; less of it behind the lagoon's beach, which no storm beats on.
     ...(
       [
-        ['driftwood', models.driftwood, driftwoodLimb],
-        ['driftwoodLog', models.driftwoodLog, driftwoodLog],
+        ['driftwood', models.driftwood, driftwoodLimb, false],
+        ['driftwoodLog', models.driftwoodLog, driftwoodLog, false],
+        ['driftwoodStickBroken', models.driftwoodStickBroken, driftwoodSticks, true],
+        ['driftwoodStickCrooked', models.driftwoodStickCrooked, driftwoodSticks, true],
+        ['driftwoodStickForked', models.driftwoodStickForked, driftwoodSticks, true],
       ] as const
-    ).map(([name, model, material]): PlantKind => ({
+    ).map(([name, model, material, isAStick]): PlantKind => ({
       name,
       config: kinds[name],
       parts: [{ model, material }],
@@ -1364,11 +1373,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const behindTheLagoonBeach = inBelt(spot.behindLagoon, -1.5, 1, 0.7);
         const chance = Math.max(0.8 * atTheBeachTop, 0.2 * behindTheLagoonBeach);
         if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
-        // (the sea throws up twigs and whole limbs alike. Sticks as long as an arm lie about
-        // every large piece in the photographs: but a limb's scan drawn a fifth of its size is
-        // "a small smooth cream stick... bone-like, with little to say it is wood", and was
-        // taken out. Sticks want a shape of their own.)
-        return 0.5 + random() * random() * 1.0;
+        // (the sea throws up twigs and whole limbs alike: a limb or a log is anything from half
+        // its model's size to half as large again, most of them small; a stick is a stick, and
+        // has a shape of its own)
+        return isAStick ? 0.8 + random() * 0.5 : 0.5 + random() * random() * 1.0;
       },
       // (silver-grey, where the bark it wears is a warm buff; some keep a little of that)
       chooseColour(colour) {

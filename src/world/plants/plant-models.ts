@@ -26,7 +26,7 @@ import {
 import type { PlantModel } from './plant-shape';
 import { atollFern } from './atoll-fern';
 import { coconutSprout, sproutedNut } from './coconut-sprouts';
-import { driftwood, driftwoodFromAfar } from './driftwood';
+import { driftwood, driftwoodFromAfar, driftwoodStick } from './driftwood';
 import type { PlantScans } from './scans';
 import { spiderLily } from './spider-lily';
 import { createFallenPisoniaLeaf } from './pisonia-leaves';
@@ -86,6 +86,9 @@ export interface PlantModels {
   coralLump: PlantModel;
   driftwood: PlantModel;
   driftwoodLog: PlantModel;
+  driftwoodStickBroken: PlantModel;
+  driftwoodStickCrooked: PlantModel;
+  driftwoodStickForked: PlantModel;
   deadBush: PlantModel;
   fallenLeaf: PlantModel;
   coconut: PlantModel;
@@ -208,6 +211,9 @@ export function createPlantModels(scans: PlantScans): PlantModels {
       full: driftwood(scans.driftwoodLog, 'log'),
       simpler: driftwoodFromAfar(scans.driftwoodLog, 'log'),
     },
+    driftwoodStickBroken: onlyShape(driftwoodStick(scans.driftwoodSticks.broken, 'brokenStick')),
+    driftwoodStickCrooked: onlyShape(driftwoodStick(scans.driftwoodSticks.crooked, 'crookedStick')),
+    driftwoodStickForked: onlyShape(driftwoodStick(scans.driftwoodSticks.forked, 'forkedStick')),
     deadBush: deadBush(() => createShapeRandom(DEAD_BUSH_SEED)),
     fallenLeaf: onlyShape(createFallenPisoniaLeaf()),
     coconut: { full: coconut(), simpler: coconutFromAfar() },

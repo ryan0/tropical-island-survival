@@ -49,7 +49,7 @@ async function fetchWhatIsMissing(source: ScanSource): Promise<void> {
   }
 }
 
-// ---- reading a glTF file's one mesh ----
+// ---- reading one mesh of a glTF file ----
 
 interface Gltf {
   accessors: {
@@ -99,10 +99,12 @@ interface Mesh {
   triangles: number[];
 }
 
-function meshOf(file: string): Mesh {
+function meshOf(file: string, piece: number): Mesh {
   const gltf = JSON.parse(readFileSync(file, 'utf8')) as Gltf;
   const folder = path.dirname(file);
-  const [{ attributes, indices }] = gltf.meshes[0].primitives;
+  if (piece >= gltf.meshes.length)
+    throw new Error(`${file} has ${gltf.meshes.length} pieces: none is its piece ${piece}`);
+  const [{ attributes, indices }] = gltf.meshes[piece].primitives;
   return {
     positions: numbersOf(gltf, folder, attributes.POSITION),
     normals: numbersOf(gltf, folder, attributes.NORMAL),
@@ -111,11 +113,12 @@ function meshOf(file: string): Mesh {
   };
 }
 
-/** The scan with its corners welded and cut down to `keeps` of them, as a glTF file in `work`. */
+/** One piece of the scan with its corners welded and cut down to `keeps` of them, by way of a glTF file in `work`. */
 function cutDown(
   source: string,
   work: string,
   name: string,
+  piece: number,
   keeps: number,
   movedAtMost: number,
 ): Mesh {
@@ -124,7 +127,7 @@ function cutDown(
   const run = (...words: string[]) => execFileSync(GLTF_TRANSFORM, words, { stdio: 'pipe' });
   if (!existsSync(welded)) run('weld', source, welded);
   run('simplify', welded, cut, '--ratio', String(keeps), '--error', String(movedAtMost));
-  return meshOf(cut);
+  return meshOf(cut, piece);
 }
 
 // ---- laying it on the ground ----
@@ -319,6 +322,8 @@ const asDataUrl = (file: string) =>
 const bytesOf = (dataUrl: string) => Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 const kB = (bytes: { length: number }) => `${(bytes.length / 1024).toFixed(0)} kB`;
 
+const picturesWritten = new Set<string>();
+
 async function cutScan(page: Page, scan: ScanRecipe): Promise<void> {
   const source = scanSources[scan.from];
   if (values.fetch) await fetchWhatIsMissing(source);
@@ -327,14 +332,18 @@ async function cutScan(page: Page, scan: ScanRecipe): Promise<void> {
   try {
     const { near, afar, movedAtMost } = scan.keeps;
     const model = path.join(folder, source.model);
-    const nearMesh = cutDown(model, work, 'near', near, movedAtMost);
-    const afarMesh = cutDown(model, work, 'afar', afar, movedAtMost);
+    const piece = scan.piece ?? 0;
+    const nearMesh = cutDown(model, work, 'near', piece, near, movedAtMost);
     // (both lie as the nearer shape does: one must stand in the other's place)
     const lie = lieOf(nearMesh.positions);
-    for (const [file, mesh] of [
-      [`${scan.name}.scan`, nearMesh],
-      [`${scan.name}-afar.scan`, afarMesh],
-    ] as const) {
+    const shapes: [string, Mesh][] = [[`${scan.name}.scan`, nearMesh]];
+    if (afar !== undefined) {
+      shapes.push([
+        `${scan.name}-afar.scan`,
+        cutDown(model, work, 'afar', piece, afar, movedAtMost),
+      ]);
+    }
+    for (const [file, mesh] of shapes) {
       const packed = packScannedShape(laid(mesh, lie));
       writeFileSync(path.join(SHAPES, file), packed);
       console.log(`${file}: ${mesh.triangles.length / 3} triangles, ${kB(packed)}`);
@@ -342,6 +351,10 @@ async function cutScan(page: Page, scan: ScanRecipe): Promise<void> {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+  // (pieces that share a picture have it written once)
+  const pictureName = scan.picture ?? scan.name;
+  if (picturesWritten.has(pictureName)) return;
+  picturesWritten.add(pictureName);
   const drawn = await page.evaluate(drawPicture, [
     asDataUrl(path.join(folder, source.colour)),
     asDataUrl(path.join(folder, source.skyReaches)),
@@ -351,9 +364,9 @@ async function cutScan(page: Page, scan: ScanRecipe): Promise<void> {
     WEBP_QUALITY,
   ] as const);
   const webp = bytesOf(drawn.webp);
-  writeFileSync(path.join(PICTURES, `${scan.name}.webp`), webp);
+  writeFileSync(path.join(PICTURES, `${pictureName}.webp`), webp);
   console.log(
-    `${scan.name}.webp: ${kB(webp)}, mean colour ${drawn.mean.map((part) => part.toFixed(0)).join(' ')}`,
+    `${pictureName}.webp: ${kB(webp)}, mean colour ${drawn.mean.map((part) => part.toFixed(0)).join(' ')}`,
   );
 }
 

@@ -173,7 +173,17 @@ function defineOnTheSea(water: Water, define: string, isDefined: boolean): void 
 
 /** What the cost switches can leave out, or draw plainly, besides the water. */
 export interface LandToLeaveOut {
-  instanceCells: Pick<InstanceCells, 'show' | 'isShown' | 'keepBindings' | 'setKeepBindings'>;
+  instanceCells: Pick<
+    InstanceCells,
+    | 'show'
+    | 'isShown'
+    | 'showNamed'
+    | 'isNamedShown'
+    | 'drawWhole'
+    | 'isDrawnWhole'
+    | 'keepBindings'
+    | 'setKeepBindings'
+  >;
   /** The scene, which the frame goes through once to work out where everything is. */
   scene: { autoUpdate: boolean };
   terrain: Terrain;
@@ -217,6 +227,14 @@ export function frameCostSwitches(
       land.instanceCells.show(kind, !on);
     },
     isOn: () => !land.instanceCells.isShown(kind),
+  });
+  /** One kind of plant left out, or a few that are much alike, with what is drawn for the nearest of them. */
+  const leaveOutNamed = (label: string, ...names: string[]): DebugSwitch => ({
+    label,
+    set(on) {
+      for (const name of names) land.instanceCells.showNamed(name, !on);
+    },
+    isOn: () => !land.instanceCells.isNamedShown(names[0]),
   });
   return [
     {
@@ -278,6 +296,31 @@ export function frameCostSwitches(
     leaveOut('plants'),
     leaveOut('rocks'),
     leaveOut('coral'),
+    // (what the sittings of 8 December 2026 added to the land, each by itself: the phone read 35
+    // to 45 frames a second after them where it had read 45 to 55, and a frame's counts of
+    // triangles and draws were all but level)
+    leaveOutNamed("hide the hedge's young", 'youngBeachShrub'),
+    leaveOutNamed('hide the fallen leaves', 'fallenLeaf'),
+    leaveOutNamed(
+      'hide the driftwood',
+      'driftwood',
+      'driftwoodLog',
+      'driftwoodStickBroken',
+      'driftwoodStickCrooked',
+      'driftwoodStickForked',
+    ),
+    leaveOutNamed('hide the hedge', 'beachShrub'),
+    {
+      // What it costs that every square of plants, rocks and coral is drawn by a shader that may
+      // leave a dot out (dissolving.ts): with this on the stipple is out of those shaders, and
+      // squares come and go at once, as they did until 7 December 2026. A graphics card that
+      // sorts out what is hidden before it colours anything cannot do so for such a shader.
+      label: 'no stipple',
+      set(on) {
+        land.instanceCells.drawWhole(on);
+      },
+      isOn: () => land.instanceCells.isDrawnWhole,
+    },
     {
       label: 'hide ground',
       set(on) {

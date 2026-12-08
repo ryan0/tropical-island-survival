@@ -69,6 +69,21 @@ export interface PlantKindConfig {
   };
 }
 
+/** A stick of driftwood, of whichever of the three shapes: thin, and not seen from far. */
+const STICK_OF_DRIFTWOOD: PlantKindConfig = {
+  liesOnTheGround: true,
+  keepsItsLengthClear: true,
+  count: 22,
+  // (thin as it is, the grass keeps off it)
+  stands: { storey: 'ground', wood: 0.06, leaves: [0, 0.1] },
+  tries: 20000,
+  ground: [0.9, 2.6],
+  reach: 1,
+  shownWithin: 60,
+  simplerBeyond: 0,
+  castsShadow: true,
+};
+
 export const plantsConfig = {
   /**
    * What falls from a palm lies under it: the chance that a spot tried for a fallen frond, or for
@@ -553,14 +568,17 @@ export const plantsConfig = {
       castsShadow: true,
     },
     /**
-     * Driftwood at the top of the beaches: limbs the sea threw up, bleached silver. Two pieces,
-     * a forked limb and a log: of one shape alone, "every piece is plainly the same".
+     * Driftwood at the top of the beaches: limbs the sea threw up, bleached silver. Two large
+     * pieces, a forked limb and a log (of one shape alone, "every piece is plainly the same"),
+     * and three sticks. (Ninety large pieces and no sticks: "the driftwood looks great but I
+     * think less would be better or else swap out some of the larger pieces with more smaller
+     * sticks", Ryan, 8 December 2026.)
      */
     driftwood: {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
       shadesTheGround: 0.12,
-      count: 54,
+      count: 22,
       // (the room a forked limb takes: with a thin stick's, a tuft of grass grew through its fork)
       stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.3] },
       tries: 30000,
@@ -574,7 +592,7 @@ export const plantsConfig = {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
       shadesTheGround: 0.12,
-      count: 36,
+      count: 14,
       stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.3] },
       tries: 30000,
       ground: [0.9, 2.6],
@@ -583,6 +601,9 @@ export const plantsConfig = {
       simplerBeyond: 14,
       castsShadow: true,
     },
+    driftwoodStickBroken: STICK_OF_DRIFTWOOD,
+    driftwoodStickCrooked: STICK_OF_DRIFTWOOD,
+    driftwoodStickForked: STICK_OF_DRIFTWOOD,
     coralLump: {
       count: 520,
       tries: 80000,
@@ -685,7 +706,9 @@ export const plantsConfig = {
       simplerBeyond: 32,
       castsShadow: true,
       apart: 6.2,
-      cellSize: 64,
+      // (small squares, so that the stems' shape for close up is drawn for the trees at hand)
+      cellSize: 20,
+      closeUpWithin: 14,
     },
     /** Beach sunflower: scrambling thickets at the wood's edge behind the hedge and at the lagoon's. */
     beachSunflower: {

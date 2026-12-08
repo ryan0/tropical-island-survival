@@ -151,8 +151,12 @@ function naupakaMound(
 // fourth round.
 const YOUNG_NAUPAKA_GROWN = 0.2;
 const YOUNG_NAUPAKA = { ...NAUPAKA_ROSETTES_STAND, darkensBelow: 0.25 } as const;
+// (and gathered into fewer forks: forked as finely as a bush, nine tenths of a young plant's
+// triangles were its wood, 612 of 676 near the eye)
 const YOUNG_NAUPAKA_WOOD: Wood = {
   ...NAUPAKA_WOOD,
+  twigGroups: { round: 5, up: 2 },
+  branchGroups: 2,
   thick: { stem: 0.026, branch: 0.018, twig: 0.011, tip: 0.008 },
   shade: [0.74, 0.74, 0.62],
 };

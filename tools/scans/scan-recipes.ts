@@ -61,17 +61,32 @@ export const scanSources = {
     'Dead Quiver Branch 02 (Poly Haven)',
     'Greg Zaal and Jenelle van Heerden',
   ),
+  // Three dry branches off a forest floor, each a piece of its own in the one model: a short
+  // broken length, a crooked stick as long as an arm, and a longer one that forks into twigs.
+  dryBranches: polyHaven(
+    'dry_branches_medium_01',
+    'Dry Branches Medium 01 (Poly Haven)',
+    'Rico Cilliers',
+  ),
 } satisfies Record<string, ScanSource>;
 
 export interface ScanRecipe {
   /** What its files are named: `<name>.scan`, `<name>-afar.scan` and `<name>.webp`. */
   name: string;
   from: keyof typeof scanSources;
+  /** For a model of several pieces: which of them, counted from nought as the model lists them. Its first if left out. */
+  piece?: number;
+  /**
+   * For pieces that share their model's one picture: the name it is written under, once, in
+   * place of each piece's own (`<picture>.webp`).
+   */
+  picture?: string;
   /**
    * The share of the scan's corners kept for the shape near the eye and for the one from afar,
-   * and how far a corner may be moved to get there, as a share of the thing's size.
+   * and how far a corner may be moved to get there, as a share of the thing's size. With no
+   * `afar` it has the one shape, and no `<name>-afar.scan`.
    */
-  keeps: { near: number; afar: number; movedAtMost: number };
+  keeps: { near: number; afar?: number; movedAtMost: number };
   /** Its picture's side (dots). */
   pictureSide: number;
   /**
@@ -126,7 +141,22 @@ const DRIFTWOOD = {
   bleached: SEA_BLEACHED,
 } as const;
 
+// Sticks: a seventh of each one's triangles, which is as far as it will cut (its picture's
+// seams run its whole length, and a corner on a seam stays); the one shape, for a stick is
+// not seen from far; and one picture between the three, as their model has.
+const STICKS = {
+  from: 'dryBranches',
+  picture: 'driftwood-sticks',
+  keeps: { near: 0.14, movedAtMost: 0.01 },
+  pictureSide: 512,
+  shadeInItsHollows: 0.6,
+  bleached: SEA_BLEACHED,
+} as const;
+
 export const scans: ScanRecipe[] = [
   { name: 'driftwood-limb', from: 'deadBranch', ...DRIFTWOOD },
   { name: 'driftwood-log', from: 'deadStump', ...DRIFTWOOD },
+  { name: 'driftwood-stick-broken', piece: 0, ...STICKS },
+  { name: 'driftwood-stick-crooked', piece: 1, ...STICKS },
+  { name: 'driftwood-stick-forked', piece: 2, ...STICKS },
 ];
