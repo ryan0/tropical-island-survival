@@ -4340,7 +4340,11 @@ rest of his eleven notes, in the order agreed).
     coloured salmon as stripes, where a real one browns from its tip in blotches; one colour
     from end to end; a painted bar for a midrib; no frond at the tan-brown stage between gold
     and grey; and the shape's old faults (a stiff comb in one plane, no broad butt, no shadow
-    under it), which are decision 43's ground and were left alone.
+    under it), which are decision 43's ground and were left alone. (A third of the leaflets
+    browned at their ends alone was painted and not put to a judge: the frond came out a more
+    even orange, and its ends no browner to the eye. The picture is turned by each frond's own
+    colour, which reddens every brown in it: a frond that browns in blotches wants the turning
+    done in the picture, a few pictures of it, not one picture multiplied.)
   - *The single fallen leaves:* three in a hundred still green where seven were, duller, and
     every leaf lying flatter (its curl two thirds of what it was). Taken in five pairs of five
     and "close to invisible": the judge found it by counting dots. What it saw was the curl
