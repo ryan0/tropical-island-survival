@@ -28,6 +28,12 @@ export interface PlantKindConfig {
    */
   closeUpWithin?: number;
   /**
+   * Whether it lies along the ground: it is then tilted to the slope under its own length and
+   * breadth, and is not set down where the ground curves away from under it
+   * (`plantsConfig.lyingThings`). Left out for what stands, which stands upright on any slope.
+   */
+  liesOnTheGround?: boolean;
+  /**
    * How one of the kind stands, for the room it asks for among the others (standing-room.ts):
    * its storey, how far its wood reaches at the ground, and the heights its leaves begin at and
    * reach to, all for one of size 1. Left out for what merely lies on the ground.
@@ -78,6 +84,13 @@ export const plantsConfig = {
   /** Nothing is planted this near the hut or the footpaths. */
   clearOfHut: 6.5,
   clearOfPaths: 2.3,
+  /**
+   * A thing that lies along the ground is not set down where the ground under its middle or its
+   * sides is further than this (m) from the plane through its two ends: over a hollow it would
+   * bridge, and over a crest be half buried. (Set level at the height under its middle, with a
+   * chance tilt, a frond or a creeper on the slope of a beach had one end in the air.)
+   */
+  lyingThings: { groundCurvesAtMost: 0.12 },
 
   /**
    * The belts the plants grow in, in metres behind the back of a beach (islet-zones.ts,
@@ -332,6 +345,7 @@ export const plantsConfig = {
     },
     /** A dried palm frond lying under the trees. */
     fallenFrond: {
+      liesOnTheGround: true,
       count: 800,
       tries: 40000,
       ground: [1.8, 9],
@@ -342,6 +356,7 @@ export const plantsConfig = {
     },
     /** A mat of creeping beach vine. */
     vineMat: {
+      liesOnTheGround: true,
       count: 230,
       stands: { storey: 'ground', wood: 0, leaves: [0, 0.15], creeps: true },
       tries: 60000,
@@ -355,6 +370,7 @@ export const plantsConfig = {
     },
     /** A mat of beach pea, with its yellow flowers: behind the hedge and at the scrub's edge. */
     peaMat: {
+      liesOnTheGround: true,
       count: 120,
       stands: { storey: 'ground', wood: 0, leaves: [0, 0.2], creeps: true },
       tries: 60000,
@@ -372,6 +388,7 @@ export const plantsConfig = {
      * within `shownWithin` and grow in over the last three metres of it.
      */
     fallenLeaf: {
+      liesOnTheGround: true,
       count: 4400,
       tries: 160000,
       ground: [1.4, 9],
@@ -405,6 +422,7 @@ export const plantsConfig = {
     },
     /** Driftwood at the top of the beaches: limbs the sea threw up, bleached silver. */
     driftwood: {
+      liesOnTheGround: true,
       count: 90,
       stands: { storey: 'ground', wood: 0.15, leaves: [0, 0.3] },
       tries: 30000,
@@ -470,6 +488,7 @@ export const plantsConfig = {
     },
     /** A palm's trunk lying where it fell. */
     fallenTrunk: {
+      liesOnTheGround: true,
       count: 46,
       stands: { storey: 'ground', wood: 0.2, leaves: [0, 0.4] },
       tries: 20000,

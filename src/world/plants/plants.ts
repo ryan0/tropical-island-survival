@@ -266,6 +266,60 @@ function openingByDegrees<Opening extends Material>(
   return material;
 }
 
+/** How far a thing that lies on the ground reaches in its model: from so far to so far along it, and so far to each side (m). */
+interface Footprint {
+  from: number;
+  to: number;
+  aside: number;
+}
+
+function footprintOf(model: BufferGeometry): Footprint {
+  model.computeBoundingBox();
+  const box = model.boundingBox;
+  if (box === null) throw new Error('a model with no corners cannot lie on the ground');
+  return { from: box.min.x, to: box.max.x, aside: Math.max(-box.min.z, box.max.z) };
+}
+
+/**
+ * How a thing of that footprint lies at a spot, turned by `yaw` and of that scale: tilted so
+ * that its two ends rest on the ground (`pitch`, about its breadth) and it leans as the ground
+ * does across it (`roll`, about its length), with its own middle at `height`; and how far the
+ * ground under its middle or its sides is from the plane it lies in (m).
+ */
+function laidOnTheGround(
+  { from, to, aside }: Footprint,
+  x: number,
+  z: number,
+  yaw: number,
+  scaleAlong: number,
+  scaleAside: number,
+  groundHeight: (x: number, z: number) => number,
+): { pitch: number; roll: number; height: number; groundCurvesBy: number } {
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const heightAt = (along: number, across: number) =>
+    groundHeight(
+      x + along * scaleAlong * cos + across * scaleAside * sin,
+      z - along * scaleAlong * sin + across * scaleAside * cos,
+    );
+  const middle = (from + to) / 2;
+  const atFoot = heightAt(from, 0);
+  const atTip = heightAt(to, 0);
+  const atLeft = heightAt(middle, -aside);
+  const atRight = heightAt(middle, aside);
+  const rises = (atTip - atFoot) / (to - from);
+  const planeAtMiddle = (atFoot + atTip) / 2;
+  return {
+    pitch: Math.atan2(atTip - atFoot, (to - from) * scaleAlong),
+    roll: -Math.atan2(atRight - atLeft, 2 * aside * scaleAside),
+    height: atFoot - from * rises,
+    groundCurvesBy: Math.max(
+      Math.abs(heightAt(middle, 0) - planeAtMiddle),
+      Math.abs((atLeft + atRight) / 2 - planeAtMiddle),
+    ),
+  };
+}
+
 /** A leaf is drawn where the leaf atlas is more opaque than this. */
 const LEAF_CUTOFF = 0.5;
 
@@ -1370,6 +1424,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const crownReach = CROWN_SHARE_OF_REACH * reach;
     const { stands } = config;
     const { apart } = config;
+    // (what lies along the ground lies by its model's own length and breadth)
+    const lies = config.liesOnTheGround === true ? footprintOf(parts[0].model.full) : null;
     standing.length = 0;
     let planted = 0;
     for (let attempt = 0; attempt < config.tries && planted < config.count; attempt++) {
@@ -1416,17 +1472,25 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       )
         continue;
 
-      tilt.set((random() - 0.5) * 0.12, random() * FULL_TURN, (random() - 0.5) * 0.12);
-      turn.setFromEuler(tilt);
+      tilt.set((random() - 0.5) * 0.12, random() * FULL_TURN, (random() - 0.5) * 0.12, 'XYZ');
       scale.set(
         size * (0.85 + random() * 0.3),
         size * (0.8 + random() * 0.35),
         size * (0.85 + random() * 0.3),
       );
       position.set(x, height - 0.08 * size, z);
+      let groundCurvesAway = false;
+      if (lies !== null) {
+        const lying = laidOnTheGround(lies, x, z, tilt.y, scale.x, scale.z, groundHeight);
+        // (turned first, then tilted about its own length and breadth)
+        tilt.set(lying.roll, tilt.y, lying.pitch, 'YZX');
+        position.y = lying.height - 0.08 * size;
+        groundCurvesAway = lying.groundCurvesBy > plantsConfig.lyingThings.groundCurvesAtMost;
+      }
+      turn.setFromEuler(tilt);
       chooseColour(colour);
       // Checked last, after every random draw, so that the other plants do not move.
-      if (isInRock(x, z, 0.3 * size)) continue;
+      if (isInRock(x, z, 0.3 * size) || groundCurvesAway) continue;
 
       for (const drawn of meshes) {
         if (!drawn.takes(size)) continue;
