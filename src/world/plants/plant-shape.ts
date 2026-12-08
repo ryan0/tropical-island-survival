@@ -79,7 +79,7 @@ export interface Stem {
    * Which of the plant's shapes it is part of: all of them unless it says. A thing made of many
    * thin stems (a cone of roots) has them bent and round near to, and few and straight from afar.
    */
-  drawnIn?: 'the nearer shapes' | 'the simpler shape';
+  drawnIn?: 'the nearer shapes' | 'the simpler shape' | 'the full shape' | 'the close-up';
   /**
    * For a twig that is there only close up: it is part of the shape for close up alone, and
    * shut it is a point here (its tip), so that it grows out as the eye comes near
@@ -350,7 +350,11 @@ function addStem(
         ? [full, simpler, closeUp]
         : stem.drawnIn === 'the simpler shape'
           ? [simpler]
-          : [full, closeUp];
+          : stem.drawnIn === 'the full shape'
+            ? [full]
+            : stem.drawnIn === 'the close-up'
+              ? [closeUp]
+              : [full, closeUp];
     for (const level of levels) {
       // (wound so that each side faces out of the stem. They faced in until 7 December 2026,
       // which a leaf atlas's two-sided material never showed; drawn with bark of its own, which

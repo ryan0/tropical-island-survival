@@ -23,6 +23,7 @@ const NAUPAKA = {
   // (one closed roof of rosettes)
   shell: [0.9, 1.03],
   cupSinksUnder: { flatter: 0.7, smaller: 0.86 },
+  darkInside: { share: 0.16, radii: 0.7, shade: 0.4, larger: 1.5 },
 } as const;
 // Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
 // that come out of the ground, so that nothing hangs in the air. A mound's rosettes are gathered
@@ -210,6 +211,7 @@ const SCRUB_WOOD: Wood = {
   footInwards: 0.5,
   twigsTurnUp: true,
   bows: 0.2,
+  stemsShowFromAfar: true,
 };
 /** A head of the size the largest is has this many rosettes; a smaller one fewer, as its surface is less. */
 const SCRUB_ROSETTES = { toAHead: 46, ofSize: 0.85 };

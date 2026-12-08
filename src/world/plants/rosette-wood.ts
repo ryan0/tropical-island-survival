@@ -28,6 +28,8 @@ export interface Wood {
    * rosettes hung in the sky.
    */
   branchesFromAfar?: boolean;
+  /** Whether its stems are drawn from afar: for a bush whose heads stand clear of the ground on bare wood. */
+  stemsShowFromAfar?: boolean;
   /**
    * For a crown looked up into from underneath, where straight twigs from one point were the
    * spokes of an umbrella: each twig has a knee, this share of its length off the straight
@@ -81,8 +83,13 @@ function gathered<Thing>(things: readonly Thing[], keyOf: (thing: Thing) => numb
 /**
  * The wood that carries a mound's rosettes: from each, a twig back to a fork it shares with its
  * neighbours; from each fork, a branch back to one of a few stems; and each stem down into the
- * ground by the mound's foot (or, for a tree's crown, back to the end of the limb that is its foot). Twigs and branches are there only close up, and grow out of what
- * they carry as the eye comes near; the stems are in the nearer shapes; from afar there is none.
+ * ground by the mound's foot (or, for a tree's crown, back to the end of the limb that is its foot).
+ * Twigs are there only close up, and grow out of the rosettes they carry as the eye comes near. The
+ * stems are in the nearer shapes; so are the branches, every one close up and from a few steps the
+ * lowest, each one straight length, which is what shows under a crown. From afar a bush whose heads
+ * stand clear of the ground has each stem as one plain length into its head. (Until 7 December 2026
+ * the branches too came only close up and from afar there was no wood: a bush with nothing behind
+ * it was a crown in the air over stubs of stem, "the leaves look to be floating".)
  */
 export function growWoodUnder(
   shrub: PlantShape,
@@ -179,6 +186,10 @@ export function growWoodUnder(
     Math.min(wood.branchGroups - 1, Math.floor(roundTheFoot(fork) * wood.branchGroups)),
   );
   const branchForks = branchGroups.map((group) => midway(foot, meanOf(group), wood.forksAt.branch));
+  /** The forks of the lowest twigs, whose branches show under the crown. */
+  const lowest = new Set(
+    forks.filter((_, which) => upFromTheFoot(twigGroups[which][0].centre) * up < 1),
+  );
   const branchForkOf = new Map<Triple, Triple>();
   branchGroups.forEach((group, which) => {
     for (const twigFork of group) branchForkOf.set(twigFork, branchForks[which]);
@@ -259,19 +270,28 @@ export function growWoodUnder(
   branchGroups.forEach((group, which) => {
     const fork = branchForks[which];
     for (const twigFork of group) {
-      // (a shrub's branch too is there only close up, and grows out of the fork it carries)
       if (wood.branchesFromAfar === true) {
         fromAfar(fork, twigFork, wood.thick.branch, wood.thick.twig);
-      } else if (wood.bows !== undefined) {
-        const towards = bowsTowards(fork, twigFork, wood.bows);
-        bowed(fork, towards, twigFork, wood.thick.branch, wood.thick.twig, 2, {
-          opensFrom: twigFork,
-        });
       } else {
-        shrub.addStem({
-          ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
-          opensFrom: twigFork,
-        });
+        if (wood.bows !== undefined) {
+          const towards = bowsTowards(fork, twigFork, wood.bows);
+          bowed(fork, towards, twigFork, wood.thick.branch, wood.thick.twig, 2, {
+            drawnIn: 'the close-up',
+          });
+        } else {
+          shrub.addStem({
+            ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
+            drawnIn: 'the close-up',
+          });
+        }
+        // (every branch, bowed, in the full shape too was 1,300 triangles more to each bush of the
+        // hedge, and 80 thousand to a frame)
+        if (lowest.has(twigFork)) {
+          shrub.addStem({
+            ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),
+            drawnIn: 'the full shape',
+          });
+        }
       }
     }
     const inTheGround: Triple = [
@@ -279,6 +299,18 @@ export function growWoodUnder(
       foot[1] - wood.rootedBelow,
       fork[2] + (foot[2] - fork[2]) * (1 - wood.footInwards),
     ];
+    if (wood.stemsShowFromAfar === true) {
+      // From afar, a stem is one plain length to its fork and one on into the middle of its head.
+      const intoItsHead = meanOf(group);
+      shrub.addStem({
+        ...stem(inTheGround, fork, wood.thick.stem, wood.thick.branch),
+        drawnIn: 'the simpler shape',
+      });
+      shrub.addStem({
+        ...stem(fork, intoItsHead, wood.thick.branch, wood.thick.twig),
+        drawnIn: 'the simpler shape',
+      });
+    }
     if (wood.branchesFromAfar === true) {
       fromAfar(inTheGround, fork, wood.thick.stem, wood.thick.branch);
     } else if (wood.bows !== undefined) {

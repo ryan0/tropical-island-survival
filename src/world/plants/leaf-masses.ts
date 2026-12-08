@@ -28,6 +28,15 @@ export interface LeafMass {
    */
   hasNoSecondLayer?: boolean;
   /**
+   * For a plant whose inside is its own bare wood: from a few steps that wood is too thin to
+   * see, and the plant was seen through, its leaves a shell hung in the air against the sky
+   * ("the floating leaves is still noticeable": Ryan, 7 December 2026). A layer of flat, darker
+   * sprigs well inside the first, in the nearer shapes: so many for each outer one, at so much
+   * of the mass's reach, so much darker and so much larger. (From afar a bush has a dark heart
+   * in their place: plant-shape.ts.)
+   */
+  darkInside?: { share: number; radii: number; shade: number; larger: number };
+  /**
    * For a tree's crown, which is looked up into: its sprigs low down and deep inside are
    * darkened only this much of what a bush's are (0 to 1). A bush is seen from above, and its
    * underside is dark; a crown's lowest sprays are the ones nearest the eye, the sun's own
@@ -434,8 +443,23 @@ export function addLeafMass(
       else addSprigCup(closeUp, sprig, region);
     }
   }
-  if (closeUp === null || mass.hasNoSecondLayer === true) return places;
   const [rx, ry, rz] = mass.radii;
+  if (mass.darkInside !== undefined) {
+    const { share, radii, shade, larger } = mass.darkInside;
+    const inside: LeafMass = {
+      ...mass,
+      radii: [rx * radii, ry * radii, rz * radii],
+      sprigs: Math.round(mass.sprigs * share),
+    };
+    const placedBy = innerStreams(`inside ${mass.centre.join()} ${mass.sprigs}`);
+    for (let i = 0; i < inside.sprigs; i++) {
+      const sprig = placeSprig(placedBy, inside, i);
+      const dark = { ...sprig, shade: darkened(sprig.shade, shade) };
+      addSprigCard(full, dark, sprig.size * larger, region);
+      if (closeUp !== null) addSprigCard(closeUp, dark, sprig.size * larger, region);
+    }
+  }
+  if (closeUp === null || mass.hasNoSecondLayer === true) return places;
   const inner: LeafMass = {
     ...mass,
     radii: [rx * INNER_SPRIGS.radii, ry * INNER_SPRIGS.radii, rz * INNER_SPRIGS.radii],
