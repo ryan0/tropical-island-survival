@@ -7,7 +7,13 @@ import {
   type Material,
   type Scene,
 } from 'three';
-import { createGoes, dissolvingByStipple, GOES_ATTRIBUTE, setGoes } from './dissolving';
+import {
+  createGoes,
+  DISSOLVES_OVER,
+  dissolvingByStipple,
+  GOES_ATTRIBUTE,
+  setGoes,
+} from './dissolving';
 
 // three.js draws an instanced mesh in full, on screen or not, in the picture and again in the
 // shadow pass. So a finished, static instanced mesh (plants, rocks) is regrouped into one mesh
@@ -100,11 +106,6 @@ interface Cell {
 }
 
 const USUAL_CELL_SIZE = 64;
-// A square gives one shape up for another, and comes and goes, over this much of the eye's way
-// (m): the last of the way out to where the simpler shape takes over, and to where the square
-// is shown no more. (Half of it to either side of where the simpler takes over drew the full
-// shape that much further off: 85 thousand triangles more in a frame along the hedge.)
-const DISSOLVES_OVER = 3;
 // A layer the camera does not draw: a kind that is left out is put on it. (Not `visible`, which says
 // which of a square's two shapes is drawn.)
 const NOT_DRAWN_LAYER = 31;

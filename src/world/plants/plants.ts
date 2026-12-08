@@ -14,6 +14,7 @@ import {
   type BufferGeometry,
   type IUniform,
   type Material,
+  type Scene,
   type Texture,
   type WebGLRenderer,
 } from 'three';
@@ -43,6 +44,7 @@ import {
   type Gloss,
 } from './leaf-light';
 import { paintDeadFrondPicture } from './dead-frond-picture';
+import { createFarShapes } from './far-shapes';
 import { FROND_CUTOFF } from './palm-pictures';
 import { softenedPicture, tonedPicture, type PlantPhotographs } from './photographs';
 import { createPlantModels, TALL_HEDGE_GROWN, type PlantModel } from './plant-models';
@@ -69,7 +71,6 @@ export interface PlantsDependencies {
   uniforms: Record<string, IUniform>;
   /** Draws a rosette's own leaves for the rosettes nearest the eye. */
   nearInstances: NearInstances;
-  /** The picture of one palm frond, for the fronds lying on the ground. */
   /** The palms' bark, for the stumps of palms. */
   palmBarkPicture: Texture;
   /** The palms' crowns: what falls from a palm, its fronds and its nuts, lies under it. */
@@ -77,6 +78,8 @@ export interface PlantsDependencies {
   instanceCells: InstanceCells;
   /** The most anisotropic filtering the graphics card offers. */
   maxAnisotropy: number;
+  /** For the one mesh of the plants as they stand from afar (far-shapes.ts). */
+  scene: Scene;
 }
 
 /** One mesh of a kind of plant; a kind of several parts has them standing in the same places. */
@@ -280,6 +283,13 @@ interface Footprint {
   from: number;
   to: number;
   aside: number;
+}
+
+/** How high a kind's model stands (m), as it is drawn from far off. */
+function heightOf(model: PlantModel): number {
+  const shape = model.simpler ?? model.full;
+  shape.computeBoundingBox();
+  return shape.boundingBox?.max.y ?? 0;
 }
 
 function footprintOf(model: BufferGeometry): Footprint {
@@ -1370,6 +1380,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const tinted = new Color();
 
   const crowns: Crown[] = [];
+  const farShapes = createFarShapes();
 
   const spot: Spot = {
     x: 0,
@@ -1445,6 +1456,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const { apart } = config;
     // (what lies along the ground lies by its model's own length and breadth)
     const lies = config.liesOnTheGround === true ? footprintOf(parts[0].model.full) : null;
+    // A kind that is seen from afar stands as a mound beyond where it is shown as itself.
+    const colourFromAfar = (plantsConfig.fromAfar.colours as Partial<Record<string, Rgb>>)[
+      kind.name
+    ];
+    const topOfModel = colourFromAfar === undefined ? 0 : heightOf(parts[0].model);
     standing.length = 0;
     let planted = 0;
     for (let attempt = 0; attempt < config.tries && planted < config.count; attempt++) {
@@ -1510,6 +1526,21 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       chooseColour(colour);
       // Checked last, after every random draw, so that the other plants do not move.
       if (isInRock(x, z, 0.3 * size) || groundCurvesAway) continue;
+      if (colourFromAfar !== undefined) {
+        farShapes.add({
+          x,
+          z,
+          from: position.y + (stands?.leaves[0] ?? 0) * scale.y,
+          to: position.y + topOfModel * scale.y * plantsConfig.fromAfar.mound.height,
+          reach: ((crownReach * (scale.x + scale.z)) / 2) * plantsConfig.fromAfar.mound.reach,
+          colour: tinted.setRGB(
+            colour.r * colourFromAfar[0],
+            colour.g * colourFromAfar[1],
+            colour.b * colourFromAfar[2],
+          ),
+          shownBeyond: config.shownWithin,
+        });
+      }
 
       for (const drawn of meshes) {
         if (!drawn.takes(size)) continue;
@@ -1590,6 +1621,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const kind = plantKinds.find((one) => one.name === name);
     if (kind === undefined) throw new Error(`no kind of plant is called ${name}`);
     plant(kind);
+  }
+  const plantsFromAfar = farShapes.build(dependencies.uniforms.uCameraPosition);
+  if (plantsFromAfar !== null) {
+    dependencies.scene.add(plantsFromAfar);
+    instanceCells.adopt('plants', plantsFromAfar);
   }
   return { crowns };
 }

@@ -63,7 +63,12 @@ Ryan directs it and judges it on his phone; Claude writes it.
   floating, clipping, popping, jagged edges, flat light, no thickness, straightness, scale), at a desktop's
   size as well as the phone's, and by a fresh helper shown only the photographs and our pictures
   (`docs/ROADMAP.md`, "Ryan's notes on the first sitting"). What is drawn finer near the eye must be the
-  same plant as what is drawn further off, and must come and go by degrees, never at once. A kind's green is
+  same plant as what is drawn further off, and must come and go by degrees, never at once: a square
+  of plants changes shape, and comes and goes, through a stipple over three metres
+  (`src/world/dissolving.ts`); what is drawn for the nearest of a kind grows by how far its pool
+  reaches (`src/world/near-instances.ts`); beyond where a bush is shown as itself it stands as a mound
+  (`src/world/plants/far-shapes.ts`). A still cannot show a swap: what a step changes at once is
+  measured by walking the eye (`tools/look/walk-changes.ts`). A kind's green is
   set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
   photographs"). What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`), and a saving is
   kept where a fresh helper, shown a build with it and one without from the same views (the build's stamp

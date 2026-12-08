@@ -1,4 +1,4 @@
-import { InstancedBufferAttribute, type Material } from 'three';
+import { InstancedBufferAttribute, type IUniform, type Material } from 'three';
 
 // A square of plants changes its shape, or comes and goes, over a few metres of the eye's way
 // and not in one frame (instance-cells.ts): while it does, a shape is drawn through a stipple
@@ -12,6 +12,11 @@ import { InstancedBufferAttribute, type Material } from 'three';
 
 /** The attribute: the share of the mesh's dots left out, and whether it takes the dots the other shape leaves (1) or leaves them (0). */
 const GOES = 'goes';
+// A shape comes or goes over this much of the eye's way (m): the last of the way out to where a
+// square's simpler shape takes over, or to where the square is shown no more. (Half of it to
+// either side of where the simpler takes over drew the full shape that much further off: 85
+// thousand triangles more in a frame along the hedge.)
+export const DISSOLVES_OVER = 3;
 /** One value for every instance of a mesh: it steps on once in this many instances. */
 const EVERY_INSTANCE = 1 << 30;
 
@@ -61,6 +66,42 @@ export function dissolvingByStipple(material: Material | Material[]): void {
       [GOES]: [0, 0],
     };
   }
+}
+
+/** The attribute an instance of a far shape says how far off it begins to be drawn with (m). */
+export const SHOWN_BEYOND_ATTRIBUTE = 'shownBeyond';
+
+/**
+ * Has a material draw each instance of a far shape only beyond its own `shownBeyond` metres
+ * from the eye, coming in through the stipple over the last of the way there: it takes the dots
+ * that the square it stands for leaves as that goes from sight (instance-cells.ts). Nearer, the
+ * instance is drawn at no size. `cameraPosition` is the shared uniform of where the eye is.
+ */
+export function comingInFromAfar(material: Material, cameraPosition: IUniform): void {
+  const changeBefore = material.onBeforeCompile.bind(material);
+  material.customProgramCacheKey = () => 'a far shape, coming in from afar';
+  material.onBeforeCompile = (shader, renderer) => {
+    changeBefore(shader, renderer);
+    // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
+    shader.uniforms.uCameraPosition = cameraPosition;
+    shader.vertexShader =
+      `attribute float ${SHOWN_BEYOND_ATTRIBUTE};\nuniform vec3 uCameraPosition;\nvarying vec2 vGoes;\n` +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        [
+          '#include <begin_vertex>',
+          `float cameIn = clamp( 1.0 + ( distance( instanceMatrix[3].xz, uCameraPosition.xz ) - ${SHOWN_BEYOND_ATTRIBUTE} ) / ${DISSOLVES_OVER.toFixed(1)}, 0.0, 1.0 );`,
+          'vGoes = vec2( 1.0 - cameIn, 1.0 );',
+          'transformed *= step( 0.001, cameIn );',
+        ].join('\n'),
+      );
+    const end = shader.fragmentShader.lastIndexOf('}');
+    shader.fragmentShader =
+      'varying vec2 vGoes;\n' +
+      shader.fragmentShader.slice(0, end) +
+      STIPPLE +
+      shader.fragmentShader.slice(end);
+  };
 }
 
 /** How far gone a mesh is, for all of its instances: whole to begin with. */

@@ -259,6 +259,7 @@ const plants = createPlants({
   palmCrowns: palms.crowns,
   instanceCells,
   maxAnisotropy,
+  scene,
 });
 // (after the palms and the plants: no tuft grows inside one)
 createGrass({

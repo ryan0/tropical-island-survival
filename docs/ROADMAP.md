@@ -4138,6 +4138,24 @@ things mended on the phone:
   that are left the eye stands inside a bush or under a crown, and every leaf near it is there in both
   pictures, a little larger or smaller. Only the phone can say how the stipple looks as it moves
   (sheet 47 has it still, dot for dot: nothing to see), and what the fillings cost a frame.
+- *5, a far shore* (`plants/far-shapes.ts`). Beyond where a bush or a small tree is shown as itself (150 to
+  320 m by its kind) there was nothing, and a shore across the lagoon stood bare under its palms. Each
+  of the hedge's bushes, the scrub, the beach sunflower, the pandanus and the heliotrope now stands
+  beyond that distance as a mound of twenty-one triangles, no two corners alike, in its kind's colour
+  from afar: 875 mounds in one mesh and one draw (18 thousand triangles; nearer than its distance a
+  mound is drawn at no size). A mound comes in through the stipple as its plant's square goes out by
+  it, taking the dots the square leaves. Its colour is measured: a lone naupaka at 240 m is 63 95 27 as
+  itself and was 33 68 11, then 106 134 53, then 67 95 37 as its mound (the colours multiply straight
+  through, with no curve between); in the build they are a little darker than that, as a hedge's
+  bushes shade each other. A mound is 0.72 of its plant's reach and 0.9 of its height: as wide as a
+  loose bush of scrub it was a green hill. Sheet 48 (home's shore from the west arm, 180 m, as it was,
+  with mounds, and with the plants themselves drawn that far for the comparison).
+- *What a frame draws after the second step and this:* 1427 thousand triangles in 714 draws at the hedge,
+  1435 in 782 inland, 1124 in 641 in the clearing, 961 in 507 in the grove, 982 in 469 from the lagoon,
+  1150 in 594 along the hedge: a thirtieth more triangles than the fourth sitting ended with, and a
+  fiftieth more draws. 2,406 plants stand, none clashing.
+- *Next of the order:* the pilots from the study (driftwood from a scan, one shrub by its form, the
+  grass), then the ground's own (far fewer nuts and no heaps, fresh green fall, the feet of trees).
 
 ## Later
 

@@ -85,6 +85,28 @@ export const plantsConfig = {
   clearOfHut: 6.5,
   clearOfPaths: 2.3,
   /**
+   * The kinds that stand as mounds beyond where they are shown as themselves (far-shapes.ts),
+   * and each one's colour from afar: what its mound's is multiplied from. Measured against the
+   * kind itself drawn that far off, in the sun at noon.
+   */
+  fromAfar: {
+    // (a lone naupaka at 240 m measures 63 95 27 as itself and 67 95 37 as its mound at these
+    // colours times 1.18; in a hedge the bushes shade each other, and the mounds are darker by
+    // that much)
+    colours: {
+      beachShrub: [0.195, 0.265, 0.145],
+      scrubBush: [0.195, 0.265, 0.145],
+      beachSunflower: [0.23, 0.29, 0.145],
+      screwPine: [0.16, 0.205, 0.145],
+      treeHeliotrope: [0.255, 0.28, 0.23],
+    },
+    /**
+     * A mound's reach and height as shares of its plant's own: a plant is not full to its
+     * furthest leaf, and a mound as wide as a loose bush of scrub was a green hill.
+     */
+    mound: { reach: 0.72, height: 0.9 },
+  },
+  /**
    * A thing that lies along the ground is not set down where the ground under its middle or its
    * sides is further than this (m) from the plane through its two ends: over a hollow it would
    * bridge, and over a crest be half buried. (Set level at the height under its middle, with a
