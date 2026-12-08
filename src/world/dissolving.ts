@@ -90,7 +90,7 @@ export function comingInFromAfar(material: Material, cameraPosition: IUniform): 
         '#include <begin_vertex>',
         [
           '#include <begin_vertex>',
-          `float cameIn = clamp( 1.0 + ( distance( instanceMatrix[3].xz, uCameraPosition.xz ) - ${SHOWN_BEYOND_ATTRIBUTE} ) / ${DISSOLVES_OVER.toFixed(1)}, 0.0, 1.0 );`,
+          `float cameIn = clamp( 1.0 + ( distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) - ${SHOWN_BEYOND_ATTRIBUTE} ) / ${DISSOLVES_OVER.toFixed(1)}, 0.0, 1.0 );`,
           'vGoes = vec2( 1.0 - cameIn, 1.0 );',
           'transformed *= step( 0.001, cameIn );',
         ].join('\n'),

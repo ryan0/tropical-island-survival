@@ -43,7 +43,7 @@ import {
   shiningAsWaxDoes,
   type Gloss,
 } from './leaf-light';
-import { paintDeadFrondPicture } from './dead-frond-picture';
+import { paintDeadFrondPicture, paintFreshFrondPicture } from './dead-frond-picture';
 import { createFarShapes } from './far-shapes';
 import { FROND_CUTOFF } from './palm-pictures';
 import { softenedPicture, tonedPicture, type PlantPhotographs } from './photographs';
@@ -172,6 +172,7 @@ const PLANTED_IN_ORDER = [
   'vineMat',
   'peaMat',
   'fallenFrond',
+  'freshFrond',
   'deadBush',
   'fallenLeaf',
   'driftwood',
@@ -224,7 +225,11 @@ function growingAsTheEyeNears(
         [
           '#include <begin_vertex>',
           '#ifdef USE_INSTANCING',
-          ` transformed *= 1.0 - smoothstep( ${fully.toFixed(1)} * uNearReach, ${notAtAll.toFixed(1)} * uNearReach, distance( instanceMatrix[3].xz, uCameraPosition.xz ) );`,
+          // (where the instance is in the world: its own matrix places it within its square
+          // (instance-cells.ts), and measured from that alone every fallen leaf on the island
+          // was further than nine metres from any eye and drawn at no size, from the day they
+          // were given this, 7 December 2026, to the next)
+          ` transformed *= 1.0 - smoothstep( ${fully.toFixed(1)} * uNearReach, ${notAtAll.toFixed(1)} * uNearReach, distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) );`,
           '#endif',
         ].join('\n'),
       );
@@ -756,6 +761,15 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
     'fallen fronds',
   );
+  // One lately fallen is green to yellow, its leaflets all but whole.
+  const freshFronds = lightLeavesFromBothSides(
+    new MeshLambertMaterial({
+      map: paintFreshFrondPicture(dependencies.maxAnisotropy),
+      alphaTest: FROND_CUTOFF,
+      side: DoubleSide,
+    }),
+    'fronds lately fallen',
+  );
   const isUnderAPalm = crownsOver(dependencies.palmCrowns);
   const isUnderAPalmsBunch = crownsOver(
     dependencies.palmCrowns.map((crown) => ({
@@ -1060,6 +1074,31 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     },
     {
+      // A frond lately fallen: where the dry ones lie, one to a dozen of them.
+      name: 'freshFrond',
+      config: kinds.freshFrond,
+      parts: [{ model: models.fallenFrond, material: freshFronds }],
+      sizeAt({ x, z, height }) {
+        if (isOffGround(height, kinds.freshFrond.ground)) return 0;
+        const chance = fallenHere(x, z, plantsConfig.fallenFromPalms.fronds);
+        if (random() > chance * fewerFarFromHome(x, z)) return 0;
+        return 0.75 + random() * 0.45;
+      },
+      // Green as it fell, or yellow as the palm let it go: its picture is a living frond's
+      // green, which the longer it has lain is the more a yellow and then an ochre.
+      chooseColour(colour) {
+        // (multiplied further towards yellow, the yellowest were an orange past what a screen
+        // shows: "lime" and "lemon" in the sun)
+        const brightness = 1.1 + random() * 0.3;
+        const yellowed = random() ** 1.5;
+        colour.setRGB(
+          brightness * (1 + 0.32 * yellowed),
+          brightness * (1 + 0.04 * yellowed),
+          brightness * (1 - 0.15 * yellowed),
+        );
+      },
+    },
+    {
       // The creepers: a mat of them out over the back of the ocean beach, further out and wider
       // the harder the sea beats; a thread of them behind the lagoon's; a few under the scrub.
       name: 'vineMat',
@@ -1117,11 +1156,26 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
       // (tan, brown and grey-brown, and one in twelve lately fallen and an ochre yellow: brighter,
       // its red was past what a screen shows and its veins with it, "flat lemon")
+      // And lately fallen: one in fourteen still the green of the living leaf, a little
+      // yellowed already ("would expect to see some fallen fresher/green leaves").
       chooseColour(colour) {
         const brightness = 0.7 + random() * 0.5;
-        if (random() < 0.08) {
+        const fell = random();
+        const { leavesStillGreen, leavesGoneYellow } = plantsConfig.fallenFromPalms;
+        if (fell < leavesGoneYellow) {
           const yellow = 0.74 + random() * 0.24;
           colour.setRGB(yellow * 1.04, yellow * 0.95, yellow * 0.56);
+          return;
+        }
+        if (fell < leavesGoneYellow + leavesStillGreen) {
+          const [red, green, blue] = plantsConfig.tones.fallenLeafStillGreen;
+          const lightness = 0.76 + random() * 0.26;
+          const yellowing = random() * 0.5;
+          colour.setRGB(
+            lightness * red * (1 + 0.3 * yellowing),
+            lightness * green * (1 + 0.12 * yellowing),
+            lightness * blue * (1 - 0.35 * yellowing),
+          );
           return;
         }
         const greyed = random();
@@ -1183,7 +1237,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const behindTheLagoonBeach = inBelt(spot.behindLagoon, -1.5, 1, 0.7);
         const chance = Math.max(0.8 * atTheBeachTop, 0.2 * behindTheLagoonBeach);
         if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
-        // (the sea throws up twigs and whole limbs alike)
+        // (the sea throws up twigs and whole limbs alike. Sticks as long as an arm lie about
+        // every large piece in the photographs: but a limb's scan drawn a fifth of its size is
+        // "a small smooth cream stick... bone-like, with little to say it is wood", and was
+        // taken out. Sticks want a shape of their own.)
         return 0.5 + random() * random() * 1.0;
       },
       // (silver-grey, where the bark it wears is a warm buff; some keep a little of that)

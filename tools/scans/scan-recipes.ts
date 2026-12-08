@@ -82,25 +82,34 @@ export interface ScanRecipe {
   /**
    * For wood the sea and the sun have had: its picture is brought to this mean lightness (0 to
    * 255) with its lights and darks so many times as far apart, keeps this share of its own
-   * colour, and what it loses turns this silver. Left as it is if left out.
+   * colour, and what it loses turns this silver; and nothing in it is left darker than
+   * `darkest`. Left as it is if left out.
    */
   bleached?: {
     lightness: number;
     contrast: number;
+    darkest: number;
     colourKept: number;
     silver: readonly [number, number, number];
   };
 }
 
 // Wood the sea and the sun have had. The scans are of branches that never saw the sea, tan and
-// orange (135 108 81): as light as the photograph of a bleached branch the built driftwood wore,
-// their bark's wide patches were white in the sun and showed nothing; and keeping a fifth of
-// their own colour they were "warm tan, cream and yellow-beige... like a freshly fallen branch",
-// where the photographs' wood is "silver-white in sun and cool grey in shade" (a blind judge, 8
-// December 2026).
+// orange (135 108 81), and four bleachings were put to fresh judges on 8 December 2026, the
+// last three blind against the one before. As light as the photograph of a bleached branch the
+// built driftwood wore, their bark's wide patches were white in the sun and showed nothing.
+// Keeping a fifth of their own colour they were "warm tan, cream and yellow-beige... like a
+// freshly fallen branch". Keeping a twentieth, a cool silver, their lights and darks half as far
+// apart again: "silver-grey... about as bright as the sand: very like the two logs" of a
+// photograph. A critic then asked for warm bone and for nothing black, and both were tried:
+// warmer and darker was taken in three pairs of five ("too brown and too dark against the white
+// sand... a fresh brown log"), and paler and warm in one ("cream-yellow, soft and flat... a bone").
+// So the cool silver stands, with only a floor under its darks: its broken ends were "jagged
+// black teeth" to every judge.
 const SEA_BLEACHED = {
   lightness: 126,
   contrast: 1.5,
+  darkest: 58,
   colourKept: 0.05,
   silver: [0.985, 0.992, 1.0],
 } as const;

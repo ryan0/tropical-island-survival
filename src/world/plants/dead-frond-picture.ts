@@ -4,11 +4,16 @@ import { createRandomStreams, type Random } from '../../core/random';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { FROND_CUTOFF } from './palm-pictures';
 
-// The picture a palm's frond wears once it has fallen and dried (things-on-the-ground.ts): one
-// frond, its foot on the left. A living frond's leaflets are an even comb, and a dead frond that
-// wore the living one's picture with its green taken out was "a perfect comb" to every judge
-// shown it beside photographs. Dry leaflets fold to narrow strips and hang closer; they bend, lie
-// across one another, break, and drop in runs; and a frond weathers stretch by stretch.
+// The picture a palm's frond wears once it has fallen (things-on-the-ground.ts): one frond, its
+// foot on the left. A living frond's leaflets are an even comb, and a dead frond that wore the
+// living one's picture with its green taken out was "a perfect comb" to every judge shown it
+// beside photographs. Dry leaflets fold to narrow strips and hang closer; they bend, lie across
+// one another, break, and drop in runs; and a frond weathers stretch by stretch.
+//
+// And one lately fallen, which a gust tore off green or the palm let go yellow: its leaflets
+// are nearly all there and nearly in line, green by the rib and yellowing to their ends. (Every
+// frond on the ground was long dead: "would expect to see some fallen fresher/green leaves and
+// foliage", Ryan, 7 December 2026.)
 const WIDTH = 1024;
 const HEIGHT = 256;
 // The frond the picture is laid on is so long and so far across (things-on-the-ground.ts).
@@ -26,26 +31,83 @@ const LEAFLET = {
   leaves: [70, 34] as const,
   /** How far one may lie out of line with its neighbours: most a little, a few far (degrees). */
   outOfLine: [5, 17] as const,
-  /** The shares that are broken short, that are kinked, and that lie along the one before. */
-  broken: 0.3,
-  kinked: 0.1,
-  liesOnItsNeighbour: 0.22,
-  /** How often a run of them is gone, and how many go together at most. */
-  runGone: 0.05,
+  /** How many go together at most, where a run of them is gone. */
   goneTogether: 4,
   /** Its two halves either side of its fold: the one the light is on, and the other. */
   fold: [1.14, 0.8] as const,
 };
-// What a dry leaflet's colour runs between, as the picture's numbers (the page brightens them):
-// straw where it has kept dry, grey-brown where sun and rain have had it, and a few rusted.
-const STRAW = [98, 83, 56] as const;
-const WEATHERED = [74, 68, 60] as const;
-const RUSTED = [66, 49, 34] as const;
-const RUSTED_SHARE = 0.1;
-const RIB_COLOURS = { foot: [56, 42, 28], middle: [104, 84, 50], tip: [88, 74, 50] } as const;
-const deadFrondStreams = createRandomStreams(731905284);
 
 type Colour = readonly [number, number, number];
+
+/** How long a frond has lain: what has become of its leaflets, and what colour they and its rib are. */
+interface Fallen {
+  /** What its picture and its stream of random numbers are named. */
+  name: string;
+  /** The shares of its leaflets that are broken short, that are kinked, and that lie along the one before. */
+  broken: number;
+  kinked: number;
+  liesOnItsNeighbour: number;
+  /** How often a run of them is gone. */
+  runGone: number;
+  /** How far out of line its leaflets lie, as a share of a long-dead frond's. */
+  outOfLine: number;
+  /**
+   * What a leaflet's colour runs between, as the picture's numbers (the page brightens them),
+   * stretch by stretch of the frond; and the colour of a few, and their share.
+   */
+  runsFrom: Colour;
+  runsTo: Colour;
+  aFew: Colour;
+  aFewShare: number;
+  /** How much of `runsTo` every leaflet takes on towards its end, 0 to 1. */
+  turnsTowardsItsEnd: number;
+  rib: { foot: Colour; middle: Colour; tip: Colour; lit: string };
+}
+
+// A dry frond: straw where it has kept dry, grey-brown where sun and rain have had it, and a
+// few leaflets rusted.
+const LONG_DEAD: Fallen = {
+  name: 'a dead frond',
+  broken: 0.3,
+  kinked: 0.1,
+  liesOnItsNeighbour: 0.22,
+  runGone: 0.05,
+  outOfLine: 1,
+  runsFrom: [98, 83, 56],
+  runsTo: [74, 68, 60],
+  aFew: [66, 49, 34],
+  aFewShare: 0.1,
+  turnsTowardsItsEnd: 0,
+  rib: {
+    foot: [56, 42, 28],
+    middle: [104, 84, 50],
+    tip: [88, 74, 50],
+    lit: 'rgba(150,128,88,0.55)',
+  },
+};
+// One lately fallen: a deep green by the rib (a living frond's, as the palms' own picture has
+// it) to a yellow-green, stretch by stretch, every leaflet yellower to its end, and a few gone
+// straw already; its rib green-yellow, brown only where it clasped the trunk.
+const LATELY_FALLEN: Fallen = {
+  name: 'a frond lately fallen',
+  broken: 0.07,
+  kinked: 0.05,
+  liesOnItsNeighbour: 0.1,
+  runGone: 0.012,
+  outOfLine: 0.45,
+  runsFrom: [50, 84, 30],
+  runsTo: [116, 112, 50],
+  aFew: [122, 104, 62],
+  aFewShare: 0.08,
+  turnsTowardsItsEnd: 0.45,
+  rib: {
+    foot: [70, 56, 30],
+    middle: [104, 112, 48],
+    tip: [96, 110, 44],
+    lit: 'rgba(160,168,96,0.55)',
+  },
+};
+const fallenFrondStreams = createRandomStreams(731905284);
 
 function rgb(colour: Colour, times: number): string {
   const [red, green, blue] = colour;
@@ -61,12 +123,14 @@ function between(from: Colour, to: Colour, share: number): Colour {
 }
 
 /**
- * One dry leaflet from the rib at `x`. `weathered` is how grey its stretch of the frond is, and
- * `angleBefore` the angle of the leaflet before it (degrees). Gives the angle it lies at.
+ * One leaflet from the rib at `x`. `weathered` is how far its stretch of the frond has turned
+ * (grey, on a dry frond; yellow, on one lately fallen), and `angleBefore` the angle of the
+ * leaflet before it (degrees). Gives the angle it lies at.
  */
 function paintLeaflet(
   context: CanvasRenderingContext2D,
   random: Random,
+  fallen: Fallen,
   x: number,
   ribY: number,
   side: number,
@@ -76,18 +140,23 @@ function paintLeaflet(
 ): number {
   const [few, far] = LEAFLET.outOfLine;
   const inLine = LEAFLET.leaves[0] + (LEAFLET.leaves[1] - LEAFLET.leaves[0]) * alongFrond ** 1.2;
-  const outOfLine = (random() - 0.5) * 2 * (few + far * random() ** 2);
-  const degrees = random() < LEAFLET.liesOnItsNeighbour ? angleBefore - 4 : inLine + outOfLine;
+  const outOfLine = (random() - 0.5) * 2 * (few + far * random() ** 2) * fallen.outOfLine;
+  const degrees = random() < fallen.liesOnItsNeighbour ? angleBefore - 4 : inLine + outOfLine;
   const angle = (degrees * Math.PI) / 180;
   const profile =
     0.6 + 0.4 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.08 + 0.92 * alongFrond)), 0.6);
   const length = LEAFLET.longest * profile * (LEAFLET.shortest + (1 - LEAFLET.shortest) * random());
-  const endsAt = random() < LEAFLET.broken ? 0.25 + 0.5 * random() : 1;
-  const bend = (random() - 0.5) * (random() < LEAFLET.kinked ? 0.7 : 0.2);
+  const endsAt = random() < fallen.broken ? 0.25 + 0.5 * random() : 1;
+  const bend = (random() - 0.5) * (random() < fallen.kinked ? 0.7 : 0.2);
   const colour =
-    random() < RUSTED_SHARE
-      ? RUSTED
-      : between(STRAW, WEATHERED, Math.min(1, Math.max(0, weathered + (random() - 0.5) * 0.5)));
+    random() < fallen.aFewShare
+      ? fallen.aFew
+      : between(
+          fallen.runsFrom,
+          fallen.runsTo,
+          Math.min(1, Math.max(0, weathered + (random() - 0.5) * 0.5)),
+        );
+  const atItsEnd = between(colour, fallen.runsTo, fallen.turnsTowardsItsEnd);
   const bright = 0.86 + 0.28 * random();
 
   const tipX = x + (length * Math.cos(angle)) / METRES_A_DOT.along;
@@ -116,7 +185,7 @@ function paintLeaflet(
     const towards = half === 0 ? 1 : -1;
     const shade = context.createLinearGradient(x, ribY, tipX, tipY);
     shade.addColorStop(0, rgb(colour, bright * lit * 1.06));
-    shade.addColorStop(1, rgb(colour, bright * lit * 0.76));
+    shade.addColorStop(1, rgb(atItsEnd, bright * lit * 0.76));
     context.fillStyle = shade;
     context.beginPath();
     middle.forEach(([middleX, middleY], step) => {
@@ -132,10 +201,10 @@ function paintLeaflet(
   return degrees;
 }
 
-/** The picture of a dead frond: its rib along the picture, its dry leaflets either side. */
-export function paintDeadFrondPicture(maxAnisotropy: number): CanvasTexture {
-  const { canvas, context } = createCanvas(WIDTH, HEIGHT, 'a dead palm frond');
-  const random = deadFrondStreams('a dead frond');
+/** The picture of a fallen frond: its rib along the picture, its leaflets either side. */
+function paintFallenFrondPicture(fallen: Fallen, maxAnisotropy: number): CanvasTexture {
+  const { canvas, context } = createCanvas(WIDTH, HEIGHT, fallen.name);
+  const random = fallenFrondStreams(fallen.name);
   const ribY = HEIGHT / 2;
   for (const side of [-1, 1]) {
     let weathered = random();
@@ -146,23 +215,33 @@ export function paintDeadFrondPicture(maxAnisotropy: number): CanvasTexture {
       const x = RIB.from + along * (RIB.to - RIB.from) + (random() - 0.5) * 5;
       // (a stretch of the frond greys together, and its neighbour stretch less or more)
       weathered = Math.min(1, Math.max(0, weathered + (random() - 0.5) * 0.3));
-      if (stillGone === 0 && random() < LEAFLET.runGone) {
+      if (stillGone === 0 && random() < fallen.runGone) {
         stillGone = 1 + Math.floor(random() * LEAFLET.goneTogether);
       }
       if (stillGone > 0) {
         stillGone--;
         continue;
       }
-      angleBefore = paintLeaflet(context, random, x, ribY, side, along, weathered, angleBefore);
+      angleBefore = paintLeaflet(
+        context,
+        random,
+        fallen,
+        x,
+        ribY,
+        side,
+        along,
+        weathered,
+        angleBefore,
+      );
     }
   }
   // The rib over them: broad and brown at its foot, where it clasped the trunk, straw beyond,
   // a thread at its tip; lighter along its upper side, as a thing that is round.
   const [thickAtFoot, thickAtTip] = RIB.thick;
   const along = context.createLinearGradient(0, 0, RIB.to, 0);
-  along.addColorStop(0, rgb(RIB_COLOURS.foot, 1));
-  along.addColorStop(0.3, rgb(RIB_COLOURS.middle, 1));
-  along.addColorStop(1, rgb(RIB_COLOURS.tip, 1));
+  along.addColorStop(0, rgb(fallen.rib.foot, 1));
+  along.addColorStop(0.3, rgb(fallen.rib.middle, 1));
+  along.addColorStop(1, rgb(fallen.rib.tip, 1));
   context.fillStyle = along;
   context.beginPath();
   context.moveTo(0, ribY - thickAtFoot / 2);
@@ -171,7 +250,7 @@ export function paintDeadFrondPicture(maxAnisotropy: number): CanvasTexture {
   context.lineTo(0, ribY + thickAtFoot / 2);
   context.closePath();
   context.fill();
-  context.strokeStyle = 'rgba(150,128,88,0.55)';
+  context.strokeStyle = fallen.rib.lit;
   context.lineWidth = 2;
   context.beginPath();
   context.moveTo(0, ribY - thickAtFoot / 4);
@@ -182,4 +261,14 @@ export function paintDeadFrondPicture(maxAnisotropy: number): CanvasTexture {
   picture.anisotropy = Math.min(4, maxAnisotropy);
   keepCoverageFarOff(picture, FROND_CUTOFF);
   return picture;
+}
+
+/** The picture of a frond long dead and dry. */
+export function paintDeadFrondPicture(maxAnisotropy: number): CanvasTexture {
+  return paintFallenFrondPicture(LONG_DEAD, maxAnisotropy);
+}
+
+/** The picture of a frond lately fallen, green to yellow. */
+export function paintFreshFrondPicture(maxAnisotropy: number): CanvasTexture {
+  return paintFallenFrondPicture(LATELY_FALLEN, maxAnisotropy);
 }

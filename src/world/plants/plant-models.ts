@@ -26,6 +26,7 @@ import {
 import type { PlantModel } from './plant-shape';
 import { atollFern } from './atoll-fern';
 import { coconutSprout, sproutedNut } from './coconut-sprouts';
+import { driftwood, driftwoodFromAfar } from './driftwood';
 import type { PlantScans } from './scans';
 import { spiderLily } from './spider-lily';
 import { createFallenPisoniaLeaf } from './pisonia-leaves';
@@ -35,8 +36,6 @@ import {
   coralLump,
   coralLumpFromAfar,
   deadBush,
-  driftwood,
-  driftwoodFromAfar,
   fallenFrond,
   fallenFrondFromAfar,
   fallenTrunk,

@@ -69,6 +69,9 @@ export const plantsConfig = {
 
   fallenFromPalms: {
     fronds: [0.04, 0.9],
+    /** The share of the leaves under a tree that fell lately: still green, and gone yellow. */
+    leavesStillGreen: 0.07,
+    leavesGoneYellow: 0.1,
     // (and rather more under the middle of a crown, where a bunch hangs: `nutsUnderTheBunch`.
     // At nine in ten there, three times the rest of the crown's, each palm had a knot of nuts at
     // its foot: with the heaps somebody had gathered, "the piles of coconuts are not natural",
@@ -87,9 +90,12 @@ export const plantsConfig = {
   /**
    * A scanned limb of driftwood wears bare wood's grain over its own picture (wood-grain.ts):
    * the photograph of a bleached branch (`tones.driftwood`), laid so many times round the limb
-   * and so many times a metre along it; and that picture's mean lightness, toned (0 to 1).
+   * and so many times a metre along it; that picture's mean lightness, toned (0 to 1); and how
+   * dark its cracks may make the wood, as a share of the wood's own colour. (Its cracks at
+   * their own black were "thin black lines that kink at angles... the most artificial thing"
+   * near the eye, where a limb's knots turn them; all of it weakened, "the grain barely shows".)
    */
-  driftwoodsGrain: { round: 3, alongAMetre: 1.4, mean: 0.6 },
+  driftwoodsGrain: { round: 3, alongAMetre: 1.4, mean: 0.6, darkestCrack: 0.74 },
 
   /** Nothing is planted this near the hut or the footpaths. */
   clearOfHut: 6.5,
@@ -147,6 +153,10 @@ export const plantsConfig = {
     driftwood: [0.9, 0.9, 0.9],
     // (Pisonia's leaf, dead: what each fallen leaf's own colour then multiplies)
     fallenLeaf: [0.86, 0.74, 0.5],
+    // (and what a leaf lately fallen multiplies that by again to be green: greener than the
+    // dead leaf's olive, and no lighter. At 0.7 1.0 0.82, and lighter, it was a parrot's green
+    // among the browns)
+    fallenLeafStillGreen: [0.8, 0.98, 0.74],
     // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
     atollFern: [0.52, 0.54, 0.34],
     // (pale and a little grey: measured against two photographs of the tree in sun)
@@ -380,6 +390,20 @@ export const plantsConfig = {
       liesOnTheGround: true,
       count: 800,
       tries: 40000,
+      ground: [1.8, 9],
+      reach: 3.5,
+      shownWithin: 110,
+      simplerBeyond: 16,
+      castsShadow: false,
+    },
+    /**
+     * A frond lately fallen, green or yellowing: one to a dozen dry ones. (Every frond on the
+     * ground was long dead: "would expect to see some fallen fresher/green leaves and foliage".)
+     */
+    freshFrond: {
+      liesOnTheGround: true,
+      count: 64,
+      tries: 12000,
       ground: [1.8, 9],
       reach: 3.5,
       shownWithin: 110,

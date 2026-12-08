@@ -287,4 +287,8 @@ the git tag `build-78`.
     along the limb) carries what is seen near, and the scan's own picture, small, only its patches, knots and
     broken ends. A scan is also bleached, stretched and lit by the page's numbers: it is a shape and a
     surface to start from, as a photograph is, and not a finished thing. One scan is one shape: a kind
-    wants two at least, or every piece is plainly the same.
+    wants two at least, or every piece is plainly the same. And decision 43 held four times over on it
+    the same night: four sets of mends made on a critic's words (warmer, softer, tapered, flattened, with
+    sticks) each lost or drew its blind pairs against the scan as first bleached, and were taken out but
+    for what every close pair had taken (lower in the sand, fainter cracks). A critic's list says what is
+    wrong with one picture; it does not say that its opposite is better.

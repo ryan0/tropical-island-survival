@@ -297,7 +297,10 @@ async function drawPicture([colour, skyReaches, side, shade, bleached, quality]:
   for (let at = 0; at < dots.length; at += 4) {
     if (bleached != null) {
       const own = lightnessOf(at);
-      const bleachedTo = Math.max(0, bleached.lightness + (own - lightness) * bleached.contrast);
+      const bleachedTo = Math.max(
+        bleached.darkest,
+        bleached.lightness + (own - lightness) * bleached.contrast,
+      );
       for (let part = 0; part < 3; part++) {
         const itsOwn = (dots[at + part] * bleachedTo) / Math.max(own, 1);
         dots[at + part] =

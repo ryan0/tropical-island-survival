@@ -210,7 +210,7 @@ export function createSwayingBlades(
     // It rises out of its cards as the eye comes near, and is not suddenly there.
     const grows = [
       '#ifdef USE_INSTANCING',
-      ` transformed *= 1.0 - smoothstep( ${grownBetween[0].toFixed(1)} * uNearReach, ${grownBetween[1].toFixed(1)} * uNearReach, distance( instanceMatrix[3].xz, uCameraPosition.xz ) );`,
+      ` transformed *= 1.0 - smoothstep( ${grownBetween[0].toFixed(1)} * uNearReach, ${grownBetween[1].toFixed(1)} * uNearReach, distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) );`,
       '#endif',
     ].join('\n');
     shader.vertexShader =

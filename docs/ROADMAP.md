@@ -4183,19 +4183,59 @@ rest of his eleven notes, in the order agreed).
   which tool and page share). *The blind choice:* a fresh judge shown the built limb and the
   scan in five shuffled pairs beside photographs took the scan in all five ("thick, crooked...
   a ragged broken end and a snapped stub, which is what a real limb is"; the built one's "shapes
-  are not wood's... horns, tusks or wire"). *Its faults by that judge, and their mends:* tan and
-  cream, where the photographs' wood is silver in sun and grey in shade (a twentieth of the
-  scan's own colour kept where a fifth was, and its bark's patches darker: as light as the old
-  photograph's mean they were white in the sun and showed nothing); one stumpy shape repeated
-  (drawn 1.4 and 1.9 times slimmer for its length, and the second scan as a kind of its own,
-  `driftwoodLog`, 36 of the 90); on the sand and not in it (sunk a hand deep, and shaded where
-  it meets the sand); and soft near the eye, with no grain along the limb: **bare wood's grain
-  is laid over the scan's picture** (`wood-grain.ts`: the photograph of a bleached branch the
-  built driftwood wore, along the limb's length and round it by the way each part faces), under
-  which a picture of 1,024 dots, three times the weight, could not be told from 512 at twice
-  size. The page is 230 kB heavier (2.70 MB; 165 kB zipped). A frame draws what it did: the
-  fewer nuts pay for it (1423 thousand triangles in 709 draws at the hedge, 1431 in 776, 1124
-  in 641, 958 in 505, 979 in 467, 1152 in 595). Sheet 50.
+  are not wood's... horns, tusks or wire"). *Its first faults by that judge, and their mends:*
+  tan and cream, where the photographs' wood is silver in sun and grey in shade (a twentieth of
+  the scan's own colour kept where a fifth was, and its bark's patches darker: as light as the
+  old photograph's mean they were white in the sun and showed nothing); one stumpy shape
+  repeated (drawn 1.4 and 1.9 times slimmer for its length, and the second scan as a kind of
+  its own, `driftwoodLog`, 36 of the 90); on the sand and not in it (sunk a hand deep, and
+  shaded where it meets the sand); and soft near the eye, with no grain along the limb: **bare
+  wood's grain is laid over the scan's picture** (`wood-grain.ts`: the photograph of a bleached
+  branch the built driftwood wore, along each arm's own length and round it by the way each
+  part faces), under which a picture of 1,024 dots, three times the weight, could not be told
+  from 512 at twice size.
+  *Then four rounds of mends on a critic's words, each put blind against that state, and what
+  they taught* (the critic: it passes at ten metres and not at arm's length; ends black, grain
+  askew on the forked limb, on the sand and not in it, all pieces stout, cold chalk white where
+  wood is warm bone). (1) Warm bone, softer shade, nothing black, tapered, deeper, a third of
+  the pieces small sticks: taken in three pairs of five ("too brown and too dark against the
+  white sand... a fresh brown log"). (2) The same, paler: one of five ("cream-yellow, soft and
+  flat... a bone"; a stick drawn a fifth of a limb's size is "a small smooth cream stick... with
+  little to say it is wood"). So the colour and the light went back and the sticks out. (3) The
+  shape mends alone, the same pieces in both pictures: two each and one "cannot tell" ("flattened
+  like a slab", "a herring-bone pattern that no weathered wood has": the grain's new places).
+  (4) Without the flattening, the grain measured by how a corner faces: two of five, and the
+  three lost were the taper's ("tapers thin to a point... more like antler"). **What stands:**
+  the first scan's shape and colour, with what its close pairs took every time: lower in the
+  sand, the grain's cracks no blacker than three quarters of the wood, the grain along each
+  arm, and a floor under the picture's darks. *What every judge still listed, and no mend here
+  reaches:* it lies on the ground and not bedded in it (no sand banked against it, no creeper
+  over it, a faint shadow); its broken ends are dark crumpled lumps where a real end is pale
+  and splintered; only two shapes, neither long, many-limbed or tapering; no small sticks
+  about it. The scans are of a succulent's smooth branch: **a scan of real driftwood would
+  answer the surface and the ends** (the study lists one, CC BY, behind a login: Ryan's to
+  fetch), and sticks want a shape of their own. The page is 230 kB heavier (2.70 MB; 165 kB
+  zipped). A frame draws what it did: the fewer nuts pay for it. Sheet 50.
+- *Fresh fall (his 7).* **One frond in a dozen is lately fallen**: `freshFrond`, 64 of them
+  where 800 dry ones lie, the fallen frond's shape in a picture of its own from the same
+  painter (`dead-frond-picture.ts`, which now paints two states: long dead, and lately fallen,
+  green by the rib to yellow at the leaflets' ends, nearly all its leaflets there and in line).
+  Multiplied further towards yellow they were lime and lemon in the sun. And of the single
+  leaves under the trees, seven in a hundred are still green and ten gone yellow.
+  **A bug found by this, a day old:** those single leaves (`fallenLeaf`, 4,400 of them, 7
+  December) *had not been drawn at all* since the pass that made them grow in near the eye.
+  `growingAsTheEyeNears` measured an instance's distance from the eye by its own matrix, which
+  places it within its square (`instance-cells.ts`), not in the world: right for the near
+  pools it was written for, whose meshes stand at the world's origin, and for the leaves never
+  within nine metres of any eye. Found by making nine in ten green for a trial and seeing none,
+  then by hiding the kind and counting no dot changed, in every build back to the fourth
+  sitting's end. Now `( modelMatrix * instanceMatrix[3] ).xz`, in the three shaders that asked
+  (plants, grass, far shapes). *What this says of the fourth sitting's blind pairs:* the saving
+  that drew them only near "could not be told" because nothing was drawn either way. A saving
+  wants a picture that shows the thing is still there, as a trial does. Sheet 51.
+- *What a frame draws now* (the six views): 1424 thousand triangles in 716 draws, 1432 in 786,
+  1124 in 648, 959 in 514, 979 in 473, 1152 in 602: the triangles of before the sitting, and
+  two to nine draws more (the leaves' squares, now drawn, and the fresh fronds').
 
 ## Later
 
