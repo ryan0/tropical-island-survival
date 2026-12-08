@@ -113,8 +113,8 @@ const stainedAt = (height: number): number => {
   return AT_THE_GROUND + (1 - AT_THE_GROUND) * up * up * (3 - 2 * up);
 };
 
-/** A fluted trunk's rings are level from under the ground up to this height in its model (m): a hand over the ground's own, where its roots' backs lie. */
-const A_FOOT_IS_LEVEL_UP_TO = 0.2;
+/** A fluted trunk's rings are level from under the ground up to this height in its model (m): two hands over the ground's own, where its roots' backs lie. */
+const A_FOOT_IS_LEVEL_UP_TO = 0.32;
 // A trunk whose foot is roots has so many corners to each of them, at arm's length and from
 // further off: a root is a hand's breadth wide and a pace long. (With fourteen corners round a
 // foot of five or six ridges, a ridge was two faces and a point, "flat and faceted, with
@@ -291,6 +291,22 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
                     : {
                         round: Math.atan2(flutes.facesOut.z, flutes.facesOut.x) + beginsRound,
                         least: flutes.facesOut.least,
+                      },
+                before:
+                  at === 0
+                    ? undefined
+                    : {
+                        radius: radii[at - 1],
+                        by: flutes.by[at - 1] ?? 0,
+                        away: lengthOf(points[at - 1], points[at]),
+                      },
+                after:
+                  at + 2 >= points.length
+                    ? undefined
+                    : {
+                        radius: radii[at + 2],
+                        by: flutes.by[at + 2] ?? 0,
+                        away: lengthOf(points[at + 1], points[at + 2]),
                       },
               },
         drawnIn,

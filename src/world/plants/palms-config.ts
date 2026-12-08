@@ -243,11 +243,30 @@ export const palmsConfig = {
      * A trunk from its foot to its top: its shade at the ground, fading out by so far up it (as
      * a share of its length), and under the crown, coming in from so far up.
      */
+    /**
+     * The band of root stubs at a trunk's foot (root-stubs.ts): their picture (two hands'
+     * breadths of a real foot's) is laid `round` times round a trunk for each time the bark's
+     * is, fourteen times in all, and once up every `tall` metres; they are all there at the
+     * sand and gone by `goneBy` over it, higher in the bark's cracks and along an edge that
+     * wanders. (A palm's foot is at its model's own level. Darker and browner they were "too
+     * dark and too brown-black", where real stubs "are the same weathered grey as the trunk".)
+     */
+    rootStubs: {
+      round: 1.75,
+      tall: 0.24,
+      groundAt: 0,
+      goneBy: 0.14,
+      higherInCracks: 0.07,
+      wanders: 0.16,
+      tone: [1.12, 1.08, 1.02],
+      share: 0.95,
+    },
     upTheTrunk: {
       foot: { shade: [0.64, 0.6, 0.52], to: 0.2 },
       // (and darker again in its last hand's height, where its roots break out: its shade at
       // the sand, wearing off over so many metres)
-      rootBand: { shade: [0.74, 0.74, 0.72], within: 0.13 },
+      // (lightly, now that its root stubs are a picture's: root-stubs.ts)
+      rootBand: { shade: [0.9, 0.9, 0.88], within: 0.13 },
       underCrown: { shade: [0.82, 0.76, 0.66], from: 0.66 },
     },
     /**

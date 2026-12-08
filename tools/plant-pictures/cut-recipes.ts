@@ -156,6 +156,13 @@ export const sources: Record<string, Source> = {
     licence: 'CC BY 3.0 US',
     page: 'https://commons.wikimedia.org/wiki/File:Starr-080614-9667-Ipomoea_pes_caprae_subsp_brasiliensis-flowers_and_leaves-Old_Fuel_Farm_Sand_Island-Midway_Atoll_(24921901345).jpg',
   },
+  coconutRoots: {
+    file: 'islet-plants/for-pictures/coconut-foot-root-stubs-kahului-maui-starr.jpg',
+    title: 'starr-060922-9144-Psilotum_nudum-habit_on_coconut_trunk-Kahului_Airport-Maui',
+    author: 'Forest and Kim Starr',
+    licence: 'CC BY 2.0',
+    page: 'https://www.flickr.com/photos/97499887@N06/24570255130',
+  },
   coconutBark: {
     file: 'islet-plants/for-pictures/coconut-trunk-long-run-grey-colima-inat.jpg',
     title: 'iNaturalist observation 411353708, Cocos nucifera (photo 756724205)',
@@ -437,6 +444,28 @@ export const sheets: Sheet[] = [
         kept: 'pink',
         within: [0.86, 0.97],
         into: cell(3),
+      },
+    ],
+  },
+  {
+    // The band of root stubs at a coconut palm's foot, where its roots break out of the bole by
+    // the hundred: a patch of them clear of the whisk fern the photograph is of, greyed (they
+    // are the bark's own grey) and evened, its right edge lapped into its left for laying
+    // round a trunk.
+    name: 'coconut-roots',
+    size: [384, 384],
+    lapsAcross: 64,
+    cuts: [
+      {
+        // (a hand's breadth of them was the same five stubs thirty times round a foot: two
+        // hands' breadths, with the fern's sprigs in it greyed to pale rootlets)
+        from: 'coconutRoots',
+        middle: [900, 880],
+        side: 640,
+        kept: 'all',
+        levelledOver: [4, 3],
+        greyed: 0.85,
+        into: [0, 0, 384 + 64, 384],
       },
     ],
   },

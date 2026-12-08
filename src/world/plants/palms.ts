@@ -9,6 +9,7 @@ import {
   MeshLambertMaterial,
   Quaternion,
   RepeatWrapping,
+  Texture,
   RGBADepthPacking,
   Vector3,
   type BufferGeometry,
@@ -23,6 +24,7 @@ import type { IsInRock } from '../rocks/rocks';
 import type { StandingRoom } from '../standing-room';
 import type { Crown } from '../tree-cover-map';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
+import { wearingRootStubs } from './root-stubs';
 import { lightLeavesFromBothSides } from './leaf-light';
 import {
   DRAWN_BY_THE_PAINTED_BARK,
@@ -441,15 +443,23 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   barkPicture.repeat.set(bark.timesAlong, bark.timesRound);
   barkPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
   // (the coconuts under the crown, which this material also draws, are not bark)
-  const barkMaterial = barkLaidWithoutRepeating(
-    new MeshLambertMaterial({ map: barkPicture, vertexColors: true }),
-    {
+  const barksMean = meanBrightness(barkPicture.image as HTMLCanvasElement);
+  // The band of root stubs at a trunk's foot, from its photograph (root-stubs.ts).
+  const rootsPicture = new Texture(dependencies.photographs.coconutRoots);
+  rootsPicture.wrapS = RepeatWrapping;
+  rootsPicture.wrapT = RepeatWrapping;
+  rootsPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+  rootsPicture.needsUpdate = true;
+  const barkMaterial = wearingRootStubs(
+    barkLaidWithoutRepeating(new MeshLambertMaterial({ map: barkPicture, vertexColors: true }), {
       name: 'palm bark',
-      mean: meanBrightness(barkPicture.image as HTMLCanvasElement),
+      mean: barksMean,
       broad: { across: bark.broad.along, down: bark.broad.round, share: bark.broad.share },
       ringsVary: bark.ringsVary,
       hasNuts: true,
-    },
+    }),
+    { picture: rootsPicture, ...bark.rootStubs },
+    barksMean,
   );
   const trunksByKind: Record<TrunkKind, Trunk> = {
     ordinary: createTrunk(trunks.ordinary),

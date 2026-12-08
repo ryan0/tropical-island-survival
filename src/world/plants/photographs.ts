@@ -6,6 +6,7 @@ import beachCreeper from './pictures/beach-creeper.webp';
 import beachPea from './pictures/beach-pea.webp';
 import beachSunflower from './pictures/beach-sunflower.webp';
 import coconutBark from './pictures/coconut-bark.webp';
+import coconutRoots from './pictures/coconut-roots.webp';
 import cordiaBark from './pictures/cordia-bark.webp';
 import cordiaLeaf from './pictures/cordia-leaf.webp';
 import crinum from './pictures/crinum.webp';
@@ -53,6 +54,8 @@ export interface PlantPhotographs {
   beachSunflower: HTMLImageElement;
   /** A long run of a coconut palm's trunk: the trunk's length runs across it, twelve leaf-scar rings. */
   coconutBark: HTMLImageElement;
+  /** The band of root stubs at a palm's foot (root-stubs.ts). */
+  coconutRoots: HTMLImageElement;
   /** One whole frond of the atoll's fern flat on, its stalk at the left and its tip at the right, cut out (atoll-fern.ts reads it). */
   atollFern: HTMLImageElement;
   /** A stretch of a weathered coconut's husk, its fibres upright; it runs on into itself across its width (things-on-the-ground.ts lays it round a nut). */
@@ -90,6 +93,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     beachCreeper,
     beachSunflower,
     coconutBark,
+    coconutRoots,
     crinum,
     atollFern,
     coconutHusk,

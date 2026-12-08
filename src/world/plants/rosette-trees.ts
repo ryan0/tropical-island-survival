@@ -490,16 +490,18 @@ const GROVE_WOOD = {
     // flaps", and as a bell it was "a pipe on a flange with a hard round rim". Fewer roots
     // to a stem and none on its slender ones lost five blind pairs of five: "pipes or sawn
     // posts".)
-    thick: [1.9, 1.08, 0.94, 0.74],
+    thick: [2.3, 1.08, 0.94, 0.74],
+    // (Taller and narrower, so that their backs might be round, its roots lost three blind
+    // pairs of three to these: "knife-crested, flat-flanked", "a ruled line".)
     atItsFoot: [
-      { up: -0.11, thick: 1.5, ridgedBy: 1.9 },
-      { up: 0, thick: 1.4, ridgedBy: 1.75 },
-      { up: 0.05, thick: 1.33, ridgedBy: 1.55 },
-      { up: 0.1, thick: 1.27, ridgedBy: 1.05 },
-      { up: 0.22, thick: 1.15, ridgedBy: 0.32 },
-      { up: 0.4, thick: 1.1, ridgedBy: 0.1 },
+      { up: -0.11, thick: 1.9, ridgedBy: 1.5 },
+      { up: 0, thick: 1.75, ridgedBy: 1.4 },
+      { up: 0.05, thick: 1.62, ridgedBy: 1.25 },
+      { up: 0.1, thick: 1.5, ridgedBy: 0.85 },
+      { up: 0.22, thick: 1.3, ridgedBy: 0.28 },
+      { up: 0.4, thick: 1.17, ridgedBy: 0.09 },
     ],
-    ridgedUnderGround: 1.5,
+    ridgedUnderGround: 1.2,
     ridgedAtShin: 0.03,
     reachesTowardsItsNeighbours: 0.25,
     shinAt: 0.24,
