@@ -82,6 +82,13 @@ export interface InstanceCells {
   /** A debug switch: every square drawn with no stipple in its shader, coming and going at once, or through the stipple as usual. */
   drawWhole(isWhole: boolean): void;
   readonly isDrawnWhole: boolean;
+  /**
+   * A debug switch: no shader of a square's leaves a dot out. Every leaf's card is drawn whole,
+   * its picture cutting nothing out of it (so every plant is a heap of cards), and there is no
+   * stipple; or all is as usual again.
+   */
+  cutNothingOut(isNothingCutOut: boolean): void;
+  readonly isNothingCutOut: boolean;
   /** Every square's meshes of a kind, for the debug panel's measuring. */
   meshesOf(kind: InstanceKind): readonly InstancedMesh[];
   /** Counts a mesh made elsewhere (near-instances.ts) as one of a kind's, so that the debug switch leaves it out with them. */
@@ -130,6 +137,9 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   const namesLeftOut = new Set<string>();
   const stippled = new Set<Material>();
   let isDrawnWhole = false;
+  let isNothingCutOut = false;
+  /** What each material's picture cuts out below, while the debug switch has it cut nothing out. */
+  const cutOutBelow = new Map<Material, number>();
   let keepBindings = true;
   const layersWhenShown = new Map<InstancedMesh, number>();
 
@@ -381,6 +391,31 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     },
     get isDrawnWhole() {
       return isDrawnWhole;
+    },
+    cutNothingOut(isNothingOut) {
+      isNothingCutOut = isNothingOut;
+      for (const meshes of Object.values(meshesOfKind)) {
+        for (const mesh of meshes) {
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const material of materials) {
+            const cutBelow = cutOutBelow.get(material);
+            if (isNothingOut && material.alphaTest > 0) {
+              cutOutBelow.set(material, material.alphaTest);
+              material.alphaTest = 0;
+              material.needsUpdate = true;
+            } else if (!isNothingOut && cutBelow !== undefined) {
+              cutOutBelow.delete(material);
+              material.alphaTest = cutBelow;
+              material.needsUpdate = true;
+            }
+          }
+        }
+      }
+      isDrawnWhole = isNothingOut;
+      for (const material of stippled) drawnWholeForNow(material, isNothingOut);
+    },
+    get isNothingCutOut() {
+      return isNothingCutOut;
     },
     meshesOf: (kind) => meshesOfKind[kind],
     adopt(kind, mesh) {

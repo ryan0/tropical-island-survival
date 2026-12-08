@@ -181,6 +181,8 @@ export interface LandToLeaveOut {
     | 'isNamedShown'
     | 'drawWhole'
     | 'isDrawnWhole'
+    | 'cutNothingOut'
+    | 'isNothingCutOut'
     | 'keepBindings'
     | 'setKeepBindings'
   >;
@@ -320,6 +322,19 @@ export function frameCostSwitches(
         land.instanceCells.drawWhole(on);
       },
       isOn: () => land.instanceCells.isDrawnWhole,
+    },
+    {
+      // The stipple was not it (the phone read 35 with and without, 8 December 2026), but a
+      // leaf's card is cut out by its picture all the same, which is a dot left out as the
+      // stipple's is: with this on no card is cut out and there is no stipple either, so that no
+      // shader of a plant's, a rock's or a coral's leaves a dot out. Every plant is then a heap of
+      // whole cards. If the frame rate rises, it is the cutting out the phone's graphics card
+      // pays for, and leaves want to be shapes of their own outline.
+      label: 'nothing cut out',
+      set(on) {
+        land.instanceCells.cutNothingOut(on);
+      },
+      isOn: () => land.instanceCells.isNothingCutOut,
     },
     {
       label: 'hide ground',
