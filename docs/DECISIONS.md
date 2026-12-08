@@ -292,3 +292,17 @@ the git tag `build-78`.
     sticks) each lost or drew its blind pairs against the scan as first bleached, and were taken out but
     for what every close pair had taken (lower in the sand, fainter cracks). A critic's list says what is
     wrong with one picture; it does not say that its opposite is better.
+47. **A small plant in the open has light in its shade; a bush keeps its dark.** A bush's leaves are lit as
+    parts of its mound, their backs seven tenths of their fronts: its far side and its inside are dark, as
+    a hedge measured against its photograph is. A plant of a dozen leaves standing by itself on pale sand
+    has no far side to hide and no shade of its own, and lit the same its leaves away from the sun were
+    "black cut-outs" (the sun at noon is two fifths of the way up the southern sky: a quarter of the
+    light, measured). So there are two lights for a leafy kind, and one place says which is in force:
+    `leafyLookOf` (`plants.ts`) makes a kind's look from its pictures either as a bush's
+    (`lightLeavesFromBothSides`) or as a plant's in the open (`lightLeavesInTheOpen`: at least a share of
+    the lamp's full light, as the sand throws it back up, and the light from behind showing through), and
+    a kind asks for the second by wearing its `lookInTheOpen`. The hedge's young wear it (8 December 2026:
+    five blind pairs of five, after every cup lit flat from the sky had lost all five). The floor is a
+    share of the lamp's light and not of the sky's, so that cloud, dusk and the moon dim it as they dim
+    the sand. Whether a kind is "in the open" is the kind's to say, not a spot's: a young shrub against a
+    mound's shaded side is the lighter of the two, which its judge saw.
