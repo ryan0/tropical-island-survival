@@ -276,6 +276,37 @@ server's `/build-78.html`, the last build made before the repository, to ask whe
 grass, 10 of dune grass: a matrix of noughts), for which three.js's shader divides by nought in turning the
 normal. Their triangles have no area and draw no dot.
 
+## What the plants cost the Pixel 10: readings at the hedge (8 December 2026)
+
+Ryan read the frame rate standing at the hedge, the panel's switches on one at a time:
+
+| Switch on | Frames a second |
+|---|---|
+| none | 35 |
+| `no stipple` | 35 |
+| `hide the driftwood` | 36 |
+| `hide the fallen leaves` | 36 |
+| `hide the hedge's young` | 38 |
+| `hide the hedge` | 45 |
+| `hide plants` | 60 (the screen's own rate: they cost at least this much) |
+
+A frame there is 1,280 thousand triangles on the screen in 614 draws. The hedge is 268 thousand of them
+(a fifth) and 6 of the frame's 29 ms; its young are 28 thousand and 2 ms; all the plants are 12 ms at
+least. So it is not triangles the phone pays for: the hedge's young cost, for each triangle, three times
+what the hedge does and many times what the trees do. What the two have most of is leaves' cards near the
+eye, one over another, and a card is cut out by its picture: a dot is left out where the picture is
+clear. The phone's graphics card (a PowerVR, above) sorts out what is hidden before it colours anything,
+and cannot for a shader that may leave a dot out: every card over a dot is then worked out, the hidden
+ones too. The stipple leaves dots out in the same way, and `no stipple` gave nothing because it took the
+stipple out and left the cut-out in.
+
+`nothing cut out` (the panel, from `8c1289c`) asks it: every card whole, no stipple, so that no plant's
+shader leaves a dot out. Every plant is then a heap of black-edged cards; drawn on the desktop it shows
+the hedge's cards covering the screen many deep. **Not yet read on the phone.** If the frame rate rises
+with it, leaves want to be shapes of their own outline (triangles, of which the phone has plenty, and
+nothing left out); if it does not, it is the cards' own dots, lit and shadowed many deep, and the mend is
+fewer and smaller cards.
+
 ## Things three.js (r128) does that are easy to trip over
 
 - `cameraPosition` is only filled in for ShaderMaterial, Phong, Toon and Standard materials. In a patched LAMBERT

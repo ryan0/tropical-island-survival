@@ -151,17 +151,21 @@ and the groves. lack of roots and swelling"; the phone read 35 to 45 with it, as
 with him looking: the grove tree's foot more swollen under its roots, roots stained darker as they run, a
 seam along a root's back mended at its cause (a shadow's edge on a root three corners across), and **a
 band of root stubs at every palm's foot** from a photograph, seven more rounds of which two lost.
-**What to do first next:** (1) the clear line where a heliotrope, a root or a log meets the ground,
-which he named three times and no colour on the wood mends: decision 49 has the four ways weighed, and
-the one that would answer it (the ground itself heaped against the wood) is a change to how the ground
-is drawn, his to agree. (2) The phone, with the panel's cost switches on one at a time at the hedge,
-each read against the frame rate with none on: `no stipple` first (if it gives frames back, every
-plant's material throwing dots away is what the phone's graphics card pays for, and the mend is to
-stipple only the squares that are dissolving), then `hide the hedge's young`, `hide the hedge`, `hide
-plants`, `hide grass`; and whether the palms' new piece of shader runs on its driver. (3) The
-performance rounds he spoke of, beginning with what those readings name; off the phone the largest
-saving found is the wood inside the shapes for arm's length (three quarters to five sixths of their
-triangles).
+Later the same afternoon he read the phone's switches at the hedge (35 frames a second; 45 without the
+hedge, 38 without its young, 60 without any plants; the stipple, the driftwood and the fallen leaves
+nothing), asked for the grass to be refined and for the study's free assets to be used "to iterate and
+improve on our existing, more informed", and the grass was remade from Poly Haven's scans of real grass
+in four blind rounds (decision 50; "The seventh sitting", far below).
+**What to do first next:** (1) the phone's reading at the hedge with `nothing cut out` on, which says
+whether the hedge's cost is its leaves' cards being cut out by their pictures
+(`docs/DEVICE_NOTES.md`, "What the plants cost the Pixel 10"), and then the hedge's mend by that; and
+whether the near tussocks of grass come in smoothly as one walks. (2) Each other kind against the asset
+the study found for it, the palm's foot against the scan of a real root boll first; the Sketchfab
+models want Ryan's account to download. (3) The close-up shapes' swap. (4) The clear line where a
+heliotrope, a root or a log meets the ground, which no colour on the wood mends: decision 49 has the
+four ways weighed, and the one that would answer it (the ground itself heaped against the wood) is a
+change to how the ground is drawn, his to agree. (5) The grass's far tussocks, its flower spikes, and
+the turf under the trees.
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
@@ -4574,6 +4578,76 @@ one build shadows another had not: `tools/look/README.md`).
   - *For the phone:* one piece of shader more on the palms' bark (a `varying`, a few sums and
     one more picture read). The page is 80 kB heavier for the root stubs' picture. Counts are
     as the morning's.
+- *The phone's readings at the hedge (Ryan, 8 December, the afternoon), and what they say.*
+  35 frames a second; with `no stipple` 35, `hide the driftwood` 36, `hide the fallen leaves`
+  36, `hide the hedge's young` 38, `hide the hedge` 45, `hide plants` 60. So it is not the
+  stipple, the driftwood or the fallen leaves; the plants cost 12 ms of a 29 ms frame at least,
+  the hedge 6 of them with a fifth of the frame's triangles, its young 2 with a fiftieth. It is
+  not triangles: it is the leaves' cards, cut out by their pictures, many deep near the eye
+  (`docs/DEVICE_NOTES.md`, "What the plants cost the Pixel 10"). A new switch asks it, `nothing
+  cut out` (every card whole, no stipple): **its reading at the hedge is the next thing wanted
+  of the phone**, and says whether the mend is leaves as shapes of their own outline or fewer
+  cards. The hedge and its young are the first to mend either way.
+- *The grass, from scans of real grass* (his notes of the afternoon: "the grass too, still needs
+  refinement", and "we want to use the free assets we'd collected to iterate and improve on our
+  existing, more informed"). Decision 50 has the why; sheet 62 the first round's before and
+  after, 63 the last's.
+  - *What it is now.* Poly Haven's two CC0 grass models were fetched (no account needed; in
+    `reference-models/`). Their pictures are cut into two sheets that say what each dot is
+    made of, living or dead and how light, not its colour (`tools/plant-pictures`:
+    `blade-on-black` straightens a scanned blade into a strip; `tuft-with-its-mask` takes a
+    whole tuft by the scan's own mask, undoes the mask's multiplying of its colour, and keeps
+    only what is joined to the tuft). Every tuft's cards wear a picture of those real tufts
+    laid over one another in the grass's own green and straw (`grassConfig.<kind>.madeOf`),
+    dead at the foot with a brown heart. The few nearest of each grass stand as blades alone,
+    their cards shrinking away as the eye comes near: a dense tussock of flat, lance-shaped,
+    twisting blades that wear the scanned blades, dead ones narrower and curled, on a low
+    mound and heart of dark thatch. Every tuft stands where it did (the grass's stream passes
+    over the 1,638 numbers its painted pictures took).
+  - *The rounds, each five blind pairs against the photographs.* (1) Cards of real tufts and
+    scanned blades, against the painted grass: four of five; lost the pair looking down
+    ("five or six thick fuzzy arms, like starfish"). (2) The nearest as dense blades alone,
+    their cards giving way, the sheet's stray pieces cut out ("orange pegs standing loose in
+    the sand"), the dead low: five of five. (3) Blades of unequal length, most of them short,
+    dead ones narrow and curled, a rust-brown heart, lighter green, the turf's blades finer:
+    **two of five, lost** ("the truer open star", but "meagre", "rust-orange", and inland
+    "sparse dark wires"); its judge: "the sparse version's habit and blade shape with the dense
+    version's blade count". (4) That, with a dark grey-brown heart on a wider mound and the turf's
+    blades as they were: four of five ("long blades arch out and trail onto the sand, straw
+    ones hang outside and under the green, and the heart is dark brown: the Laysan knee-height
+    tussock"); it lost the pair inland, narrowly, where the turf's dead blades, now narrow,
+    left "a few thin grey-green wires" of tufts that had had body.
+  - *Still wrong, by the last judge, worst first.* Every blade is "a straight stiff spike
+    from one point... a sea urchin", where real blades arch, kink, cross and lie along the
+    sand, from many shoots with jointed stems; too little dead, and none of it "grey, curled,
+    frayed, broken-topped stems standing as tall as the green"; "near and far are still two
+    plants" (pale soft mounds behind, dark flat starbursts in front: the cards' picture and the
+    blades want one tone and one outline); the outer blades thin to "one-pixel dark wires" and
+    show no face, and a tussock throws no shadow of its blades on the sand (the grass casts
+    none); inland "it is not turf", separate tufts on bare litter where the photograph has a
+    low even sward, which is the ground's to draw as much as the grass's; and no flower spikes
+    (the scan's sheet has seed-head stalks, unused).
+  - *What it costs.* A frame is 1,510 thousand triangles at the hedge where it was 1,484, and
+    1,191 in the home clearing where it was 1,151 (the turf's pool of 40 near tussocks is 59
+    thousand); draws as they were. The page is 270 kB heavier (the tufts' sheet is 180 kB of
+    it, most of that its mask: it could be cut smaller). *For the phone:* the cards' picture
+    is sent as dots with smaller copies of its own (as a canvas's were), the blades' material
+    reads one picture where it read none, and the cards' shader shrinks them near the eye; and
+    whether the near tussocks come in smoothly as one walks is for the phone and the eye
+    (`walk-changes.ts`, in from the beach: in the thick turf the picture changed by 1 to 4
+    hundredths at a step where it had by under 1, the cards being sized by the pool's reach,
+    which changes at every filling; they now follow it by degrees, `reachShareEased` in
+    `near-instances.ts`, which the tool, leaping from step to step, cannot show).
+- *The order agreed for what is left of his eleven notes* (8 December, the afternoon; he added
+  the grass and "use the free assets"): (1) the grass, above; (2) each other kind against the
+  asset the study found for it, those a player comes nearest first: the palm's foot against
+  jverkhovykh's scan of a coconut trunk with its root boll (CC BY; it answers the root band's
+  "paint on a smooth cone"), the palm's crown against evolveduk's palm and Hervé Rey's
+  botanical model, the pandanus against tendo1111's, the heliotrope and the scrub against Poly
+  Haven's Island Tree 02 and 03 (CC0, no account), the fern and the pea against ffish.asia's
+  scans, the fallen nuts against ScanWOW's (the Sketchfab ones want his account: links in
+  `docs/study/`); (3) the close-up shapes' swap (his 1); (4) the ground heaped against wood
+  (his 8; decision 49; a design to him first); (5) the frame rate, by the phone's readings.
 - *The frame rate (his note): what was found without the phone.* Nothing that explains a fifth.
   - The program's own time for a frame from the top of the beach, looking inland (desktop;
     `tools/look/program-time.ts`, new, `--pose 6,1.7,166.5,0,-0.1`): 3.85 ms at the fourth

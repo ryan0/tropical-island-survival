@@ -392,6 +392,12 @@ Nearest under an unacceptable licence: none found.
 
 Nothing of *Lepturus* was found.
 
+*Used, 8 December 2026:* Grass Medium 01's five whole tufts (its 4K colour picture and mask) are what every
+tuft's cards are drawn from, and Grass Medium 02's eight scanned blades what the nearest tussocks' blades
+wear: as what each dot is made of, living or dead, and not as colour (`docs/DECISIONS.md`, 50). Grass Medium
+01 has a dry version of its picture too (`dry_diff`), and seed-head stalks in its sheet, neither used yet.
+The models themselves are in `reference-models/`, which git does not keep.
+
 ---
 
 ## 13. Low coastal scrub

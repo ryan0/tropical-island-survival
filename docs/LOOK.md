@@ -547,6 +547,13 @@ sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the p
   wide, leave a broad foot at every angle from upright to lying on the sand; a third of it to all of it is
   straw, bleached grey-tan, packed in the heart and matted round the foot; its green is a greyish blue-green,
   dark against the sand; tussocks stand apart, no two alike. Under trees the grass is a low patchy sward.
+  Near the eye (the judges of 8 December, the afternoon): a blade is flat and lance-shaped, "about forty
+  times longer than wide, folded along the rib", glaucous, with a paler midrib; blades are of "very
+  unequal lengths", the long ones arching over and trailing on the sand "to twice the radius"; the dead
+  are "tan to grey-brown, narrower and curled", shredded and tangled, "under and outside the green",
+  round "a dark grey-brown" heart of thatch; slender jointed flower spikes stand above the leaves. Ours
+  has the blades, the dead and the heart; it has not the spikes, its far tussocks are "featureless olive
+  mounds" beside its near ones, and inland it is tufts on bare litter and not a sward.
 - **A tree's foot** has no clean line where bark meets ground: sand is lapped against it, litter lies in
   the angles of its roots, the ground is darker and more littered at it than a step away, and the bark
   itself changes towards the ground (stained, mossy, lichened). A coconut's is a swollen bole ending in a
@@ -592,7 +599,10 @@ sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the p
 - **Rejected:** a flat mat drawn under a tussock ("a sheet of green paper"); a skirt of roots drawn round a
   palm's foot as a shape of its own ("a pleated curtain"); driftwood warmed to bone and softly shaded
   ("a fresh brown log", "a bone"); a scanned limb drawn a fifth of its size for a stick ("a small smooth
-  cream stick"); a tussock of a few long blades thrown out among short ones ("small agaves").
+  cream stick"); a tussock of a few long blades thrown out among short ones ("small agaves"); a card of
+  grass near the eye, whatever its picture ("five or six thick fuzzy arms" from above, "a blur... with
+  no blade in focus" at arm's length); a tussock most of whose blades are short ("meagre"), or with a
+  heart of rust-brown; dead blades the width and shape of living ones ("cream-white paper strips").
 
 ### Leaves against photographs (7 December 2026)
 

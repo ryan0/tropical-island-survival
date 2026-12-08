@@ -346,3 +346,27 @@ the git tag `build-78`.
     shader on a shape placed by the hundred, which is at the phone's thirteen pictures, or the ground's
     own triangles raised at each foot. This is the one that would answer the heliotrope and the log, and
     it is a change to how the ground is drawn: to be agreed before it is begun.
+50. **The grass is made of scans of real grass, which say what a dot is made of and not its colour; and
+    the nearest tussocks stand as their blades alone.** The grass was painted: a hundred slivers fanned
+    from one foot on a card, and for the nearest tufts a hundred spikes of one colour each. Two judges
+    had listed the same faults on 8 December 2026 ("a neat starburst of straight clean spikes"), and Ryan
+    asked the same day for the free assets of the study to be used "to iterate and improve on our
+    existing, more informed". Poly Haven's two grass models (CC0) hold what no rule of ours drew: eight
+    real blades scanned flat, with veins, spots and dried, curled tips, and five whole tufts side on,
+    hundreds of fine blades that cross and arch. They are a meadow grass and not ours, so the sheets
+    cut from them (`tools/plant-pictures`: `grass-blades`, `grass-tufts`) keep no colour: a dot's green
+    says how far it is living or dead, and its red how light it is beside its kind, and the page gives
+    the living one grass's green and the dead its straw (`grass-blades.ts`, `grass-pictures.ts`). So the
+    colours measured for each grass are kept, a card and a blade of one grass are of one colour, and one
+    scan serves three grasses. A card's picture is those tufts laid over one another, the dead under and
+    outside the green. That took four blind pairs of five and lost the fifth, looking down: a card is a
+    flat picture, "five or six thick fuzzy arms" from above and "a blur" at arm's length. So, against
+    what `near-instances.ts` says of every other kind (what is drawn everywhere goes on being drawn
+    under the finer shape), **a tuft's cards give way near the eye** to a dense tussock of blades drawn
+    for the few nearest (`GivesWayNear` in `grass-shapes.ts`): by the same distances as the blades grow
+    by, and by the pool's own reach, so that the two cannot fall out of step. Five pairs of five. What
+    it costs is triangles (a pool of 18 to 40 tussocks of two to four thousand each), which the phone
+    has shown it has to spare where it has not the dots (the readings of the same afternoon,
+    `docs/DEVICE_NOTES.md`). A cut-out picture of things a dot or two wide is sent to the graphics card
+    as dots with its clear ones coloured (`keepCoverageFarOff`'s `colouredToItsEdges`): a canvas keeps
+    no colour where it is clear, and every blade had a black rim.

@@ -63,7 +63,9 @@ Ryan directs it and judges it on his phone; Claude writes it.
   tree's trunk and limbs are laid by one builder (`src/world/plants/tree-frames.ts`), its roots ridges of
   its trunk's own skin (`docs/DECISIONS.md`, 48); a palm's foot is a band of root stubs from a photograph
   (`src/world/plants/root-stubs.ts`; `docs/DECISIONS.md`, 49, has what was tried against the clear line
-  where other wood meets the ground); and
+  where other wood meets the ground); the grass is made of scans of real tufts and blades that say what
+  a dot is made of, each grass giving them its own colours, and the nearest tussocks stand as their
+  blades alone (`grass-pictures.ts`, `grass-blades.ts`; `docs/DECISIONS.md`, 50); and
   `tools/look/plant-bench.ts` draws one plant of a kind beside its photographs from the distances it is
   judged at. "Better than it was" is not the bar: a kind is gone through by a fault list (repetition, seams,
   floating, clipping, popping, jagged edges, flat light, no thickness, straightness, scale), at a desktop's
