@@ -133,7 +133,7 @@ function addTufts(
     {
       kind: 'plants',
       ...look.tussock,
-      most: grassConfig.tufts.tussocksAtMost,
+      most: grassConfig[kind].tussock.drawnFor,
       within: grassConfig.tufts.tussocksWithin,
       receivesShadow: true,
     },
@@ -207,6 +207,10 @@ export function createGrass(dependencies: GrassDependencies): void {
         grassConfig[kind].sway,
         MATERIAL_NAMES[kind],
         uniforms,
+        {
+          between: [grassConfig.tufts.cardsGoneWithin, grassConfig.tufts.tussocksGrownWithin],
+          reachShare,
+        },
       ),
       tussock: {
         shape: createTussock(kind, grassConfig[kind].cards, grassConfig[kind].tussock),

@@ -224,6 +224,31 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
     };
     const colour = boxOf(photograph);
     const shown = boxOf(mask);
+    // Only the tuft: what the box holds of the sheet's other things stands apart from it, and
+    // drawn with it was "small upright orange dashes... on bare sand". A dot is the tuft's if
+    // it can be reached from the middle of the box's foot through dots of the mask, stepping
+    // over gaps of a dot or two (a thin blade's mask is broken where it is faint).
+    const dotsInBox = across * down;
+    const STEPS_OVER = 2;
+    const isTufts = new Uint8Array(dotsInBox);
+    const reached: number[] = [];
+    const reach = (x: number, y: number): void => {
+      if (x < 0 || x >= across || y < 0 || y >= down) return;
+      const dot = y * across + x;
+      if (isTufts[dot] === 1 || shown[dot * 4] < 100) return;
+      isTufts[dot] = 1;
+      reached.push(dot);
+    };
+    for (let x = Math.floor(across * 0.3); x < across * 0.7; x++) {
+      for (let y = Math.floor(down * 0.8); y < down; y++) reach(x, y);
+    }
+    for (let dot = reached.pop(); dot !== undefined; dot = reached.pop()) {
+      const x = dot % across;
+      const y = Math.floor(dot / across);
+      for (let stepY = -STEPS_OVER; stepY <= STEPS_OVER; stepY++) {
+        for (let stepX = -STEPS_OVER; stepX <= STEPS_OVER; stepX++) reach(x + stepX, y + stepY);
+      }
+    }
     const tuft = document.createElement('canvas');
     tuft.width = across;
     tuft.height = down;
@@ -244,7 +269,7 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
     let lightOfDead = 0;
     let deadDots = 0;
     for (let i = 0; i < colour.length; i += 4) {
-      if (shown[i] < 128) continue;
+      if (shown[i] < 128 || isTufts[i / 4] === 0) continue;
       const share = living(i);
       lightOfLiving += light(i) * share;
       livingDots += share;
@@ -255,7 +280,7 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
     const meanDead = lightOfDead / Math.max(1, deadDots);
     for (let i = 0; i < colour.length; i += 4) {
       // (where the mask is faint, what is left of the colour after a JPEG is noise)
-      if (shown[i] < 100) continue;
+      if (isTufts[i / 4] === 0) continue;
       const share = living(i);
       const lightBesideItsKind = Math.min(
         255,

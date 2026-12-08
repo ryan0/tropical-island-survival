@@ -49,6 +49,10 @@ export interface Tussock {
   thatch: number;
   /** Dead stems that stand grey in its middle. */
   deadStems: number;
+  /** Short dead blades packed in its middle at every angle, old and dark: its heart of thatch. */
+  heart: number;
+  /** It is drawn for so many of the kind at most, the nearest the eye. */
+  drawnFor: number;
   /** How far across its foot is, as a share of its cards' width: its blades rise from all of it. */
   footAcross: number;
   /** How far from upright its furthest blades lie, in radians: at a right angle they lie on the sand. */
@@ -92,15 +96,18 @@ export const grassConfig = {
     // (Its cards alone, a tuft at the feet was "the same dark star" every time, cut off straight
     // along its foot: the nearest have blades of their own, as the taller grasses do.)
     tussock: {
-      blades: 72,
+      // (its tufts stand thick under the trees: forty are those within three paces)
+      drawnFor: 40,
+      blades: 90,
       stalks: 0,
-      bladeWidth: 0.013,
+      bladeWidth: 0.016,
       seedHead: 0,
       bendsOver: 1.1,
       // (two fifths: at a third, in shade, its tufts had "no dead in them at all")
       deadShare: 0.42,
-      thatch: 24,
+      thatch: 30,
       deadStems: 3,
+      heart: 20,
       footAcross: 0.22,
       liesOut: 1.2,
       kinked: 0.2,
@@ -143,16 +150,18 @@ export const grassConfig = {
     // (Its blades half as wide as they were and its seed heads thin spikes: broad, they were
     // "ribbons" with "cattails" over them.)
     tussock: {
-      blades: 74,
+      drawnFor: 10,
+      blades: 150,
       stalks: 5,
-      bladeWidth: 0.012,
+      bladeWidth: 0.015,
       // (a thin spike: a tussock is drawn two and three times its shape's size, and its heads
       // with it, which were "cattail clubs")
       seedHead: 0.008,
       bendsOver: 0.9,
       deadShare: 0.5,
-      thatch: 22,
+      thatch: 50,
       deadStems: 5,
+      heart: 40,
       footAcross: 0.2,
       liesOut: 1.1,
       kinked: 0.2,
@@ -196,7 +205,8 @@ export const grassConfig = {
     shade: { least: 0.9, spread: 0.2 },
     /** This share of the tussocks are dry: nearly all straw, and greyer. What their colour is multiplied by. */
     dryShare: 0.25,
-    dry: [1.1, 0.98, 0.84],
+    // (a dry tussock's straw was "saturated orange-gold" where the real one's is "pale buff-grey")
+    dry: [1.04, 1, 0.94],
     /**
      * Its cards' picture: a low dome wider than it is tall, half of it dead: a skirt of straw
      * lying out wide and a dead heart, under a spray of green.
@@ -211,14 +221,20 @@ export const grassConfig = {
     // blades that arch over all round, out of a foot of dead thatch. (Fifty blades as wide as a
     // thumb, all from one point, were "a yucca".)
     tussock: {
-      blades: 112,
+      drawnFor: 18,
+      // (a blade a centimetre wide and two hundred of them: the nearest tussocks stand without
+      // their cards, and a hundred blades of two thirds the width were wisps)
+      blades: 230,
       stalks: 0,
-      bladeWidth: 0.009,
+      bladeWidth: 0.018,
       seedHead: 0,
       bendsOver: 1.25,
-      deadShare: 0.55,
-      thatch: 46,
-      deadStems: 7,
+      // (two fifths: with over half of them dead and its thatch besides, a tussock without
+      // its cards was all straw)
+      deadShare: 0.4,
+      thatch: 90,
+      deadStems: 9,
+      heart: 70,
       footAcross: 0.24,
       liesOut: 1.35,
       kinked: 0.25,
@@ -227,7 +243,8 @@ export const grassConfig = {
       // (and then greyer both: its green was "more saturated and darker than the photographs'
       // grey blue-green", its straw "orange-yellow" where real straw is "pale grey-tan")
       green: [0.56, 0.64, 0.56],
-      straw: [0.86, 0.8, 0.68],
+      // (and paler and greyer again, with all of a dry tussock straw: "pale buff-grey")
+      straw: [0.88, 0.84, 0.78],
     },
   },
 
@@ -278,13 +295,20 @@ export const grassConfig = {
     /** Grass further off than this is not drawn. */
     shownWithin: 110,
     /**
-     * A kind with a tussock has it drawn, over its cards, for the tufts within this far of the
-     * eye: for so many of each kind at most, the nearest.
+     * A kind's tussock of blades is drawn for the tufts within this far of the eye (for so many
+     * of the kind at most, the nearest: its `drawnFor`).
      */
-    tussocksWithin: 9,
-    tussocksAtMost: 44,
+    tussocksWithin: 6,
     /** A tussock rises out of its cards as the eye comes near: it is full grown within this far. */
-    tussocksGrownWithin: 5,
+    tussocksGrownWithin: 4.5,
+    /**
+     * And nearer than that its cards give way to it: they are gone within this far. A card is a
+     * flat picture: looked down on it was "five or six thick fuzzy arms" with "a hard spine
+     * line", and at arm's length "a blur... with no blade in focus". (Where tufts stand thick the
+     * pool holds only the nearest of them, and all these distances are so much the less: the
+     * cards must be gone by well inside what it holds.)
+     */
+    cardsGoneWithin: 3.6,
   },
 
   /** Beds of short blades on the sandy floor of the lagoon, 1-4 m down. */

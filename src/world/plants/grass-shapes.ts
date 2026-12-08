@@ -47,7 +47,12 @@ const BLADE_RINGS_AT = [0, 0.2, 0.45, 0.75, 1];
 const BLADE_FOOT_SHARE = 0.45;
 const BLADE_TIP_SHARE = 0.04;
 const BLADE_WIDEST_AT = { least: 0.3, spread: 0.2 };
-const BLADE_FOOT_SHADE = 0.42;
+// (it stands without its cards near the eye, with sand and not a card behind its feet: at two
+// fifths, its green blades were black at the foot)
+const BLADE_FOOT_SHADE = 0.55;
+// How far a blade faces as it leans, the rest of the way as the ground does. (Half and half,
+// alone on the sand, the blades on the side away from the sun were black.)
+const FACES_AS_IT_LEANS = 0.4;
 // From its foot to its tip a living blade turns about its own length by up to this either way
 // (radians), and a dead one by up to this: a dead blade is twisted, and a living one is seldom
 // quite flat to the eye.
@@ -61,7 +66,7 @@ function bladesWidthAt(along: number, widestAt: number): number {
   if (along <= widestAt) {
     return BLADE_FOOT_SHARE + (1 - BLADE_FOOT_SHARE) * Math.sin(((along / widestAt) * Math.PI) / 2);
   }
-  return Math.max(BLADE_TIP_SHARE, 1 - ((along - widestAt) / (1 - widestAt)) ** 1.6);
+  return Math.max(BLADE_TIP_SHARE, 1 - ((along - widestAt) / (1 - widestAt)) ** 2);
 }
 
 /**
@@ -92,10 +97,12 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
   const lengths = BLADE_RINGS_AT.length - 1;
   const pick = (strips: readonly number[]) => strips[Math.floor(random() * strips.length)];
 
-  function addBlade(as: 'blade' | 'stalk' | 'thatch' | 'dead stem'): void {
+  function addBlade(as: 'blade' | 'stalk' | 'thatch' | 'dead stem' | 'heart'): void {
     const isStalk = as === 'stalk';
     const isThatch = as === 'thatch';
     const isDeadStem = as === 'dead stem';
+    // (the heart: short dead blades packed in its middle at every angle, old and dark)
+    const isHeart = as === 'heart';
     let way = random() * FULL_TURN;
     // From upright: a stalk stands, and a dead stem nearly; a blade leans out, as many of them
     // far as a little; the thatch lies out nearly flat.
@@ -105,7 +112,9 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
         ? 0.1 + 0.5 * random()
         : isThatch
           ? 1.15 + 0.4 * random()
-          : 0.12 + tussock.liesOut * random() ** 0.85;
+          : isHeart
+            ? 0.15 + 1.1 * random()
+            : 0.12 + tussock.liesOut * random() ** 0.85;
     const lyingOut = Math.min(1, leans / 1.4);
     const bendsOver = isStalk || isDeadStem ? 0.15 : tussock.bendsOver * (0.5 + random());
     // (an upright blade is the shorter: so the tussock is a dome and not a vase. Its blades
@@ -120,16 +129,19 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
           ? 0.45 + 0.3 * random()
           : isThatch
             ? 0.3 + 0.35 * random()
-            : (0.55 + 0.5 * random()) * (0.62 + 0.38 * lyingOut));
+            : isHeart
+              ? 0.16 + 0.24 * random()
+              : (0.55 + 0.5 * random()) * (0.62 + 0.38 * lyingOut));
     const isDead =
       isThatch ||
       isDeadStem ||
+      isHeart ||
       (!isStalk && random() < tussock.deadShare * (0.45 + 1.1 * lyingOut));
     // (the thatch and the dead stems are old and greyed)
     const light =
       BLADES_PICTURE_DARKER_BY *
       (0.82 + random() * 0.34) *
-      (isThatch ? 0.8 : isDeadStem ? 0.72 : 1);
+      (isThatch ? 0.8 : isDeadStem ? 0.72 : isHeart ? 0.6 : 1);
     const width = (isStalk || isDeadStem ? 0.4 : 0.6 + random() * 0.6) * tussock.bladeWidth;
     const strip =
       isStalk || isDeadStem
@@ -178,9 +190,9 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
         const upright = Math.cos(runs);
         const aside = Math.sin(turned) * TWIST_SHOWS_IN_ITS_LIGHT;
         normals.push(
-          Math.cos(way) * upright * 0.5 + levelX * aside,
-          0.5 + 0.5 * Math.sin(runs),
-          Math.sin(way) * upright * 0.5 + levelZ * aside,
+          Math.cos(way) * upright * FACES_AS_IT_LEANS + levelX * aside,
+          1 - FACES_AS_IT_LEANS + FACES_AS_IT_LEANS * Math.sin(runs),
+          Math.sin(way) * upright * FACES_AS_IT_LEANS + levelZ * aside,
         );
         colours.push(shade, shade, shade);
         uvs.push((strip + 0.5 + (side * STRIP_SHARE_WORN) / 2) / BLADE_STRIPS.across, along);
@@ -217,6 +229,7 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
   for (let stem = 0; stem < tussock.deadStems; stem++) addBlade('dead stem');
   for (let stalk = 0; stalk < tussock.stalks; stalk++) addBlade('stalk');
   for (let blade = 0; blade < tussock.thatch; blade++) addBlade('thatch');
+  for (let blade = 0; blade < tussock.heart; blade++) addBlade('heart');
 
   const shape = new BufferGeometry();
   shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -244,16 +257,29 @@ function swayInTheWind(sway: number): string {
 /** A tuft is drawn where its picture is more opaque than this. */
 const TUFT_CUTOFF = 0.45;
 
+/** How a tuft's cards give way, near the eye, to the tussock of blades drawn for the nearest. */
+export interface GivesWayNear {
+  /** A card is whole from the second of these distances from the eye and nothing within the first (m). */
+  between: readonly [gone: number, whole: number];
+  /** How far the pool of tussocks reaches, as a share of how far it may: the distances go by it. */
+  reachShare: { value: number };
+}
+
 /**
  * The material of one kind of tuft: its picture, cut out where the picture is clear, lit the same
  * from both sides and bent by the wind. `name` must differ for each kind (leaf-light.ts says
  * why). `uniforms` are the ones every shader shares, read when the tuft is first drawn.
+ *
+ * With `givesWay`, a tuft's cards shrink to nothing as the eye comes near, where its tussock
+ * of blades has grown (`createSwayingBlades`): by the same distances and the same reach, so
+ * that the two are in step whatever the pool holds.
  */
 export function createSwayingMaterial(
   picture: HTMLCanvasElement,
   sway: number,
   name: string,
   uniforms: Record<string, IUniform>,
+  givesWay: GivesWayNear | null = null,
 ): MeshLambertMaterial {
   const map = new CanvasTexture(picture);
   // (a tuft's blades are a dot or two across in its picture: coloured to their edges)
@@ -267,9 +293,23 @@ export function createSwayingMaterial(
     lightLeaves(shader, renderer);
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uWind = uniforms.uWind;
+    if (givesWay === null) {
+      shader.vertexShader =
+        'uniform float uTime,uWind;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
+      return;
+    }
+    // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
+    shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
+    shader.uniforms.uNearReach = givesWay.reachShare;
+    const shrinks = [
+      '#ifdef USE_INSTANCING',
+      ` transformed *= smoothstep( ${givesWay.between[0].toFixed(1)} * uNearReach, ${givesWay.between[1].toFixed(1)} * uNearReach, distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) );`,
+      '#endif',
+    ].join('\n');
     shader.vertexShader =
-      'uniform float uTime,uWind;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
+      'uniform float uTime,uWind,uNearReach;\nuniform vec3 uCameraPosition;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', `${swayInTheWind(sway)}\n${shrinks}`);
   };
   return material;
 }

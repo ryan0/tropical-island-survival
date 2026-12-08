@@ -132,6 +132,14 @@ const TUSSOCK_PICTURE = [512, 256] as const;
 // light from this share of its height up.
 const DARK_AT_ITS_FOOT = 0.55;
 const LIGHT_FROM = 0.45;
+// A living tuft is dead at its foot, where last year's blades are: all straw at the picture's
+// foot, and its own from this share of its own height up. ("The straw... spread evenly through
+// every tussock as speckle", where the real plant has its "dead blades low down... and
+// blue-green live blades above and outside".)
+const DEAD_UP_TO = 0.5;
+// And its heart, at the middle of its foot, is old thatch, dark and brown: this colour, so
+// strongly at the middle, and none of it this share of the picture's width away.
+const THATCH = { colour: [84, 62, 40], share: 0.4, across: 0.3 } as const;
 
 /**
  * A tussock for a card, made of real tufts: the scanned ones laid over one another, the first
@@ -147,26 +155,59 @@ export function drawTussockOfTufts(
 ): HTMLCanvasElement {
   const [width, height] = TUSSOCK_PICTURE;
   const { canvas, context } = createCanvas(width, height, 'a tussock');
-  context.imageSmoothingQuality = 'high';
+  // (a living tuft's dead foot is drawn here first, by itself, and then laid over the tuft)
+  const foot = createCanvas(width, height, "a tuft's dead foot");
   for (const { tuft, middle, across, tall, flipped, dried, light } of laid) {
     const [left, top, boxWidth, boxHeight] = TUFT_BOXES[tuft];
-    context.save();
-    context.translate(middle * width, height);
-    context.scale(flipped === true ? -1 : 1, 1);
-    context.filter = light === undefined ? 'none' : `brightness(${light})`;
-    context.drawImage(
-      dried === true ? tufts.dried : tufts.alive,
-      left,
-      top,
-      boxWidth,
-      boxHeight,
-      (-across * width) / 2,
-      -tall * height,
-      across * width,
-      tall * height,
-    );
-    context.restore();
+    const lay = (onto: CanvasRenderingContext2D, source: HTMLCanvasElement): void => {
+      onto.save();
+      onto.imageSmoothingQuality = 'high';
+      onto.translate(middle * width, height);
+      onto.scale(flipped === true ? -1 : 1, 1);
+      onto.filter = light === undefined ? 'none' : `brightness(${light})`;
+      onto.drawImage(
+        source,
+        left,
+        top,
+        boxWidth,
+        boxHeight,
+        (-across * width) / 2,
+        -tall * height,
+        across * width,
+        tall * height,
+      );
+      onto.restore();
+    };
+    if (dried === true) {
+      lay(context, tufts.dried);
+      continue;
+    }
+    lay(context, tufts.alive);
+    foot.context.globalCompositeOperation = 'source-over';
+    foot.context.clearRect(0, 0, width, height);
+    lay(foot.context, tufts.dried);
+    foot.context.globalCompositeOperation = 'destination-in';
+    const dead = foot.context.createLinearGradient(0, height, 0, height * (1 - tall * DEAD_UP_TO));
+    dead.addColorStop(0, 'rgba(0,0,0,1)');
+    dead.addColorStop(1, 'rgba(0,0,0,0)');
+    foot.context.fillStyle = dead;
+    foot.context.fillRect(0, 0, width, height);
+    context.drawImage(foot.canvas, 0, 0);
   }
+  // (only where a tuft was drawn: the clear stays clear)
+  context.globalCompositeOperation = 'source-atop';
+  const heart = context.createRadialGradient(
+    width / 2,
+    height,
+    0,
+    width / 2,
+    height,
+    THATCH.across * width,
+  );
+  heart.addColorStop(0, `rgba(${THATCH.colour.join(',')},${THATCH.share})`);
+  heart.addColorStop(1, `rgba(${THATCH.colour.join(',')},0)`);
+  context.fillStyle = heart;
+  context.fillRect(0, 0, width, height);
   // (only where a tuft was drawn: the clear stays clear)
   context.globalCompositeOperation = 'source-atop';
   const shade = context.createLinearGradient(0, height, 0, height * (1 - LIGHT_FROM));
