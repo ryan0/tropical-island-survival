@@ -242,6 +242,15 @@ export const plantsConfig = {
    * through its middle tones, and "an even lime".
    */
   undersideOfABushsLeafGives: 0.7,
+  /**
+   * The leaves of a small plant in the open over pale sand have at least this share of the
+   * lamp's full light on them, the sand throwing it back up (leaf-light.ts,
+   * `lightLeavesInTheOpen`). A leaf turned from the sun, with the sky's light alone, was a
+   * quarter as light as the one beside it, "black cut-outs"; with this it is "dark green and
+   * still reads as a leaf", taken in five blind pairs of five (8 December 2026; at twice this
+   * the plant's shaded side was as light as its lit one).
+   */
+  sandsLightOnALeafInTheOpen: 0.28,
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
   /**

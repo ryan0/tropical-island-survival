@@ -44,6 +44,59 @@ export function lightLeavesFromBothSides(
   return material;
 }
 
+/** The line of three.js 0.128's Lambert fragment shader that works out the sun's light, and the one that adds the lights up. */
+const THE_SUNS_LIGHT =
+  'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();';
+const THE_LIGHTS_ADDED_UP =
+  'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;';
+
+/**
+ * For the leaves of a small plant that stands in the open over pale sand, each lit as the part
+ * of a mound it stands on: its shade is filled with light. Where the lamp's light on a leaf is
+ * little (it faces away from a sun that is never overhead, or stands in a shadow), the leaf
+ * has at least the share `fromTheSand` of the lamp's full light, which is the sand's light
+ * thrown back up at it (so that under cloud, or the moon, it is as much less as the sand's
+ * is); the light that falls on it from behind shows through it, tinted by `through`, whichever
+ * side is seen; and an underside gives back `undersideGives` of the whole. A leaf in the sun
+ * is as it was.
+ */
+export function lightLeavesInTheOpen(
+  material: MeshLambertMaterial,
+  name: string,
+  { through, undersideGives, fromTheSand }: LightInTheOpen,
+): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  material.customProgramCacheKey = () => name;
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    const tint = `vec3(${through.join(',')})`;
+    const side = `( ( gl_FrontFacing ) ? 1.0 : ${undersideGives.toFixed(2)} )`;
+    if (!shader.fragmentShader.includes(THE_LIGHTS_ADDED_UP))
+      throw new Error(`${name}: the line that adds the lights up is not where it was`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '( gl_FrontFacing ) ? vLightFront : vLightBack',
+        `( vLightFront + vLightBack * ${tint} ) * ${side}`,
+      )
+      .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', `vIndirectFront * ${side}`)
+      .replace(
+        THE_LIGHTS_ADDED_UP,
+        `vec3 outgoingLight = max( reflectedLight.directDiffuse, BRDF_Diffuse_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color * ( PI * ${fromTheSand.toFixed(2)} ) ) + reflectedLight.indirectDiffuse + totalEmissiveRadiance;`,
+      );
+  };
+  return material;
+}
+
+/** How a small plant's leaves are lit in the open (`lightLeavesInTheOpen`). */
+export interface LightInTheOpen {
+  /** How much of the light on a leaf's far side shows through it, by colour. */
+  through: Rgb;
+  /** The share of all of it that an underside gives back. */
+  undersideGives: number;
+  /** A leaf has at least this share of the lamp's full light. */
+  fromTheSand: number;
+}
+
 /** How a waxed leaf shines (`shiningAsWaxDoes`). */
 export interface Gloss {
   /** How much of the sun's light its upper side shines back where it faces half way between sun and eye. */
@@ -59,12 +112,6 @@ export interface Gloss {
   /** The share of both that its underside gives, which is matt. */
   underside: number;
 }
-
-/** The line of three.js 0.128's Lambert fragment shader that works out the sun's light, and the one that adds the lights up. */
-const THE_SUNS_LIGHT =
-  'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();';
-const THE_LIGHTS_ADDED_UP =
-  'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;';
 
 /**
  * Has a material's leaves shine as a waxed, fleshy leaf does: a white glare where the leaf faces

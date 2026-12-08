@@ -563,10 +563,12 @@ sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the p
   its foot. A hard edge over bare sand is real too, and tidier.
 - **A plant of few leaves in the open wants light in its shade.** The sun at noon stands two fifths of
   the way up the southern sky here, and the cups on the side of a young shrub away from it, lit as that
-  side of a ball, have a quarter of the light of the ones beside them: "unlit leaves go black... reads as
+  side of a ball, had a quarter of the light of the ones beside them: "unlit leaves go black... reads as
   a bug up close", where on white sand "the shade is filled with light" and shaded leaves "stay a glossy
   mid green". In a bush that side is hidden, and in the bush's own shade. Lighting every cup from the sky
-  instead is no mend: "one flat mid-green... paper cut-outs beside the lit mound".
+  instead is no mend ("one flat mid-green... paper cut-outs beside the lit mound"); a least light, the
+  sand's thrown back up, is ("dark green and still read as leaves"): `leaf-light.ts`,
+  `lightLeavesInTheOpen`.
 - **Rejected:** a frond turned russet ("a pure orange-red that no photograph shows... dark green beside
   rust"); a young shrub as a few rosettes held up on thin forking stems ("spindly shuttlecocks of straight
   sticks with small tufts", taken only when seen from above), and one lit evenly from the sky; a fresh nut browned a little (not to be

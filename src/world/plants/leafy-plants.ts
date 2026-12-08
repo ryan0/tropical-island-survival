@@ -132,22 +132,23 @@ function naupakaMound(
 // low rosettes are hardly darkened; its wood is thinner than a bush's, and a tan to olive brown
 // (the bush's own was "short, thick, cream-white pegs, like cut chalk").
 //
-// It was put to fresh judges three times on 8 December 2026, five blind pairs each, and is as
-// it first was. It was taken over a hedge without young in all five. Rebuilt on that
-// judge's words as a few rosettes held up to the sky on thin forking stems, it lost four of
-// five: "spindly shuttlecocks of straight sticks with small tufts", taken only seen from above.
-// Then the first again with every cup lit from the sky, to mend its one plain fault (below):
-// it lost all five, "one flat mid-green... paper cut-outs beside the lit mound".
+// It was put to fresh judges four times on 8 December 2026, five blind pairs each. It was taken
+// over a hedge without young in all five. Rebuilt on that judge's words as a few rosettes held
+// up to the sky on thin forking stems, it lost four of five: "spindly shuttlecocks of straight
+// sticks with small tufts", taken only seen from above. The first again with every cup lit
+// from the sky, to mend its black leaves: none of five, "one flat mid-green... paper cut-outs
+// beside the lit mound". So its shape and its light are as they first were.
 //
-// The fault, which all three judges put first and which stands: "unlit leaves go black... reads
-// as a bug up close". The cups on the side of a plant away from the sun are lit as that side of
-// a ball, the sun at noon stands only two fifths of the way up the southern sky
-// (sky-config.ts), and a leaf's back is seven tenths of its front: 20 36 5 beside leaves at 84
-// 129 32. In a bush that side is hidden and in the bush's shade. (Found by drawing only the
-// fronts of faces, when they went; by taking every shadow away, when they stayed; and by
-// lighting every corner from straight above, when they came to two thirds.) What mends it is
-// light in the shade, as the leaves drawn near the eye have light through them, and not flatter
-// light: docs/ROADMAP.md, "The sixth sitting".
+// The black leaves, which every judge put first ("reads as a bug up close"): the cups on the
+// side of a plant away from the sun are lit as that side of a ball, the sun at noon stands only
+// two fifths of the way up the southern sky (sky-config.ts), and a leaf's back is seven tenths
+// of its front: 20 36 5 beside leaves at 84 129 32. In a bush that side is hidden and in the
+// bush's shade. (Found by drawing only the fronts of faces, when they went; by taking every
+// shadow away, when they stayed; and by lighting every corner from straight above, when they
+// came to two thirds.) What mended it is light in the shade and not flatter light: the young
+// are drawn with the bush's own pictures lit as a plant in the open is (plants.ts,
+// `lookInTheOpen`; leaf-light.ts, `lightLeavesInTheOpen`), taken in all five pairs of the
+// fourth round.
 const YOUNG_NAUPAKA_GROWN = 0.2;
 const YOUNG_NAUPAKA = { ...NAUPAKA_ROSETTES_STAND, darkensBelow: 0.25 } as const;
 const YOUNG_NAUPAKA_WOOD: Wood = {

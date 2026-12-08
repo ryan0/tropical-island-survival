@@ -114,19 +114,21 @@ done: no heaps and far fewer nuts; driftwood from two scans of real branches; fr
 fallen; the feet of trees; the grass as low tussocks in patches; the hedge's shrubs wider and lower, each by
 its own share; and, with the hours left, the fallen things gone over again and the hedge's young at its
 edge. Everything kept was taken by a fresh judge in five blind pairs, and what lost is written down beside
-it: seventeen rounds, eight of them lost or drawn ("The sixth sitting", far below, before "Later"). Only the close-up
+it: eighteen rounds, eight of them lost or drawn ("The sixth sitting", far below, before "Later"). Only the close-up
 shapes' swap is owed, parked at his word. **What to do first next:** (1) have Ryan look, on the desktop and
 the phone: the before-and-after sheets are 49 to 57 in `node_modules/.cache/look/plants-by-photograph/`,
 and `REFERENCE=b177d8b npm run compare` writes the views against the commit the sitting began from. The
 phone must say what the frame rate is at the hedge (a frame there draws three and a half hundredths more
-triangles than before the sitting, for the hedge's young), whether the one new piece of shader runs on its
-driver (bare wood's grain laid along the driftwood, `wood-grain.ts`, which reads an attribute of its own),
+triangles than before the sitting, for the hedge's young), whether the two new pieces of shader run on its
+driver (bare wood's grain laid along the driftwood, `wood-grain.ts`, which reads an attribute of its own;
+and the light of a small plant in the open, `lightLeavesInTheOpen`, which the hedge's young wear),
 how the page's start feels (it is 230 kB heavier for the scans, and the map of what stands over the ground
 is four times the dots), and what a still cannot: the tussocks in the wind, and whether the hedge's young
 are seen to come in at 45 m. (2) With him, what next. What the judges still put first, in the order it
-came back: **light in the shade of small things** (the hedge's young go black on the side away from the
-sun, "a bug up close"; the fallen green leaves are "near-black blots in shade"; it is the fourth sitting's
-"in shade near black", and it is the light's or the leaf shader's to mend, not any one kind's); things
+came back: **light in the shade of small things** (the hedge's young went black on the side away from the
+sun, "a bug up close", and were mended at the sitting's end by a light of their own for a plant in the
+open; the fallen green leaves are still "near-black blots in shade", and it is the fourth sitting's "in
+shade near black": the young's light is the first thing to try on each, by a blind round); things
 that lie on the sand without sand against them or anything over them (driftwood, fronds, leaves); a real
 driftwood scan (the one found is CC BY behind a login: his to fetch); and kinds that are one model (every
 tussock, every seedling, every fallen frond alike).
@@ -4365,8 +4367,8 @@ rest of his eleven notes, in the order agreed).
   has a doll's leaves), the nearest drawn leaf by leaf from a small pool of their own. Some
   1,270 of them, planted last of all so that nothing else moves; none where the sea may reach
   (`seaReach`, which the plants now have as the grass has: one low plant had its whole square
-  drawn again into the picture of what is under the sea). *Three blind rounds, five pairs
-  each, and it is as it first was:*
+  drawn again into the picture of what is under the sea). *Four blind rounds, five pairs each;
+  its shape is as it first was, and its light was mended at the fourth:*
   1. *With them against without: five of five.* "The gap between the mounds is filling in and
      the mounds' ends feather out", against "two potted bushes on swept sand".
   2. *Rebuilt on that judge's fault list* (a few rosettes held up to the sky on thin forking
@@ -4376,12 +4378,23 @@ rest of his eleven notes, in the order agreed).
   3. *The first again with every cup lit from the sky*, to mend its black leaves, kept to the
      bushes' feet and all one green: *none of five.* "One flat mid-green... paper cut-outs
      beside the lit mound", where the first has "the mound's own bright-and-dark light".
-  *What stands, and all three judges put first:* "unlit leaves go black... reads as a bug up
-  close". The cause was found by trials (`leafy-plants.ts` has them): the cups on the side of
-  a plant away from the sun are lit as that side of a ball, and the sun at noon is only two
-  fifths of the way up the southern sky; a bush hides that side, a seedling shows it. **The
-  next thing for the young is light in their shade** (the cups' shader has none through a leaf,
-  as the leaves drawn near the eye have), put to a judge against this; not flatter light.
+  4. *The first with its shade filled with light: five of five.* "The back leaves... are dark
+     green and still read as leaves", where they were "black cut-outs".
+  *The black leaves*, which every judge had put first ("reads as a bug up close"), took the
+  longest to find the cause of (`leafy-plants.ts` has the trials): the cups on the side of a
+  plant away from the sun are lit as that side of a ball, and the sun at noon is only two
+  fifths of the way up the southern sky; a bush hides that side, a seedling shows it. Flatter
+  light lost (round 3). What won is a light of its own for a small plant in the open
+  (`leaf-light.ts`, `lightLeavesInTheOpen`; the young wear the bush's pictures with it,
+  `lookInTheOpen`): a leaf has at least 0.28 of the lamp's full light, as the pale sand throws
+  it back up (tied to the lamp, so that cloud and the moon dim it as they dim the sand: looked
+  at under cloud, at dusk and at night), and the light on its far side shows through it. **It
+  is one more piece of shader for the phone to confirm, and the same light is the first thing
+  to try on the other small things that go black in shade** (the green fallen leaves; the
+  creepers; a bush's own outermost leaves where it stands alone), each put to a judge.
+  The last judge's own list, with the black gone: "they do not stand on the sand" (no shadow
+  of their own under them), and "lit by a different rule from the mound": where a young one
+  stands against a mound's shaded side it is now the lighter of the two.
   *Also listed:* each a tight clump "like a piece cut off the mound", where a real young plant
   is one to a few rosettes each on its own stem; stems as short pegs (now thinner and brown,
   for "cream-white... like cut chalk"; not judged by itself); no shadow of its own on the

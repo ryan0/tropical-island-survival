@@ -41,6 +41,7 @@ import { createNaupakaRosette } from './naupaka-leaves';
 import { createPisoniaSpray } from './pisonia-leaves';
 import {
   inShadeOfLeaves,
+  lightLeavesInTheOpen,
   lightLeavesFromBothSides,
   shiningAsWaxDoes,
   type Gloss,
@@ -380,36 +381,62 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   let random: Random = dependencies.randomFor('before any');
   const { kinds } = plantsConfig;
   const models = createPlantModels(dependencies.scans);
+  type LeafyLook = Pick<
+    PlantPart,
+    'material' | 'shadowMaterial' | 'closeUpMaterial' | 'closeUpShadowMaterial'
+  >;
+  /** A leaf atlas as a picture for the graphics card. */
+  function leafAtlasPicture(atlas: HTMLCanvasElement): CanvasTexture {
+    const picture = new CanvasTexture(atlas);
+    picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
+    keepCoverageFarOff(picture, LEAF_CUTOFF);
+    return picture;
+  }
   /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
   function leafyLook(
     atlas: HTMLCanvasElement,
     opens: { from: number; by: number } = plantsConfig.closeUpOpens,
     lightInItsShade = 0,
     reachShare: { value: number } = NO_POOL_TO_FILL,
-  ): Pick<PlantPart, 'material' | 'shadowMaterial' | 'closeUpMaterial' | 'closeUpShadowMaterial'> {
-    const picture = new CanvasTexture(atlas);
-    picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-    keepCoverageFarOff(picture, LEAF_CUTOFF);
+  ): LeafyLook {
+    return leafyLookOf(leafAtlasPicture(atlas), opens, lightInItsShade, reachShare);
+  }
+  /**
+   * The same from an atlas's picture, so that two looks may share one. `inTheOpen` is for a
+   * plant of few leaves that stands in the open, whose shade is filled with light (leaf-light.ts,
+   * `lightLeavesInTheOpen`): the light through one of its leaves, by colour.
+   */
+  function leafyLookOf(
+    picture: CanvasTexture,
+    opens: { from: number; by: number },
+    lightInItsShade: number,
+    reachShare: { value: number },
+    inTheOpen: Rgb | null = null,
+  ): LeafyLook {
     // (a look whose shader differs has a name of its own: leaf-light.ts says why)
     // (a tree's roof is seen from underneath, where its leaves glow; a bush's leaves are seen
     // from beside it, and their undersides are in its shade)
     const undersideGives = lightInItsShade === 0 ? plantsConfig.undersideOfABushsLeafGives : 1;
     const named = (name: string) =>
-      lightInItsShade === 0
+      (lightInItsShade === 0
         ? `${name}, its undersides ${undersideGives} as light`
-        : `${name}, ${lightInItsShade} of the light in its shade`;
+        : `${name}, ${lightInItsShade} of the light in its shade`) +
+      (inTheOpen === null ? '' : ', in the open');
     const leafMaterial = (name: string) => {
-      const lit = lightLeavesFromBothSides(
-        new MeshLambertMaterial({
-          map: picture,
-          alphaTest: LEAF_CUTOFF,
-          side: DoubleSide,
-          vertexColors: true,
-        }),
-        named(name),
-        null,
-        undersideGives,
-      );
+      const plain = new MeshLambertMaterial({
+        map: picture,
+        alphaTest: LEAF_CUTOFF,
+        side: DoubleSide,
+        vertexColors: true,
+      });
+      const lit =
+        inTheOpen === null
+          ? lightLeavesFromBothSides(plain, named(name), null, undersideGives)
+          : lightLeavesInTheOpen(plain, named(name), {
+              through: inTheOpen,
+              undersideGives,
+              fromTheSand: plantsConfig.sandsLightOnALeafInTheOpen,
+            });
       return lightInItsShade === 0
         ? lit
         : inShadeOfLeaves(lit, lightInItsShade, plantsConfig.sunComesRoundALeafInACrown);
@@ -468,7 +495,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     opens?: { from: number; by: number };
     /** The share of the sun's light that reaches a leaf in the shade of the leaves above it: none if left out. */
     lightInItsShade?: number;
-  }): { look: ReturnType<typeof leafyLook>; asLeaves: NonNullable<PlantPart['sprigAsLeaves']> } {
+  }): {
+    look: LeafyLook;
+    lookInTheOpen: () => LeafyLook;
+    asLeaves: NonNullable<PlantPart['sprigAsLeaves']>;
+  } {
     const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     const shapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) => createShape(which, false));
@@ -491,19 +522,21 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     // shrub's cups sink under them by it, over the same steps. (A tree's shapes open from
     // further off than its leaves are drawn, by distances of their own.)
     const reachShare = { value: 1 };
-    const look = leafyLook(
+    const atlas = leafAtlasPicture(
       leafAtlasWith(
         models.leafAtlas,
         drawSprigPictures(dependencies.renderer, laidOpen, picture),
         [1, 1, 1],
       ),
-      opens,
-      lightInItsShade,
-      opens === plantsConfig.closeUpOpens ? reachShare : NO_POOL_TO_FILL,
     );
+    const cupsSinkBy = opens === plantsConfig.closeUpOpens ? reachShare : NO_POOL_TO_FILL;
+    const look = leafyLookOf(atlas, opens, lightInItsShade, cupsSinkBy);
     for (const shape of laidOpen) shape.dispose();
     return {
       look,
+      // (the same from the same picture, for those of the kind that stand in the open with no
+      // bush round them: made when it is asked for, since most kinds have none such)
+      lookInTheOpen: () => leafyLookOf(atlas, opens, lightInItsShade, cupsSinkBy, through),
       asLeaves: {
         shapes,
         atMost,
@@ -518,7 +551,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       },
     };
   }
-  const { look: naupaka, asLeaves: naupakaRosette } = rosetteLook({
+  const {
+    look: naupaka,
+    lookInTheOpen: naupakaLookInTheOpen,
+    asLeaves: naupakaRosette,
+  } = rosetteLook({
     name: 'naupaka leaves',
     leaf: photographs.naupakaLeaf,
     tone: plantsConfig.tones.naupakaLeaf,
@@ -527,6 +564,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     atMost: rosettes.atMost,
     through: rosettes.through,
   });
+  const naupakaInTheOpen = naupakaLookInTheOpen();
   // (a heliotrope's leaf is silky with down, and does not shine)
   const { look: heliotrope, asLeaves: heliotropeRosette } = rosetteLook({
     name: 'heliotrope leaves',
@@ -893,7 +931,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       parts: [
         {
           model: models.beachShrubYoung,
-          ...naupaka,
+          ...naupakaInTheOpen,
           sprigAsLeaves: { ...naupakaRosette, atMost: rosettes.atMostOfTheYoung },
         },
       ],
