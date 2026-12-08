@@ -69,7 +69,12 @@ interface Look {
   shape: BufferGeometry;
   material: MeshLambertMaterial;
   /** A tussock of blades, drawn over its cards for the few tufts nearest the eye. */
-  tussock: { shape: BufferGeometry; material: MeshLambertMaterial; reachShare: { value: number } };
+  tussock: {
+    shape: BufferGeometry;
+    material: MeshLambertMaterial;
+    reachShare: { value: number };
+    reachShareEased: { value: number };
+  };
 }
 
 const NUMBERS_THE_PAINTED_PICTURES_TOOK = 1638;
@@ -200,6 +205,8 @@ export function createGrass(dependencies: GrassDependencies): void {
   const lookOf = (kind: TuftKind): Look => {
     // (how far the kind's pool of tussocks reaches: they rise by it, near-instances.ts)
     const reachShare = { value: 1 };
+    // (and the same by degrees, for its cards, which give way where its tussocks have grown)
+    const reachShareEased = { value: 1 };
     return {
       shape: createCrossedCards(grassConfig[kind].cards),
       material: createSwayingMaterial(
@@ -209,7 +216,7 @@ export function createGrass(dependencies: GrassDependencies): void {
         uniforms,
         {
           between: [grassConfig.tufts.cardsGoneWithin, grassConfig.tufts.tussocksGrownWithin],
-          reachShare,
+          reachShare: reachShareEased,
         },
       ),
       tussock: {
@@ -227,6 +234,7 @@ export function createGrass(dependencies: GrassDependencies): void {
           reachShare,
         ),
         reachShare,
+        reachShareEased,
       },
     };
   };

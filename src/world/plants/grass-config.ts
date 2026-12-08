@@ -98,8 +98,9 @@ export const grassConfig = {
     tussock: {
       // (its tufts stand thick under the trees: forty are those within three paces)
       drawnFor: 40,
-      blades: 90,
+      blades: 100,
       stalks: 0,
+      // (finer, at a hundredth of its width, its tufts were "sparse dark wires")
       bladeWidth: 0.016,
       seedHead: 0,
       bendsOver: 1.1,
@@ -107,7 +108,7 @@ export const grassConfig = {
       deadShare: 0.42,
       thatch: 30,
       deadStems: 3,
-      heart: 20,
+      heart: 40,
       footAcross: 0.22,
       liesOut: 1.2,
       kinked: 0.2,
@@ -161,7 +162,7 @@ export const grassConfig = {
       deadShare: 0.5,
       thatch: 50,
       deadStems: 5,
-      heart: 40,
+      heart: 60,
       footAcross: 0.2,
       liesOut: 1.1,
       kinked: 0.2,
@@ -224,7 +225,7 @@ export const grassConfig = {
       drawnFor: 18,
       // (a blade a centimetre wide and two hundred of them: the nearest tussocks stand without
       // their cards, and a hundred blades of two thirds the width were wisps)
-      blades: 230,
+      blades: 280,
       stalks: 0,
       bladeWidth: 0.018,
       seedHead: 0,
@@ -234,7 +235,7 @@ export const grassConfig = {
       deadShare: 0.4,
       thatch: 90,
       deadStems: 9,
-      heart: 70,
+      heart: 190,
       footAcross: 0.24,
       liesOut: 1.35,
       kinked: 0.25,
@@ -243,8 +244,9 @@ export const grassConfig = {
       // (and then greyer both: its green was "more saturated and darker than the photographs'
       // grey blue-green", its straw "orange-yellow" where real straw is "pale grey-tan")
       green: [0.56, 0.64, 0.56],
-      // (and paler and greyer again, with all of a dry tussock straw: "pale buff-grey")
-      straw: [0.88, 0.84, 0.78],
+      // (and greyer again with all of a dry tussock straw, "pale buff-grey"; paler than this,
+      // a dead blade was "cream-white paper")
+      straw: [0.86, 0.8, 0.7],
     },
   },
 

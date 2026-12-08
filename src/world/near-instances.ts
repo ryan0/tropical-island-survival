@@ -34,6 +34,15 @@ export interface NearShape {
    * Several pools may write to the one: it is then the least of theirs.
    */
   reachShare?: { value: number };
+  /**
+   * For what gives way where the shape has grown (a tuft's cards, grass-shapes.ts): the same
+   * share, brought to where it is by degrees. `reachShare` changes at once at every filling,
+   * rightly for the shape, which is nothing yet at the pool's edge; what is sized by it well
+   * inside the pool would change size at once with it, at every fifth of a metre walked
+   * (tools/look/walk-changes.ts found it in the thick turf, 8 December 2026). After a leap of
+   * the eye it is where the share is, at once.
+   */
+  reachShareEased?: { value: number };
 }
 
 /** A part of a model that a shape is drawn at (a sprig of a shrub): where it is in the model, the way it faces, and its size. */
@@ -87,6 +96,7 @@ interface Pool {
   nearest: Uint32Array;
   distances: Float32Array;
   reachShare: { value: number } | null;
+  reachShareEased: { value: number } | null;
   /** Where the eye was when it was last filled, and how far it then reached, as a share of how far it may. */
   filledAtX: number;
   filledAtZ: number;
@@ -103,6 +113,8 @@ const Z = 14;
 // pool the eye has moved this much further from is filled whatever the frame has done already
 // (the eye was put somewhere, or runs).
 const FILLED_AGAIN_AFTER = 0.2;
+/** How much of the way to a pool's reach its eased reach goes in a frame. */
+const EASED_EACH_FRAME = 0.15;
 const FILLED_AT_ONCE_BEYOND = 0.5;
 const POOLS_FILLED_A_FRAME = 3;
 // Squares are numbered across by so many to a row: far more than an island is squares wide.
@@ -219,7 +231,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
   }
 
   function addPool(
-    { kind, shape, material, most, within, receivesShadow, reachShare }: NearShape,
+    { kind, shape, material, most, within, receivesShadow, reachShare, reachShareEased }: NearShape,
     instancesOf: InstancedMesh,
     parts: readonly NearPart[] | null,
     reach: number,
@@ -268,6 +280,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       nearest: new Uint32Array(most),
       distances: new Float32Array(most),
       reachShare: reachShare ?? null,
+      reachShareEased: reachShareEased ?? null,
       filledAtX: Infinity,
       filledAtZ: Infinity,
       reaches: 1,
@@ -284,24 +297,32 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
 
     update(eyeX, eyeZ) {
       let filled = 0;
+      let hasLeapt = false;
       for (let tried = 0; tried < pools.length; tried++) {
         const pool = pools[(firstTried + tried) % pools.length];
         const moved = Math.hypot(eyeX - pool.filledAtX, eyeZ - pool.filledAtZ);
         if (moved < FILLED_AGAIN_AFTER) continue;
         if (moved < FILLED_AT_ONCE_BEYOND && filled >= POOLS_FILLED_A_FRAME) continue;
+        if (moved >= FILLED_AT_ONCE_BEYOND) hasLeapt = true;
         pool.reaches = fill(pool, eyeX, eyeZ);
         pool.filledAtX = eyeX;
         pool.filledAtZ = eyeZ;
         filled++;
       }
       if (pools.length > 0) firstTried = (firstTried + 1) % pools.length;
-      if (filled === 0) return;
-      // What grows by a pool's reach goes by the least of the pools that share it.
-      for (const pool of pools) if (pool.reachShare !== null) pool.reachShare.value = 1;
-      for (const pool of pools) {
-        if (pool.reachShare !== null) {
-          pool.reachShare.value = Math.min(pool.reachShare.value, pool.reaches);
+      if (filled > 0) {
+        // What grows by a pool's reach goes by the least of the pools that share it.
+        for (const pool of pools) if (pool.reachShare !== null) pool.reachShare.value = 1;
+        for (const pool of pools) {
+          if (pool.reachShare !== null) {
+            pool.reachShare.value = Math.min(pool.reachShare.value, pool.reaches);
+          }
         }
+      }
+      for (const pool of pools) {
+        if (pool.reachShare === null || pool.reachShareEased === null) continue;
+        const toGo = pool.reachShare.value - pool.reachShareEased.value;
+        pool.reachShareEased.value += hasLeapt ? toGo : toGo * EASED_EACH_FRAME;
       }
     },
 
