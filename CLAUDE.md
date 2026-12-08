@@ -263,6 +263,7 @@ they catch only what is broken; a test that fails there is named on the run's ow
 | `docs/ROADMAP.md` | What comes next, in order; the breaking wave's rebuild; known weak points |
 | `docs/REEF.md` | What belongs in each region of the reef and lagoon, from research; the order of the reef's redesign; what a tide would take |
 | `docs/ISLET.md` | What grows in each belt of the land, from research; where each kind of plant stands and what it gave; what to build next |
+| `docs/study/` | The study of 7 December 2026: free models and textures for our kinds, each licence read at its source, and how each species grows and varies |
 | `docs/DEVICE_NOTES.md` | What the phone taught us about shaders |
 | `docs/HISTORY.md` | Notes from builds 26-78: what changed and why |
 | `CREDITS.md` | Whose photographs the plants' leaves and bark are cut from (written by `tools/plant-pictures/cut-pictures.ts`) |

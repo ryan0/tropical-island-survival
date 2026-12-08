@@ -92,6 +92,23 @@ proportions or its picture next, not its numbers); the fallen frond wears a dead
 rolled over on one side (its rib is still a thin stick, and its straw wants measuring against the photographs'
 grey).
 
+*After the fourth sitting (7 December 2026, the evening; `islet-5-mend-and-study`, stacked on
+`islet-4-refine-and-lighten`).* Ryan looked, on the phone and the desktop: "a vast improvement", and the phone
+holds 45 to 55 frames a second, no worse than before. His eleven notes are in "Ryan's notes on the fourth
+sitting" (far below, before "Later"), and the plan he agreed for them is this, in order: (1) mend: the dark
+blue band along the back of the beach seen from high up, the shrub whose crown floats over stubs of stem
+before its branches are drawn, and long things (creepers, fronds, wood) tilted to the slope they lie on; (2)
+what comes and goes: measure every change of shape from the walking eye, make the two shapes agree, bring the
+change in by degrees, and give every shrub a cheap far shape so that a far shore is not bare and nothing is
+seen to appear; (3) alongside, by agents, the study he asked for: free 3D models, textures and other assets
+for our kinds, each licence checked at its source, and how each species grows; (4) pilots from the study, each
+chosen blind against what stands (driftwood from a scan, one shrub by its form, the grass); (5) the ground's
+own: far fewer fallen nuts, fresh green fall, the feet of trees. His answers: licences as for the photographs, public domain or attribution only, for models too; a
+larger page is acceptable, with a loading bar later if it comes to that; no heaps of nuts ("perhaps the player
+can make their own later... as a basic form of storage"); some of the triangles saved may be spent on smoother
+changes, within about a twentieth of the fourth sitting's counts. **What to do first next** is whatever of
+that order is not yet marked done in "Ryan's notes on the fourth sitting".
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 
@@ -3956,6 +3973,107 @@ both: the lily's new green turned the sprouts teal, and the bench of one kind di
 the "late afternoon" views (day phase 0.7) is mid-afternoon, with the sun still high: the critics' "late
 afternoon reads as noon" is partly the views' doing.
 
+
+**Ryan's notes on the fourth sitting** (7 December 2026, the evening, from the phone and the desktop; the
+plan to answer them is not yet agreed). "A vast improvement"; the phone holds a fairly steady 45 to 55 frames
+a second, no worse than before and perhaps better, and "not a major concern right now". What he finds most
+in need, in his order:
+
+1. The changes from less detail to more, the shrubs' above all, are "far too noticeable and jarring": to be
+   smoother, less noticeable or further off. (The sitting's savings were judged on still pictures, shuffled:
+   a still cannot show a thing change as the eye walks.)
+2. Some creepers and dead fronds lie oddly, one end in the air: the beach's slope under them is not
+   considered.
+3. A lone shrub, or one with nothing behind it, has leaves that float until its branches are drawn: short
+   stubs of stem and a crown in the air above them. (The last critic's "pale stubs... like candles".)
+4. From high up, a dark blue band along the back of the beach, in blocks. Drawn here from 110 m up: it is
+   not in the build the sitting began from and is in every build kept from `f216ae4` on, so it came in the
+   sitting's first 28 commits; hiding the beach shrubs, the creepers' mats or the dune's grass does not take
+   it away. Not yet found: those commits want halving.
+5. A far part of the island looks barren with no bushes, and it is odd to see them come and go while
+   watching a far shore.
+6. The heaps of coconuts are not natural, and there are probably too many fallen nuts.
+7. Some fresher, green fallen leaves and foliage are wanted.
+8. The ground at the foot of a tree or a larger plant should look as if a tree grows out of it.
+9. The dead wood and driftwood could be refined.
+10. The tufts of grass could be better, in where they stand and in how they look.
+11. Most of the vegetation could still be more varied, less geometric and truer; for that, "a serious study"
+    of free and other such licensed 3D models, textures and assets, of the same species where they can be
+    found.
+
+**What is done of them** (7 December 2026, late; `islet-5-mend-and-study`, with his word to commit
+milestones to it and push them; the plan's first step and its third). He has seen the band and the lying
+things mended on the phone:
+
+- *4, the band.* Found by drawing, in this order: every named kind hidden in turn and the band's dots counted
+  (none of them); the unnamed meshes told apart by material and size (the sea's own sheets along the shore);
+  the same eye through a long lens (no band: so not distance but how the scene falls on the screen); the
+  sheets drawn without their shift in depth (no band). A sheet of the sea is drawn a little towards the eye
+  (`polygonOffset`, `water-materials.ts`), which from high up and far off, through a wide lens, comes to
+  metres: it lies on the screen over the land behind the beach. That was never seen while all the land was
+  in the picture of what is under the sea, for the sheet drew the land's own colour there. The fourth
+  sitting's first saving left out of that picture the land the sea never reaches (`0234b6e`), where the
+  picture then reads as the deepest water. Mended in the surface's shader: where the floor under a spot
+  stands out of the still sea by as much as the land left out, and the picture has deep water behind it,
+  the spot is not the sea's (`LAND_NOT_IN_PICTURE_ABOVE`, `DEEP_OVER_LAND`). The saving is kept. The check
+  that passed it then was nine views from the shore and the air, none of them from far off with the whole
+  islet in a wide view: a saving in what the sea's picture holds is looked at from there too
+  (`tools/look` wants that view; the pose is `[-110, 110, 250, -0.6, -0.65]`).
+- *3, the floating crown.* A shrub's stems were in its nearer shapes only to their first fork, half way up;
+  its branches and twigs came close up alone, and from afar it had no wood. Now every branch is in the
+  close-up from the first (not opening as the eye nears), the lowest tier of them is in the full shape as
+  one straight length each, and the scrub, whose heads stand clear of the ground, has each stem as a plain
+  length into its head from afar (`rosette-wood.ts`). Every branch, bowed, in the full shape was 82 thousand
+  triangles more in a frame at the hedge; this is 12.
+  *That was not it, or not all of it:* "the floating leaves is still noticeable", with a hedge's mound seen
+  from low on the beach against the sky. Drawn so (a lone bush on the west arm from the ocean side, 8 m off,
+  the eye at 0.7 m): the mound is a shell of rosettes and is seen through, sky between them all the way up.
+  Every branch in the full shape changed nothing there (thin, dark against the light, and the sky still
+  between). The dark heart the bush has from afar, drawn in the nearer shapes too, stopped the sky and was
+  a ball again: black in the sun at its size and tone, an olive six-sided dome when larger and lighter,
+  as three critics had it before. What is kept: a layer of flat, darker rosettes well inside the mound in
+  the nearer shapes, one for each six of the outer ones, at seven tenths of its reach, half as large again
+  (`darkInside`, `leaf-masses.ts`): what is seen between the leaves is leaves in shade. About three
+  thousand triangles in a frame. Sheet 44. His eye on the phone is the judge of it.
+- *2, lying things.* A thing was set level at the height under its middle, with a chance tilt of up to three
+  degrees. Measured over all of them (`ends-off-ground`, a session's tool: one end's height over the ground
+  less the other's): fallen fronds 0.29 m on average and 1.16 at worst, creepers 0.36 and 1.38, driftwood
+  0.24, fallen trunks 0.37; four in five were out by more than a hand. A kind that lies on the ground
+  (`liesOnTheGround`: fronds, both creepers, fallen leaves, driftwood, fallen trunks) is now tilted to the
+  slope under its model's own length and breadth, and is not set down where the ground under its middle or
+  sides is more than 12 cm from the plane through its ends. All measure 0.00. (A creeper's runners still
+  stand over the sand in places and are under it in others: its mat is flat and the sand is not, which is
+  the creeper's own to mend.)
+- *What a frame draws after the three:* 1389 thousand triangles in 703 draws at the hedge, 1394 in 768
+  inland, 1098 in 634 in the clearing, 935 in 497 in the grove, 951 in 460 from the lagoon, 1122 in 583
+  along the hedge: up by a hundredth. 2,410 plants stand, none clashing. Sheets 41 to 43 are in
+  `node_modules/.cache/look/plants-by-photograph/`; `REFERENCE=b177d8b npm run compare` is the comparison
+  (the sea's own views do not change).
+- *11, the study,* by three agents, is in `docs/study/`: `free-assets-rigid-things.md` and
+  `free-assets-plants.md` (every licence read at its source; nothing downloaded) and
+  `how-the-plants-grow.md` (each species's build, sizes and what varies between two of it, then sixteen
+  causes of a geometric look with their remedies). What it comes to:
+  - *Scans are for the rigid things, and nearly all of them are attribution-only.* The best: a coconut
+    palm's trunk with its swollen root base, a bone-white driftwood limb of 24 thousand faces, dead coral
+    picked up on a beach, a dehusked nut and a weathered one in its husk: all CC BY on Sketchfab, all to be
+    cut down to a few thousand triangles and small pictures. Public domain: Poly Haven's palm bark and two
+    pale dead branches. Nothing anywhere for a dry frond, a sprouted nut, or the bark of Pisonia, Cordia
+    or the heliotrope.
+  - *For the living plants, only the coconut and the pandanus have a model worth having* (both CC BY), and
+    those as references for form more than as shapes. For the islet's own leaves, photographs stay the
+    source; the Smithsonian's public domain herbarium scans give true outlines and sizes for naupaka,
+    pandanus and Pisonia.
+  - *The remedies judged to do most:* draw each copy's outline numbers from a seed (height, lean, number
+    of stems, an off-centre crown, age, damage); let plants lean to the open side and shed what is shaded;
+    bend every stem and leaf, the thin and long most; clump leaves at shoot tips and leave real holes in
+    the outline; and put the dead in (limbs, salt-killed twigs to windward, burned tips, litter and
+    seedlings at the foot).
+  - *Settled for the pilots:* an attribution-only model may ship as the photographs do, credited in
+    `CREDITS.md` ("models may do the same": Ryan, 7 December 2026). Share-alike and every other licence
+    stay out.
+- *Next of the order:* the second step, what comes and goes (1 and 5): a tool that draws each kind a step
+  either side of every change of shape from the walking eye and ranks what changes most; then the shapes
+  made to agree, the change brought in by degrees, and a cheap far shape for every shrub.
 
 ## Later
 
