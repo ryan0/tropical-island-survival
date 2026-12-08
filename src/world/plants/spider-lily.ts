@@ -43,8 +43,20 @@ const LILY = {
   bendsOver: [0.85, 2.55],
   bendsLate: 1.9,
   /** So many lengths to a leaf near the eye, and to one further off. */
-  // (eight near the eye: of five, an arching leaf was "faceted")
-  pieces: [8, 3],
+  // (of five even lengths, and then of eight, an arching leaf was "faceted", "strips with
+  // visible polygon elbows"; of sixteen it was "one continuous curved strap" to a fresh judge
+  // shown both, and cost a frame 67 thousand triangles in the clearing. Ten that shorten
+  // towards the tip turn less at the worst than sixteen even ones.)
+  pieces: [10, 3],
+  /**
+   * Near the eye a leaf's lengths shorten towards its tip, where it bends: the share of the way
+   * along that each ends at is raised to this, so that each turns about as far as the last
+   * (one over `bendsLate`).
+   */
+  lengthsGather: 0.53,
+  /** A leaf wears its picture there and back so many times, near the eye and further off. */
+  // (eight, as when it had eight lengths: over each of fourteen it was "blotchy, a mottling")
+  pictureStretches: [8, 3],
   /** Its edges stand this share of its half width above its midrib: a channel. */
   channel: 0.16,
   /** Its width at its foot, as a share of its greatest, which it reaches this far along. */
@@ -68,11 +80,15 @@ const LILY = {
   // (a little: at three fifths, the middle of the clump was "a faceted dark star")
   shade: [0.8, 1],
   /**
-   * What a living leaf's colour is multiplied by. (Nothing: its picture is of a leaf with the sun
-   * behind it, which has next to no blue, and that is put back in the picture itself,
-   * `plantsConfig.blueOfGreen`.)
+   * What a living leaf's colour is multiplied by. (Its picture is of a leaf with the sun behind
+   * it, which has next to no blue, and that is put back in the picture itself,
+   * `plantsConfig.blueOfGreen`. Lighter than the picture: in shade the lily was "a heavy
+   * mid-green" and "dark olive", 0.38 as light as the sand beside it where its photographs
+   * have 0.46 to 0.56, and a fresh judge shown it two fifths lighter chose that in five pairs
+   * of five. But two fifths put it at 0.60 in the sun, lighter than any photograph: this
+   * measures 0.57 there and 0.43 in shade. `tools/look/leaf-colour.ts`.)
    */
-  green: [1.0, 1, 1] as Triple,
+  green: [1.28, 1.28, 1.28] as Triple,
   /** The stalk of flowers: where its head is (m), and its thickness. */
   // (stout, and over the leaves: at their height its head was "a white puff" among them)
   stalk: { head: [0.14, 1.3, 0.07] as Triple, radius: 0.018 },
@@ -102,6 +118,10 @@ export interface StrapLeaf {
   bendsLate?: number;
   /** Its edges stand this share of its half width above its midrib: a channel. */
   channel: number;
+  /** It wears its picture there and back so many times (once a length, if not given). */
+  pictureStretches?: number;
+  /** The share of the way along that each length ends at is raised to this (1, even lengths, if not given). */
+  lengthsGather?: number;
   /** Its width at its foot, as a share of its greatest, which it reaches this far along. */
   footWidth: number;
   widestAt: number;
@@ -151,8 +171,9 @@ export function addStrapLeaf(
   let y = strap.springsFrom;
   let z = outZ * springsOut;
   let previous: Corner[] | null = null;
+  const gathers = strap.lengthsGather ?? 1;
   for (let piece = 0; piece <= pieces; piece++) {
-    const along = piece / pieces;
+    const along = (piece / pieces) ** gathers;
     const slope = rises - bendsOver * along ** (strap.bendsLate ?? 1.4);
     const widens =
       along < strap.widestAt
@@ -178,7 +199,8 @@ export function addStrapLeaf(
           shade * strap.green[2] * mix(1, footBlue, footShows),
         ];
     // (it reads its stretch of the picture there and back, so that its veins run on unbroken)
-    const u = piece % 2 === 0 ? alongFrom : alongTo;
+    const stretches = (along * (strap.pictureStretches ?? pieces)) % 2;
+    const u = mix(alongFrom, alongTo, stretches <= 1 ? stretches : 2 - stretches);
     const row: Corner[] = [-1, 0, 1].map((side) => {
       const up = Math.abs(side) * lifts;
       return [
@@ -202,11 +224,16 @@ export function addStrapLeaf(
       }
     }
     previous = row;
-    const step = length / pieces;
-    x += Math.cos(slope) * outX * step;
-    z += Math.cos(slope) * outZ * step;
+    // Each length runs at the slope of its own middle: at the slope of its near end, a leaf of
+    // few lengths, or of a long first one, bent late and fell less far than the same leaf of
+    // many ("shorter, stiffer" to a judge shown both).
+    const alongNext = ((piece + 1) / pieces) ** gathers;
+    const runs = rises - bendsOver * ((along + alongNext) / 2) ** (strap.bendsLate ?? 1.4);
+    const step = length * (alongNext - along);
+    x += Math.cos(runs) * outX * step;
+    z += Math.cos(runs) * outZ * step;
     // (a leaf that has come down to the ground lies along it)
-    y = Math.max(0.012, y + Math.sin(slope) * step);
+    y = Math.max(0.012, y + Math.sin(runs) * step);
   }
 }
 
@@ -278,6 +305,9 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
     [0, neck.height, 0],
     neck.radius,
     neck.sides,
+    // (a yellower green than the leaves, as living leaf bases are. The brown of its old leaves
+    // was "a muddy olive block" to a judge shown both: the brown on a real one is separate dry
+    // sheaths, which are not built.)
     [1.15, 1.0, 0.7],
   );
   // Further off, every other leaf, half as wide again.
@@ -296,6 +326,8 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
         // (the young ones from the neck's top, the old from low on it)
         springsFrom: mix(LILY.neck.height - 0.03, LILY.neck.height * 0.3, leaf / (LILY.leaves - 1)),
         springsOut: LILY.neck.radius[1] * 0.8,
+        pictureStretches: LILY.pictureStretches[isNear ? 0 : 1],
+        lengthsGather: isNear ? LILY.lengthsGather : 1,
       },
       way,
       leaf / (LILY.leaves - 1),
