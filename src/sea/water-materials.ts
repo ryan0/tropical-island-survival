@@ -2,10 +2,10 @@ import { DoubleSide, ShaderMaterial, type IUniform } from 'three';
 import { glslFloat, glslVec2 } from '../shaders/defines';
 import { skyConfig } from '../sky/sky-config';
 import { reefConfig } from '../world/reef/reef-config';
-import breakerDepthFragmentShader from './breaker-depth.frag.glsl';
 import { breakerPath } from './breaker-shapes';
 import breakerVertexShader from './breaker.vert.glsl';
 import bandVertexShader from './lagoon-shore-band.vert.glsl';
+import { foamPictureDefines } from './foam-picture';
 import { GENTLE_FLOOR_SPAN } from './gentle-floor-picture';
 import { seaConfig } from './sea-config';
 import { waterConfig } from './water-config';
@@ -14,13 +14,12 @@ import vertexShader from './water.vert.glsl';
 import wavesShader from './waves.glsl';
 
 /**
- * The sheets of water, all coloured by one shader: the wave mesh that the vertex shader moves,
- * the flat far sea (which is also the calm water of the lagoon), the band along the lagoon's
- * shore that lifts into small waves in a high wind, and the breaker's own mesh, which draws the
- * front of a breaking wave.
+ * The sheets of water, all coloured by one shader: the wave mesh over the reef that the vertex
+ * shader moves, the open sea beyond it that it moves too, the flat far sea (which is also the calm
+ * water of the lagoon), the band along the lagoon's shore that lifts into small waves in a high
+ * wind, and the breaker's own mesh, which draws the strip round a breaking wave's crest.
  */
-export type WaterSheet =
-  'far sea' | 'wave mesh' | 'lagoon shore band' | 'breaker' | 'breaker depth';
+export type WaterSheet = 'far sea' | 'open sea' | 'wave mesh' | 'lagoon shore band' | 'breaker';
 
 export interface WaterMaterialsDependencies {
   /** The uniforms every shader shares. */
@@ -36,6 +35,8 @@ export interface WaterMaterialsDependencies {
    * (under-water-picture.ts's canPictureBeSoftened).
    */
   isPictureSoftened: boolean;
+  /** Whether there is a picture of the foam lying on the sea (foam-picture.ts). */
+  isFoamKept: boolean;
 }
 
 export interface WaterMaterials {
@@ -67,16 +68,6 @@ function swellsDefine(): string {
     .join(' ');
 }
 
-/** One SWELL_FOAM(...) of waves.glsl for each swell, added together. */
-function swellsFoamDefine(): string {
-  return seaConfig.swells
-    .map((swell, index) => {
-      const numbers = [swell.period, swell.size, swell.variety].map(glslFloat).join(',');
-      return `SWELL_FOAM(${DELAY_CHANNELS[index]},${glslVec2(...swell.towards)},${numbers})`;
-    })
-    .join('+');
-}
-
 /**
  * One MODELLED_SWELL_LINE(...) of water.frag.glsl for each swell, added together: the swell as
  * the far sea shades it, out past the wave mesh. Its slope is the swell's steepness in deep water.
@@ -84,9 +75,11 @@ function swellsFoamDefine(): string {
 function modelledSwellDefine(openSeaSpeed: number): string {
   return seaConfig.swells
     .map((swell, index) => {
-      const slope = (1.25 * swell.size * ((Math.PI * 2) / swell.period)) / openSeaSpeed;
-      const numbers = [slope, swell.period, swell.variety].map(glslFloat).join(',');
-      return `MODELLED_SWELL_LINE(${glslVec2(...swell.towards)},${DELAY_CHANNELS[index]},${numbers})`;
+      const slope = (0.75 * swell.size * ((Math.PI * 2) / swell.period)) / openSeaSpeed;
+      const channel = DELAY_CHANNELS[index];
+      const numbers = [swell.period, swell.variety].map(glslFloat).join(',');
+      const slopeNow = `${glslFloat(slope)}*uSwellStrengths.${channel}`;
+      return `MODELLED_SWELL_LINE(${glslVec2(...swell.towards)},${channel},${slopeNow},${numbers})`;
     })
     .join('+');
 }
@@ -111,9 +104,17 @@ function openSeaLinesDefine(): string {
 export function createWaterMaterials(dependencies: WaterMaterialsDependencies): WaterMaterials {
   const { uniforms, windDirection } = dependencies;
   const meshRows = waterConfig.waveMesh.rows;
+  const [mainSwell] = seaConfig.swells;
   const waveDefines = {
     SWELLS: swellsDefine(),
-    SWELLS_FOAM: swellsFoamDefine(),
+    MAIN_SWELL_TOWARDS: glslVec2(...mainSwell.towards),
+    MAIN_SWELL_PERIOD: glslFloat(mainSwell.period),
+    MAIN_SWELL_SIZE: glslFloat(mainSwell.size),
+    MAIN_SWELL_VARIETY: glslFloat(mainSwell.variety),
+    MAIN_SWELL_CAN_PLUNGE: glslFloat(mainSwell.canPlunge),
+    BREAK_LINE_ALONG: glslFloat(seaConfig.reefBreak),
+    CREST_SECONDS_BEFORE: glslFloat(seaConfig.crestPicture.secondsBefore),
+    CREST_SECONDS_AFTER: glslFloat(seaConfig.crestPicture.secondsAfter),
     SEA_PICTURE_SPAN: glslFloat(seaConfig.floorPicture.span),
     FLOOR_HEIGHT_SPAN: glslFloat(seaConfig.floorHeightPicture.span),
     SHORE_ROUND_FROM: glslFloat(seaConfig.shoreRoundPicture.radiusKeptFrom),
@@ -150,27 +151,15 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     SWELL_1_TOWARDS: glslVec2(...seaConfig.swells[1].towards),
     SWELL_0_PERIOD: glslFloat(seaConfig.swells[0].period),
     SWELL_1_PERIOD: glslFloat(seaConfig.swells[1].period),
+    ...foamPictureDefines,
     // (for the breaker's own mesh)
-    MAIN_SWELL_TOWARDS: glslVec2(...seaConfig.swells[0].towards),
-    MAIN_SWELL_PERIOD: glslFloat(seaConfig.swells[0].period),
-    MAIN_SWELL_SIZE: glslFloat(seaConfig.swells[0].size),
-    MAIN_SWELL_VARIETY: glslFloat(seaConfig.swells[0].variety),
-    MAIN_SWELL_CAN_PLUNGE: glslFloat(seaConfig.swells[0].canPlunge),
-    SECOND_SWELL_SIZE: glslFloat(seaConfig.swells[1].size),
-    SECOND_SWELL_VARIETY: glslFloat(seaConfig.swells[1].variety),
-    BREAK_LINE_ALONG: glslFloat(seaConfig.reefBreak),
-    CREST_SECONDS_BEFORE: glslFloat(seaConfig.crestPicture.secondsBefore),
-    CREST_SECONDS_AFTER: glslFloat(seaConfig.crestPicture.secondsAfter),
     SHAPE_PLACES: glslFloat(seaConfig.breakerShapes.places),
     SHAPE_FIRST_STAGE: glslFloat(seaConfig.breakerShapes.firstStage),
     SHAPE_LAST_STAGE: glslFloat(seaConfig.breakerShapes.lastStage),
     SHAPE_FACE_ENDS: glslFloat(breakerPath.faceEnds),
-    SHAPE_TOP_ENDS: glslFloat(breakerPath.topEnds),
-    SHAPE_PEAK_AT: glslFloat(breakerPath.peakAt),
+    SHAPE_UNDERSIDE_ENDS: glslFloat(breakerPath.undersideEnds),
+    SHAPE_TIP_ENDS: glslFloat(breakerPath.tipEnds),
     SHAPE_BURST_FORMED_BY: glslFloat(breakerPath.burstFormedBy),
-    SHAPE_BURST_BREAKS_UP: glslVec2(...breakerPath.burstBreaksUp),
-    SHAPE_LAST_OFF_BACK: glslFloat(breakerPath.lastPlaceOffBack),
-    SHAPE_BACK_FROM: glslFloat(breakerPath.firstPlaceOnBack),
   };
 
   const made: ShaderMaterial[] = [];
@@ -184,12 +173,12 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     create(sheet) {
       const isWaveMesh = sheet === 'wave mesh';
       const isBand = sheet === 'lagoon shore band';
-      const isBreakerDepth = sheet === 'breaker depth';
-      const isBreaker = sheet === 'breaker' || isBreakerDepth;
+      const isBreaker = sheet === 'breaker';
+      const isMovedByWaves = isWaveMesh || isBreaker || sheet === 'open sea';
       const material = new ShaderMaterial({
-        // uIsFlatSheet: 1 leaves the sheet flat (the vertex shader moves only the wave mesh). uIsShoreBand: 1 for the band.
+        // uIsFlatSheet: 1 leaves the sheet flat. uIsShoreBand: 1 for the band.
         uniforms: {
-          uIsFlatSheet: { value: isWaveMesh || isBreaker ? 0 : 1 },
+          uIsFlatSheet: { value: isMovedByWaves ? 0 : 1 },
           uIsShoreBand: { value: isBand ? 1 : 0 },
           ...uniforms,
         },
@@ -203,12 +192,10 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
           ...(dependencies.isPictureSoftened ? { WATER_PICTURE_HAS_SOFTER_COPIES: '' } : {}),
           UNDER_WATER_PICTURE_SHARE: glslFloat(seaConfig.underWaterPicture.shareOfScreen),
           ...(isWaveMesh || isBreaker ? { WATER_STANDS_STEEP: '' } : {}),
-          ...(isBreaker ? { WATER_HAS_TORN_EDGE: '' } : {}),
-          ...(isBreakerDepth ? { BREAKER_DEPTH_ONLY: '' } : {}),
+          ...((isWaveMesh || isBreaker) && dependencies.isFoamKept ? { WATER_KEEPS_FOAM: '' } : {}),
+          ...(isBreaker ? { WATER_IS_BREAKER: '' } : {}),
         },
         transparent: true,
-        // (the breaker's first drawing writes its depth and no colour: breaker-depth.frag.glsl)
-        colorWrite: !isBreakerDepth,
         extensions: { derivatives: true },
         // The far sea lies under everything and must not hide what is drawn after it.
         depthWrite: sheet !== 'far sea',
@@ -218,7 +205,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -4,
         vertexShader: isBreaker ? breakerVertexShader : isBand ? bandVertexShader : vertexShader,
-        fragmentShader: isBreakerDepth ? breakerDepthFragmentShader : fragmentShader,
+        fragmentShader,
       });
       made.push(material);
       return material;

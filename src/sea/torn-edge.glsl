@@ -1,9 +1,7 @@
-// The top of the white mass that a landed lip throws up is torn: tufts of white water with gaps between them, not
-// an edge. The breaker's mesh says how near that top a point of it is (vTornEdge, 0 to 1: breaker.vert.glsl), and a
-// pattern laid along the shore and up the water's height, in tufts a forearm or so across that climb as they
-// go, says which points are gaps. Both of the mesh's drawings leave the gaps out (water.frag.glsl,
-// breaker-depth.frag.glsl), so that through a gap the eye sees what is behind it: more of the white mass, or at
-// its very top the sea and the sky.
+// The edge of a breaking wave's lip is torn as it falls: tufts of water with gaps between them, not an edge. The
+// breaker's mesh says how near that edge a point of it is (vTornEdge, 0 to 1: breaker.vert.glsl), and a pattern laid
+// along the shore and up the water's height, in tufts a forearm or so across that climb as they go, says which
+// points are gaps: those are left out (water.frag.glsl), and the eye sees what is behind.
 //
 // Needs uDetail, uTime and uSeaLevel, declared by the includer, and FULL_TURN (shaders/shared/turns).
 

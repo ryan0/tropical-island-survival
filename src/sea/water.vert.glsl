@@ -14,23 +14,21 @@ uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NO
 
 varying vec3 vWaterPosition;      // this point's position in the world
 varying vec3 vWaterNormal;      // the surface's normal
-varying vec3 vWaveState;   // the wave model here: (foam 0..1, metres off the beach, height above still water)
+varying vec3 vWaveState;   // the wave model here: (foam being made 0..1, metres off the beach, height above still water)
 varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
-varying float vTornEdge;   // how near the torn top of a breaking wave's white mass: here never (torn-edge.glsl)
-varying vec2 vWhiteMass;   // the white mass a landed lip throws up: here never (water.frag.glsl)
+#ifdef WATER_STANDS_STEEP
+varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
+varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
+#endif
 
 #include "waves"
+#ifdef WATER_STANDS_STEEP
+#include "crest-place"
+uniform float uBreakerShown;    // 1 while the breaker's own mesh is drawn
+#endif
 
 // The surface's slope is measured between points this many metres apart.
 const float SLOPE_STEP = 0.10;
-
-// Where the wave model moves the point p (x, z) of the still surface to: up by the wave's height, and towards the
-// shore, which is towards the atoll's centre, by its push.
-vec3 movedPoint(vec2 p) {
-  vec4 wave = waveF(p, uTime);
-  vec2 towardsShore = -normalize(p);
-  return vec3(p.x + towardsShore.x * wave.y, uSeaLevel + wave.x, p.y + towardsShore.y * wave.y);
-}
 
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -39,32 +37,32 @@ void main() {
   vWaveState = vec3(0.0, 200.0, 0.0);
   // (the flat sea has no far side to be seen through)
   vWaterBehind = 100.0;
-  vTornEdge = 0.0;
-  vWhiteMass = vec2(0.0);
+  #ifdef WATER_STANDS_STEEP
+  vWaterAtRest = wp.xz;
+  vec2 outwards = normalize(wp.xz);
+  vec4 crestPlace = crestPlaceAt(outwards, atan(wp.z, wp.x));
+  float behindCrest = length(wp.xz) - crestPlace.x;
+  // (Left out only where the breaker's mesh is sure to be: that one goes on until there is hardly a crest to follow,
+  // and the two lie on each other there. Where this one was left out as soon, a sliver of neither showed.)
+  vStrip = min(behindCrest + STRIP_AHEAD, STRIP_BEHIND - behindCrest) * step(0.95, crestPlace.w) * uBreakerShown;
+  #endif
   if (uIsFlatSheet < 0.5) {
     vec2 p = wp.xz;
-    // (movedPoint's sums, written out again because vWaveState needs the rest of what the wave model returns, and a
-    // function may hand back nothing but its value)
-    vec4 wave = waveF(p, uTime);
-    vec2 towardsShore = -normalize(p);
-    vec3 moved = vec3(p.x + towardsShore.x * wave.y, uSeaLevel + wave.x, p.y + towardsShore.y * wave.y);
-    vec3 movedAlongX = movedPoint(p + vec2(SLOPE_STEP, 0.0));
-    vec3 movedAlongZ = movedPoint(p + vec2(0.0, SLOPE_STEP));
+    vec3 wave = waveF(p, uTime);
+    float alongX = waveF(p + vec2(SLOPE_STEP, 0.0), uTime).x;
+    float alongZ = waveF(p + vec2(0.0, SLOPE_STEP), uTime).x;
 
-    // The hard limit: a water vertex stays inside a small box around its rest position. If the GPU returns anything
-    // outside it (huge, infinite or not-a-number), the vertex is simply left at rest, so no triangle can ever be
-    // stretched across the scene.
-    vec3 rest = vec3(p.x, uSeaLevel, p.y);
-    vec3 displacement = moved - rest;
-    vec3 limited = clamp(displacement, vec3(-12.0, -2.5, -12.0), vec3(12.0, 4.0, 12.0));
-    vec3 excess = abs(limited - displacement);
-    float isWithinLimit = (excess.x + excess.y + excess.z < 1e-5) ? 1.0 : 0.0;
-    wp.xyz = isWithinLimit > 0.5 ? rest + limited : rest;
-    vWaterNormal = isWithinLimit > 0.5 ? normalize(cross(movedAlongZ - moved, movedAlongX - moved)) : vec3(0.0, 1.0, 0.0);
+    // The hard limit: the water stays within a few metres of its still level. If the GPU returns anything outside
+    // that (huge, infinite or not-a-number), the vertex is simply left at rest, so no triangle can ever be stretched
+    // across the scene.
+    float limited = clamp(wave.x, -2.5, 5.0);
+    float isWithinLimit = (abs(limited - wave.x) < 1e-5) ? 1.0 : 0.0;
+    wp.y = isWithinLimit > 0.5 ? uSeaLevel + limited : uSeaLevel;
+    vWaterNormal = isWithinLimit > 0.5
+      ? normalize(vec3(wave.x - alongX, SLOPE_STEP, wave.x - alongZ)) : vec3(0.0, 1.0, 0.0);
     vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(wave.x) : 100.0;
     // (a vertex left at rest is drawn as plain water, out past the surf)
-    float foam = min(wave.z + foamLeftBehind(p, uTime), 1.0);
-    vWaveState = isWithinLimit > 0.5 ? vec3(foam, wave.w, wave.x) : vec3(0.0, 60.0, 0.0);
+    vWaveState = isWithinLimit > 0.5 ? vec3(wave.y, wave.z, wave.x) : vec3(0.0, 60.0, 0.0);
   }
   vWaterPosition = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;

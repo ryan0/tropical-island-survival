@@ -71,6 +71,8 @@ export interface CoralToStand {
   /** How tall one of size 1 is, and how far its kind leans from upright, at most. */
   tall: number;
   leansTo: number;
+  /** Its top may stand no higher than this (reefConfig.highestTop). */
+  highestTop: number;
 }
 
 /** How a coral stands: its middle, its size, and how far and in which direction it leans. */
@@ -101,13 +103,13 @@ const MOVES_IN = { times: 7, by: 0.4, smaller: 0.94 };
 
 /** Stands a coral on what is under it with no part of its foot hanging, or says that it cannot stand there. */
 export function standCoral(coral: CoralToStand, top: StandingHeight): Stance | null {
-  const { squash, raised, foot, tall, leansTo } = coral;
+  const { squash, raised, foot, tall, leansTo, highestTop } = coral;
   const ownX = Math.cos(coral.bearing) * OWN_LEAN;
   const ownZ = Math.sin(coral.bearing) * OWN_LEAN;
   let { x, z, size } = coral;
   for (let moves = 0; moves <= MOVES_IN.times; moves++) {
     const under = top(x, z);
-    size = Math.min(size, (reefConfig.highestTop - under - raised) / (tall * squash));
+    size = Math.min(size, (highestTop - under - raised) / (tall * squash));
     if (size < reefConfig.smallestSize) return null;
 
     const reach = foot.reach * size;

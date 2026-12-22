@@ -189,8 +189,12 @@ export const reefConfig = {
    */
   outOfWater: [1.2, 1.05, 0.95],
 
-  /** Nothing may stand nearer the surface than this height; what would is made smaller. */
-  highestTop: -0.12,
+  /**
+   * Nothing may stand higher than this; what would is made smaller. Behind the reef's crest it is a
+   * little under the still sea; from `wavesFrom[1]` metres along the reef outwards, where the swell
+   * stands and breaks and draws the water down ahead of it, it is under the lowest troughs.
+   */
+  highestTop: { behindCrest: -0.2, amongWaves: -0.62, wavesFrom: [118, 138] },
   /** A coral made smaller than this to fit under the surface is left out. */
   smallestSize: 0.2,
   /** Coral heads are not drawn beyond the first distance, nor anything else beyond the second. */

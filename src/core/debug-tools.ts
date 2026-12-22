@@ -7,6 +7,7 @@ import type {
   WebGLRenderTarget,
 } from 'three';
 import type { Breaker } from '../sea/breaker';
+import type { FoamPicture } from '../sea/foam-picture';
 import type { CrestLine } from '../sea/crest-line';
 import type { CrestPicture } from '../sea/crest-picture';
 import type { SeaFloorPictures } from '../sea/sea-floor-pictures';
@@ -210,6 +211,7 @@ export function frameCostSwitches(
   water: Water,
   uniforms: SharedUniforms,
   breaker: Breaker,
+  foamPicture: FoamPicture | null,
   spray: Pick<
     Spray,
     'throwFromCrest' | 'isThrownFromCrest' | 'lookAtEverySpot' | 'looksAtEverySpot'
@@ -420,8 +422,18 @@ export function frameCostSwitches(
         water.farSea.visible = !on;
       },
     },
-    // (without it the sea shows what it does under the breaking wave's front)
+    // (without it the sea draws the whole wave itself, with no lip and no white mass)
     { label: 'breaker mesh', key: 'b', set: breaker.show, isOn: () => breaker.isShown },
+    // (what the picture of the foam costs: standing still, it is not drawn again)
+    ...(foamPicture === null
+      ? []
+      : [
+          {
+            label: 'foam stands still',
+            set: foamPicture.standStill,
+            isOn: () => foamPicture.isStandingStill,
+          },
+        ]),
     // (the spray along the breaking crest: read the frame rate beside a breaking wave with and without)
     { label: 'crest spray', set: spray.throwFromCrest, isOn: () => spray.isThrownFromCrest },
     // (far from the breaking swell fewer spots are looked at for spray, each standing for more:

@@ -1,15 +1,42 @@
-// Spray droplets and puffs of mist: soft round point sprites.
-// Needs uDaylight and uNight (the light of the hour, which every shader shares) and vOpacity (the sprite's opacity,
-// from spray.vert.glsl).
+// Spray: a handful of droplets, or a puff of mist, on each point sprite.
+// Needs uDaylight and uNight (the light of the hour, which every shader shares), and from spray.vert.glsl vOpacity (the
+// sprite's opacity), vIsMist (1 for mist, 0 for droplets) and vOwnNumber (a number of the sprite's own, 0 to 1).
 uniform float uDaylight;
 uniform float uNight;
 varying float vOpacity;
+varying float vIsMist;
+varying float vOwnNumber;
 
 #include "foam-in-this-light"
+#include "../shaders/shared/noise"
+
+// A sprite of droplets has this many cells to a side, each with at most one droplet somewhere in it, no wider than so
+// much of the cell.
+const float DROPLET_CELLS = 4.0;
+const float DROPLET_WIDEST = 0.30;
+// A puff of mist is torn: its pattern has this many lumps across it, and it is clear below the first of these numbers
+// of the pattern, at its thickest above the second.
+const float MIST_LUMPS = 3.2;
+const vec2 MIST_TORN = vec2(0.22, 0.80);
+
+float dropletsHere(vec2 place) {
+  vec2 cell = floor(place * DROPLET_CELLS);
+  vec2 own = cell + vOwnNumber * vec2(37.0, 91.0);
+  vec2 lies = vec2(hash(own), hash(own + 13.7));
+  // (one cell in two is empty, so that no handful is a square of dots)
+  float wide = DROPLET_WIDEST * max(1.6 * hash(own + 5.1) - 0.6, 0.02);
+  vec2 inCell = fract(place * DROPLET_CELLS) - mix(vec2(wide), vec2(1.0 - wide), lies);
+  return 1.0 - smoothstep(0.4 * wide, wide, length(inCell));
+}
+
+float mistHere(vec2 place) {
+  vec2 from = place * MIST_LUMPS + vOwnNumber * vec2(41.0, 23.0);
+  float lumps = 0.65 * noise(from) + 0.35 * noise(from * 2.3 + 7.0);
+  return smoothstep(MIST_TORN.x, MIST_TORN.y, lumps) * (1.0 - smoothstep(0.08, 0.5, length(place - 0.5)));
+}
 
 void main() {
-  float distanceFromCentre = length(gl_PointCoord - 0.5);
-  float alpha = (1.0 - smoothstep(0.08, 0.5, distanceFromCentre)) * vOpacity;
+  float alpha = (vIsMist > 0.5 ? mistHere(gl_PointCoord) : dropletsHere(gl_PointCoord)) * vOpacity;
   // (0.004 is about one step of 8-bit colour: nothing that could be seen is dropped)
   if (alpha < 0.004) discard;
   gl_FragColor = vec4(foamInThisLight(uDaylight, uNight), alpha);

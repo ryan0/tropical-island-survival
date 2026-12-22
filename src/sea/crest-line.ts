@@ -8,10 +8,8 @@ import {
   type Scene,
 } from 'three';
 import { FULL_TURN } from '../core/maths';
-import { glslFloat, glslVec2 } from '../shaders/defines';
 import fragmentShader from './crest-line.frag.glsl';
 import vertexShader from './crest-line.vert.glsl';
-import { seaConfig } from './sea-config';
 
 // A debug line along the crest of the main swell's wave nearest the line its waves break on, all
 // round the atoll: it shows that the crest picture finds the crest, and that the phone can read
@@ -57,17 +55,9 @@ export function createCrestLine({
   uniforms,
   waveDefines,
 }: CrestLineDependencies): CrestLine {
-  const [mainSwell] = seaConfig.swells;
   const material = new ShaderMaterial({
     uniforms: { ...uniforms },
-    defines: {
-      ...waveDefines,
-      MAIN_SWELL_TOWARDS: glslVec2(...mainSwell.towards),
-      MAIN_SWELL_PERIOD: glslFloat(mainSwell.period),
-      BREAK_LINE_ALONG: glslFloat(seaConfig.reefBreak),
-      CREST_SECONDS_BEFORE: glslFloat(seaConfig.crestPicture.secondsBefore),
-      CREST_SECONDS_AFTER: glslFloat(seaConfig.crestPicture.secondsAfter),
-    },
+    defines: { ...waveDefines },
     transparent: true,
     depthWrite: false,
     fog: false,

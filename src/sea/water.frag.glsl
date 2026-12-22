@@ -3,14 +3,17 @@
 // wind, the small waves on the lagoon's beaches, foam round rocks in the surf, the clouds' shadows, haze, and the
 // surface seen from under water.
 //
-// One shader colours four sheets of water (water-materials.ts, water.ts, breaker.ts):
+// One shader colours five sheets of water (water-materials.ts, water.ts, breaker.ts):
 //   the wave mesh             uIsFlatSheet 0, uIsShoreBand 0   the ring round the ocean beach, moved by water.vert.glsl
-//   the breaker's own mesh    uIsFlatSheet 0, uIsShoreBand 0   the front of a breaking wave, moved by breaker.vert.glsl
+//   the open sea              uIsFlatSheet 0, uIsShoreBand 0   the same out past the reef, where no wave breaks
+//   the breaker's own mesh    uIsFlatSheet 0, uIsShoreBand 0   the strip round a breaking wave's crest, moved by
+//                                               breaker.vert.glsl; the wave mesh leaves it out
 //   the far sea               uIsFlatSheet 1, uIsShoreBand 0   flat out to the horizon, with a hole cut for the wave mesh; it is
 //                                               also the calm water of the lagoon
 //   the lagoon's shore band   uIsFlatSheet 1, uIsShoreBand 1   lifted into small waves in a high wind by lagoon-shore-band.vert.glsl
 // Each is compiled with only what it can show: WATER_STANDS_STEEP for the two meshes whose water can stand steep,
-// and WATER_HAS_TORN_EDGE for the breaker's (the materials' defines). All four read the ground's height and the
+// and WATER_IS_BREAKER for the breaker's (the materials' defines); those two read the foam that lies on the sea from
+// the picture of it (WATER_KEEPS_FOAM, foam-picture.ts). All read the ground's height and the
 // shore from pictures (WATER_FLOOR_FROM_PICTURE, WATER_SHORE_FROM_PICTURE), where the formulas were worked out
 // for every dot: a debug switch goes back to each formula, to compare. Other debug switches draw the wave mesh in
 // one colour (WATER_BARE) or end the colouring part-way (WATER_STOPS_AFTER_...), to read from the frame rate what
@@ -38,6 +41,8 @@
 
 // Seconds on the clock.
 uniform float uTime;
+// How big the groundswell (x) and the windswell (y) are now, as shares of their usual size (sea-state.ts).
+uniform vec2 uSwellStrengths;
 // 0 by day .. 1 at night.
 uniform float uNight;
 // Daylight: 0 with the sun at the horizon .. 1 in full day.
@@ -121,17 +126,28 @@ uniform float uSunThroughCloud;
 // The point on the water and the normal of the sheet there (the waves', without the ripples).
 varying vec3 vWaterPosition;
 varying vec3 vWaterNormal;
-// From the wave model (water.vert.glsl): x = how much foam it puts here (0..1), y = metres off the ocean beach,
+// From the wave model (water.vert.glsl): x = how much foam is being made here (0..1), y = metres off the ocean beach,
 // z = how high the wave lifts the water. The flat sheets have (0, 200, 0).
 varying vec3 vWaveState;
 // How much water lies behind the surface, level with it, in metres: the sea has no far side (100), but the front of
 // a breaking wave does, and its lip is a sheet (breaker.vert.glsl).
 varying float vWaterBehind;
-// How near the torn top of a breaking wave's white mass this point is, 0 to 1 (torn-edge.glsl).
+#ifdef WATER_STANDS_STEEP
+// Where this water lies on the still sea (x, z): a wave's front is thrown far ahead of it, and carries its foam along.
+varying vec2 vWaterAtRest;
+// The strip that the breaker's own mesh draws and the wave mesh leaves out (crest-place.glsl). In the wave mesh: how
+// far inside it this point is, in metres. In the breaker's: how far there is a crest here to follow, 0 to 1.
+varying float vStrip;
+// (the two overlap by this much, in metres, so that no crack shows between them)
+const float STRIPS_OVERLAP = 0.4;
+#endif
+#ifdef WATER_IS_BREAKER
+// How near the torn edge of a breaking wave's lip this point is, 0 to 1 (torn-edge.glsl).
 varying float vTornEdge;
-// The white mass that a landed lip throws up (breaker.vert.glsl): how far this point is part of it, 0 to 1, and
-// how far along the mesh's cross-section it lies, in metres.
-varying vec2 vWhiteMass;
+// Piled white water (breaker.vert.glsl): how far this point is part of it, 0 to 1; how far along the mesh's
+// cross-section it lies, in metres; and how high up its front, 0 at its foot to 1 at its top.
+varying vec3 vWhiteMass;
+#endif
 
 #include "../shaders/shared/turns"
 #include "../shaders/shared/noise"
@@ -145,7 +161,13 @@ varying vec2 vWhiteMass;
 #include "../shaders/shared/water-veil"
 #include "../shaders/shared/depth-in-sea-picture"
 #include "../shaders/shared/raised-through-surface"
+#ifdef WATER_IS_BREAKER
 #include "torn-edge"
+#endif
+#ifdef WATER_KEEPS_FOAM
+uniform sampler2D uFoam;    // the foam lying on the sea (foam-picture.ts)
+#include "foam-picture-place"
+#endif
 #include "foam-in-this-light"
 #include "../shaders/shared/wake-shape"
 
@@ -339,15 +361,25 @@ const float SMALL_RIPPLES_STEEPEST = 1.5;
 // light air on.
 const vec2 MIRRORS_FROM_HIGHER = vec2(0.1, 0.3);
 
-// The white mass a landed lip throws up: how many times the detail texture goes round the atoll for its lumps (a
-// round to some ten metres, so a lump is a metre or so across); how far the lumps tilt it, and how much the small
-// lumps on them count beside them; its colour where it is turned from the sun; and how much darker the hollows
-// between the lumps are.
+// Piled white water: how many times the detail texture goes round the atoll for its lumps (a round to some ten
+// metres, so a lump is a metre or so across); how far the lumps tilt it, and how much the small lumps on them count
+// beside them; its colour where it is turned from the sun, which footage has as a grey a little towards violet, some
+// seven tenths of the white; how much darker the hollows between the lumps are; how much darker its foot is than its
+// top, which stands in its light; and how much brighter the lumps' own tops are.
 const float MASS_LUMPS_ROUND = 207.0 / FULL_TURN;
-const float MASS_LUMPS_TILT = 3.2;
-const float MASS_SMALL_LUMPS = 0.7;
-const vec3 MASS_IN_SHADE = vec3(0.81, 0.88, 0.95);
-const float MASS_HOLLOWS = 0.17;
+const float MASS_LUMPS_TILT = 3.0;
+const float MASS_SMALL_LUMPS = 1.3;
+const vec3 MASS_IN_SHADE = vec3(0.77, 0.84, 0.93);
+const float MASS_HOLLOWS = 0.15;
+const float MASS_FOOT_IN_SHADE = 0.12;
+const float MASS_FROTH = 0.22;
+// (The light goes about inside it from bubble to bubble, as in a cloud: its sides are lit too, by the first number's
+// share of the light, and what faces the sun by so much more.)
+const vec2 MASS_LIT = vec2(0.46, 0.80);
+// White water no thicker than the first of these (metres) is a falling sheet that the sun shines through: it is lit
+// from behind as well, in this colour, and fully so at the second.
+const vec2 SHEET_THICKNESS = vec2(0.6, 0.2);
+const vec3 SHEET_LIT_THROUGH = vec3(0.88, 1.02, 1.01);
 
 // Light bends as it enters water: the sine of its angle to the surface's normal shrinks by this (1 / 1.33).
 const float INTO_WATER = 0.75;
@@ -760,10 +792,14 @@ void main() {
   // The gaps in the torn edges of a breaking wave's white mass: only the breaker's mesh is compiled with them.
   // Not from under water, where the mesh's foot would show as a net of dark threads. (The texture is read here,
   // before any branch.)
-  #ifdef WATER_HAS_TORN_EDGE
+  #ifdef WATER_IS_BREAKER
   float tornAway = isTornAway(vWaterPosition, vTornEdge) * (1.0 - uUnderWater);
+  if (vStrip < 0.05) discard;
   #else
   float tornAway = 0.0;
+  #ifdef WATER_STANDS_STEEP
+  if (vStrip > STRIPS_OVERLAP) discard;
+  #endif
   #endif
   // (uDebugMode 5: the sea is drained, to see its floor)
   if (uDebugMode > 4.5 || tornAway > 0.5) discard;
@@ -825,6 +861,24 @@ void main() {
   }
   #endif
 
+  // ---- The foam lying on the sea ----
+
+  // (thick here, 0 to 1; how full of bubbles the water is; and where the lace that it is drawn in was made: the water
+  // has carried it from there. The picture has no mipmaps: it may be read anywhere.)
+  float waveFoam = vWaveState.x;
+  float bubblesInWater = waveFoam;
+  vec2 laceFrom = xz;
+  #ifdef WATER_KEEPS_FOAM
+  float restsAt = length(vWaterAtRest);
+  float restsOffshore = restsAt - oceanShoreRadius;
+  vec2 outOverSea = vWaterAtRest / restsAt;
+  vec4 lyingFoam = texture2D(uFoam, foamPicturePlace(directionFromCentre, restsOffshore))
+    * heldByFoamPicture(directionFromCentre, restsOffshore);
+  waveFoam = max(waveFoam, lyingFoam.r);
+  bubblesInWater = max(bubblesInWater, lyingFoam.g);
+  laceFrom -= lyingFoam.b * vec2(-outOverSea.y, outOverSea.x) + lyingFoam.a * outOverSea;
+  #endif
+
   // ---- The ripples ----
 
   // Ripples: the detail texture read three times, 37 m, 14 m and 4.3 m across, each copy turned and running its
@@ -841,7 +895,7 @@ void main() {
   vec4 ripplesSmall = texture2D(uDetail, turnedForSmall * 0.23 + rippleTime * SMALL_RIPPLES_RUN);
   // (And the foam's finest reading, 1.3 m across, which only drifts: further down it is the foam's lace and
   // bubbles; from under water, the surface's finest facets.)
-  vec2 turnedForFine = vec2(-xz.x * 0.71 + xz.y * 0.71, -xz.x * 0.71 - xz.y * 0.71);
+  vec2 turnedForFine = vec2(-laceFrom.x * 0.71 + laceFrom.y * 0.71, -laceFrom.x * 0.71 - laceFrom.y * 0.71);
   vec4 foamFine = texture2D(uDetail, turnedForFine * 0.77 + uTime * vec2(-0.05, -0.06));
 
   // From under water none of what follows shows: the surface is its underside alone. (Not while a debug colour
@@ -866,7 +920,7 @@ void main() {
     vec2 foamLumps = vec2(ripplesMedium.b * 0.6 + ripplesLarge.b * 0.25 + ripplesSmall.a * 0.15,
       mix(foamFine.a, ripplesSmall.a, smoothstep(6.0, 22.0, cameraDistance)));
     vec3 underside = seenFromUnderWater(towardsCamera, cameraDistance, surfaceUp, xz, depthBelow, gathered,
-      vWaveState.x, foamLumps);
+      waveFoam, foamLumps);
     gl_FragColor = vec4(underside + (hash(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0), 1.0);
     return;
   }
@@ -908,7 +962,6 @@ void main() {
   return;
   #endif
   float sunShows = 1.0 - uNight;
-  float waveFoam = vWaveState.x;
   float metresOffBeach = vWaveState.y;
   // (the same as a distance along the reef, whose zones lie at the same such distances all round: shore.glsl)
   float reefDistance = alongReefBy(metresOffBeach, reefsShare);
@@ -925,7 +978,8 @@ void main() {
   // coarser of the two is the small ripples' own reading, and every dot of the open sea and the lagoon is spared
   // one.)
   #ifdef WATER_STANDS_STEEP
-  vec4 foamSmall = texture2D(uDetail, turnedForSmall * 0.23 + uTime * vec2(0.031, 0.017));
+  vec2 laceTurnedForSmall = vec2(laceFrom.x * 0.28 + laceFrom.y * 0.96, -laceFrom.x * 0.96 + laceFrom.y * 0.28);
+  vec4 foamSmall = texture2D(uDetail, laceTurnedForSmall * 0.23 + uTime * vec2(0.031, 0.017));
   #else
   vec4 foamSmall = ripplesSmall;
   #endif
@@ -973,17 +1027,19 @@ void main() {
   // And one for the white mass a landed lip throws up, which only the breaker's mesh draws: round lumps a metre
   // or so across, laid along the shore and along the mesh's own cross-section (by height they would be drawn out
   // into streaks over the top of the mass, where it is level), which roll up and over as the mass tumbles.
-  #ifdef WATER_HAS_TORN_EDGE
+  #ifdef WATER_IS_BREAKER
   // (And again four times as fine, for the small lumps on the big ones, which tumble faster.)
   vec4 massLumps = texture2D(uDetail,
     vec2(directionFromCentre * MASS_LUMPS_ROUND, vWhiteMass.y * 0.1 + uTime * 0.09));
   vec4 massSmallLumps = texture2D(uDetail,
     vec2(directionFromCentre * MASS_LUMPS_ROUND * 4.0 + 0.37, vWhiteMass.y * 0.4 + uTime * 0.31));
   float whiteMass = vWhiteMass.x * awayFromSeam;
+  float upTheMass = smoothstep(0.0, 0.8, vWhiteMass.z);
   #else
   vec4 massLumps = vec4(0.5);
   vec4 massSmallLumps = vec4(0.5);
   float whiteMass = 0.0;
+  float upTheMass = 1.0;
   #endif
 
   // One slow reading, 250 m across and drifting, for the wind's gusts and slicks (below).
@@ -1285,7 +1341,7 @@ void main() {
   waterColour *= 1.0 + FACE_LINES_SHADE * faceLine * steep;
   waterColour *= 0.96 + 0.09 * slick;
   // Aerated water: where waves have just broken the water is full of bubbles and turns pale and milky.
-  waterColour = mix(waterColour, AERATED_WATER, clamp(waveFoam * 0.8, 0.0, 0.72));
+  waterColour = mix(waterColour, AERATED_WATER, clamp(bubblesInWater * 0.8, 0.0, 0.72));
   waterColour *= waterInThisLight(uDaylight, uNight);
 
   // ---- What is behind the surface, read bent from its picture ----
@@ -1655,7 +1711,8 @@ void main() {
       // (on the sand, less still: there the holes of the lace are wet sand, and it is their darkness against the
       // white threads that makes it lace)
       foam *= mix(mix(THIN_FOAM_HIDES, THIN_FOAM_HIDES_ON_SAND, onSand), 1.0, max(thickFoam, whiteMass));
-      vec3 foamThickness = mix(THIN_FOAM, vec3(1.08), thickFoam);
+      // (the white mass a little less than the whitest, or its sunlit tops lose their shape)
+      vec3 foamThickness = mix(THIN_FOAM, vec3(1.08 - 0.10 * whiteMass), thickFoam);
       // (the foam is lit as a rougher surface than the water: the ripples' tilt counts for more close up, and the lace
       // and the streaks give it lumps of its own)
       vec3 rippleTilt = vec3(-foamSlope.x, 0.0, -foamSlope.y)
@@ -1672,14 +1729,25 @@ void main() {
       // (The white mass is lit as a cloud is: round lumps a metre across, bright where they face the sun and softly
       // shaded where they turn away and in the hollows between them - a pale shade, not the blue-grey of thin foam.)
       vec2 massSlope = massLumps.rg - 0.5 + MASS_SMALL_LUMPS * (massSmallLumps.rg - 0.5);
-      float massHeight = mix(massLumps.b, massSmallLumps.b, 0.35);
       vec3 massTilt = (vec3(alongWave.x, 0.0, alongWave.y) * massSlope.x + upTheSlope * massSlope.y) * MASS_LUMPS_TILT;
       vec3 foamNormal = normalize(waveNormal + (rippleTilt + lumps) * laidFromAbove
         + steepLumps * piledUp * (1.0 - 0.6 * whiteMass) + massTilt * whiteMass);
       vec3 foamInShade = mix(SHADED_FOAM, MASS_IN_SHADE, whiteMass);
-      vec3 foamShade = mix(foamInShade, vec3(1.06), clamp(dot(foamNormal, uSunDirection) * 1.1 + 0.2, 0.0, 1.0));
+      float facesSun = dot(foamNormal, uSunDirection);
+      float lit = mix(facesSun * 1.1 + 0.2, facesSun * MASS_LIT.y + MASS_LIT.x, whiteMass);
+      vec3 foamShade = mix(foamInShade, vec3(1.06), clamp(lit, 0.0, 1.0));
       foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
-      foamShade *= 1.0 - MASS_HOLLOWS * whiteMass * (1.0 - smoothstep(0.3, 0.62, massHeight));
+      // (Folded about its middle, the texture's soft pattern makes round lumps with narrow creases between them, as a
+      // cloud's are: broad ones, and small ones on them.)
+      float roundness = 0.40 * abs(massLumps.b - 0.5) + 0.35 * abs(massSmallLumps.b - 0.5) + 0.25 * abs(steepFoam.b - 0.5);
+      foamShade *= 1.0 - MASS_HOLLOWS * whiteMass * (1.0 - smoothstep(0.02, 0.2, roundness));
+      foamShade *= 1.0 - MASS_FOOT_IN_SHADE * whiteMass * (1.0 - upTheMass);
+      // (and all over it froth, finer than any lump: lighter and darker by the bubbles' own pattern)
+      float frothGrain = 0.6 * (massSmallLumps.a - 0.45) + 0.8 * (steepFoam.a - 0.45);
+      // (at arm's length the pattern would show for the net it is)
+      foamShade *= 1.0 + MASS_FROTH * whiteMass * frothGrain * mix(0.3, 1.0, smoothstep(4.0, 14.0, cameraDistance));
+      float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
+      foamShade = mix(foamShade, SHEET_LIT_THROUGH * (0.86 + 0.28 * fallingStreak), 0.75 * fallingSheet * uDaylight);
       // (thin foam is a film, with no lumps to stand in each other's shade)
       foamShade = mix(vec3(1.0), foamShade, max(thickFoam, whiteMass));
       colour = mix(colour, foamColour * foamThickness * foamShade, foam);

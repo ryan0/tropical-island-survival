@@ -59,6 +59,8 @@ export interface IslandShape {
   gardenBasin: (x: number, z: number) => number;
   headBehindCrest: (x: number, z: number) => number;
   reefHighGround: (x: number, z: number) => number;
+  /** How far along the reef's zones a spot lies, from the ocean beach outwards (metres). */
+  alongTheReef: (x: number, z: number) => number;
 }
 
 /** How far along the reef's zones a spot lies, as island.glsl reckons it. */
@@ -85,5 +87,6 @@ export function createIslandShape(): IslandShape {
       behindCrestStrip(alongTheReef(x, z), ridgeFor(seaExposure(Math.atan2(z, x)))) *
       stripHeads(x, z),
     reefHighGround,
+    alongTheReef,
   };
 }

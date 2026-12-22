@@ -13,8 +13,7 @@ import { waterConfig } from './water-config';
 import type { WaterSheet } from './water-materials';
 import { createWaterStrip, rowsThroughStretches, type WaterStrip } from './water-strip';
 
-// The wave mesh: a ring of water hugging the atoll, from 9 m up the ocean beach out past the reef's
-// drop-off. Rows are lines of equal distance along the reef; columns fan out round the atoll. Its
+// The wave mesh: a ring of water hugging the atoll, from 9 m up the ocean beach out into the open sea. Rows are lines of equal distance along the reef; columns fan out round the atoll. Its
 // vertex shader is the most expensive thing in the scene, so the ring is cut into tiles: round the
 // atoll into sectors, and each sector across, where the reef's zones meet. A tile out of view is
 // not drawn at all, and each exists at three levels of detail, chosen by how near it is to the
@@ -55,9 +54,10 @@ const NOT_SHOWN = -1;
 /** The distance off the beach of each row, from the open sea inwards. */
 function rowDistances(): number[] {
   const { rows } = config;
-  const { openSea } = rows;
+  const { openSea, farOut } = rows;
   const distances: number[] = [];
   let distance: number = rows.outerEdge;
+  for (; distance > farOut.to; distance -= farOut.spacing) distances.push(distance);
   let spacing: number = openSea.firstSpacing;
   while (distance > rows.stretchesFrom) {
     distances.push(distance);
@@ -105,11 +105,16 @@ function detailLevel(distance: number): number {
 export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDependencies): WaveMesh {
   const group = new Group();
   const material = createMaterial('wave mesh');
+  const materialFarOut = createMaterial('open sea');
   const probeBall = new Sphere(new Vector3(), config.probeRadius);
   scene.add(group);
 
   /** One piece of the ring: the given columns by the given rows. */
-  function addPiece(directions: readonly number[], distances: readonly number[]): WaterStrip {
+  function addPiece(
+    directions: readonly number[],
+    distances: readonly number[],
+    pieceMaterial: ShaderMaterial,
+  ): WaterStrip {
     const piece = createWaterStrip(
       {
         across: directions.length,
@@ -122,7 +127,7 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
         height: 0,
         roomForWaves: ROOM_FOR_WAVES,
       },
-      material,
+      pieceMaterial,
     );
     // With the far sea: before the lagoon shore band, what hangs in the water under it and the spray.
     piece.mesh.renderOrder = 5;
@@ -175,7 +180,8 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
 
   const distances = rowDistances();
   const directions = columnDirections();
-  // The rows the tiles of a sector end at, from the open sea inwards. Neighbours share a row.
+  // The rows the tiles of a sector end at, from the open sea inwards. Each laps over the one outside it by a row:
+  // the two may be drawn at different levels of detail, and where they only met, cracks opened between them.
   const firstRowWithin = (along: number) => distances.findIndex((distance) => distance <= along);
   const cuts = [0, ...config.cutAcrossAt.map(firstRowWithin), distances.length - 1];
   const columnsPerSector = config.columns / config.sectors;
@@ -185,9 +191,14 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
     const first = sector * columnsPerSector;
     const sectorDirections = Array.from(directions.subarray(first, first + columnsPerSector + 1));
     for (let cut = 0; cut < cuts.length - 1; cut++) {
-      const tileDistances = distances.slice(cuts[cut], cuts[cut + 1] + 1);
-      const pieces = config.detailStrides.map((stride) =>
-        addPiece(everyNth(sectorDirections, stride), everyNth(tileDistances, stride)),
+      const tileDistances = distances.slice(Math.max(cuts[cut] - 1, 0), cuts[cut + 1] + 1);
+      const isFarOut = cut === 0;
+      const pieces = (isFarOut ? config.detailFarOut : config.detail).map((every) =>
+        addPiece(
+          everyNth(sectorDirections, every.columns),
+          everyNth(tileDistances, every.rows),
+          isFarOut ? materialFarOut : material,
+        ),
       );
       tiles.push({
         levels: pieces.map((piece) => piece.mesh),

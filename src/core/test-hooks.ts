@@ -21,7 +21,9 @@ interface SceneHooks {
   fixSunHeight(elevation: number): void;
   placePlayer(x: number, z: number, yaw: number, pitch: number): void;
   groundHeight(x: number, z: number): number;
-  waveHeight(x: number, z: number, waveTime: number, withoutBreaking: boolean): number;
+  waveHeight(x: number, z: number, waveTime: number): number;
+  /** How big the groundswell and the windswell are now, which the wave model reads. */
+  swellStrengths: { x: number; y: number };
   islandRadius(direction: number): number;
   waveShaderSource(): string;
   seaFloor: SeaFloorPictures;
@@ -55,7 +57,8 @@ export interface HookedSystems {
   renderer: WebGLRenderer;
   groundHeight: GroundHeight;
   islandRadius: IslandRadius;
-  waveHeight: (x: number, z: number, time: number, withoutBreaking: boolean) => number;
+  waveHeight: (x: number, z: number, time: number) => number;
+  swellStrengths: { x: number; y: number };
   waveShaderSource: () => string;
   seaFloor: SeaFloorPictures;
   breakerArc: BreakerArc;
@@ -127,6 +130,7 @@ export function createTestHooks(): TestHooks {
         placePlayer: systems.placePlayer,
         groundHeight: systems.groundHeight,
         waveHeight: systems.waveHeight,
+        swellStrengths: systems.swellStrengths,
         islandRadius: systems.islandRadius,
         waveShaderSource: systems.waveShaderSource,
         seaFloor: systems.seaFloor,

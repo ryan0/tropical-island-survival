@@ -11,6 +11,14 @@ import {
 } from 'three';
 import wholePictureShader from '../sky/whole-picture.vert.glsl';
 
+/** Whether the graphics card can draw into pictures of half floats. */
+export function canDrawHalfFloats({ capabilities, extensions }: WebGLRenderer): boolean {
+  return (
+    capabilities.isWebGL2 &&
+    (extensions.has('EXT_color_buffer_float') || extensions.has('EXT_color_buffer_half_float'))
+  );
+}
+
 /**
  * Has the graphics card fill `picture` once, every dot of it worked out by `fragmentShader`, and
  * returns it as a texture: for a picture made at start-up from a formula, which a shader then

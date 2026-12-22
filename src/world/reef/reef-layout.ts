@@ -1,4 +1,4 @@
-import { FULL_TURN, smoothstep } from '../../core/maths';
+import { FULL_TURN, mix, smoothstep } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
 import type { HeightOverTriangles } from '../height-over-triangles';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
@@ -77,6 +77,8 @@ export interface ReefZones {
   headBehindCrest: (x: number, z: number) => number;
   /** 1 on the reef's high ground, where coral grows; 0 on its sand. */
   reefHighGround: (x: number, z: number) => number;
+  /** How far along the reef's zones a spot lies, from the ocean beach outwards (metres). */
+  alongTheReef: (x: number, z: number) => number;
 }
 
 export interface ReefLayoutDependencies {
@@ -170,11 +172,14 @@ function noCorals(): ReefLayout['corals'] {
 }
 
 function createCoralPlacer(
-  { groundHeight, groundAsDrawn, isInRock, headSkins, feet }: ReefLayoutDependencies,
+  { groundHeight, groundAsDrawn, isInRock, headSkins, feet, zones }: ReefLayoutDependencies,
   random: Random,
   corals: ReefLayout['corals'],
 ): CoralPlacer {
-  const { highestTop, smallestSize } = reefConfig;
+  const { smallestSize } = reefConfig;
+  const { behindCrest, amongWaves, wavesFrom } = reefConfig.highestTop;
+  const highestTopAt = (x: number, z: number) =>
+    mix(behindCrest, amongWaves, smoothstep(wavesFrom[0], wavesFrom[1], zones.alongTheReef(x, z)));
   // (kept here and not with the heads, which the reef fish hold on to: with them they would hold
   // on to every triangle of the ground)
   const skins = new Map<CoralHead, StandingHeight>();
@@ -182,12 +187,16 @@ function createCoralPlacer(
   function put(kind: CoralKind, coral: OfferedCoral, on: StandingHeight, modelRoll?: number): void {
     const { shapes, tall, leansTo } = reefConfig.kinds[kind];
     const { x, y, z, bearing, squash, raised = 0, tint } = coral;
+    const highestTop = highestTopAt(x, z);
     let size = coral.size;
     if (y + tall * size * squash > highestTop) size = (highestTop - y) / (tall * squash);
     if (size < smallestSize || isInRock(x, z, CORAL_CLEAR_OF_ROCKS)) return;
     const model = modelRoll === undefined ? Math.floor(random() * shapes) : modelRoll % shapes;
     const foot = feet[kind][model];
-    const stance = standCoral({ x, z, size, squash, raised, bearing, foot, tall, leansTo }, on);
+    const stance = standCoral(
+      { x, z, size, squash, raised, bearing, foot, tall, leansTo, highestTop },
+      on,
+    );
     if (stance !== null) corals[kind][model].push({ ...stance, squash, tint });
   }
 

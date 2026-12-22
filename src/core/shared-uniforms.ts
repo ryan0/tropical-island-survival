@@ -67,6 +67,13 @@ export type SharedUniforms = Record<string, IUniform> &
     uCrests: { value: Texture | null };
     /** The breaking front's cross-sections, once they are made (sea/breaker-shapes.ts). */
     uBreakerShapes: { value: Texture | null };
+    /** 1 while that mesh is drawn: the sea then leaves out the strip it draws (sea/breaker.ts). */
+    uBreakerShown: { value: number };
+    /** How big the groundswell (x) and the windswell (y) are now, as shares of their usual size (sea/sea-state.ts). */
+    uSwellStrengths: { value: Vector2 };
+    /** The foam lying on the sea, and the direction of the stretch of shore the picture holds (sea/foam-picture.ts). */
+    uFoam: { value: Texture | null };
+    uFoamCentre: { value: number };
     /** The directions that mesh can follow a crest in: the middle of their arc, and half its width. */
     uBreakerArc: { value: Vector2 };
     /** The camera's position, for materials three.js does not give it to. */
@@ -158,6 +165,10 @@ export function createSharedUniforms(
     uShoreRound: { value: null },
     uCrests: { value: null },
     uBreakerShapes: { value: null },
+    uBreakerShown: { value: 1 },
+    uSwellStrengths: { value: new Vector2(1, 1) },
+    uFoam: { value: null },
+    uFoamCentre: { value: 0 },
     uBreakerArc: { value: new Vector2() },
     uCameraPosition: { value: new Vector3() },
     uUnderWaterPicture: { value: null },

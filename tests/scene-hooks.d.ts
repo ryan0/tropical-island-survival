@@ -34,7 +34,9 @@ interface SceneDebugHooks {
   placePlayer(x: number, z: number, yaw: number, pitch: number): void;
   groundHeight(x: number, z: number): number;
   /** Water height at a point and wave time, as the program computes it. */
-  waveHeight(x: number, z: number, waveTime: number, withoutBreakingLip: boolean): number;
+  waveHeight(x: number, z: number, waveTime: number): number;
+  /** How big the groundswell (x) and the windswell (y) are now, which the wave model reads. */
+  swellStrengths: { x: number; y: number };
   /** Distance from the atoll's centre to the outer shoreline, in a direction. */
   islandRadius(th: number): number;
   /** The wave model as the shader has it, ready to compile on its own. */

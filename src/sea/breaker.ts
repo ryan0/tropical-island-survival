@@ -11,16 +11,16 @@ import {
 import { seaConfig } from './sea-config';
 import type { WaterSheet } from './water-materials';
 
-// The breaker's own mesh: a ribbon round the reef that keeps to the crest of the main swell's
-// breaking wave and draws its front, with a lip that has two sides (breaker.vert.glsl). It lies
-// only round the arc in which the crest picture can find a crest. It is cut into pieces, so that
-// those out of view are not drawn, and each piece exists at three levels of detail, chosen by how
-// near it is to the eye.
+// The breaker's own mesh: a ribbon round the reef that keeps to the crest of the groundswell's
+// wave as it comes in, breaks and runs on, and is the sea along that strip: the sea's own mesh
+// leaves it out (crest-place.glsl). It has a lip with two sides (breaker.vert.glsl). It lies only
+// round the arc in which the crest picture can find a crest. It is cut into pieces, so that those
+// out of view are not drawn, and each piece exists at three levels of detail, chosen by how near
+// it is to the eye.
 //
-// Each piece is drawn twice. The sea and this mesh are both see-through, and where one lay over
-// the other the water was drawn twice and came out twice as deep in colour. So the mesh is drawn
-// first into the depth picture alone, which keeps the sea from being drawn where the mesh will
-// hide it; then the sea; then the mesh in colour, which the sea hides wherever it lies over it.
+// (It was once drawn over the sea, hidden in it but where a wave's front stood out, and the two
+// surfaces showed through each other: a flat blue blade as a wave stood up, a thin hard line along
+// the sea behind it, grey stripes in the white water.)
 
 export interface BreakerDependencies {
   scene: Scene;
@@ -29,25 +29,20 @@ export interface BreakerDependencies {
   arc: { readonly middle: number; readonly halfWidth: number };
   /** How far from the atoll's centre the line its waves break on lies, in a direction. */
   breakLineFromCentre: (direction: number) => number;
+  /** Set to 1 while the mesh is drawn, and the sea leaves out its strip. */
+  uBreakerShown: { value: number };
 }
 
 export interface Breaker {
   readonly isShown: boolean;
   show: (isShown: boolean) => void;
-  /**
-   * Shows each piece at the level of detail its distance from the eye calls for; and none of it
-   * while the eye is under water. Where no wave stands the ribbon lies sunk in the sea, hidden from
-   * above by the sea's own surface: from below it showed, a pale band hanging in the water along
-   * the line the waves break on.
-   */
-  chooseDetail(eye: Vector3, isEyeUnderWater: boolean): void;
+  /** Shows each piece at the level of detail its distance from the eye calls for. */
+  chooseDetail(eye: Vector3): void;
   /** Its size, for the debug panel. */
   readonly description: string;
 }
 
 interface Piece {
-  /** Its two drawings: into the depth picture before the sea, and in colour after it. */
-  depthOnly: Mesh;
   mesh: Mesh;
   /** Its shape at each level of detail, the finest first. */
   shapes: readonly BufferGeometry[];
@@ -96,7 +91,7 @@ function detailLevel(distance: number): number {
 }
 
 export function createBreaker(dependencies: BreakerDependencies): Breaker {
-  const { scene, createMaterial, arc, breakLineFromCentre } = dependencies;
+  const { scene, createMaterial, arc, breakLineFromCentre, uBreakerShown } = dependencies;
   // The columns are `columnsApart` metres apart along the line the waves break on.
   const directions: number[] = [];
   let direction = arc.middle - arc.halfWidth;
@@ -110,7 +105,6 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
       breakLineFromCentre(towards),
     );
   const material = createMaterial('breaker');
-  const depthMaterial = createMaterial('breaker depth');
   const group = new Group();
   scene.add(group);
   const pieces: Piece[] = [];
@@ -127,13 +121,11 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
       shape.boundingSphere = bounds;
       return shape;
     });
-    // (the sea's own meshes are drawn at 5)
-    const depthOnly = new Mesh(shapes[0], depthMaterial);
-    depthOnly.renderOrder = 4.5;
     const mesh = new Mesh(shapes[0], material);
-    mesh.renderOrder = 5.5;
-    group.add(depthOnly, mesh);
-    pieces.push({ depthOnly, mesh, shapes, probes: [ends[0], middle, ends[1]] });
+    // Before the sea's own meshes, which are drawn at 5: a wave hides much of the sea behind it.
+    mesh.renderOrder = 4.5;
+    group.add(mesh);
+    pieces.push({ mesh, shapes, probes: [ends[0], middle, ends[1]] });
   }
 
   return {
@@ -143,14 +135,14 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     },
     show(isShown) {
       group.visible = isShown;
+      uBreakerShown.value = isShown ? 1 : 0;
     },
 
-    chooseDetail(eye, isEyeUnderWater) {
-      for (const { depthOnly, mesh, shapes, probes } of pieces) {
-        mesh.visible = depthOnly.visible = !isEyeUnderWater;
+    chooseDetail(eye) {
+      for (const { mesh, shapes, probes } of pieces) {
         let nearest = Infinity;
         for (const probe of probes) nearest = Math.min(nearest, eye.distanceTo(probe));
-        mesh.geometry = depthOnly.geometry = shapes[detailLevel(nearest)];
+        mesh.geometry = shapes[detailLevel(nearest)];
       }
     },
   };

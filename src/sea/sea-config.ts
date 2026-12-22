@@ -22,9 +22,9 @@ export interface Swell {
   /** The way it travels, as (x, z) of length 1: (0, -1) is northwards, from the south. */
   towards: readonly [number, number];
   /**
-   * Its full size in deep water. A middling wave is about as high as this, a wave of the biggest
-   * set half as high again: 0.9 is a one-metre swell. The south side gets all of it, the sheltered
-   * north side about two thirds.
+   * How high the waves of its biggest sets are on an ordinary day, trough to crest, in water 6 m
+   * deep (metres). They grow by a quarter before they break. The south side gets all of it, the
+   * sheltered north side about two thirds.
    */
   size: number;
   /** An offset that gives the swell its own sets, and its waves their own peaks along the crest. */
@@ -40,15 +40,41 @@ export const seaConfig = {
   level: 0,
 
   /**
-   * The swells the wave model draws. The main one from the south: a wave every ten seconds, in
-   * sets of four or five (wave-timing/timing.glsl). A smaller, quicker one across it from the
-   * south-south-west, which never throws a lip: it gives the beach a second rhythm, and peaks
-   * where the two cross.
+   * The swells the wave model draws. First the groundswell, from storms far to the south-west: a
+   * wave every eleven seconds, in sets of four or five (wave-timing/timing.glsl). It comes in at a
+   * slant to the reef off home, so that each wave breaks along its length and not all at once. Then
+   * the windswell, which the wind here raises: shorter and quicker, from the south-east, never
+   * throwing a lip. How big each is from one hour to the next is sea-state.ts's.
    */
   swells: [
-    { period: 10, towards: [0, -1], size: 0.9, variety: 0.0, runUp: 0.2, canPlunge: 1 },
-    { period: 7.4, towards: [0.309, -0.951], size: 0.22, variety: 2.1, runUp: 0.1, canPlunge: 0 },
+    { period: 11, towards: [0.423, -0.906], size: 1.7, variety: 0.0, runUp: 0.2, canPlunge: 1 },
+    { period: 6.2, towards: [-0.602, -0.799], size: 0.4, variety: 2.1, runUp: 0.1, canPlunge: 0 },
   ] satisfies Swell[],
+
+  /**
+   * How big the two swells are, as shares of their usual size (sea-state.ts).
+   *
+   * The groundswell goes through its spells, [how big, for how many seconds], whatever the wind
+   * does: a swell comes in, stands for a while and dies away.
+   *
+   * The windswell follows the wind (0 to 1): as big as the wind is over the usual breeze, but never
+   * less than `neverLess`, and slowly, for a sea takes time to get up and longer to lie down.
+   */
+  swellStrengths: {
+    groundswell: {
+      spells: [
+        [1, 260],
+        [1.3, 200],
+        [0.9, 180],
+        [0.65, 160],
+        [1.1, 200],
+      ] as [number, number][],
+      secondsToChange: 150,
+      secondsToChangeWhenChosen: 6,
+      whenClockIsStopped: 1,
+    },
+    windswell: { neverLess: 0.25, secondsToChange: 60 },
+  },
 
   /**
    * The ground's height as a picture, which the water's shader can read in place of the island's
@@ -110,7 +136,7 @@ export const seaConfig = {
      * on to `secondsAfter`. The two together must be longer than the main swell's period, so that
      * there is always a crest in the picture.
      */
-    moments: 128,
+    moments: 160,
     secondsBefore: 7,
     secondsAfter: 7,
     /** The crest is looked for this far either side of that line, at steps this long (metres). */
@@ -131,27 +157,42 @@ export const seaConfig = {
     lastStage: 3.4,
   },
 
+  /**
+   * The picture of the foam lying on the sea (foam-picture.ts): a strip that follows the ocean
+   * beach. It holds a stretch of the shore `along` metres long (as measured about where the waves
+   * break: `timesRound` such stretches make up the whole way round the atoll), from `upBeach`
+   * metres up the beach, `across` metres outwards, at so many `dots`, along and across.
+   */
+  foamPicture: {
+    dots: [768, 432],
+    along: 512,
+    timesRound: 4,
+    across: 215,
+    upBeach: 6,
+    /** The longest a step may be, in seconds: after longer than that the foam starts afresh. */
+    longestStep: 0.5,
+  },
+
   /** The breaker's own mesh (breaker.ts). */
   breaker: {
     /** Its columns are this far apart along the crest (metres). */
-    columnsApart: 1.2,
+    columnsApart: 0.8,
     /** It is cut into pieces of this many columns; a piece out of view is not drawn. */
-    columnsInAPiece: 48,
+    columnsInAPiece: 64,
     /**
      * Each piece exists at three levels of detail, the finest first: so many rows across the
-     * wave's front, from the trough ahead of it to the end of its back, and every so many of its
-     * columns.
+     * strip, from ahead of the wave to behind it, and every so many of its columns.
      */
     levels: [
-      { rows: 40, everyColumn: 1 },
-      { rows: 28, everyColumn: 2 },
-      { rows: 18, everyColumn: 4 },
+      { rows: 60, everyColumn: 1 },
+      { rows: 40, everyColumn: 2 },
+      { rows: 28, everyColumn: 4 },
     ],
     /** A piece shows the finest while the eye is this near it (metres), and the next this near. */
     finestWithin: 70,
     middleWithin: 200,
     /** The crest it draws is never further than this from the line the waves break on (metres). */
-    reachFromLine: 45,
+    reachFromLine: 75,
   },
 
   /**

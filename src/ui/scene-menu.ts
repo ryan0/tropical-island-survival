@@ -7,12 +7,14 @@ export interface SceneMenuActions {
   chooseCloudCover: (cloudCover: number | null) => void;
   /** How windy to make it (0 none to 1 high), or null. */
   chooseWind: (wind: number | null) => void;
+  /** How big to make the groundswell (0.6 small, 1 usual, 1.5 large), or null. */
+  chooseGroundswell: (size: number | null) => void;
   /** The button that turns the sound of the waves on and off. */
   soundButton: HTMLElement;
 }
 
 /**
- * The menu under the corner button: choose the time of day, the sky and the wind (each can be
+ * The menu under the corner button: choose the time of day, the sky, the wind and the swell (each can be
  * left on "auto" to follow its own cycle), and turn the sound on or off. For trying things
  * out; the game will have its own.
  */
@@ -50,6 +52,16 @@ export function createSceneMenu(parent: HTMLElement, actions: SceneMenuActions):
         ['high', 1],
       ],
       choose: actions.chooseWind,
+    },
+    {
+      label: 'swell',
+      choices: [
+        ['auto', null],
+        ['small', 0.6],
+        ['usual', 1],
+        ['large', 1.5],
+      ],
+      choose: actions.chooseGroundswell,
     },
     { label: 'sound', control: actions.soundButton },
   ]);

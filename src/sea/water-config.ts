@@ -45,18 +45,17 @@ export const waterConfig = {
      * out over the last `swellFadesOver` metres before the outer edge.
      */
     rows: {
-      outerEdge: 262,
-      swellFadesOver: 33,
-      /** Out at sea each gap is the one before divided by `shrinkFactor`, down to the least... */
+      outerEdge: 802,
+      swellFadesOver: 260,
+      /** The open sea, whose long swell needs few rows: so far apart, in as far as `to`. */
+      farOut: { to: 262, spacing: 9 },
+      /** From there each gap is the one before divided by `shrinkFactor`, down to the least... */
       openSea: { firstSpacing: 4.8, shrinkFactor: 1.1, leastSpacing: 0.8 },
       /** ...as far as here, where the stretches begin. */
       stretchesFrom: 168,
       stretches: [
-        // where the waves stand up and break, on the upper fore reef and the crest's outer edge
-        // (the rows further in are spaced on from its last row: 0.568 leaves them where they were tuned)
-        { to: 134, spacing: 0.568 },
-        // the crest: white water
-        { to: 118, spacing: 0.7 },
+        // where the waves stand up and break: the crest itself is the breaker's own mesh's
+        { to: 118, spacing: 1 },
         // the gardens
         { to: 45, spacing: 1.1 },
         // the shallows
@@ -72,15 +71,27 @@ export const waterConfig = {
 
     /**
      * ...and each sector across into tiles, at these distances along the reef, from the open sea
-     * inwards: the crest and all outside it; the gardens; the shallows and the beach. A tile out of
+     * inwards: the open sea; the reef's crest and its slope; the gardens; the shallows and the beach. A tile out of
      * view is not drawn, and each is drawn as finely as its own distance from the eye calls for:
      * from the beach the break, 150 m off, is not drawn at its finest, and from the reef the
      * waterline is not. (The mesh's vertex shader is the dearest thing in the scene: on the phone,
      * whole sectors at their finest cost ten frames a second of sixty.)
      */
-    cutAcrossAt: [118, 45],
-    /** Each tile exists at three levels of detail: every point, every 2nd, every 4th each way. */
-    detailStrides: [1, 2, 4],
+    cutAcrossAt: [262, 118, 45],
+    /**
+     * Each tile exists at three levels of detail: every so many of its columns, and of its rows.
+     * The open sea's tiles, the first, need few of either: the swell there is 70 to 120 m long.
+     */
+    detail: [
+      { columns: 1, rows: 1 },
+      { columns: 2, rows: 2 },
+      { columns: 4, rows: 4 },
+    ],
+    detailFarOut: [
+      { columns: 2, rows: 1 },
+      { columns: 4, rows: 1 },
+      { columns: 4, rows: 2 },
+    ],
     /** A tile shows the finest while the nearest of its probe points is this near the camera... */
     finestDetailWithin: 60,
     /** ...and the next this near. */

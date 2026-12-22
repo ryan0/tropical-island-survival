@@ -8,7 +8,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { glslFloat } from '../shaders/defines';
-import { drawPictureOnce } from '../shaders/picture-drawn-once';
+import { canDrawHalfFloats, drawPictureOnce } from '../shaders/picture-drawn-once';
 import bakeShader from './floor-height-picture.frag.glsl';
 import { seaConfig } from './sea-config';
 
@@ -29,11 +29,7 @@ const config = seaConfig.floorHeightPicture;
  * Null where the graphics card cannot draw into a half-float picture.
  */
 export function createFloorHeightPicture(renderer: WebGLRenderer): Texture | null {
-  const { capabilities, extensions } = renderer;
-  const canDrawHalfFloats = capabilities.isWebGL2
-    ? extensions.has('EXT_color_buffer_float') || extensions.has('EXT_color_buffer_half_float')
-    : false;
-  if (!canDrawHalfFloats) return null;
+  if (!canDrawHalfFloats(renderer)) return null;
 
   const picture = new WebGLRenderTarget(config.size, config.size, {
     format: RedFormat,
