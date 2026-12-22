@@ -1,0 +1,17 @@
+// Where a place on white water reads the picture of its billows (billows-picture.ts): asked by the breaker's mesh,
+// which stands out by them, and by the shader that lights them, so that both have the same puffs in the same places.
+//
+// direction: the way from the atoll's centre, an angle. alongSection: metres along the wave's cross-section, up its
+// front and out over its back.
+// Needs FULL_TURN (shaders/shared/turns) and uTime, declared by the includer.
+
+// The picture goes this many times round the atoll (a whole number, so that it has no seam): once in some nine metres
+// where the waves break, and as many metres along the cross-section.
+const float BILLOWS_ROUND = 230.0 / FULL_TURN;
+const float BILLOWS_SPAN = 8.7;
+// They roll down the wave's front as it goes, so many metres a second.
+const float BILLOWS_ROLL = 1.5;
+
+vec2 billowsPlace(float direction, float alongSection) {
+  return vec2(direction * BILLOWS_ROUND, (alongSection + uTime * BILLOWS_ROLL) / BILLOWS_SPAN);
+}

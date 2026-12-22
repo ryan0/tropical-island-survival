@@ -212,6 +212,18 @@ No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
   some of both.
 - `y9MEmtDdhB4` A wave breaking on a beach, head on, in a very high wind (19 s).
 
+*What the footage shows, and our wave is held to* (22 December 2026):
+
+- White water is lowest where the lip has just landed and highest about a second later, higher in one place than the
+  next. Its outline is torn, never closed, and mist hangs behind the crest, thickest where the wave is breaking now.
+- It is a heap of round billows of every size, pale blue-grey between them and never dark. *Rejected on the way:*
+  creases like leather, a net printed on it, a grey that read as limestone, single towers that read as snowy hills.
+- Foam left behind is threads round stretched openings of every size, with turquoise between; thick in one place and
+  thin a stride away. *Rejected:* an even sheet with pinholes, which reads as paper; tan or blue blotches in it.
+- The falling lip comes down unevenly, in stretches of some metres. *Rejected:* unevenness finer than about three
+  metres, which the mesh draws as stairs.
+- A wave's face is darker and bluer than its top, its glow comes in patches, and its ripples ride with it.
+
 ## The lagoon shore
 
 *References:* a lagoon with sand islets from the air; a gentle shore where clear water thins to nothing over

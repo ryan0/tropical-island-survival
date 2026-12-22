@@ -156,10 +156,11 @@ export function createSpray(dependencies: SprayDependencies): Spray {
       const breakLine = islandRadius(direction) + offshoreOfReef(seaConfig.reefBreak, direction);
       lookAtSpot(direction, breakLine + outsideLine - aheadOfCrest, time);
       const wave = waves.spot;
+      const bursting = Math.max(wave.landingLip, onCrest.tumblingAsLanding * wave.bore);
       for (let stoodFor = 0; stoodFor < standsFor; stoodFor++) {
         if (
-          wave.landingLip > landingLip.throwsAbove &&
-          randomOnCrest() < wave.landingLip * onCrest.landingChance * frameShare
+          bursting > landingLip.throwsAbove &&
+          randomOnCrest() < bursting * onCrest.landingChance * frameShare
         ) {
           into.fromBurstingCrest(spot);
         } else if (

@@ -807,7 +807,9 @@ if (waterDepth > 0.0) {
   float crusted = 0.0;      // how much of the rock is the pounded crest's: paler, and pink with crust
   float rubbleBanks = 0.0;  // the banks of rubble that storms leave behind the crest
   float onForeReef = 0.0;   // 0 inside the ocean reef's crest, to 1 on its seaward slope
-  if (waterDepth > 0.3) {
+  // (The ocean's reef however shallow it lies: where its flat rose to within a foot of the surface, whole triangles
+  // of it were plain sand with straight edges.)
+  if (waterDepth > 0.3 || metresOffshore > REEF_BEGINS) {
     float inLagoonDepths = smoothstep(0.6, 1.7, waterDepth) * (1.0 - smoothstep(5.5, 7.9, waterDepth));
     float lagoonReef = smoothstep(REEF_EDGE.x, REEF_EDGE.y, coralPattern) * inLagoonDepths;
     float nearLagoonReef = smoothstep(REEF_EDGE.x - REEFS_SKIRT, REEF_EDGE.x + 0.04, coralPattern) * inLagoonDepths;

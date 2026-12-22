@@ -5,6 +5,16 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
 
 ## Next
 
+**In hand (22 December 2026): the sea, in three sittings, his notes between.** Ryan: "lets focus on the breaking
+wave as well as the smaller waves, lapping on shore, and ocean/water rendering in general next". The work is on
+`look-8-waves`; `main` is at `f6db760`, and nothing is merged before he has looked. (1) *The reef's wave*: done,
+and waiting for his look ("The sea: the first sitting", at the end of "The breaking wave, rebuilt"). (2) *The
+shores*: thin clear sheets that run up and slide back, wet sand that shines, foam left as lace, small lapping
+waves on the lagoon in every wind. (3) *The open water*: relief near the eye, whitecaps (flat ribbons with dark
+outlines in a strong wind now) and reflections (mirrored clouds are hard squiggles), then dusk, night and a pass
+for speed. **What to do first:** have him read the phone's frame rate on the reef and at sea, with the panel's
+`foam stands still` on and off, before anything more is built on the foam's picture.
+
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
 the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
 intended"; "find several reference photos for each type of vegetation and then iterate until either it is
@@ -1354,6 +1364,40 @@ For the phone: the frame rate in the lagoon, at the reef's edge, in a high wind 
 water looks right read from the floor's picture (the waterline, the colour's bands); and whether the calmer
 far water and the softer net of light far off (`sharper filtering` brings the old back, at no cost in frames)
 read better or have lost too much.
+
+### The sea: the first sitting, the reef's wave (22 December 2026)
+
+What changed, in the order a player meets it:
+
+- **Two swells, each its own master** (`src/sea/sea-state.ts`). The groundswell (11 s, 1.7 m) comes from storms far
+  off and takes no notice of the wind; it is what breaks on the reef, and swings by spells between small and large.
+  The windswell (6.2 s, 0.4 m) follows the wind, slowly. The menu's `swell` row holds the groundswell at small,
+  usual or large.
+- **One wave from the open sea to the beach** (`wave-timing/wave-shape.glsl`). Far out it shows as dark lines coming
+  in; it stands up, throws its lip and peels, about fifty metres of reef in three and a half seconds.
+- **The breaker's mesh is the sea along the crest**, and the sea's own mesh leaves that strip out
+  (`DECISIONS.md`, 69).
+- **White water is a heap of billows** read from one picture by the mesh and by its light (70). It starts as a low
+  wedge where the lip has just landed and is thrown up over the next second, higher here than there.
+- **The foam is a picture that goes on from frame to frame** (71): made where a wave breaks, left lying where it was
+  made, thinning into threads and holes.
+- **Spray is mist and fine drops**, shed by the white mass for as long as it tumbles.
+- The orange corals that stood out of the trough are lower (`reefConfig.highestTop`), and the reef's flat no longer
+  has pale patches with straight edges: its rock was worked out only below 0.3 m, and the flat rises to 0.28 m.
+
+*Judged.* A fresh critic's fault list, then the build of that list beside the next one, twelve pairs from the same
+places and moments: the newer was picked in nine (seven clearly), the older slightly in two, with one tie. It was
+not blind: the build's stamp was in the stills. Both its picks for the older were for the foam's threads, which
+have been brought back since; that last round has been judged by nobody else.
+
+*What it costs* (this machine's card, middle of ten turns, against `main`): the beach and wading nothing that can be
+measured, the lip 7 in the hundred, over the reef 15, the open sea 18, inland 5. With six turns the same views read
+20 to 38 in the hundred apart from one run to the next: ten turns at the least, and a surprise is measured again.
+
+*Left, worst first:* the white mass still has a closed outline seen from the front in clear air, where the footage
+has a torn one; as the lip lands its sheet folds through itself for a sixth of a second (`burstFormedBy` in
+`breaker-shapes.ts`) and shows as a pale panel; dark ticks along the lip's foot; the face close up is smoother than
+a real one.
 
 ## Groundwork for more life (19 November 2026)
 

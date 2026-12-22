@@ -22,6 +22,7 @@ uniform float uTime;    // seconds on the clock the waves run by
 uniform float uSeaLevel;   // the height of the still sea surface
 uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NOTES.md)
 uniform sampler2D uBreakerShapes;    // the front's cross-sections (breaker-shapes.ts)
+uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts)
 
 varying vec3 vWaterPosition;      // this point's position in the world
 varying vec3 vWaterNormal;      // the surface's normal
@@ -36,6 +37,7 @@ varying vec3 vWhiteMass;      // the piled white water: (how far this is it, met
 #include "waves"
 #include "crest-place"
 #include "breaker-state"
+#include "billows"
 #include "../shaders/shared/noise"
 
 // The strip's rows: the run ahead of the wave ends at the first of these shares of the way along, and there its front
@@ -51,11 +53,15 @@ const float LEAVES_OVER = 0.10;
 // Slopes are measured between places this far apart along the strip, and over this many metres of the sea.
 const float PLACES_APART = 0.012;
 const float SLOPE_STEP = 0.15;
-// White water billows: it stands out from its surface by up to these shares of the wave's height, in lumps this
-// many metres across, which roll down its front as it goes (metres a second).
-const vec2 BILLOWS_STAND = vec2(0.30, 0.20);
-const vec2 BILLOWS_ACROSS = vec2(3.7, 1.9);
-const vec2 BILLOWS_ROLL = vec2(1.1, 2.0);
+// White water billows: its puffs stand out from its surface by this share of the wave's height, about their usual
+// height in the picture.
+const float BILLOWS_STAND = 0.95;
+const float BILLOWS_USUAL = 0.46;
+// And it is thrown up higher here than there: the mass stands between these shares of its height, in towers this many
+// metres across that come and go as it runs on (so many a second).
+const vec2 TOWERS_STAND = vec2(0.66, 1.42);
+const float TOWERS_ACROSS = 4.2;
+const float TOWERS_CHANGE = 0.35;
 // The front of a wave is so many of its heights long, along its cross-section.
 const float FRONT_LENGTH = 3.4;
 // How much water lies behind the front, level with a point of it, as a share of the wave's height: the lip is a sheet
@@ -67,8 +73,12 @@ const float BODY_WIDENS = 2.6;
 // The lip's edge frays as it falls: so much at the tip when it is about to land, over this much of the cross-section
 // either side of the tip; and only for an eye within the first of these distances (metres) fully, not at all beyond
 // the second. (From far off the gaps are smaller than a dot of the screen, and would only glitter.)
-const vec2 LIP_TIP_TORN = vec2(0.75, 0.045);
+const vec2 LIP_TIP_TORN = vec2(0.40, 0.06);
 const vec2 TORN_WITHIN = vec2(45.0, 110.0);
+// The lip falls unevenly along the crest: by up to half this much of its fall sooner or later, in stretches this many
+// metres long.
+const float LIP_UNEVEN = 0.26;
+const float LIP_UNEVEN_ACROSS = 3.4;
 // How far ahead of the crest a row lies on the wave model's own surface, in metres: below 0 behind it.
 float liesAhead(float partWay, float waveHeight) {
   float foot = min(FOOT_AHEAD * waveHeight, FOOT_AHEAD_AT_MOST);
@@ -95,15 +105,6 @@ vec2 frontPoint(float partWay, float crestStage, float hollowness) {
   return mix(plain.xy, hollow.xy, hollowness);
 }
 
-// How far the billows stand out at a place on white water (metres along the crest, metres along the cross-section), as
-// a share of the wave's height. (Rounded on top with creases between, as billows are.)
-float billowsAt(vec2 place) {
-  float broad = abs(noise(vec2(place.x / BILLOWS_ACROSS.x, (place.y + uTime * BILLOWS_ROLL.x) / BILLOWS_ACROSS.x)) - 0.5);
-  float fine = abs(noise(vec2(place.x / BILLOWS_ACROSS.y + 7.3, (place.y + uTime * BILLOWS_ROLL.y) / BILLOWS_ACROSS.y))
-    - 0.5);
-  return BILLOWS_STAND.x * (3.2 * broad - 0.35) + BILLOWS_STAND.y * (3.2 * fine - 0.35);
-}
-
 void main() {
   vec2 outwards = position.xz;
   float partWay = position.y;
@@ -114,7 +115,11 @@ void main() {
   vec2 heading = crestPlace.yz;
   vec2 crestPoint = outwards * crestPlace.x;
   vec4 breaking = breakingAt(crestPoint, uTime);
-  float crestStage = breaking.x;
+  // (The lip is not thrown all along at once: here a stretch of it is a little ahead and there one hangs back, and its
+  // edge comes down as a ragged fringe.)
+  float lipInTheAir = smoothstep(0.0, 0.35, breaking.x) * (1.0 - smoothstep(0.8, 1.0, breaking.x));
+  float crestStage = breaking.x
+    + LIP_UNEVEN * lipInTheAir * (noise(vec2(th * crestPlace.x / LIP_UNEVEN_ACROSS, 3.1)) - 0.5);
   float plunging = breaking.y;
   float waveHeight = max(breaking.z, 0.1);
   float hollowness = smoothstep(0.8, 1.9, breaking.w);
@@ -130,6 +135,11 @@ void main() {
   float crestLevel = waveF(crestPoint, uTime).x;
   vec2 onFront = frontPoint(partWay, crestStage, hollowness);
   float stoodUp = standsAsBreaker(crestStage) * plunging;
+  float landed = smoothstep(1.0, SHAPE_BURST_FORMED_BY, crestStage);
+  // (the towers: none at the crest, where the front meets the wave's back)
+  float towerHere = smoothstep(0.30, 0.85, noise(vec2(th * crestPlace.x / TOWERS_ACROSS, uTime * TOWERS_CHANGE)));
+  float mayTower = landed * (1.0 - smoothstep(0.62, FRONT_LIES.y, partWay));
+  onFront.y *= mix(1.0, mix(TOWERS_STAND.x, TOWERS_STAND.y, towerHere), mayTower);
   float ofFront = stoodUp * smoothstep(FRONT_LIES.x, FRONT_LIES.x + LEAVES_OVER, partWay)
     * step(partWay, FRONT_LIES.y);
   vec2 frontPlace = crestPoint + heading * onFront.x * waveHeight;
@@ -147,18 +157,15 @@ void main() {
   vec2 outOfSection = vec2(alongSection.y, -alongSection.x) / max(length(alongSection), 1e-4);
 
   // The billows of white water: on the mass a landed lip throws up, and on the front and the top of all white water.
-  float landed = smoothstep(1.0, SHAPE_BURST_FORMED_BY, crestStage);
   float ofMass = ofFront * landed;
   float ofWhiteWater = brokenAt(crestStage) * smoothstep(0.30, 0.55, waveHeight)
     * smoothstep(FRONT_LIES.x, FRONT_LIES.x + 0.10, partWay) * (1.0 - smoothstep(0.80, 0.93, partWay));
   float billowing = max(ofMass, ofWhiteWater);
   // (metres along the crest, and along the cross-section from the crest: down its front, and out over its back)
   float downFront = (FRONT_LIES.y - partWay) / (FRONT_LIES.y - FRONT_LIES.x) * FRONT_LENGTH * waveHeight;
-  vec2 onWhite = vec2(th * crestPlace.x, -(partWay < FRONT_LIES.y ? downFront : ahead));
-  float standsOut = billowsAt(onWhite);
-  float standsOutAlong = billowsAt(onWhite + vec2(0.3, 0.0));
-  float standsOutDown = billowsAt(onWhite + vec2(0.0, 0.3));
-  float outBy = billowing * standsOut * waveHeight;
+  float alongTheSection = -(partWay < FRONT_LIES.y ? downFront : ahead);
+  float puffs = texture2D(uBillows, billowsPlace(th, alongTheSection)).b;
+  float outBy = billowing * BILLOWS_STAND * (puffs - BILLOWS_USUAL) * waveHeight;
   p += heading * outOfSection.x * outBy;
   height += outOfSection.y * outBy;
 
@@ -175,14 +182,9 @@ void main() {
   vWaterAtRest = atRest;
   vStrip = crestPlace.w * isWithinLimit;
 
-  // The normal, tilted by the billows: along the crest and along the cross-section.
-  vec2 alongCrest = vec2(-outwards.y, outwards.x);
+  // (The normal is the smooth cross-section's: the shader that lights the billows tilts it by their picture.)
   vec3 facing = vec3(heading.x * outOfSection.x, outOfSection.y, heading.y * outOfSection.x);
-  vec2 alongUnit = alongSection / max(length(alongSection), 1e-4);
-  vec3 downTheSection = vec3(heading.x * alongUnit.x, alongUnit.y, heading.y * alongUnit.x);
-  vec2 billowsRise = billowing * waveHeight * vec2(standsOutAlong - standsOut, standsOutDown - standsOut) / 0.3;
-  vec3 tilted = facing - vec3(alongCrest.x, 0.0, alongCrest.y) * billowsRise.x - downTheSection * billowsRise.y;
-  vWaterNormal = isWithinLimit > 0.5 ? tilted / max(length(tilted), 1e-4) : vec3(0.0, 1.0, 0.0);
+  vWaterNormal = isWithinLimit > 0.5 ? facing / max(length(facing), 1e-4) : vec3(0.0, 1.0, 0.0);
 
   // The torn edge of the lip's tip as it falls. (The top of the white mass is not torn: this mesh is all the sea there
   // is here, so a gap in it shows the reef through the wave. The spray thrown up there gives it its ragged edge.)
@@ -200,7 +202,7 @@ void main() {
   float onLip = step(lipFrom, partWay) * step(partWay, FRONT_LIES.y);
   float outAlongLip = 1.0 - clamp(fromTip / (0.5 * (FRONT_LIES.y - lipFrom)), 0.0, 1.0);
   float lipFall = clamp(crestStage, 0.0, 1.0);
-  float lipWhitens = onLip * smoothstep(0.35, 0.95, lipFall * (0.35 + 0.85 * outAlongLip));
+  float lipWhitens = onLip * smoothstep(0.32, 0.92, lipFall * (0.62 + 0.56 * outAlongLip));
   float behindTheTip = clamp((partWay - tipAt) / (FRONT_LIES.y - tipAt), 0.0, 1.0);
   float massWhitens = smoothstep(1.0 + 0.2 * behindTheTip, SHAPE_BURST_FORMED_BY + 0.35 * behindTheTip, crestStage);
   float foam = max(max(lipWhitens, massWhitens) * ofFront, sea.y);
@@ -208,7 +210,7 @@ void main() {
 
   float upTheFront = clamp(onFront.y, 0.0, 1.0);
   float upTheSea = partWay < FRONT_LIES.y ? clamp(1.0 - (crestLevel - sea.x) / waveHeight, 0.0, 1.0) : 1.0;
-  vWhiteMass = vec3(billowing, onWhite.y, mix(upTheSea, upTheFront, ofFront));
+  vWhiteMass = vec3(billowing, alongTheSection, mix(upTheSea, upTheFront, ofFront));
 
   float bodyBehind = CREST_THICK + BODY_WIDENS * (1.0 - upTheFront);
   float behindFront = waveHeight * mix(bodyBehind, LIP_SHEET, onLip * smoothstep(0.0, 0.3, lipFall));

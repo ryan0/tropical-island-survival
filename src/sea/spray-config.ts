@@ -4,7 +4,7 @@
 
 export const sprayConfig = {
   /** Droplets and puffs of mist in the air at most: past that, a new one replaces the oldest. */
-  poolSize: 2600,
+  poolSize: 3800,
 
   /** Spray is thrown only while the camera is within this distance of the outer shoreline. */
   nearShoreline: 270,
@@ -46,6 +46,12 @@ export const sprayConfig = {
     landingChance: 0.7,
     fallingChance: 0.5,
     /**
+     * The white mass goes on shedding spray as it tumbles on: a unit of white water throws as much
+     * as this much of a lip landing. (Without it the mist was gone within half a second, and the
+     * mass ran on with an outline as clean as a snowdrift's.)
+     */
+    tumblingAsLanding: 0.45,
+    /**
      * Where the lip has landed the white mass sheds this many droplets and this many small clouds
      * of mist, so bright: the mist is what softens the mass's outline and shows it to be moving.
      * They start between these heights above the water ahead of the wave, in wave heights: at the
@@ -53,10 +59,10 @@ export const sprayConfig = {
      * would be hidden inside it. And they are thrown on with the wave, between these speeds
      * (metres a second), or it would leave them behind.
      */
-    droplets: 4,
-    mists: 2,
-    mistBrightness: 0.13,
-    startAt: [1, 1.6],
+    droplets: 3,
+    mists: 5,
+    mistBrightness: 0.68,
+    startAt: [0.85, 1.45],
     thrownOnAt: [2.5, 5],
   },
 

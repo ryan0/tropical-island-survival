@@ -50,6 +50,7 @@ import { createWater, type WaterFrame } from './sea/water';
 import { createWaterMaterials } from './sea/water-materials';
 import { createCrestLine } from './sea/crest-line';
 import { createBreaker } from './sea/breaker';
+import { createBillowsPicture } from './sea/billows-picture';
 import { createBreakerShapes, frontPoint } from './sea/breaker-shapes';
 import { createCrestPicture } from './sea/crest-picture';
 import { createFoamPicture } from './sea/foam-picture';
@@ -204,6 +205,7 @@ const crests = createCrestPicture(seaFloor, breakLineFromCentre);
 uniforms.uCrests.value = crests.texture;
 uniforms.uBreakerArc.value.set(crests.arc.middle, crests.arc.halfWidth);
 uniforms.uBreakerShapes.value = createBreakerShapes().texture;
+uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
 const seaState = createSeaState(uniforms.uSwellStrengths.value);
 const waves = createWaveModel(island, seaFloor, crests.arc, uniforms.uSwellStrengths.value);
 const waterMaterials = createWaterMaterials({

@@ -163,6 +163,10 @@ varying vec3 vWhiteMass;
 #include "../shaders/shared/raised-through-surface"
 #ifdef WATER_IS_BREAKER
 #include "torn-edge"
+#ifdef WATER_IS_BREAKER
+uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts)
+#include "billows"
+#endif
 #endif
 #ifdef WATER_KEEPS_FOAM
 uniform sampler2D uFoam;    // the foam lying on the sea (foam-picture.ts)
@@ -216,7 +220,15 @@ const vec3 THIN_FOAM = vec3(0.66, 0.90, 0.92);
 // How much of what is under it thin foam hides, against thick foam's all.
 const float THIN_FOAM_HIDES = 0.25;
 const float THIN_FOAM_HIDES_ON_SAND = 0.12;
-const vec3 SHADED_FOAM = vec3(0.70, 0.80, 0.88);
+const vec3 SHADED_FOAM = vec3(0.76, 0.85, 0.90);
+// The broad net of the foam's lace: so many of its tiles to a metre; and how far the small net gives way to it where
+// its meshes stand open.
+const float BROAD_LACE_A_METRE = 0.062;
+const float SMALL_LACE_GIVES_WAY = 0.85;
+// Foam lying on the sea is this thin in the thinnest stretches of it, as a share of the thickest.
+const float FOAM_THINS_TO = 0.66;
+// The broad net's threads run where its pattern is above the first of these, and are whole at the second.
+const vec2 BROAD_LACE_THREADS = vec2(0.30, 0.95);
 // On the sheet of water that runs up the sand - water shallower than the first of these depths, and not at all
 // by the second - foam is lace until it is LACE_UNTIL thick (0 to 1), and by then its threads have spread over
 // LACE_OPENS_BY of the lace pattern's range (laceThresholdOnSand); thicker, it closes up into a sheet.
@@ -317,7 +329,7 @@ const float FACE_LINES_BETWEEN = 0.15;
 // A face is glassier than the sea round it: its ripples are lower by this share where it stands upright. And they show
 // in it, lighter and darker, by the light that each bends towards the eye or away: so much for each unit of their slope.
 const float CALMER_ON_FACES = 0.35;
-const float FACE_RIPPLES_SHADE = 1.1;
+const float FACE_RIPPLES_SHADE = 1.5;
 // How much brighter the water is on a slope turned full to the sun than on one edge on to it.
 const float SUN_ON_SLOPES = 0.6;
 // How much steeper the swell looks from afar than it stands: so many times as much again, coming in between these
@@ -369,21 +381,22 @@ const float SMALL_RIPPLES_STEEPEST = 1.5;
 // light air on.
 const vec2 MIRRORS_FROM_HIGHER = vec2(0.1, 0.3);
 
-// Piled white water: how many times the detail texture goes round the atoll for its lumps (a round to some ten
-// metres, so a lump is a metre or so across); how far the lumps tilt it, and how much the small lumps on them count
-// beside them; its colour where it is turned from the sun, which footage has as a grey a little towards violet, some
-// seven tenths of the white; how much darker the hollows between the lumps are; how much darker its foot is than its
-// top, which stands in its light; and how much brighter the lumps' own tops are.
-const float MASS_LUMPS_ROUND = 207.0 / FULL_TURN;
-const float MASS_LUMPS_TILT = 3.0;
-const float MASS_SMALL_LUMPS = 1.3;
-const vec3 MASS_IN_SHADE = vec3(0.77, 0.84, 0.93);
-const float MASS_HOLLOWS = 0.15;
-const float MASS_FOOT_IN_SHADE = 0.12;
-const float MASS_FROTH = 0.22;
+// Piled white water, lit by the picture of its billows (billows.glsl): how far its puffs tilt it, by the slopes of the
+// heap itself; how much the same picture read again so many times as fine, for the froth on the puffs, counts beside
+// it; its colour where it is turned from the sun, which footage has as a grey a little towards violet, some seven
+// tenths of the white; how much darker the creases between the puffs are; and how much darker its foot is than its
+// top, which stands in its light.
+const float MASS_PUFFS_TILT = 0.85;
+const float MASS_FROTH_FINER = 4.0;
+const float MASS_FROTH_TILT = 0.30;
+const vec3 MASS_IN_SHADE = vec3(0.81, 0.85, 0.91);
+const float MASS_CREASES = 0.20;
+const float MASS_FOOT_IN_SHADE = 0.10;
 // (The light goes about inside it from bubble to bubble, as in a cloud: its sides are lit too, by the first number's
 // share of the light, and what faces the sun by so much more.)
-const vec2 MASS_LIT = vec2(0.46, 0.80);
+const vec2 MASS_LIT = vec2(0.42, 0.95);
+// (And the sky lights what faces up, by this share of the light.)
+const float MASS_LIT_BY_SKY = 0.42;
 // White water no thicker than the first of these (metres) is a falling sheet that the sun shines through: it is lit
 // from behind as well, in this colour, and fully so at the second.
 const vec2 SHEET_THICKNESS = vec2(0.6, 0.2);
@@ -479,10 +492,11 @@ const float LEAST_WAY_DOWN = 0.33;
 // The light that comes through a wave from behind it: through a sheet of water, and through a metre and a half.
 // (Footage has a wave's upper face a green some way short of cyan, and never as bright as the sky behind it: at
 // (0.40, 0.88, 0.86) and (0.06, 0.52, 0.64) a face as high as these stand glowed like a lamp.)
-const vec3 LIGHT_THROUGH_THIN = vec3(0.36, 0.78, 0.72);
-const vec3 LIGHT_THROUGH_THICK = vec3(0.04, 0.40, 0.46);
+const vec3 LIGHT_THROUGH_THIN = vec3(0.30, 0.68, 0.63);
+const vec3 LIGHT_THROUGH_THICK = vec3(0.03, 0.33, 0.38);
 // How bright that light is with the sun behind the eye, and looking straight towards the sun.
 const float LIGHT_THROUGH_DIM = 0.75;
+const float LIGHT_THROUGH_PATCHY = 1.1;
 const float LIGHT_THROUGH_GLOW = 1.06;
 // Light comes through a wave's water freely up to the first of these thicknesses (metres), and not at all through
 // the second: through more than that the wave is a wall, as deep in colour as the sea behind it.
@@ -999,6 +1013,8 @@ void main() {
   #ifdef WATER_STANDS_STEEP
   vec2 laceTurnedForSmall = vec2(laceFrom.x * 0.28 + laceFrom.y * 0.96, -laceFrom.x * 0.96 + laceFrom.y * 0.28);
   vec4 foamSmall = texture2D(uDetail, laceTurnedForSmall * 0.23 + uTime * vec2(0.031, 0.017));
+  // (and a broad one, with holes a stride and more across, which shows from as far as foam is seen at all)
+  vec4 foamBroad = texture2D(uDetail, laceTurnedForSmall.yx * BROAD_LACE_A_METRE + uTime * vec2(0.004, 0.006));
   #else
   vec4 foamSmall = ripplesSmall;
   #endif
@@ -1043,20 +1059,21 @@ void main() {
   float fallingStreak = 0.5;
   vec4 steepFoam = vec4(0.5);
   #endif
-  // And one for the white mass a landed lip throws up, which only the breaker's mesh draws: round lumps a metre
-  // or so across, laid along the shore and along the mesh's own cross-section (by height they would be drawn out
-  // into streaks over the top of the mass, where it is level), which roll up and over as the mass tumbles.
+  // And the puffs of the white mass a landed lip throws up, which only the breaker's mesh draws, and which stands out
+  // by the same picture.
   #ifdef WATER_IS_BREAKER
-  // (And again four times as fine, for the small lumps on the big ones, which tumble faster.)
-  vec4 massLumps = texture2D(uDetail,
-    vec2(directionFromCentre * MASS_LUMPS_ROUND, vWhiteMass.y * 0.1 + uTime * 0.09));
-  vec4 massSmallLumps = texture2D(uDetail,
-    vec2(directionFromCentre * MASS_LUMPS_ROUND * 4.0 + 0.37, vWhiteMass.y * 0.4 + uTime * 0.31));
+  vec2 onBillows = billowsPlace(directionFromCentre, vWhiteMass.y);
+  vec4 massPuffs = texture2D(uBillows, onBillows);
+  vec4 massFroth = texture2D(uBillows, onBillows * MASS_FROTH_FINER + vec2(0.37, uTime * 0.11));
+  // (the slope of the heap: along the shore, and along the cross-section)
+  vec2 massSlope = (massPuffs.rg + MASS_FROTH_TILT * massFroth.rg - 0.5 * (1.0 + MASS_FROTH_TILT))
+    * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN);
+  float massOpenness = 0.65 * massPuffs.a + 0.35 * massFroth.a;
   float whiteMass = vWhiteMass.x * awayFromSeam;
   float upTheMass = smoothstep(0.0, 0.8, vWhiteMass.z);
   #else
-  vec4 massLumps = vec4(0.5);
-  vec4 massSmallLumps = vec4(0.5);
+  vec2 massSlope = vec2(0.0);
+  float massOpenness = 1.0;
   float whiteMass = 0.0;
   float upTheMass = 1.0;
   #endif
@@ -1360,13 +1377,16 @@ void main() {
   // (The lagoon's water is coloured as any other water of its depth is: only the wind treats it differently.)
   vec3 waterColour = waterBodyColour(seenDepth);
   // (the light behind a wave, seen through it: pale through a sheet, cyan through a metre of water)
-  vec3 throughWave = mix(LIGHT_THROUGH_THIN, LIGHT_THROUGH_THICK, smoothstep(0.1, 1.5, pathInLift));
+  // (No wave is one thickness along its length: its glow comes and goes in patches. Even, it was a painted band.)
+  float thicknessHere = pathInLift * (1.0 + LIGHT_THROUGH_PATCHY * (ripplesLarge.b + ripplesMedium.b - 1.0))
+    + LIGHT_THROUGH_PATCHY * 0.25 * ripplesLarge.b;
+  vec3 throughWave = mix(LIGHT_THROUGH_THIN, LIGHT_THROUGH_THICK, smoothstep(0.1, 1.3, thicknessHere));
   // (It is the sun's light: looked at towards the sun the wave glows with it, and with the sun behind the eye it
   // is dimmer.)
   float towardsTheSun = clamp(0.5 - 0.5 * dot(towardsCamera, uSunDirection), 0.0, 1.0);
   throughWave *= mix(LIGHT_THROUGH_DIM, LIGHT_THROUGH_GLOW, towardsTheSun);
   waterColour = mix(waterColour, throughWave, lightThrough);
-  waterColour *= 1.0 + clamp(FACE_RIPPLES_SHADE * shadedByRipples, -0.22, 0.22);
+  waterColour *= 1.0 + clamp(FACE_RIPPLES_SHADE * shadedByRipples, -0.28, 0.28);
   float facingSun = clamp((surfaceSlope.x * uSunDirection.x + surfaceSlope.y * uSunDirection.z) * 4.0, 0.0, 1.0);
   waterColour += SUNLIT_RIPPLE_TINT * facingSun * uDaylight;
   // The sun lights the water through its surface: a slope turned to the sun takes in more of it than flat water
@@ -1658,15 +1678,26 @@ void main() {
     // The wave model says how much (waveFoam); the detail texture turns that into lace where it is thin and a white
     // sheet with holes where it is thick (soft patches only, further away, where the lace would be too fine to see).
     // The pattern drifts slowly with the ripples instead of racing ashore.
-    float laceNear = max(foamSmall.a, foamFine.a * 0.9) * 0.6 + (foamSmall.b + foamFine.b) * 0.2;
+    // (the finest net only here and there: everywhere alike, it was a mesh stocking)
+    float laceNear = max(foamSmall.a, foamFine.a * (0.35 + 0.95 * smoothstep(0.38, 0.62, foamSmall.b)));
     float laceFar = 0.22 + ripplesMedium.b * 0.36 + ripplesLarge.b * 0.30;
+    #ifdef WATER_STANDS_STEEP
+    // (Foam the waves leave is torn into holes of every size, from a finger's width to a stride and more. So the
+    // small net fills the meshes of the broad one here, and there leaves them open. With the small one alone a
+    // sheet of foam was a honeycomb.)
+    float smallNetHere = 1.0 - SMALL_LACE_GIVES_WAY * smoothstep(0.42, 0.58, foamBroad.b);
+    float broadThreads = smoothstep(BROAD_LACE_THREADS.x, BROAD_LACE_THREADS.y, foamBroad.a);
+    laceNear = max(0.9 * broadThreads, laceNear * smallNetHere);
+    laceFar = mix(laceFar, 0.08 + 0.50 * broadThreads + 0.36 * foamBroad.b, 0.8);
+    #endif
+    laceNear = laceNear * 0.6 + (foamSmall.b + foamFine.b) * 0.2;
     float lace = mix(laceNear, laceFar, smoothstep(8.0, 30.0, cameraDistance)) * 0.62 + shoreStreak * 0.38;
     // (on steep water the pattern is the reading laid along it, drawn out into streaks the way the water falls)
     float steepLace = mix(steepFoam.a * 0.55 + steepFoam.b * 0.45, fallingStreak, 0.45) * awayFromSeam
       + 0.5 * (1.0 - awayFromSeam);
     lace = mix(lace, steepLace, steep);
     // (The white mass is no lace at all, nor a falling sheet: it is thick white water, in lumps.)
-    lace = mix(lace, 0.6 + 0.4 * massLumps.b, whiteMass);
+    lace = mix(lace, 0.6 + 0.4 * massOpenness, whiteMass);
     // (where the lace pattern is above this the foam is white, below it blue-grey)
     float whiteLaceThreshold = 0.3;
     // (how far this is the thin sheet of water on the sand: below)
@@ -1688,6 +1719,12 @@ void main() {
         }
         // only foam the waves made; no standing lace along the beach
         float foamAmount = clamp(foamOfWaves * (0.75 + 0.5 * ripplesMedium.b), 0.0, 1.0);
+        #ifdef WATER_STANDS_STEEP
+        // (Lying foam is thick here and thin a stride away: thick everywhere, it was a sheet of paper. Not the white
+        // mass nor what the lip has just made, which is white all through.)
+        float lies = (1.0 - whiteMass) * (1.0 - steep) * (1.0 - onSand);
+        foamAmount *= mix(1.0, mix(FOAM_THINS_TO, 1.0, smoothstep(0.40, 0.62, foamBroad.b)), lies);
+        #endif
         // the sheet of water sliding up and down the sand carries a white edge and a little lace, not a grey veil
         float offTheSheet = max(smoothstep(0.03, 0.15, waterDepth), smoothstep(0.4, 0.8, foamOfWaves));
         foamAmount *= mix(0.3, 1.0, offTheSheet);
@@ -1698,7 +1735,7 @@ void main() {
         float veil = clamp(foamAmount * (0.30 + 1.1 * lace), 0.0, 1.0);
         foam = mix(foam, veil, smoothstep(12.0, 55.0, cameraDistance) * offTheSheet);
         foam = max(foam,
-          smoothstep(mix(0.72, 0.86, onSand), 1.0, foamOfWaves) * (0.55 + 0.45 * smoothstep(0.3, 0.7, lace)));
+          smoothstep(mix(0.72, 0.86, onSand), 1.0, max(foamAmount, foamOfWaves * max(whiteMass, steep))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, lace)));
         // a line of foam at the very edge of moving water (not round a still puddle lying in a dip in the sand)
         float waterEdge = 1.0 - smoothstep(0.0, 0.06, waterDepth);
         foam = max(foam, waterEdge * smoothstep(0.45, 0.75, lace + 0.15) * smoothstep(0.06, 0.22, foamOfWaves));
@@ -1730,8 +1767,9 @@ void main() {
       // (The ripples are laid on from above: on steep water, and on the white mass a landed lip throws up, they would
       // be smeared down it in streaks, so there the foam goes by the readings laid along the surface instead.)
       float laidFromAbove = (1.0 - steep) * (1.0 - steep) * (1.0 - whiteMass);
-      float frothTilt = dot(foamSlope, uSunDirection.xz) * 1.1 * closeUp * laidFromAbove;
-      float froth = clamp(0.97 + frothTilt, 0.84, 1.07);
+      // (Faintly: darker by more than this, foam in full sun had patches of a dirty cream in it.)
+      float frothTilt = dot(foamSlope, uSunDirection.xz) * 0.5 * closeUp * laidFromAbove;
+      float froth = clamp(0.98 + frothTilt, 0.93, 1.05);
       vec3 foamColour = foamInThisLight(uDaylight, uNight) * froth;
       // close up, even thick foam is a mass of bubbles with water showing between them
       // (not the white mass: water showing through it in specks made it look like ice)
@@ -1753,7 +1791,7 @@ void main() {
       // (the foam is lit as a rougher surface than the water: the ripples' tilt counts for more close up, and the lace
       // and the streaks give it lumps of its own)
       vec3 rippleTilt = vec3(-foamSlope.x, 0.0, -foamSlope.y)
-        * (1.5 + 3.5 * (1.0 - smoothstep(4.0, 30.0, cameraDistance)));
+        * (1.2 + 1.3 * (1.0 - smoothstep(4.0, 30.0, cameraDistance)));
       // (Only a little: a sheet of foam lying on the water is nearly flat. Tilted more, half of it stood in its own
       // blue-grey shade, and it looked like snow lying in drifts.)
       vec3 lumps = vec3(shoreStreak - 0.5, 0.0, lace - 0.5) * FLAT_FOAM_LUMPS;
@@ -1763,26 +1801,19 @@ void main() {
       vec3 upTheSlope = cross(waveNormal, vec3(alongWave.x, 0.0, alongWave.y));
       vec2 steepSlope = (steepFoam.rg - 0.5) * awayFromSeam;
       vec3 steepLumps = (vec3(alongWave.x, 0.0, alongWave.y) * steepSlope.x + upTheSlope * steepSlope.y) * PILED_LUMPS;
-      // (The white mass is lit as a cloud is: round lumps a metre across, bright where they face the sun and softly
-      // shaded where they turn away and in the hollows between them - a pale shade, not the blue-grey of thin foam.)
-      vec2 massSlope = massLumps.rg - 0.5 + MASS_SMALL_LUMPS * (massSmallLumps.rg - 0.5);
-      vec3 massTilt = (vec3(alongWave.x, 0.0, alongWave.y) * massSlope.x + upTheSlope * massSlope.y) * MASS_LUMPS_TILT;
+      // (The white mass is lit as a cloud is: round puffs of many sizes, bright where they face the sun and softly
+      // shaded where they turn away and in the creases between them - a pale shade, not the blue-grey of thin foam.)
+      vec3 alongShore = vec3(-xz.y, 0.0, xz.x) / max(distanceFromCentre, 1e-3);
+      vec3 massTilt = -(alongShore * massSlope.x + cross(waveNormal, alongShore) * massSlope.y);
       vec3 foamNormal = normalize(waveNormal + (rippleTilt + lumps) * laidFromAbove
-        + steepLumps * piledUp * (1.0 - 0.6 * whiteMass) + massTilt * whiteMass);
+        + steepLumps * piledUp * (1.0 - whiteMass) + massTilt * whiteMass);
       vec3 foamInShade = mix(SHADED_FOAM, MASS_IN_SHADE, whiteMass);
       float facesSun = dot(foamNormal, uSunDirection);
-      float lit = mix(facesSun * 1.1 + 0.2, facesSun * MASS_LIT.y + MASS_LIT.x, whiteMass);
+      float lit = mix(facesSun * 1.1 + 0.2, facesSun * MASS_LIT.y + MASS_LIT.x + MASS_LIT_BY_SKY * foamNormal.y, whiteMass);
       vec3 foamShade = mix(foamInShade, vec3(1.06), clamp(lit, 0.0, 1.0));
       foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
-      // (Folded about its middle, the texture's soft pattern makes round lumps with narrow creases between them, as a
-      // cloud's are: broad ones, and small ones on them.)
-      float roundness = 0.40 * abs(massLumps.b - 0.5) + 0.35 * abs(massSmallLumps.b - 0.5) + 0.25 * abs(steepFoam.b - 0.5);
-      foamShade *= 1.0 - MASS_HOLLOWS * whiteMass * (1.0 - smoothstep(0.02, 0.2, roundness));
+      foamShade *= 1.0 - MASS_CREASES * whiteMass * (1.0 - massOpenness);
       foamShade *= 1.0 - MASS_FOOT_IN_SHADE * whiteMass * (1.0 - upTheMass);
-      // (and all over it froth, finer than any lump: lighter and darker by the bubbles' own pattern)
-      float frothGrain = 0.6 * (massSmallLumps.a - 0.45) + 0.8 * (steepFoam.a - 0.45);
-      // (at arm's length the pattern would show for the net it is)
-      foamShade *= 1.0 + MASS_FROTH * whiteMass * frothGrain * mix(0.3, 1.0, smoothstep(4.0, 14.0, cameraDistance));
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
       foamShade = mix(foamShade, SHEET_LIT_THROUGH * (0.86 + 0.28 * fallingStreak), 0.75 * fallingSheet * uDaylight);
       // (thin foam is a film, with no lumps to stand in each other's shade)

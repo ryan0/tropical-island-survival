@@ -15,7 +15,7 @@ import type { WaterSheet } from './water-materials';
 // wave as it comes in, breaks and runs on, and is the sea along that strip: the sea's own mesh
 // leaves it out (crest-place.glsl). It has a lip with two sides (breaker.vert.glsl). It lies only
 // round the arc in which the crest picture can find a crest. It is cut into pieces, so that those
-// out of view are not drawn, and each piece exists at three levels of detail, chosen by how near
+// out of view are not drawn, and each piece exists at several levels of detail, chosen by how near
 // it is to the eye.
 //
 // (It was once drawn over the sea, hidden in it but where a wave's front stood out, and the two
@@ -86,8 +86,7 @@ function everyNth(items: readonly number[], stride: number): number[] {
 }
 
 function detailLevel(distance: number): number {
-  if (distance < config.finestWithin) return 0;
-  return distance < config.middleWithin ? 1 : 2;
+  return config.levels.findIndex(({ within }) => distance < within);
 }
 
 export function createBreaker(dependencies: BreakerDependencies): Breaker {

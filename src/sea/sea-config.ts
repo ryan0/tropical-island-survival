@@ -154,7 +154,22 @@ export const seaConfig = {
     places: 64,
     stages: 96,
     firstStage: -1.4,
-    lastStage: 3.4,
+    lastStage: 3.8,
+  },
+
+  /**
+   * The picture of white water's billows (billows-picture.ts), `size` dots a side: its layers of
+   * puffs, the largest first, each with so many `cells` a side and so much `weight` in the heap;
+   * and the steepest slope it can hold, in heights for one width of the picture.
+   */
+  billowsPicture: {
+    size: 256,
+    puffs: [
+      { cells: 4, weight: 0.5 },
+      { cells: 9, weight: 0.29 },
+      { cells: 22, weight: 0.21 },
+    ],
+    steepest: 13,
   },
 
   /**
@@ -176,21 +191,21 @@ export const seaConfig = {
   /** The breaker's own mesh (breaker.ts). */
   breaker: {
     /** Its columns are this far apart along the crest (metres). */
-    columnsApart: 0.8,
+    columnsApart: 0.4,
     /** It is cut into pieces of this many columns; a piece out of view is not drawn. */
     columnsInAPiece: 64,
     /**
-     * Each piece exists at three levels of detail, the finest first: so many rows across the
-     * strip, from ahead of the wave to behind it, and every so many of its columns.
+     * Each piece exists at several levels of detail, the finest first: so many rows across the
+     * strip, from ahead of the wave to behind it, and every so many of its columns, shown while
+     * the eye is within so many metres of it. (The finest follows puffs of white water a stride
+     * across; with columns twice as far apart they were peaks with straight sides.)
      */
     levels: [
-      { rows: 60, everyColumn: 1 },
-      { rows: 40, everyColumn: 2 },
-      { rows: 28, everyColumn: 4 },
+      { rows: 60, everyColumn: 1, within: 45 },
+      { rows: 60, everyColumn: 2, within: 80 },
+      { rows: 40, everyColumn: 4, within: 200 },
+      { rows: 28, everyColumn: 8, within: Infinity },
     ],
-    /** A piece shows the finest while the eye is this near it (metres), and the next this near. */
-    finestWithin: 70,
-    middleWithin: 200,
     /** The crest it draws is never further than this from the line the waves break on (metres). */
     reachFromLine: 75,
   },

@@ -63,11 +63,11 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
           surface + lowestStart + random() * startsOver,
           z + (random() - 0.5) * 2,
           inwardX * speed,
-          (0.8 + random() * 1.4) * lift,
+          (0.6 + random() * 1.8) * lift,
           inwardZ * speed,
-          1 + random() * 0.8,
-          0.7 + random() * 0.7,
-          1.3,
+          0.7 + random() * 0.9,
+          0.5 + random() * 0.7,
+          1.0,
           config.onCrest.mistBrightness,
         );
       }

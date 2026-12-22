@@ -518,3 +518,25 @@ the git tag `build-78`.
     head: against the ground's formula, or a grid of its heights, two hundred still hung on the northern walls. A
     table's stalk goes on down below its foot, as a head's skirt does. `tools/look/coral-feet.ts` counts what hangs:
     none by more than 15 cm is the bar.
+69. **Along the crest the breaker's mesh is the sea** (22 December 2026; `breaker.ts`, `crest-place.glsl`). It had been
+    drawn over the sea and hidden in it but where a wave's front stood out, twice (depth first, then colour), and the
+    two surfaces showed through each other: a flat blue blade as a wave stood up, a hard line behind it, grey stripes in
+    the white water. Now the sea leaves out a strip 9 m ahead of the crest and 11 m behind it, and the breaker's mesh
+    draws all of that strip, once. Off the wave's front it is the wave model's own surface, so that at its edges the two
+    are one. The price: a gap in this mesh shows the reef through the wave, so only the tip of the falling lip may be torn.
+70. **White water stands out and is lit by one picture of its billows** (22 December 2026; `billows-picture.ts`,
+    `billows.glsl`). The mesh stood out by one noise and was shaded by another, the lace of the foam among them, and a
+    judge saw "a net printed on a wall". Now both read the same heap of round puffs, in three sizes with creases between,
+    at the same place. The mesh follows only the two larger sizes, so near the eye its columns are 0.4 m apart; at 0.8 the
+    puffs were peaks with straight sides. *Tried and taken back:* towers twice the wave's height looked like snowy hills
+    (the spray gives the height); deep creases and a grey shade looked like limestone.
+    With this picture the water's shader reads 13, all the phone allows: the next one must take another's place.
+71. **The foam lying on the sea is a picture that goes on** (22 December 2026; `foam-picture.ts`; Ryan: "foam that
+    remembers sounds great, lets try"). It was a formula of the time since a wave went by, so that foam came and went
+    with the wave and could not be left behind. Now each frame's picture is made from the last one's: foam is added where
+    the wave model says water is breaking, and what lies there thins. It covers a strip along the ocean's side, in half
+    floats, with the old formula where a card cannot draw into those. A test's still has no history, so a wave is filmed
+    from a few seconds before. The panel's `foam stands still` stops it, to read its cost.
+72. **The groundswell is not the wind's** (22 December 2026; `sea-state.ts`; Ryan: "windswell is seperate from
+    groundswell and at most breaks groundswell is what matters most"). One strength for both had the reef go quiet with
+    the wind, where the surf of a calm day is often the biggest.

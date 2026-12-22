@@ -17,7 +17,7 @@ const float HANDFUL = 6.0;
 // Close to the eye both fade out, between these distances: a puff would cover much of the view, and a droplet would
 // be a great soft disc.
 const vec2 MIST_FADES = vec2(1.5, 9.0);
-const vec2 DROPLETS_FADE = vec2(1.0, 3.5);
+const vec2 DROPLETS_FADE = vec2(3.0, 16.0);
 // No sprite is drawn bigger than this, in pixels across.
 const float MAX_SPRITE_PIXELS = 240.0;
 

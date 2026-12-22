@@ -12,21 +12,23 @@ varying float vOwnNumber;
 
 // A sprite of droplets has this many cells to a side, each with at most one droplet somewhere in it, no wider than so
 // much of the cell.
-const float DROPLET_CELLS = 4.0;
-const float DROPLET_WIDEST = 0.30;
+// (Spray is drops of a millimetre or so, seen together as a fine haze: with four cells to a side each was a white
+// disc, and a wave threw up snow.)
+const float DROPLET_CELLS = 11.0;
+const float DROPLET_WIDEST = 0.34;
 // A puff of mist is torn: its pattern has this many lumps across it, and it is clear below the first of these numbers
 // of the pattern, at its thickest above the second.
-const float MIST_LUMPS = 3.2;
-const vec2 MIST_TORN = vec2(0.22, 0.80);
+const float MIST_LUMPS = 4.5;
+const vec2 MIST_TORN = vec2(0.25, 0.75);
 
 float dropletsHere(vec2 place) {
   vec2 cell = floor(place * DROPLET_CELLS);
   vec2 own = cell + vOwnNumber * vec2(37.0, 91.0);
   vec2 lies = vec2(hash(own), hash(own + 13.7));
-  // (one cell in two is empty, so that no handful is a square of dots)
+  // (one cell in two is empty, and they thin out towards the edge, so that no handful is a square of dots)
   float wide = DROPLET_WIDEST * max(1.6 * hash(own + 5.1) - 0.6, 0.02);
   vec2 inCell = fract(place * DROPLET_CELLS) - mix(vec2(wide), vec2(1.0 - wide), lies);
-  return 1.0 - smoothstep(0.4 * wide, wide, length(inCell));
+  return (1.0 - smoothstep(0.4 * wide, wide, length(inCell))) * (1.0 - smoothstep(0.15, 0.5, length(place - 0.5)));
 }
 
 float mistHere(vec2 place) {

@@ -71,16 +71,18 @@ const RUN_IN = { runIn: 1.0, flatness: 1.5 };
 const LIP_THROWN = { plain: 0.5, hollow: 0.95 };
 // The lip is this thick where it leaves the crest and at its tip.
 const LIP_THICKNESS = { atCrest: 0.17, atTip: 0.07 };
-// The white mass a landed lip throws up. It is thrown up: it rises fast at first and slows to its
-// highest (for a plain wave and a hollow one), which it reaches at the stage `highestAt`. It has
+// The white mass a landed lip throws up. It is thrown up: it starts low, rises fast at first and
+// slows to its highest (for a plain wave and a hollow one), which it reaches at the stage
+// `highestAt`, a second and more after the lip landed: so along a wave that breaks bit by bit it is
+// a long wedge, low where the lip has just come down, as the footage has it. It has
 // settled to `settlesTo` by `settledBy`. Its front runs on ahead of where the lip landed, from
 // `frontAhead[0]` to `frontAhead[1]`.
 const BURST = {
-  startsAs: 0.5,
+  startsAs: 0.22,
   highest: { plain: 1.0, hollow: 1.25 },
-  highestAt: 1.6,
+  highestAt: 1.95,
   settlesTo: 0.7,
-  settledBy: 2.8,
+  settledBy: 3.2,
   frontAhead: [0.3, 0.8],
 } as const;
 

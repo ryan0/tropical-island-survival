@@ -156,7 +156,7 @@ float steepeningAt(float stage) {
 // How far a wave that throws a lip stands as the breaker's own mesh shapes it, with an upright hollow face and then
 // the lip (breaker-shapes.ts), 0 to 1: over its last two and a half seconds, and until its white water has settled.
 float standsAsBreaker(float crestStage) {
-  return smoothstep(-1.5, -0.1, crestStage) * (1.0 - smoothstep(2.0, 3.2, crestStage));
+  return smoothstep(-1.5, -0.1, crestStage) * (1.0 - smoothstep(2.4, 3.6, crestStage));
 }
 
 // How far a wave has turned into white water, 0 to 1.

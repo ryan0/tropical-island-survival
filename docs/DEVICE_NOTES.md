@@ -82,12 +82,11 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
   filtered (tried on 15 November 2026 with a picture of mounds in place of the waves).
 - `uDebugMode` (a shared uniform) can switch parts of the water off without recompiling: 1 = waves off, 2 = no falling lip,
   3 = plain water colour. Handy for narrowing down a bug from screenshots.
-- The breaker's own mesh is drawn twice (`breaker.ts`): first into the depth picture alone (a material with
-  `colorWrite` off, before the sea), then in colour after the sea, so that two see-through sheets of water are
-  never drawn one over the other. Its two fragment shaders throw away the gaps in the white water's torn edges by
-  a reading of the detail texture, made before the branch (`torn-edge.glsl`). The two drawings went to the phone
-  on 17 November 2026: Ryan found that build better and named no fault in it. The torn edges have not been on
-  the phone yet.
+- The breaker's own mesh is drawn once, before the sea, which leaves out the strip it draws (`breaker.ts`,
+  `crest-place.glsl`; since 22 December 2026: it was drawn twice, depth first). Its vertex shader reads the pictures
+  of the front's cross-sections and of the billows, and its fragment shader throws away the gaps in the falling lip's
+  tip by a reading of the detail texture, made before the branch (`torn-edge.glsl`). None of this, nor the foam's
+  picture (half floats, drawn into every frame), has been on the phone yet.
 - A sheet of water is compiled with only what it can show: the readings of the detail texture that steep water
   needs are behind defines that only the wave mesh and the breaker's mesh are given (`water-materials.ts`).
 - The water's fragment shader follows the eye's line on under the surface: one reading of the waves' picture of

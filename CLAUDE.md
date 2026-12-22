@@ -16,9 +16,12 @@ Ryan directs it and judges it on his phone; Claude writes it.
   that care hold back what comes next.
 - The waves are being rebuilt in passes (`docs/ROADMAP.md`). They read the sea floor from two pictures made at
   start-up (`src/sea/sea-floor-pictures.ts`), not from a formula of their own, and their sizes and timing are
-  written once for shader and program (`src/sea/wave-timing/timing.glsl`). The front of a breaking wave, with its
-  lip and the white water it throws up, is a mesh of its own that keeps to the crest (`src/sea/breaker.ts`); the
-  sea's mesh draws the rest. All water is coloured by one rule, how much of it the eye looks through
+  written once for shader and program (`src/sea/wave-timing/timing.glsl`). Two swells run: a groundswell that is
+  no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`). Along a crest
+  a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), and the
+  sea's mesh leaves that strip out; white water stands out and is lit by one picture of its billows
+  (`src/sea/billows.glsl`); and the foam lying on the sea is a picture made each frame from the last one
+  (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). All water is coloured by one rule, how much of it the eye looks through
   (`src/sea/water.frag.glsl`).
 - For an eye above the sea, everything the water does to the look of what is under it is the sea's surface's to
   draw, and nothing else's: what is under the sea is drawn first into a picture, each thing with its depth

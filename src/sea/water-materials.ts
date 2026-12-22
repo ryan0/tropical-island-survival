@@ -153,6 +153,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     SWELL_1_PERIOD: glslFloat(seaConfig.swells[1].period),
     ...foamPictureDefines,
     // (for the breaker's own mesh)
+    BILLOWS_STEEPEST: glslFloat(seaConfig.billowsPicture.steepest),
     SHAPE_PLACES: glslFloat(seaConfig.breakerShapes.places),
     SHAPE_FIRST_STAGE: glslFloat(seaConfig.breakerShapes.firstStage),
     SHAPE_LAST_STAGE: glslFloat(seaConfig.breakerShapes.lastStage),
