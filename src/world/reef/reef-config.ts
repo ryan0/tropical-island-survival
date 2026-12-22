@@ -29,6 +29,11 @@ export interface CoralKindConfig {
   shapes: number;
   /** How tall one of size 1 stands. */
   tall: number;
+  /**
+   * How far (radians) it leans from upright, at most, with the slope of what it grows on. A mound
+   * grows out from a wall; a table spreads level under the light wherever its stalk stands.
+   */
+  leansTo: number;
   /** Each one is tinted with one of these, at random. */
   tints: readonly Rgb[];
   /** It is drawn with a simpler model from this distance on, if at all. */
@@ -52,6 +57,7 @@ export const reefConfig = {
     head: {
       shapes: 3,
       tall: 1,
+      leansTo: 0,
       tints: [
         [0.54, 0.5, 0.41],
         [0.46, 0.45, 0.37],
@@ -64,6 +70,7 @@ export const reefConfig = {
     rubble: {
       shapes: 3,
       tall: 0.4,
+      leansTo: 1.2,
       simplerBeyond: 8,
       tints: [
         [0.49, 0.45, 0.38],
@@ -76,6 +83,7 @@ export const reefConfig = {
     brain: {
       shapes: 3,
       tall: 0.4,
+      leansTo: 1.15,
       tints: [
         [0.58, 0.51, 0.37],
         [0.43, 0.45, 0.33],
@@ -90,6 +98,7 @@ export const reefConfig = {
     bush: {
       shapes: 3,
       tall: 0.5,
+      leansTo: 1,
       tints: [
         [0.59, 0.48, 0.39],
         [0.49, 0.39, 0.29],
@@ -104,6 +113,7 @@ export const reefConfig = {
     stag: {
       shapes: 2,
       tall: 0.85,
+      leansTo: 0.5,
       simplerBeyond: 9,
       tints: [
         [0.5, 0.39, 0.28],
@@ -115,6 +125,7 @@ export const reefConfig = {
     table: {
       shapes: 3,
       tall: 0.6,
+      leansTo: 0.25,
       simplerBeyond: 12,
       tints: [
         [0.54, 0.47, 0.35],
@@ -126,6 +137,7 @@ export const reefConfig = {
     knob: {
       shapes: 2,
       tall: 0.45,
+      leansTo: 1,
       tints: [
         [0.61, 0.54, 0.4],
         [0.64, 0.47, 0.49],
@@ -137,6 +149,7 @@ export const reefConfig = {
     smallKnob: {
       shapes: 2,
       tall: 0.45,
+      leansTo: 1.15,
       simplerBeyond: 7,
       tints: [
         [0.61, 0.54, 0.4],
@@ -147,6 +160,7 @@ export const reefConfig = {
     smallBrain: {
       shapes: 2,
       tall: 0.4,
+      leansTo: 1.15,
       simplerBeyond: 7,
       tints: [
         [0.58, 0.51, 0.37],
@@ -156,7 +170,7 @@ export const reefConfig = {
       ],
     },
     /** Giant clam: two fat ribbed shells a little open, the fleshy lips between them vivid. */
-    clam: { shapes: 3, tall: 0.4, simplerBeyond: 12, tints: [[0.74, 0.7, 0.62]] },
+    clam: { shapes: 3, tall: 0.4, leansTo: 0.9, simplerBeyond: 12, tints: [[0.74, 0.7, 0.62]] },
   } satisfies Record<CoralKind, CoralKindConfig>,
 
   /** The colour of the lips of each of the clam's models. */

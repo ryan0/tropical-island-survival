@@ -506,3 +506,15 @@ the git tag `build-78`.
 67. **The white patch in a leaf's picture is in its top left corner** (22 December 2026; `withPlainPatch` in
     `leaf-rosettes.ts`). Flowers and twigs take their colour from it. In the bottom right corner it covered the tip of
     Cordia's leaf, and near the eye every leaf of the kind ended in white. A new leaf's picture must leave that corner free.
+68. **A coral stands by its whole foot** (22 December 2026; `src/world/reef/reef-footing.ts`,
+    `src/world/height-over-triangles.ts`). Ryan's screenshots showed corals hanging off the edges of things, hollow
+    underneath: a coral has no triangles under it, and 4,618 of 34,000 had part of their open edge in the water by
+    more than 15 cm. Two causes. The corals on a head's rim leaned the wrong way, in towards its middle, and lifted
+    their outer edge (a sign in `reef.ts`, as old as the lean); and everywhere else a coral stood level on the height
+    under its middle, however the floor fell away beside it. Now each looks at twelve places round its foot, leans with
+    what is under them (as far as its kind does: a mound grows out from a wall, a table stays level), goes down until
+    no part of its foot hangs, and where that is not enough stands a little further in and a little smaller; some
+    thirty find no place and are left out. What it stands on is the triangles that are drawn, of the ground and of the
+    head: against the ground's formula, or a grid of its heights, two hundred still hung on the northern walls. A
+    table's stalk goes on down below its foot, as a head's skirt does. `tools/look/coral-feet.ts` counts what hangs:
+    none by more than 15 cm is the bar.

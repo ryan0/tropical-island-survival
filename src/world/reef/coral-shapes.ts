@@ -55,7 +55,7 @@ const ALGAL_TURF: Triple = [0.9, 0.96, 0.66];
  * share of the ball below its middle, and reaches this many of the head's heights down for each
  * unit of the ball's.
  */
-const HEAD_SKIRT = { downTo: -0.38, depth: 2.6 };
+const HEAD_SKIRT = { downTo: -0.38, depth: 3.2 };
 /** How many lobes the skin of a head's ball is cut into, and how deep the creases are, as a share of its width. */
 const HEAD_LOBES = { count: 120, depth: 0.13 };
 

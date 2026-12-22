@@ -4,16 +4,20 @@ import {
   Matrix4,
   Quaternion,
   Vector3,
+  type BufferGeometry,
   type DataTexture,
   type IUniform,
 } from 'three';
 import { FULL_TURN } from '../../core/maths';
 import type { RandomStreams } from '../../core/random';
+import { heightOverTriangles } from '../height-over-triangles';
 import type { InstanceCells } from '../instance-cells';
 import type { GroundHeight, Landmarks } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
-import { createCoralShapes } from './coral-shapes';
-import { CORAL_KINDS, reefConfig } from './reef-config';
+import { worldConfig } from '../world-config';
+import { createCoralShapes, type CoralShapes } from './coral-shapes';
+import { CORAL_KINDS, reefConfig, type CoralKind } from './reef-config';
+import { footOfAll, type Foot } from './reef-footing';
 import { layOutReef, type CoralHead, type ReefZones } from './reef-layout';
 import { createReefMap } from './reef-map';
 import { createCoralSurfacePicture } from './coral-surface-picture';
@@ -33,6 +37,8 @@ export interface ReefDependencies {
   /** What stands where on the reef, for the corals round the atoll. */
   island: ReefZones;
   groundHeight: GroundHeight;
+  /** The ground's own triangles, which the corals stand on. */
+  groundAsDrawn: BufferGeometry;
   landmarks: Landmarks;
   /** Whether a point is inside a rock or within `margin` of one. */
   isInRock: IsInRock;
@@ -53,9 +59,23 @@ const HEAD_REACH = 8;
 const CORAL_REACH = 2.5;
 // (small squares, so that few corals are drawn with their full shapes further off than those are for)
 const CELL_SIZE = 16;
+/** A head's triangles are sorted into so many squares a side, to find the few over a place. */
+const HEAD_SQUARES = 32;
+
+/** The foot of each model of each kind, in all of its shapes. */
+function feetOf(shapes: Record<CoralKind, CoralShapes>): Record<CoralKind, Foot[]> {
+  const feet = Object.entries(shapes).map(([kind, { shapes: usual, closeUp, fromAfar }]) => [
+    kind,
+    usual.map((shape, model) =>
+      footOfAll([shape, closeUp?.[model] ?? shape, fromAfar?.[model] ?? shape]),
+    ),
+  ]);
+  return Object.fromEntries(feet) as Record<CoralKind, Foot[]>;
+}
 
 export function createReef(dependencies: ReefDependencies): Reef {
-  const { randomStream, groundHeight, landmarks, isInRock, uniforms, instanceCells } = dependencies;
+  const { randomStream, groundHeight, groundAsDrawn, landmarks } = dependencies;
+  const { isInRock, uniforms, instanceCells } = dependencies;
   const coralMaterial = createCoralMaterial(
     uniforms,
     createCoralSurfacePicture(randomStream('coral surface')),
@@ -67,6 +87,9 @@ export function createReef(dependencies: ReefDependencies): Reef {
     randomRoundAtoll: randomStream('reef round the atoll'),
     randomOfStands: randomStream('reef stands'),
     groundHeight,
+    groundAsDrawn: heightOverTriangles(groundAsDrawn, worldConfig.terrain.squares),
+    headSkins: shapes.head.shapes.map((head) => heightOverTriangles(head, HEAD_SQUARES)),
+    feet: feetOf(shapes),
     isInRock,
     landmarks,
     zones: dependencies.island,
@@ -104,9 +127,9 @@ export function createReef(dependencies: ReefDependencies): Reef {
             : index < layout.beforeStands[kind][model]
               ? randomRoundAtoll
               : randomOfStands;
-        // It leans outward with the slope of the head it grows on, then turns about its own stem.
+        // It leans in its direction from upright, then turns about its own stem.
         leanAxis.set(Math.sin(coral.bearing), 0, -Math.cos(coral.bearing));
-        lean.setFromAxisAngle(leanAxis, -coral.tilt);
+        lean.setFromAxisAngle(leanAxis, coral.tilt);
         turn.setFromAxisAngle(up, isHead ? coral.bearing : random() * FULL_TURN);
         lean.multiply(turn);
         const stretch = isHead ? 1 : 0.85 + random() * 0.3;

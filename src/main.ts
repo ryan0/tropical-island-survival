@@ -306,6 +306,7 @@ const reef = createReef({
   randomStream,
   island,
   groundHeight: island.groundHeight,
+  groundAsDrawn: terrain.shape,
   landmarks,
   isInRock: rocks.isInRock,
   uniforms,

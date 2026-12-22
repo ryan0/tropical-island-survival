@@ -57,7 +57,10 @@ interface SceneDebugHooks {
     matrixWorld: { elements: ArrayLike<number> };
     aspect: number;
   };
-  scene: { traverse(visit: (object: SceneObject) => void): void };
+  scene: {
+    traverse(visit: (object: SceneObject) => void): void;
+    getObjectByName(name: string): { children: SceneObject[] } | undefined;
+  };
   renderer: {
     compile(scene: object, camera: object): void;
     /** The graphics context it draws through. */

@@ -100,7 +100,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   by the coral's shader, and each model says which surface it has. A coral head is one great boulder coral.
   Every coral is built of branches and moulded balls by one builder, which the crabs share
   (`src/world/moulded-mesh.ts`; `docs/DECISIONS.md`, 52), and corals stand in stands of one kind and colour down
-  the reef's slopes.
+  the reef's slopes. A coral is hollow underneath, so each is stood by its whole foot on the triangles that are
+  drawn (`src/world/reef/reef-footing.ts`; `tools/look/coral-feet.ts` counts what hangs, and none is the bar).
 - To an eye under water, the water between it and a thing takes the thing's colour with distance, red first
   (`src/shaders/shared/through-water.glsl`). Every material gets that from three.js's fog, which has a second
   case for it (`src/sea/water-as-fog.ts`: the same place writes each thing's depth into the picture above); the

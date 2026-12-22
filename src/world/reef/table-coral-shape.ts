@@ -17,9 +17,11 @@ export interface TableDetail {
 }
 export const TABLE_NEAR: TableDetail = { around: 24, isDished: true };
 export const TABLE_FROM_AFAR: TableDetail = { around: 12, isDished: false };
+/** A stalk goes on down so far below the foot: a table stands level on ground that is not. */
+const STALK_GOES_DOWN = 0.28;
 /** The plate's underside and stalk, from the foot up: how far out, as a share of the plate, and how high. */
 const UNDERSIDE: readonly (readonly [out: number, up: number])[] = [
-  [0.18, -0.12],
+  [0.18, 0],
   [0.15, 0.3],
   [0.27, 0.64],
   [0.66, 0.88],
@@ -74,7 +76,9 @@ function addPlate(
       const wave = out * 0.05 * lumps(x * 3, 1, z * 3);
       mesh.places.push(
         middle[0] + x,
-        height * up + wave + (up > 0.5 ? x * tilt[0] + z * tilt[1] : 0),
+        ring === 0
+          ? -STALK_GOES_DOWN
+          : height * up + wave + (up > 0.5 ? x * tilt[0] + z * tilt[1] : 0),
         middle[1] + z,
       );
       const isRim = isUpper && out > PALE_FROM;

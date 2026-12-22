@@ -203,6 +203,7 @@ Each thing went to a fresh judge who saw only photographs and shuffled pairs. In
 | Coconuts in bunches of their real size, over the stubs of old fronds | 3 of 5 (2 clearly), one tie, one against | 65 |
 | The trees' crowns clumps with hollows, and no smooth balls | 5 of 5 (3 clearly) | 66 |
 | Cordia's leaves no longer end in white | not judged | 67 |
+| Corals stand by their whole foot, and none hangs hollow off an edge (Ryan's note on this sitting) | counted | 68 |
 
 *What it costs* (this machine; the phone has not seen it), the finished build against `1a99496`. At the six
 spots the last sitting counted: triangles from 9 in the hundred fewer to 10 more, corners from 8 fewer to 7
