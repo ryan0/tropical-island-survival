@@ -1,4 +1,4 @@
-import { FULL_TURN } from '../../core/maths';
+import { FULL_TURN, smoothstep } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
@@ -33,6 +33,8 @@ export interface PlacedCoral {
   bearing: number;
   /** How much lower than its width it is. */
   squash: number;
+  /** Which of its kind's tints it has (any whole number), where that is not by its own chance. */
+  tint?: number;
 }
 
 export interface ReefLayout {
@@ -44,6 +46,8 @@ export interface ReefLayout {
    * round the atoll, and are turned and tinted from a stream of their own.
    */
   offHome: Record<CoralKind, number[]>;
+  /** The same for all that is no part of a stand: the stands were laid last. */
+  beforeStands: Record<CoralKind, number[]>;
 }
 
 /** What the layout asks of the reef's shape, all round the atoll (island-shape.ts). */
@@ -63,6 +67,8 @@ export interface ReefLayoutDependencies {
   random: Random;
   /** A stream of its own for the reef round the rest of the atoll, so that it moves nothing off home. */
   randomRoundAtoll: Random;
+  /** And one for the stands. */
+  randomOfStands: Random;
   groundHeight: GroundHeight;
   isInRock: IsInRock;
   landmarks: Landmarks;
@@ -518,19 +524,94 @@ function layRoundAtoll(placer: CoralPlacer, zones: ReefZones, home: Point): Cora
   return heads;
 }
 
+// ---- Stands ----
+//
+// Where coral does well it covers the rock, in stands: some paces of one kind and one colour (a
+// stand of Acropora is mostly one coral, broken and grown again), packed until they touch, tables
+// one over another, with small corals in the gaps. Between stands the rock is as it was.
+// (reference-photos/coral, table-acropora-field-fagatele-bay; under-water,
+// palmyra-coral-field-fading-to-blue-green. Scattered one by one, a thousand corals round the
+// whole atoll left its slopes bare.)
+
+interface Stand {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/** How large a stand's corals are, how far apart, and how much higher than the last some stand, by kind. */
+const IN_A_STAND: Record<TopCoralKind, { sizes: Range; apart: number; tiers: number }> = {
+  table: { sizes: [1.1, 2.3], apart: 1.35, tiers: 0.34 },
+  stag: { sizes: [0.9, 1.5], apart: 0.85, tiers: 0.05 },
+  brain: { sizes: [0.7, 2.3], apart: 1.4, tiers: 0 },
+  bush: { sizes: [0.7, 1.3], apart: 0.95, tiers: 0 },
+  knob: { sizes: [0.7, 1.3], apart: 0.95, tiers: 0 },
+};
+/** The share of a stand's places that a small coral of another kind has. */
+const SMALL_IN_A_STAND = 0.25;
+const GOLDEN_ANGLE = FULL_TURN * 0.381966;
+/** Below these depths the swell is felt less, and then not at all, and the kinds of the lee grow. */
+const SWELL_FELT_TO = { fades: -4, gone: -9 };
+
+function layStands(placer: CoralPlacer, zones: ReefZones): void {
+  const { random, groundHeight } = placer;
+  const { tries, most, radii, shallowest, deepest } = reefConfig.stands;
+  const stands: Stand[] = [];
+  for (let tried = 0; tried < tries && stands.length < most; tried++) {
+    const { x, z } = somewhereRoundAtoll(random);
+    if (zones.reefHighGround(x, z) < WELL_INSIDE) continue;
+    const floor = groundHeight(x, z);
+    if (floor > shallowest || floor < deepest) continue;
+    const radius = within(random, radii);
+    const crowds = (other: Stand) => Math.hypot(x - other.x, z - other.z) < radius + other.radius;
+    if (stands.some(crowds)) continue;
+
+    stands.push({ x, z, radius });
+    const swell = smoothstep(SWELL_FELT_TO.gone, SWELL_FELT_TO.fades, floor);
+    const kind = pickCoralByExposure(random, zones.seaExposure(Math.atan2(z, x)) * swell);
+    const tint = Math.floor(random() * 1000);
+    const { sizes, apart, tiers } = IN_A_STAND[kind];
+    const count = Math.round((radius / apart) ** 2 * 3.2);
+    for (let i = 0; i < count; i++) {
+      const towards = i * GOLDEN_ANGLE + random() * 0.5;
+      const out = radius * Math.sqrt((i + random()) / count);
+      const place = { x: x + Math.cos(towards) * out, z: z + Math.sin(towards) * out };
+      if (zones.reefHighGround(place.x, place.z) < WELL_INSIDE) continue;
+      const foot = { ...place, tilt: 0, bearing: random() * FULL_TURN, squash: 1 };
+      const y = groundHeight(place.x, place.z) - 0.04;
+      const patch = patchOf(x, z);
+      if (random() < SMALL_IN_A_STAND) {
+        const small = random() < 0.6 ? 'smallKnob' : 'smallBrain';
+        placer.put(small, { ...foot, y, size: 0.35 + random() * 0.5 }, patch);
+      } else {
+        const size = within(random, sizes);
+        placer.put(kind, { ...foot, y: y + tiers * random(), size, tint }, patch);
+      }
+    }
+  }
+}
+
 export function layOutReef(dependencies: ReefLayoutDependencies): ReefLayout {
   const { landmarks, zones } = dependencies;
   const corals = noCorals();
-  const offHome = createCoralPlacer(dependencies, dependencies.random, corals);
-  const heads = findHeads(offHome, landmarks);
-  for (const head of heads) coverHead(offHome, head);
-  laySlopes(offHome, landmarks.home);
-  const countOffHome = (models: PlacedCoral[][]) => models.map((placed) => placed.length);
-  const kinds = Object.keys(corals) as CoralKind[];
-  const counts = Object.fromEntries(kinds.map((kind) => [kind, countOffHome(corals[kind])]));
+  /** How many of each model there are so far. */
+  const countEach = (): Record<CoralKind, number[]> => {
+    const counts = Object.entries(corals).map(([kind, models]) => [
+      kind,
+      models.map((placed) => placed.length),
+    ]);
+    return Object.fromEntries(counts) as Record<CoralKind, number[]>;
+  };
+  const placerOffHome = createCoralPlacer(dependencies, dependencies.random, corals);
+  const heads = findHeads(placerOffHome, landmarks);
+  for (const head of heads) coverHead(placerOffHome, head);
+  laySlopes(placerOffHome, landmarks.home);
+  const offHome = countEach();
 
   const elsewhere = createCoralPlacer(dependencies, dependencies.randomRoundAtoll, corals);
   // (after the heads off home: the reef fish take their numbers head by head, in this order)
   heads.push(...layRoundAtoll(elsewhere, zones, landmarks.home));
-  return { heads, corals, offHome: counts as Record<CoralKind, number[]> };
+  const beforeStands = countEach();
+  layStands(createCoralPlacer(dependencies, dependencies.randomOfStands, corals), zones);
+  return { heads, corals, offHome, beforeStands };
 }

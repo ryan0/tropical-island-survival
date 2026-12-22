@@ -1,11 +1,4 @@
-import {
-  BufferGeometry,
-  CylinderGeometry,
-  Float32BufferAttribute,
-  Matrix4,
-  Quaternion,
-  Vector3,
-} from 'three';
+import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 
@@ -111,39 +104,4 @@ export function lumpyField(random: Random, waveCount: number): LumpyField {
     }
     return sum / waveCount;
   };
-}
-
-export interface Stick {
-  length: number;
-  footRadius: number;
-  tipRadius: number;
-  sides: number;
-  /** It is painted from this brightness at its foot to `tipBrightness` at its tip. */
-  footBrightness: number;
-  tipBrightness: number;
-  /** Closed at both ends, or an open tube. */
-  capped: boolean;
-}
-
-/**
- * Adds to `parts` a tapering stick that stands on `foot` and points along `direction` (of any
- * length). Returns where its tip is.
- */
-export function addStick(
-  parts: BufferGeometry[],
-  foot: Triple,
-  direction: Triple,
-  stick: Stick,
-): Triple {
-  const { length, footRadius, tipRadius, sides, footBrightness, tipBrightness, capped } = stick;
-  const along = new Vector3(...direction).normalize();
-
-  const shape = new CylinderGeometry(tipRadius, footRadius, length, sides, 1, !capped);
-  shape.translate(0, length / 2, 0);
-  painted(shape, (x, y) => footBrightness + ((tipBrightness - footBrightness) * y) / length);
-  const turn = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along);
-  shape.applyMatrix4(new Matrix4().compose(new Vector3(...foot), turn, new Vector3(1, 1, 1)));
-  parts.push(shape);
-
-  return [foot[0] + along.x * length, foot[1] + along.y * length, foot[2] + along.z * length];
 }

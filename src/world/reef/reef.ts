@@ -61,10 +61,11 @@ export function createReef(dependencies: ReefDependencies): Reef {
     createCoralSurfacePicture(randomStream('coral surface')),
   );
 
-  const shapes = createCoralShapes(randomStream('coral shapes'));
+  const shapes = createCoralShapes(randomStream);
   const layout = layOutReef({
     random: randomStream(`reef layout ${reefConfig.layoutRoll}`),
     randomRoundAtoll: randomStream('reef round the atoll'),
+    randomOfStands: randomStream('reef stands'),
     groundHeight,
     isInRock,
     landmarks,
@@ -73,6 +74,7 @@ export function createReef(dependencies: ReefDependencies): Reef {
   const map = createReefMap(layout.heads);
   const randomOffHome = randomStream('coral turns and tints');
   const randomRoundAtoll = randomStream('turns and tints round the atoll');
+  const randomOfStands = randomStream('turns and tints of the stands');
 
   const { outOfWater } = reefConfig;
   const up = new Vector3(0, 1, 0);
@@ -86,16 +88,22 @@ export function createReef(dependencies: ReefDependencies): Reef {
   for (const kind of CORAL_KINDS) {
     const config = reefConfig.kinds[kind];
     const isHead = kind === 'head';
-    const { fromAfar } = shapes[kind];
+    const { fromAfar, closeUp } = shapes[kind];
 
     layout.corals[kind].forEach((corals, model) => {
       if (corals.length === 0) return;
 
       const mesh = new InstancedMesh(shapes[kind].shapes[model], coralMaterial, corals.length);
+      mesh.name = `${kind} coral`;
       corals.forEach((coral, index) => {
         // (The reef off home keeps the stream it always had, in the order it always had: the
         // corals round the rest of the atoll change no turn or tint of it.)
-        const random = index < layout.offHome[kind][model] ? randomOffHome : randomRoundAtoll;
+        const random =
+          index < layout.offHome[kind][model]
+            ? randomOffHome
+            : index < layout.beforeStands[kind][model]
+              ? randomRoundAtoll
+              : randomOfStands;
         // It leans outward with the slope of the head it grows on, then turns about its own stem.
         leanAxis.set(Math.sin(coral.bearing), 0, -Math.cos(coral.bearing));
         lean.setFromAxisAngle(leanAxis, -coral.tilt);
@@ -110,7 +118,8 @@ export function createReef(dependencies: ReefDependencies): Reef {
         // photographs taken under water measure, and the water between a coral and the eye now
         // takes red of its own (through-water.glsl): `outOfWater` gives them back what a few
         // metres of water take, so that from a few metres they are the photographs' colours again.
-        const tint = config.tints[Math.floor(random() * config.tints.length)];
+        const tintRoll = Math.floor(random() * config.tints.length);
+        const tint = config.tints[(coral.tint ?? tintRoll) % config.tints.length];
         const brightness = 0.85 + random() * 0.25;
         colour.setRGB(
           tint[0] * brightness * outOfWater[0],
@@ -126,7 +135,11 @@ export function createReef(dependencies: ReefDependencies): Reef {
         simpler:
           fromAfar === undefined || !('simplerBeyond' in config)
             ? null
-            : { shape: fromAfar, beyond: config.simplerBeyond, cellSize: CELL_SIZE },
+            : { shape: fromAfar[model], beyond: config.simplerBeyond, cellSize: CELL_SIZE },
+        closeUp:
+          closeUp === undefined || !('closeUpWithin' in config)
+            ? null
+            : { shape: closeUp[model], within: config.closeUpWithin },
       });
     });
   }

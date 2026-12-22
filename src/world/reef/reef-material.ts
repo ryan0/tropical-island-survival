@@ -4,6 +4,7 @@ import { CAUSTICS_BRIGHTEST } from '../../shaders/caustics-texture';
 import { glslFloat, glslVec3 } from '../../shaders/defines';
 import { withColouring } from '../../shaders/sunlight-under-water';
 import colourShader from './coral-colour.glsl';
+import { coralSurfaceConfig } from './coral-surface-config';
 import type { CoralSurfacePicture } from './coral-surface-picture';
 import declarations from './coral-declarations.glsl';
 
@@ -57,6 +58,7 @@ export function createCoralMaterial(
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
     WAKE_STEPS: String(seaConfig.wake.steps),
     CORAL_SURFACE_SPAN: glslFloat(surface.span),
+    CORAL_SURFACE_DOTS: glslFloat(coralSurfaceConfig.size),
     CORAL_SURFACE_AVERAGES: glslVec3(ridges, skin, warts),
   };
   // The colouring runs inside three.js's own Lambert shader, so its lighting still applies.
