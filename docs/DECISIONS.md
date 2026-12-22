@@ -474,3 +474,13 @@ the git tag `build-78`.
     from 0.4 to under 0.1 on a phone's screen. **A phone starts with the old cut** (`HARD_LEAF_EDGES_FROM` in `main.ts`):
     neither its cost nor its look has been seen there, and the panel's `hard leaf edges`, pressed off, shows both. A new
     cut-out material wants `smoothEdged` round it.
+63. **Leaflets drawn narrower and hanging further were tried and taken out** (22 December 2026). A judge had called a far
+    palm's frond a broad blade with even teeth, so the leaflets painted in its picture were made narrower (7.2 for 8.4)
+    and less even, and its two halves hung further from the midrib. A fresh judge picked the old fronds in three of four
+    pairs, once clearly: from afar the crowns went thin, ragged and wispy. The new ones won only from underneath, slightly.
+    Wider leaflets with half the droop (9.6) could hardly be told from what stands. What the judges ask for next is more
+    fronds at every angle about the crown's heart, and leaflets that split and twist, which is a matter of shape and not
+    of these numbers.
+64. **The far sea is a disc** (22 December 2026; `farSea` in `src/sea/water-config.ts`). It was a square 6.5 km a side
+    that follows the player, and from 40 m up and higher its corner stood in the horizon. The disc reaches 6.8 km, just
+    short of where the camera stops seeing.

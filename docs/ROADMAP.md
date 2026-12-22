@@ -197,6 +197,8 @@ Each thing went to a fresh judge who saw only photographs and shuffled pairs. In
 | Hollows in the sand crisp and not smudges; shells bleached | 4 of 5 (2 slightly), one tie; then mended by its words | 60 |
 | A ghost crab for the orange ball; what lies in shade lit as shade is | not judged | 61, 57 |
 | Every leaf's edge smooth on a desktop (a phone has it by a switch) | 2 of 4 slightly, one tie, one against; measured in motion | 62 |
+| Palms' leaflets narrower and hanging further | 1 of 4: taken out | 63 |
+| The horizon has no corner from high up | not judged | 64 |
 
 *What it costs* (this machine; the phone has not seen it). At the six spots the last sitting counted: corners from 8 in
 the hundred fewer to 7 more, triangles from 9 fewer to 10 more. The program's time for a frame: level to 6 more
@@ -211,13 +213,13 @@ compare`. The phone must say the frame rate in the grove, over the fore reef and
 clouds and the longer fronds move; and what the panel's `hard leaf edges`, pressed off, does to the leaves and to the
 frame rate. (2) The breaking wave, which this sitting left out: it wants one of its own. (3) What the judges still found
 wrong, the most seen first: a far palm's frond is a broad blade with even teeth, where a photograph shows separate,
-drooping leaflets with sky between them, and its crown is like its neighbour's and too olive; the leaves of the trees and
+drooping leaflets with sky between them (narrower leaflets that hang further were tried and lost, 63), and its crown has
+too few fronds, is like its neighbour's and too olive; the leaves of the trees and
 the scrub are large, flat and evenly lit; plants stand apart, where a real shore's merge into one thick wall, and the
 far shore's wall thins towards its ends; the rocks' skin is an even crumple, without large hollows or weed; litter lies
 flat and evenly spread, and a patch of gravel ends in a cut edge; gravel at the feet is a speckle where a photograph
 shows chips; hollows in the sand are shallower than prints and do not run in trails; the crab has no shadow and its legs
-do not step. (4) Seen in passing, and older: from high up the sea's horizon has corners; a lone pyramid of rock on the
-steep fore reef.
+do not step. (4) Seen in passing, and older: a lone pyramid of rock on the steep fore reef.
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
