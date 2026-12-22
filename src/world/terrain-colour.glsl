@@ -84,7 +84,7 @@ const vec2 SOIL_BETWEEN = vec2(0.45, 0.8);
 const vec3 BLEACHED_LITTER = vec3(1.14, 1.16, 1.18);
 // A path is sand trodden smooth and clean, paler than the grove's: the grove's sand is multiplied by this on it.
 // (As gravel like the ground round it, a path could not be told from a bank of gravel.)
-const vec3 PATH_SAND = vec3(1.12, 1.105, 1.065);
+const vec3 PATH_SAND = vec3(1.095, 1.1, 1.115);
 // (Trodden unevenly: pale where feet have it clean, greyer where dust and grit gather, over a step or two and over a
 // hand's breadth, by so much either way. All of one shade it was "a poured floor".)
 const float PATH_TRODDEN_UNEVENLY = 0.2;
@@ -647,12 +647,15 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     // (0 on the open beach, 1 inland: it comes in over a broad, ragged band, in islands and tongues)
     float inland = smoothstep(INLAND_BETWEEN.x, INLAND_BETWEEN.y, plantsEdge);
     float backOfBeach = smoothstep(1.15, 1.65, layerHeight);
+    // (What lies or stands on the open beach, a boulder or a log, shades the sand at its foot whatever the sun does.)
+    vec4 treeCover = texture2D(uTreeCover, xz / TREE_COVER_SPAN + 0.5);
+    sand *= mix(vec3(1.0), UNDER_A_SHRUB, treeCover.a * (1.0 - smoothstep(0.0, 0.3, backOfBeach)));
+    diffuseColor.rgb = sand;
 
     if (backOfBeach > 0.0) {
       float lushness = turfPatterns.r;
       float dryness = turfPatterns.g;
       float broadWaves = turfPatterns.b * 2.0 - 1.0;
-      vec4 treeCover = texture2D(uTreeCover, xz / TREE_COVER_SPAN + 0.5);
       float underCrown = treeCover.r;
       float atShrubsFoot = treeCover.g;
       float deepShade = treeCover.b;

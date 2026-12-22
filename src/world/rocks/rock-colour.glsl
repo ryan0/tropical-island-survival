@@ -58,17 +58,22 @@ vec4 finerZ = texture2D(uCoralRock, onFinerSkin.xy);
 vec4 finer = finerX * sideWeights.x + finerY * sideWeights.y + finerZ * sideWeights.z;
 
 // Which way the skin faces: the mesh's own way, tipped by the slopes of each side's picture in the world
-vec2 slopeX = (broadX.ba + 0.6 * finerX.ba - 0.8) * sideWeights.x;
-vec2 slopeY = (broadY.ba + 0.6 * finerY.ba - 0.8) * sideWeights.y;
-vec2 slopeZ = (broadZ.ba + 0.6 * finerZ.ba - 0.8) * sideWeights.z;
+// (the finer one strong in some places and all but gone in others: rock is scooped smooth here and pitted there,
+// and with one grain all over it was bark)
+float pitted = smoothstep(0.35, 0.7, texture2D(uDetail, (rockPoint.zy + rockPoint.x * vec2(0.7, 0.5)) * 0.21 + 0.4).b);
+float fineness = mix(0.12, 0.75, pitted);
+float level = 0.5 + 0.5 * fineness;
+vec2 slopeX = (broadX.ba + fineness * finerX.ba - level) * sideWeights.x;
+vec2 slopeY = (broadY.ba + fineness * finerY.ba - level) * sideWeights.y;
+vec2 slopeZ = (broadZ.ba + fineness * finerZ.ba - level) * sideWeights.z;
 vec3 rises = 2.0 * CORAL_ROCK_STEEPEST * ROCK_RELIEF
   * vec3(slopeY.x + slopeZ.x, slopeX.y + slopeZ.y, slopeX.x + slopeY.y);
 vec3 facing = normalize(rockNormal - rises + dot(rises, rockNormal) * rockNormal);
 
 // Its lights and darks, over blotches a step across (so that the picture coming round again is not seen)
-float light = broad.r + 0.55 * (finer.r - MEAN_LIGHT);
+float light = mix(MEAN_LIGHT, broad.r, 0.85) + 0.8 * fineness * (finer.r - MEAN_LIGHT);
 float blotches = texture2D(uDetail, (rockPoint.xz + rockPoint.y * vec2(0.8, 0.6)) * 0.13).b;
-vec3 rockColour = vColor * AS_LIGHT_AGAIN * (0.72 + 0.56 * blotches) * pow(max(light, 0.05) / MEAN_LIGHT, 1.35)
+vec3 rockColour = vColor * AS_LIGHT_AGAIN * (0.72 + 0.56 * blotches) * pow(max(light, 0.05) / MEAN_LIGHT, 1.2)
   * mix(WEATHERED, WORN, smoothstep(0.45, 0.8, light));
 float bareCoral = smoothstep(BARE_CORAL_FROM.x, BARE_CORAL_FROM.y, light) * smoothstep(0.3, 0.6, blotches);
 rockColour = mix(rockColour, BARE_CORAL * (0.7 + 0.5 * finer.r), ROCK_BARE * bareCoral);
@@ -92,7 +97,7 @@ rockColour = mix(rockColour, rockColour * WET_ROCK, wetness);
 
 // Its relief, in the light: hollows are dark, and each lump is lit on the side it turns to the sun, and a little by
 // the sky above
-float inHollow = smoothstep(HOLLOWS.x, HOLLOWS.y, broad.g) + 0.6 * smoothstep(HOLLOWS.x, HOLLOWS.y, finer.g);
+float inHollow = smoothstep(HOLLOWS.x, HOLLOWS.y, broad.g) + fineness * smoothstep(HOLLOWS.x, HOLLOWS.y, finer.g);
 rockColour *= 1.0 - ROCK_PIT * min(inHollow, 1.0);
 vec3 tipped = facing - rockNormal;
 rockColour *= clamp(1.0 + SUN_ON_RELIEF * uDaylight * dot(tipped, uSunDirection) + SKY_ON_RELIEF * tipped.y, 0.35, 1.8);

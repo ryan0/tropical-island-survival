@@ -47,17 +47,18 @@ export const rocksConfig = {
       seeds: [11, 23, 37],
       detail: 9,
       detailFromAfar: 2,
-      sitsAbove: 0.16,
+      // (its widest line under the sand, which laps up it: set higher, it perched)
+      sitsAbove: -0.12,
       liesLevel: false,
       surface: { scale: 0.8, relief: 1, pit: 0.6, bare: 0.55, bleach: 0.35, barnacle: 0.7 },
-      tint: { darkest: 0.25, range: 0.15, warmth: [0.25, 0.08, -0.2] },
+      tint: { darkest: 0.25, range: 0.15, warmth: [0.13, 0.05, -0.1] },
     },
     /** Dark, jagged rock with sharp ridges, standing in or at the water. */
     crag: {
       seeds: [5, 19],
       detail: 8,
       detailFromAfar: 3,
-      sitsAbove: 0.2,
+      sitsAbove: 0.04,
       liesLevel: false,
       surface: { scale: 0.7, relief: 1.2, pit: 0.7, bare: 0.25, bleach: 0.2, barnacle: 0.5 },
       tint: { darkest: 0.2, range: 0.09, warmth: [0.15, 0.08, -0.12] },

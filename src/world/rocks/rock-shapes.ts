@@ -58,6 +58,14 @@ function setUnit(x: number, y: number, z: number, result: Vector): void {
   result.z = z / length;
 }
 
+/**
+ * How light a rock is so high over its middle, which lies about at the sand: less towards its
+ * foot, which sees half the sky. (As light there as at its top, a boulder sat on the sand.)
+ */
+function nearTheSand(y: number): number {
+  return 0.5 + 0.5 * smoothstep(-0.05, 0.32, y);
+}
+
 /** Big rounded-angular blocks with flat fracture faces and a few cracks. */
 function boulder(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
   const radius = 0.78 + 0.5 * layeredNoise(d.x * 1.3 + seed, d.y * 1.3, d.z * 1.3, seed, 3);
@@ -98,8 +106,35 @@ function boulder(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
   point.x = x * swell;
   point.y = Math.max(y * swell * 0.85, -0.38);
   point.z = z * swell;
-  point.tone = tone + 0.5 * grain - 0.35 * eaten;
+  point.tone = (tone + 0.5 * grain - 0.35 * eaten) * nearTheSand(point.y);
   point.isSandPocket = false;
+}
+
+/** From this far under its widest line a rock goes straight down, and out by this share by its foot. */
+const FOOT = { from: 0.08, deep: 0.55, spreads: 0.14 };
+
+/**
+ * A rock as it is above its widest line, and under that going down into the sand no narrower.
+ * (Rounded under as it is above, one on a slope showed its underside: every judge of 22 December
+ * 2026 had the boulders "perch", "narrowing downward like a tooth", where a real one is widest at
+ * the sand or below it.)
+ */
+function goingDownIntoTheSand(rock: Shape): Shape {
+  const widest = newVector();
+  return (d, seed, point) => {
+    if (d.y >= FOOT.from) {
+      rock(d, seed, point);
+      return;
+    }
+    const level = Math.hypot(d.x, d.z) || 1;
+    setUnit(d.x / level, FOOT.from, d.z / level, widest);
+    rock(widest, seed, point);
+    const down = (FOOT.from - d.y) / (1 + FOOT.from);
+    const spread = 1 + FOOT.spreads * down;
+    point.x *= spread;
+    point.y -= FOOT.deep * down;
+    point.z *= spread;
+  };
 }
 
 /** Dark, jagged rock with sharp ridges, standing in or at the water. */
@@ -126,7 +161,7 @@ function crag(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
   point.x = x;
   point.y = Math.max(y * 1.05, -0.4);
   point.z = z;
-  point.tone = 0.55 + 0.5 * broadRidges + 0.25 * sharpRidges + 0.5 * grain;
+  point.tone = (0.55 + 0.5 * broadRidges + 0.25 * sharpRidges + 0.5 * grain) * nearTheSand(point.y);
   point.isSandPocket = false;
 }
 
@@ -210,7 +245,13 @@ function cobble(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
   point.isSandPocket = false;
 }
 
-const SHAPES: Record<RockKind, Shape> = { boulder, crag, slab, karst, cobble };
+const SHAPES: Record<RockKind, Shape> = {
+  boulder: goingDownIntoTheSand(boulder),
+  crag: goingDownIntoTheSand(crag),
+  slab,
+  karst,
+  cobble,
+};
 
 function newVector(): Vector {
   return { x: 0, y: 0, z: 0 };

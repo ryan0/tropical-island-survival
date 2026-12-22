@@ -397,7 +397,7 @@ export const plantsConfig = {
       ground: [1.25, 9],
       reach: 3.5,
       shownWithin: 170,
-      simplerBeyond: 22,
+      simplerBeyond: 20,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the shrubs at hand)
       cellSize: 14,
@@ -452,7 +452,7 @@ export const plantsConfig = {
     },
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
     scrubBush: {
-      count: 160,
+      count: 185,
       stands: { storey: 'shrub', wood: 0, leaves: [0, 1.7] },
       tries: 60000,
       ground: [1.5, 11],
@@ -686,7 +686,7 @@ export const plantsConfig = {
       ground: [1.1, 9],
       reach: 5,
       shownWithin: 320,
-      simplerBeyond: 24,
+      simplerBeyond: 21.5,
       castsShadow: true,
       apart: 5.5,
       // (small squares, so that the shape for close up is drawn for the trees at hand)

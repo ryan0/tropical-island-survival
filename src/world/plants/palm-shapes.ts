@@ -31,11 +31,11 @@ export function createFrondShape(pieces: number): BufferGeometry {
   const indices: number[] = [];
   for (let j = 0; j <= pieces; j++) {
     const u = j / pieces;
-    const x = length * (u - 0.1 * u * u * u);
-    const y = length * (0.46 * u - 0.64 * u * u);
+    const x = length * (u - 0.2 * u * u * u);
+    const y = length * (0.5 * u - 0.92 * u * u);
     const width = halfWidth * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * u)));
     // The two halves hang a little from the midrib, more towards the tip.
-    const hang = 0.26 + 0.4 * u;
+    const hang = 0.42 + 0.6 * u;
     positions.push(x, y - hang * width, -width, x, y, 0, x, y - hang * width, width);
     uvs.push(u, 0, u, 0.5, u, 1);
   }

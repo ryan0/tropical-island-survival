@@ -29,7 +29,7 @@ import type { StandingRoom } from '../standing-room';
 import type { SeaReach } from '../../sea/sea-reach';
 import { createRockMaterial } from '../rocks/rock-material';
 import type { IsInRock } from '../rocks/rocks';
-import { crownsOver, type Crown, type CrownKind, type LyingWood } from '../tree-cover-map';
+import { crownsOver, type Crown, type CrownKind, type LyingThing } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
@@ -160,7 +160,7 @@ export interface Plants {
   /** The crown of every shrub and tree as it lies over the ground, for the litter under it. */
   crowns: Crown[];
   /** Every length of wood that lies on the ground, for its shade on the ground beside it. */
-  lyingWood: LyingWood[];
+  lyingWood: LyingThing[];
 }
 
 const PLANTED_IN_ORDER = [
@@ -1017,7 +1017,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         // the palms all round, or a shore of those alone is trunks with the sky between them)
         const nearHome = landmarks.nearHome(spot.x, spot.z);
         const farFromHome = landmarks.farFromHome(spot.x, spot.z);
-        if (random() > Math.max(0.25 * nearHome ** 3, 0.1 * farFromHome)) return 0;
+        if (random() > Math.max(0.17 * nearHome ** 3, 0.1 * farFromHome)) return 0;
         return 0.9 + random() * 0.8;
       },
       chooseColour(colour) {
@@ -1036,9 +1036,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const back = hedgeEnds(spot);
         const behindTheHedge = inBelt(spot.behindOcean, back - 3, back + 10, 3);
         const inFringe = inBelt(spot.behindLagoon, 2, belts.lagoonFringe + 3, 2);
-        const chance = Math.max(0.3 * behindTheHedge, 0.3 * inFringe) * (1 - spot.grove);
+        const farFromHome = landmarks.farFromHome(spot.x, spot.z);
+        const chance =
+          (0.3 + 0.3 * farFromHome) * Math.max(behindTheHedge, inFringe) * (1 - spot.grove);
         if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
-        return (0.8 + random() * 1.0) * tallerFarFromHome(spot.x, spot.z);
+        return (0.8 + random() * 1.0) * (1 + 0.85 * farFromHome);
       },
       chooseColour(colour) {
         const brightness = 0.62 + random() * 0.22;
@@ -1597,7 +1599,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const tinted = new Color();
 
   const crowns: Crown[] = [];
-  const lyingWood: LyingWood[] = [];
+  const lyingWood: LyingThing[] = [];
   const farShapes = createFarShapes();
 
   const spot: Spot = {
@@ -1885,10 +1887,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     if (kind === undefined) throw new Error(`no kind of plant is called ${name}`);
     plant(kind);
   }
-  const plantsFromAfar = farShapes.build(dependencies.uniforms.uCameraPosition);
-  if (plantsFromAfar !== null) {
-    dependencies.scene.add(plantsFromAfar);
-    instanceCells.adopt('plants', plantsFromAfar);
+  for (const square of farShapes.build(dependencies.uniforms.uCameraPosition)) {
+    dependencies.scene.add(square);
+    instanceCells.adopt('plants', square);
   }
   return { crowns, lyingWood };
 }

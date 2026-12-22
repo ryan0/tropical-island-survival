@@ -56,6 +56,8 @@ export interface PalmsDependencies {
   youngRandom: Random;
   /** And that of the palms away from home, for the same reason. */
   awayRandom: Random;
+  /** And that of the fronds added to every crown since (palms-config.ts, `fromThePalmsStream`). */
+  addedFrondsRandom: Random;
   /** What stands where: each palm is written down in it, and each young one asks it for room. */
   standingRoom: StandingRoom;
   groundHeight: GroundHeight;
@@ -282,7 +284,13 @@ function placePalm(random: Random, spot: PalmSpot, index: number): Palm {
 const NO_SIZE = 1e-4;
 
 /** A palm's crown of fronds, set into the fronds' mesh from instance `first` on. */
-function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first: number): void {
+function growFronds(
+  palmsRandom: Random,
+  addedRandom: Random,
+  palm: Palm,
+  frondMesh: InstancedMesh,
+  first: number,
+): void {
   const config = palmsConfig.fronds;
   const { perPalm, tiers } = config;
   const rotation = new Euler();
@@ -299,6 +307,7 @@ function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first:
   const yellower = ofItsOwn(x, z, 4) ** 2;
   const isThin = ofItsOwn(x, z, 5) < fromPalmToPalm.thinCrowns;
   for (let f = 0; f < perPalm; f++) {
+    const random = f < config.fromThePalmsStream ? palmsRandom : addedRandom;
     const tierIndex = f % tiers.length;
     const tier = tiers[tierIndex];
     const isOld = tierIndex === tiers.length - 1;
@@ -428,7 +437,7 @@ function growYoungFronds(
 // far its swollen foot reaches, how much of its fronds' length its crown reaches level, and how
 // far below the crown's middle its lowest fronds hang.
 const FOOT_REACH = 0.34;
-const CROWN_SHARE = 0.8;
+const CROWN_SHARE = 0.71;
 const HANGS_BELOW_CROWN = 2.6;
 /** Two palms' trunks come no nearer each other than this, anywhere along them; one that would is leaned afresh so many times. */
 const TRUNKS_APART = 0.9;
@@ -590,7 +599,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       kind: 'palm',
       foot: { x: spot.x, z: spot.z, radius: palmsConfig.footRadius * palm.size },
     });
-    growFronds(itsRandom, palm, frondMesh, index * fronds.perPalm);
+    growFronds(itsRandom, dependencies.addedFrondsRandom, palm, frondMesh, index * fronds.perPalm);
   });
 
   const youngPlantings: YoungPlanting[] = [

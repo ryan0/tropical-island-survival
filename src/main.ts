@@ -241,6 +241,7 @@ const palms = createPalms({
   random: randomStream('palms'),
   youngRandom: randomStream('young palms'),
   awayRandom: randomStream('palms away from home'),
+  addedFrondsRandom: randomStream('fronds added to the palms'),
   standingRoom,
   groundHeight: island.groundHeight,
   landmarks,
@@ -288,7 +289,7 @@ const tussocks = createGrass({
 });
 uniforms.uTreeCover.value = createTreeCoverMap(
   [...palms.crowns, ...plants.crowns],
-  plants.lyingWood,
+  [...plants.lyingWood, ...rocks.shades],
   tussocks,
 );
 createBeachFinds({

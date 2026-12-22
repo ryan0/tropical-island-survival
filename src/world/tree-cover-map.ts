@@ -110,7 +110,7 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
 }
 
 /** A length of wood lying on the ground, from end to end, and half its thickness (m). */
-export interface LyingWood {
+export interface LyingThing {
   from: readonly [x: number, z: number];
   to: readonly [x: number, z: number];
   halfThick: number;
@@ -129,7 +129,7 @@ export interface LyingWood {
 // so darker at the wood and gone sooner, which is as narrow as the map can draw.)
 const BESIDE_LYING_WOOD = { shade: 1, goneBy: 0.55 } as const;
 
-function drawLyingWood(pixels: Uint8Array, { from, to, halfThick }: LyingWood): void {
+function drawLyingThing(pixels: Uint8Array, { from, to, halfThick }: LyingThing): void {
   const { shade, goneBy } = BESIDE_LYING_WOOD;
   const reach = halfThick + goneBy;
   const firstColumn = Math.max(0, Math.floor(dotsAcross(Math.min(from[0], to[0]) - reach)));
@@ -252,7 +252,7 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
  */
 export function createTreeCoverMap(
   crowns: readonly Crown[],
-  lyingWood: readonly LyingWood[] = [],
+  lyingWood: readonly LyingThing[] = [],
   tussocks: readonly TussockStands[] = [],
 ): DataTexture {
   const pixels = new Uint8Array(size * size * 4);
@@ -260,7 +260,7 @@ export function createTreeCoverMap(
     drawCrown(pixels, crown);
     if (crown.foot !== undefined) drawFoot(pixels, crown.foot);
   }
-  for (const wood of lyingWood) drawLyingWood(pixels, wood);
+  for (const wood of lyingWood) drawLyingThing(pixels, wood);
   for (const tussock of tussocks) drawTussock(pixels, tussock);
   const map = new DataTexture(pixels, size, size, RGBAFormat);
   map.magFilter = LinearFilter;

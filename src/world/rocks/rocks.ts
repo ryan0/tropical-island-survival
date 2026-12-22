@@ -3,6 +3,7 @@ import type { Random } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { IslandShape } from '../island-shape';
 import type { Landmarks } from '../landmarks';
+import type { LyingThing } from '../tree-cover-map';
 import { createRockMaterial } from './rock-material';
 import { placeRocks, type RockPlacement } from './rock-placement';
 import { createRockShape } from './rock-shapes';
@@ -33,11 +34,15 @@ export interface Rocks {
   isInRock: IsInRock;
   /** Rocks standing in the surf, which throw spray and gather foam. */
   inSurf: RockPlacement['inSurf'];
+  /** Every rock bigger than a cobble as a thing that lies on the ground, for its shade on the sand round it. */
+  shades: LyingThing[];
 }
 
 // How far a rock can reach from its own middle, at most.
 const REACH = 4;
 const CELL_SIZE = 64;
+// The sand is in a rock's shade out to this share of how far the rock reaches, and lightens from there.
+const SHADES_WITHIN = 0.6;
 
 export function createRocks(dependencies: RocksDependencies): Rocks {
   const { random, island, landmarks, hasCamp, uniforms, instanceCells } = dependencies;
@@ -81,6 +86,11 @@ export function createRocks(dependencies: RocksDependencies): Rocks {
 
   return {
     inSurf: placement.inSurf,
+    shades: placement.spots.map(({ x, z, radius }) => ({
+      from: [x, z],
+      to: [x, z],
+      halfThick: SHADES_WITHIN * radius,
+    })),
 
     isInRock(x, z, margin) {
       for (const spot of placement.spots) {

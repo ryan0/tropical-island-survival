@@ -293,16 +293,22 @@ export const palmsConfig = {
   },
 
   fronds: {
-    perPalm: 20,
+    perPalm: 24,
+    /**
+     * Those after the first so many draw their random numbers from a stream of their own: when
+     * they were added every palm would else have stood another way, and the leaning ones of the
+     * home beach are what it is known by.
+     */
+    fromThePalmsStream: 20,
     /** Frond by frond, they wind this many times round the crown. */
     turnsRound: 3,
     /** They spring from this far below the top of the trunk. */
     belowTop: 0.05,
-    length: 4.6,
-    halfWidth: 1.3,
+    length: 5.2,
+    halfWidth: 1.25,
     /** A frond's strip is made of this many pieces along its length, and fewer further away. */
     pieces: 9,
-    piecesFromAfar: 5,
+    piecesFromAfar: 4,
     /** And fewer yet across the lagoon, and in every palm's shadow: a frond is an arc of three straight pieces there. */
     piecesAcrossTheLagoon: 3,
     /**
@@ -310,10 +316,10 @@ export const palmsConfig = {
      * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk.
      */
     tiers: [
-      { pitch: 0.95, size: 0.72, tint: [1.05, 1.08, 0.86] },
-      { pitch: 0.48, size: 1, tint: [1, 1, 0.92] },
-      { pitch: 0.05, size: 1, tint: [1, 1, 0.92] },
-      { pitch: -0.62, size: 0.86, tint: [1.06, 1.0, 0.8] },
+      { pitch: 0.95, size: 0.86, tint: [1.07, 1.08, 0.82] },
+      { pitch: 0.48, size: 1, tint: [1.01, 1, 0.84] },
+      { pitch: 0.05, size: 1, tint: [1.01, 1, 0.84] },
+      { pitch: -0.5, size: 0.86, tint: [1.07, 0.98, 0.76] },
     ] satisfies readonly FrondTier[],
     /**
      * On this share of palms every other old frond is dead: grey-brown, hanging down against
