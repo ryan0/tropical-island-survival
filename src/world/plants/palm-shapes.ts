@@ -2,12 +2,12 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   CubicBezierCurve3,
-  SphereGeometry,
   TubeGeometry,
   Vector3,
   type BufferAttribute,
 } from 'three';
 import { smoothstep, type Rgb } from '../../core/maths';
+import { createCrownKnot } from './crown-knot';
 import { FROND_ENDS, frondReachesOut } from './palm-pictures';
 import { palmsConfig, type TrunkConfig, type TrunkDetail } from './palms-config';
 
@@ -75,28 +75,7 @@ export function createFrondShape(pieces: number): BufferGeometry {
   return shape;
 }
 
-/** One of the coconuts under the crown, the `n`th round the trunk from its top. */
-function createCoconut(top: TrunkConfig['top'], n: number, detail: TrunkDetail): BufferGeometry {
-  const { radius, tallness, apart, out, belowTop } = palmsConfig.coconuts;
-  const coconut = new SphereGeometry(
-    radius,
-    detail.coconutSegmentsRound,
-    detail.coconutSegmentsDown,
-  );
-  coconut.scale(1, tallness, 1);
-  coconut.translate(
-    top[0] + Math.cos(n * apart) * out,
-    top[1] - belowTop,
-    Math.sin(n * apart) * out,
-  );
-  // It takes one colour, from the middle of the bark picture.
-  const uv = coconut.attributes.uv;
-  // (off the picture: the bark's material knows a coconut by it, and gives it no bark)
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, -1, -1);
-  return coconut;
-}
-
-/** A trunk, standing on its foot at the origin, with its coconuts as part of the same shape. */
+/** A trunk, standing on its foot at the origin, with the knot under its crown as part of the same shape. */
 export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): BufferGeometry {
   const { foot, bend, top, girth } = trunk;
   const { segmentsAlong, segmentsRound } = detail;
@@ -213,9 +192,7 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
   tube.setAttribute('color', new Float32BufferAttribute(shades, 3));
 
   const parts: ColouredShape[] = [{ shape: tube, colour: WOOD }];
-  for (let n = 0; n < palmsConfig.coconuts.count; n++) {
-    parts.push({ shape: createCoconut(top, n, detail), colour: palmsConfig.coconuts.colour });
-  }
+  parts.push(...createCrownKnot(top, detail));
   return joinShapes(parts);
 }
 

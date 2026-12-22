@@ -199,9 +199,11 @@ Each thing went to a fresh judge who saw only photographs and shuffled pairs. In
 | Every leaf's edge smooth on a desktop (a phone has it by a switch) | 2 of 4 slightly, one tie, one against; measured in motion | 62 |
 | Palms' leaflets narrower and hanging further | 1 of 4: taken out | 63 |
 | The horizon has no corner from high up | not judged | 64 |
+| Palms' crowns dark at the heart | 5 of 6, all slightly | 65 |
+| Coconuts in bunches of their real size, over the stubs of old fronds | 3 of 5 (2 clearly), one tie, one against | 65 |
 
 *What it costs* (this machine; the phone has not seen it). At the six spots the last sitting counted: corners from 8 in
-the hundred fewer to 7 more, triangles from 9 fewer to 10 more. The program's time for a frame: level to 6 more
+the hundred fewer to 7 more, triangles from 9 fewer to 10 more, counted again at the end. The program's time for a frame: level to 6 more
 (decision 58). The card's time, read with twice as many dots each way as the page ever draws, for a quiet reading: level
 over fourteen spots spread over the islet (4 less on the average, 1 more at the middle one), but spot by spot from 37
 less to 26 more, and beside the grove's palms, where long fronds hang near the eye, a quarter to a half more. Fronds are
@@ -214,7 +216,7 @@ clouds and the longer fronds move; and what the panel's `hard leaf edges`, press
 frame rate. (2) The breaking wave, which this sitting left out: it wants one of its own. (3) What the judges still found
 wrong, the most seen first: a far palm's frond is a broad blade with even teeth, where a photograph shows separate,
 drooping leaflets with sky between them (narrower leaflets that hang further were tried and lost, 63), and its crown has
-too few fronds, is like its neighbour's and too olive; the leaves of the trees and
+too few fronds and is like its neighbour's (its green measures right: 65); no nut has a stalk or a husk; the leaves of the trees and
 the scrub are large, flat and evenly lit; plants stand apart, where a real shore's merge into one thick wall, and the
 far shore's wall thins towards its ends; the rocks' skin is an even crumple, without large hollows or weed; litter lies
 flat and evenly spread, and a patch of gravel ends in a cut edge; gravel at the feet is a speckle where a photograph

@@ -3,6 +3,7 @@ import {
   Color,
   DoubleSide,
   Euler,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   MeshDepthMaterial,
@@ -129,6 +130,17 @@ const FROND_SWAY = [
   '#endif',
 ].join('\n');
 
+/** The crown's heart has little of the sky, so a frond is darker towards its foot (uv.x runs along it). */
+function shadeOfTheHeart(): string {
+  const { light, within } = palmsConfig.fronds.heart;
+  return [
+    '#include <color_vertex>',
+    '#ifdef USE_INSTANCING_COLOR',
+    ` vColor.xyz *= mix( vec3( ${light.map((part) => part.toFixed(3)).join(', ')} ), vec3( 1. ), smoothstep( 0., ${within.toFixed(3)}, uv.x ) );`,
+    '#endif',
+  ].join('\n');
+}
+
 function spread(random: Random, { from, range }: Spread): number {
   return from + random() * range;
 }
@@ -233,7 +245,9 @@ function createFrondMaterial(
     shader.uniforms.uWind = uniforms.uWind;
     shader.vertexShader =
       'uniform float uTime,uWind;\n' +
-      oneFrondOfThePicture(shader.vertexShader).replace('#include <begin_vertex>', FROND_SWAY);
+      oneFrondOfThePicture(shader.vertexShader)
+        .replace('#include <begin_vertex>', FROND_SWAY)
+        .replace('#include <color_vertex>', shadeOfTheHeart());
   };
   // A frond is thin: sunlight on its upper side glows through, yellow-green, when you look up at it from below.
   return lightLeavesFromBothSides(material, 'palm fronds', [0.52, 0.6, 0.36]);
@@ -279,16 +293,31 @@ function placePalm(random: Random, spot: PalmSpot, index: number): Palm {
   return { kind, trunk, matrix, size, crown, crownSize, hasDeadFronds };
 }
 
-/** A frond that a thin crown has lost is drawn at this size: at none. */
-const NO_SIZE = 1e-4;
+/** An instanced mesh with room for so many fronds and none in it yet. */
+function createFrondMesh(
+  shape: BufferGeometry,
+  material: MeshLambertMaterial,
+  room: number,
+): InstancedMesh {
+  const frondMesh = new InstancedMesh(shape, material, room);
+  // (three.js makes room for as many colours as there are fronds when the first is set)
+  frondMesh.instanceColor = new InstancedBufferAttribute(new Float32Array(room * 3), 3);
+  frondMesh.count = 0;
+  return frondMesh;
+}
 
-/** A palm's crown of fronds, set into the fronds' mesh from instance `first` on. */
+function addFrond(frondMesh: InstancedMesh, matrix: Matrix4, colour: Color): void {
+  const index = frondMesh.count++;
+  frondMesh.setMatrixAt(index, matrix);
+  frondMesh.setColorAt(index, colour);
+}
+
+/** Adds a palm's crown of fronds to the fronds' mesh. */
 function growFronds(
   palmsRandom: Random,
   addedRandom: Random,
   palm: Palm,
   frondMesh: InstancedMesh,
-  first: number,
 ): void {
   const config = palmsConfig.fronds;
   const { perPalm, tiers } = config;
@@ -322,15 +351,9 @@ function growFronds(
     const isLost =
       isThin && tierIndex !== 0 && ofItsOwn(x + f, z - f, 6) < fromPalmToPalm.lostFromAThinCrown;
     const size =
-      palm.size *
-      palm.crownSize *
-      tier.size *
-      spread(random, config.size) *
-      palm.trunk.frondSize *
-      (isLost ? NO_SIZE : 1);
+      palm.size * palm.crownSize * tier.size * spread(random, config.size) * palm.trunk.frondSize;
     scale.set(size, size * spread(random, config.arch), size * (isDead ? config.deadWidth : 1));
     matrix.compose(palm.crown, quaternion, scale);
-    frondMesh.setMatrixAt(first + f, matrix);
 
     const brightness = spread(random, config.brightness);
     const tint = isDead ? config.deadTint : tier.tint;
@@ -340,7 +363,8 @@ function growFronds(
       brightness * tint[1] * (deep[1] + (yellow[1] - deep[1]) * yellower),
       brightness * tint[2] * (deep[2] + (yellow[2] - deep[2]) * yellower),
     );
-    frondMesh.setColorAt(first + f, colour);
+    // (a lost frond has drawn its random numbers like the rest, so that no palm changes for it)
+    if (!isLost) addFrond(frondMesh, matrix, colour);
   }
 }
 
@@ -396,13 +420,12 @@ function findYoungSpots(
   return spots;
 }
 
-/** A young palm's fronds, set into the fronds' mesh from instance `first` on. */
+/** Adds a young palm's fronds to the fronds' mesh. */
 function growYoungFronds(
   random: Random,
   spot: PalmSpot,
   larger: number,
   frondMesh: InstancedMesh,
-  first: number,
 ): void {
   const { young } = palmsConfig;
   const rotation = new Euler();
@@ -421,14 +444,13 @@ function growYoungFronds(
     const size = palmSize * (0.8 + 0.4 * random());
     scale.set(size, size * spread(random, young.arch), size);
     matrix.compose(foot, quaternion, scale);
-    frondMesh.setMatrixAt(first + f, matrix);
     const brightness = spread(random, young.brightness);
     colour.setRGB(
       brightness * young.tint[0],
       brightness * young.tint[1],
       brightness * young.tint[2],
     );
-    frondMesh.setColorAt(first + f, colour);
+    addFrond(frondMesh, matrix, colour);
   }
 }
 
@@ -556,12 +578,11 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   };
 
   const spots = findSpots(dependencies);
-  const grownFronds = spots.length * fronds.perPalm;
   // (room for every young palm there may be: how many there are is known once the grown stand)
-  const frondMesh = new InstancedMesh(
+  const frondMesh = createFrondMesh(
     simplerFrondShape,
     frondMaterial,
-    grownFronds + (young.count + away.young.count) * young.fronds,
+    spots.length * fronds.perPalm + (young.count + away.young.count) * young.fronds,
   );
   const crowns: Crown[] = [];
   const { standingRoom } = dependencies;
@@ -598,7 +619,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       kind: 'palm',
       foot: { x: spot.x, z: spot.z, radius: palmsConfig.footRadius * palm.size },
     });
-    growFronds(itsRandom, dependencies.addedFrondsRandom, palm, frondMesh, index * fronds.perPalm);
+    growFronds(itsRandom, dependencies.addedFrondsRandom, palm, frondMesh);
   });
 
   const youngPlantings: YoungPlanting[] = [
@@ -614,11 +635,9 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       under: spots.filter((spot) => spot.isAway),
     },
   ];
-  frondMesh.count = grownFronds;
   for (const planting of youngPlantings) {
     for (const spot of findYoungSpots(dependencies, spots, planting)) {
-      growYoungFronds(planting.random, spot, planting.larger, frondMesh, frondMesh.count);
-      frondMesh.count += young.fronds;
+      growYoungFronds(planting.random, spot, planting.larger, frondMesh);
     }
   }
 

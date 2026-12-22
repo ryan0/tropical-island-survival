@@ -51,6 +51,9 @@ export interface TrunkDetail {
   ringsAtItsFoot: readonly number[];
   coconutSegmentsRound: number;
   coconutSegmentsDown: number;
+  isBunchOneLump: boolean;
+  /** How many feet of fallen fronds stand round its top. */
+  oldFrondStubs: number;
 }
 
 /** A tier of fronds: how steeply they stand out from the crown, how big and what colour they are. */
@@ -201,15 +204,19 @@ export const palmsConfig = {
       segmentsRound: 16,
       // (the upper ones for a leaning palm, which turns upward in its first metre)
       ringsAtItsFoot: [0, 0.04, 0.09, 0.16, 0.26, 0.4, 0.62, 0.9, 1.3],
-      coconutSegmentsRound: 8,
-      coconutSegmentsDown: 6,
+      coconutSegmentsRound: 6,
+      coconutSegmentsDown: 4,
+      isBunchOneLump: false,
+      oldFrondStubs: 5,
     },
     full: {
       segmentsAlong: 12,
       segmentsRound: 7,
       ringsAtItsFoot: [0, 0.1, 0.28, 0.6],
-      coconutSegmentsRound: 6,
-      coconutSegmentsDown: 4,
+      coconutSegmentsRound: 5,
+      coconutSegmentsDown: 3,
+      isBunchOneLump: false,
+      oldFrondStubs: 5,
     },
     simpler: {
       segmentsAlong: 5,
@@ -217,6 +224,8 @@ export const palmsConfig = {
       ringsAtItsFoot: [],
       coconutSegmentsRound: 4,
       coconutSegmentsDown: 2,
+      isBunchOneLump: true,
+      oldFrondStubs: 0,
     },
   } satisfies Record<string, TrunkDetail>,
   /**
@@ -280,16 +289,41 @@ export const palmsConfig = {
       warm: [1.05, 0.98, 0.87],
     },
   },
-  /** Coconuts hang under the crown, set round the trunk this far apart (in radians) and out from it. */
+  /**
+   * Coconuts hang under the crown in bunches, set round the trunk this far apart (in radians) and
+   * out from it. (They were three to a palm, each twice the size of a real one: "bare balls on a
+   * smooth pole", a judge beside photographs, 22 December 2026.)
+   */
   coconuts: {
-    count: 3,
-    radius: 0.21,
+    bunches: 3,
+    nutsInABunch: 4,
+    radius: 0.13,
     /** How much taller a coconut is than it is wide. */
-    tallness: 1.15,
+    tallness: 1.25,
     apart: 2.1,
-    out: 0.3,
-    belowTop: 0.4,
-    colour: [0.76, 0.8, 0.56],
+    out: 0.33,
+    belowTop: 0.3,
+    /** How far a nut stands from the middle of its bunch, and how far the lowest hangs below the first. */
+    crowded: 0.11,
+    hangs: 0.34,
+    /** From afar a bunch is one lump, so big. */
+    asOneLump: 0.21,
+    /** Bunch by bunch: green, turning, and ripe. */
+    colours: [
+      [0.62, 0.84, 0.44],
+      [0.74, 0.84, 0.44],
+      [0.72, 0.64, 0.42],
+    ] satisfies readonly Rgb[],
+  },
+  /** The feet of fronds that fell, round the top of the trunk, the first so far below it and each a little lower. */
+  oldFrondStubs: {
+    length: 0.5,
+    radiusAtTrunk: 0.13,
+    radiusAtEnd: 0.055,
+    leansOut: 0.62,
+    belowTop: 0.42,
+    eachLower: 0.045,
+    colour: [0.6, 0.54, 0.42],
   },
 
   fronds: {
@@ -340,6 +374,12 @@ export const palmsConfig = {
     /** How much more or less a frond arches than the strip's own shape. */
     arch: { from: 0.72, range: 0.56 },
     brightness: { from: 0.8, range: 0.32 },
+    /**
+     * How light a frond is at its foot, in the crown's heart, and how far along it (0 to 1) the shade
+     * of the heart reaches. In nine photographs a crown's darkest third is 0.36 as light as its
+     * lightest; ours, lit alike from heart to tip, was 0.46 (22 December 2026).
+     */
+    heart: { light: [0.42, 0.5, 0.44], within: 0.62 },
     /**
      * From palm to palm ("need more variation", Ryan, 7 December 2026): how far a whole crown
      * droops or stands beside the usual (radians, either way by half); its cast, between a deep

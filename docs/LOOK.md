@@ -629,6 +629,9 @@ than green, no less green than red), their mean, and that as a share of the same
   and 0.36 to 0.59 of blue to 1 of green (middle 0.49), and are 0.39 to 0.55 as light as the sand beside them.
   Ours were as light, and too pure a green: 1.33 and 0.41.
 - **Palm crowns** in seven of them: 1.05 to 1.27 of green to red (middle 1.16); ours 1.32, now 1.14 to 1.27.
+  Every dot of a crown that is not sky, sorted from dark to light in thirds (nine photographs, 22 December 2026): the
+  darkest third is 0.30 to 0.48 as light as the lightest (0.36 on the average). Ours was 0.39 to 0.50, and is 0.34 to
+  0.43 (`docs/DECISIONS.md`, 65). A critic's "too olive" was this: a crown lit alike all through.
 - **Kind by kind, close:** naupaka 1.14 to 1.55 (its own green is right, and vivid); beach sunflower 1.5 to 1.56;
   morning glory 1.04 to 1.13 (a yellow olive); bunchgrass 1.10 to 1.18 with three fifths as much blue as green
   (grey); the fern 1.26; the pea 1.28 to 1.38; young palms about 1.17; the spider lily 1.18 to 1.30.
