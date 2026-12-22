@@ -2,12 +2,13 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   CubicBezierCurve3,
-  SphereGeometry,
   TubeGeometry,
   Vector3,
   type BufferAttribute,
 } from 'three';
 import { smoothstep, type Rgb } from '../../core/maths';
+import { createCrownKnot } from './crown-knot';
+import { FROND_ENDS, frondReachesOut } from './palm-pictures';
 import { palmsConfig, type TrunkConfig, type TrunkDetail } from './palms-config';
 
 export interface ColouredShape {
@@ -21,23 +22,45 @@ const TRUNK_RADIUS = 0.2;
 const WOOD: Rgb = [1, 1, 1];
 
 /**
+ * How far out a frond's strip goes at each end of each of its pieces, as a share of the picture's
+ * half: as little as leaves no leaflet outside it.
+ */
+function outlineInPieces(pieces: number): number[] {
+  const LOOKED_AT = 12;
+  const at = (piece: number) => frondReachesOut((piece / pieces) * FROND_ENDS);
+  const out = Array.from({ length: pieces + 1 }, (_, j) => at(j));
+  for (let j = 0; j < pieces; j++) {
+    let short = 0;
+    for (let look = 1; look < LOOKED_AT; look++) {
+      const share = look / LOOKED_AT;
+      short = Math.max(short, at(j + share) - (out[j] + (out[j + 1] - out[j]) * share));
+    }
+    out[j] = Math.min(1, out[j] + short);
+    out[j + 1] = Math.min(1, out[j + 1] + short);
+  }
+  return out;
+}
+
+/**
  * The strip a frond's picture is on, in `pieces` along its length. It arches up from the crown
  * and droops at the tip, its two halves hanging down from the midrib.
  */
 export function createFrondShape(pieces: number): BufferGeometry {
   const { length, halfWidth } = palmsConfig.fronds;
+  const reachesOut = outlineInPieces(pieces);
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
   for (let j = 0; j <= pieces; j++) {
-    const u = j / pieces;
-    const x = length * (u - 0.1 * u * u * u);
-    const y = length * (0.46 * u - 0.64 * u * u);
-    const width = halfWidth * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * u)));
+    const u = (j / pieces) * FROND_ENDS;
+    const x = length * (u - 0.2 * u * u * u);
+    const y = length * (0.5 * u - 0.92 * u * u);
+    const out = reachesOut[j];
+    const width = out * halfWidth * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * u)));
     // The two halves hang a little from the midrib, more towards the tip.
-    const hang = 0.26 + 0.4 * u;
+    const hang = 0.42 + 0.6 * u;
     positions.push(x, y - hang * width, -width, x, y, 0, x, y - hang * width, width);
-    uvs.push(u, 0, u, 0.5, u, 1);
+    uvs.push(u, 0.5 - 0.5 * out, u, 0.5, u, 0.5 + 0.5 * out);
   }
   // Each piece is four triangles between two rows of three corners: edge, midrib, edge.
   for (let j = 0; j < pieces; j++) {
@@ -52,28 +75,7 @@ export function createFrondShape(pieces: number): BufferGeometry {
   return shape;
 }
 
-/** One of the coconuts under the crown, the `n`th round the trunk from its top. */
-function createCoconut(top: TrunkConfig['top'], n: number, detail: TrunkDetail): BufferGeometry {
-  const { radius, tallness, apart, out, belowTop } = palmsConfig.coconuts;
-  const coconut = new SphereGeometry(
-    radius,
-    detail.coconutSegmentsRound,
-    detail.coconutSegmentsDown,
-  );
-  coconut.scale(1, tallness, 1);
-  coconut.translate(
-    top[0] + Math.cos(n * apart) * out,
-    top[1] - belowTop,
-    Math.sin(n * apart) * out,
-  );
-  // It takes one colour, from the middle of the bark picture.
-  const uv = coconut.attributes.uv;
-  // (off the picture: the bark's material knows a coconut by it, and gives it no bark)
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, -1, -1);
-  return coconut;
-}
-
-/** A trunk, standing on its foot at the origin, with its coconuts as part of the same shape. */
+/** A trunk, standing on its foot at the origin, with the knot under its crown as part of the same shape. */
 export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): BufferGeometry {
   const { foot, bend, top, girth } = trunk;
   const { segmentsAlong, segmentsRound } = detail;
@@ -190,9 +192,7 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
   tube.setAttribute('color', new Float32BufferAttribute(shades, 3));
 
   const parts: ColouredShape[] = [{ shape: tube, colour: WOOD }];
-  for (let n = 0; n < palmsConfig.coconuts.count; n++) {
-    parts.push({ shape: createCoconut(top, n, detail), colour: palmsConfig.coconuts.colour });
-  }
+  parts.push(...createCrownKnot(top, detail));
   return joinShapes(parts);
 }
 

@@ -1,24 +1,10 @@
-import {
-  BoxGeometry,
-  Color,
-  DoubleSide,
-  Euler,
-  Quaternion,
-  SphereGeometry,
-  type BufferGeometry,
-  type Scene,
-} from 'three';
+import { Color, Euler, MeshLambertMaterial, Quaternion, type Scene } from 'three';
 import { FULL_TURN } from '../core/maths';
 import { within, type Random } from '../core/random';
-import {
-  addInstances,
-  coloursAreSet,
-  createInstancePlacer,
-  whiteMaterial,
-} from '../world/instances';
+import { addInstances, coloursAreSet, createInstancePlacer } from '../world/instances';
 import type { GroundHeight, Point } from '../world/landmarks';
 import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';
-import { merged, placed } from '../world/simple-shapes';
+import { createCrabShape } from './crab-shape';
 import { lifeConfig } from './life-config';
 
 export interface CrabsDependencies {
@@ -45,36 +31,17 @@ interface Crab {
 }
 
 const config = lifeConfig.crabs;
-const SIDES = [-1, 1];
 // A crab that cannot go the way it means to tries a little to each side, then further round.
 const TURNS_TRIED = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, FULL_TURN / 2];
 
-// The claws point along +x.
-function crabShape(): BufferGeometry {
-  const shell = placed(new SphereGeometry(1, 8, 6), [0, 0, 0], [0.09, 0.05, 0.12]);
-  const parts = [shell];
-
-  for (let pair = 0; pair < 4; pair++) {
-    for (const side of SIDES) {
-      const leg = new BoxGeometry(0.012, 0.012, 0.1);
-      parts.push(
-        placed(leg, [-0.05 + pair * 0.035, -0.012, side * 0.15], undefined, [-side * 0.5, 0, 0]),
-      );
-    }
-  }
-  for (const side of SIDES) {
-    const arm = new BoxGeometry(0.1, 0.014, 0.014);
-    parts.push(placed(arm, [0.1, 0.01, side * 0.07], undefined, [0, side * 0.3, 0]));
-    const claw = new SphereGeometry(0.04, 6, 4);
-    parts.push(placed(claw, [0.17, 0.012, side * 0.1], [1, 0.45, 0.8]));
-    const eye = new SphereGeometry(0.012, 4, 3);
-    parts.push(placed(eye, [0.07, 0.045, side * 0.04]));
-  }
-  return merged(parts);
-}
-
 export function createCrabs({ scene, random, groundHeight, home }: CrabsDependencies): Crabs {
-  const mesh = addInstances(scene, crabShape(), whiteMaterial(DoubleSide), config.count);
+  const mesh = addInstances(
+    scene,
+    createCrabShape(),
+    new MeshLambertMaterial({ vertexColors: true }),
+    config.count,
+  );
+  mesh.name = 'crabs';
   const [lowestStart, highestStart] = config.startingGround;
   const [lowestWalkable, highestWalkable] = config.walkableGround;
   const fleeWithinSquared = config.fleeWithin * config.fleeWithin;
@@ -113,11 +80,13 @@ export function createCrabs({ scene, random, groundHeight, home }: CrabsDependen
 
   return {
     update(time, dt, player) {
+      let nearestSquared = Infinity;
       for (let i = 0; i < crabs.length; i++) {
         const crab = crabs[i];
         const fromPlayerX = crab.x - player.x;
         const fromPlayerZ = crab.z - player.z;
         const distanceSquared = fromPlayerX * fromPlayerX + fromPlayerZ * fromPlayerZ;
+        nearestSquared = Math.min(nearestSquared, distanceSquared);
         const isFleeing = distanceSquared < fleeWithinSquared;
         let speed = 0;
         let direction = Math.atan2(crab.goingZ, crab.goingX);
@@ -162,12 +131,13 @@ export function createCrabs({ scene, random, groundHeight, home }: CrabsDependen
         }
 
         const bob = speed > 0 ? config.bob * Math.sin(time * 40 + i) : 0;
-        const y = groundHeight(crab.x, crab.z) + config.standsAt + bob;
+        const y = groundHeight(crab.x, crab.z) + bob;
         heading.set(0, Math.atan2(crab.goingX, crab.goingZ), 0);
         facing.setFromEuler(heading);
         placeInstance(mesh, i, crab.x, y, crab.z, facing, 1, 1, 1);
       }
       mesh.instanceMatrix.needsUpdate = true;
+      mesh.visible = nearestSquared < config.seenWithin * config.seenWithin;
     },
   };
 }

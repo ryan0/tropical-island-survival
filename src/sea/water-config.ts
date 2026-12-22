@@ -16,8 +16,12 @@ export const waterConfig = {
    */
   surfObstacles: { sentToWater: 16, groups: 4, foamReach: 0.5, foamReachByRadius: 0.35 },
 
-  /** The side of the flat sheet of sea that follows the player out to the horizon. */
-  farSeaSize: 6500,
+  /**
+   * The flat sheet of sea that follows the player out to the horizon: a disc that reaches nearly as
+   * far as the camera sees (stage.ts), with an edge of so many sides. (It was a square, and from
+   * high up the horizon had a corner in it.)
+   */
+  farSea: { radius: 6800, sides: 64 },
 
   waveMesh: {
     /** The ring is cut round the atoll into this many sectors... */

@@ -164,6 +164,8 @@ const LIGHT_UNDER_WATER = `
 `;
 
 export interface Terrain {
+  /** The whole ground as it is drawn from near, before it is cut into its tiles. */
+  shape: BufferGeometry;
   /** Its tiles: each is left out by three.js when it is out of view. */
   tiles: Group;
   /**
@@ -286,6 +288,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
   };
 
   const tiles = new Group();
+  tiles.name = 'ground tiles';
   const seaLevel = uniforms.uSeaLevel.value as number;
   const { seaReach } = dependencies;
   const tilesOfGround = cutIntoTiles(
@@ -295,6 +298,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     (x, height, z) => height > seaLevel + seaReach.clearAbove(x, z),
   ).map(({ shape: tileShape, cornersNotCovered, cornersClear, fromAfar }) => {
     const tile = new Mesh(tileShape, material);
+    tile.name = 'ground';
     tile.matrixAutoUpdate = false;
     tile.receiveShadow = true;
     // Drawn after the plants, rocks and props: its costly colouring is then skipped wherever they hide
@@ -306,6 +310,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     let tileFromAfar: Mesh | null = null;
     if (fromAfar !== null) {
       tileFromAfar = new Mesh(fromAfar, material);
+      tileFromAfar.name = 'ground from afar';
       tileFromAfar.matrixAutoUpdate = false;
       tileFromAfar.renderOrder = 1;
       tileFromAfar.visible = false;
@@ -316,6 +321,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
   });
   scene.add(tiles);
   return {
+    shape,
     tiles,
     material,
     drawWhatSeaCovers(isDrawn) {

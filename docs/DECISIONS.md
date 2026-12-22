@@ -409,3 +409,112 @@ the git tag `build-78`.
     judge of five shuffled pairs saw no difference in any. More squares are more objects, and three.js
     works out afresh at every frame where each one is: the program took a third longer until the squares,
     which never move, were left out of that (`squares` in `instance-cells.ts`), and takes now what it did.
+52. **Corals are built from two things, branches and moulded balls, by one builder** (22 December 2026;
+    `src/world/reef/coral-mesh.ts`). They had been faceted balls, discs on posts and hollow domes of spikes,
+    all one olive, each kind put together in its own way. Now a branch has any number of stops, and a ball is
+    moulded by a rule and painted as it is moulded, so that a crease is dark because it is deep. A head, a
+    boulder and a cushion have three shapes by distance and the rest two, all grown from one stream of chance:
+    near and far are the same coral. They stand in stands of one kind and one colour, as real reefs have them,
+    down the slopes that were bare rock. Under water the land's still things are left out of the picture: they
+    were 40 in the hundred of the triangles there, all behind the underside of the sea.
+53. **The clouds' flat bases, lumps and horizon row are in the field, not painted on** (22 December 2026;
+    `src/sky/cloud-field.glsl`, and `cloud-field.ts`, its other copy). Columns that a flat base cuts across,
+    where a cloud had been the middle of a lump hanging anywhere in the layer. The creases between the lumps
+    lose light by a share of their own: the walk towards the sun is too coarse to find them, and they are what
+    makes a cauliflower of it. A row of small cumulus stands along the horizon even when it is clear overhead,
+    broken but all the way round. At sunset the light that bounces about inside a cloud is nearly all taken
+    away, so that its body is slate and only its edges burn.
+54. **The far shore is planted by its own rule, thicker the further from home** (22 December 2026; `away` in
+    `src/world/plants/palms-config.ts`). A real motu across a lagoon is a wall of crowns, and ours was palms one
+    by one with sky between. The added palms, and the fronds added to every palm, draw from streams of their
+    own: drawn from the palms' stream they made every palm lean another way.
+55. **A bush far off is a heap of leaves drawn on a mound, in squares** (22 December 2026;
+    `src/world/plants/far-shapes.ts`). Clumps three quarters of a metre across left it a smooth green ball, since
+    many a bush is only twice that; a quarter of a metre, with strong lights and darks and a ragged outline,
+    matches the real bush it stands for. Stills of the bushes alone hid the fault, and a walk up to one showed
+    it. The mounds are in squares so that those behind the eye are left out, which needs `frustumCulled = true`:
+    three.js turns that off for every `InstancedMesh`.
+56. **The shore's rocks wear a scan of old coral rock, and go down into the sand** (22 December 2026;
+    `src/world/rocks/`; Poly Haven's, CC0). The scan is laid on from three sides at two sizes, its relief lit by the
+    sun; the finer is strong in some places and gone in others, or the rock looks like bark. Below its widest
+    line a boulder goes straight down, and the sand is shaded round its foot: a rounded underside made it stand
+    on the beach like a tooth.
+57. **A shadow is read before a surface is coloured, not after** (22 December 2026;
+    `src/shaders/sunlight-under-water.ts`). Each colouring shader sets `outOfShadow` and lights its own relief by
+    it, and three.js's light uses the same number, so the shadows' picture is still read once. Before, bits of
+    leaf and stone were lit as though the sun reached them in the shade too, and lay there like spots of oil.
+58. **Squares stand in blocks, and a block out of reach is passed over whole** (22 December 2026;
+    `src/world/instance-cells.ts`). three.js goes through every object in the scene at every drawing, seen or not.
+    The new corals took the scene from 8,100 objects to 15,600, and the program's time for a frame rose by about
+    an eighth. Squares alike in reach are gathered in blocks 64 m wide, hidden together: the time is back where
+    the session began (1.18, 1.38 and 1.25 ms at three spots, for 1.18, 1.32 and 1.24).
+59. **A palm frond's strip is cut to the outline its leaflets are painted to** (22 December 2026;
+    `frondReachesOut` in `src/world/plants/palm-pictures.ts`). Three quarters of the strip was empty, and an empty
+    dot is paid for as a full one. The outline is worked out from the painter's own rule, so that it follows if the
+    leaflets change.
+60. **A hollow in the sand is a flat floor, a crisp wall and a lump of pushed-up sand, not a soft bowl** (22
+    December 2026; `dimples` in `src/world/terrain-declarations.glsl`). Measured in a photograph of trodden coral
+    sand, 3 in the hundred of the dots are half as light as the sand and 6 more two thirds, all in narrow
+    crescents, and the shade is a little warmer than the sand. Ours were ovals darkest in the middle, and bluer: a
+    beach of grey smudges. The edge is broken by noise and the wall stands on one side only; with an even rim they
+    were craters. Beyond 7 to 30 m, where a wall is no wider than a dot, they turn into the soft bowl again.
+61. **The crabs share the corals' builder** (22 December 2026; `src/world/moulded-mesh.ts`, out of
+    `coral-mesh.ts`, which keeps what only a coral has). The crab had been a ball 24 cm wide with sticks beside it;
+    it is the beaches' horned ghost crab now, at its own size (`src/life/crab-shape.ts`).
+62. **A leaf's edge covers part of a dot** (22 December 2026; `src/world/plants/smooth-edges.ts`). A leaf is cut out of
+    its picture, and was cut all or nothing: every leaf's outline was a staircase, and a palm at thirty paces had fronds
+    like saws, which judge after judge named first. The screen has four samples to a dot, but smooths only triangles'
+    edges. Now the edge is handed to the graphics card as how much of the dot it covers (`alphaToCoverage`), its opacity
+    stretched so that it goes from nothing to all over one dot; three.js 0.128 can ask the card for this, but its shader
+    throws every dot under the cutoff away first, so its cut is replaced (`teachSmoothEdges`). The picture of what is
+    under the sea has one sample to a dot and is cut as before. On this machine's card a frame costs 5 in the hundred more at
+    the middle one of fourteen spots, from nothing to 33. A judge of four pairs of stills hardly saw it (the new slightly
+    in two, the old very slightly in one, one tie); what it mends is seen as the eye moves. Turning it a third of a dot at a
+    time, the dots among the leaves that jump fall from 2.2 in the hundred to 0.7 and from 1.1 to 0.4 on a desktop, and
+    from 0.4 to under 0.1 on a phone's screen. **A phone starts with the old cut** (`HARD_LEAF_EDGES_FROM` in `main.ts`):
+    neither its cost nor its look has been seen there, and the panel's `hard leaf edges`, pressed off, shows both. A new
+    cut-out material wants `smoothEdged` round it.
+63. **Leaflets drawn narrower and hanging further were tried and taken out** (22 December 2026). A judge had called a far
+    palm's frond a broad blade with even teeth, so the leaflets painted in its picture were made narrower (7.2 for 8.4)
+    and less even, and its two halves hung further from the midrib. A fresh judge picked the old fronds in three of four
+    pairs, once clearly: from afar the crowns went thin, ragged and wispy. The new ones won only from underneath, slightly.
+    Wider leaflets with half the droop (9.6) could hardly be told from what stands. What the judges ask for next is more
+    fronds at every angle about the crown's heart, and leaflets that split and twist, which is a matter of shape and not
+    of these numbers.
+64. **The far sea is a disc** (22 December 2026; `farSea` in `src/sea/water-config.ts`). It was a square 6.5 km a side
+    that follows the player, and from 40 m up and higher its corner stood in the horizon. The disc reaches 6.8 km, just
+    short of where the camera stops seeing.
+65. **A palm's crown is dark at its heart, and its trunk ends in a knot of nuts and old frond stubs** (22 December 2026;
+    `fronds.heart`, `coconuts` and `oldFrondStubs` in `palms-config.ts`, `src/world/plants/crown-knot.ts`). Judge after
+    judge called the crowns too olive. Measured, their green was right (1.06 to 1.21 of green to red; nine photographs
+    0.99 to 1.30) and their depth was not: a crown's darkest third was 0.46 as light as its lightest, where the
+    photographs have 0.36. Only the sun's shadows darkened it, so the sky lit its heart as fully as its tips. A frond is
+    now shaded towards its foot, at its corners, for nothing (0.39). A judge picked it in five of six pairs, each
+    slightly, and lost the view from underneath by the nuts: three to a palm, 42 cm across. Darkening them made the
+    trunk "run bare into the fronds, like a pole"; what was wrong was the nuts. They hang in three bunches of a real
+    nut's size now, over the stubs of fallen fronds (from afar a bunch is one lump). A judge picked that in three of five
+    pairs, two of them clearly, with one tie and one slightly against; one nut fewer to a bunch and fewer corners came
+    after, and were not judged. It is paid for in part by the fronds a thin crown has lost, which had been drawn at no size.
+66. **The trees' crowns have hollows** (22 December 2026; `hollows` in `src/world/plants/leaf-masses.ts`, `HOLLOWS` in
+    `rosette-trees.ts`). A crown of Cordia or heliotrope was one smooth ball, "a topiary globe": its darkest third 0.46 and
+    0.39 as light as its lightest, where three photographs of shore trees have 0.31, 0.32 and 0.46. A slow pattern over the
+    ball draws some of its sprays inwards and darkens them, so that it is clumps with dark between; it costs nothing to
+    draw. A judge picked it in five of five pairs, three clearly. The grove's tall trees are left as they were: hollows
+    went black in their shade. A plant's room is still measured as if there were none (`centreWithoutHollows`): measured
+    with them, three plants fewer found room, others moved, and the clearing cost 4 in the hundred more. *What the judge
+    still asks for:* sprays that hang at different depths with twigs and sky between, fewer leaves alike.
+67. **The white patch in a leaf's picture is in its top left corner** (22 December 2026; `withPlainPatch` in
+    `leaf-rosettes.ts`). Flowers and twigs take their colour from it. In the bottom right corner it covered the tip of
+    Cordia's leaf, and near the eye every leaf of the kind ended in white. A new leaf's picture must leave that corner free.
+68. **A coral stands by its whole foot** (22 December 2026; `src/world/reef/reef-footing.ts`,
+    `src/world/height-over-triangles.ts`). Ryan's screenshots showed corals hanging off the edges of things, hollow
+    underneath: a coral has no triangles under it, and 4,618 of 34,000 had part of their open edge in the water by
+    more than 15 cm. Two causes. The corals on a head's rim leaned the wrong way, in towards its middle, and lifted
+    their outer edge (a sign in `reef.ts`, as old as the lean); and everywhere else a coral stood level on the height
+    under its middle, however the floor fell away beside it. Now each looks at twelve places round its foot, leans with
+    what is under them (as far as its kind does: a mound grows out from a wall, a table stays level), goes down until
+    no part of its foot hangs, and where that is not enough stands a little further in and a little smaller; some
+    thirty find no place and are left out. What it stands on is the triangles that are drawn, of the ground and of the
+    head: against the ground's formula, or a grid of its heights, two hundred still hung on the northern walls. A
+    table's stalk goes on down below its foot, as a head's skirt does. `tools/look/coral-feet.ts` counts what hangs:
+    none by more than 15 cm is the bar.

@@ -26,8 +26,15 @@ type Shape = (direction: Readonly<Vector>, seed: number, point: ShapePoint) => v
 
 const UP: Readonly<Vector> = { x: 0, y: 1, z: 0 };
 const EAST: Readonly<Vector> = { x: 1, y: 0, z: 0 };
-/** How far round the ball the two neighbouring points lie that a vertex's normal is measured from. */
-const NORMAL_STEP = 0.012;
+/**
+ * How far round the ball the two neighbouring points lie that a vertex's normal is measured from,
+ * as a share of how far apart the ball's own corners are. (Measured from two points a hair away,
+ * a normal was that of a ripple too fine for the mesh to have: the rock's skin, which is laid on
+ * from the side a normal says a face is on, was drawn out in streaks down every steep one.)
+ */
+const NORMAL_STEP = 0.7;
+/** The angle between neighbouring corners of a ball that is not divided at all (radians). */
+const CORNERS_APART = 1.1;
 const DARKEST_TONE = 0.4;
 const LIGHTEST_TONE = 1.25;
 // Sand lying in a hollow: pale and warm whatever the rock's own colour.
@@ -49,6 +56,14 @@ function setUnit(x: number, y: number, z: number, result: Vector): void {
   result.x = x / length;
   result.y = y / length;
   result.z = z / length;
+}
+
+/**
+ * How light a rock is so high over its middle, which lies about at the sand: less towards its
+ * foot, which sees half the sky. (As light there as at its top, a boulder sat on the sand.)
+ */
+function nearTheSand(y: number): number {
+  return 0.5 + 0.5 * smoothstep(-0.05, 0.32, y);
 }
 
 /** Big rounded-angular blocks with flat fracture faces and a few cracks. */
@@ -81,12 +96,45 @@ function boulder(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
     z *= 1 - 0.07 * groove;
     tone -= 0.5 * groove;
   }
+  // What the sea and the rain have eaten into it: bites and hollows a hand or two across, deeper
+  // under its widest line, where the waves work, and lumps left standing between them.
+  const eaten = smoothstep(0.5, 0.8, valueNoise(d.x * 3.4 + 7, d.y * 3.4, d.z * 3.4, seed + 21));
+  const lumps = ridgeNoise(d.x * 3.1, d.y * 3.1 + seed, d.z * 3.1, seed + 14) - 0.5;
   const grain = layeredNoise(d.x * 6, d.y * 6, d.z * 6, seed + 9, 2) - 0.5;
-  point.x = x * (1 + 0.07 * grain);
-  point.y = Math.max(y * (1 + 0.07 * grain) * 0.85, -0.38);
-  point.z = z * (1 + 0.07 * grain);
-  point.tone = tone + 0.7 * grain;
+  const undercut = 0.5 + 0.5 * smoothstep(0.3, -0.3, d.y);
+  const swell = 1 + 0.14 * grain + 0.12 * lumps - 0.2 * eaten * undercut;
+  point.x = x * swell;
+  point.y = Math.max(y * swell * 0.85, -0.38);
+  point.z = z * swell;
+  point.tone = (tone + 0.5 * grain - 0.35 * eaten) * nearTheSand(point.y);
   point.isSandPocket = false;
+}
+
+/** From this far under its widest line a rock goes straight down, and out by this share by its foot. */
+const FOOT = { from: 0.08, deep: 0.55, spreads: 0.14 };
+
+/**
+ * A rock as it is above its widest line, and under that going down into the sand no narrower.
+ * (Rounded under as it is above, one on a slope showed its underside: every judge of 22 December
+ * 2026 had the boulders "perch", "narrowing downward like a tooth", where a real one is widest at
+ * the sand or below it.)
+ */
+function goingDownIntoTheSand(rock: Shape): Shape {
+  const widest = newVector();
+  return (d, seed, point) => {
+    if (d.y >= FOOT.from) {
+      rock(d, seed, point);
+      return;
+    }
+    const level = Math.hypot(d.x, d.z) || 1;
+    setUnit(d.x / level, FOOT.from, d.z / level, widest);
+    rock(widest, seed, point);
+    const down = (FOOT.from - d.y) / (1 + FOOT.from);
+    const spread = 1 + FOOT.spreads * down;
+    point.x *= spread;
+    point.y -= FOOT.deep * down;
+    point.z *= spread;
+  };
 }
 
 /** Dark, jagged rock with sharp ridges, standing in or at the water. */
@@ -113,7 +161,7 @@ function crag(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
   point.x = x;
   point.y = Math.max(y * 1.05, -0.4);
   point.z = z;
-  point.tone = 0.55 + 0.5 * broadRidges + 0.25 * sharpRidges + 0.5 * grain;
+  point.tone = (0.55 + 0.5 * broadRidges + 0.25 * sharpRidges + 0.5 * grain) * nearTheSand(point.y);
   point.isSandPocket = false;
 }
 
@@ -197,7 +245,13 @@ function cobble(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
   point.isSandPocket = false;
 }
 
-const SHAPES: Record<RockKind, Shape> = { boulder, crag, slab, karst, cobble };
+const SHAPES: Record<RockKind, Shape> = {
+  boulder: goingDownIntoTheSand(boulder),
+  crag: goingDownIntoTheSand(crag),
+  slab,
+  karst,
+  cobble,
+};
 
 function newVector(): Vector {
   return { x: 0, y: 0, z: 0 };
@@ -223,6 +277,7 @@ export function createRockShape(kind: RockKind, seed: number, detail: number): B
   const sideways = newVector();
   const onwards = newVector();
   const toward = newVector();
+  const normalStep = (NORMAL_STEP * CORNERS_APART) / (detail + 1);
   const here = newShapePoint();
   const besideSideways = newShapePoint();
   const besideOnwards = newShapePoint();
@@ -265,15 +320,15 @@ export function createRockShape(kind: RockKind, seed: number, detail: number): B
 
     pointToward(outward.x, outward.y, outward.z, here);
     pointToward(
-      outward.x + NORMAL_STEP * sideways.x,
-      outward.y + NORMAL_STEP * sideways.y,
-      outward.z + NORMAL_STEP * sideways.z,
+      outward.x + normalStep * sideways.x,
+      outward.y + normalStep * sideways.y,
+      outward.z + normalStep * sideways.z,
       besideSideways,
     );
     pointToward(
-      outward.x + NORMAL_STEP * onwards.x,
-      outward.y + NORMAL_STEP * onwards.y,
-      outward.z + NORMAL_STEP * onwards.z,
+      outward.x + normalStep * onwards.x,
+      outward.y + normalStep * onwards.y,
+      outward.z + normalStep * onwards.z,
       besideOnwards,
     );
     setMeasuredNormal();

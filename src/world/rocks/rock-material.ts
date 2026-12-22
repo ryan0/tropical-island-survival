@@ -3,6 +3,7 @@ import { MeshLambertMaterial, type IUniform } from 'three';
 import { CAUSTICS_BRIGHTEST } from '../../shaders/caustics-texture';
 import { glslFloat } from '../../shaders/defines';
 import { withColouring } from '../../shaders/sunlight-under-water';
+import { CORAL_ROCK_STEEPEST } from './coral-rock-picture';
 import colourShader from './rock-colour.glsl';
 import declarations from './rock-declarations.glsl';
 import type { RockSurface } from './rocks-config';
@@ -25,6 +26,7 @@ const SHARED_UNIFORMS = [
   'uSunDirection',
   'uDaylight',
   'uDetail',
+  'uCoralRock',
   'uCaustics',
 ] as const;
 
@@ -51,11 +53,12 @@ export function createRockMaterial(
   const material = new MeshLambertMaterial({ vertexColors: true });
   material.defines = {
     ROCK_SCALE: glslFloat(surface.scale),
-    ROCK_CRACK: glslFloat(surface.crack),
+    ROCK_RELIEF: glslFloat(surface.relief),
     ROCK_PIT: glslFloat(surface.pit),
-    ROCK_BUMP: glslFloat(surface.bump),
+    ROCK_BARE: glslFloat(surface.bare),
     ROCK_BLEACH: glslFloat(surface.bleach),
     ROCK_BARNACLE: glslFloat(surface.barnacle),
+    CORAL_ROCK_STEEPEST: glslFloat(CORAL_ROCK_STEEPEST),
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
     WAKE_STEPS: String(seaConfig.wake.steps),
   };

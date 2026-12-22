@@ -9,6 +9,7 @@
 
 #include "../shaders/shared/turns"
 #include "distance-up-to"
+#include "sky-picture-layout"
 
 // What a sky picture shows in direction d, the picture having been made `shift` km of wind drift ago: find the
 // spot at the clouds' usual height that d looks at, step back upwind, and look up the direction of that spot.
@@ -23,7 +24,7 @@ vec4 lookUpSkyPicture(sampler2D picture, vec3 d, vec2 shift) {
 
   // Where that direction is in the picture, laid out as cloud-bake.frag.glsl draws it.
   float across = atan(towardsSpot.z, towardsSpot.x) / FULL_TURN + 0.5;
-  float up = -0.5 + sqrt(0.25 + 2.0 * asin(clamp(towardsSpot.y, 0.0, 1.0)) / QUARTER_TURN);
+  float up = rowOfElevation(asin(clamp(towardsSpot.y, 0.0, 1.0)));
   vec2 uv = vec2(across, up);
   // (read twice, half a dot apart each way, and averaged: that smooths away the grain the picture's stepping
   // leaves)

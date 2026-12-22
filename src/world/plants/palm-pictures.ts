@@ -8,9 +8,9 @@ import { keepCoverageFarOff } from './cut-out-mipmaps';
 /** A frond is drawn where its picture is more opaque than this (its materials' alphaTest). */
 export const FROND_CUTOFF = 0.4;
 
-// A frond's picture is so many dots along the frond and so many across it, for a frond 4.6 m
-// long and 2.6 m across its leaflets' tips (palms-config.ts): about 4.5 mm a dot along, and 10
-// across. There are several fronds in the one picture, one above another, and each frond drawn
+// A frond's picture is so many dots along the frond and so many across it, drawn for a frond 4.6 m
+// long and 2.6 m across its leaflets' tips: about 4.5 mm a dot along, and 10 across. (The frond
+// that wears it has since grown longer: palms-config.ts.) There are several fronds in the one picture, one above another, and each frond drawn
 // wears one of them (`oneFrondOfThePicture`): no two neighbours in a crown need be alike.
 const FROND_WIDTH = 1024;
 const FROND_HEIGHT = 256;
@@ -38,7 +38,14 @@ const LEAFLETS_EACH_SIDE = 80;
 // A leaflet at the frond's foot, its middle and its tip: how long it is (metres), and the angle
 // it leaves the midrib at (degrees), swept forward more and more towards the tip. Each is so
 // wide, in dots along the midrib: less than the room between two, so that sky shows between them.
-const LEAFLET = { longest: 1.1, width: 8.4, leaves: [70, 34] as const };
+const LEAFLET = {
+  longest: 1.1,
+  width: 8.4,
+  leaves: [70, 34] as const,
+  // One is so much longer or shorter than its place on the frond says, and swept so many degrees more or less.
+  longerBy: 0.14,
+  sweptBy: 4.5,
+};
 const YELLOWED_TIP = [196, 172, 84] as const;
 const frondStreams = createRandomStreams(482159637);
 /**
@@ -50,6 +57,55 @@ const DRAWN_BY_THE_OLD_FROND = 78 * 2 * 3;
 
 function rgb(red: number, green: number, blue: number): string {
   return `rgb(${Math.floor(red)},${Math.floor(green)},${Math.floor(blue)})`;
+}
+
+/**
+ * How many dots along the frond and across it a leaflet's tip lies from its foot, for a leaflet
+ * so far along the frond (0 to 1), so much longer than the usual, and swept so many degrees more.
+ */
+function leafletReaches(
+  alongFrond: number,
+  longer: number,
+  swept: number,
+): { along: number; across: number } {
+  // Longest in the frond's middle, shorter at its foot and its tip.
+  const profile =
+    0.45 + 0.55 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + 0.92 * alongFrond)), 0.6);
+  const length = LEAFLET.longest * profile * longer;
+  const [atFoot, atTip] = LEAFLET.leaves;
+  const angle = ((atFoot + (atTip - atFoot) * alongFrond ** 1.2 + swept) * Math.PI) / 180;
+  return {
+    along: (length * Math.cos(angle)) / METRES_A_DOT.along,
+    across: (length * Math.sin(angle)) / METRES_A_DOT.across,
+  };
+}
+
+/** The picture is empty beyond this share of its length. */
+export const FROND_ENDS = 0.985;
+// (from afar the picture is read blurred, and its leaves reach that much further)
+const BLURS_OUT_BY = 0.07;
+
+/**
+ * How far from the midrib the leaflets reach at this share of the picture's length: a share of
+ * the way to the picture's edge. By the rule they are painted by, each as long as one can be.
+ * (The strip a frond is drawn on is cut to this: three quarters of it was empty, and every empty
+ * dot is paid for.)
+ */
+export function frondReachesOut(alongPicture: number): number {
+  const here = alongPicture * FROND_WIDTH;
+  let furthest = 0;
+  for (let l = 0; l < LEAFLETS_EACH_SIDE; l++) {
+    const alongFrond = l / (LEAFLETS_EACH_SIDE - 1);
+    const foot = MIDRIB.from + (MIDRIB.to - MIDRIB.from) * alongFrond;
+    for (const swept of [-LEAFLET.sweptBy, LEAFLET.sweptBy]) {
+      const tip = leafletReaches(alongFrond, 1 + LEAFLET.longerBy, swept);
+      const share = (here - foot + LEAFLET.width) / tip.along;
+      if (share >= 0 && here - LEAFLET.width <= foot + tip.along) {
+        furthest = Math.max(furthest, Math.min(1, share) * tip.across);
+      }
+    }
+  }
+  return Math.min(1, furthest / (FROND_HEIGHT / 2) + BLURS_OUT_BY);
 }
 
 /** One leaflet: a blade from the midrib at `x`, swept towards the frond's tip, pointed at its end. */
@@ -68,20 +124,17 @@ function paintLeaflet(
   const brokenAt = 0.3 + 0.45 * random();
   const isYellowed = random() < state.yellowed;
   const green = (70 + random() * 45) * state.brightness;
-  const longer = 0.86 + 0.28 * random();
-  const swept = (random() - 0.5) * 9;
+  const longer = 1 + LEAFLET.longerBy * (2 * random() - 1);
+  const swept = (2 * random() - 1) * LEAFLET.sweptBy;
   if (isMissing) return;
 
-  // Longest in the frond's middle, shorter at its foot and its tip.
-  const profile =
-    0.45 + 0.55 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + 0.92 * alongFrond)), 0.6);
-  const length = LEAFLET.longest * state.lengths * profile * longer * (isBroken ? brokenAt : 1);
-  const angle =
-    ((LEAFLET.leaves[0] + (LEAFLET.leaves[1] - LEAFLET.leaves[0]) * alongFrond ** 1.2 + swept) *
-      Math.PI) /
-    180;
-  const tipX = x + (length * Math.cos(angle)) / METRES_A_DOT.along;
-  const tipY = midribY + (side * length * Math.sin(angle)) / METRES_A_DOT.across;
+  const reaches = leafletReaches(
+    alongFrond,
+    state.lengths * longer * (isBroken ? brokenAt : 1),
+    swept,
+  );
+  const tipX = x + reaches.along;
+  const tipY = midribY + side * reaches.across;
   const half = LEAFLET.width / 2;
   const at = (share: number): [number, number] => [
     x + (tipX - x) * share,

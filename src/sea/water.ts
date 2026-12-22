@@ -1,8 +1,8 @@
 import {
+  CircleGeometry,
   Frustum,
   Matrix4,
   Mesh,
-  PlaneGeometry,
   type Group,
   type PerspectiveCamera,
   type Scene,
@@ -55,9 +55,9 @@ export interface Water {
  * mesh is, so the same sheet is also the calm water of the lagoon.
  */
 function createFarSea(createMaterial: WaterDependencies['createMaterial']): Mesh {
-  const size = waterConfig.farSeaSize;
+  const { radius, sides } = waterConfig.farSea;
   const farSea = new Mesh(
-    new PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2),
+    new CircleGeometry(radius, sides).rotateX(-Math.PI / 2),
     createMaterial('far sea'),
   );
   // It is always in view.

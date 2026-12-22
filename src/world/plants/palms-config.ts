@@ -51,6 +51,9 @@ export interface TrunkDetail {
   ringsAtItsFoot: readonly number[];
   coconutSegmentsRound: number;
   coconutSegmentsDown: number;
+  isBunchOneLump: boolean;
+  /** How many feet of fallen fronds stand round its top. */
+  oldFrondStubs: number;
 }
 
 /** A tier of fronds: how steeply they stand out from the crown, how big and what colour they are. */
@@ -201,22 +204,28 @@ export const palmsConfig = {
       segmentsRound: 16,
       // (the upper ones for a leaning palm, which turns upward in its first metre)
       ringsAtItsFoot: [0, 0.04, 0.09, 0.16, 0.26, 0.4, 0.62, 0.9, 1.3],
-      coconutSegmentsRound: 8,
-      coconutSegmentsDown: 6,
+      coconutSegmentsRound: 6,
+      coconutSegmentsDown: 4,
+      isBunchOneLump: false,
+      oldFrondStubs: 5,
     },
     full: {
       segmentsAlong: 12,
       segmentsRound: 7,
       ringsAtItsFoot: [0, 0.1, 0.28, 0.6],
-      coconutSegmentsRound: 8,
-      coconutSegmentsDown: 6,
+      coconutSegmentsRound: 5,
+      coconutSegmentsDown: 3,
+      isBunchOneLump: false,
+      oldFrondStubs: 5,
     },
     simpler: {
       segmentsAlong: 5,
       segmentsRound: 5,
       ringsAtItsFoot: [],
-      coconutSegmentsRound: 5,
-      coconutSegmentsDown: 4,
+      coconutSegmentsRound: 4,
+      coconutSegmentsDown: 2,
+      isBunchOneLump: true,
+      oldFrondStubs: 0,
     },
   } satisfies Record<string, TrunkDetail>,
   /**
@@ -280,38 +289,71 @@ export const palmsConfig = {
       warm: [1.05, 0.98, 0.87],
     },
   },
-  /** Coconuts hang under the crown, set round the trunk this far apart (in radians) and out from it. */
+  /**
+   * Coconuts hang under the crown in bunches, set round the trunk this far apart (in radians) and
+   * out from it. (They were three to a palm, each twice the size of a real one: "bare balls on a
+   * smooth pole", a judge beside photographs, 22 December 2026.)
+   */
   coconuts: {
-    count: 3,
-    radius: 0.21,
+    bunches: 3,
+    nutsInABunch: 4,
+    radius: 0.13,
     /** How much taller a coconut is than it is wide. */
-    tallness: 1.15,
+    tallness: 1.25,
     apart: 2.1,
-    out: 0.3,
-    belowTop: 0.4,
-    colour: [0.76, 0.8, 0.56],
+    out: 0.33,
+    belowTop: 0.3,
+    /** How far a nut stands from the middle of its bunch, and how far the lowest hangs below the first. */
+    crowded: 0.11,
+    hangs: 0.34,
+    /** From afar a bunch is one lump, so big. */
+    asOneLump: 0.21,
+    /** Bunch by bunch: green, turning, and ripe. */
+    colours: [
+      [0.62, 0.84, 0.44],
+      [0.74, 0.84, 0.44],
+      [0.72, 0.64, 0.42],
+    ] satisfies readonly Rgb[],
+  },
+  /** The feet of fronds that fell, round the top of the trunk, the first so far below it and each a little lower. */
+  oldFrondStubs: {
+    length: 0.5,
+    radiusAtTrunk: 0.13,
+    radiusAtEnd: 0.055,
+    leansOut: 0.62,
+    belowTop: 0.42,
+    eachLower: 0.045,
+    colour: [0.6, 0.54, 0.42],
   },
 
   fronds: {
-    perPalm: 20,
+    perPalm: 24,
+    /**
+     * Those after the first so many draw their random numbers from a stream of their own: when
+     * they were added every palm would else have stood another way, and the leaning ones of the
+     * home beach are what it is known by.
+     */
+    fromThePalmsStream: 20,
     /** Frond by frond, they wind this many times round the crown. */
     turnsRound: 3,
     /** They spring from this far below the top of the trunk. */
     belowTop: 0.05,
-    length: 4.6,
-    halfWidth: 1.3,
+    length: 5.2,
+    halfWidth: 1.25,
     /** A frond's strip is made of this many pieces along its length, and fewer further away. */
-    pieces: 10,
-    piecesFromAfar: 5,
+    pieces: 9,
+    piecesFromAfar: 4,
+    /** And fewer yet across the lagoon, and in every palm's shadow: a frond is an arc of three straight pieces there. */
+    piecesAcrossTheLagoon: 3,
     /**
      * Four tiers, frond by frond in turn: a spear and young fronds standing up, bright; the
      * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk.
      */
     tiers: [
-      { pitch: 0.95, size: 0.72, tint: [1.05, 1.08, 0.86] },
-      { pitch: 0.48, size: 1, tint: [1, 1, 0.92] },
-      { pitch: 0.05, size: 1, tint: [1, 1, 0.92] },
-      { pitch: -0.62, size: 0.86, tint: [1.06, 1.0, 0.8] },
+      { pitch: 0.95, size: 0.86, tint: [1.07, 1.08, 0.82] },
+      { pitch: 0.48, size: 1, tint: [1.01, 1, 0.84] },
+      { pitch: 0.05, size: 1, tint: [1.01, 1, 0.84] },
+      { pitch: -0.5, size: 0.86, tint: [1.07, 0.98, 0.76] },
     ] satisfies readonly FrondTier[],
     /**
      * On this share of palms every other old frond is dead: grey-brown, hanging down against
@@ -333,6 +375,12 @@ export const palmsConfig = {
     arch: { from: 0.72, range: 0.56 },
     brightness: { from: 0.8, range: 0.32 },
     /**
+     * How light a frond is at its foot, in the crown's heart, and how far along it (0 to 1) the shade
+     * of the heart reaches. In nine photographs a crown's darkest third is 0.36 as light as its
+     * lightest; ours, lit alike from heart to tip, was 0.46 (22 December 2026).
+     */
+    heart: { light: [0.42, 0.5, 0.44], within: 0.62 },
+    /**
      * From palm to palm ("need more variation", Ryan, 7 December 2026): how far a whole crown
      * droops or stands beside the usual (radians, either way by half); its cast, between a deep
      * green and a yellower one; and the share of palms whose crowns are thin, each having lost
@@ -345,6 +393,35 @@ export const palmsConfig = {
       thinCrowns: 0.3,
       lostFromAThinCrown: 0.3,
     },
+  },
+
+  /**
+   * The palms of the shore across the lagoon, planted after the rest and thicker the further from
+   * home: so many more, in at most so many tries, by the same rules but for these. A real motu's
+   * are a wall of crowns from end to end, where ours stood one by one with the sky between them
+   * (22 December 2026). They are of the taller kinds, their trunks drawn out taller yet by so
+   * much and their crowns no larger for it, as palms that race each other to the light are.
+   */
+  away: {
+    count: 150,
+    tries: 60000,
+    ground: [1.2, 8],
+    apart: 2.3,
+    /** A spot is planted with this chance beside home, and with every chance on the narrow arms furthest from it. */
+    plantedNearHome: 0.05,
+    shareInSaltFront: 1,
+    kinds: [
+      { kind: 'tall', below: 0.42 },
+      { kind: 'ordinary', below: 0.76 },
+      { kind: 'leaning', below: 0.92 },
+      { kind: 'young', below: 1 },
+    ] satisfies readonly KindChance[],
+    taller: { from: 1.05, range: 0.55 },
+    /**
+     * And their young, thick under them: up to so many, larger than those at home by so much.
+     * They are what closes a real grove to the eye from the ground to the crowns.
+     */
+    young: { count: 130, tries: 12000, larger: 1.65 },
   },
 
   /**
@@ -375,12 +452,19 @@ export const palmsConfig = {
     standsAs: { wood: 0.12, crown: 1.2, height: 2.4 },
   },
 
-  /** How far a palm, fronds and all, can reach from its foot. */
+  /** How far a palm's crown can reach from its own middle, and its trunk from its foot. */
   reach: 13,
-  /** Palms are drawn with their simpler shapes from this distance on. */
-  simplerBeyond: 38,
+  trunksReach: 23,
+  /** Palms are drawn with their simpler shapes from this distance on, and their fronds simpler yet from the second. */
+  simplerBeyond: 31,
+  acrossTheLagoonBeyond: 75,
   /** A trunk is drawn with its shape for close up within this far: far enough that the change of outline is small. */
   closeUpWithin: 9,
-  /** (Small squares, so that few palms are drawn with their full shapes beyond the distance those are for.) */
+  /**
+   * (Small squares, so that few crowns are drawn with their full shapes beyond the distance those
+   * are for. The trunks' are larger: each of their four kinds is a draw of its own in every square,
+   * and a trunk is a tenth of its crown's triangles.)
+   */
   cellSize: 16,
+  trunksCellSize: 22,
 } as const;

@@ -1,4 +1,5 @@
 import {
+  Box3,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -7,6 +8,7 @@ import {
   Matrix4,
   MeshLambertMaterial,
   Quaternion,
+  Sphere,
   Vector3,
   type IUniform,
 } from 'three';
@@ -18,7 +20,8 @@ import { withCornersShared } from '../shared-corners';
 // and beyond it there was nothing: a far shore "can look odd/barren that there are no bushes",
 // and it was "odd too to see them appear/disappear if watching far shore" (Ryan, 7 December
 // 2026). Beyond that distance each stands as a mound of some twenty triangles in its kind's colour
-// from afar, the mounds of every kind in one mesh and one draw. A mound comes in through the
+// from afar, the mounds of every kind together in squares, so that those behind the eye are left
+// out. A mound comes in through the
 // same stipple its plant's square goes out by (dissolving.ts), so one takes the other's place
 // dot by dot; nearer than that it is drawn at no size.
 
@@ -78,6 +81,9 @@ function createMound(): BufferGeometry {
   return mound;
 }
 
+/** The mounds stand in squares this wide (m). */
+const SQUARE = 90;
+
 /** One plant as it stands from afar. */
 export interface FarPlant {
   x: number;
@@ -92,10 +98,113 @@ export interface FarPlant {
   shownBeyond: number;
 }
 
+/**
+ * A mound's skin as leaves: mottled light and dark in clumps so many metres across, and ragged
+ * at its outline, where the clumps stand against the sky. (Smooth, a far shore's bushes were
+ * "dark green balls", 22 December 2026; and with clumps three quarters of a metre across they
+ * still were, since many a bush is only twice that.) `raggedBy` is how far in from its outline it
+ * is eaten, and `between` which of the noise's values are a dark gap and a clump in the light.
+ */
+const CLUMPS = {
+  across: 0.26,
+  between: [0.3, 0.7],
+  darkest: 0.38,
+  lightest: 1.75,
+  raggedBy: 0.75,
+} as const;
+
+/** Has the mounds' material draw them as heaps of leaves. */
+function inClumpsOfLeaves(material: MeshLambertMaterial, cameraPosition: IUniform): void {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uCameraPosition = cameraPosition;
+    shader.vertexShader =
+      'varying vec3 vOnMound;\nvarying float vSquareOn;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        [
+          '#include <project_vertex>',
+          ' vOnMound = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xyz;',
+          ' vec3 mounds = normalize( mat3( instanceMatrix ) * normal );',
+          ' vSquareOn = dot( mounds, normalize( uCameraPosition - vOnMound ) );',
+        ].join('\n'),
+      );
+    shader.fragmentShader =
+      [
+        'varying vec3 vOnMound;',
+        'varying float vSquareOn;',
+        'float clumpAt( vec3 at ) { return fract( sin( dot( at, vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.55 ); }',
+        'float clumps( vec3 at ) {',
+        ' vec3 low = floor( at ); vec3 on = fract( at ); on = on * on * ( 3.0 - 2.0 * on );',
+        ' vec2 no = vec2( 0.0, 1.0 );',
+        ' vec4 four = mix(',
+        '  vec4( clumpAt( low ), clumpAt( low + no.yxx ), clumpAt( low + no.xyx ), clumpAt( low + no.yyx ) ),',
+        '  vec4( clumpAt( low + no.xxy ), clumpAt( low + no.yxy ), clumpAt( low + no.xyy ), clumpAt( low + no.yyy ) ), on.z );',
+        ' vec2 two = mix( four.xz, four.yw, on.x );',
+        ' return mix( two.x, two.y, on.y );',
+        '}',
+        '',
+      ].join('\n') +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        [
+          '#include <color_fragment>',
+          `float clump = smoothstep( ${CLUMPS.between[0].toFixed(2)}, ${CLUMPS.between[1].toFixed(2)}, clumps( vOnMound / ${CLUMPS.across.toFixed(2)} ) );`,
+          `if ( vSquareOn < ${CLUMPS.raggedBy.toFixed(2)} * clump ) discard;`,
+          `diffuseColor.rgb *= mix( ${CLUMPS.darkest.toFixed(2)}, ${CLUMPS.lightest.toFixed(2)}, clump );`,
+        ].join('\n'),
+      );
+  };
+}
+
 export interface FarShapes {
   add(plant: FarPlant): void;
-  /** The mesh of every plant added, or null if there are none: made once, when all are planted. */
-  build(cameraPosition: IUniform): InstancedMesh | null;
+  /** A mesh for each square that has plants in it: made once, when all are planted. */
+  build(cameraPosition: IUniform): InstancedMesh[];
+}
+
+/** The mounds of one square's plants. */
+function createSquare(
+  plants: readonly FarPlant[],
+  mound: BufferGeometry,
+  material: MeshLambertMaterial,
+): InstancedMesh {
+  // (the mound's own corners, shared by every square, beside what is this square's alone)
+  const shape = new BufferGeometry();
+  shape.setIndex(mound.getIndex());
+  for (const [name, attribute] of Object.entries(mound.attributes)) {
+    shape.setAttribute(name, attribute);
+  }
+  const mesh = new InstancedMesh(shape, material, plants.length);
+  const shownBeyond = new Float32Array(plants.length);
+  const covers = new Box3();
+  const placed = new Matrix4();
+  const place = new Vector3();
+  const turned = new Quaternion();
+  const size = new Vector3();
+  const UP = new Vector3(0, 1, 0);
+  plants.forEach((plant, which) => {
+    place.set(plant.x, plant.from, plant.z);
+    // (each turned its own way: six-sided, all alike, they were a row of nuts)
+    turned.setFromAxisAngle(UP, (which * 2.399) % FULL_TURN);
+    size.set(plant.reach, plant.to - plant.from, plant.reach);
+    mesh.setMatrixAt(which, placed.compose(place, turned, size));
+    mesh.setColorAt(which, plant.colour);
+    shownBeyond[which] = plant.shownBeyond;
+    const reach = plant.reach * (1 + UNEVEN.out);
+    covers.expandByPoint(place.set(plant.x - reach, plant.from, plant.z - reach));
+    covers.expandByPoint(place.set(plant.x + reach, plant.to, plant.z + reach));
+  });
+  shape.setAttribute(SHOWN_BEYOND_ATTRIBUTE, new InstancedBufferAttribute(shownBeyond, 1));
+  // (three.js leaves a mesh out by its shape's sphere: this one's is round all its plants. It
+  // leaves out no mesh of instances until it is told to.)
+  shape.boundingSphere = covers.getBoundingSphere(new Sphere());
+  mesh.frustumCulled = true;
+  mesh.name = 'plants from afar';
+  // (it stands still: what sorts the scene by whether a thing stands clear of the sea then
+  // asks it of every mound, as of a square of plants, and leaves the mesh out of the picture
+  // of what is under the sea: under-water-picture.ts)
+  mesh.matrixAutoUpdate = false;
+  return mesh;
 }
 
 export function createFarShapes(): FarShapes {
@@ -105,37 +214,18 @@ export function createFarShapes(): FarShapes {
       plants.push({ ...plant, colour: plant.colour.clone() });
     },
     build(cameraPosition) {
-      if (plants.length === 0) return null;
       const material = new MeshLambertMaterial({ vertexColors: true });
+      inClumpsOfLeaves(material, cameraPosition);
       comingInFromAfar(material, cameraPosition);
-      const mesh = new InstancedMesh(withCornersShared(createMound()), material, plants.length);
-      const shownBeyond = new Float32Array(plants.length);
-      const placed = new Matrix4();
-      const place = new Vector3();
-      const turned = new Quaternion();
-      const size = new Vector3();
-      const UP = new Vector3(0, 1, 0);
-      plants.forEach((plant, which) => {
-        place.set(plant.x, plant.from, plant.z);
-        // (each turned its own way: six-sided, all alike, they were a row of nuts)
-        turned.setFromAxisAngle(UP, (which * 2.399) % FULL_TURN);
-        size.set(plant.reach, plant.to - plant.from, plant.reach);
-        mesh.setMatrixAt(which, placed.compose(place, turned, size));
-        mesh.setColorAt(which, plant.colour);
-        shownBeyond[which] = plant.shownBeyond;
-      });
-      mesh.geometry.setAttribute(
-        SHOWN_BEYOND_ATTRIBUTE,
-        new InstancedBufferAttribute(shownBeyond, 1),
-      );
-      mesh.name = 'plants from afar';
-      // (it stands still: what sorts the scene by whether a thing stands clear of the sea then
-      // asks it of every mound, as of a square of plants, and leaves the mesh out of the picture
-      // of what is under the sea: under-water-picture.ts)
-      mesh.matrixAutoUpdate = false;
-      // (they stand all over the island: three.js cannot leave the one mesh out)
-      mesh.frustumCulled = false;
-      return mesh;
+      const mound = withCornersShared(createMound());
+      const squares = new Map<string, FarPlant[]>();
+      for (const plant of plants) {
+        const square = `${Math.floor(plant.x / SQUARE)} ${Math.floor(plant.z / SQUARE)}`;
+        const others = squares.get(square);
+        if (others) others.push(plant);
+        else squares.set(square, [plant]);
+      }
+      return [...squares.values()].map((itsPlants) => createSquare(itsPlants, mound, material));
     },
   };
 }

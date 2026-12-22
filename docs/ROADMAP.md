@@ -183,6 +183,53 @@ colour on the wood mends (decision 49 has the four ways weighed; the ground itse
 wood is a change to how the ground is drawn, his to agree); the grass's flower spikes and the turf under
 the trees; the pale rims.
 
+*The ninth sitting (22 December 2026, while he was out; `look-7-nearer-the-photos`, from his merge `1a99496`).* His
+word: "a high level review of everything making improvements to models, shaders, etc where most obviously would get us
+closer to our refs", the browser "equally as important as phone", and any plain saving that does not touch the look.
+Each thing went to a fresh judge who saw only photographs and shuffled pairs. In this order:
+
+| What | Judge: the new one picked | Where it is written |
+|---|---|---|
+| Corals rebuilt from photographs; stands of them down the bare slopes | 5 of 5 | decision 52 |
+| Clouds: flat bases, lumps, a row on the horizon, slate at sunset | 5 of 5 | 53 |
+| The shore across the lagoon a wall of palms; rocks in a scan of coral rock; paths of trodden sand | 7 of 7 | 54, 56 |
+| Palms' fronds longer, arched, hanging, more of them; far bushes heaps of leaves; boulders bedded in sand | 7 of 7 (2 slightly) | 55, 56 |
+| Hollows in the sand crisp and not smudges; shells bleached | 4 of 5 (2 slightly), one tie; then mended by its words | 60 |
+| A ghost crab for the orange ball; what lies in shade lit as shade is | not judged | 61, 57 |
+| Every leaf's edge smooth on a desktop (a phone has it by a switch) | 2 of 4 slightly, one tie, one against; measured in motion | 62 |
+| Palms' leaflets narrower and hanging further | 1 of 4: taken out | 63 |
+| The horizon has no corner from high up | not judged | 64 |
+| Palms' crowns dark at the heart | 5 of 6, all slightly | 65 |
+| Coconuts in bunches of their real size, over the stubs of old fronds | 3 of 5 (2 clearly), one tie, one against | 65 |
+| The trees' crowns clumps with hollows, and no smooth balls | 5 of 5 (3 clearly) | 66 |
+| Cordia's leaves no longer end in white | not judged | 67 |
+| Corals stand by their whole foot, and none hangs hollow off an edge (Ryan's note on this sitting) | counted | 68 |
+
+*What it costs* (this machine; the phone has not seen it), the finished build against `1a99496`. At the six
+spots the last sitting counted: triangles from 9 in the hundred fewer to 10 more, corners from 8 fewer to 7
+more. The program's time for a frame: level to 6 more, measured before the last four rows (decision 58). The
+card's time, read with twice as many dots each way as the page ever draws, for a quiet reading: 2 less on the
+average of fourteen spots spread over the islet and 3 more at the middle one, but spot by spot from 30 less to
+21 more, the smooth leaf edges among it (62). Beside the grove's palms, where long fronds hang near the eye, it
+was a quarter to a half more before those edges came; fronds are cut to their leaflets for it (59).
+
+*His word on it (22 December 2026):* "This is great!", with one fault, corals that hung hollow off edges, mended the
+same day (68, sheet 77); merged into `main` at his word.
+
+**What to do first next:** (1) agree the next step with him, from what follows. The phone has yet to say
+the frame rate in the grove, over the fore reef and with the sky's new clouds; how the clouds and the longer
+fronds move; and what the panel's `hard leaf edges`, pressed off, does to the leaves and to the frame rate. (2) The breaking wave, which this sitting left out: it wants one of its own.
+(3) What the judges still found wrong, the most seen first: a far palm's frond is a broad blade with even teeth,
+where a photograph shows separate, drooping leaflets with sky between them (narrower leaflets that hang further
+were tried and lost, 63), and its crown has too few fronds and is like its neighbour's (its green measures
+right: 65); no nut has a stalk or a husk; the leaves of the trees and the scrub are large, flat and alike, a
+crown pale above and nearly black below, still one dome (66); plants stand apart, where a real shore's merge
+into one thick wall, and the far shore's wall thins towards its ends; the rocks' skin is an even crumple,
+without large hollows or weed; litter lies flat and evenly spread, and a patch of gravel ends in a cut edge;
+gravel at the feet is a speckle where a photograph shows chips; hollows in the sand are shallower than prints
+and do not run in trails; the crab has no shadow and its legs do not step. (4) Seen in passing, and older: a
+lone pyramid of rock on the steep fore reef.
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 

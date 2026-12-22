@@ -147,6 +147,11 @@ it, some of the older kinds are fewer (the hedge's shrubs 480 to 425, scrub 200 
 30, rosettes 420 to 360, vine mats 260 to 230, palms 200 to 184) and three of them change to their simpler
 shapes a little sooner. **The phone's frame rate is the phone's to say.**
 
+**The far shore (22 December 2026).** Across the lagoon the palms stand thicker the further from home, taller in the
+trunk and with their young under them, so that from the home beach the far side is a wall of crowns, as a real motu
+is, and not palms one by one with the sky between (`away` in `palms-config.ts`; more scrub there by the same rule,
+`farFromHome` in `landmarks.ts`). From afar a bush is a heap of leaves and no smooth ball (`far-shapes.ts`).
+
 ## Each kind against its photographs (begun the evening of 6 December 2026)
 
 `ROADMAP.md`, "The plants against photographs", has the method, what each sitting did and what each kind still

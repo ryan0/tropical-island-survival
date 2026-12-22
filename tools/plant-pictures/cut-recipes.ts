@@ -178,6 +178,20 @@ export const sources: Record<string, Source> = {
     licence: 'CC0 1.0',
     page: 'https://polyhaven.com/a/grass_medium_02',
   },
+  coralRock: {
+    file: 'ground-and-shore/scanned/coral-rock-wall-diff.jpg',
+    title: 'Coral Fort Wall 02 (Poly Haven), its colour',
+    author: 'Dimitrios Savva',
+    licence: 'CC0 1.0',
+    page: 'https://polyhaven.com/a/coral_fort_wall_02',
+  },
+  coralRockHeight: {
+    file: 'ground-and-shore/scanned/coral-rock-wall-disp.jpg',
+    title: 'Coral Fort Wall 02 (Poly Haven), its height',
+    author: 'Dimitrios Savva',
+    licence: 'CC0 1.0',
+    page: 'https://polyhaven.com/a/coral_fort_wall_02',
+  },
   coconutRoots: {
     file: 'islet-plants/for-pictures/coconut-foot-root-stubs-kahului-maui-starr.jpg',
     title: 'starr-060922-9144-Psilotum_nudum-habit_on_coconut_trunk-Kahului_Airport-Maui',
@@ -282,6 +296,30 @@ const cell = (index: number): readonly [number, number, number, number] => [
 ];
 
 export const sheets: Sheet[] = [
+  {
+    // A metre of old coral rock, weathered, scanned: how light it is on the left and how high it
+    // stands on the right (src/world/rocks/coral-rock-picture.ts reads it). It runs on into
+    // itself both ways as its maker left it.
+    name: 'coral-rock',
+    size: [1024, 512],
+    cuts: [
+      {
+        from: 'coralRock',
+        middle: [512, 512],
+        side: 1024,
+        kept: 'all',
+        greyed: 1,
+        into: [0, 0, 512, 512],
+      },
+      {
+        from: 'coralRockHeight',
+        middle: [512, 512],
+        side: 1024,
+        kept: 'all',
+        into: [512, 0, 512, 512],
+      },
+    ],
+  },
   {
     // The beach pea: three of its leaflets from above (a leaf is three of them on one stalk) and
     // one of its yellow flowers, all from one photograph of a runner on dark sand.

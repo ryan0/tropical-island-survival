@@ -93,6 +93,7 @@ import { readPlantPhotographs } from './world/plants/photographs';
 import { readPlantScans } from './world/plants/scans';
 import { createPlants } from './world/plants/plants';
 import { createReef } from './world/reef/reef';
+import { createCoralRockPicture } from './world/rocks/coral-rock-picture';
 import { createRocks } from './world/rocks/rocks';
 import { createGroundTiles } from './world/ground-tiles/ground-tiles';
 import { createSeaBedPicture } from './world/sea-bed/sea-bed-picture';
@@ -116,6 +117,9 @@ function pageElement(id: string): HTMLElement {
 const keptWarnings = keepWarnings();
 const build = { version: import.meta.env.BUILD_VERSION, commit: import.meta.env.BUILD_COMMIT };
 const testHooks = createTestHooks();
+/** On screens with so many dots to a page's pixel, or more, leaves start with hard edges (plants/smooth-edges.ts). */
+const HARD_LEAF_EDGES_FROM = 2;
+
 const { renderer, canvas, scene, camera, fog, intoSeaPicture } = createStage(
   pageElement('err'),
   pageElement('hint'),
@@ -221,6 +225,7 @@ const breaker = createBreaker({
 });
 
 // ---- what stands and grows on the island, and what lives there ----
+uniforms.uCoralRock.value = createCoralRockPicture(plantPhotographs.coralRock, maxAnisotropy);
 const rocks = createRocks({
   random: randomStream('rocks'),
   island,
@@ -238,6 +243,8 @@ const isletZones = createIsletZones(
 const palms = createPalms({
   random: randomStream('palms'),
   youngRandom: randomStream('young palms'),
+  awayRandom: randomStream('palms away from home'),
+  addedFrondsRandom: randomStream('fronds added to the palms'),
   standingRoom,
   groundHeight: island.groundHeight,
   landmarks,
@@ -285,7 +292,7 @@ const tussocks = createGrass({
 });
 uniforms.uTreeCover.value = createTreeCoverMap(
   [...palms.crowns, ...plants.crowns],
-  plants.lyingWood,
+  [...plants.lyingWood, ...rocks.shades],
   tussocks,
 );
 createBeachFinds({
@@ -299,6 +306,7 @@ const reef = createReef({
   randomStream,
   island,
   groundHeight: island.groundHeight,
+  groundAsDrawn: terrain.shape,
   landmarks,
   isInRock: rocks.isInRock,
   uniforms,
@@ -394,6 +402,9 @@ const spray = createSpray({
 
 // ---- the page's controls ----
 const view = createView(renderer, camera);
+// (a phone starts with its leaves cut hard, and the debug panel's switch smooths them: what the smooth edges
+// cost its graphics card, and whether its driver draws them rightly, it has yet to say)
+if (window.devicePixelRatio >= HARD_LEAF_EDGES_FROM) instanceCells.cutLeavesHard(true);
 const quality = createAutomaticQuality(
   renderer,
   view,

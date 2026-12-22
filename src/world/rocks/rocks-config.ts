@@ -4,12 +4,12 @@ export type RockKind = 'boulder' | 'crag' | 'slab' | 'karst' | 'cobble';
 
 /** How a kind's surface is drawn (rock-colour.glsl). */
 export interface RockSurface {
-  /** The size of the surface pattern: more is finer. */
+  /** How many times the skin of coral rock (coral-rock-picture.ts) is laid along a metre: more is finer. */
   scale: number;
-  /** How strongly cracks, pits and grain show. */
-  crack: number;
+  /** How strongly the skin's lumps catch the light, 1 as scanned; how dark its hollows are; how much of its bare pale coral shows. */
+  relief: number;
   pit: number;
-  bump: number;
+  bare: number;
   /** How pale the tops go in the sun. */
   bleach: number;
   /** How much white crust the tide leaves. */
@@ -45,21 +45,22 @@ export const rocksConfig = {
     /** Big rounded-angular blocks with flat fracture faces and a few cracks; brown to grey. */
     boulder: {
       seeds: [11, 23, 37],
-      detail: 7,
+      detail: 9,
       detailFromAfar: 2,
-      sitsAbove: 0.16,
+      // (its widest line under the sand, which laps up it: set higher, it perched)
+      sitsAbove: -0.12,
       liesLevel: false,
-      surface: { scale: 0.11, crack: 0.7, pit: 0.4, bump: 0.9, bleach: 0.5, barnacle: 0.7 },
-      tint: { darkest: 0.25, range: 0.15, warmth: [0.25, 0.08, -0.2] },
+      surface: { scale: 0.8, relief: 1, pit: 0.6, bare: 0.55, bleach: 0.35, barnacle: 0.7 },
+      tint: { darkest: 0.25, range: 0.15, warmth: [0.13, 0.05, -0.1] },
     },
     /** Dark, jagged rock with sharp ridges, standing in or at the water. */
     crag: {
       seeds: [5, 19],
       detail: 8,
       detailFromAfar: 3,
-      sitsAbove: 0.2,
+      sitsAbove: 0.04,
       liesLevel: false,
-      surface: { scale: 0.15, crack: 0.5, pit: 0.5, bump: 0.8, bleach: 0.25, barnacle: 0.5 },
+      surface: { scale: 0.7, relief: 1.2, pit: 0.7, bare: 0.25, bleach: 0.2, barnacle: 0.5 },
       tint: { darkest: 0.2, range: 0.09, warmth: [0.15, 0.08, -0.12] },
     },
     /** Low ledges of beachrock: flat-topped, stepped at the edges, half buried along the waterline. */
@@ -69,7 +70,7 @@ export const rocksConfig = {
       detailFromAfar: 2,
       sitsAbove: 0.05,
       liesLevel: true,
-      surface: { scale: 0.13, crack: 0.75, pit: 0.5, bump: 0.9, bleach: 0.3, barnacle: 0.4 },
+      surface: { scale: 0.6, relief: 1, pit: 0.6, bare: 0.7, bleach: 0.3, barnacle: 0.4 },
       tint: null,
     },
     /** Old reef limestone: grey, pitted and spiky, at the back of the beach and on the horns. */
@@ -79,8 +80,8 @@ export const rocksConfig = {
       detailFromAfar: 5,
       sitsAbove: -0.1,
       liesLevel: true,
-      surface: { scale: 0.36, crack: 0.6, pit: 0.9, bump: 1.2, bleach: 0.3, barnacle: 0.2 },
-      tint: { darkest: 0.33, range: 0.1, fixed: [1, 1.01, 1.02] },
+      surface: { scale: 1.1, relief: 1.2, pit: 0.7, bare: 0.35, bleach: 0.3, barnacle: 0.2 },
+      tint: { darkest: 0.27, range: 0.1, fixed: [1.03, 1, 0.95] },
     },
     /** Small stones scattered round the others, and the ring round the campfire. */
     cobble: {
@@ -89,7 +90,7 @@ export const rocksConfig = {
       detailFromAfar: 0,
       sitsAbove: 0.2,
       liesLevel: false,
-      surface: { scale: 0.5, crack: 0.25, pit: 0.3, bump: 0.5, bleach: 0.4, barnacle: 0.4 },
+      surface: { scale: 2.2, relief: 0.8, pit: 0.5, bare: 0.6, bleach: 0.4, barnacle: 0.4 },
       tint: { darkest: 0.36, range: 0.3, warmth: [0.18, 0.06, -0.14] },
     },
   } satisfies Record<RockKind, RockKindConfig>,

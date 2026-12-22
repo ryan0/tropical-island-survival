@@ -233,6 +233,10 @@ seen through clear water as brown and olive patches; coral heads rising from san
 several kinds on top; clams; reef fish in small parties that spread through the lagoon; short sea-grass beds.
 Ryan plans more reef passes later.
 
+*Corals (22 December 2026, for Ryan to judge):* boulders are domes of lobes, dark in the creases; tables flare from a
+stalk to a thin, ragged, pale rim, in one to three tiers; staghorn is a thicket; a stand is of one kind and one
+colour, and stands cover the high ground of the reef's slopes, which were bare. Five of five to a fresh judge.
+
 *Rejected:* kelp (replaced by short sea grass); bare platform tops; heads that sat on the sand without blending in;
 heads as platforms of cracked rock; one lacy mottle on every kind of coral; a table coral as a flat many-sided
 disc; the old-reef ground round a head ending in a straight line at the waterline where the head stands near
@@ -515,7 +519,16 @@ of grey gravel, the trees' litter under their crowns and creepers running out fr
 of the real thing (`ROADMAP.md`, "The third sitting"; `DECISIONS.md` 20). The lawn is gone. Ryan, before it
 was tried: "judge both what looks best and as well fits a real island".
 
-*Rejected:* tide lines that read as contour lines; one pebble per cell ("polka dots"); rocks made of noise
+*Leaves' edges (22 December 2026, for Ryan to judge on the desktop):* smooth, near and far, where they were staircases of
+dots that crawled as the eye turned.
+
+*Hollows, shells and shade (22 December 2026, for Ryan to judge):* a hollow is a narrow, broken crescent of shade
+with a bright wall across from it, and the floor between as light as the sand; shells are bleached, with now and then
+a faint pink one. Shade on our sand was suspected of being too dark and measured right: 77 to 96 of 255 against 72 to
+99 in the photographs. What lies in a tree's shade has only a quarter of the relief the sun gives it.
+
+*Rejected:* tide lines that read as contour lines; hollows as soft grey ovals (smudges), and with an even rim all
+round (craters); large shells all salmon pink; one pebble per cell ("polka dots"); rocks made of noise
 ("crumpled dark paper"); relief strong enough to read as dirt; ground cover as blotches of noise, and as lawn;
 a scatter of grey stones on white sand (a leopard's coat: a lone stone is bleached pale).
 
@@ -616,6 +629,9 @@ than green, no less green than red), their mean, and that as a share of the same
   and 0.36 to 0.59 of blue to 1 of green (middle 0.49), and are 0.39 to 0.55 as light as the sand beside them.
   Ours were as light, and too pure a green: 1.33 and 0.41.
 - **Palm crowns** in seven of them: 1.05 to 1.27 of green to red (middle 1.16); ours 1.32, now 1.14 to 1.27.
+  Every dot of a crown that is not sky, sorted from dark to light in thirds (nine photographs, 22 December 2026): the
+  darkest third is 0.30 to 0.48 as light as the lightest (0.36 on the average). Ours was 0.39 to 0.50, and is 0.34 to
+  0.43 (`docs/DECISIONS.md`, 65). A critic's "too olive" was this: a crown lit alike all through.
 - **Kind by kind, close:** naupaka 1.14 to 1.55 (its own green is right, and vivid); beach sunflower 1.5 to 1.56;
   morning glory 1.04 to 1.13 (a yellow olive); bunchgrass 1.10 to 1.18 with three fifths as much blue as green
   (grey); the fern 1.26; the pea 1.28 to 1.38; young palms about 1.17; the spider lily 1.18 to 1.30.
@@ -668,6 +684,12 @@ exposure.
 
 *Still weak (Ryan, 19 November 2026):* the "sky box/stars/moon ... could use refinement for realism and
 aesthetics".
+
+*Clouds against the photographs (22 December 2026, for Ryan to judge):* flat bases all at one height, lumps with
+dark creases between them, crisp edges; a broken row of small cumulus along the horizon even on a clear day; high
+cloud broken into ripples; at sunset the clouds' bodies slate and only their edges burning. A fresh judge took them
+over the old in five pairs of five. (The test pictures draw the sky from a picture 1024 dots wide and the page from
+one of 4096: clouds are judged on the page, or with the harness set to the page's width.)
 
 *Night (19 November 2026):* a full moon that rises out of the sea in the east as the sun
 sets, pale in the dusk with a path of glitter under it, crosses the sky at an even pace, stands high over the

@@ -82,7 +82,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
   photographs"). What is drawn by the hundred has its
   corners shared, its cards cut to their leaves, and stands in small squares, and of the nearest things only
-  those in view are drawn (`docs/DECISIONS.md`, 51); a plant's room is still measured by its cards uncut, so
+  those in view are drawn (`docs/DECISIONS.md`, 51); squares out of reach are hidden by the block, for three.js
+  goes through every object in the scene at every drawing (58); a plant's room is still measured by its cards uncut, so
   that cutting them moves nothing. What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`),
   builds are timed against each other on this machine's own card (`tools/look/card-time.ts`), and a saving is
   kept where a fresh helper, shown a build with it and one without from the same views (the build's stamp
@@ -97,6 +98,10 @@ Ryan directs it and judges it on his phone; Claude writes it.
   every shader that colours inside three.js's Lambert has it (`src/shaders/sunlight-under-water.ts`).
 - A coral is known by its surface: a picture of real ones (`src/world/reef/coral-surface-picture.ts`) is read
   by the coral's shader, and each model says which surface it has. A coral head is one great boulder coral.
+  Every coral is built of branches and moulded balls by one builder, which the crabs share
+  (`src/world/moulded-mesh.ts`; `docs/DECISIONS.md`, 52), and corals stand in stands of one kind and colour down
+  the reef's slopes. A coral is hollow underneath, so each is stood by its whole foot on the triangles that are
+  drawn (`src/world/reef/reef-footing.ts`; `tools/look/coral-feet.ts` counts what hangs, and none is the bar).
 - To an eye under water, the water between it and a thing takes the thing's colour with distance, red first
   (`src/shaders/shared/through-water.glsl`). Every material gets that from three.js's fog, which has a second
   case for it (`src/sea/water-as-fog.ts`: the same place writes each thing's depth into the picture above); the

@@ -17,6 +17,7 @@ import {
   setGoes,
 } from './dissolving';
 import { withCornersShared } from './shared-corners';
+import { cutHardForNow } from './plants/smooth-edges';
 
 // three.js draws an instanced mesh in full, on screen or not, in the picture and again in the
 // shadow pass. So a finished, static instanced mesh (plants, rocks) is regrouped into one mesh
@@ -90,6 +91,9 @@ export interface InstanceCells {
    * stipple; or all is as usual again.
    */
   cutNothingOut(isNothingCutOut: boolean): void;
+  /** A debug switch: every leaf cut out all or nothing, dot by dot, or with smooth edges as usual. */
+  cutLeavesHard(isHard: boolean): void;
+  readonly areLeavesCutHard: boolean;
   readonly isNothingCutOut: boolean;
   /** Every square's meshes of a kind, for the debug panel's measuring. */
   meshesOf(kind: InstanceKind): readonly InstancedMesh[];
@@ -121,6 +125,22 @@ interface Cell {
   simplerOnlyCasts: { now: boolean } | null;
 }
 
+/**
+ * The squares of one stretch of ground that are shown to one distance, whatever their kinds.
+ * three.js walks through every object of the scene for each picture and each shadow it draws,
+ * shown or not: a block none of whose squares is near enough to be shown is passed over as one.
+ * (The corals round the whole atoll had doubled the scene, to sixteen thousand objects, and a
+ * frame's own program took a fifth longer, over land as over the reef: 22 December 2026.)
+ */
+interface Block {
+  group: Group;
+  middle: Vector3;
+  /** Further from its middle than this, none of its squares is shown. */
+  reach: number;
+  cells: Cell[];
+}
+
+const BLOCK_SIZE = 64;
 const USUAL_CELL_SIZE = 64;
 // A layer the camera does not draw: a kind that is left out is put on it. (Not `visible`, which says
 // which of a square's two shapes is drawn.)
@@ -133,13 +153,14 @@ const Z = 14;
 
 export function createInstanceCells(scene: Scene): InstanceCells {
   // Only the squares that change with distance; the rest are left to three.js.
-  const cells: Cell[] = [];
+  const blocks = new Map<string, Block>();
   const meshesOfKind: Record<InstanceKind, InstancedMesh[]> = { plants: [], rocks: [], coral: [] };
   const kindsLeftOut = new Set<InstanceKind>();
   const namesLeftOut = new Set<string>();
   const stippled = new Set<Material>();
   let isDrawnWhole = false;
   let isNothingCutOut = false;
+  let areLeavesCutHard = false;
   /** What each material's picture cuts out below, while the debug switch has it cut nothing out. */
   const cutOutBelow = new Map<Material, number>();
   let keepBindings = true;
@@ -152,6 +173,23 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   squares.matrixAutoUpdate = false;
   squares.updateMatrixWorld = () => undefined;
   scene.add(squares);
+
+  /** The block a square is in that stands here and is shown so far off (0: however far). */
+  function blockAt(middle: Vector3, shownWithin: number): Block {
+    const [across, down] = [Math.floor(middle.x / BLOCK_SIZE), Math.floor(middle.z / BLOCK_SIZE)];
+    const key = `${shownWithin} ${across} ${down}`;
+    const existing = blocks.get(key);
+    if (existing !== undefined) return existing;
+    const block: Block = {
+      group: new Group(),
+      middle: new Vector3((across + 0.5) * BLOCK_SIZE, 0, (down + 0.5) * BLOCK_SIZE),
+      reach: 0,
+      cells: [],
+    };
+    blocks.set(key, block);
+    squares.add(block.group);
+    return block;
+  }
 
   /** Takes a mesh out of every drawing while its kind or its name is left out, and puts it back on the layers it was on. */
   function sortOntoLayers(kind: InstanceKind, mesh: InstancedMesh): void {
@@ -175,6 +213,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     count: number,
     middle: Vector3,
     radius: number,
+    parent: Group,
     full: InstancedMesh | null,
     material: Material | Material[] = whole.material,
     shadowMaterial?: Material,
@@ -207,8 +246,40 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     const { customDepthMaterial } = whole as { customDepthMaterial?: Material };
     const depthMaterial = shadowMaterial ?? customDepthMaterial;
     if (depthMaterial !== undefined) mesh.customDepthMaterial = depthMaterial;
-    squares.add(mesh);
+    parent.add(mesh);
     return mesh;
+  }
+
+  /** Shows the shape of one square that belongs at the eye's distance from it. */
+  function updateCell(cell: Cell, cameraPosition: Vector3, areShadowsDue: boolean): void {
+    const distance = cameraPosition.distanceTo(cell.middle) - cell.radius;
+    // How far it has gone from sight altogether, over the last of the way to where it is
+    // shown no more; and how far its full shape has given way to its simpler one.
+    const goneFromSight =
+      cell.shownWithin === 0
+        ? 0
+        : Math.min(1, Math.max(0, 1 + (distance - cell.shownWithin) / DISSOLVES_OVER));
+    const fullGone =
+      cell.simpler === null
+        ? 0
+        : Math.min(1, Math.max(0, 1 + (distance - cell.simplerBeyond) / DISSOLVES_OVER));
+    const isShown = goneFromSight < 1;
+    const isCloseUp = cell.closeUp !== null && distance < cell.closeUpWithin;
+    cell.full.visible = isShown && fullGone < 1 && !isCloseUp;
+    if (cell.closeUp !== null) cell.closeUp.visible = isShown && isCloseUp;
+    if (cell.simpler === null || cell.goes.simpler === null) {
+      setGoes(cell.goes.full, goneFromSight, false);
+      return;
+    }
+    setGoes(cell.goes.full, fullGone, false);
+    // (the simpler shape takes the dots the full one leaves; and it is the one that goes
+    // from sight, far beyond where the two change places)
+    if (goneFromSight > 0) setGoes(cell.goes.simpler, goneFromSight, false);
+    else setGoes(cell.goes.simpler, 1 - fullGone, true);
+
+    const casts = areShadowsDue && cell.simplerOnlyCasts !== null;
+    cell.simpler.visible = isShown && (fullGone > 0 || casts);
+    if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = fullGone === 0;
   }
 
   return {
@@ -231,6 +302,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       const simplerShape = simpler === null ? null : withCornersShared(simpler.shape);
       const closeUpShape = closeUp === null ? null : withCornersShared(closeUp.shape);
       const made: InstancedMesh[] = [];
+      const comesAndGoes = simpler !== null || closeUp !== null || shownWithin !== 0;
       for (const instances of instancesByCell.values()) {
         const middle = new Vector3();
         for (const instance of instances) {
@@ -254,7 +326,9 @@ export function createInstanceCells(scene: Scene): InstanceCells {
         }
 
         const count = instances.length;
-        const full = addCellMesh(whole, fullShape, count, middle, radius + reach, null);
+        const block = comesAndGoes ? blockAt(middle, shownWithin) : null;
+        const parent = block?.group ?? squares;
+        const full = addCellMesh(whole, fullShape, count, middle, radius + reach, parent, null);
         const cellMatrices = full.instanceMatrix.array as Float32Array;
         instances.forEach((instance, index) => {
           const from = instance * NUMBERS_IN_A_MATRIX;
@@ -273,7 +347,15 @@ export function createInstanceCells(scene: Scene): InstanceCells {
 
         let simplerMesh: InstancedMesh | null = null;
         if (simplerShape !== null) {
-          simplerMesh = addCellMesh(whole, simplerShape, count, middle, radius + reach, full);
+          simplerMesh = addCellMesh(
+            whole,
+            simplerShape,
+            count,
+            middle,
+            radius + reach,
+            parent,
+            full,
+          );
           simplerMesh.visible = false;
           made.push(simplerMesh);
         }
@@ -285,6 +367,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             count,
             middle,
             radius + reach,
+            parent,
             full,
             closeUp.material,
             closeUp.shadowMaterial,
@@ -310,7 +393,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           };
           simplerOnlyCasts = onlyCasts;
         }
-        if (simplerMesh !== null || closeUpMesh !== null || shownWithin !== 0) {
+        if (block !== null) {
           // Each of the square's shapes that comes and goes by degrees carries how far gone it
           // is: in a list of attributes of its own, the shape's own being every square's.
           const goes = { full: createGoes(), simpler: simplerMesh === null ? null : createGoes() };
@@ -325,7 +408,9 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             dissolvingByStipple(simplerMesh.material);
             for (const each of [simplerMesh.material].flat()) stippled.add(each);
           }
-          cells.push({
+          const shownTo = shownWithin === 0 ? Infinity : shownWithin;
+          block.reach = Math.max(block.reach, block.middle.distanceTo(middle) + radius + shownTo);
+          block.cells.push({
             full,
             simpler: simplerMesh,
             closeUp: closeUpMesh,
@@ -344,35 +429,11 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     },
 
     update(cameraPosition, areShadowsDue) {
-      for (const cell of cells) {
-        const distance = cameraPosition.distanceTo(cell.middle) - cell.radius;
-        // How far it has gone from sight altogether, over the last of the way to where it is
-        // shown no more; and how far its full shape has given way to its simpler one.
-        const goneFromSight =
-          cell.shownWithin === 0
-            ? 0
-            : Math.min(1, Math.max(0, 1 + (distance - cell.shownWithin) / DISSOLVES_OVER));
-        const fullGone =
-          cell.simpler === null
-            ? 0
-            : Math.min(1, Math.max(0, 1 + (distance - cell.simplerBeyond) / DISSOLVES_OVER));
-        const isShown = goneFromSight < 1;
-        const isCloseUp = cell.closeUp !== null && distance < cell.closeUpWithin;
-        cell.full.visible = isShown && fullGone < 1 && !isCloseUp;
-        if (cell.closeUp !== null) cell.closeUp.visible = isShown && isCloseUp;
-        if (cell.simpler === null || cell.goes.simpler === null) {
-          setGoes(cell.goes.full, goneFromSight, false);
-          continue;
-        }
-        setGoes(cell.goes.full, fullGone, false);
-        // (the simpler shape takes the dots the full one leaves; and it is the one that goes
-        // from sight, far beyond where the two change places)
-        if (goneFromSight > 0) setGoes(cell.goes.simpler, goneFromSight, false);
-        else setGoes(cell.goes.simpler, 1 - fullGone, true);
-
-        const casts = areShadowsDue && cell.simplerOnlyCasts !== null;
-        cell.simpler.visible = isShown && (fullGone > 0 || casts);
-        if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = fullGone === 0;
+      for (const block of blocks.values()) {
+        const isNear = cameraPosition.distanceTo(block.middle) < block.reach;
+        block.group.visible = isNear;
+        if (!isNear) continue;
+        for (const cell of block.cells) updateCell(cell, cameraPosition, areShadowsDue);
       }
     },
 
@@ -425,6 +486,14 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     },
     get isNothingCutOut() {
       return isNothingCutOut;
+    },
+    cutLeavesHard(isHard) {
+      areLeavesCutHard = isHard;
+      const materials = new Set(meshesOfKind.plants.flatMap(({ material }) => material));
+      for (const material of materials) cutHardForNow(material, isHard);
+    },
+    get areLeavesCutHard() {
+      return areLeavesCutHard;
     },
     meshesOf: (kind) => meshesOfKind[kind],
     adopt(kind, mesh) {

@@ -38,7 +38,7 @@ export const coralSurfaceConfig = {
     /** A pit's radius as a share of that spacing: the rest is the pale wall between pits. */
     pitRadiusShare: 0.6,
     /** The pits' share of the pattern's strength; the lumps have the rest. */
-    pitShare: 0.35,
+    pitShare: 0.62,
     /** From one lump's top to the next, and a lump's radius as a share of that, the smallest and the largest. */
     lumpSpacing: 0.045,
     lumpRadiusShares: [0.55, 0.75] as const,
@@ -51,7 +51,7 @@ export const coralSurfaceConfig = {
     /** From one wart's middle to the next. */
     spacing: 0.0055,
     /** A wart's radius as a share of the spacing, the smallest and the largest: under a half leaves dark gaps between. */
-    radiusShares: [0.5, 0.68] as const,
+    radiusShares: [0.4, 0.54] as const,
     /** Above 1, a wart's top is a small bright spot; below, a broad cap. */
     topPower: 0.8,
     /** The size of the clumps of higher warts, and how much lower the warts stand between them. */

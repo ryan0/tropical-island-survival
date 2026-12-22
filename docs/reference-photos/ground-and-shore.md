@@ -57,3 +57,13 @@ low coral island, not an atoll.
 | `laysan-weathered-coconut-on-sand-close.jpg` | [Starr-130914-1454-Cocos nucifera-face like nut-North Desert-Laysan (24594216864).jpg](https://commons.wikimedia.org/wiki/File:Starr-130914-1454-Cocos_nucifera-face_like_nut-North_Desert-Laysan_(24594216864).jpg) | Forest and Kim Starr | CC BY 3.0 US | One old nut on coarse pale coral sand, from above at arm's length, sun: the husk worn away to a grey, weathered shell showing its three eyes, a ruff of frayed brown fibre, a hard shadow, coral grit and shell bits round it. |
 | `midway-pile-of-coconuts-and-dead-fronds.jpg` | [Starr-080610-8218-Cocos nucifera-seedling pile-Cannon School field Sand Island-Midway Atoll (24825703031).jpg](https://commons.wikimedia.org/wiki/File:Starr-080610-8218-Cocos_nucifera-seedling_pile-Cannon_School_field_Sand_Island-Midway_Atoll_(24825703031).jpg) | Forest and Kim Starr | CC BY 3.0 US | Portrait, overcast: a heap of fallen nuts weathered grey-brown, some sprouting, among grey dead frond midribs, leaf bases and old flower stalks on white coral gravel; young palms behind, two albatross chicks in the pile. |
 | `cocos-keeling-hermit-crab-on-dead-fronds-and-sand.jpg` | [Red Hermit Crab (25258271946).jpg](https://commons.wikimedia.org/wiki/File:Red_Hermit_Crab_(25258271946).jpg) | David Stanley | CC BY 2.0 | At ground level, close, soft light: strips of dead frond, grey-brown and splitting, lying on fine grey-white coral sand with a greenish tinge, and a bright red hermit crab in a shell. |
+
+## Added 22 December 2026
+
+For the crabs: the horned ghost crab, from Wikimedia Commons, each its scaled copy (960 pixels across).
+
+| File | Title on Commons | Author | Licence | What it shows |
+|---|---|---|---|---|
+| `ghost-crab-horned-standing-1.jpg` | Horned Ghost Crab(Ocypoda ceratophthalma) -1.jpg | Drew Avery | CC BY 2.0 | In a wet hollow of rock, from the front and above: a grey, square-shouldered body, one claw twice the other, orange eyes with horns |
+| `ghost-crab-horned-close-8.jpg` | Horned Ghost Crab(Ocypoda ceratophthalma) -8.jpg | Drew Avery | CC BY 2.0 | On coral rock, from above: the back's outline, widest at the front, its legs folded beside it |
+| `ghost-crab-krabi-side.jpg` | Ocypode-ceratophthalma-horned-ghost-crab-krabi-thailand.jpg | Rushenb | CC BY-SA 3.0 | Standing on sand at its own height: legs that arch higher than the body, pale claws held low, tall horned eyes |

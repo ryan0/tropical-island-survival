@@ -13,6 +13,7 @@ import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { BLADE_STRIPS, BLADES_PICTURE_DARKER_BY, STRIP_SHARE_WORN } from './grass-blades';
 import type { CrossedCards, Tussock } from './grass-config';
 import { lightLeavesFromBothSides } from './leaf-light';
+import { smoothEdged } from './smooth-edges';
 
 /** Which way each of so many crossed cards runs from the middle to its right edge (radians, from x towards z). */
 export function cardDirections(count: number): number[] {
@@ -387,7 +388,7 @@ export function createSwayingMaterial(
   // (a tuft's blades are a dot or two across in its picture: coloured to their edges)
   keepCoverageFarOff(map, TUFT_CUTOFF, true);
   const material = lightLeavesFromBothSides(
-    new MeshLambertMaterial({ map, alphaTest: TUFT_CUTOFF, side: DoubleSide }),
+    smoothEdged(new MeshLambertMaterial({ map, alphaTest: TUFT_CUTOFF, side: DoubleSide })),
     name,
   );
   const lightLeaves = material.onBeforeCompile.bind(material);

@@ -183,6 +183,8 @@ export interface LandToLeaveOut {
     | 'isDrawnWhole'
     | 'cutNothingOut'
     | 'isNothingCutOut'
+    | 'cutLeavesHard'
+    | 'areLeavesCutHard'
     | 'keepBindings'
     | 'setKeepBindings'
   >;
@@ -335,6 +337,16 @@ export function frameCostSwitches(
         land.instanceCells.cutNothingOut(on);
       },
       isOn: () => land.instanceCells.isNothingCutOut,
+    },
+    {
+      // A leaf's edge covers a part of each dot it crosses (smooth-edges.ts), and the graphics card
+      // mixes there what is before with what is behind. This cuts it all or nothing, as it was
+      // until 22 December 2026, to read what the mixing costs the phone.
+      label: 'hard leaf edges',
+      set(on) {
+        land.instanceCells.cutLeavesHard(on);
+      },
+      isOn: () => land.instanceCells.areLeavesCutHard,
     },
     {
       label: 'hide ground',

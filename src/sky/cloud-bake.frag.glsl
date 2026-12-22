@@ -22,6 +22,7 @@ uniform vec2 uPictureSize;
 #include "../shaders/shared/noise"
 #include "cloud-field"
 #include "distance-up-to"
+#include "sky-picture-layout"
 
 // The highest any cloud's top reaches; the walk gives up this far out.
 const float CLOUD_LAYER_TOP = 7.2;
@@ -35,8 +36,13 @@ const int STEPS_TO_SUN = 6;
 const float FIRST_STEP_TO_SUN = 0.07;
 const float STEP_TO_SUN_GROWTH = 1.8;
 // How much a km of full cloud hides of what is behind it, and how much it dims the sunlight passing through it.
-const float CLOUD_OPACITY = 11.0;
+const float CLOUD_OPACITY = 16.0;
 const float SUNLIGHT_OPACITY = 5.0;
+// How much of the light gets into the creases between a cloud's fine lumps.
+const float CREASE_LIGHT = 0.72;
+// The light that has bounced about inside a cloud, beside the straight beam's; and what share of it at sunset.
+const float BOUNCED_LIGHT = 0.76;
+const float BOUNCED_AT_SUNSET = 0.4;
 // The depth of air in which cloud is lost in haze.
 const float HAZE_DEPTH = 70.0;
 // Once only this much shows through the clouds, nothing further away is worth walking to.
@@ -44,6 +50,10 @@ const float NEARLY_HIDDEN = 0.012;
 // The cirrus: one thin sheet this high up, drifting this many times as fast as the cloud field.
 const float CIRRUS_HEIGHT = 9.0;
 const float CIRRUS_DRIFT = 7.5;
+// Its ripples: the fine lumps' picture spread over this many km, and how much of the sheet's opacity is theirs.
+const vec2 CIRRUS_RIPPLES_REPEAT = vec2(9.0, 4.5);
+const float CIRRUS_RIPPLED = 0.75;
+const float CIRRUS_BRIGHTEST = 1.5;
 // The brightest that sunlit cloud gets (1 + 1.3, where the forward scatter is strongest): red is divided by it
 // to fit in the picture.
 const float BRIGHTEST_SUNLIT = 2.3;
@@ -65,7 +75,7 @@ void main() {
   // The direction this dot shows.
   vec2 uv = gl_FragCoord.xy / uPictureSize;
   float bearing = (uv.x - 0.5) * FULL_TURN;
-  float elevation = QUARTER_TURN * (0.5 * uv.y + 0.5 * uv.y * uv.y);
+  float elevation = elevationOfRow(uv.y);
   vec3 direction = vec3(cos(bearing) * cos(elevation), sin(elevation), sin(bearing) * cos(elevation));
 
   // Where the line of sight enters the cloud layer and where it leaves it (or gives up, FURTHEST_WALKED out).
@@ -77,9 +87,17 @@ void main() {
   // finer); where the weather map says cloud may be, each is walked in PARTS_OF_A_STEP. The walk starts at a
   // different point of the first step on every dot so that the steps do not show as bands.
   float stepGrowth = pow(leavesAt / entersAt, 1.0 / float(STEPS_OUT));
-  float partsOffset = hash(gl_FragCoord.xy + uFieldPlace.w);
-  float startsPartway = hash(gl_FragCoord.yx * 1.3 + uFieldPlace.w);
+  // (Of every four dots that touch, each starts in a quarter of its own, by chance within it: the sky blends
+  // them as it reads them, and by chance alone what was left was a grain like rain.)
+  vec2 inFour = mod(floor(gl_FragCoord.xy), 2.0);
+  float quarter = 0.25 * (2.0 * abs(inFour.x - inFour.y) + inFour.y);
+  float partsOffset = quarter + 0.25 * hash(gl_FragCoord.xy + uFieldPlace.w);
+  float startsPartway = fract(quarter + 0.5) + 0.25 * hash(gl_FragCoord.yx * 1.3 + uFieldPlace.w);
   float stepStart = entersAt * pow(stepGrowth, startsPartway - 1.0);
+
+  // (The low sun's light is spent before it has bounced far into a cloud: at sunset a cloud's body is slate, and
+  // only its edges burn.)
+  float bounces = BOUNCED_LIGHT * mix(BOUNCED_AT_SUNSET, 1.0, smoothstep(0.02, 0.35, uLightDirection.y));
 
   // Cloud scatters light mostly onward: brighter looking towards the sun through thin cloud.
   float forwardScatter = 1.0 + 1.3 * pow(max(dot(direction, uLightDirection), 0.0), 5.0);
@@ -93,20 +111,27 @@ void main() {
     vec2 weatherOfStep = weatherAt(stepMiddle);
     float heightAtStepStart = direction.y * stepStart + stepStart * stepStart * curve;
     if (weatherOfStep.x > 0.01 && heightAtStepStart < weatherOfStep.y) {
+      float partLength = stepLength / float(PARTS_OF_A_STEP);
       for (int j = 0; j < PARTS_OF_A_STEP; j++) {
-        vec3 p = direction * (stepStart + stepLength * (float(j) + partsOffset) / float(PARTS_OF_A_STEP));
+        vec3 p = direction * (stepStart + partLength * (float(j) + partsOffset));
         // (the weather read afresh at every point: one reading a step shows as rings)
-        vec2 cloudHere = cloudAt(p, weatherAt(p), true);
+        vec3 cloudHere = cloudAt(p, weatherAt(p), true);
         if (cloudHere.x > 0.003) {
           // (the steps towards the sun are of a length that varies from dot to dot, or they show as rings)
-          float stepsVary = 0.55 + 0.9 * hash(gl_FragCoord.xy * 1.7 + float(j) * 13.1 + uFieldPlace.w);
+          float stepsVary = 0.55 + 0.9 * fract(quarter + 0.25 * hash(gl_FragCoord.xy * 1.7 + float(j) * 13.1
+            + uFieldPlace.w) + 0.382 * float(j));
           float depthTowardsSun = cloudTowardsSun(p, FIRST_STEP_TO_SUN * stepsVary) * SUNLIGHT_OPACITY;
           float straightBeam = exp(-depthTowardsSun);
           // (light that has bounced about inside the cloud gets much deeper than a straight beam)
-          float bouncedLight = 0.68 * exp(-depthTowardsSun * 0.22);
-          float sunlit = max(straightBeam, bouncedLight) * forwardScatter;
-          float skylit = 0.5 + 0.5 * cloudHere.y;
-          float opacity = 1.0 - exp(-CLOUD_OPACITY * cloudHere.x * stepLength / float(PARTS_OF_A_STEP));
+          float bouncedLight = bounces * exp(-depthTowardsSun * 0.22);
+          // (and less of any light gets into the creases between a cloud's lumps, which the walk towards the sun
+          // is too coarse to find: it is they that make a cauliflower of it)
+          // (far off they are finer than the picture's dots, and were a crumble)
+          float creasesShow = 1.0 - smoothstep(12.0, 30.0, stepStart);
+          float outOfCrease = 1.0 - (1.0 - CREASE_LIGHT) * creasesShow * (1.0 - smoothstep(0.15, 0.6, cloudHere.z));
+          float sunlit = max(straightBeam, bouncedLight) * forwardScatter * outOfCrease;
+          float skylit = (0.5 + 0.5 * cloudHere.y) * outOfCrease;
+          float opacity = 1.0 - exp(-CLOUD_OPACITY * cloudHere.x * partLength);
           float haze = 1.0 - exp(-stepStart / HAZE_DEPTH);
           float clearOfHaze = 1.0 - haze;
           vec3 lightParts = vec3(clearOfHaze * sunlit / BRIGHTEST_SUNLIT, clearOfHaze * skylit, haze);
@@ -129,8 +154,13 @@ void main() {
     float streaks = broadStreaks * 0.62 + fineStreaks * 0.38;
     float haze = 1.0 - exp(-toCirrus / HAZE_DEPTH);
     float clearOfHaze = 1.0 - haze;
-    float opacity = smoothstep(0.55, 0.85, streaks) * 0.42 * smoothstep(0.05, 0.6, uCloudCover);
-    vec3 lightParts = vec3(clearOfHaze * forwardScatter * 0.8 / BRIGHTEST_SUNLIT, clearOfHaze, haze);
+    // (and broken into ripples, as a high sheet is: at sunset they are what the whole sky's colour is in)
+    float ripples = readShapeNoise(vec3(cirrusPoint / CIRRUS_RIPPLES_REPEAT, 0.3)).g;
+    float opacity = smoothstep(0.5, 0.85, streaks) * (0.18 + CIRRUS_RIPPLED * ripples)
+      * smoothstep(0.05, 0.6, uCloudCover);
+    // (it is thin: before the sun it is bright, and not a white sheet)
+    float throughSheet = 0.8 * min(forwardScatter, CIRRUS_BRIGHTEST);
+    vec3 lightParts = vec3(clearOfHaze * throughSheet / BRIGHTEST_SUNLIT, clearOfHaze, haze);
     gathered += showsThrough * opacity * lightParts;
     showsThrough *= 1.0 - opacity;
   }

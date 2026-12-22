@@ -37,7 +37,7 @@ interface TreeCrown {
   /** How its rosettes are set and stand (leaf-masses.ts). */
   rosettes: Pick<
     LeafMass,
-    'facesSky' | 'hasNoSecondLayer' | 'cupped' | 'shell' | 'darkensBelow' | 'sprigCells'
+    'facesSky' | 'hasNoSecondLayer' | 'cupped' | 'shell' | 'darkensBelow' | 'hollows' | 'sprigCells'
   >;
   /** A limb's end carries so many rosettes for a mass of the size given, each so large, down to so far below its middle. */
   toALimb: number;
@@ -56,6 +56,9 @@ interface TreeCrown {
    */
   hasTwigs: boolean;
 }
+
+/** The dark hollows between the clumps of a tree's crown (leaf-masses.ts). */
+const HOLLOWS = { apart: 1.3, deep: 0.22, dark: 0.34 };
 
 /** One ridge of a tree's foot may fall this share short of another's reach: no two roots are of a size. */
 const A_FOOTS_RIDGES_ARE_UNEVEN_BY = 0.6;
@@ -168,7 +171,13 @@ const HELIOTROPE: RosetteTree = {
   crown: {
     below: 0.1,
     tallness: 0.56,
-    rosettes: { facesSky: 0.3, hasNoSecondLayer: true, cupped: 0.62, shell: [0.88, 1.03] },
+    rosettes: {
+      facesSky: 0.3,
+      hasNoSecondLayer: true,
+      cupped: 0.62,
+      shell: [0.88, 1.03],
+      hollows: HOLLOWS,
+    },
     // (enough to close the crown: with fewer, sky showed between them and each was a leaf afloat)
     // (a whorl is two hands across and they lie edge over edge, over a dark inside: a sixth
     // smaller, with a paler and thinner inside, the crown was "a hollow shell" with sky through it)
@@ -279,6 +288,7 @@ const CORDIA: RosetteTree = {
       cupped: 0.4,
       shell: [0.88, 1.03],
       darkensBelow: 0.3,
+      hollows: HOLLOWS,
       // (one spray in sixteen is the one in flower: one in four, a tree was "hung with oranges")
       sprigCells: [0, 1, 3, 0, 1, 3, 0, 1, 3, 0, 1, 3, 0, 1, 3, 2],
     },

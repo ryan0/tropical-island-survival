@@ -1,5 +1,6 @@
 // Declarations for the rock colouring, put in front of three.js's Lambert fragment shader by rock-material.ts.
-// rock-colour.glsl also needs the defines ROCK_SCALE, ROCK_CRACK, ROCK_PIT, ROCK_BUMP, ROCK_BLEACH and ROCK_BARNACLE:
+// rock-colour.glsl also needs the defines ROCK_SCALE, ROCK_RELIEF, ROCK_PIT, ROCK_BARE, ROCK_BLEACH, ROCK_BARNACLE
+// and CORAL_ROCK_STEEPEST:
 // one set for each kind of rock, written by rock-material.ts.
 
 // the height of the still sea surface
@@ -25,6 +26,8 @@ uniform vec3 uSunDirection;
 uniform vec4 uWakeSteps[WAKE_STEPS];
 uniform vec4 uWakeWays[WAKE_STEPS];
 uniform vec4 uWader;
+// a metre of old coral rock (coral-rock-picture.ts): red how light, green how high, blue and alpha its slopes
+uniform sampler2D uCoralRock;
 // the detail texture: red and green the slope of small waves, blue soft blotches, alpha a net of thin lines
 uniform sampler2D uDetail;
 // the caustics texture: the net of light on what lies under the water

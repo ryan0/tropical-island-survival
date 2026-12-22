@@ -3,8 +3,9 @@
 // place of <color_fragment>, wrapped in braces. It starts from the colour painted on the model (diffuseColor, already
 // multiplied by vColor) and leaves the result there for three.js to light, with the sun's light as netOfLight and
 // shadowFilledIn say (shaders/sunlight-under-water.ts). Needs uDetail, uCoralSurface, uCameraPosition,
-// vSurfacePosition, vSurfaceFacing, vSurfaceKind, seaTint, netOfLightUnderSea and shadowFilledUnderSea from
-// coral-declarations.glsl, and the defines CORAL_SURFACE_SPAN and CORAL_SURFACE_AVERAGES (reef-material.ts).
+// vSurfacePosition, vSurfaceFacing, vSurfaceKind, uSunDirection, seaTint, netOfLightUnderSea and
+// shadowFilledUnderSea from coral-declarations.glsl, and the defines CORAL_SURFACE_SPAN, CORAL_SURFACE_DOTS and
+// CORAL_SURFACE_AVERAGES (reef-material.ts).
 
 // The net of light falls on what looks up. A coral is all knobs and branches, which its model's facing only
 // roughly follows: so no part of one is taken to look up less than this.
@@ -19,7 +20,22 @@ const float HAND_MOTTLE_SCALE = 2.3;
 const float CORAL_TINT_STRENGTH = 0.5;
 // How much darker a hollow of the coral's surface is, and how much lighter what stands proud, than its shade
 // overall (the picture's whole range is 1).
-const float SURFACE_RELIEF = 0.9;
+const float SURFACE_RELIEF = 0.62;
+// The surface's relief is lit, too: this many metres from the bottom of a hollow to the top of what stands proud
+// by it, and how much of a facet's turn to or from the light shows (under water light comes from all round).
+const float RELIEF_HEIGHT = 0.0045;
+const float RELIEF_LIT = 0.75;
+// And a boulder coral's knobs, a hand's breadth across, which its model is too coarse to have: how high they
+// stand (m), and how much darker than its shade overall the hollows between them are.
+const float KNOB_HEIGHT = 0.035;
+const float KNOB_HOLLOWS = 0.7;
+// (they are the soft blotches of the coral's own picture, which is laid on from three sides and streaks none; this
+// is the lightest a soft one is, coral-surface-config.ts: the crisp patches above it are colour, and stand no higher)
+const float KNOB_TOPS = 0.75;
+// Under the sea the light is scattered, and comes from every side: what is turned from the sun is this much
+// brighter there than three.js's one lamp and its sky leave it. (A coral with the sun behind it was a black shape;
+// in reference-photos/under-water those are half as bright as the rest.)
+const float TURNED_AWAY_FILLED = 0.8;
 // Blotches: the picture's alpha between which a pale patch comes in, and what it multiplies the colour by.
 const vec2 BLOTCHES_FROM = vec2(0.66, 0.76);
 const vec3 PALE_BLOTCH = vec3(1.22, 1.2, 1.14);
@@ -45,15 +61,20 @@ diffuseColor.rgb *= (0.9 + 0.2 * broadBlotches) * (0.84 + 0.32 * handBlotches);
 vec3 facing = vSurfaceFacing * vSurfaceFacing;
 facing *= facing * facing;
 facing /= facing.x + facing.y + facing.z + 1e-6;
-vec3 onSurface = vSurfacePosition / CORAL_SURFACE_SPAN;
+// (The branchlets of a table are four times as far apart as the picture's warts: a surface that is warty twice over
+// is a table's, and has the picture read four times as large.)
+float isTable = step(1.5, vSurfaceKind.z);
+vec3 surfaceKind = min(vSurfaceKind, 1.0);
+vec3 onSurface = vSurfacePosition / (CORAL_SURFACE_SPAN * (1.0 + 3.0 * isTable));
 vec4 surface = texture2D(uCoralSurface, onSurface.zy) * facing.x
   + texture2D(uCoralSurface, onSurface.xz) * facing.y
   + texture2D(uCoralSurface, onSurface.xy) * facing.z;
-float standsProud = dot(surface.rgb, vSurfaceKind) - dot(CORAL_SURFACE_AVERAGES, vSurfaceKind);
+float standsProud = dot(surface.rgb, surfaceKind) - dot(CORAL_SURFACE_AVERAGES, surfaceKind);
 diffuseColor.rgb *= 1.0 + SURFACE_RELIEF * standsProud;
 // (and pale patches, where it is growing or has been bitten, on any kind: the picture's own blotches, and
 // only where the broad ones allow, so that the picture's repeat does not show on a big coral)
-float hasSurface = min(vSurfaceKind.x + vSurfaceKind.y + vSurfaceKind.z, 1.0);
+float knobs = min(surface.a, KNOB_TOPS);
+float hasSurface = min(surfaceKind.x + surfaceKind.y + surfaceKind.z, 1.0);
 float palePatch = smoothstep(BLOTCHES_FROM.x, BLOTCHES_FROM.y, 0.55 * surface.a + 0.45 * broadBlotches);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * PALE_BLOTCH, palePatch * hasSurface);
 
@@ -61,6 +82,26 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * PALE_BLOTCH, palePat
 // polyps makes it. (Under water the light comes from all round, and without this a branch was a flat plank
 // and a mound a flat disc.)
 vec3 facingOut = normalize(vSurfaceFacing);
+// (Which way the relief tips each facet of the skin, from how its height changes from dot to dot: a coral lit
+// smooth, with its warts painted on, is a rubber toy. By the sun, and by the sky for what looks up.)
+vec3 stepAcross = dFdx(vSurfacePosition);
+vec3 stepUp = dFdy(vSurfacePosition);
+vec3 alongA = cross(stepUp, facingOut);
+vec3 alongB = cross(facingOut, stepAcross);
+float stepsArea = dot(stepAcross, alongA);
+// (Nearer than the picture's own dots can be told apart, its height goes up by steps of those dots: there the
+// relief is let go, or a coral at a hand's breadth is knitted.)
+float dotsApart = length(stepAcross) * CORAL_SURFACE_DOTS / (CORAL_SURFACE_SPAN * (1.0 + 3.0 * isTable));
+vec2 rises = vec2(dFdx(standsProud), dFdy(standsProud)) * RELIEF_HEIGHT * (1.0 + 3.0 * isTable)
+  * smoothstep(0.35, 1.0, dotsApart)
+  + vec2(dFdx(knobs), dFdy(knobs)) * KNOB_HEIGHT * vSurfaceKind.y;
+diffuseColor.rgb *= 1.0 + KNOB_HOLLOWS * (knobs - 0.5 * KNOB_TOPS) * vSurfaceKind.y;
+vec3 facetFacing = normalize(abs(stepsArea) * facingOut
+  - (stepsArea < 0.0 ? -1.0 : 1.0) * (rises.x * alongA + rises.y * alongB) + facingOut * 1e-9);
+float facetLit = dot(facetFacing - facingOut, 0.65 * uSunDirection + vec3(0.0, 0.35, 0.0));
+diffuseColor.rgb *= clamp(1.0 + RELIEF_LIT * facetLit, 0.45, 1.6);
+float turnedAway = smoothstep(0.25, -0.55, dot(facingOut, uSunDirection));
+diffuseColor.rgb *= 1.0 + TURNED_AWAY_FILLED * turnedAway * smoothstep(0.0, 1.0, depthUnderSeaTint(vSurfacePosition));
 float seenSquareOn = abs(dot(facingOut, normalize(uCameraPosition - vSurfacePosition)));
 diffuseColor.rgb *= mix(EDGE_ON_DARKER, 1.0, seenSquareOn);
 
@@ -68,4 +109,5 @@ diffuseColor.rgb *= mix(EDGE_ON_DARKER, 1.0, seenSquareOn);
 diffuseColor.rgb = seaTint(diffuseColor.rgb, vSurfacePosition, CORAL_TINT_STRENGTH);
 netOfLight = netOfLightUnderSea(vSurfacePosition, max(facingOut.y, CORAL_FACES_UP_AT_LEAST));
 shadowFilledIn = shadowFilledUnderSea(vSurfacePosition);
+outOfShadow = getShadowMask();
 sunPastBody = sunPastOwnBody(vSurfacePosition);

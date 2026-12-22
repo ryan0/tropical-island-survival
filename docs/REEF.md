@@ -24,6 +24,9 @@ this. A number here is a good guide, not a fact.
 - **Overhangs, caves and roofed channels are wanted in time.** They may be better as things of their own, set on
   the ground, than as ground: we shall see. Until then they are open channels and potholes.
 
+**22 December 2026:** the corals are built from photographs of them and stand in stands down the slopes to 13 m
+(`docs/DECISIONS.md`, 52). Seen in passing and not mended: on the steep fore reef a pyramid of bare rock stands alone.
+
 ## The order of work
 
 1. The reef's shape and depth, from the list below.

@@ -47,13 +47,18 @@ import type { WaterMaterials } from './water-materials';
 
 const config = seaConfig.underWaterPicture;
 // Things on this layer are not drawn into the picture: the sea's surfaces, the sky and all else
-// that takes no fog, and whatever stands still and wholly above the sea. The eye sees this layer
-// and the first.
+// that takes no fog. The eye sees this layer and the first.
 const NOT_IN_PICTURE = 1;
 // Things on this layer are drawn into the picture alone, while one is drawn: what stands still
 // and wholly under the lowest the sea's surface goes (and casts no shadow: three.js draws the
 // shadows by what the frame's own drawing sees).
 const ONLY_IN_PICTURE = 2;
+// Things on this layer stand still and wholly above the sea. They are not drawn into the picture
+// either; and an eye under the water never sees one, since the surface over it is a window of sky
+// and a mirror, and nothing shows through (water.frag.glsl, seenFromUnderWater). So for such an eye
+// they are left out of the frame, but for the shadows they cast on the floor. (They were drawn
+// behind the surface: two fifths of a frame's triangles at a coral head, 22 December 2026.)
+const CLEAR_OF_SEA = 3;
 // The ground is drawn second of all that is solid (world/terrain.ts), and the sea's backing after it.
 const BACKING_DRAWN_AFTER_GROUND = 2;
 // Where in an instance's matrix its place is.
@@ -242,6 +247,18 @@ export function createUnderWaterPicture(
   picture.texture.encoding = renderer.outputEncoding;
   uniforms.uUnderWaterPicture.value = picture.texture;
   camera.layers.enable(NOT_IN_PICTURE);
+  camera.layers.enable(CLEAR_OF_SEA);
+
+  // (three.js draws the shadows by what the frame's own camera sees, once it has listed what is
+  // to go onto the screen: between the two the camera is given back what the eye does not see.)
+  let isLandLeftOut = false;
+  const { shadowMap } = renderer;
+  const drawShadows = shadowMap.render.bind(shadowMap);
+  shadowMap.render = (lights, ofScene, seenBy) => {
+    seenBy.layers.enable(CLEAR_OF_SEA);
+    drawShadows(lights, ofScene, seenBy);
+    if (isLandLeftOut) seenBy.layers.disable(CLEAR_OF_SEA);
+  };
 
   const screen = new Vector2();
   let areSofterCopiesKept = hasSofterCopies;
@@ -330,8 +347,10 @@ export function createUnderWaterPicture(
             : isSquareOfInstances
               ? areAllClearOfSea(thing, seaLevel, seaReach)
               : isClearOfSea(thing, seaLevel);
-        if (takesNoFog(thing.material) || isClear) {
+        if (takesNoFog(thing.material)) {
           thing.layers.set(NOT_IN_PICTURE);
+        } else if (isClear) {
+          thing.layers.set(CLEAR_OF_SEA);
         } else if (
           thing.userData.staysUnderTheSea === true ||
           (isSquareOfInstances &&
@@ -353,6 +372,10 @@ export function createUnderWaterPicture(
       // of all that moved under a swimmer on the reef flat, and it turned Ryan's stomach.)
       const eyeOverRaisingLevel = eyeOverSea - eyeLiftedByWaves;
       uniforms.uEyeOverRaisingLevel.value = eyeOverRaisingLevel;
+
+      isLandLeftOut = isCameraUnderWater && !isSeaDrained;
+      if (isLandLeftOut) camera.layers.disable(CLEAR_OF_SEA);
+      else camera.layers.enable(CLEAR_OF_SEA);
 
       const isDrawn = !isCameraUnderWater && !isSeaDrained;
       uniforms.uPictureDrawn.value = isDrawn ? 1 : 0;
@@ -380,6 +403,7 @@ export function createUnderWaterPicture(
       waterMaterials.show(false);
       intoSeaPicture.begin(eyeOverSea, eyeOverRaisingLevel, uniforms.uRaisingShare.value);
       camera.layers.disable(NOT_IN_PICTURE);
+      camera.layers.disable(CLEAR_OF_SEA);
       ground.drawWhatSeaReaches(camera.position);
       renderer.setRenderTarget(picture);
 
@@ -387,6 +411,7 @@ export function createUnderWaterPicture(
 
       renderer.setRenderTarget(null);
       camera.layers.enable(NOT_IN_PICTURE);
+      camera.layers.enable(CLEAR_OF_SEA);
       drawWhatSeaCovers(isCoveredDrawnTwice);
       backing.position.set(
         camera.position.x,
