@@ -1,5 +1,5 @@
 // The front of a breaking wave that has stood up: where its places lie, as the breaker's own mesh draws it
-// (breaker.vert.glsl) and as the spray that flies off its white water starts from it (spray-veil.vert.glsl).
+// (breaker.vert.glsl) and as the cloud its white water throws up starts from it (surf-cloud.vert.glsl).
 //
 // Needs noise (shaders/shared/noise) and billows.glsl; uBreakerShapes, uBillows and uTime, declared by the includer; and
 // SHAPE_PLACES, SHAPE_FIRST_STAGE, SHAPE_LAST_STAGE and SHAPE_BURST_FORMED_BY (water-materials.ts).
@@ -9,13 +9,13 @@
 const vec2 FRONT_LIES = vec2(0.14, 0.80);
 // White water billows: its lumps stand out from its surface by this share of the wave's height, about their usual
 // height in the picture.
-const float BILLOWS_STAND = 1.1;
+const float BILLOWS_STAND = 0.45;
 const float BILLOWS_USUAL = 0.21;
 // The front of white water is so many wave heights long, along its cross-section.
 const float WHITE_FRONT_LENGTH = 2.3;
 // And it is thrown up higher here than there: the mass stands between these shares of its height, in towers this many
 // metres across that come and go as it runs on (so many a second).
-const vec2 TOWERS_STAND = vec2(0.66, 1.42);
+const vec2 TOWERS_STAND = vec2(0.55, 0.92);
 const float TOWERS_ACROSS = 4.2;
 const float TOWERS_CHANGE = 0.35;
 
@@ -27,6 +27,17 @@ float hollownessOf(float breakerHeight) {
 // How far the lip has landed and burst into the white mass, 0 to 1.
 float landedAt(float crestStage) {
   return smoothstep(1.0, SHAPE_BURST_FORMED_BY, crestStage);
+}
+
+// The white climbs the front of the wave from where the lip lands: how far it has covered a place so high up the front
+// (0 its foot, 1 the crest). It gets there this many stages after the landing, which is what the footage has: above the
+// cloud the lip still falls as a curtain.
+const float WHITE_CLIMBS = 0.60;
+const vec2 WHITE_COMES = vec2(-0.04, 0.16);
+
+float whiteHasClimbed(float crestStage, float upTheFront) {
+  float climb = WHITE_CLIMBS * clamp(upTheFront, 0.0, 1.0);
+  return smoothstep(WHITE_COMES.x, WHITE_COMES.y, crestStage - 1.0 - climb);
 }
 
 // Where a place on the front lies at a stage of the wave's breaking, for a wave so hollow: (ahead of the crest; up from

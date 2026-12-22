@@ -133,14 +133,21 @@ export const seaConfig = {
     directions: 2048,
     /**
      * Dots down, one for each moment from `secondsBefore` the swell crosses the line its waves break
-     * on to `secondsAfter`. The two together must be longer than the main swell's period, so that
-     * there is always a crest in the picture.
+     * on to `secondsAfter`. It must hold a wave for one and a half of the main swell's periods after
+     * that: the breaker's mesh follows it for the first half, and the cloud of its white water the
+     * rest of the way in.
      */
-    moments: 160,
+    moments: 280,
     secondsBefore: 7,
-    secondsAfter: 7,
-    /** The crest is looked for this far either side of that line, at steps this long (metres). */
-    lookedForWithin: 60,
+    secondsAfter: 17.5,
+    /**
+     * A direction in which the swell does not come steadily in, over this many seconds after it
+     * crosses the line, has no crest the breaker's mesh could follow.
+     */
+    steadyFor: 7,
+    /** The crest is looked for from so far outside that line to so far inside it, at steps this long (metres). */
+    lookedForFrom: 60,
+    lookedForTo: 110,
     lookedForEvery: 0.5,
   },
 
@@ -216,6 +223,11 @@ export const seaConfig = {
       { everyColumn: 4, everyRow: 2, within: 200 },
       { everyColumn: 8, everyRow: 3, within: Infinity },
     ],
+    /**
+     * The cloud over its white water (surf-cloud.vert.glsl): a cluster of puffs at every so many of
+     * its columns, so many that lie on the roller and so many that the landing lip throws up.
+     */
+    cloud: { everyColumns: 3, rollers: 7, bursts: 7 },
     /** The crest it draws is never further than this from the line the waves break on (metres). */
     reachFromLine: 75,
   },

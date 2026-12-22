@@ -1,5 +1,6 @@
 import { createCanvas } from '../../core/canvas';
 import type { Rgb } from '../../core/maths';
+import { readPicture } from '../../core/read-picture';
 import atollFern from './pictures/atoll-fern.webp';
 import coconutHusk from './pictures/coconut-husk.webp';
 import beachCreeper from './pictures/beach-creeper.webp';
@@ -78,13 +79,6 @@ export interface PlantPhotographs {
   coralRock: HTMLImageElement;
 }
 
-async function read(file: string): Promise<HTMLImageElement> {
-  const picture = new Image();
-  picture.src = file;
-  await picture.decode();
-  return picture;
-}
-
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
   const files: Record<keyof PlantPhotographs, string> = {
     naupakaLeaf,
@@ -112,7 +106,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     coralRock,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
-  const pictures = await Promise.all(names.map((name) => read(files[name])));
+  const pictures = await Promise.all(names.map((name) => readPicture(files[name])));
   return Object.fromEntries(names.map((name, at) => [name, pictures[at]])) as Record<
     keyof PlantPhotographs,
     HTMLImageElement

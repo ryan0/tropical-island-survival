@@ -149,6 +149,7 @@ varying float vWaterCarried;
 // Piled white water (breaker.vert.glsl): how far this point is part of it, 0 to 1; how far along the mesh's
 // cross-section it lies, in metres; and how high up its front, 0 at its foot to 1 at its top.
 varying vec3 vWhiteMass;
+varying vec3 vLip;
 #endif
 
 #include "../shaders/shared/turns"
@@ -172,6 +173,7 @@ uniform sampler2D uFoam;    // the foam lying on the sea (foam-picture.ts)
 #include "foam-picture-place"
 #endif
 #include "foam-in-this-light"
+#include "white-water-light"
 #include "../shaders/shared/wake-shape"
 
 // The picture of what is under the sea, read at its own dots, whatever softer copies of itself it keeps. (A
@@ -396,31 +398,37 @@ const vec2 MIRRORS_FROM_HIGHER = vec2(0.1, 0.3);
 // Piled white water, lit by the picture of its billows (billows.glsl), read three times: for its billows, for the
 // froth on them, so many times as fine, and for the grain of the froth, finer still. How far the billows tilt it, by
 // the slopes of the heap itself, and how much the other two count beside them (the grain is what makes it water: with
-// the billows alone it looked like something moulded); its colour where it is turned from the sun; what its creases
-// leave of the light; and how much darker its foot is than its top, which stands in its light. (Footage has its shade
-// nearly as light as its sunlit side, and blue-green: darker, it was marble, and grey, it was a snow bank.)
-const float MASS_PUFFS_TILT = 0.45;
+// the billows alone it looked like something moulded). It is lit softly, by the light that goes about in it: from this
+// much where it is turned from the sun to so much more where it faces it. (white-water-light.glsl has its colours. It
+// is seen through the cloud it throws up, and by itself at its foot and on the lowest bores: tilted and shaded more, it
+// was marble.)
+const float MASS_PUFFS_TILT = 0.26;
 const float MASS_FROTH_FINER = 4.0;
-const float MASS_FROTH_TILT = 0.85;
+const float MASS_FROTH_TILT = 0.45;
 const float MASS_GRAIN_FINER = 13.0;
-const float MASS_GRAIN_TILT = 0.55;
-const vec3 MASS_IN_SHADE = vec3(0.76, 0.85, 0.90);
-const vec3 MASS_CREASES = vec3(0.74, 0.84, 0.89);
+const float MASS_GRAIN_TILT = 0.4;
+const vec2 MASS_LIT = vec2(0.62, 0.30);
 // It is not white all through: here and there it is torn so thin that the churned water under it shows, blue-green,
 // in its creases first. So much of the white is gone there at the most, and it is torn where the broad pattern of the
 // foam lies between these.
-const float MASS_TORN = 0.5;
+const float MASS_TORN = 0.22;
 const vec2 MASS_TORN_WHERE = vec2(0.56, 0.38);
-const float MASS_FOOT_IN_SHADE = 0.05;
-// (The light goes about inside it from bubble to bubble, as in a cloud: its sides are lit too, by the first number's
-// share of the light, and what faces the sun by so much more.)
-const vec2 MASS_LIT = vec2(0.58, 1.0);
-// (And the sky lights what faces up, by this share of the light.)
-const float MASS_LIT_BY_SKY = 0.42;
 // White water no thicker than the first of these (metres) is a falling sheet that the sun shines through: it is lit
 // from behind as well, in this colour, and fully so at the second.
 const vec2 SHEET_THICKNESS = vec2(0.6, 0.2);
 const vec3 SHEET_LIT_THROUGH = vec3(0.88, 1.02, 1.01);
+// The falling lip is a curtain: threads of white water drawn out down it, with clear water between them, and grooves
+// where it bends over the crest. They are read from the detail picture twice, fine and broad: so many times round the
+// atoll, and so many times for each metre down the lip.
+const vec2 LIP_THREADS_ROUND = vec2(5300.0, 1310.0) / FULL_TURN;
+const vec2 LIP_THREADS_DOWN = vec2(0.75, 0.24);
+// They do not run straight down: the two lean across each other by so much, and braid.
+const vec2 LIP_THREADS_LEAN = vec2(0.45, -0.16);
+// The white between its threads is this colour where it is thinnest; and so much of it is clear there.
+const vec3 LIP_BETWEEN_THREADS = vec3(0.72, 0.88, 0.89);
+const float LIP_CLEAR = 0.36;
+// How steeply the grooves tilt the water where it bends over.
+const float LIP_GROOVES = 1.1;
 
 // Light bends as it enters water: the sine of its angle to the surface's normal shrinks by this (1 / 1.33).
 const float INTO_WATER = 0.75;
@@ -1094,6 +1102,13 @@ void main() {
   // And the puffs of the white mass a landed lip throws up, which only the breaker's mesh draws, and which stands out
   // by the same picture.
   #ifdef WATER_IS_BREAKER
+  // (The lip's threads: they start from its tip and go with it.)
+  vec4 lipFine = texture2D(uDetail, vec2(directionFromCentre * LIP_THREADS_ROUND.x + vLip.y * LIP_THREADS_LEAN.x,
+    vLip.y * LIP_THREADS_DOWN.x));
+  vec4 lipBroad = texture2D(uDetail, vec2(directionFromCentre * LIP_THREADS_ROUND.y + vLip.y * LIP_THREADS_LEAN.y,
+    0.4 + vLip.y * LIP_THREADS_DOWN.y));
+  // (whiter towards its tip)
+  float lipThread = smoothstep(0.20, 0.74, 0.5 * (lipFine.b + lipBroad.b) + 0.22 * (vLip.x - 0.5));
   vec2 onBillows = billowsPlace(directionFromCentre, vWhiteMass.y);
   vec4 massPuffs = texture2D(uBillows, onBillows);
   vec4 massFroth = texture2D(uBillows, onBillows * MASS_FROTH_FINER + vec2(0.37, uTime * 0.11));
@@ -1103,12 +1118,17 @@ void main() {
     * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN);
   float massOpenness = 0.45 * massPuffs.a + 0.30 * massFroth.a + 0.25 * massGrain.a;
   float whiteMass = vWhiteMass.x * awayFromSeam;
-  float upTheMass = smoothstep(0.0, 0.8, vWhiteMass.z);
+  float massHeightsUp = vWhiteMass.z;
+  float ofLip = vLip.z * awayFromSeam;
+  float lipGroove = (0.6 * (lipFine.r - 0.5) + 0.7 * (lipBroad.r - 0.5)) * ofLip * (1.0 - smoothstep(0.15, 0.6, vLip.x));
   #else
   vec2 massSlope = vec2(0.0);
   float massOpenness = 1.0;
   float whiteMass = 0.0;
-  float upTheMass = 1.0;
+  float massHeightsUp = 1.0;
+  float ofLip = 0.0;
+  float lipThread = 0.0;
+  float lipGroove = 0.0;
   #endif
 
   // One slow reading, 250 m across and drifting, for the wind's gusts and slicks (below).
@@ -1228,6 +1248,7 @@ void main() {
   float steep = clamp(1.0 - waveNormal.y, 0.0, 1.0);
   vec2 alongWave = vec2(-waveNormal.z, waveNormal.x) / max(length(waveNormal.xz), 1e-3);
   vec2 ripplesOnSlope = surfaceSlope * (1.0 - CALMER_ON_FACES * steep) - alongWave * faceLine * FACE_LINES_TILT * steep;
+  ripplesOnSlope += vec2(-xz.y, xz.x) / max(distanceFromCentre, 1e-3) * lipGroove * LIP_GROOVES;
   float isFace = 0.0;
   #ifdef WATER_STANDS_STEEP
   isFace = smoothstep(FACE_RIPPLES_FROM.x, FACE_RIPPLES_FROM.y, steep);
@@ -1854,15 +1875,14 @@ void main() {
       vec3 massTilt = -(alongShore * massSlope.x + cross(waveNormal, alongShore) * massSlope.y);
       vec3 foamNormal = normalize(waveNormal + (rippleTilt + lumps) * laidFromAbove
         + steepLumps * piledUp * (1.0 - whiteMass) + massTilt * whiteMass);
-      vec3 foamInShade = mix(SHADED_FOAM, MASS_IN_SHADE, whiteMass);
       float facesSun = dot(foamNormal, uSunDirection);
-      float lit = mix(facesSun * 1.1 + 0.2, facesSun * MASS_LIT.y + MASS_LIT.x + MASS_LIT_BY_SKY * foamNormal.y, whiteMass);
-      vec3 foamShade = mix(foamInShade, vec3(1.06), clamp(lit, 0.0, 1.0));
+      vec3 foamShade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
       foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
-      foamShade *= mix(vec3(1.0), MASS_CREASES, whiteMass * (1.0 - massOpenness));
-      foamShade *= 1.0 - MASS_FOOT_IN_SHADE * whiteMass * (1.0 - upTheMass);
+      foamShade = mix(foamShade, whiteWaterLight(MASS_LIT.x + MASS_LIT.y * facesSun, massHeightsUp), whiteMass);
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
       foamShade = mix(foamShade, SHEET_LIT_THROUGH * (0.86 + 0.28 * fallingStreak), 0.75 * fallingSheet * uDaylight);
+      foamShade = mix(foamShade, mix(LIP_BETWEEN_THREADS, vec3(1.04), lipThread), ofLip);
+      foam *= 1.0 - LIP_CLEAR * ofLip * (1.0 - lipThread);
       // (thin foam is a film, with no lumps to stand in each other's shade)
       foamShade = mix(vec3(1.0), foamShade, max(thickFoam, whiteMass));
       colour = mix(colour, foamColour * foamThickness * foamShade, foam);
@@ -1870,6 +1890,11 @@ void main() {
   }
   // water under a few cm deep is invisible unless it carries foam
   opacity = max(opacity * smoothstep(0.01, 0.12, waterDepth), foam * smoothstep(0.0, 0.045, waterDepth));
+
+  #ifdef WATER_IS_BREAKER
+  // (Behind the thin sheet of a lip is the wave that throws it, and not the reef the picture of the floor would show.)
+  opacity = mix(opacity, 1.0, ofLip);
+  #endif
 
   #ifdef WATER_STOPS_AFTER_FOAM
   gl_FragColor = vec4(colour, opacity);

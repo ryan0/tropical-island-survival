@@ -550,3 +550,19 @@ the git tag `build-78`.
     *Tried before it:* read by the place along the cross-section, the ripples boiled; by where the water lay at rest, they
     were drawn out sixfold, to the texture's own dots; by their place on the sea, they ran up an upright face nearly
     twice as fast as the wave goes and out over its top.
+74. **Spray is a cloud of puffs that were worked out as things with depth** (22 December 2026; `surf-cloud.vert.glsl`,
+    `surf-puffs.ts`, `tools/spray-pictures/bake-puffs.ts`; Ryan: "too much like styrofoam"). However its surface was
+    shaded, white water drawn as a mesh was a solid with an edge: moulded, then marble. Footage has no surface there at
+    all, but a cloud: bright along its top, blue-grey below, nearly nothing inside to look at. So the mesh is now the low
+    core of it, and soft puffs that face the eye give it its height and its edge. A pattern torn out of a round ball
+    drew leaves with veins; what made it spray was a picture of eight puffs, each followed through in depth beforehand
+    with the light followed out of it again (60 KB): how deep it is, and what light it has from above, the right and
+    the left. Every puff is placed by the wave model alone and nothing is kept from frame to frame, so the cloud goes
+    with any wave of any size, and stops when the clock does. It costs at most 4 in the hundred of a frame on the desktop's card, at the moment
+    there is most of it.
+75. **The white climbs the wave's front from where the lip lands** (22 December 2026; `whiteHasClimbed` in
+    `breaker-front.glsl`). The mesh and the cloud turned white from foot to crest within two tenths of a second, and in
+    motion the wave blew up. In the footage, seen along a peeling wave, the lip goes on falling as a curtain above the
+    cloud for most of a second. One rule for both. The curtain is threads of white with clear water between them, read
+    twice, fine and broad, leaning across each other: running side by side they were a fence. *Tried and taken out:*
+    tearing the lip's edge into teeth, which were bites when large and stitches when small.

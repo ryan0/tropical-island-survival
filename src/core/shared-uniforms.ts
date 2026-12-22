@@ -69,6 +69,8 @@ export type SharedUniforms = Record<string, IUniform> &
     uBreakerShapes: { value: Texture | null };
     /** The billows of white water, once they are made (sea/billows-picture.ts). */
     uBillows: { value: Texture | null };
+    /** The puffs of spray a breaking wave throws up, once they are read (sea/surf-puffs.ts). */
+    uSurfPuffs: { value: Texture | null };
     /** 1 while that mesh is drawn: the sea then leaves out the strip it draws (sea/breaker.ts). */
     uBreakerShown: { value: number };
     /** How big the groundswell (x) and the windswell (y) are now, as shares of their usual size (sea/sea-state.ts). */
@@ -168,6 +170,7 @@ export function createSharedUniforms(
     uCrests: { value: null },
     uBreakerShapes: { value: null },
     uBillows: { value: null },
+    uSurfPuffs: { value: null },
     uBreakerShown: { value: 1 },
     uSwellStrengths: { value: new Vector2(1, 1) },
     uFoam: { value: null },

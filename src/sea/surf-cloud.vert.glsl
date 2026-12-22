@@ -1,0 +1,204 @@
+// The cloud of white water a breaking wave throws up: soft puffs that face the eye, over the breaker's own mesh
+// (breaker.vert.glsl), which is the solid water under them. Water beaten to spray has no skin: seen by its mesh alone it
+// was a folded cloth.
+//
+// Every puff is placed by the wave model at its own stretch of the crest, from the stage of the wave's breaking there and
+// its height, and by nothing that is kept from frame to frame: so the cloud goes with any wave, of any size and from any
+// side, and a stopped clock stops it. There are two kinds (`aPuff.z`, below and above BURSTS_FROM):
+//   the roller's   lie on the front of the white water for as long as it runs, and tumble down it, one after another
+//   the burst's    are thrown up where the lip lands, once, rise in an arc and sink back
+// The breaker's mesh lets its wave go to follow the next one, while its white water still runs in. So there are the
+// roller's puffs twice, for the wave at the reef and for the one before it (from EARLIER_WAVES_FROM up): as the one
+// becomes the other each puff of the first is where its twin of the second takes over.
+//
+// position: (x, z) is the unit vector outwards from the atoll's centre, y nothing. aPuff: (the corner's place on the
+// puff, -1 to 1 across and up; the puff's number, evenly from 0 to 1 over its kind, the bursts' one more; a number of
+// its own, 0 to 1).
+// Needs what breaker.vert.glsl needs of the wave (waves, crest-place, breaker-state, breaker-front).
+// Read docs/DEVICE_NOTES.md first: no function here has out or inout parameters, there are no loops, and nothing
+// branches once the position is put together.
+attribute vec4 aPuff;
+
+uniform float uTime;
+uniform float uSeaLevel;
+uniform float uDebugMode;
+uniform sampler2D uBreakerShapes;
+uniform sampler2D uBillows;
+uniform vec3 uSunDirection;
+
+varying vec2 vOnPicture;    // where in the picture of puffs
+varying vec3 vPuff;    // (how thick it is, 0 to 1; how far it has come apart, 0 to 1; how little the wave shades itself, 0
+                       // to 1)
+varying vec4 vLitFrom;    // the shares of its light that come from above, the right, the left and the eye's side
+varying float vHeightsUp;    // how far over the water at its foot, in the wave's heights
+
+#include "waves"
+#include "crest-place"
+#include "breaker-state"
+#include "billows"
+#include "../shaders/shared/noise"
+#include "breaker-front"
+
+const float BURSTS_FROM = 1.5;
+const float EARLIER_WAVES_FROM = 3.5;
+// A roller's puff lives so many seconds, and moves down the front over this much of its path; the first and the last
+// places on the path where one starts (FRONT_LIES has where the front begins and ends).
+const float ROLLER_SECONDS = 1.5;
+const float ROLLER_TUMBLES = 0.16;
+const vec2 ROLLERS_START = vec2(0.24, 1.06);
+// Its radius, in wave heights, from one puff to the next; and how far it stands out of the front, in radii.
+const vec2 ROLLER_RADIUS = vec2(0.38, 0.85);
+// (thinner than a burst's: it blurs the water it lies on)
+const float ROLLER_THICK = 0.8;
+const float ROLLER_STANDS_OUT = 0.22;
+// A bore this high, in metres, begins to have them, and one this high has them all.
+const vec2 ROLLERS_FROM = vec2(0.10, 0.30);
+// On a low bore they are no narrower than this many metres either side, or there would be gaps between them.
+const float ROLLER_WIDE_AT_LEAST = 0.75;
+// (nor lower than so many)
+const float ROLLER_HIGH_AT_LEAST = 0.20;
+// A wave this low is too thin to stand in its own shade, and one this high does.
+const vec2 SHADES_ITSELF_FROM = vec2(0.4, 1.3);
+// The burst: thrown up between these stages of the wave's breaking (a stage after the landing is 1.2 s), it goes up at
+// such a speed and is pulled back so hard, both in wave heights and stages: the arc the footage has, a second and a
+// half up. Some of it goes higher than the rest.
+const vec2 BURST_THROWN = vec2(0.92, 1.18);
+const float BURST_LASTS = 2.3;
+const vec2 BURST_RISES = vec2(0.70, 1.50);
+const float BURST_FALLS = 0.62;
+// It is thrown higher here than there, by these shares, in clumps so many metres along the crest.
+const vec2 BURST_CLUMPS = vec2(0.55, 1.25);
+const float CLUMPS_ACROSS = 5.0;
+const vec2 BURST_RADIUS = vec2(0.30, 0.74);
+// It starts so far ahead of the crest and drifts back over it, in wave heights.
+const vec2 BURST_AHEAD = vec2(1.05, 0.45);
+const float BURST_SCATTERS = 0.35;
+// The picture (surf-puffs.ts): so many puffs side by side, the first of them billows, the rest thrown up from a point at
+// their foot. So many of the burst's puffs are of those.
+const float PUFFS_IN_PICTURE = 8.0;
+const float BILLOWS_IN_PICTURE = 5.0;
+const float BURST_IS_THROWN = 0.5;
+// The most a puff is turned either way: its picture has the light in it, and light comes from above.
+const float PUFFS_TURN = 0.45;
+// The sky's light beside the sun's.
+const vec4 SKY_LIGHTS_FROM = vec4(0.45, 0.10, 0.10, 0.25);
+// Near the eye a puff is gone: one an arm's length away is a wall.
+const vec2 PUFFS_FADE = vec2(1.5, 6.0);
+
+// One of a puff's own numbers, 0 to 1, from the one it was given.
+float ownNumber(float own, float which) {
+  return fract(own * (7.13 + 11.31 * which) + 0.37 * which);
+}
+
+void main() {
+  vec2 outwards = position.xz;
+  float th = atan(outwards.y, outwards.x);
+  float wavesAgo = step(EARLIER_WAVES_FROM, aPuff.z);
+  float isBurst = step(BURSTS_FROM, aPuff.z) - wavesAgo;
+  float number = aPuff.z - 2.0 * isBurst - 4.0 * wavesAgo;
+  float own = aPuff.w;
+
+  vec4 crestPlace = crestOfWave(outwards, th, wavesAgo);
+  float held = (1.0 - wavesAgo) * crestPlaceAt(outwards, th).w;
+  vec2 heading = crestPlace.yz;
+  vec2 crestPoint = outwards * crestPlace.x;
+  vec4 breaking = breakingAt(crestPoint, uTime);
+  float crestStage = breaking.x;
+  float waveHeight = max(breaking.z, 0.1);
+  float isHeld = smoothstep(HELD_TO_STAND.x, HELD_TO_STAND.y, held);
+  float stoodUp = standsAsBreaker(crestStage) * breaking.y * isHeld;
+  float landed = landedAt(crestStage);
+  float alongCrest = th * crestPlace.x;
+  float crestLevel = waveF(crestPoint, uTime).x;
+
+  // A roller's puff: on the front, a little further down it at each moment of its life.
+  float lifeNow = uTime / ROLLER_SECONDS + own;
+  float ofLife = fract(lifeNow);
+  float ownNow = fract(own + 0.618 * floor(lifeNow));
+  // (more of them start high than low: along its top the solid water's edge has to be hidden)
+  float startsAt = mix(ROLLERS_START.x, ROLLERS_START.y, pow(max(number, 1e-3), 0.75) + 0.12 * (ownNumber(ownNow, 1.0) - 0.5));
+  float partWay = clamp(startsAt - ROLLER_TUMBLES * ofLife, FRONT_LIES.x + 0.03, FRONT_LIES.y - 0.01);
+  vec2 onFront = frontPoint(partWay, crestStage, hollownessOf(breaking.w)).xy;
+  float frontHeight = onFront.y;
+  onFront.y *= towerOfMass(alongCrest, partWay, landed);
+  float ofWhiteWater = brokenAt(crestStage) * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;
+  float rollerRadius = mix(ROLLER_RADIUS.x, ROLLER_RADIUS.y, ownNumber(ownNow, 2.0) * ownNumber(ownNow, 2.0)) * (0.75 + 0.5 * ofLife);
+  // (where the wave is the wave model's own low bore, its front is the model's)
+  float modelAhead = (FRONT_LIES.y - partWay) / (FRONT_LIES.y - FRONT_LIES.x);
+  vec2 onModel = crestPoint + heading * 1.5 * modelAhead * waveHeight;
+  float modelHeight = waveF(onModel, uTime).x;
+  vec2 rollerPlace = mix(onModel, crestPoint + heading * onFront.x * waveHeight, stoodUp)
+    + heading * ROLLER_STANDS_OUT * rollerRadius * waveHeight;
+  float standsOut = billowsStandOut(th, -downWhiteFront(partWay, waveHeight)) + ROLLER_STANDS_OUT * rollerRadius;
+  float rollerHeight = mix(modelHeight, crestLevel + (onFront.y - 1.0) * waveHeight, stoodUp) + standsOut * waveHeight;
+  float climbed = whiteHasClimbed(crestStage, frontHeight);
+  float rollerThick = ROLLER_THICK * max(stoodUp * climbed, ofWhiteWater * mix(1.0, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
+    * (1.0 - smoothstep(0.6, 1.0, ofLife));
+
+  // The burst's: thrown once, at its own moment after the lip lands.
+  float thrownAt = mix(BURST_THROWN.x, BURST_THROWN.y, ownNumber(own, 3.0));
+  float since = max(crestStage - thrownAt, 0.0);
+  // (more of it goes high than stays low: the roller's puffs lie there)
+  float higher = sqrt(ownNumber(own, 4.0));
+  float clump = mix(BURST_CLUMPS.x, BURST_CLUMPS.y,
+    smoothstep(0.2, 0.8, noise(vec2(alongCrest / CLUMPS_ACROSS, floor(uTime / MAIN_SWELL_PERIOD)))));
+  float upBy = clump * mix(BURST_RISES.x, BURST_RISES.y, higher) * since - BURST_FALLS * since * since;
+  float ageOfBurst = clamp(since / BURST_LASTS, 0.0, 1.0);
+  float ownSize = ownNumber(own, 5.0);
+  float burstRadius = mix(BURST_RADIUS.x, BURST_RADIUS.y, sqrt(ageOfBurst)) * (0.55 + 0.75 * ownSize * ownSize);
+  float burstAhead = mix(BURST_AHEAD.x, BURST_AHEAD.y, ageOfBurst) + BURST_SCATTERS * (ownNumber(own, 6.0) - 0.5);
+  vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight;
+  float footLevel = waveF(crestPoint + heading * BURST_AHEAD.x * waveHeight, uTime).x;
+  float burstHeight = footLevel + (0.5 * burstRadius + max(upBy, 0.0)) * waveHeight;
+  float burstThick = stoodUp * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst));
+
+  vec2 p = mix(rollerPlace, burstPlace, isBurst);
+  float height = mix(rollerHeight, burstHeight, isBurst);
+  float radius = max(mix(rollerRadius, burstRadius, isBurst) * waveHeight, (1.0 - isBurst) * ROLLER_HIGH_AT_LEAST);
+  // (scattered along the crest, too)
+  vec2 along = vec2(-outwards.y, outwards.x);
+  p += along * (ownNumber(own, 7.0) - 0.5) * waveHeight * 0.8;
+
+  // The hard limit, as the breaker's own mesh has it.
+  vec3 rest = vec3(outwards.x * crestPlace.x, uSeaLevel, outwards.y * crestPlace.x);
+  vec3 displacement = vec3(p.x, uSeaLevel + height, p.y) - rest;
+  vec3 limited = clamp(displacement, vec3(-20.0, -4.0, -20.0), vec3(20.0, 11.0, 20.0));
+  vec3 excess = abs(limited - displacement);
+  float isWithinLimit = (excess.x + excess.y + excess.z < 1e-5) ? 1.0 : 0.0;
+  vec3 middle = isWithinLimit > 0.5 ? rest + limited : rest;
+
+  float thick = mix(rollerThick, burstThick, isBurst) * isWithinLimit
+    * smoothstep(PUFFS_FADE.x, PUFFS_FADE.y, distance(cameraPosition, middle));
+  // (one that cannot be seen is drawn as a point, which costs nothing)
+  float size = radius * step(0.004, thick);
+  vec4 inView = viewMatrix * vec4(middle, 1.0);
+  // (no two alike: each is turned a little its own way, and half of them are drawn the other way about)
+  float ownKind = ownNumber(ownNow, 8.0);
+  float isThrown = isBurst * step(ownKind, BURST_IS_THROWN);
+  float turned = (ownNumber(own, 9.0) - 0.5) * 2.0 * PUFFS_TURN;
+  float mirrored = ownNumber(own, 10.0) < 0.5 ? -1.0 : 1.0;
+  vec2 turnedBy = vec2(cos(turned), sin(turned));
+  vec2 corner = vec2(aPuff.x * turnedBy.x - aPuff.y * turnedBy.y, aPuff.x * turnedBy.y + aPuff.y * turnedBy.x);
+  float wide = max(radius, (1.0 - isBurst) * ROLLER_WIDE_AT_LEAST * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
+  inView.xy += corner * vec2(wide, size);
+  gl_Position = projectionMatrix * inView;
+  // Drawn over the water it lies on: its depth is tested as if it stood its own radius nearer the eye.
+  vec4 nearer = projectionMatrix * vec4(inView.xy, min(inView.z + size + 0.45 * waveHeight * step(1e-4, size), -0.1), 1.0);
+  gl_Position.z = mix(gl_Position.z, nearer.z / max(nearer.w, 0.1) * gl_Position.w, step(1.0, gl_Position.w));
+
+  float ofKind = fract(ownKind * 7.0 + 0.31);
+  float inPicture = isThrown > 0.5
+    ? BILLOWS_IN_PICTURE + floor(ofKind * (PUFFS_IN_PICTURE - BILLOWS_IN_PICTURE))
+    : floor(ofKind * BILLOWS_IN_PICTURE);
+  vOnPicture = vec2((inPicture + 0.5 + 0.49 * mirrored * aPuff.x) / PUFFS_IN_PICTURE, 0.5 + 0.5 * aPuff.y);
+  vPuff = vec3(thick, mix(ofLife, ageOfBurst, isBurst),
+    1.0 - smoothstep(SHADES_ITSELF_FROM.x, SHADES_ITSELF_FROM.y, waveHeight));
+  // The sun as this puff has it, turned and mirrored as it is.
+  vec3 sunInView = (viewMatrix * vec4(uSunDirection, 0.0)).xyz;
+  vec2 sunOnPuff = vec2((sunInView.x * turnedBy.x + sunInView.y * turnedBy.y) * mirrored,
+    sunInView.y * turnedBy.x - sunInView.x * turnedBy.y);
+  vec4 litFrom = SKY_LIGHTS_FROM + max(vec4(sunOnPuff.y, sunOnPuff.x, -sunOnPuff.x, sunInView.z), 0.0);
+  vLitFrom = litFrom / dot(litFrom, vec4(1.0));
+  float cornerHeight = height + corner.y * size * viewMatrix[1][1];
+  vHeightsUp = (cornerHeight - footLevel) / waveHeight;
+}

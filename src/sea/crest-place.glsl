@@ -22,18 +22,39 @@ const float HELD_TO_BE_DRAWN = 0.13;
 const float HELD_TO_BE_LEFT_OUT = 0.31;
 const vec2 HELD_TO_STAND = vec2(0.34, 0.95);
 
-// (How far from the atoll's centre the crest lies, in metres; the way the wave travels there, of unit length (x, z);
-// how well there is a crest held to there, 0 to 1.)
-vec4 crestPlaceAt(vec2 outwards, float th) {
-  float lineFromCentre = islandR(th) + offshoreOfReef(BREAK_LINE_ALONG, th);
+// The picture is left over its last so many seconds.
+const float CREST_LEFT_OVER = 1.5;
+
+// The swell's crests gone by on the line its waves break on, whole and part, in this direction.
+float turnsOnBreakLine(vec2 outwards, float lineFromCentre) {
   vec2 onLine = outwards * lineFromCentre;
   float arrivalAtLine = dot(onLine, MAIN_SWELL_TOWARDS) / OPEN_SEA_SPEED
     + texture2D(uSeaFloor, onLine / SEA_PICTURE_SPAN + 0.5).x;
-  float turns = (uTime - arrivalAtLine) / MAIN_SWELL_PERIOD + 0.5;
-  float sinceCrossing = secondsSinceCrest(turns, MAIN_SWELL_PERIOD, th, MAIN_SWELL_VARIETY);
+  return (uTime - arrivalAtLine) / MAIN_SWELL_PERIOD + 0.5;
+}
+
+float breakLineFromCentre(float th) {
+  return islandR(th) + offshoreOfReef(BREAK_LINE_ALONG, th);
+}
+
+// The crest nearest that line (`wavesAgo` 0), or the one of the wave before it, which runs in as white water (1):
+// (how far from the atoll's centre it lies, in metres; the way the wave travels there, of unit length (x, z); whether
+// there is a crest there to be found, 0 to 1).
+vec4 crestOfWave(vec2 outwards, float th, float wavesAgo) {
+  float lineFromCentre = breakLineFromCentre(th);
+  float turns = turnsOnBreakLine(outwards, lineFromCentre);
+  float sinceCrossing = secondsSinceCrest(turns - wavesAgo, MAIN_SWELL_PERIOD, th, MAIN_SWELL_VARIETY)
+    + wavesAgo * MAIN_SWELL_PERIOD;
   float momentInPicture = (sinceCrossing + CREST_SECONDS_BEFORE) / (CREST_SECONDS_BEFORE + CREST_SECONDS_AFTER);
   vec4 crest = texture2D(uCrests, vec2(th / FULL_TURN + 0.5, momentInPicture));
-  float beforeItChanges = 1.0 - abs(fract(turns) - 0.5) * 2.0;
-  float held = crest.w * inBreakerArc(th) * min(beforeItChanges / CREST_LET_GO_OVER, 1.0);
-  return vec4(lineFromCentre + crest.x, crest.yz / max(length(crest.yz), 1e-4), held);
+  float isThere = crest.w * inBreakerArc(th)
+    * (1.0 - smoothstep(CREST_SECONDS_AFTER - CREST_LEFT_OVER, CREST_SECONDS_AFTER, sinceCrossing));
+  return vec4(lineFromCentre + crest.x, crest.yz / max(length(crest.yz), 1e-4), isThere);
+}
+
+// The crest the breaker's mesh keeps to: the same of the crest nearest the line, but at last how well it is held to,
+// 0 to 1.
+vec4 crestPlaceAt(vec2 outwards, float th) {
+  float beforeItChanges = 1.0 - abs(fract(turnsOnBreakLine(outwards, breakLineFromCentre(th))) - 0.5) * 2.0;
+  return crestOfWave(outwards, th, 0.0) * vec4(1.0, 1.0, 1.0, min(beforeItChanges / CREST_LET_GO_OVER, 1.0));
 }

@@ -30,6 +30,7 @@ import { keepWarnings } from './core/kept-warnings';
 import { createRandomStreams } from './core/random';
 import { createSharedUniforms, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
+import { readPicture } from './core/read-picture';
 import { createStage } from './core/stage';
 import { createTestHooks } from './core/test-hooks';
 import { createView } from './core/view';
@@ -58,6 +59,7 @@ import { createFloorHeightPicture } from './sea/floor-height-picture';
 import { createSeaFloorPictures } from './sea/sea-floor-pictures';
 import { createShoreRoundPicture } from './sea/shore-round-picture';
 import { writeSurfObstacles } from './sea/surf-obstacles';
+import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
 import { createWaveModel } from './sea/wave-model';
 import { createCausticsTexture } from './shaders/caustics-texture';
 import { canDrawHalfFloats } from './shaders/picture-drawn-once';
@@ -131,9 +133,10 @@ const { renderer, canvas, scene, camera, fog, intoSeaPicture } = createStage(
 const randomStream = createRandomStreams(worldConfig.seed);
 // (the only wait before the island is built: the browser reads these pictures, and the shapes
 // that are scans of real things, in its own time)
-const [plantPhotographs, plantScans] = await Promise.all([
+const [plantPhotographs, plantScans, surfPuffs] = await Promise.all([
   readPlantPhotographs(),
   readPlantScans(),
+  readPicture(surfPuffsFile),
 ]);
 const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 const { hasCamp } = worldConfig;
@@ -206,6 +209,7 @@ uniforms.uCrests.value = crests.texture;
 uniforms.uBreakerArc.value.set(crests.arc.middle, crests.arc.halfWidth);
 uniforms.uBreakerShapes.value = createBreakerShapes().texture;
 uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
+uniforms.uSurfPuffs.value = createSurfPuffsPicture(surfPuffs);
 const seaState = createSeaState(uniforms.uSwellStrengths.value);
 const waves = createWaveModel(island, seaFloor, crests.arc, uniforms.uSwellStrengths.value);
 const waterMaterials = createWaterMaterials({

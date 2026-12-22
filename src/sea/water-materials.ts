@@ -125,7 +125,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     OPEN_SEA_SPEED: glslFloat(dependencies.openSeaSpeed),
   };
   const band = waterConfig.lagoonShoreBand;
-  // (for the breaker's own mesh and the veil of spray on it)
+  // (for the breaker's own mesh and the cloud its white water throws up)
   const shapeDefines = {
     SHAPE_PLACES: glslFloat(seaConfig.breakerShapes.places),
     SHAPE_FIRST_STAGE: glslFloat(seaConfig.breakerShapes.firstStage),

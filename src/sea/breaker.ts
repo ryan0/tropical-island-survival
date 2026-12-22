@@ -1,7 +1,6 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  DoubleSide,
   Group,
   Mesh,
   ShaderMaterial,
@@ -10,10 +9,11 @@ import {
   type IUniform,
   type Scene,
 } from 'three';
+import { wrap } from '../core/maths';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
 import { seaConfig } from './sea-config';
-import veilFragmentShader from './spray-veil.frag.glsl';
-import veilVertexShader from './spray-veil.vert.glsl';
+import cloudFragmentShader from './surf-cloud.frag.glsl';
+import cloudVertexShader from './surf-cloud.vert.glsl';
 import type { WaterSheet } from './water-materials';
 
 // The breaker's own mesh: a ribbon round the reef that keeps to the crest of the groundswell's
@@ -23,8 +23,8 @@ import type { WaterSheet } from './water-materials';
 // out of view are not drawn, and each piece exists at several levels of detail, chosen by how near
 // it is to the eye.
 //
-// With each piece goes a veil of spray that stands along the top of its white water
-// (spray-veil.vert.glsl).
+// With each piece goes the cloud its white water throws up: soft puffs that ride on it
+// (surf-cloud.vert.glsl).
 //
 // (It was once drawn over the sea, hidden in it but where a wave's front stood out, and the two
 // surfaces showed through each other: a flat blue blade as a wave stood up, a thin hard line along
@@ -33,7 +33,7 @@ import type { WaterSheet } from './water-materials';
 export interface BreakerDependencies {
   scene: Scene;
   createMaterial: (sheet: WaterSheet) => ShaderMaterial;
-  /** The uniforms every shader shares, and the defines breaker-front.glsl needs: for the veil. */
+  /** The uniforms every shader shares, and the defines breaker-front.glsl needs: for the cloud. */
   uniforms: Record<string, IUniform>;
   breakerDefines: Readonly<Record<string, string>>;
   /** The directions it can follow a crest in (crest-picture.ts). */
@@ -55,21 +55,30 @@ export interface Breaker {
 
 interface Piece {
   mesh: Mesh;
-  veil: Mesh;
+  cloud: Mesh;
   /** Their shapes at each level of detail, the finest first. */
   shapes: readonly BufferGeometry[];
-  veilShapes: readonly BufferGeometry[];
+  cloudShapes: readonly BufferGeometry[];
   /** Points along its stretch of the line the waves break on: it is as near as the nearest. */
   probes: readonly Vector3[];
 }
 
 const config = seaConfig.breaker;
 
-// The veil's ribbons, each with rows from its root (0) to its top (1), and how far apart their rows' numbers are:
-// spray-veil.vert.glsl tells them apart by it.
-const VEIL_RIBBONS = [0, 1, 2];
-const VEIL_ROWS = [0, 0.5, 1];
-const VEIL_ROW_APART = 2;
+// A puff's corners, across it and up, and the two triangles they make.
+const PUFF_CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
+const PUFF_TRIANGLES = [0, 1, 2, 0, 2, 3];
+// The bursts' puffs have numbers this much higher than the rollers', and those of the earlier wave's
+// roller this much (surf-cloud.vert.glsl).
+const BURSTS_NUMBERED_FROM = 2;
+const EARLIER_WAVE_NUMBERED_FROM = 4;
+// Numbers that never fall into step with one another, for each puff's own.
+const GOLDEN_SHARE = 0.618034;
 
 /** The corners as the shaders have them: the unit vector out from the atoll's centre (x, z) and the row (y). */
 function shapeOf(
@@ -100,24 +109,38 @@ function strip(
   return shapeOf(corners, grid.triangleCorners);
 }
 
-/** The veil's ribbons along the crest, one above another in the list of corners. */
-function veilRibbons(directions: readonly number[]): BufferGeometry {
-  const corners = VEIL_RIBBONS.flatMap((ribbon) =>
-    VEIL_ROWS.flatMap((row) =>
-      directions.map((direction) => ({ direction, row: VEIL_ROW_APART * ribbon + row })),
-    ),
-  );
-  const across = directions.length;
-  const grid = gridWithWholeEdges({ across, down: VEIL_ROWS.length, everyColumn: 1, everyRow: 1 });
-  const triangleCorners = VEIL_RIBBONS.flatMap((ribbon) =>
-    grid.triangleCorners.map((corner) => corner + ribbon * across * VEIL_ROWS.length),
-  );
-  return shapeOf(corners, triangleCorners);
-}
-
-/** Every `stride`-th item, and always the last, so that neighbouring pieces still meet. */
-function everyNth(items: readonly number[], stride: number): number[] {
-  return items.filter((_, i) => i % stride === 0 || i === items.length - 1);
+/** The puffs of the cloud over a stretch of the crest: some for the roller and some for the burst at every step. */
+function cloudOf(directions: readonly number[], everyColumn: number): BufferGeometry {
+  const { everyColumns, rollers, bursts } = config.cloud;
+  const places: number[] = [];
+  const puffs: number[] = [];
+  const triangleCorners: number[] = [];
+  let puff = 0;
+  const add = (direction: number, number: number, own: number) => {
+    for (const [across, up] of PUFF_CORNERS) {
+      places.push(Math.cos(direction), 0, Math.sin(direction));
+      puffs.push(across, up, number, own);
+    }
+    triangleCorners.push(...PUFF_TRIANGLES.map((corner) => corner + 4 * puff));
+    puff++;
+  };
+  for (let column = 0; column < directions.length - 1; column += everyColumns * everyColumn) {
+    const direction = directions[column];
+    const own = (which: number) => wrap(which * GOLDEN_SHARE + direction * 97, 1);
+    for (let i = 0; i < bursts; i++) {
+      add(direction, BURSTS_NUMBERED_FROM + (i + 0.5) / bursts, own(rollers + i));
+    }
+    for (const numberedFrom of [EARLIER_WAVE_NUMBERED_FROM, 0]) {
+      for (let i = 0; i < rollers; i++) {
+        add(direction, numberedFrom + 1 - (i + 0.5) / rollers, own(i));
+      }
+    }
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new BufferAttribute(new Float32Array(places), 3));
+  shape.setAttribute('aPuff', new BufferAttribute(new Float32Array(puffs), 4));
+  shape.setIndex(triangleCorners);
+  return shape;
 }
 
 function detailLevel(distance: number): number {
@@ -140,16 +163,15 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
       breakLineFromCentre(towards),
     );
   const material = createMaterial('breaker');
-  const veilMaterial = new ShaderMaterial({
+  const cloudMaterial = new ShaderMaterial({
     uniforms: { ...uniforms },
     defines: { ...breakerDefines },
     transparent: true,
     depthWrite: false,
     // (What takes no fog is left out of the picture of what is under the sea: under-water-picture.ts.)
     fog: false,
-    side: DoubleSide,
-    vertexShader: veilVertexShader,
-    fragmentShader: veilFragmentShader,
+    vertexShader: cloudVertexShader,
+    fragmentShader: cloudFragmentShader,
   });
   const group = new Group();
   scene.add(group);
@@ -163,18 +185,16 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     // waves break on: the piece is in view if a ball round its stretch of that line is.
     const bounds = new Sphere(middle, middle.distanceTo(ends[0]) + config.reachFromLine);
     const shapes = config.levels.map((level) => strip(ofPiece, level));
-    const veilShapes = config.levels.map(({ everyColumn }) =>
-      veilRibbons(everyNth(ofPiece, everyColumn)),
-    );
-    for (const shape of [...shapes, ...veilShapes]) shape.boundingSphere = bounds;
+    const cloudShapes = config.levels.map(({ everyColumn }) => cloudOf(ofPiece, everyColumn));
+    for (const shape of [...shapes, ...cloudShapes]) shape.boundingSphere = bounds;
     const mesh = new Mesh(shapes[0], material);
     // Before the sea's own meshes, which are drawn at 5: a wave hides much of the sea behind it.
     mesh.renderOrder = 4.5;
-    const veil = new Mesh(veilShapes[0], veilMaterial);
+    const cloud = new Mesh(cloudShapes[0], cloudMaterial);
     // After the sea and before the spray's own sprites, which are drawn at 7.
-    veil.renderOrder = 6.5;
-    group.add(mesh, veil);
-    pieces.push({ mesh, veil, shapes, veilShapes, probes: [ends[0], middle, ends[1]] });
+    cloud.renderOrder = 6.5;
+    group.add(mesh, cloud);
+    pieces.push({ mesh, cloud, shapes, cloudShapes, probes: [ends[0], middle, ends[1]] });
   }
 
   return {
@@ -188,12 +208,12 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     },
 
     chooseDetail(eye) {
-      for (const { mesh, veil, shapes, veilShapes, probes } of pieces) {
+      for (const { mesh, cloud, shapes, cloudShapes, probes } of pieces) {
         let nearest = Infinity;
         for (const probe of probes) nearest = Math.min(nearest, eye.distanceTo(probe));
         const level = detailLevel(nearest);
         mesh.geometry = shapes[level];
-        veil.geometry = veilShapes[level];
+        cloud.geometry = cloudShapes[level];
       }
     },
   };

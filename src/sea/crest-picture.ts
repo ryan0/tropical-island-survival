@@ -38,8 +38,8 @@ export interface CrestPicture {
   crestOutsideLine: (direction: number, time: number) => number | undefined;
 }
 
-const { directions, moments, secondsBefore, secondsAfter, lookedForWithin, lookedForEvery } =
-  seaConfig.crestPicture;
+const { directions, moments, secondsBefore, secondsAfter, steadyFor } = seaConfig.crestPicture;
+const { lookedForFrom, lookedForTo, lookedForEvery } = seaConfig.crestPicture;
 const { period } = seaConfig.swells[0];
 const CHANNELS = 4;
 // The swell's heading is its arrival's steepest way up, measured between points this far apart.
@@ -99,7 +99,7 @@ export function createCrestPicture(
 ): CrestPicture {
   const arrivalAt = arrivalReader(seaFloor);
   const values = new Float32Array(directions * moments * CHANNELS);
-  const steps = Math.round((2 * lookedForWithin) / lookedForEvery);
+  const steps = Math.round((lookedForFrom + lookedForTo) / lookedForEvery);
   const sinceLine = new Float32Array(steps + 1);
   const isFound: boolean[] = [];
   /** When the swell crosses the line its waves break on, in each of the picture's directions. */
@@ -114,15 +114,15 @@ export function createCrestPicture(
     arrivalsAtLine[column] = arrivalAtLine;
 
     // The swell's arrival along this direction, from outside the line inwards: seconds after it
-    // crosses the line. A crest can be found only if that never runs back, over the moments the
-    // picture holds. (Further in, among the gardens' mounds, it may: that does not matter.)
+    // crosses the line. A crest can be followed only if that never runs back, over the first
+    // seconds. (Further in, among the gardens' mounds, it may: that does not matter.)
     let latest = -Infinity;
     let runsBack = false;
     for (let step = 0; step <= steps; step++) {
-      const fromCentre = line + lookedForWithin - step * lookedForEvery;
+      const fromCentre = line + lookedForFrom - step * lookedForEvery;
       const since = arrivalAt(outX * fromCentre, outZ * fromCentre) - arrivalAtLine;
-      const isInPicture = latest > -secondsBefore && latest < secondsAfter;
-      if (isInPicture && since < latest - RUNS_BACK) runsBack = true;
+      const mustBeSteady = latest > -secondsBefore && latest < steadyFor;
+      if (mustBeSteady && since < latest - RUNS_BACK) runsBack = true;
       latest = Math.max(latest, since);
       sinceLine[step] = latest;
     }
@@ -135,7 +135,7 @@ export function createCrestPicture(
       const within = sinceLine[step] <= moment && moment <= sinceLine[step + 1];
       const stride = sinceLine[step + 1] - sinceLine[step];
       const part = within && stride > 1e-6 ? (moment - sinceLine[step]) / stride : 0;
-      const outsideLine = lookedForWithin - (step + part) * lookedForEvery;
+      const outsideLine = lookedForFrom - (step + part) * lookedForEvery;
 
       const x = outX * (line + outsideLine);
       const z = outZ * (line + outsideLine);
