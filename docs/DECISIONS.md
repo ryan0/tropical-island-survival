@@ -360,17 +360,52 @@ the git tag `build-78`.
     picture, "five or six thick fuzzy arms" from above and "a blur" at arm's length whatever is on it:
     so, against what `near-instances.ts` says of every other kind (what is drawn everywhere goes on
     being drawn under the finer shape), **a tuft's cards give way near the eye** to a dense tussock of
-    blades drawn for the few nearest (`GivesWayNear` in `grass-shapes.ts`), by the same distances as
-    the blades grow by and by the pool's own reach, eased, so that the two cannot fall out of step
-    (five blind pairs of five). And **the card's picture is drawn from that tussock itself**, its every
-    blade as seen from beside it (`drawTussockFromItsBlades`), the cards made as large as the tussock
-    comes out. The cards first wore real tufts of the meadow grass, scanned side on, which took four
-    blind pairs of five as stills; and then, with the near tussocks ours, a full pale fuzzy mound
-    shrank away at five paces and a flat, darker, sparse starburst stood in its place: "the transitions
-    on the grass are far too obvious and jarring" (Ryan, the same evening; three judges had written
-    "near and far are two different plants" and it was shipped all the same). **What is drawn far off
-    is made from what is drawn near, not beside it**: then they cannot be two plants. A walk up to the thing, a picture every half metre (`tools/look/walk-up.ts`), shows it where five pairs of stills at chosen distances did not. What the near tussocks cost is triangles (a pool of 18 to 40
+    blades drawn for the few nearest (five blind pairs of five). And **the card's picture is drawn from
+    that tussock itself**. The cards first wore real tufts of the meadow grass, scanned side on, which
+    took four blind pairs of five as stills; and then, with the near tussocks ours, a full pale fuzzy
+    mound shrank away at five paces and a flat, darker, sparse starburst stood in its place: "the
+    transitions on the grass are far too obvious and jarring" (Ryan, the same evening; three judges had
+    written "near and far are two different plants" and it was shipped all the same). **What is drawn far
+    off is made from what is drawn near, not beside it**: then they cannot be two plants. A walk up to
+    the thing, a picture every half metre (`tools/look/walk-up.ts`), shows it where five pairs of stills
+    at chosen distances did not. "Better though could still be improved" (Ryan, 21 December 2026), and
+    measured, three things still changed: every one of three crossed cards bore the whole tussock, so a
+    tuft was drawn three times over and 30 levels darker than its blades; two of the three showed
+    blades that stood nowhere near; and the blades *grew* out of the ground while the cards *sank* into
+    it, which is what the eye caught. So now **each blade is on one card**, the one it runs nearest to
+    (three upright and one lying, for the blades that lie out: `createTussocksCards`,
+    `drawTussockOnCards`), and all a tuft's cards together are its tussock once over, each blade within
+    a few fingers of where it is; and the two forms **change places dot by dot between seven metres and
+    three, neither changing size** (`changingPlacesNear` in `dissolving.ts`). What one tussock lays on
+    the picture, step by step of a walk up to it with its distance taken out, changes half as much from
+    step to step as it did, and no longer goes down and up again. What the near tussocks cost is triangles (a pool of 18 to 40
     of two to four thousand each), which the phone has shown it has to spare where it has not the dots
     (`docs/DEVICE_NOTES.md`). A cut-out picture of things a dot or two wide is sent to the graphics card
     as dots with its clear ones coloured (`keepCoverageFarOff`'s `colouredToItsEdges`): a canvas keeps
     no colour where it is clear, and every blade had a black rim.
+51. **What is drawn by the hundred is drawn with nothing to spare: corners shared, cards cut to their leaves,
+    small squares, and of the nearest things only those in view.** The phone read 33 frames a second in the
+    island's middle and 45 in the water (Ryan, 21 December 2026: "changes that would not affect visuals
+    much or ideally performance optimizations that improve visuals"). Counted, a frame was spending most
+    of what it spent on nothing. (1) *Corners.* Every shape was loose triangles, each corner given to
+    every triangle that met there: 2,459 thousand corners at the hedge where 1,194 thousand were
+    different. A phone's card writes each corner it works out to memory and reads it back. They are
+    shared now where a shape is handed to be drawn in squares or pools (`src/world/shared-corners.ts`),
+    only corners alike to the last bit: no picture changes. (2) *Cards.* A sprig's card was its picture's
+    whole square, and a fifth of that is leaf: at the hedge every dot of the screen was worked out 13.7
+    times over, 11.4 of them for the hedge's cards. Each is cut to an outline found from the leaves
+    themselves (`src/world/plants/sprig-outlines.ts`), of eight corners for the hedge and of four, which
+    costs no triangle, for the trees and from afar: 8.1 times over. The plants are still placed by the
+    whole square (`extent` in `plant-shape.ts`): measured by the cut cards, two hundred more found room
+    and the island was planted afresh. (3) *Squares.* A square is drawn with its full shape while any of
+    it is near enough, so its side is how much further off than meant the full shape goes on: 32 m, for a
+    lily's shape meant for within 14. They are 14 m, 16 for palms and coral. (4) *The nearest things* are
+    chosen all round the eye, and an upright phone sees forty degrees: only those in view are handed over
+    (`TO_SPARE` in `near-instances.ts`), a sixth of the frame in the hedge and the grove. (5) *Small
+    things:* the law of refraction was worked out for every corner drawn onto the screen and multiplied
+    by nought (`water-as-fog.ts`); every reef fish within 70 m was drawn twice from the middle of the
+    land; twigs under a shrub's roof of leaves had two pieces for a bow that nobody sees. Together the
+    corners are down by 52 to 73 in the hundred at six spots and the triangles by 16 to 41, and a fresh
+    judge of five shuffled pairs saw no difference in any. More squares are more objects, and three.js
+    works out afresh at every frame where each one is: the program took a third longer until the squares,
+    which never move, were left out of that (`squares` in `instance-cells.ts`), and takes now what it did.

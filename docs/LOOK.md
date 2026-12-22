@@ -553,8 +553,9 @@ sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the p
   are "tan to grey-brown, narrower and curled", shredded and tangled, "under and outside the green",
   round "a dark grey-brown" heart of thatch; slender jointed flower spikes stand above the leaves. Ours
   has the blades, the dead and the heart; it has not the spikes, and inland it is tufts on bare litter
-  and not a sward. Its far tussocks are a picture of its near ones, and are thin for it: a tussock's bulk
-  wants to be the plant's own (more blades, more dead), not the card's.
+  and not a sward. Its far tussocks are a picture of its near ones, each blade once, and are thin for it: a
+  tussock's bulk wants to be the plant's own (more blades, more dead), not the card's. Near and far change
+  places dot by dot at one size: what grows or sinks as one walks up to it is what the eye catches.
 - **A tree's foot** has no clean line where bark meets ground: sand is lapped against it, litter lies in
   the angles of its roots, the ground is darker and more littered at it than a step away, and the bark
   itself changes towards the ground (stained, mossy, lichened). A coconut's is a swollen bole ending in a

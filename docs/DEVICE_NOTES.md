@@ -301,11 +301,31 @@ ones too. The stipple leaves dots out in the same way, and `no stipple` gave not
 stipple out and left the cut-out in.
 
 `nothing cut out` (the panel, from `8c1289c`) asks it: every card whole, no stipple, so that no plant's
-shader leaves a dot out. Every plant is then a heap of black-edged cards; drawn on the desktop it shows
-the hedge's cards covering the screen many deep. **Not yet read on the phone.** If the frame rate rises
-with it, leaves want to be shapes of their own outline (triangles, of which the phone has plenty, and
-nothing left out); if it does not, it is the cards' own dots, lit and shadowed many deep, and the mend is
-fewer and smaller cards.
+shader leaves a dot out. Every plant is then a heap of black-edged cards. **Never read on the phone, and no
+longer needed for the hedge:** on 21 December 2026 both halves of the question were cut down without it
+(`DECISIONS.md`, 51).
+
+*That "it is not triangles" was too quickly said.* Counted since, the same readings fit a cost for each corner
+as well as one for each layer of cards: the hedge was a fifth of the frame's corners and gave back a fifth of
+its time, and all the plants most of both. More than half of all corners were repeats, which nobody had
+counted; a card of the phone's kind writes each to memory with all that its fragment shader is told, by
+reckoning some 120 bytes, and so near 300 MB a frame. The readings on this page cannot tell the one cost from the other.
+After the pass of 21 December both are down (corners by 52 to 73 in the hundred, dots worked out by 12 to 41, the
+hedge's most), and **the phone reads "now fairly consistent 60fps though occasionally drops" (Ryan, 22 December
+2026) where it read 33 in the island's middle and 45 in the water.** This machine's card had shown a tenth to a
+quarter on land and nothing in the water: so it is corners the phone pays for, and they are the first thing to
+count when it slows. 60 is all its screen shows, so how much is to spare is not known; what the drops keep time
+with is to be found (the panel's `record the frames`).
+
+**This machine's own graphics card can time a frame** (21 December 2026; `tools/look/card-time.ts`). It is a
+desktop's, which finds corners cheap, and it misled three times before it could be used. A card slows when it
+has little to do, and one build came out 56 in the hundred dearer than itself; so it is kept busy, the builds
+taken in turn, and read by its memory's clock. Then, with frames sent on each other's heels, each one's time
+took in some of its neighbour's, and two builds that ask the very same of the card came out 0.70 and 1.13 ms:
+the pass above was thought to save 45 in the hundred at the hedge. With two milliseconds between frames it
+saves 20 to 28 at the hedge, 12 to 21 in the island's middle, 9 to 21 in the grove, and **nothing that can be
+read chest deep in the water**. Those two like builds still read up to a tenth apart: a difference smaller
+than that says nothing. **Always time two builds that must agree beside the two that are asked about.**
 
 ## Things three.js (r128) does that are easy to trip over
 

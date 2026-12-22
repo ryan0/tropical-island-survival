@@ -158,16 +158,30 @@ improve on our existing, more informed", and the grass was remade with Poly Have
 blades in four blind rounds; he then found its change from far to near "far too obvious and jarring",
 and its cards are now a picture of the near tussock itself (decision 50; "The seventh sitting", far
 below).
-**What to do first next:** (1) the phone's reading at the hedge with `nothing cut out` on, which says
-whether the hedge's cost is its leaves' cards being cut out by their pictures
-(`docs/DEVICE_NOTES.md`, "What the plants cost the Pixel 10"), and then the hedge's mend by that; and
-whether the grass is now one plant from far to near as one walks up to it. (2) Each other kind against the asset
-the study found for it, the palm's foot against the scan of a real root boll first; the Sketchfab
-models want Ryan's account to download. (3) The close-up shapes' swap. (4) The clear line where a
-heliotrope, a root or a log meets the ground, which no colour on the wood mends: decision 49 has the
-four ways weighed, and the one that would answer it (the ground itself heaped against the wood) is a
-change to how the ground is drawn, his to agree. (5) The grass's far tussocks, its flower spikes, and
-the turf under the trees.
+
+*The eighth sitting (21 December 2026).* Ryan, back after two weeks: the grass's transition is "better
+though could still be improved", and "main issue is fps on phone, averaging around 33 with the center of
+island, 45 or so in water"; only changes "that would not affect visuals much or ideally performance
+optimizations that improve visuals"; "after will merge and then decide together which steps are best
+next". What was found and done is decision 51, and 50 for the grass: a frame works out half to a quarter
+of the corners it did and 16 to 41 in the hundred fewer triangles, and a fresh judge of five shuffled
+pairs saw no difference in any. On this machine's own card that is about a tenth to a quarter off a
+frame on land and nothing that can be read in the water (`docs/DEVICE_NOTES.md`): the phone finds corners
+dearer, and may gain more. Sheets 66 (the walk up to a tussock) and 67. Tried and not kept: drawing the nearest things first (3 to 14 in the
+hundred fewer dots, for many more changes of material). Looked at and not mended: the pale dashed rims
+round near leaves, which both builds have; reading the leaf's middle for its edge and colouring the
+clear dots beside each leaf changed nothing.
+The phone, the next day: "now fairly consistent 60fps though occasionally drops".
+**What to do first next** (Ryan, 22 December 2026, after his merge): "a high level review of everything
+making improvements to models, shaders, etc where most obviously would get us closer to our refs (approx
+3hrs spent)", planned with him first. Not yet said of the phone: that no triangle is stretched (every
+built-in material's vertex shader has a branch it had not, `water-as-fog.ts`), and what the drops keep time
+with. From before: each other kind against the asset the study found for it, the
+palm's foot against the scan of a real root boll first (the Sketchfab models want his account); the
+close-up shapes' swap; the clear line where a heliotrope, a root or a log meets the ground, which no
+colour on the wood mends (decision 49 has the four ways weighed; the ground itself heaped against the
+wood is a change to how the ground is drawn, his to agree); the grass's flower spikes and the turf under
+the trees; the pale rims.
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**

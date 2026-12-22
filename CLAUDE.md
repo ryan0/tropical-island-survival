@@ -80,7 +80,11 @@ Ryan directs it and judges it on his phone; Claude writes it.
   measured by walking the eye (`tools/look/walk-changes.ts`), and what changes by degrees is looked at in a walk up to the thing, a picture every half metre (`tools/look/walk-up.ts`): five pairs of stills passed a grass whose far
   mound turned into another plant at five paces. A kind's green is
   set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
-  photographs"). What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`), and a saving is
+  photographs"). What is drawn by the hundred has its
+  corners shared, its cards cut to their leaves, and stands in small squares, and of the nearest things only
+  those in view are drawn (`docs/DECISIONS.md`, 51); a plant's room is still measured by its cards uncut, so
+  that cutting them moves nothing. What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`),
+  builds are timed against each other on this machine's own card (`tools/look/card-time.ts`), and a saving is
   kept where a fresh helper, shown a build with it and one without from the same views (the build's stamp
   cut off, the sides shuffled), cannot pick the cheaper; where it can, the cheaper shape is mended first
   (`docs/ROADMAP.md`, "The fourth sitting"). A finer shape added near the eye is put to the same helper the
