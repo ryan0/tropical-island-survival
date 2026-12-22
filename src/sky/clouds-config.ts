@@ -39,11 +39,25 @@ export const cloudsConfig = {
 
   /** The clouds' flat bases, km up. */
   cloudBase: 0.8,
-  /** The cloud shapes repeat every this many km across; a km upward counts as this much of one. */
+  /**
+   * The cloud shapes repeat every this many km across; a km upward counts as this much of one,
+   * in a cumulus and in a tower.
+   */
   shapeRepeat: 6,
-  shapeStretch: 0.7,
+  shapeStretch: [0.3, 0.75],
   /** How sharply a cloud's edge goes from clear air to full cloud. */
-  edgeSharpness: 2.5,
+  edgeSharpness: 4,
+  /**
+   * How high the tops of fair-weather cumulus stand above their bases (km): the least, and how
+   * much more where the weather map has them grow tallest. They are wider than they are tall.
+   */
+  cumulusTops: [0.35, 1.1],
+  /**
+   * However clear it is overhead, a trade-wind sea has a row of small cumulus along its horizon:
+   * from the first of these distances (km) to the second the field comes up to at least this cover.
+   */
+  horizonCover: 0.72,
+  horizonRowFrom: [8, 17],
   /** How much a km of cloud dims the sunlight passing through it to the ground. */
   shadowDensity: 2.6,
 

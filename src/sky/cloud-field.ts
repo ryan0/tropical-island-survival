@@ -3,7 +3,7 @@
 // camera, which dims the sun's lamp and its glare. The two must change together.
 // Distances are kilometres.
 
-import { smoothstep, wrap } from '../core/maths';
+import { mix, smoothstep, wrap } from '../core/maths';
 import { NOISE_PICTURE_WIDTH, NOISE_TILE } from './cloud-noise';
 import { cloudsConfig } from './clouds-config';
 
@@ -46,6 +46,9 @@ const {
   shapeSlide,
   shapeRise,
   edgeSharpness,
+  cumulusTops,
+  horizonCover,
+  horizonRowFrom,
   shadowDensity,
   noiseSize,
   noiseSlicesAcross,
@@ -95,7 +98,7 @@ function fieldZ(z: number, moment: CloudMoment): number {
 
 /** 1 where (x, z) lies along the lane, 0 well to one side of it. */
 function closenessToLane(x: number, z: number, far: number, lane: Lane): number {
-  return smoothstep(0.9, 0.975, (x * lane.x + z * lane.z) / Math.max(far, 0.001));
+  return smoothstep(0.955, 0.992, (x * lane.x + z * lane.z) / Math.max(far, 0.001));
 }
 
 // How far a line rising at `rise` (the sine of its elevation) goes to reach `height` above the
@@ -184,20 +187,29 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
       smoothstep(4, 9, far);
     // As it clears, only the strongest parts of the map still grow cloud, then none.
     const tower = smoothstep(0.95 - 0.35 * cover, 1.06 - 0.32 * cover, towerMap) * (1 - lane);
-    // Fair-weather cumulus thin out with distance, or the horizon would be one bank of cloud;
-    // the towers do not.
+    // Fair-weather cumulus stand in a row along the horizon even when it is clear overhead. They
+    // thin out with distance, or the horizon would be one bank of cloud; the towers do not.
+    const coverThere = Math.max(cover, horizonCover * smoothstep(...horizonRowFrom, far));
+    // (the row is broken but goes all the way round: where the map of cumulus has a clear
+    // stretch, the map of heights stands in for it)
+    const rowMap = Math.max(cumulusMap, 0.95 * heightMap * smoothstep(...horizonRowFrom, far));
     const cumulus =
-      smoothstep(0.78 - 0.42 * cover, 1 - 0.18 * cover, cumulusMap) *
-      smoothstep(0, 0.12, cover) *
-      0.52 *
-      (1 - 0.8 * smoothstep(20, 50, far)) *
-      (1 - 0.75 * lane);
-    // A tower's sides rise steeply: a column, not a tent.
-    const towerShare = smoothstep(0, 0.3, tower);
+      smoothstep(0.78 - 0.44 * coverThere, 1 - 0.24 * coverThere, rowMap) *
+      smoothstep(0, 0.12, coverThere) *
+      0.56 *
+      (1 - 0.3 * smoothstep(20, 50, far)) *
+      (1 - 0.6 * lane);
+    // A tower's sides rise steeply, and it is highest in its middle.
+    // (and a cumulus stands no taller for being where a tower only begins to be)
+    const towerShare = smoothstep(0.12, 0.5, tower);
 
-    weatherHere.cloud = Math.max(cumulus, tower * 0.95);
+    const towerTops = (3.4 + 3 * heightMap) * (0.5 + 0.5 * smoothstep(0.3, 1, tower));
+
+    weatherHere.cloud = Math.max(cumulus, tower * 0.74);
     weatherHere.tops =
-      cloudBase + (0.6 + 1.5 * heightMap) * (1 - towerShare) + (3.4 + 3 * heightMap) * towerShare;
+      cloudBase +
+      (cumulusTops[0] + cumulusTops[1] * heightMap) * (1 - towerShare) +
+      towerTops * towerShare;
   }
 
   // How much cloud there is at (x, y, z), 0..1.
@@ -210,13 +222,15 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
 
     // A flat base, fullest a fifth of the way up, thinning to the top so that only the strongest
     // lumps reach it. Towers stay full further up.
-    const thinningFrom = 0.2 + 0.3 * smoothstep(2.5, 4, tops);
+    const isTower = smoothstep(2.5, 4, tops);
+    const thinningFrom = 0.2 + 0.1 * isTower;
     const fullness = cloud * smoothstep(0, 0.07, up) * (1 - 0.9 * smoothstep(thinningFrom, 1, up));
     // The shapes are stretched upward: columns that the flat base cuts across.
     const shape = readShapeNoise(
       (fieldX(x, moment) + shapeSlide[0] * moment.boil) / shapeRepeat,
       (fieldZ(z, moment) + shapeSlide[1] * moment.boil) / shapeRepeat,
-      (heightAboveSea * shapeStretch) / shapeRepeat - ((moment.boil * shapeRise) % 1),
+      ((heightAboveSea - cloudBase) * mix(...shapeStretch, isTower)) / shapeRepeat -
+        ((moment.boil * shapeRise) % 1),
     );
     const aboveThreshold = (shape - (1 - fullness)) / Math.max(fullness, 0.05);
     return Math.max(0, Math.min(1, aboveThreshold * edgeSharpness));

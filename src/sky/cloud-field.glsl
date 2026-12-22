@@ -7,7 +7,10 @@
 //   CLOUD_BASE                  the height of the clouds' flat bases (cloud-bake and cloud-shade use it too)
 //   WEATHER_MAP_SPAN            the km a side the weather map covers, then repeats
 //   SHAPE_REPEAT                the shape noise repeats every this many km across
-//   SHAPE_STRETCH               a km upward counts as this much of one across
+//   SHAPE_STRETCH               a km upward counts as this much of one across: in a cumulus, and in a tower
+//   CUMULUS_TOPS                how high cumulus stand above their bases: the least, and how much more at most
+//   HORIZON_COVER               the field far out is never thinner than at this cover,
+//   HORIZON_ROW_FROM            coming up to it between these two distances
 //   EDGE_SHARPNESS              how sharply a cloud's edge goes from clear air to full cloud
 //   NOISE_SIZE                  the shape noise is a cube this many dots a side, stored as its slices
 //   NOISE_SLICES_ACROSS         laid out this many across and down one picture,
@@ -52,7 +55,7 @@ vec4 readShapeNoise(vec3 p) {
 
 // 1 where the spot (x, z) lies along the lane, 0 well to one side of it.
 float closenessToLane(vec2 xz, float far, vec2 lane) {
-  return smoothstep(0.90, 0.975, dot(xz, lane) / max(far, 0.001));
+  return smoothstep(0.955, 0.992, dot(xz, lane) / max(far, 0.001));
 }
 
 // The weather over the spot under p: x = how much cloud grows there (0..1), y = how high its tops reach.
@@ -71,50 +74,62 @@ vec2 weatherAt(vec3 p) {
   float towersFull = mix(1.06, 0.74, uCloudCover);
   float towers = smoothstep(towersFrom, towersFull, weatherMap.g) * (1.0 - lane);
 
-  // Fair-weather cumulus thin out with distance (or the horizon would be one bank of cloud); the towers do not.
-  float cumulusFrom = mix(0.78, 0.36, uCloudCover);
-  float cumulusFull = mix(1.0, 0.82, uCloudCover);
-  float cumulusOnMap = smoothstep(cumulusFrom, cumulusFull, weatherMap.r);
-  float cumulusAtAll = smoothstep(0.0, 0.12, uCloudCover);
-  float thinnedWithDistance = 1.0 - 0.8 * smoothstep(20.0, 50.0, far);
-  float thinnedInLane = 1.0 - 0.75 * lane;
-  float cumulus = cumulusOnMap * cumulusAtAll * 0.52 * thinnedWithDistance * thinnedInLane;
+  // Fair-weather cumulus stand in a row along the horizon even when it is clear overhead. They thin out with
+  // distance (or the horizon would be one bank of cloud); the towers do not.
+  float coverThere = max(uCloudCover, HORIZON_COVER * smoothstep(HORIZON_ROW_FROM.x, HORIZON_ROW_FROM.y, far));
+  float cumulusFrom = mix(0.78, 0.34, coverThere);
+  float cumulusFull = mix(1.0, 0.76, coverThere);
+  // (the row is broken but goes all the way round: where the map of cumulus has a clear stretch, the map of heights
+  // stands in for it)
+  float rowOnMap = max(weatherMap.r, 0.95 * weatherMap.b * smoothstep(HORIZON_ROW_FROM.x, HORIZON_ROW_FROM.y, far));
+  float cumulusOnMap = smoothstep(cumulusFrom, cumulusFull, rowOnMap);
+  float cumulusAtAll = smoothstep(0.0, 0.12, coverThere);
+  float thinnedWithDistance = 1.0 - 0.3 * smoothstep(20.0, 50.0, far);
+  float thinnedInLane = 1.0 - 0.6 * lane;
+  float cumulus = cumulusOnMap * cumulusAtAll * 0.56 * thinnedWithDistance * thinnedInLane;
 
-  // (A tower's sides rise steeply: a column, not a tent.)
-  float towerShare = smoothstep(0.0, 0.3, towers);
-  float cumulusTops = 0.6 + 1.5 * weatherMap.b;
-  float towerTops = 3.4 + 3.0 * weatherMap.b;
+  // (A tower's sides rise steeply, and it is highest in its middle.)
+  // (and a cumulus stands no taller for being where a tower only begins to be)
+  float towerShare = smoothstep(0.12, 0.5, towers);
+  float cumulusTops = CUMULUS_TOPS.x + CUMULUS_TOPS.y * weatherMap.b;
+  float towerTops = (3.4 + 3.0 * weatherMap.b) * (0.5 + 0.5 * smoothstep(0.3, 1.0, towers));
   float tops = CLOUD_BASE + mix(cumulusTops, towerTops, towerShare);
 
-  return vec2(max(cumulus, towers * 0.95), tops);
+  // (never full from side to side: where all is cloud its lumps shape nothing, and it was a block with square corners)
+  return vec2(max(cumulus, towers * 0.74), tops);
 }
 
-// How much cloud there is at p (x: 0..1) and how far up its cloud that is (y: 0 at the base, 1 at the top),
-// given the weather there. Without the fine lumps that nibble its edges it is enough for working out shadows
+// How much cloud there is at p (x: 0..1), how far up its cloud that is (y: 0 at the base, 1 at the top), and
+// whether it is on one of the fine lumps (z: 1) or in a crease between them (0), given the weather there. Without the fine lumps that nibble its edges it is enough for working out shadows
 // (cloud-field.ts has the same for the program).
-vec2 cloudAt(vec3 p, vec2 weather, bool withFineLumps) {
+vec3 cloudAt(vec3 p, vec2 weather, bool withFineLumps) {
   float cloudiness = weather.x;
   float tops = weather.y;
   // (above the curved sea: the ground curves away as for a small earth, so far clouds sink)
   float heightAboveSea = p.y + dot(p.xz, p.xz) * EARTH_CURVE;
   float upTheCloud = (heightAboveSea - CLOUD_BASE) / (tops - CLOUD_BASE);
-  if (upTheCloud <= 0.0 || upTheCloud >= 1.0) return vec2(0.0);
+  if (upTheCloud <= 0.0 || upTheCloud >= 1.0) return vec3(0.0);
 
   // A flat base, fullest a fifth of the way up, thinning to the top: only the strongest lumps reach it.
   float flatBase = smoothstep(0.0, 0.07, upTheCloud);
   // (towers stay full further up)
-  float thinningFrom = mix(0.2, 0.5, smoothstep(2.5, 4.0, tops));
+  float isTower = smoothstep(2.5, 4.0, tops);
+  float thinningFrom = mix(0.2, 0.3, isTower);
   float thinnedToTop = 1.0 - 0.9 * smoothstep(thinningFrom, 1.0, upTheCloud);
   float fullness = cloudiness * flatBase * thinnedToTop;
 
-  // The shapes are stretched upward: columns that the flat base cuts across.
+  // The shapes are stretched upward: columns that the flat base cuts across. (Stretched less, a cloud was the
+  // middle of a lump that hung anywhere in the layer: a balloon, with no base.)
   vec2 inField = p.xz - uFieldPlace.xy;
-  vec3 shapePoint = vec3(inField + uBoil.xy, heightAboveSea * SHAPE_STRETCH) / SHAPE_REPEAT;
+  // (A tower is many lumps one over another, and stretched less, or it stands like a block of flats.)
+  float stretch = mix(SHAPE_STRETCH.x, SHAPE_STRETCH.y, isTower);
+  vec3 shapePoint = vec3(inField + uBoil.xy, (heightAboveSea - CLOUD_BASE) * stretch) / SHAPE_REPEAT;
   // (the shapes rise as they boil)
   shapePoint.z -= uBoil.z;
   float shape = readShapeNoise(shapePoint).r;
   float aboveThreshold = (shape - (1.0 - fullness)) / max(fullness, 0.05);
-  if (aboveThreshold <= 0.0) return vec2(0.0);
+  if (aboveThreshold <= 0.0) return vec3(0.0);
+  float onLump = 0.5;
 
   if (withFineLumps) {
     // Nibble the edges: round lumps left standing higher up (cauliflower), wisps left low down.
@@ -123,10 +138,14 @@ vec2 cloudAt(vec3 p, vec2 weather, bool withFineLumps) {
     float bigLumps = readShapeNoise(lumpPoint).g;
     float smallLumps = readShapeNoise(lumpPoint * 3.7).g;
     float lumps = bigLumps * 0.72 + smallLumps * 0.28;
+    // (a cloud near by, and overhead, is seen so large that it wants finer lumps yet, or it is a blur)
+    float nearBy = 1.0 - smoothstep(4.0, 9.0, length(p.xz));
+    if (nearBy > 0.0) lumps += 0.3 * nearBy * (readShapeNoise(lumpPoint * 9.1).g - 0.5);
     float wispsToLumps = clamp(upTheCloud * 5.0, 0.0, 1.0);
     float nibble = mix(lumps, 1.0 - lumps, wispsToLumps) * 0.62;
     aboveThreshold = (aboveThreshold - nibble) / (1.0 - nibble);
+    onLump = lumps;
   }
 
-  return vec2(clamp(aboveThreshold * EDGE_SHARPNESS, 0.0, 1.0), upTheCloud);
+  return vec3(clamp(aboveThreshold * EDGE_SHARPNESS, 0.0, 1.0), upTheCloud, onLump);
 }
