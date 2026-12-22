@@ -121,7 +121,7 @@ void main() {
   // (more of them start high than low: along its top the solid water's edge has to be hidden)
   float startsAt = mix(ROLLERS_START.x, ROLLERS_START.y, pow(max(number, 1e-3), 0.75) + 0.12 * (ownNumber(ownNow, 1.0) - 0.5));
   float partWay = clamp(startsAt - ROLLER_TUMBLES * ofLife, FRONT_LIES.x + 0.03, FRONT_LIES.y - 0.01);
-  vec2 onFront = frontPoint(partWay, crestStage, hollownessOf(breaking.w, heading)).xy;
+  vec4 onFront = frontPoint(partWay, crestStage, hollownessOf(breaking.w, heading));
   float frontHeight = onFront.y;
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   float depthThere = texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z;
@@ -134,7 +134,7 @@ void main() {
   float modelHeight = waveF(onModel, uTime).x;
   vec2 rollerPlace = mix(onModel, crestPoint + heading * onFront.x * waveHeight, stoodUp)
     + heading * ROLLER_STANDS_OUT * rollerRadius * waveHeight;
-  float standsOut = billowsStandOut(th, -downWhiteFront(partWay, waveHeight)) + ROLLER_STANDS_OUT * rollerRadius;
+  float standsOut = billowsStandOut(th, -onFront.w * waveHeight) + ROLLER_STANDS_OUT * rollerRadius;
   float rollerHeight = mix(modelHeight, crestLevel + (onFront.y - 1.0) * waveHeight, stoodUp) + standsOut * waveHeight;
   float climbed = whiteHasClimbed(crestStage, frontHeight);
   float rollerThick = ROLLER_THICK * max(stoodUp * climbed, ofWhiteWater * mix(1.0, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
@@ -178,7 +178,8 @@ void main() {
   float size = radius * step(0.004, thick);
   vec4 inView = viewMatrix * vec4(middle, 1.0);
   // (no two alike: each is turned a little its own way, and half of them are drawn the other way about)
-  float ownKind = ownNumber(ownNow, 8.0);
+  // (A roller's puff is another at each life. A burst's has but the one: it changed its picture in the air.)
+  float ownKind = ownNumber(mix(ownNow, own, isBurst), 8.0);
   float isThrown = isBurst * step(ownKind, BURST_IS_THROWN);
   float turned = (ownNumber(own, 9.0) - 0.5) * 2.0 * PUFFS_TURN;
   float mirrored = ownNumber(own, 10.0) < 0.5 ? -1.0 : 1.0;

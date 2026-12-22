@@ -34,6 +34,9 @@ import { seaConfig } from './sea-config';
 // wave about to break does not: the water ahead of it climbs the face, slower and slower, comes to
 // rest against the crest, and goes out and down with the lip.
 //
+// And how far down the front from the crest each place lies, along the path, for the billows of white
+// water: by the share of the way alone they were drawn out wherever the front was long.
+//
 // The picture holds, for each place and stage, the front of a wave that has stood up and throws a
 // full lip. How far a wave has stood up, and where its front goes over into the rest of the sea,
 // is the mesh's shader's to say (breaker.vert.glsl). The picture's left half is for a wave that is
@@ -221,20 +224,29 @@ function carriedByCrest(crestStage: number): number {
   return (aStageBefore * before * before) / (-2 * from) + aStageInTheAir * inTheAir;
 }
 
-/**
- * How far the wave has carried the water at each place along its front, in wave heights: how much
- * further out to sea than by its place alone that water's ripples are to be read. The ripples lie
- * evenly along the path, from the still water ahead to what the crest took up and the lip's tip
- * now has; and evenly back from there to the crest, where the water that is left behind begins.
- */
-function carriedAlongFront(front: readonly Point[], crestStage: number): number[] {
-  const climb = seaConfig.ripplesClimb;
+/** How long the front is from its foot to each place on it, along the path, in wave heights. */
+function lengthsAlong(front: readonly Point[]): number[] {
   const lengthTo = [0];
   for (let place = 1; place < front.length; place++) {
     const [x, y] = front[place];
     const [lastX, lastY] = front[place - 1];
     lengthTo.push(lengthTo[place - 1] + Math.hypot(x - lastX, y - lastY));
   }
+  return lengthTo;
+}
+
+/**
+ * How far the wave has carried the water at each place along its front, in wave heights: how much
+ * further out to sea than by its place alone that water's ripples are to be read. The ripples lie
+ * evenly along the path, from the still water ahead to what the crest took up and the lip's tip
+ * now has; and evenly back from there to the crest, where the water that is left behind begins.
+ */
+function carriedAlongFront(
+  front: readonly Point[],
+  lengthTo: readonly number[],
+  crestStage: number,
+): number[] {
+  const climb = seaConfig.ripplesClimb;
   const tip = Math.round(PEAK_AT * (front.length - 1));
   const toTip = lengthTo[tip];
   const fromTip = Math.max(lengthTo[front.length - 1] - toTip, 1e-3);
@@ -265,12 +277,14 @@ export function createBreakerShapes(): BreakerShapes {
       const front = Array.from({ length: places }, (_, place) =>
         frontPoint(place / (places - 1), crestStage, hollowness),
       );
-      const carried = carriedAlongFront(front, crestStage);
+      const lengthTo = lengthsAlong(front);
+      const carried = carriedAlongFront(front, lengthTo, crestStage);
       front.forEach((point, place) => {
         const dot = (row * 2 * places + hollowness * places + place) * 4;
         halves[dot] = DataUtils.toHalfFloat(point[0]);
         halves[dot + 1] = DataUtils.toHalfFloat(point[1]);
         halves[dot + 2] = DataUtils.toHalfFloat(carried[place]);
+        halves[dot + 3] = DataUtils.toHalfFloat(lengthTo[places - 1] - lengthTo[place]);
       });
     }
   }

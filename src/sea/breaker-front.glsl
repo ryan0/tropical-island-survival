@@ -11,8 +11,6 @@ const vec2 FRONT_LIES = vec2(0.14, 0.80);
 // height in the picture.
 const float BILLOWS_STAND = 0.45;
 const float BILLOWS_USUAL = 0.21;
-// The front of white water is so many wave heights long, along its cross-section.
-const float WHITE_FRONT_LENGTH = 2.3;
 // And it is thrown up higher here than there: the mass stands between these shares of its height, in towers this many
 // metres across that come and go as it runs on (so many a second).
 const vec2 TOWERS_STAND = vec2(0.55, 0.92);
@@ -56,15 +54,16 @@ float whiteHasClimbed(float crestStage, float upTheFront) {
 }
 
 // Where a place on the front lies at a stage of the wave's breaking, for a wave so hollow: (ahead of the crest; up from
-// the wave's foot; and how far the wave has carried the water there along with it), in wave heights. The picture is two wide, a wave that is not hollow on the left and a hollow one on
-// the right.
-vec3 frontPoint(float partWay, float crestStage, float hollowness) {
+// the wave's foot; how far the wave has carried the water there along with it; and how far down the front from the crest
+// it is, along the cross-section), in wave heights. The picture is two wide, a wave that is not hollow on the left and a
+// hollow one on the right.
+vec4 frontPoint(float partWay, float crestStage, float hollowness) {
   float place = clamp((partWay - FRONT_LIES.x) / (FRONT_LIES.y - FRONT_LIES.x), 0.0, 1.0);
   float across = (place * (SHAPE_PLACES - 1.0) + 0.5) / (2.0 * SHAPE_PLACES);
   float down = (crestStage - SHAPE_FIRST_STAGE) / (SHAPE_LAST_STAGE - SHAPE_FIRST_STAGE);
   vec4 plain = texture2D(uBreakerShapes, vec2(across, down));
   vec4 hollow = texture2D(uBreakerShapes, vec2(across + 0.5, down));
-  return mix(plain.xyz, hollow.xyz, hollowness);
+  return mix(plain, hollow, hollowness);
 }
 
 // By how much higher or lower the white mass is thrown up here, metres along the crest: as a share of its height.
@@ -73,11 +72,6 @@ float towerOfMass(float alongCrest, float partWay, float landed) {
   float towerHere = smoothstep(0.30, 0.85, noise(vec2(alongCrest / TOWERS_ACROSS, uTime * TOWERS_CHANGE)));
   float mayTower = landed * (1.0 - smoothstep(0.62, FRONT_LIES.y, partWay));
   return mix(1.0, mix(TOWERS_STAND.x, TOWERS_STAND.y, towerHere), mayTower);
-}
-
-// How far down its front a place on white water lies, along its cross-section from the crest, in metres.
-float downWhiteFront(float partWay, float waveHeight) {
-  return (FRONT_LIES.y - partWay) / (FRONT_LIES.y - FRONT_LIES.x) * WHITE_FRONT_LENGTH * waveHeight;
 }
 
 // How far white water stands out of its cross-section here, in wave heights.

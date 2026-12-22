@@ -128,7 +128,7 @@ void main() {
   // And on the front of a wave that has stood up. How far it is there rather than on the surface: by how far the wave
   // has stood up, and less near its foot, where the front leaves the surface.
   float crestLevel = waveF(crestPoint, uTime).x;
-  vec3 onFront = frontPoint(partWay, crestStage, hollowness);
+  vec4 onFront = frontPoint(partWay, crestStage, hollowness);
   float isHeld = smoothstep(HELD_TO_STAND.x, HELD_TO_STAND.y, crestPlace.w);
   float stoodUp = standsAsBreaker(crestStage) * plunging * isHeld;
   float landed = landedAt(crestStage);
@@ -153,15 +153,20 @@ void main() {
   float upTheFront = clamp(onFront.y, 0.0, 1.0);
   float whiteHere = whiteHasClimbed(crestStage, upTheFront);
   float ofMass = ofFront * landed;
-  float onHeap = isHeld * smoothstep(FRONT_LIES.x, FRONT_LIES.x + 0.10, partWay) * (1.0 - smoothstep(0.80, 0.93, partWay));
+  float overItsBack = smoothstep(0.80, 0.93, partWay);
+  float onHeap = isHeld * smoothstep(FRONT_LIES.x, FRONT_LIES.x + 0.10, partWay) * (1.0 - overItsBack);
   float heapStands = isHeld * brokenAt(crestStage) * smoothstep(0.30, 0.55, waveHeight);
   float ofWhiteWater = onHeap * heapStands;
-  float billowing = max(ofMass, ofWhiteWater);
+  // (Only what is white already stands out: the clear water still at the crest was smooth hills.)
+  float billowing = max(ofMass, ofWhiteWater) * whiteHere;
   // (metres along the crest, and along the cross-section from the crest: down its front, and out over its back)
-  // (Off the heap, and once it is let go, the white water is a bore's, and is measured as one: so does the sea's mesh.)
-  float alongHeap = -(partWay < FRONT_LIES.y ? downWhiteFront(partWay, waveHeight) : ahead);
+  // (Off the heap, and once it is let go, the white water is a bore's, and is measured as one: so does the sea's mesh.
+  // At the heap's foot, where neither is white, the one measure gives way to the other at once: blended there, they
+  // folded the pattern into arcs.)
+  float byHeap = isHeld * step(FRONT_LIES.x, partWay) * (1.0 - overItsBack);
+  float alongHeap = -(partWay < FRONT_LIES.y ? onFront.w * waveHeight : ahead);
   vec2 byCrest = squareToCrest(sea.z, vec2(seaOutwards.z, seaAlong.z), SLOPE_STEP, vec2(0.0, 1.0));
-  float alongTheSection = mix(boreAlongSection(byCrest.x), alongHeap, onHeap);
+  float alongTheSection = mix(boreAlongSection(byCrest.x), alongHeap, byHeap);
   float outBy = billowing * billowsStandOut(th, alongTheSection) * waveHeight;
   p += heading * outOfSection.x * outBy;
   height += outOfSection.y * outBy;
@@ -219,8 +224,8 @@ void main() {
   // other swell's may be, that runs in before it or behind.)
   float isThisWave = 1.0 - smoothstep(1.0, 2.0, abs(sea.z + ahead));
   vBore = vec4(shareIn(sea.w, NO_WAVE_SO_HIGH) * (1.0 - heapStands * isThisWave), byCrest.x,
-    metresIn(sea.w, NO_WAVE_SO_HIGH), mix(byCrest.y, heapAlongReef, onHeap));
-  vWhiteMass = vec3(billowing * mix(1.0, whiteHere, stoodUp), alongTheSection, mix(upTheSea, upTheFront, ofFront));
+    metresIn(sea.w, NO_WAVE_SO_HIGH), mix(byCrest.y, heapAlongReef, byHeap));
+  vWhiteMass = vec3(billowing, alongTheSection, mix(upTheSea, upTheFront, ofFront));
 
   float lipLong = mix(LIP_LONG.x, LIP_LONG.y, lipFall) * waveHeight;
   float overCrest = max(partWay - FRONT_LIES.y, 0.0) / (1.0 - FRONT_LIES.y) * STRIP_BEHIND;
