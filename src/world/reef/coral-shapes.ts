@@ -13,15 +13,8 @@ import {
   STAGHORN_FROM_AFAR,
   STAGHORN_NEAR,
 } from './branching-coral-shapes';
-import {
-  addBall,
-  createCoralMesh,
-  finished,
-  lobesOver,
-  times,
-  type Moulded,
-  type Surface,
-} from './coral-mesh';
+import { addBall, createMouldedMesh, lobesOver, times, type Moulded } from '../moulded-mesh';
+import { finishedCoral, type Surface } from './coral-mesh';
 import { lumpyField } from './painted-shapes';
 import { reefConfig, type CoralKind } from './reef-config';
 import { tableCoral, TABLE_FROM_AFAR, TABLE_NEAR } from './table-coral-shape';
@@ -120,9 +113,9 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
     ];
     return { place, paint };
   };
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   addBall(mesh, cuts, HEAD_SKIRT.downTo, moulded);
-  return finished(mesh, (x, _y, z) => {
+  return finishedCoral(mesh, (x, _y, z) => {
     const isLiving = smoothstep(0.66, 0.9, Math.hypot(x, z));
     return [
       0,
@@ -136,7 +129,7 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
 function rubbleLump(random: Random, cuts: number): BufferGeometry {
   const lumps = lumpyField(random, 3);
   const lobeAt = lobesOver(random, 16);
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   addBall(mesh, cuts, -0.45, (x, y, z) => {
     const { risen, own } = lobeAt(x, y, z);
     const k = 0.5 * (0.78 + 0.24 * risen + 0.1 * own + 0.2 * lumps(x * 2, y * 2, z * 2));
@@ -145,7 +138,7 @@ function rubbleLump(random: Random, cuts: number): BufferGeometry {
       paint: times([1, 0.99, 0.95], mix(0.55, 1.02, risen) * (0.82 + 0.3 * y)),
     };
   });
-  return finished(mesh, WEATHERED);
+  return finishedCoral(mesh, WEATHERED);
 }
 
 /** What one boulder or brain coral is like. */
@@ -170,7 +163,7 @@ const BOULDERS: readonly Boulder[] = [
 function boulderCoral(random: Random, boulder: Boulder, cuts: number): BufferGeometry {
   const lumps = lumpyField(random, 3);
   const lobeAt = lobesOver(random, boulder.lobes);
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   addBall(mesh, cuts, -0.3, (x, y, z) => {
     const { risen, own } = lobeAt(x, y, z);
     const swollen = 1 + boulder.swellings * lumps(x * 1.6, y * 1.6, z * 1.6);
@@ -183,7 +176,7 @@ function boulderCoral(random: Random, boulder: Boulder, cuts: number): BufferGeo
       paint: times([1.02, 1, 0.94], mix(0.4, 1.1 + 0.08 * own, risen) * lit),
     };
   });
-  return finished(mesh, boulder.surface);
+  return finishedCoral(mesh, boulder.surface);
 }
 
 /** How finely each boulder is cut: near the eye, some way off, and far off or for the many small ones. */
@@ -195,7 +188,7 @@ const SMALL_CUTS = { usual: 3, fromAfar: 2 };
 
 /** Giant clam: two fat ribbed shells a little open, the fleshy lips between them in a vivid colour. */
 function giantClam(lip: Triple, cuts: number): BufferGeometry {
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   addBall(mesh, cuts, -0.5, (dx, dy, dz) => {
     const [x, y, z] = [dx * 0.5, dy * 0.5, dz * 0.5];
     const rib = 1 + 0.07 * Math.sin(x * 26);
@@ -206,7 +199,7 @@ function giantClam(lip: Triple, cuts: number): BufferGeometry {
     if (place[1] > 0.2 && fromSlit < 1.3) return { place, paint: times(lip, 1.2 - 0.5 * fromSlit) };
     return { place, paint: times([1, 1, 1], 0.75 + 0.3 * Math.sin(place[0] * 26)) };
   });
-  return finished(mesh, SMOOTH);
+  return finishedCoral(mesh, SMOOTH);
 }
 
 /**

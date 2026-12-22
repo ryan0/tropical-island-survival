@@ -4,14 +4,13 @@ import { within, type Random, type Range } from '../../core/random';
 import {
   addBall,
   addBranch,
-  createCoralMesh,
-  finished,
+  createMouldedMesh,
   times,
   waysAllRound,
   type BranchStop,
-  type CoralMesh,
-  type Surface,
-} from './coral-mesh';
+  type MouldedMesh,
+} from '../moulded-mesh';
+import { finishedCoral, type Surface } from './coral-mesh';
 import { lumpyField } from './painted-shapes';
 
 // The corals made of branches: bushy and staghorn Acropora, and cauliflower coral. Each model is
@@ -33,7 +32,7 @@ function towards(from: Triple, way: Triple, length: number): Triple {
 }
 
 /** A dark ball in the heart of a bunch of branches, so that no light shows through it. */
-function addHeart(mesh: CoralMesh, width: number, height: number, shade = DEEP_INSIDE): void {
+function addHeart(mesh: MouldedMesh, width: number, height: number, shade = DEEP_INSIDE): void {
   addBall(mesh, 2, -0.3, (x, y, z) => ({
     place: [x * width, Math.max(-0.05, y) * height, z * width],
     paint: times([1, 0.96, 0.9], shade),
@@ -81,7 +80,7 @@ export function bushyCoral(
   surface: Surface,
   { sides, oneIn, thicker }: CushionDetail,
 ): BufferGeometry {
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   addHeart(mesh, BUSH.reach * 0.8, BUSH.height * 0.78, 0.5);
   for (const [index, [x, y, z]] of waysAllRound(random, BUSH.fingers * 2, 0.4).entries()) {
     if (y < -0.12) continue;
@@ -111,12 +110,12 @@ export function bushyCoral(
       times(GROWING_TIP, 1.12),
     );
   }
-  return finished(mesh, surface);
+  return finishedCoral(mesh, surface);
 }
 
 /** Bushy coral seen from far off: a rough cushion, mottled as its tips and the dark between them make it. */
 export function simpleBushyCoral(random: Random, surface: Surface, cuts: number): BufferGeometry {
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   const mottling = lumpyField(random, 2);
   addBall(mesh, cuts, -0.15, (x, y, z) => {
     const rough = mottling(x * 6, y * 6, z * 6);
@@ -126,7 +125,7 @@ export function simpleBushyCoral(random: Random, surface: Surface, cuts: number)
       paint: times([1, 0.97, 0.98], 0.7 + 0.28 * y + 0.34 * rough),
     };
   });
-  return finished(mesh, surface);
+  return finishedCoral(mesh, surface);
 }
 
 // ---- Cauliflower coral ----
@@ -146,7 +145,7 @@ export function cauliflowerCoral(
   surface: Surface,
   { sides, thicker, isWhole }: CushionDetail,
 ): BufferGeometry {
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   addHeart(mesh, CAULIFLOWER.reach * 0.6, CAULIFLOWER.height * 0.6);
   for (const [x, y, z] of waysAllRound(random, CAULIFLOWER.branches, 0.36)) {
     if (y < -0.05) continue;
@@ -182,7 +181,7 @@ export function cauliflowerCoral(
     const stops = isWhole ? [deep, thickest, roundingOver, blunt] : [deep, roundingOver];
     addBranch(mesh, stops, sides, isWhole ? 0.3 : 0.7, blunt.paint);
   }
-  return finished(mesh, surface);
+  return finishedCoral(mesh, surface);
 }
 
 // ---- Staghorn coral ----
@@ -233,7 +232,7 @@ export function staghornCoral(
   surface: Surface,
   detail: StaghornDetail,
 ): BufferGeometry {
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   const { sides, hasNubs, isBent, thicker, everySideBranch } = detail;
   const { foot, tip } = STAGHORN.radius;
   for (let stem = 0; stem < STAGHORN.stems; stem++) {
@@ -333,5 +332,5 @@ export function staghornCoral(
       }
     });
   }
-  return finished(mesh, surface);
+  return finishedCoral(mesh, surface);
 }

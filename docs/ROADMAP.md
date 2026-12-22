@@ -183,6 +183,36 @@ colour on the wood mends (decision 49 has the four ways weighed; the ground itse
 wood is a change to how the ground is drawn, his to agree); the grass's flower spikes and the turf under
 the trees; the pale rims.
 
+*The ninth sitting (22 December 2026, while he was out; `look-7-nearer-the-photos`, from his merge `1a99496`).* His
+word: "a high level review of everything making improvements to models, shaders, etc where most obviously would get us
+closer to our refs", the browser "equally as important as phone", and any plain saving that does not touch the look.
+Each thing went to a fresh judge who saw only photographs and shuffled pairs. In this order:
+
+| What | Judge: the new one picked | Where it is written |
+|---|---|---|
+| Corals rebuilt from photographs; stands of them down the bare slopes | 5 of 5 | decision 52 |
+| Clouds: flat bases, lumps, a row on the horizon, slate at sunset | 5 of 5 | 53 |
+| The shore across the lagoon a wall of palms; rocks in a scan of coral rock; paths of trodden sand | 7 of 7 | 54, 56 |
+| Palms' fronds longer, arched, hanging, more of them; far bushes heaps of leaves; boulders bedded in sand | 7 of 7 (2 slightly) | 55, 56 |
+| Hollows in the sand crisp and not smudges; shells bleached | 4 of 5 (2 slightly), one tie; then mended by its words | 60 |
+| A ghost crab for the orange ball; what lies in shade lit as shade is | not judged | 61, 57 |
+
+*What it costs* (this machine; the phone has not seen it). At the six spots the last sitting counted: corners from 8 in
+the hundred fewer to 7 more, triangles from 9 fewer to 10 more. The program's time for a frame: level to 6 more
+(decision 58). The card's time: level over fourteen spots spread over the islet (4 less on the average, 1 more at the
+middle one), but spot by spot from 37 less to 26 more, and at the phone's full sharpness beside the grove's palms, where
+long fronds hang near the eye, a quarter to a half more. Fronds are cut to their leaflets for it (59).
+
+**What to do first next:** (1) Ryan looks, on the desktop and the phone: sheets 68 on, and `REFERENCE=1a99496 npm run
+compare`. The phone must say the frame rate in the grove, over the fore reef and with the sky's new clouds, and how the
+clouds and the longer fronds move. (2) The breaking wave, which this sitting left out: it wants one of its own.
+(3) What the judges still found wrong, the most seen first: a palm far off has fronds like saw-toothed blades, and its
+crown is like its neighbour's; the wall of trees thins towards the ends of the far shore; the rocks' skin is an even
+crumple, without large hollows or weed; litter lies flat and evenly spread, and a patch of gravel ends in a cut edge;
+gravel at the feet is a speckle where a photograph shows chips; hollows in the sand are shallower than prints and do
+not run in trails; the crab has no shadow and its legs do not step. (4) Seen in passing, and older: from high up the
+sea's horizon has corners; a lone pyramid of rock on the steep fore reef.
+
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**
 

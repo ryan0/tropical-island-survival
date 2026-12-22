@@ -329,6 +329,12 @@ than that says nothing. **Always time two builds that must agree beside the two 
 
 ## Things three.js (r128) does that are easy to trip over
 
+- It goes through every object in the scene at every drawing (the shadows' and the under-water picture's too), seen or
+  not, unless a parent is `visible = false`. Doubling the objects from 8,100 to 15,600 cost the program an eighth of its
+  time for a frame, on a fast desktop. What is out of reach is hidden by the block (`src/world/instance-cells.ts`).
+- An `InstancedMesh` is never left out for being behind the eye: its constructor sets `frustumCulled = false`. Set it
+  to true, with a bounding sphere round all its copies.
+
 - `cameraPosition` is only filled in for ShaderMaterial, Phong, Toon and Standard materials. In a patched LAMBERT
   material it stays at the origin and nothing warns you. Use the shared uniform `uCameraPosition`.
 - The scene under the sea is drawn each frame into a picture half the screen's size, which the sea's surface

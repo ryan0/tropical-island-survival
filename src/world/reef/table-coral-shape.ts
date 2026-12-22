@@ -1,7 +1,8 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, mix, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { createCoralMesh, finished, times, type CoralMesh, type Surface } from './coral-mesh';
+import { createMouldedMesh, times, type MouldedMesh } from '../moulded-mesh';
+import { finishedCoral, type Surface } from './coral-mesh';
 import { lumpyField, type LumpyField } from './painted-shapes';
 
 // Table corals (Acropora hyacinthus and its kin): a stalk that flares out, like the foot of a
@@ -46,7 +47,7 @@ interface Plate {
 }
 
 function addPlate(
-  mesh: CoralMesh,
+  mesh: MouldedMesh,
   random: Random,
   lumps: LumpyField,
   plate: Plate,
@@ -108,7 +109,7 @@ export function tableCoral(
   surface: Surface,
   detail: TableDetail,
 ): BufferGeometry {
-  const mesh = createCoralMesh();
+  const mesh = createMouldedMesh();
   const lumps = lumpyField(random, 2);
   const tilting = () => (random() - 0.5) * 0.24;
   const lay = (plate: Plate) => {
@@ -124,5 +125,5 @@ export function tableCoral(
       tilt: [tilting(), tilting()],
     });
   }
-  return finished(mesh, surface);
+  return finishedCoral(mesh, surface);
 }

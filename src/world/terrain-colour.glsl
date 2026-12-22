@@ -33,6 +33,13 @@ const float GRAINS_FINER = 4.7;
 const float GRAINS_SHOW = 5.0;
 // Each close-up detail fades with distance; beyond where it has faded to nothing it is not worked out at all.
 const float DIMPLES_WITHIN = 120.0;
+// A hollow's wall is crisp to the first of these, and beyond the second no wider than a dot: it is a soft bowl there.
+const float DIMPLES_CRISP_WITHIN = 7.0;
+const float DIMPLES_BLURRED_BEYOND = 30.0;
+// How dark the hollows' shade is, and how much of it there is where the sand is least trodden.
+const float DIMPLES_SHOW = 0.75;
+const float LEAST_TRODDEN = 0.12;
+const vec3 SHADED_BY_SAND = vec3(1.01, 1.0, 0.985);
 const float WIND_RIPPLES_WITHIN = 90.0;
 const float SHELLS_WITHIN = 45.0;
 
@@ -432,7 +439,8 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
   float looseSand = smoothstep(0.30, 0.62, height + zoneWander * 0.2) * (1.0 - smoothstep(1.75, LOOSE_SAND_TO, height));
   // coral sand: near white, a touch warm; paler and greyer in broad patches. Most of the beach is clean.
   float broadShade = 0.94 + 0.12 * broadPatches;
-  float fineShade = 0.97 + 0.06 * groundFbm(xz * 1.9);
+  float unevenly = groundFbm(xz * 1.9);
+  float fineShade = 0.97 + 0.06 * unevenly;
   vec3 sand = mix(WARM_SAND, GREY_SAND, smoothstep(0.35, 0.7, broadPatches)) * broadShade * fineShade;
 
   // Loose dry sand is never flat. Close up it is dimpled - footprints and hollows, in two overlapping layers (a
@@ -442,14 +450,16 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
   vec2 hummockSlope = texture2D(uDetail, xz * 0.06).rg;
   float relief = 0.0;
   if (looseSand > 0.001) {   // (the dry beach only: skipped for the sea floor and the land)
-    float trodden = 0.35 + 0.65 * smoothstep(0.3, 0.6, groundNoise(xz * 0.09 + 50.0));
+    float trodden = mix(LEAST_TRODDEN, 1.0, smoothstep(0.35, 0.6, groundNoise(xz * 0.17 + 50.0)));
     float dimpled = 0.0;
     float windRipples = 0.0;
     if (cameraDistance < DIMPLES_WITHIN) {
       vec2 turnedOnce = vec2(xz.x * 0.6 - xz.y * 0.8, xz.x * 0.8 + xz.y * 0.6);
-      float largeDimples = dimples(xz * 1.5, sunAlongGround);
-      float middleDimples = dimples(turnedOnce * 2.3 + 5.0, sunAlongGround);
-      dimpled = (largeDimples + middleDimples) * trodden * exp(-cameraDistance * 0.03);
+      float blurred = smoothstep(DIMPLES_CRISP_WITHIN, DIMPLES_BLURRED_BEYOND, cameraDistance);
+      float crumbled = groundFbm(xz * 7.0) - 0.5;
+      float largeDimples = dimples(xz * 1.1, sunAlongGround, crumbled, blurred);
+      float middleDimples = dimples(turnedOnce * 1.8 + 5.0, sunAlongGround, crumbled, blurred);
+      dimpled = DIMPLES_SHOW * (largeDimples + middleDimples) * trodden * exp(-cameraDistance * 0.03);
     }
     // where nobody has walked, the wind leaves fine ripples across the sand
     if (cameraDistance < WIND_RIPPLES_WITHIN) {
@@ -460,9 +470,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     relief = (dimpled + windRipples + hummocks) * looseSand;
   }
   sand *= 1.0 + relief;
-  // (the shaded side of a hollow is a touch cooler, and no more: clean sand in photographs is all of one colour,
-  // and with a blue shade ours was blotched)
-  sand = mix(sand, sand * vec3(0.95, 0.975, 1.01), clamp(-relief * 4.0, 0.0, 1.0));
+  // (the shaded side of a hollow is a touch warmer, for the light the sand round it throws in, as photographs measure:
+  // with a blue shade ours was blotched)
+  sand *= mix(vec3(1.0), SHADED_BY_SAND, clamp(-relief * 3.0, 0.0, 1.0));
 
   // ---- Wet sand towards the water ----
 
@@ -605,13 +615,14 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     float shareWithChips = 0.02 + mix(0.42, 0.16, lagoonSide) * onDrift;
     float hasChip = step(1.0 - shareWithChips, placed.z);
     float kind = placed.w;
-    float radius = 0.05 + 0.10 * kind * kind;
+    float radius = 0.045 + 0.075 * kind * kind;
     vec2 fromMiddle = fract(grid) - middle;
     fromMiddle.x *= 1.0 + 0.6 * shaped.x;
     float chip = smoothstep(radius, radius * 0.55, length(fromMiddle)) * hasChip;
     vec2 fromShadow = fromMiddle + sunAlongGround * radius * 0.8;
     float chipShadow = smoothstep(radius * 1.5, radius * 0.6, length(fromShadow)) * hasChip;
-    vec3 paleOrPink = mix(vec3(0.96, 0.94, 0.90), vec3(0.86, 0.62, 0.52), step(0.62, kind));
+    // (bleached, and now and then one with a little pink left: every large one was salmon)
+    vec3 paleOrPink = mix(vec3(0.96, 0.94, 0.90), vec3(0.93, 0.80, 0.74), step(0.86, shaped.w));
     vec3 greyOrTan = mix(vec3(0.62, 0.60, 0.58), vec3(0.74, 0.60, 0.42), step(0.5, shaped.y));
     vec3 chipColour = mix(paleOrPink, greyOrTan, step(0.8, shaped.z));
     vec3 shadowed = sand * (1.0 - 0.45 * chipShadow * (1.0 - chip) * nearness);
@@ -680,7 +691,8 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       ground *= mix(vec3(1.0), DEEP_SHADE_STAIN, deepShade * inland);
       // (Inland too the sand is trodden and pitted, less than a beach's: one layer of hollows.)
       if (cameraDistance < INLAND_HOLLOWS_WITHIN)
-        ground *= 1.0 + INLAND_HOLLOWS * dimples(xz * 1.3 + 9.0, sunAlongGround) * inland
+        ground *= 1.0 + INLAND_HOLLOWS * dimples(xz * 1.1 + 9.0, sunAlongGround, unevenly - 0.5,
+            smoothstep(DIMPLES_CRISP_WITHIN, DIMPLES_BLURRED_BEYOND, cameraDistance)) * inland
           * (1.0 - smoothstep(0.5 * INLAND_HOLLOWS_WITHIN, INLAND_HOLLOWS_WITHIN, cameraDistance));
 
       // Soil, in small patches where the litter has rotted longest. Its edge is a crumb's: dark over pale in

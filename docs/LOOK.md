@@ -233,6 +233,10 @@ seen through clear water as brown and olive patches; coral heads rising from san
 several kinds on top; clams; reef fish in small parties that spread through the lagoon; short sea-grass beds.
 Ryan plans more reef passes later.
 
+*Corals (22 December 2026, for Ryan to judge):* boulders are domes of lobes, dark in the creases; tables flare from a
+stalk to a thin, ragged, pale rim, in one to three tiers; staghorn is a thicket; a stand is of one kind and one
+colour, and stands cover the high ground of the reef's slopes, which were bare. Five of five to a fresh judge.
+
 *Rejected:* kelp (replaced by short sea grass); bare platform tops; heads that sat on the sand without blending in;
 heads as platforms of cracked rock; one lacy mottle on every kind of coral; a table coral as a flat many-sided
 disc; the old-reef ground round a head ending in a straight line at the waterline where the head stands near
@@ -515,7 +519,13 @@ of grey gravel, the trees' litter under their crowns and creepers running out fr
 of the real thing (`ROADMAP.md`, "The third sitting"; `DECISIONS.md` 20). The lawn is gone. Ryan, before it
 was tried: "judge both what looks best and as well fits a real island".
 
-*Rejected:* tide lines that read as contour lines; one pebble per cell ("polka dots"); rocks made of noise
+*Hollows, shells and shade (22 December 2026, for Ryan to judge):* a hollow is a narrow, broken crescent of shade
+with a bright wall across from it, and the floor between as light as the sand; shells are bleached, with now and then
+a faint pink one. Shade on our sand was suspected of being too dark and measured right: 77 to 96 of 255 against 72 to
+99 in the photographs. What lies in a tree's shade has only a quarter of the relief the sun gives it.
+
+*Rejected:* tide lines that read as contour lines; hollows as soft grey ovals (smudges), and with an even rim all
+round (craters); large shells all salmon pink; one pebble per cell ("polka dots"); rocks made of noise
 ("crumpled dark paper"); relief strong enough to read as dirt; ground cover as blotches of noise, and as lawn;
 a scatter of grey stones on white sand (a leopard's coat: a lone stone is bleached pale).
 
@@ -668,6 +678,12 @@ exposure.
 
 *Still weak (Ryan, 19 November 2026):* the "sky box/stars/moon ... could use refinement for realism and
 aesthetics".
+
+*Clouds against the photographs (22 December 2026, for Ryan to judge):* flat bases all at one height, lumps with
+dark creases between them, crisp edges; a broken row of small cumulus along the horizon even on a clear day; high
+cloud broken into ripples; at sunset the clouds' bodies slate and only their edges burning. A fresh judge took them
+over the old in five pairs of five. (The test pictures draw the sky from a picture 1024 dots wide and the page from
+one of 4096: clouds are judged on the page, or with the harness set to the page's width.)
 
 *Night (19 November 2026):* a full moon that rises out of the sea in the east as the sun
 sets, pale in the dusk with a path of glitter under it, crosses the sky at an even pace, stands high over the

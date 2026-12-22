@@ -115,9 +115,12 @@ export const lifeConfig = {
     startingGround: [0.15, 0.9],
     walkableGround: [0.1, 0.95],
     startingTries: 20000,
-    hue: [0.02, 0.07],
-    saturation: [0.45, 0.62],
-    lightness: [0.3, 0.42],
+    /** What its paint is multiplied by: some are greyer than others, and some darker. */
+    hue: [0.07, 0.12],
+    saturation: [0.05, 0.22],
+    lightness: [0.72, 0.98],
+    /** A body no wider than a child's palm: beyond this it is less than a dot. */
+    seenWithin: 60,
     /** A crab runs from the player inside this distance. */
     fleeWithin: 4,
     fleeSpeed: 2.4,
@@ -127,9 +130,8 @@ export const lifeConfig = {
     restSeconds: [0.8, 3],
     restWhenBlockedSeconds: [0.5, 1.5],
     firstRestSeconds: [0, 2],
-    /** Height of the shell's middle above the sand, and how far its scuttle bobs it. */
-    standsAt: 0.035,
-    bob: 0.008,
+    /** How far its scuttle bobs it. */
+    bob: 0.003,
   },
 
   turtle: {

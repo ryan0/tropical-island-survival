@@ -143,28 +143,50 @@ vec2 laidTurned(vec2 p) {
   return vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6);
 }
 
-// How much darker the bottom of the deepest hollow is than the sand round it, for the sky it does not see.
-const float HOLLOW_SEES_LESS_SKY = 0.14;
-// One layer of dimples in loose sand (footprints, hollows the wind has rounded off): at most one round hollow in each
-// square of p, anywhere in it. Returns how much lighter (+) or darker (-) the spot is when lit from sunAlongGround:
-// inside a hollow the wall nearer the sun is in shade and the far wall catches the light.
-float dimples(vec2 p, vec2 sunAlongGround) {
+// A hollow in loose sand, as a print is that has lain a day: a floor nearly flat, a wall round it from HOLLOW_FLOOR of
+// its width out to its edge, and outside that a low rim of the sand pushed up, as far as HOLLOW_RIM.
+const float HOLLOW_FLOOR = 0.5;
+const float HOLLOW_RIM = 1.5;
+// How steep the rim is beside the wall, where the sand was pushed up most (it is a lump here and there, and no ring); how much of the shaded side's darkness the lit side has in light (sand is
+// nearly white already); and how much darker its floor is for the sky it does not see.
+const float RIM_STEEPNESS = 0.9;
+const float HOLLOW_LIT_SIDE = 0.45;
+const float HOLLOW_SEES_LESS_SKY = 0.07;
+// How far in and out its edge wanders, as a share of its size.
+const float HOLLOW_CRUMBLES = 1.5;
+// One layer of dimples in loose sand (footprints, hollows the wind has rounded off): at most one hollow in each square
+// of p, anywhere in it that leaves room for its rim. Returns how much lighter (+) or darker (-) the spot is when lit
+// from sunAlongGround: inside a hollow the wall nearer the sun is in shade and the far wall catches the light.
+// crumbled: noise, -0.5 to 0.5, that its edge is broken by. blurred: 0 near by; 1 where a wall is no wider than a dot,
+// and the hollow is one soft bowl.
+// (It was a soft bowl everywhere, darkest in its middle, and a beach of them was smudged with grey: in photographs all
+// the shade is in a narrow crescent, half as light as the sand, and the floor is as light as the sand round it.)
+float dimples(vec2 p, vec2 sunAlongGround, float crumbled, float blurred) {
   vec2 square = floor(p);
   // (its middle, across and down; its size; its angle; then how oval, whether it is there, how deep)
   vec4 placed = randomsOf(square, 6.0);
   vec4 shaped = randomsOf(square, 7.0);
-  float radius = 0.20 + 0.20 * placed.z;
-  vec2 d = (fract(p) - (placed.xy * 0.44 + 0.28)) / radius;
+  // (a few large, most small)
+  float radius = 0.11 + 0.16 * placed.z * placed.z;
+  vec2 d = (fract(p) - (placed.xy * 0.24 + 0.38)) / radius;
   // each hollow is an oval at its own angle (a footprint, not a hailstone dent) and its own depth
   float angle = placed.w * HALF_TURN;
   float c = cos(angle);
   float s = sin(angle);
   float oval = 1.0 + 0.9 * shaped.x;
-  vec2 e = vec2(d.x * c + d.y * s, (-d.x * s + d.y * c) * oval);
-  float bowl = max(1.0 - dot(e, e), 0.0);   // 1 at the bottom of the hollow, 0 at its rim and beyond
+  float out01 = length(vec2(d.x * c + d.y * s, (-d.x * s + d.y * c) * oval)) + HOLLOW_CRUMBLES * crumbled;
   float isThere = step(0.3, shaped.y);
   float depth = 0.35 + 0.65 * shaped.z;
-  // (and its bottom sees less of the sky than the flat sand round it does, whatever the sun: with the sun
-  // overhead, and in shade, a beach shaded by its hollows' slopes alone was a plane, "no relief")
-  return (-dot(d, sunAlongGround) * sqrt(bowl) - HOLLOW_SEES_LESS_SKY * bowl) * bowl * isThere * depth;
+  float floorReaches = mix(HOLLOW_FLOOR, 0.0, blurred);
+  float upTheWall = clamp((out01 - floorReaches) / (1.0 - floorReaches), 0.0, 1.0);
+  float downTheRim = clamp((out01 - 1.0) / (HOLLOW_RIM - 1.0), 0.0, 1.0);
+  // (its wall is steep on one side and has slid flat on another, and the sand is pushed up where it is steep)
+  float standing = smoothstep(-0.7, 0.9, sin(3.0 * angle + 40.0 * shaped.x) * d.x + cos(5.0 * angle) * d.y + 2.5 * crumbled);
+  float steepness = 4.0 * (upTheWall * (1.0 - upTheWall) * mix(0.35, 1.0, standing)
+    - RIM_STEEPNESS * standing * (1.0 - blurred) * downTheRim * (1.0 - downTheRim));
+  float facesSun = -dot(d, sunAlongGround) / max(length(d), 0.001) * steepness;
+  // (and its floor sees less of the sky than the flat sand does, whatever the sun: with the sun overhead,
+  // and in shade, a beach shaded by its hollows' slopes alone was a plane, "no relief")
+  float seesLessSky = HOLLOW_SEES_LESS_SKY * smoothstep(1.0, 0.5, out01);
+  return (min(facesSun, 0.0) + HOLLOW_LIT_SIDE * max(facesSun, 0.0) - seesLessSky) * isThere * depth;
 }

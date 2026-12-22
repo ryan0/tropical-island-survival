@@ -452,3 +452,12 @@ the git tag `build-78`.
     `frondReachesOut` in `src/world/plants/palm-pictures.ts`). Three quarters of the strip was empty, and an empty
     dot is paid for as a full one. The outline is worked out from the painter's own rule, so that it follows if the
     leaflets change.
+60. **A hollow in the sand is a flat floor, a crisp wall and a lump of pushed-up sand, not a soft bowl** (22
+    December 2026; `dimples` in `src/world/terrain-declarations.glsl`). Measured in a photograph of trodden coral
+    sand, 3 in the hundred of the dots are half as light as the sand and 6 more two thirds, all in narrow
+    crescents, and the shade is a little warmer than the sand. Ours were ovals darkest in the middle, and bluer: a
+    beach of grey smudges. The edge is broken by noise and the wall stands on one side only; with an even rim they
+    were craters. Beyond 7 to 30 m, where a wall is no wider than a dot, they turn into the soft bowl again.
+61. **The crabs share the corals' builder** (22 December 2026; `src/world/moulded-mesh.ts`, out of
+    `coral-mesh.ts`, which keeps what only a coral has). The crab had been a ball 24 cm wide with sticks beside it;
+    it is the beaches' horned ghost crab now, at its own size (`src/life/crab-shape.ts`).
