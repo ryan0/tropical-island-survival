@@ -102,7 +102,7 @@ export const plantsConfig = {
    */
   cordiaLeavesTint: [0.97, 0.96, 1.3],
   /** A washed-up lump of coral's surface, as a rock's is drawn (rocks/rock-colour.glsl). */
-  coralLumpSurface: { scale: 4, crack: 0.2, pit: 0.6, bump: 0.6, bleach: 0.45, barnacle: 0 },
+  coralLumpSurface: { scale: 4, relief: 0.8, pit: 0.5, bare: 0.6, bleach: 0.45, barnacle: 0 },
 
   fallenFromPalms: {
     fronds: [0.04, 0.9],
@@ -437,10 +437,10 @@ export const plantsConfig = {
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
-      count: 30,
+      count: 48,
       stands: { storey: 'tree', wood: 0.3, leaves: [2.3, 5.6] },
       tries: 40000,
-      ground: [2.5, 9],
+      ground: [2.1, 9],
       reach: 7,
       shownWithin: 420,
       // (its crown of leaves along shoots is half as many triangles again as the one it replaced)
@@ -452,7 +452,7 @@ export const plantsConfig = {
     },
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
     scrubBush: {
-      count: 115,
+      count: 160,
       stands: { storey: 'shrub', wood: 0, leaves: [0, 1.7] },
       tries: 60000,
       ground: [1.5, 11],
@@ -680,7 +680,7 @@ export const plantsConfig = {
      * creepers.
      */
     treeHeliotrope: {
-      count: 92,
+      count: 108,
       stands: { storey: 'tree', wood: 0.3, leaves: [0.9, 4.2] },
       tries: 60000,
       ground: [1.1, 9],

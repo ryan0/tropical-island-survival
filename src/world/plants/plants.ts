@@ -855,7 +855,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     isUnderAPalm(x, z) ? underAPalm : inTheOpen;
 
   /** Most kinds thin out away from home, to four tenths; a few thin to nothing much at all. */
-  const fewerFarFromHome = (x: number, z: number) => 0.4 + 0.6 * landmarks.nearHome(x, z);
+  // (thinner than at home and no bare spit: at two fifths a far shore showed the sky through itself)
+  const fewerFarFromHome = (x: number, z: number) => 0.7 + 0.3 * landmarks.nearHome(x, z);
+  // (and its scrub, which nobody cuts, is over a man's head: under the palms it is what closes
+  // the shore to the eye, and at a hedge's height there was sky between every two trunks)
+  const tallerFarFromHome = (x: number, z: number) => 1 + 0.5 * landmarks.farFromHome(x, z);
   const isOffGround = (height: number, [lowest, highest]: Range) =>
     height < lowest || height > highest;
 
@@ -917,7 +921,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const inFringe = inBelt(spot.behindLagoon, 0.5, belts.lagoonFringe, 1) * (1 - inHedge);
         const chance = Math.max(0.9 * inHedge, 0.55 * inFringe, 0.04 * (1 - spot.grove));
         if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
-        if (inFringe > inHedge) return 0.9 + random() * 0.8;
+        if (inFringe > inHedge) return (0.9 + random() * 0.8) * tallerFarFromHome(spot.x, spot.z);
         const upTheRamp = smoothstep(front, back, spot.behindOcean);
         const atTheFront = 0.75 + 0.6 * (1 - spot.exposure);
         return mix(atTheFront, 1.9 + 0.5 * spot.exposure, upTheRamp) * (0.85 + random() * 0.3);
@@ -1009,8 +1013,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         if (isOffGround(spot.height, kinds.broadleafTree.ground)) return 0;
         const isInTheMiddle = spot.behindOcean > hedgeEnds(spot) + 3 && spot.behindLagoon > 5;
         if (!isInTheMiddle || spot.grove > 0.2) return 0;
-        // (they are home's own shade: nearly all of them stand within a walk of the clearing)
-        if (random() > 0.25 * landmarks.nearHome(spot.x, spot.z) ** 3) return 0;
+        // (they are home's own shade, thick within a walk of the clearing; and they stand among
+        // the palms all round, or a shore of those alone is trunks with the sky between them)
+        const nearHome = landmarks.nearHome(spot.x, spot.z);
+        const farFromHome = landmarks.farFromHome(spot.x, spot.z);
+        if (random() > Math.max(0.25 * nearHome ** 3, 0.1 * farFromHome)) return 0;
         return 0.9 + random() * 0.8;
       },
       chooseColour(colour) {
@@ -1031,7 +1038,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         const inFringe = inBelt(spot.behindLagoon, 2, belts.lagoonFringe + 3, 2);
         const chance = Math.max(0.3 * behindTheHedge, 0.3 * inFringe) * (1 - spot.grove);
         if (random() > chance * fewerFarFromHome(spot.x, spot.z)) return 0;
-        return 0.8 + random() * 1.0;
+        return (0.8 + random() * 1.0) * tallerFarFromHome(spot.x, spot.z);
       },
       chooseColour(colour) {
         const brightness = 0.62 + random() * 0.22;
@@ -1506,7 +1513,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
           (1 - spot.grove);
         const amongCreepers = inBelt(spot.behindOcean, -2, front + 2, 1.5);
         const chance = Math.max(inTheBelt, 0.1 * amongCreepers);
-        if (random() > chance * (0.4 + 0.6 * fewerFarFromHome(spot.x, spot.z))) return 0;
+        if (random() > chance) return 0;
         if (amongCreepers > inTheBelt) return 0.2 + random() * 0.16;
         const grown = smoothstep(front + 3, back + 4, spot.behindOcean);
         return mix(0.6, 1.15, grown) * (0.85 + random() * 0.3);

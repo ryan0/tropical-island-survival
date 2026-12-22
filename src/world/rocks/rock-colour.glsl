@@ -1,70 +1,101 @@
 // Rock colour. The mesh brings the rock's own tone and how deep in a hollow each point is (vColor); this adds the
-// surface: the detail texture laid on from three sides (so it never stretches) at two sizes gives mottling, grain,
-// cracks and pits; tops are bleached by the sun; and the sea leaves its marks - a pale band of barnacles above a
-// dark wet band at the waterline, and the water's own tint below it.
+// skin of old coral rock, a scan of the real thing (coral-rock-picture.ts) laid on from three sides so that it never
+// stretches, at two sizes: its lights and darks, its pits, and which way each lump of it faces, lit by the sun. Tops
+// are bleached; and the sea leaves its marks - a pale band of barnacles above a dark wet band at the waterline, and
+// the water's own tint below it.
 // rock-material.ts puts this inside three.js's Lambert fragment shader in place of <color_fragment>, wrapped in
 // braces; three.js lights the diffuseColor it leaves, with the sun's light as netOfLight and shadowFilledIn say
-// (shaders/sunlight-under-water.ts). Needs vColor from three.js, and from rock-declarations.glsl uDetail,
-// uSeaLevel, vSurfacePosition, vSurfaceNormal, seaTint, netOfLightUnderSea, shadowFilledUnderSea and the ROCK_
-// defines.
+// (shaders/sunlight-under-water.ts). Needs vColor from three.js, and from rock-declarations.glsl uCoralRock, uDetail,
+// uSeaLevel, uSunDirection, uDaylight, vSurfacePosition, vSurfaceNormal, seaTint, netOfLightUnderSea,
+// shadowFilledUnderSea and the ROCK_ defines.
 
-// The fine size of the detail texture: this much smaller than the coarse one, and shifted, so that the two sizes'
-// patterns do not line up.
-const float FINE_SCALE = ROCK_SCALE * 3.7;
-const float FINE_SHIFT = 0.31;
-const vec3 BLEACHED_COLOUR = vec3(0.72, 0.70, 0.66);
+// The skin read again so much finer, and shifted, so that the two sizes' patterns do not line up: what is seen of a
+// rock at arm's length.
+const float FINER = 3.7;
+const float FINER_SHIFT = 0.31;
+// How light the scan is on the whole.
+const float MEAN_LIGHT = 0.62;
+// What its hollows and its darks take from it on the whole is given back.
+const float AS_LIGHT_AGAIN = 1.45;
+// Its patches of bare coral, paler and warmer than the weathered skin round them: from how light a dot they begin.
+const vec2 BARE_CORAL_FROM = vec2(0.66, 0.86);
+const vec3 BARE_CORAL = vec3(0.60, 0.545, 0.45);
+// The skin's own colour: greyer where it is dark with weather, browner where it is worn.
+const vec3 WEATHERED = vec3(0.93, 0.98, 1.0);
+const vec3 WORN = vec3(1.08, 1.0, 0.86);
+// How low in a hollow the light is lost, and the sun's and the sky's shares in lighting the relief.
+const vec2 HOLLOWS = vec2(0.66, 0.3);
+const float SUN_ON_RELIEF = 0.85;
+const float SKY_ON_RELIEF = 0.35;
+const vec3 BLEACHED_COLOUR = vec3(0.66, 0.63, 0.57);
 const vec3 BARNACLE_COLOUR = vec3(0.80, 0.78, 0.72);
 // What wet rock keeps of each colour.
 const vec3 WET_ROCK = vec3(0.62, 0.66, 0.58);
 
 vec3 rockPoint = vSurfacePosition;
 vec3 rockNormal = normalize(vSurfaceNormal);
-// the squares of a unit normal's parts add up to 1: they weigh the three sides' reads
-vec3 sideWeights = rockNormal * rockNormal;
+// (Each side counts by the fourth power of how squarely it faces: where two sides' skins are mixed half and half
+// neither can be made out.)
+// (And by the face's own way as much as by the normal its corners give it, which on a spiked rock is not the
+// face's: there the skin was drawn out in streaks down the steep ones.)
+vec3 faceNormal = cross(dFdx(rockPoint), dFdy(rockPoint));
+faceNormal = normalize(faceNormal * (dot(faceNormal, rockNormal) < 0.0 ? -1.0 : 1.0) + rockNormal * 1e-9);
+vec3 sideWeights = 0.7 * faceNormal + 0.3 * rockNormal;
+sideWeights *= sideWeights;
+sideWeights *= sideWeights;
+sideWeights /= sideWeights.x + sideWeights.y + sideWeights.z;
 
-// The detail texture from three sides, at two sizes (blue: blotches; alpha: a net of lines; red: grain)
-vec4 coarseAlongX = texture2D(uDetail, rockPoint.zy * ROCK_SCALE);
-vec4 coarseAlongY = texture2D(uDetail, rockPoint.xz * ROCK_SCALE);
-vec4 coarseAlongZ = texture2D(uDetail, rockPoint.xy * ROCK_SCALE);
-vec4 coarse = coarseAlongX * sideWeights.x + coarseAlongY * sideWeights.y + coarseAlongZ * sideWeights.z;
+// The skin at its two sizes: how light, how high, and how it slopes
+vec3 onSkin = rockPoint * ROCK_SCALE;
+vec4 broadX = texture2D(uCoralRock, onSkin.zy);
+vec4 broadY = texture2D(uCoralRock, onSkin.xz);
+vec4 broadZ = texture2D(uCoralRock, onSkin.xy);
+vec4 broad = broadX * sideWeights.x + broadY * sideWeights.y + broadZ * sideWeights.z;
+vec3 onFinerSkin = onSkin * FINER + FINER_SHIFT;
+vec4 finerX = texture2D(uCoralRock, onFinerSkin.zy);
+vec4 finerY = texture2D(uCoralRock, onFinerSkin.xz);
+vec4 finerZ = texture2D(uCoralRock, onFinerSkin.xy);
+vec4 finer = finerX * sideWeights.x + finerY * sideWeights.y + finerZ * sideWeights.z;
 
-vec4 fineAlongX = texture2D(uDetail, rockPoint.zy * FINE_SCALE + FINE_SHIFT);
-vec4 fineAlongY = texture2D(uDetail, rockPoint.xz * FINE_SCALE + FINE_SHIFT);
-vec4 fineAlongZ = texture2D(uDetail, rockPoint.xy * FINE_SCALE + FINE_SHIFT);
-vec4 fine = fineAlongX * sideWeights.x + fineAlongY * sideWeights.y + fineAlongZ * sideWeights.z;
+// Which way the skin faces: the mesh's own way, tipped by the slopes of each side's picture in the world
+vec2 slopeX = (broadX.ba + 0.6 * finerX.ba - 0.8) * sideWeights.x;
+vec2 slopeY = (broadY.ba + 0.6 * finerY.ba - 0.8) * sideWeights.y;
+vec2 slopeZ = (broadZ.ba + 0.6 * finerZ.ba - 0.8) * sideWeights.z;
+vec3 rises = 2.0 * CORAL_ROCK_STEEPEST * ROCK_RELIEF
+  * vec3(slopeY.x + slopeZ.x, slopeX.y + slopeZ.y, slopeX.x + slopeY.y);
+vec3 facing = normalize(rockNormal - rises + dot(rises, rockNormal) * rockNormal);
 
-// Mottling and grain
-vec3 rockColour = vColor * (0.66 + 0.68 * coarse.b);
-float grain = (fine.r - 0.5) * ROCK_BUMP;
-float fineMottling = (fine.b - 0.5) * 0.30;
-rockColour *= 1.0 + grain + fineMottling;
-
-// Cracks: only the strongest lines of the texture's net, and only in patches - a whole net reads as dried mud
-float strongestLines = smoothstep(0.86, 0.98, coarse.a);
-float crackPatches = smoothstep(0.42, 0.62, coarse.b);
-rockColour *= 1.0 - ROCK_CRACK * strongestLines * crackPatches;
-
-// Pits: small dark hollows
-float pitHollows = smoothstep(0.34, 0.16, fine.b);
-rockColour *= 1.0 - ROCK_PIT * pitHollows * (0.4 + 0.6 * coarse.b);
+// Its lights and darks, over blotches a step across (so that the picture coming round again is not seen)
+float light = broad.r + 0.55 * (finer.r - MEAN_LIGHT);
+float blotches = texture2D(uDetail, (rockPoint.xz + rockPoint.y * vec2(0.8, 0.6)) * 0.13).b;
+vec3 rockColour = vColor * AS_LIGHT_AGAIN * (0.72 + 0.56 * blotches) * pow(max(light, 0.05) / MEAN_LIGHT, 1.35)
+  * mix(WEATHERED, WORN, smoothstep(0.45, 0.8, light));
+float bareCoral = smoothstep(BARE_CORAL_FROM.x, BARE_CORAL_FROM.y, light) * smoothstep(0.3, 0.6, blotches);
+rockColour = mix(rockColour, BARE_CORAL * (0.7 + 0.5 * finer.r), ROCK_BARE * bareCoral);
 
 // Bleached by the sun: tops, clear of the sea, in patches
 float heightAboveSea = rockPoint.y - uSeaLevel;
-vec3 bleached = BLEACHED_COLOUR * (0.75 + 0.5 * fine.b);
-float onTop = smoothstep(0.2, 0.85, rockNormal.y);
+float onTop = smoothstep(0.2, 0.85, facing.y);
 float clearOfTheSea = smoothstep(0.25, 1.1, heightAboveSea);
-float bleachPatches = smoothstep(0.3, 0.75, coarse.b);
-rockColour = mix(rockColour, bleached, ROCK_BLEACH * onTop * clearOfTheSea * bleachPatches);
+float bleachPatches = smoothstep(0.35, 0.75, 0.5 * blotches + 0.5 * broad.g);
+rockColour = mix(rockColour, BLEACHED_COLOUR * light / MEAN_LIGHT, ROCK_BLEACH * onTop * clearOfTheSea * bleachPatches);
 
-// Barnacles and oysters: pale crusty specks in clusters (the fine blotches, where the coarse ones allow), in a band
+// Barnacles and oysters: pale crusty specks in clusters (the finer skin's pale spots, where the blotches allow), in a band
 // that fades out 0.35 m below the still surface and 0.8 m above it
 float barnacleBand = smoothstep(0.80, 0.45, heightAboveSea) * smoothstep(-0.35, 0.1, heightAboveSea);
-float barnacles = barnacleBand * smoothstep(0.58, 0.72, fine.b) * smoothstep(0.35, 0.6, coarse.b) * ROCK_BARNACLE;
+float barnacles = barnacleBand * smoothstep(0.66, 0.8, finer.r) * smoothstep(0.35, 0.6, blotches) * ROCK_BARNACLE;
 rockColour = mix(rockColour, BARNACLE_COLOUR, barnacles);
 
 // Wet rock is dark at the waterline; well under water it is not seen as wet, only through the water
 float wetness = smoothstep(0.30, 0.02, heightAboveSea) * (0.4 + 0.6 * smoothstep(-0.9, -0.2, heightAboveSea));
 rockColour = mix(rockColour, rockColour * WET_ROCK, wetness);
+
+// Its relief, in the light: hollows are dark, and each lump is lit on the side it turns to the sun, and a little by
+// the sky above
+float inHollow = smoothstep(HOLLOWS.x, HOLLOWS.y, broad.g) + 0.6 * smoothstep(HOLLOWS.x, HOLLOWS.y, finer.g);
+rockColour *= 1.0 - ROCK_PIT * min(inHollow, 1.0);
+vec3 tipped = facing - rockNormal;
+rockColour *= clamp(1.0 + SUN_ON_RELIEF * uDaylight * dot(tipped, uSunDirection) + SKY_ON_RELIEF * tipped.y, 0.35, 1.8);
 
 // The water's own tint below that, in full for rock
 diffuseColor.rgb = seaTint(rockColour, rockPoint, 1.0);

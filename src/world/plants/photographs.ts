@@ -9,6 +9,7 @@ import coconutBark from './pictures/coconut-bark.webp';
 import coconutRoots from './pictures/coconut-roots.webp';
 import cordiaBark from './pictures/cordia-bark.webp';
 import cordiaLeaf from './pictures/cordia-leaf.webp';
+import coralRock from './pictures/coral-rock.webp';
 import crinum from './pictures/crinum.webp';
 import driftwood from './pictures/driftwood.webp';
 import driftwoodLimb from './pictures/driftwood-limb.webp';
@@ -73,6 +74,8 @@ export interface PlantPhotographs {
   driftwoodSticks: HTMLImageElement;
   /** Eight scanned blades of grass, each straightened into a strip: what each dot is made of, not its colour (grass-blades.ts reads it). */
   grassBlades: HTMLImageElement;
+  /** No plant's: a metre of old coral rock, how light it is and beside that how high (rocks/coral-rock-picture.ts reads it). */
+  coralRock: HTMLImageElement;
 }
 
 async function read(file: string): Promise<HTMLImageElement> {
@@ -106,6 +109,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     driftwoodLog,
     driftwoodSticks,
     grassBlades,
+    coralRock,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
   const pictures = await Promise.all(names.map((name) => read(files[name])));

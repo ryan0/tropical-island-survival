@@ -93,6 +93,7 @@ import { readPlantPhotographs } from './world/plants/photographs';
 import { readPlantScans } from './world/plants/scans';
 import { createPlants } from './world/plants/plants';
 import { createReef } from './world/reef/reef';
+import { createCoralRockPicture } from './world/rocks/coral-rock-picture';
 import { createRocks } from './world/rocks/rocks';
 import { createGroundTiles } from './world/ground-tiles/ground-tiles';
 import { createSeaBedPicture } from './world/sea-bed/sea-bed-picture';
@@ -221,6 +222,7 @@ const breaker = createBreaker({
 });
 
 // ---- what stands and grows on the island, and what lives there ----
+uniforms.uCoralRock.value = createCoralRockPicture(plantPhotographs.coralRock, maxAnisotropy);
 const rocks = createRocks({
   random: randomStream('rocks'),
   island,
@@ -238,6 +240,7 @@ const isletZones = createIsletZones(
 const palms = createPalms({
   random: randomStream('palms'),
   youngRandom: randomStream('young palms'),
+  awayRandom: randomStream('palms away from home'),
   standingRoom,
   groundHeight: island.groundHeight,
   landmarks,

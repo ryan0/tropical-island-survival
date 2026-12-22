@@ -34,6 +34,8 @@ export interface Landmarks {
   pathDistance(x: number, z: number): number;
   /** 1 on and around the home islet, falling to 0.2 on the far side of the atoll. */
   nearHome(x: number, z: number): number;
+  /** How far from home a spot is: 0 within a walk of it, 1 on the far side of the lagoon. */
+  farFromHome(x: number, z: number): number;
   /**
    * A random point on or near the ring of land, roughly evenly by area, for scattering things:
    * anywhere round the atoll, or between two directions from its centre (radians).
@@ -77,6 +79,9 @@ export function createLandmarks(groundHeight: GroundHeight, islandRadius: Island
     [towardsLagoon, lagoonBeach],
   ] as const;
 
+  const farFromHome = (x: number, z: number): number =>
+    smoothstep(config.nearHomeWithin, config.farFromHomeBeyond, Math.hypot(x - home.x, z - home.z));
+
   return {
     home,
     homeShoreZ,
@@ -110,14 +115,8 @@ export function createLandmarks(groundHeight: GroundHeight, islandRadius: Island
       return nearest;
     },
 
-    nearHome(x, z) {
-      const fromHome = Math.hypot(x - home.x, z - home.z);
-      return (
-        1 -
-        (1 - config.shareFarFromHome) *
-          smoothstep(config.nearHomeWithin, config.farFromHomeBeyond, fromHome)
-      );
-    },
+    nearHome: (x, z) => 1 - (1 - config.shareFarFromHome) * farFromHome(x, z),
+    farFromHome,
 
     ringPoint(random, [from, to] = WHOLE_RING) {
       const direction = from + random() * (to - from);

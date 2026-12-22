@@ -208,15 +208,15 @@ export const palmsConfig = {
       segmentsAlong: 12,
       segmentsRound: 7,
       ringsAtItsFoot: [0, 0.1, 0.28, 0.6],
-      coconutSegmentsRound: 8,
-      coconutSegmentsDown: 6,
+      coconutSegmentsRound: 6,
+      coconutSegmentsDown: 4,
     },
     simpler: {
       segmentsAlong: 5,
       segmentsRound: 5,
       ringsAtItsFoot: [],
-      coconutSegmentsRound: 5,
-      coconutSegmentsDown: 4,
+      coconutSegmentsRound: 4,
+      coconutSegmentsDown: 2,
     },
   } satisfies Record<string, TrunkDetail>,
   /**
@@ -301,8 +301,10 @@ export const palmsConfig = {
     length: 4.6,
     halfWidth: 1.3,
     /** A frond's strip is made of this many pieces along its length, and fewer further away. */
-    pieces: 10,
+    pieces: 9,
     piecesFromAfar: 5,
+    /** And fewer yet across the lagoon, and in every palm's shadow: a frond is an arc of three straight pieces there. */
+    piecesAcrossTheLagoon: 3,
     /**
      * Four tiers, frond by frond in turn: a spear and young fronds standing up, bright; the
      * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk.
@@ -348,6 +350,35 @@ export const palmsConfig = {
   },
 
   /**
+   * The palms of the shore across the lagoon, planted after the rest and thicker the further from
+   * home: so many more, in at most so many tries, by the same rules but for these. A real motu's
+   * are a wall of crowns from end to end, where ours stood one by one with the sky between them
+   * (22 December 2026). They are of the taller kinds, their trunks drawn out taller yet by so
+   * much and their crowns no larger for it, as palms that race each other to the light are.
+   */
+  away: {
+    count: 150,
+    tries: 60000,
+    ground: [1.2, 8],
+    apart: 2.3,
+    /** A spot is planted with this chance beside home, and with every chance on the narrow arms furthest from it. */
+    plantedNearHome: 0.05,
+    shareInSaltFront: 1,
+    kinds: [
+      { kind: 'tall', below: 0.42 },
+      { kind: 'ordinary', below: 0.76 },
+      { kind: 'leaning', below: 0.92 },
+      { kind: 'young', below: 1 },
+    ] satisfies readonly KindChance[],
+    taller: { from: 1.05, range: 0.55 },
+    /**
+     * And their young, thick under them: up to so many, larger than those at home by so much.
+     * They are what closes a real grove to the eye from the ground to the crowns.
+     */
+    young: { count: 130, tries: 12000, larger: 1.65 },
+  },
+
+  /**
    * Young palms with no trunk yet: a fountain of fronds from the ground, knee high to twice a
    * man's height, come up from nuts that fell near the grown palms (docs/ISLET.md; a grove that
    * nobody clears is full of them). At most so many, each so far from a grown palm and from the
@@ -375,12 +406,19 @@ export const palmsConfig = {
     standsAs: { wood: 0.12, crown: 1.2, height: 2.4 },
   },
 
-  /** How far a palm, fronds and all, can reach from its foot. */
+  /** How far a palm's crown can reach from its own middle, and its trunk from its foot. */
   reach: 13,
-  /** Palms are drawn with their simpler shapes from this distance on. */
-  simplerBeyond: 38,
+  trunksReach: 23,
+  /** Palms are drawn with their simpler shapes from this distance on, and their fronds simpler yet from the second. */
+  simplerBeyond: 31,
+  acrossTheLagoonBeyond: 75,
   /** A trunk is drawn with its shape for close up within this far: far enough that the change of outline is small. */
   closeUpWithin: 9,
-  /** (Small squares, so that few palms are drawn with their full shapes beyond the distance those are for.) */
+  /**
+   * (Small squares, so that few crowns are drawn with their full shapes beyond the distance those
+   * are for. The trunks' are larger: each of their four kinds is a draw of its own in every square,
+   * and a trunk is a tenth of its crown's triangles.)
+   */
   cellSize: 16,
+  trunksCellSize: 22,
 } as const;

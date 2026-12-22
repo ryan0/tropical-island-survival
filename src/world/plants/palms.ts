@@ -54,6 +54,8 @@ export interface PalmsDependencies {
   random: Random;
   /** The young palms' own, so that the grown ones stand as they did before there were any. */
   youngRandom: Random;
+  /** And that of the palms away from home, for the same reason. */
+  awayRandom: Random;
   /** What stands where: each palm is written down in it, and each young one asks it for room. */
   standingRoom: StandingRoom;
   groundHeight: GroundHeight;
@@ -87,6 +89,8 @@ interface PalmSpot {
   ground: number;
   /** Whether the lagoon's beach is the nearer of the two: a palm leans out over the nearer water. */
   isByLagoon: boolean;
+  /** Whether it is one of those that fill the shores away from home (palms-config.ts, `away`). */
+  isAway: boolean;
 }
 
 /** One palm, placed: what its fronds need to know of it. */
@@ -132,38 +136,83 @@ function chooseKind(chance: number, kinds: readonly KindChance[]): TrunkKind {
   return choice.kind;
 }
 
-function findSpots(dependencies: PalmsDependencies): PalmSpot[] {
-  const { random, groundHeight, landmarks, isletZones, sandbank, isInRock } = dependencies;
-  const { count, tries, ground, apart, clearOfHut, clearOfPaths } = palmsConfig;
+/** One planting of palms round the ring: how many, by what rule, and among which that stand already. */
+interface Planting {
+  random: Random;
+  count: number;
+  tries: number;
+  ground: readonly [lowest: number, highest: number];
+  apart: number;
+  shareInSaltFront: number;
+  /** The chance that a spot is planted. */
+  chanceAt: (x: number, z: number) => number;
+  among: readonly PalmSpot[];
+  isAway: boolean;
+}
+
+function spotsOf(planting: Planting, dependencies: PalmsDependencies): PalmSpot[] {
+  const { groundHeight, landmarks, isletZones } = dependencies;
+  const { clearOfHut, clearOfPaths } = palmsConfig;
+  const { random, count, tries, ground, apart, shareInSaltFront, among, isAway } = planting;
   const { hut } = landmarks;
   const spots: PalmSpot[] = [];
+  const isTooNear = (others: readonly PalmSpot[], x: number, z: number) =>
+    others.some((spot) => Math.hypot(spot.x - x, spot.z - z) < apart);
   for (let attempt = 0; spots.length < count && attempt < tries; attempt++) {
     const { x, z } = landmarks.ringPoint(random);
-    const chance =
-      palmsConfig.plantedAnywhere + palmsConfig.plantedNearHome * landmarks.nearHome(x, z);
-    if (random() > chance) continue;
+    if (random() > planting.chanceAt(x, z)) continue;
     const height = groundHeight(x, z);
     if (height < ground[0] || height > ground[1]) continue;
     if (Math.hypot(x - hut.x, z - hut.z) < clearOfHut) continue;
     if (landmarks.pathDistance(x, z) < clearOfPaths) continue;
-    if (spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < apart)) continue;
+    if (isTooNear(spots, x, z) || isTooNear(among, x, z)) continue;
     // No coconut comes up in the shade of the grove, and few stand in the salt at the hedge's front.
     if (isletZones.grove(x, z) > palmsConfig.noneUnderGrove) continue;
     const behindOcean = isletZones.behindOceanBeach(x, z);
-    if (behindOcean < palmsConfig.saltFront && random() > palmsConfig.shareInSaltFront) continue;
+    if (behindOcean < palmsConfig.saltFront && random() > shareInSaltFront) continue;
 
     spots.push({
       x,
       z,
       ground: height,
       isByLagoon: isletZones.behindLagoonBeach(x, z) < behindOcean,
+      isAway,
     });
   }
+  return spots;
+}
+
+function findSpots(dependencies: PalmsDependencies): PalmSpot[] {
+  const { groundHeight, landmarks, sandbank, isInRock } = dependencies;
+  const { away } = palmsConfig;
+  const spots = spotsOf(
+    {
+      ...palmsConfig,
+      random: dependencies.random,
+      chanceAt: (x, z) =>
+        palmsConfig.plantedAnywhere + palmsConfig.plantedNearHome * landmarks.nearHome(x, z),
+      among: [],
+      isAway: false,
+    },
+    dependencies,
+  );
   for (const [fromMiddleX, fromMiddleZ] of palmsConfig.onTheSandbank) {
     const x = sandbank.x + fromMiddleX;
     const z = sandbank.z + fromMiddleZ;
-    spots.push({ x, z, ground: groundHeight(x, z), isByLagoon: true });
+    spots.push({ x, z, ground: groundHeight(x, z), isByLagoon: true, isAway: false });
   }
+  spots.push(
+    ...spotsOf(
+      {
+        ...away,
+        random: dependencies.awayRandom,
+        chanceAt: (x, z) => Math.max(away.plantedNearHome, landmarks.farFromHome(x, z) ** 2),
+        among: spots,
+        isAway: true,
+      },
+      dependencies,
+    ),
+  );
   // No palm grows through a rock. They are dropped only now, so that the rest stand where they
   // would without the rocks.
   return spots.filter((spot) => !isInRock(spot.x, spot.z, palmsConfig.clearOfRocks));
@@ -192,14 +241,14 @@ function createFrondMaterial(
 /** A palm on its spot: its kind, size and lean. `index` is its place among all the palms. */
 function placePalm(random: Random, spot: PalmSpot, index: number): Palm {
   const { fronds } = palmsConfig;
+  const { away } = palmsConfig;
   const isOnBeach = spot.ground < palmsConfig.beachBelow;
-  const kind = chooseKind(
-    random(),
-    isOnBeach ? palmsConfig.kindsOnTheBeach : palmsConfig.kindsInland,
-  );
+  const kindsHere = isOnBeach ? palmsConfig.kindsOnTheBeach : palmsConfig.kindsInland;
+  const kind = chooseKind(random(), spot.isAway ? away.kinds : kindsHere);
   const trunk: TrunkConfig = palmsConfig.trunks[kind];
   let yaw = random() * FULL_TURN;
   const size = spread(random, trunk.size);
+  const taller = spot.isAway ? spread(random, away.taller) : 1;
   if (kind === 'leaning' && isOnBeach) {
     // It leans out over the nearer water: outwards from the atoll's middle to the sea, inwards
     // to the lagoon.
@@ -216,8 +265,12 @@ function placePalm(random: Random, spot: PalmSpot, index: number): Palm {
     new Euler(leanX, yaw, leanZ, index === 0 ? 'XYZ' : 'YZX'),
   );
   const foot = new Vector3(spot.x, spot.ground, spot.z);
-  const matrix = new Matrix4().compose(foot, turn, new Vector3(size, size, size));
-  const crown = new Vector3(trunk.top[0] * size, (trunk.top[1] - fronds.belowTop) * size, 0)
+  const matrix = new Matrix4().compose(foot, turn, new Vector3(size, size * taller, size));
+  const crown = new Vector3(
+    trunk.top[0] * size,
+    (trunk.top[1] - fronds.belowTop) * size * taller,
+    0,
+  )
     .applyQuaternion(turn)
     .add(foot);
   const crownSize = 'always' in trunk.crown ? trunk.crown.always : spread(random, trunk.crown);
@@ -283,14 +336,27 @@ function growFronds(random: Random, palm: Palm, frondMesh: InstancedMesh, first:
   }
 }
 
+/** One planting of young palms: under which of the grown ones, how many, and how much larger than the usual. */
+interface YoungPlanting {
+  random: Random;
+  under: readonly PalmSpot[];
+  count: number;
+  tries: number;
+  larger: number;
+}
+
 /** Where the young palms stand: each near a grown one, as nuts fall. */
-function findYoungSpots(dependencies: PalmsDependencies, grown: readonly PalmSpot[]): PalmSpot[] {
-  const { youngRandom: random, groundHeight, landmarks, isletZones, isInRock } = dependencies;
+function findYoungSpots(
+  dependencies: PalmsDependencies,
+  grown: readonly PalmSpot[],
+  { random, under, count, tries, larger }: YoungPlanting,
+): PalmSpot[] {
+  const { groundHeight, landmarks, isletZones, isInRock } = dependencies;
   const { young } = palmsConfig;
   const spots: PalmSpot[] = [];
-  if (grown.length === 0) return spots;
-  for (let attempt = 0; spots.length < young.count && attempt < young.tries; attempt++) {
-    const parent = grown[Math.floor(random() * grown.length)];
+  if (under.length === 0) return spots;
+  for (let attempt = 0; spots.length < count && attempt < tries; attempt++) {
+    const parent = under[Math.floor(random() * under.length)];
     const way = random() * FULL_TURN;
     const away =
       young.fromAGrownPalm[0] + random() * (young.fromAGrownPalm[1] - young.fromAGrownPalm[0]);
@@ -311,13 +377,13 @@ function findYoungSpots(dependencies: PalmsDependencies, grown: readonly PalmSpo
       z,
       storey: 'shrub' as const,
       wood: young.standsAs.wood,
-      crown: young.standsAs.crown,
+      crown: young.standsAs.crown * larger,
       leavesFrom: 0,
-      leavesTo: young.standsAs.height,
+      leavesTo: young.standsAs.height * larger,
     };
     if (!dependencies.standingRoom.hasRoomFor(asStanding)) continue;
     dependencies.standingRoom.take(asStanding);
-    spots.push({ x, z, ground: height, isByLagoon: false });
+    spots.push({ x, z, ground: height, isByLagoon: false, isAway: false });
   }
   return spots;
 }
@@ -326,6 +392,7 @@ function findYoungSpots(dependencies: PalmsDependencies, grown: readonly PalmSpo
 function growYoungFronds(
   random: Random,
   spot: PalmSpot,
+  larger: number,
   frondMesh: InstancedMesh,
   first: number,
 ): void {
@@ -336,7 +403,7 @@ function growYoungFronds(
   const matrix = new Matrix4();
   const colour = new Color();
   const foot = new Vector3(spot.x, spot.ground + young.footHeight, spot.z);
-  const palmSize = spread(random, young.size);
+  const palmSize = spread(random, young.size) * larger;
   const firstTurn = random() * FULL_TURN;
   for (let f = 0; f < young.fronds; f++) {
     // (the middle fronds stand highest: the newest come up in the middle)
@@ -417,11 +484,23 @@ function barkTint(x: number, z: number): Color {
 
 export function createPalms(dependencies: PalmsDependencies): Palms {
   const { random, uniforms, instanceCells } = dependencies;
-  const { fronds, trunks, reach, simplerBeyond, cellSize } = palmsConfig;
+  const {
+    fronds,
+    trunks,
+    reach,
+    trunksReach,
+    simplerBeyond,
+    acrossTheLagoonBeyond,
+    cellSize,
+    trunksCellSize,
+    young,
+    away,
+  } = palmsConfig;
 
   const frondPicture = paintFrondPicture(random, dependencies.maxAnisotropy);
   const frondShape = createFrondShape(fronds.pieces);
   const simplerFrondShape = createFrondShape(fronds.piecesFromAfar);
+  const farthestFrondShape = createFrondShape(fronds.piecesAcrossTheLagoon);
   const frondMaterial = createFrondMaterial(frondPicture, uniforms);
   // A frond's shadow is cut out of its picture as the frond is.
   const frondShadowMaterial = new MeshDepthMaterial({
@@ -472,9 +551,9 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   const grownFronds = spots.length * fronds.perPalm;
   // (room for every young palm there may be: how many there are is known once the grown stand)
   const frondMesh = new InstancedMesh(
-    frondShape,
+    simplerFrondShape,
     frondMaterial,
-    grownFronds + palmsConfig.young.count * palmsConfig.young.fronds,
+    grownFronds + (young.count + away.young.count) * young.fronds,
   );
   const crowns: Crown[] = [];
   const { standingRoom } = dependencies;
@@ -484,10 +563,11 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     trunkLines.some((other) => comeTooNear(foot, palm.crown, other.foot, other.crown));
   spots.forEach((spot, index) => {
     const foot = new Vector3(spot.x, spot.ground, spot.z);
-    let palm = placePalm(random, spot, index);
+    const itsRandom = spot.isAway ? dependencies.awayRandom : random;
+    let palm = placePalm(itsRandom, spot, index);
     // One that would lean through another is given another lean, a few times over.
     for (let again = 0; again < LEANS_TRIED && crossesAnother(palm, foot); again++) {
-      palm = placePalm(random, spot, index);
+      palm = placePalm(itsRandom, spot, index);
     }
     trunkLines.push({ foot, crown: palm.crown });
     const crownHeight = palm.crown.y - spot.ground;
@@ -510,19 +590,29 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       kind: 'palm',
       foot: { x: spot.x, z: spot.z, radius: palmsConfig.footRadius * palm.size },
     });
-    growFronds(random, palm, frondMesh, index * fronds.perPalm);
+    growFronds(itsRandom, palm, frondMesh, index * fronds.perPalm);
   });
 
-  const youngSpots = findYoungSpots(dependencies, spots);
-  frondMesh.count = grownFronds + youngSpots.length * palmsConfig.young.fronds;
-  youngSpots.forEach((spot, index) => {
-    growYoungFronds(
-      dependencies.youngRandom,
-      spot,
-      frondMesh,
-      grownFronds + index * palmsConfig.young.fronds,
-    );
-  });
+  const youngPlantings: YoungPlanting[] = [
+    {
+      ...young,
+      random: dependencies.youngRandom,
+      under: spots.filter((spot) => !spot.isAway),
+      larger: 1,
+    },
+    {
+      ...away.young,
+      random: dependencies.awayRandom,
+      under: spots.filter((spot) => spot.isAway),
+    },
+  ];
+  frondMesh.count = grownFronds;
+  for (const planting of youngPlantings) {
+    for (const spot of findYoungSpots(dependencies, spots, planting)) {
+      growYoungFronds(planting.random, spot, planting.larger, frondMesh, frondMesh.count);
+      frondMesh.count += young.fronds;
+    }
+  }
 
   for (const kind of TRUNK_KINDS) {
     const { closeUpShape, shape, simplerShape, palms, tints } = trunksByKind[kind];
@@ -540,8 +630,8 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     mesh.receiveShadow = true;
     instanceCells.split(mesh, {
       kind: 'plants',
-      reach,
-      simpler: { shape: simplerShape, beyond: simplerBeyond, cellSize },
+      reach: trunksReach,
+      simpler: { shape: simplerShape, beyond: simplerBeyond, cellSize: trunksCellSize },
       closeUp: { shape: closeUpShape, within: palmsConfig.closeUpWithin },
     });
   }
@@ -551,7 +641,8 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   instanceCells.split(frondMesh, {
     kind: 'plants',
     reach,
-    simpler: { shape: simplerFrondShape, beyond: simplerBeyond, cellSize },
+    simpler: { shape: farthestFrondShape, beyond: acrossTheLagoonBeyond, cellSize },
+    closeUp: { shape: frondShape, within: simplerBeyond },
   });
 
   return { barkPicture, crowns };

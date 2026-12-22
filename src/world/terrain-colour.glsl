@@ -84,11 +84,18 @@ const vec2 SOIL_BETWEEN = vec2(0.45, 0.8);
 const vec3 BLEACHED_LITTER = vec3(1.14, 1.16, 1.18);
 // A path is sand trodden smooth and clean, paler than the grove's: the grove's sand is multiplied by this on it.
 // (As gravel like the ground round it, a path could not be told from a bank of gravel.)
-const vec3 PATH_SAND = vec3(1.05, 1.045, 1.035);
+const vec3 PATH_SAND = vec3(1.12, 1.105, 1.065);
+// (Trodden unevenly: pale where feet have it clean, greyer where dust and grit gather, over a step or two and over a
+// hand's breadth, by so much either way. All of one shade it was "a poured floor".)
+const float PATH_TRODDEN_UNEVENLY = 0.2;
+// What litter a path has beside the ground next to it: the few leaves that have fallen since it was last walked.
+const float LITTER_ON_PATH = 0.22;
 // The pictures' own colours are multiplied by these, to bring each to what the photographs measure with the game's
 // light on it (docs/LOOK.md, "Colour, measured"): the gravel a grey with next to no colour in it (the sun's
 // light warms it), the litter a greyer straw.
-const vec3 GRAVEL_TINT = vec3(0.84, 0.845, 0.855);
+// (Warmed on 22 December 2026: a grey with none in it was asphalt wherever the sky lit it and not the sun, where
+// real coral gravel, which is bits of the same coral as the sand, is a warm grey in shade too.)
+const vec3 GRAVEL_TINT = vec3(0.95, 0.92, 0.865);
 // (A stone lying by itself on sand is bleached nearly as pale as the sand: it is a bank of them that is grey.
 // As dark as the bank's, a scatter of stones on white sand was a leopard's coat.)
 const vec3 LONE_STONE_TINT = vec3(1.04, 1.035, 1.03);
@@ -698,17 +705,18 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float inABank = smoothstep(0.45, 0.9, stones);
       vec3 loneStoneTint = LONE_STONE_TINT * mix(vec3(1.0), GROVE_SAND, max(inland, 0.6 * backOfBeach));
       vec3 stoneTint = mix(loneStoneTint, GRAVEL_TINT, inABank) * mix(vec3(1.0), STONE_IN_SOIL, soilCover);
-      ground *= mix(vec3(1.0), PATH_SAND, onPath);
+      float trodden = 0.6 * groundNoise(xz * 0.62 + 17.0) + 0.25 * handsBreadthNoise + 0.15 * fingersBreadthNoise - 0.5;
+      ground *= mix(vec3(1.0), PATH_SAND * (1.0 + PATH_TRODDEN_UNEVENLY * trodden), onPath);
       ground = mix(ground, gravelTile.rgb * stoneTint, stoneCover);
       float sunOnThings = (1.0 - farOff) * uDaylight;
       ground *= litAgainstSun(stoneRelief, sunOnThings * mix(LONE_STONES_SHADOW, 1.0, inABank));
 
       // 2. Litter. A thin drift along the back of the beach; inland a little everywhere, and thick under the
-      // crowns it falls from. None on a path: feet clear it.
+      // crowns it falls from. Little on a path: feet clear it.
       // (It gathers in drifts a step or two across, with barer ground between.)
       float litter = backOfBeach * LITTER.x + inland * LITTER.y + underCrown * LITTER.z + patchy * 0.5
         + LITTER_ON_SOIL * soilCover + LITTER_DRIFTS * (groundNoise(xz * 0.7 + 5.0) - 0.5);
-      litter = clamp(litter, 0.0, 1.0) * offPath * backOfBeach;
+      litter = clamp(litter, 0.0, 1.0) * max(offPath, LITTER_ON_PATH) * backOfBeach;
       float litterCover = coverOf(litterTile, litter, LITTER_FULL_COVER, farOff);
       float litterTowardsSun = coverOf(litterTileSunward, litter, LITTER_FULL_COVER, farOff);
       // (it bleaches to straw and grey where the ground is dried out, and is darker in deep shade)
