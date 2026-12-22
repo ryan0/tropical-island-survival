@@ -11,8 +11,8 @@ export interface SeaState {
   /** The groundswell as a share of an ordinary day's: about 0.6 small, 1 usual, 1.5 large. */
   readonly groundswell: Spells;
   update(dt: number, wind: number): void;
-  /** For tests, whose clock stands still: the usual groundswell, and the sea this wind raises, at once. */
-  set(wind: number): void;
+  /** For tests, whose clock stands still: this groundswell, or the usual one, and the sea this wind raises. */
+  set(groundswell: number | undefined, wind: number): void;
 }
 
 const { groundswell: groundswellConfig, windswell: windswellConfig } = seaConfig.swellStrengths;
@@ -36,8 +36,8 @@ export function createSeaState(strengths: { x: number; y: number }): SeaState {
       strengths.y += clamp(raisedBy(wind) - strengths.y, -most, most);
     },
 
-    set(wind) {
-      strengths.x = groundswellConfig.whenClockIsStopped;
+    set(size = groundswellConfig.whenClockIsStopped, wind) {
+      strengths.x = size;
       strengths.y = raisedBy(wind);
     },
   };

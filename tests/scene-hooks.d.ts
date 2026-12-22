@@ -91,6 +91,8 @@ interface Window {
   __isClockStopped?: boolean;
   /** Wind strength and cloud cover while the clock is stopped. */
   __wind?: number;
+  /** The groundswell then, as a share of an ordinary day's. */
+  __groundswell?: number;
   __cloudCover?: number;
   /** Read once as the page loads: no automatic quality steps; the width of the cloud pictures. */
   __isAutomaticQualityOff?: boolean;

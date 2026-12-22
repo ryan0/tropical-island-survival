@@ -314,8 +314,16 @@ const float FACE_LINES_ROUND = 816.0 / FULL_TURN;
 const float FACE_LINES_TILT = 0.8;
 const float FACE_LINES_SHADE = 0.2;
 const float FACE_LINES_BETWEEN = 0.15;
+// A face is glassier than the sea round it: its ripples are lower by this share where it stands upright. And they show
+// in it, lighter and darker, by the light that each bends towards the eye or away: so much for each unit of their slope.
+const float CALMER_ON_FACES = 0.35;
+const float FACE_RIPPLES_SHADE = 1.1;
 // How much brighter the water is on a slope turned full to the sun than on one edge on to it.
 const float SUN_ON_SLOPES = 0.6;
+// How much steeper the swell looks from afar than it stands: so many times as much again, coming in between these
+// distances from the eye (metres).
+const float SWELL_SHOWS = 2.4;
+const vec2 SWELL_SHOWS_FROM = vec2(50.0, 160.0);
 
 // Foam on steep water: how many times the detail texture goes round the atoll for it (about three metres of the
 // shore to one round of the texture); and for white water piled up, how far its lumps tilt it and how much
@@ -469,11 +477,13 @@ const vec2 GREYS_UNDER_WATER = vec2(0.5, 0.28);
 // counts as going down at least this steeply, or a wave over the reef would be as dark as the open sea.
 const float LEAST_WAY_DOWN = 0.33;
 // The light that comes through a wave from behind it: through a sheet of water, and through a metre and a half.
-const vec3 LIGHT_THROUGH_THIN = vec3(0.40, 0.88, 0.86);
-const vec3 LIGHT_THROUGH_THICK = vec3(0.06, 0.52, 0.64);
+// (Footage has a wave's upper face a green some way short of cyan, and never as bright as the sky behind it: at
+// (0.40, 0.88, 0.86) and (0.06, 0.52, 0.64) a face as high as these stand glowed like a lamp.)
+const vec3 LIGHT_THROUGH_THIN = vec3(0.36, 0.78, 0.72);
+const vec3 LIGHT_THROUGH_THICK = vec3(0.04, 0.40, 0.46);
 // How bright that light is with the sun behind the eye, and looking straight towards the sun.
 const float LIGHT_THROUGH_DIM = 0.75;
-const float LIGHT_THROUGH_GLOW = 1.15;
+const float LIGHT_THROUGH_GLOW = 1.06;
 // Light comes through a wave's water freely up to the first of these thicknesses (metres), and not at all through
 // the second: through more than that the wave is a wall, as deep in colour as the sea behind it.
 const vec2 LIGHT_COMES_THROUGH = vec2(0.9, 3.4);
@@ -887,11 +897,20 @@ void main() {
   // (The clock is wrapped, so that the readings stay
   // exact however long the game has run: after RIPPLES_REPEAT seconds each is back where it began.)
   // (They are read here, before the branch below: the underside is bent by them as the top is.)
+  // (They go with the water they lie on: read where it lies at rest, they are swept up a breaking wave's face and
+  // drawn out down its lip, as the water is. Laid on from above, they were smeared down both.)
+  #ifdef WATER_STANDS_STEEP
+  vec2 ripplesFrom = vWaterAtRest;
+  #else
+  vec2 ripplesFrom = xz;
+  #endif
   float rippleTime = mod(uTime, RIPPLES_REPEAT);
-  vec4 ripplesLarge = texture2D(uDetail, xz * 0.027 + rippleTime * LARGE_RIPPLES_RUN);
-  vec2 turnedForMedium = vec2(xz.x * 0.8 - xz.y * 0.6, xz.x * 0.6 + xz.y * 0.8);
+  vec4 ripplesLarge = texture2D(uDetail, ripplesFrom * 0.027 + rippleTime * LARGE_RIPPLES_RUN);
+  vec2 turnedForMedium =
+    vec2(ripplesFrom.x * 0.8 - ripplesFrom.y * 0.6, ripplesFrom.x * 0.6 + ripplesFrom.y * 0.8);
   vec4 ripplesMedium = texture2D(uDetail, turnedForMedium * 0.071 + rippleTime * MEDIUM_RIPPLES_RUN);
-  vec2 turnedForSmall = vec2(xz.x * 0.28 + xz.y * 0.96, -xz.x * 0.96 + xz.y * 0.28);
+  vec2 turnedForSmall =
+    vec2(ripplesFrom.x * 0.28 + ripplesFrom.y * 0.96, -ripplesFrom.x * 0.96 + ripplesFrom.y * 0.28);
   vec4 ripplesSmall = texture2D(uDetail, turnedForSmall * 0.23 + rippleTime * SMALL_RIPPLES_RUN);
   // (And the foam's finest reading, 1.3 m across, which only drifts: further down it is the foam's lace and
   // bubbles; from under water, the surface's finest facets.)
@@ -1148,19 +1167,36 @@ void main() {
   // ---- What the surface mirrors ----
 
   vec3 waveNormal = normalize(vWaterNormal);
-  // On steep water - a wave's face, the lip - the ripples, which are laid on from above, would be smeared down it
-  // in broad bands: they give way there to fine lines running up the face, which tilt it to one side and the other
-  // along the wave's length.
+  // How the swell shows from afar, as dark lines coming in: it tilts the water by a few hundredths only, but every
+  // ripple riding on it is steeper on its front and lower on its back, and the eye takes them all together for the
+  // water's tilt. So for what the surface mirrors, the far swell is steeper than it stands.
+  float swellSteeper = SWELL_SHOWS * smoothstep(SWELL_SHOWS_FROM.x, SWELL_SHOWS_FROM.y, cameraDistance)
+    * (1.0 - smoothstep(0.01, 0.08, 1.0 - waveNormal.y));
+  vec3 shownNormal = normalize(vec3(waveNormal.x, 0.0, waveNormal.z) * (1.0 + swellSteeper) + vec3(0.0, waveNormal.y, 0.0));
+  // On steep water - a wave's face, the lip - they are joined by fine lines running up the face, which tilt it to one
+  // side and the other along the wave's length.
   float steep = clamp(1.0 - waveNormal.y, 0.0, 1.0);
   vec2 alongWave = vec2(-waveNormal.z, waveNormal.x) / max(length(waveNormal.xz), 1e-3);
-  vec2 ripplesOnSlope = surfaceSlope * (1.0 - 0.8 * steep) - alongWave * faceLine * FACE_LINES_TILT * steep;
-  vec3 normal = normalize(waveNormal + vec3(-ripplesOnSlope.x, 0.0, -ripplesOnSlope.y));
+  vec2 ripplesOnSlope = surfaceSlope * (1.0 - CALMER_ON_FACES * steep) - alongWave * faceLine * FACE_LINES_TILT * steep;
+  vec3 rippleTiltsBy = vec3(-ripplesOnSlope.x, 0.0, -ripplesOnSlope.y);
+  float shadedByRipples = 0.0;
+  #ifdef WATER_STANDS_STEEP
+  // (A ripple tilts the surface it lies on: on a steep face, up and down as much as to and fro.)
+  float leansBy = length(waveNormal.xz);
+  vec2 downhill = waveNormal.xz / max(leansBy, 1e-3);
+  float ripplesUpFace = dot(ripplesOnSlope, downhill);
+  vec3 downTheFace = vec3(downhill.x * waveNormal.y, -leansBy, downhill.y * waveNormal.y);
+  vec3 tiltsOnFace = -(vec3(alongWave.x, 0.0, alongWave.y) * dot(ripplesOnSlope, alongWave) + downTheFace * ripplesUpFace);
+  rippleTiltsBy = mix(rippleTiltsBy, tiltsOnFace, smoothstep(0.05, 0.2, leansBy));
+  shadedByRipples = ripplesUpFace * smoothstep(0.1, 0.5, steep);
+  #endif
+  vec3 normal = normalize(shownNormal + rippleTiltsBy);
   if (dot(normal, towardsCamera) < 0.0) normal = -normal;
   // The mirror goes by every ripple: its near side, turned to the eye, is a window into the water, and its far
   // side, turned away, a streak of sky. So clear water does not end at a line where the mirror begins: the streaks
   // of sky start a few metres out, few and far between, and crowd together with distance, as in the photos. (Far
   // off, where a ripple is smaller than a dot of the picture, the texture's own blurring runs them together.)
-  float lookedAlong = 1.0 - clamp(abs(dot(waveNormal, towardsCamera)), 0.0, 1.0);
+  float lookedAlong = 1.0 - clamp(abs(dot(shownNormal, towardsCamera)), 0.0, 1.0);
   // How much sky the surface mirrors. A real sea is too rough to be a perfect mirror even at the horizon.
   // (A ripple's far side takes up less of the eye's view than its near side does, the less the nearer it is to
   // edge on: it counts for that much less. Without this, water looked along from the beach was all far sides,
@@ -1185,7 +1221,7 @@ void main() {
   // (The clouds are looked for by the broad ripples alone. Each small ripple mirrors its own bit of sky, and where
   // that bit was now a white cloud and now the blue beside it, a breeze was a speckle of white dashes: the eye
   // sees the small ripples' clouds run together.)
-  vec2 broadSlope = ripplesOnSlope - smallRipplesSlope * (1.0 - 0.8 * steep);
+  vec2 broadSlope = ripplesOnSlope - smallRipplesSlope * (1.0 - CALMER_ON_FACES * steep);
   vec3 cloudsMirrored = reflect(-towardsCamera, normalize(waveNormal + vec3(-broadSlope.x, 0.0, -broadSlope.y)));
   cloudsMirrored.y = abs(cloudsMirrored.y) + 0.02;
   cloudsMirrored = normalize(cloudsMirrored);
@@ -1330,12 +1366,13 @@ void main() {
   float towardsTheSun = clamp(0.5 - 0.5 * dot(towardsCamera, uSunDirection), 0.0, 1.0);
   throughWave *= mix(LIGHT_THROUGH_DIM, LIGHT_THROUGH_GLOW, towardsTheSun);
   waterColour = mix(waterColour, throughWave, lightThrough);
+  waterColour *= 1.0 + clamp(FACE_RIPPLES_SHADE * shadedByRipples, -0.22, 0.22);
   float facingSun = clamp((surfaceSlope.x * uSunDirection.x + surfaceSlope.y * uSunDirection.z) * 4.0, 0.0, 1.0);
   waterColour += SUNLIT_RIPPLE_TINT * facingSun * uDaylight;
   // The sun lights the water through its surface: a slope turned to the sun takes in more of it than flat water
   // does and one turned away less, which is what shows a swell's shape from above. (Not a breaking wave's face:
   // that is lit through its back as much as its front.)
-  float sunOnSlope = clamp(dot(waveNormal, uSunDirection) - uSunDirection.y, -0.45, 0.35);
+  float sunOnSlope = clamp(dot(shownNormal, uSunDirection) - uSunDirection.y, -0.45, 0.35);
   waterColour *= 1.0 + SUN_ON_SLOPES * sunOnSlope * uDaylight * (1.0 - smoothstep(0.04, 0.3, steep));
   // (the lines up a face are ridges of water: a little thicker and thinner, so a little darker and lighter)
   waterColour *= 1.0 + FACE_LINES_SHADE * faceLine * steep;

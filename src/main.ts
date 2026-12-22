@@ -762,7 +762,7 @@ function frame(now: number): void {
   waterFrame.isCameraUnderWater = underWater.isCameraUnder;
   water.update(waterFrame);
   breaker.chooseDetail(camera.position);
-  if (isClockStopped) seaState.set(weather.wind.now);
+  if (isClockStopped) seaState.set(testHooks.groundswell(), weather.wind.now);
   else seaState.update(dt, weather.wind.now);
   foamPicture?.update(Math.atan2(camera.position.z, camera.position.x));
   uniforms.uShoreBandShown.value = water.isBandShown ? 1 : 0;

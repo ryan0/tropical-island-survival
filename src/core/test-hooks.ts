@@ -44,6 +44,8 @@ declare global {
     __cameraPose?: CameraPose;
     __shapesChosenFrom?: readonly [x: number, y: number, z: number];
     __wind?: number;
+    /** The groundswell as a share of an ordinary day's (sea/sea-state.ts). */
+    __groundswell?: number;
     __cloudCover?: number;
     __isAutomaticQualityOff?: boolean;
     __cloudPictureWidth?: number;
@@ -87,6 +89,7 @@ export interface TestHooks {
   /** The weather a test has asked for while the clock is stopped, if it has. */
   cloudCover(): number | undefined;
   wind(): number | undefined;
+  groundswell(): number | undefined;
   /** A pose a test has put the camera in, whatever the player does. */
   cameraPose(): CameraPose | undefined;
   /**
@@ -109,6 +112,7 @@ export function createTestHooks(): TestHooks {
     },
     cloudCover: () => window.__cloudCover,
     wind: () => window.__wind,
+    groundswell: () => window.__groundswell,
     cameraPose: () => window.__cameraPose,
     shapesChosenFrom: () => window.__shapesChosenFrom,
 
