@@ -43,6 +43,12 @@ export interface KindChance {
 export interface TrunkDetail {
   segmentsAlong: number;
   segmentsRound: number;
+  /**
+   * The heights above the ground (m) of rings of corners added at its foot, lowest first: a
+   * trunk's own are evenly spaced, half a metre apart, and a foot that spreads in a hand's
+   * height had one of them in it. None for a trunk seen only from afar.
+   */
+  ringsAtItsFoot: readonly number[];
   coconutSegmentsRound: number;
   coconutSegmentsDown: number;
 }
@@ -56,7 +62,7 @@ export interface FrondTier {
 
 export const palmsConfig = {
   /** At most this many palms are planted, in at most this many tries; three more stand on the sandbank. */
-  count: 200,
+  count: 184,
   tries: 60000,
   /** They grow on ground between these heights. */
   ground: [1.5, 8],
@@ -76,6 +82,15 @@ export const palmsConfig = {
     [1, 6],
   ],
 
+  /**
+   * None stands where more than this much of the grove of tall trees is over it (islet-zones.ts);
+   * and of the spots less than so many metres behind the back of the ocean beach, where the
+   * hedge takes the salt, this share are planted.
+   */
+  noneUnderGrove: 0.25,
+  saltFront: 5,
+  shareInSaltFront: 0.4,
+
   /** Ground lower than this is the edge of the beach. */
   beachBelow: 2.7,
   // Palms at the edge of the beach mostly lean out over it; inland they grow tall to reach the light.
@@ -94,6 +109,9 @@ export const palmsConfig = {
   /** A leaning palm on the beach leans out to sea, turned at random by up to half this either way. */
   seawardSpread: 1.2,
 
+  // (Each kind stands from three fifths to one and a third times its shape's height: within a
+  // third of one another, a shore of them from the sea was "a picket row of palms all the same
+  // size".)
   trunks: {
     /** A gentle curve. */
     ordinary: {
@@ -101,7 +119,7 @@ export const palmsConfig = {
       bend: [0.2, 3.6],
       top: [1.7, 7.0],
       girth: 1.0,
-      size: { from: 0.72, range: 0.55 },
+      size: { from: 0.62, range: 0.74 },
       lean: 0.22,
       crown: { from: 0.92, range: 0.2 },
       frondSize: 1,
@@ -112,7 +130,7 @@ export const palmsConfig = {
       bend: [0.9, 5.2],
       top: [0.7, 10.0],
       girth: 0.85,
-      size: { from: 0.72, range: 0.55 },
+      size: { from: 0.62, range: 0.74 },
       lean: 0.22,
       crown: { from: 0.92, range: 0.2 },
       frondSize: 1,
@@ -123,7 +141,7 @@ export const palmsConfig = {
       bend: [2.9, 1.7],
       top: [4.6, 6.4],
       girth: 1.0,
-      size: { from: 0.72, range: 0.55 },
+      size: { from: 0.62, range: 0.74 },
       lean: 0.12,
       crown: { from: 0.92, range: 0.2 },
       frondSize: 1,
@@ -140,16 +158,128 @@ export const palmsConfig = {
       frondSize: 1.15,
     },
   } satisfies Record<TrunkKind, TrunkConfig>,
+  /** A trunk's thickness where it enters the ground, from its middle, for a palm of size 1 (m): the ground is marked by it (tree-cover-map.ts). */
+  footRadius: 0.48,
+  /**
+   * A palm's foot: over and above its trunk's long swelling, it spreads by this share of its
+   * thickness where it enters the sand, the spread wearing off over so many metres up it (a
+   * hand's height); and it stands out in so many knobs round it, by this share, where its roots
+   * break out. (A trunk met the ground as a smooth cone: "the ground at base of tree... should
+   * more visually match the fact there is a tree sprouting from it", Ryan, 7 December 2026. A
+   * skirt of roots drawn round it as a shape of its own, fifteen roots and then twenty-three
+   * uneven ones, was a pleated curtain both times, and is out.)
+   */
+  // (over two hands' height: over one it was "concave, like the base of a chess pawn", where a
+  // palm thickens gradually)
+  // (And then with rings of corners enough at its foot to have a shape there at all, 8 December
+  // 2026: it had been a straight cone from the ground to half a metre up, whatever these said.
+  // Its swelling is `spreads` over `spreadsWithin`, less `tucksIn` of that over `tucksInWithin`
+  // at the sand; its knobs are its root band's, dying out by `knobbedWithin`; all of it is
+  // greater on one side than the other by `lopsidedBy`; and a trunk leaves the ground leaning
+  // out by `leansAtMost` for each metre up, at most. With `tucksIn` at 0.3 it won five blind
+  // pairs of five from the cone and was still "a lathe-turned bowl bottom", where a real foot
+  // "is widest at or within a few centimetres of the ground"; spread again in its last hand's
+  // breadth, as a skirt of roots, it stood on a plinth; and half as wide again on one side as
+  // the other it was "a cone cut on the slant".)
+  foot: {
+    spreads: 0.4,
+    spreadsWithin: 0.3,
+    tucksIn: 0.15,
+    tucksInWithin: 0.06,
+    lopsidedBy: 0.2,
+    knobs: 5,
+    knobbedBy: 0.05,
+    knobbedWithin: 0.14,
+    leansAtMost: 0.36,
+  },
   /** The trunks close up, and the simpler ones drawn further away. */
   trunkDetail: {
-    full: { segmentsAlong: 12, segmentsRound: 7, coconutSegmentsRound: 8, coconutSegmentsDown: 6 },
+    // (round enough that a trunk at arm's length has no corners: drawn for the palms at hand)
+    closeUp: {
+      segmentsAlong: 14,
+      // (enough that a knob of its root band is not a corner)
+      segmentsRound: 16,
+      // (the upper ones for a leaning palm, which turns upward in its first metre)
+      ringsAtItsFoot: [0, 0.04, 0.09, 0.16, 0.26, 0.4, 0.62, 0.9, 1.3],
+      coconutSegmentsRound: 8,
+      coconutSegmentsDown: 6,
+    },
+    full: {
+      segmentsAlong: 12,
+      segmentsRound: 7,
+      ringsAtItsFoot: [0, 0.1, 0.28, 0.6],
+      coconutSegmentsRound: 8,
+      coconutSegmentsDown: 6,
+    },
     simpler: {
       segmentsAlong: 5,
       segmentsRound: 5,
+      ringsAtItsFoot: [],
       coconutSegmentsRound: 5,
       coconutSegmentsDown: 4,
     },
   } satisfies Record<string, TrunkDetail>,
+  /**
+   * The bark is a photograph of one long run of a coconut trunk (photographs.ts): twelve leaf-scar
+   * rings in two thirds of a metre, a hand's breadth of its girth, made to run on into itself
+   * both ways (tools/plant-pictures/cut-recipes.ts). It is laid so many times along a trunk and
+   * so many round it. Its colours are multiplied by `tone`, which takes the camera's exposure
+   * out, and a phone's blue.
+   */
+  bark: {
+    size: [1536, 384],
+    metresAlong: 0.67,
+    timesAlong: 11,
+    timesRound: 8,
+    tone: [0.76, 0.75, 0.74],
+    /**
+     * The picture read again broadly (so many times its usual laying, along and round) and
+     * blurred, for the trunk's lighter and darker stretches, mixed in by its share.
+     */
+    broad: { along: 0.23, round: 0.4, share: 0.85 },
+    /** The rings are moved along the trunk by up to this share of the picture's length, over so much of it. */
+    ringsVary: { by: 0.25, over: 0.8 },
+    /**
+     * A trunk from its foot to its top: its shade at the ground, fading out by so far up it (as
+     * a share of its length), and under the crown, coming in from so far up.
+     */
+    /**
+     * The band of root stubs at a trunk's foot (root-stubs.ts): their picture (two hands'
+     * breadths of a real foot's) is laid `round` times round a trunk for each time the bark's
+     * is, fourteen times in all, and once up every `tall` metres; they are all there at the
+     * sand and gone by `goneBy` over it, higher in the bark's cracks and along an edge that
+     * wanders. (A palm's foot is at its model's own level. Darker and browner they were "too
+     * dark and too brown-black", where real stubs "are the same weathered grey as the trunk".)
+     */
+    rootStubs: {
+      round: 1.75,
+      tall: 0.24,
+      groundAt: 0,
+      goneBy: 0.14,
+      higherInCracks: 0.07,
+      wanders: 0.16,
+      tone: [1.12, 1.08, 1.02],
+      share: 0.95,
+    },
+    upTheTrunk: {
+      foot: { shade: [0.64, 0.6, 0.52], to: 0.2 },
+      // (and darker again in its last hand's height, where its roots break out: its shade at
+      // the sand, wearing off over so many metres)
+      // (lightly, now that its root stubs are a picture's: root-stubs.ts)
+      rootBand: { shade: [0.9, 0.9, 0.88], within: 0.13 },
+      underCrown: { shade: [0.82, 0.76, 0.66], from: 0.66 },
+    },
+    /**
+     * From palm to palm: each trunk's own lightness, between these, and its own cast, between
+     * a cool grey and a warm one. (Every trunk was the one cream: "not enough variation from
+     * tree to tree", Ryan, 7 December 2026.)
+     */
+    fromPalmToPalm: {
+      lightness: [0.74, 1.04],
+      cool: [0.95, 0.98, 1.03],
+      warm: [1.05, 0.98, 0.87],
+    },
+  },
   /** Coconuts hang under the crown, set round the trunk this far apart (in radians) and out from it. */
   coconuts: {
     count: 3,
@@ -183,23 +313,74 @@ export const palmsConfig = {
       { pitch: 0.05, size: 1, tint: [1, 1, 0.92] },
       { pitch: -0.62, size: 0.86, tint: [1.06, 1.0, 0.8] },
     ] satisfies readonly FrondTier[],
-    /** On this share of palms every other old frond is dead and brown. */
-    shareOfPalmsWithDeadFronds: 0.6,
-    deadTint: [1.3, 0.92, 0.72],
+    /**
+     * On this share of palms every other old frond is dead: grey-brown, hanging down against
+     * the trunk (pitched so far below level, in radians), its leaflets fallen together to this
+     * share of a living frond's width. (Tinted orange and held out with the old fronds, a dead
+     * frond was "a plastic ribbon", and no palm showed its age.)
+     */
+    shareOfPalmsWithDeadFronds: 0.7,
+    deadTint: [0.95, 0.8, 0.85],
+    deadHangs: -1.22,
+    deadWidth: 0.5,
     /** Each frond is pitched and rolled at random by up to half these either way... */
     pitchSpread: 0.36,
     rollSpread: 0.5,
     /** ...and turned round the crown by up to this more. */
     turnSpread: 0.6,
-    size: { from: 0.88, range: 0.24 },
+    size: { from: 0.82, range: 0.36 },
     /** How much more or less a frond arches than the strip's own shape. */
-    arch: { from: 0.85, range: 0.3 },
+    arch: { from: 0.72, range: 0.56 },
     brightness: { from: 0.8, range: 0.32 },
+    /**
+     * From palm to palm ("need more variation", Ryan, 7 December 2026): how far a whole crown
+     * droops or stands beside the usual (radians, either way by half); its cast, between a deep
+     * green and a yellower one; and the share of palms whose crowns are thin, each having lost
+     * this share of its fronds.
+     */
+    fromPalmToPalm: {
+      droop: 0.34,
+      deepGreen: [0.98, 0.945, 1.015],
+      yellowGreen: [1.2, 1.015, 0.865],
+      thinCrowns: 0.3,
+      lostFromAThinCrown: 0.3,
+    },
+  },
+
+  /**
+   * Young palms with no trunk yet: a fountain of fronds from the ground, knee high to twice a
+   * man's height, come up from nuts that fell near the grown palms (docs/ISLET.md; a grove that
+   * nobody clears is full of them). At most so many, each so far from a grown palm and from the
+   * next young one; its fronds so many, a share of a grown frond's size, pitched so far up from
+   * level (in radians) and arched so much, and the bright green of new leaf.
+   */
+  young: {
+    count: 56,
+    tries: 6000,
+    fromAGrownPalm: [1.6, 7.5],
+    apart: 1.7,
+    ground: [1.5, 8],
+    clearOfHut: 5.5,
+    clearOfPaths: 1.6,
+    clearOfRocks: 0.4,
+    fronds: 7,
+    size: { from: 0.28, range: 0.38 },
+    pitch: { from: 0.8, range: 0.55 },
+    arch: { from: 0.75, range: 0.35 },
+    brightness: { from: 0.88, range: 0.24 },
+    tint: [1.1, 1.06, 0.93],
+    /** Its fronds spring from this far above the ground. */
+    footHeight: 0.08,
+    /** The room one takes among the other plants: its wood, its fronds' reach and its height. */
+    standsAs: { wood: 0.12, crown: 1.2, height: 2.4 },
   },
 
   /** How far a palm, fronds and all, can reach from its foot. */
   reach: 13,
   /** Palms are drawn with their simpler shapes from this distance on. */
-  simplerBeyond: 50,
-  cellSize: 32,
+  simplerBeyond: 38,
+  /** A trunk is drawn with its shape for close up within this far: far enough that the change of outline is small. */
+  closeUpWithin: 9,
+  /** (Small squares, so that few palms are drawn with their full shapes beyond the distance those are for.) */
+  cellSize: 16,
 } as const;

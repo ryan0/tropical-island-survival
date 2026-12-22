@@ -41,5 +41,7 @@ float netOfLightUnderSea(vec3 worldPosition, float facingUp) {
   // (+ 0.2: it fades with the depth below the still surface, not below where the tint begins)
   float netFadesWithDepth = exp(-(depthUnderWater + 0.2) * 0.28);
   float netOnFace = 0.35 + 0.65 * facingUp;
-  return lightNet * netComesIn * netFadesWithDepth * uDaylight * netOnFace * netInWind(uWind);
+  // (with the bright and dark lines a wader's own wake throws: wake-shape.glsl)
+  return (lightNet * netComesIn * netFadesWithDepth * netInWind(uWind)
+    + wakeLightAt(worldPosition.xz, depthUnderWater)) * uDaylight * netOnFace;
 }

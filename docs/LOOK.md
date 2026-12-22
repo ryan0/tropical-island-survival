@@ -7,6 +7,13 @@ photographs are not in the repository (most are other people's); each group is d
 ## Standing rules
 
 - **Match the reference.** When Ryan sends a photo, the scene is compared with it and worked on until it matches.
+- **As a person's eye sees it, not a camera.** "We are not going for a camera perfect look, we instead want it
+  to be exactly what a human eye would see, so any effects specific to cameras but not human eye are out"
+  (Ryan, 26 November 2026). Nothing is added that is a camera's: darkened corners, flare from a lens, a depth
+  of field, blur from motion, grain. And a photograph is matched for what an eye there would have seen, not
+  for what is the camera's in it: a polarising filter takes most of the sky's mirror off water, exposure
+  blows out the bright and blackens the dark, a wide lens bends the horizon. (A screen shows one eye's view:
+  what two eyes tell a person of depth has to be told some other way.)
 - **Nothing regular.** No grids, rows, rings or repeats. A pattern made of cells needs random size, shape, angle
   and gaps, in more than one layer. Never colour by a cell alone; shape the thing inside it.
 - **No hard bands and no drawn lines**, above all at the water's edge. A line that follows a height reads as a
@@ -316,15 +323,85 @@ hid things by the depth under each spot of it, with a step, and was a lid over e
 under the sea is veiled by the water its own light comes up through, by degrees (`ROADMAP.md`, "his second
 notes"). Rejected with it: water that turns solid at a depth, or along a line across the lagoon for a low
 eye; the surf zone's cloudiness as a veil of its own; shadows on the sea floor at a low sun, which the
-straight shadow map lays tens of metres from where bent light would.
+straight shadow map lays tens of metres from where bent light would. And after: what is under the water
+drawn where it stands and not where it seems to (from a shore that falls away, its shallows were a flat
+band of the water's colour); the screen's own drawing let show through the shallowest water (a dark line
+along the beach's edge, things showing in it a second time); things raised less than the whole way to
+where they seem (a blue band at the beach's edge); the ripples bending what is under them by a quarter of
+their slope, as real water does ("slightly too busy and disorienting on eyes": it is 0.14 now); only what
+is under the sea moved in its picture, and nothing out of it (a seam along the lagoon's waterline, the
+shadows on the sand under the water a hand's breadth off the same shadows on dry sand). On his return, 24
+November 2026: "looking amazing", and still "a bit busy for eyes and disorienting", to be made softer and
+not taken away (`ROADMAP.md`, "After the weekend", has what moves, measured); the water a step clearer at
+his word (two thirds hidden by 6 m of it, where it was 4.6). 26 November 2026: "still a bit clearer" (8 m);
+and the two softenings he chose from those proposed are made: what is under the water is bent by the broad
+and middling ripples and not the fine ones (which made it shiver), and the net of light is fainter (five
+eighths of what it was). Rejected with them: a footprint painted on the sand in a colour of its own (a pale
+tan disc by night: a print is light and shade, and now darkens the sand under it in whatever light that is
+in), and spray with a colour rule of its own (warm whenever the sun was down, so tan against a blue sea at
+night, as the foam had been before it: the two now share one rule, `src/sea/foam-in-this-light.glsl`).
+
+Moving through that water in a full screen turned his stomach (26 November 2026; `ROADMAP.md`, "Wading made
+him queasy"). His eyes on six switches: a slower pace through water was a very large benefit, no raising a
+large one ("the effect is overdone and something about it seems off, something about the way we do this is
+far from natural": but without it "the scene does not look realistic"), a raising steadied against the
+eye's rise and fall and a steadier eye some, no bending and no net of light none. Rejected for it, each
+measured: a pace that jumps between walking, wading and swimming, and a swimmer at three times a
+swimmer's pace; **the raising worked out for the eye's height over the still sea** while a wave lifts the
+swimmer and the water with him (the floor heaved five degrees for a hand's breadth of wave); **a rule for
+the raising that had not settled** (from a swimmer's eye the floor lay up to two degrees from where the law
+of refraction puts it); and **only the ground's corners raised**, two metres apart, with the sand between
+them going in proportion where the raising does not (a level floor worked like dough as the eye passed
+over it). What is under the sea is now drawn where the law puts it, to a fifth of a degree at the worst
+measured, and a level floor flows steadily under a steadily moving eye.
+
+*What real water shows from a low eye* (twenty photographs from a swimmer's eye to a boat's side,
+`docs/reference-photos/low-eye-water.md`; the physics in `docs/research/seeing-through-water-from-a-low-eye.md`):
+the floor's detail reads over the nearest quarter of the water at most from a swimmer's eye, over two
+thirds wading in very shallow water with the camera a metre up, over four to six tenths from standing
+height. In sun and ripples it goes by degrees, over a fifth of the water: a crisp net of light, then fine
+squeezed lines, then soft mottle, then plain tone, then the sky's mirror, and every abrupt change is a
+change of depth. The far water is the sky's mirror or the water's own colour. A breeze breaks up the near
+floor but hardly shortens the reach; glassy water under a low sun is mirror almost at once. Rejected by
+it: **the floor drawn sharp to the horizon from a low eye** (squeezed up under the surface, it crawled as
+the eye moved, and no photograph shows it). The fine ripples now smear it, by the law's own measure. Dusk
+is a step lighter (the water's own colour with the sun at the horizon, 0.54 of its day colour where it was
+0.46): his "maybe a bit lighter".
+
+*How deep water looks, and why* (26 November 2026, when Ryan asked what the raising is in the world: with
+it whole the water "looks more natural" but "loses all of its feeling of depth"). Water does look shallower
+than it is, by an amount that is the law of refraction's and no one's to choose: three quarters of its depth
+looking straight down, half at thirty degrees below level, a third at twenty, a fifth at ten. So a level
+floor 1.5 m down seems, to a wader with his eye a metre over the water, 1.1 m down at his feet, 0.75 m three
+metres off and a hand's depth (0.26 m) at eight; to a swimmer's eye it seems a hand's depth at five metres.
+That is what a camera at the eye records, and what we draw to a twentieth of a degree. What tells a man the
+water is deep all the same is not the floor's place: it is the water's colour, which deepens with every
+metre (ours does as clear water's does: seen straight down, sand five metres down is 0.43 as bright as sand
+one metre down and has lost its red, where the arithmetic of clear water gives four to five tenths); the
+surface seen as a sheet of its own, with the sky in it, sliding over the floor as he moves; the far floor's
+detail lost in the ripples' smear, so that he sees the floor clearly only near his feet, where it is least
+raised; his own legs and shadow, and the wake he makes; and knowing how deep he stands. (Not, as was first
+said here, the far floor lost in the sky's mirror: measured against the law on 27 November, a sea in a
+breeze mirrors four tenths of the sky at most, and ours had mirrored six. Its share is the law's now, for an
+eye with no filter before it: a twentieth looking down at thirty degrees, a fifth at fifteen, a third at
+five. `ROADMAP.md`, "The feeling of depth: a plan", has the table.) His wake and his shadow are drawn since
+then; his body is not. The debug panel's `raising`
+slider sets how strongly the sea bends light, as a share of what water does: less than 1 is another liquid,
+drawn truly for what it is.
 
 *The targets (20 November 2026):* eight pairs, each a photograph beside our view from the same height, way of
 looking and light (`tools/look/boards/pairs.json`, which says what each shows; `ROADMAP.md`, "the plan"). A
 pass at the water or at its floor is judged on them, and on the fly-round, at full size. What the photographs
-have that ours has not, as the pairs first showed it: water half a metre deep over white sand is all but
-colourless, and turns turquoise only some metres out; patches of reef and weed have soft edges that the
+have that ours has not, as the pairs first showed it: patches of reef and weed have soft edges that the
 ripples break up; at a low angle far water is the sky's mirror, and nothing under it shows; a lagoon at dusk
-is all mirror but at the feet; sand ripples are fine, even and everywhere, and low in contrast.
+is all mirror but at the feet; sand ripples are fine, even and everywhere, and low in contrast. (It was
+also said then that water half a metre deep over white sand is all but colourless where ours was turquoise
+from the first step: measured, ours is no stronger in colour there than the photograph's. By day our water
+is within the photographs' own spread: `ROADMAP.md`, "The water's colours, measured on the pairs".)
+
+*A caution for the boards:* a row whose photographs differ in kind averages to a colour none of them has.
+"Sunset: the water" is a teal sea, a pink-grey lagoon and a navy sea, and their average is grey: measure
+such a row photograph by photograph.
 
 *Rejected in that pass:* the stones' picture laid twice as large for rubble (slabs on sand); a thin scatter
 of the same over wide stretches (a mosaic with sand in the gaps); a skirt of rubble as wide as the old soft
@@ -456,6 +533,117 @@ so steeply that they read as bare ribs.
 *Still weak:* short turf is sparse flat cut-outs; vine leaves are angular close to. (Far palms looked thinner
 than near ones until 19 November 2026.) Ryan, the same day: "the ground textures/cover do not look great", to be
 refined over a good number of passes against real references "for a more realistic and aesthetic look".
+
+### The ground's own things against photographs (8 December 2026)
+
+What fresh judges and critics said of each, shown it beside photographs (`docs/ROADMAP.md`, "The sixth
+sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the photographs):
+
+- **Driftwood** is bleached "bone-white to silver-grey in sun, mid grey in shade", "as bright as or brighter
+  than the sand", a cool silver and not a warm one; its grain and long cracks run along the limb; its broken
+  ends are as pale as the rest, worn round or splintered; it lies part sunk, with sand banked against it.
+  Ours passes at ten metres and not at arm's length: its ends are dark, it is not bedded, it is two shapes.
+- **A tussock of bunchgrass** is two to three times wider than it is tall; its blades, a few millimetres
+  wide, leave a broad foot at every angle from upright to lying on the sand; a third of it to all of it is
+  straw, bleached grey-tan, packed in the heart and matted round the foot; its green is a greyish blue-green,
+  dark against the sand; tussocks stand apart, no two alike. Under trees the grass is a low patchy sward.
+  Near the eye (the judges of 8 December, the afternoon): a blade is flat and lance-shaped, "about forty
+  times longer than wide, folded along the rib", glaucous, with a paler midrib; blades are of "very
+  unequal lengths", the long ones arching over and trailing on the sand "to twice the radius"; the dead
+  are "tan to grey-brown, narrower and curled", shredded and tangled, "under and outside the green",
+  round "a dark grey-brown" heart of thatch; slender jointed flower spikes stand above the leaves. Ours
+  has the blades, the dead and the heart; it has not the spikes, and inland it is tufts on bare litter
+  and not a sward. Its far tussocks are a picture of its near ones, each blade once, and are thin for it: a
+  tussock's bulk wants to be the plant's own (more blades, more dead), not the card's. Near and far change
+  places dot by dot at one size: what grows or sinks as one walks up to it is what the eye catches.
+- **A tree's foot** has no clean line where bark meets ground: sand is lapped against it, litter lies in
+  the angles of its roots, the ground is darker and more littered at it than a step away, and the bark
+  itself changes towards the ground (stained, mossy, lichened). A coconut's is a swollen bole ending in a
+  mass of fine roots; a broadleaf's sends out rounded ridges that dive into the soil.
+  *Kind by kind, from the seventh sitting's judges (8 December, the morning):* a coconut's bole "swells
+  in a convex curve" over two hands' height and "is widest at or within a few centimetres of the ground",
+  "lumpy and lopsided", a dull grey-brown at the sand and not orange; a leaning palm's is "a broad
+  upright mound and the trunk curves out of it". A Cordia's roots (and any tall broadleaf's) "are few
+  and unequal, several times longer than wide", each "a ridge whose crest starts one to two
+  trunk-widths up the trunk", "round-backed like half-buried pipes"; they "come down steeply, then bend
+  to run flat, wander, and are still thick where they go under"; "the hollows between roots and the
+  join with the ground are the darkest places", and the trunk "comes straight down to the ground between
+  the roots". A Pisonia's stems, several from one spot, are "fused into a single lumpy shared base",
+  and its slender ones "enter the ground with hardly any flare": yet ours with plain slender stems
+  were "pipes or sawn posts", and each stem keeps roots of its own. A heliotrope's trunk "goes into
+  the sand nearly straight", its bark's plates "chunky...
+  darker and more broken towards the sand": yet drawn with no spread at all ours was "a post pushed into
+  the sand", and what passed is a narrow foot broken into ridges. *Still owed at every foot:* "the shade
+  stops at the bark" (the ground in the hollows is as bright as open litter), nothing is banked against
+  the bark or caught between the roots, and the foot wears the trunk's own bark stretched over it.
+- **A frond lately fallen** is seldom green. On the palm a frond turns before it falls, "yellow-olive
+  leaflets and golden midrib"; on the ground it is "russet to orange-brown with limp, folded leaflets", then
+  "silver-straw to grey-brown". A leaflet browns from its tip, in blotches, and is never one colour from end
+  to end. No photograph has a green frond on the ground; one in five of ours is green all the same, by
+  Ryan's own note ("would expect to see some fallen fresher/green").
+- **Young naupaka** at a hedge's edge is the hedge's own leaf at its own size, in "a tight cupped rosette
+  held up on a bare stalk a hand to a forearm high", its stems "stout, tan, ringed, often leaning"; it
+  stands as a skirt against the parent mound or as a colony of dozens thinning outward, never one alone
+  on open sand; it is "evenly a little lighter and yellower than the hedge", with dry brown leaves at
+  its foot. A hard edge over bare sand is real too, and tidier.
+- **A plant of few leaves in the open wants light in its shade.** The sun at noon stands two fifths of
+  the way up the southern sky here, and the cups on the side of a young shrub away from it, lit as that
+  side of a ball, had a quarter of the light of the ones beside them: "unlit leaves go black... reads as
+  a bug up close", where on white sand "the shade is filled with light" and shaded leaves "stay a glossy
+  mid green". In a bush that side is hidden, and in the bush's own shade. Lighting every cup from the sky
+  instead is no mend ("one flat mid-green... paper cut-outs beside the lit mound"); a least light, the
+  sand's thrown back up, is ("dark green and still read as leaves"): `leaf-light.ts`,
+  `lightLeavesInTheOpen`.
+- **Rejected:** a frond turned russet ("a pure orange-red that no photograph shows... dark green beside
+  rust"); a young shrub as a few rosettes held up on thin forking stems ("spindly shuttlecocks of straight
+  sticks with small tufts", taken only when seen from above), and one lit evenly from the sky; a fresh nut browned a little (not to be
+  seen from two steps).
+- **Rejected:** a flat mat drawn under a tussock ("a sheet of green paper"); a skirt of roots drawn round a
+  palm's foot as a shape of its own ("a pleated curtain"); driftwood warmed to bone and softly shaded
+  ("a fresh brown log", "a bone"); a scanned limb drawn a fifth of its size for a stick ("a small smooth
+  cream stick"); a tussock of a few long blades thrown out among short ones ("small agaves"); a card of
+  grass near the eye, whatever its picture ("five or six thick fuzzy arms" from above, "a blur... with
+  no blade in focus" at arm's length); a card bearing another plant than the blades it gives way to
+  (scanned tufts of a meadow grass: "the transitions on the grass are far too obvious and jarring"); a tussock most of whose blades are short ("meagre"), or with a
+  heart of rust-brown; dead blades the width and shape of living ones ("cream-white paper strips").
+
+### Leaves against photographs (7 December 2026)
+
+What the photographs measure (`tools/look/leaf-colour.ts`): the dots of a picture that are leaf (far less blue
+than green, no less green than red), their mean, and that as a share of the same picture's sand.
+
+- **Over 24 photographs of islets at midday** the leaf dots have 1.05 to 1.37 of green to 1 of red (middle 1.18)
+  and 0.36 to 0.59 of blue to 1 of green (middle 0.49), and are 0.39 to 0.55 as light as the sand beside them.
+  Ours were as light, and too pure a green: 1.33 and 0.41.
+- **Palm crowns** in seven of them: 1.05 to 1.27 of green to red (middle 1.16); ours 1.32, now 1.14 to 1.27.
+- **Kind by kind, close:** naupaka 1.14 to 1.55 (its own green is right, and vivid); beach sunflower 1.5 to 1.56;
+  morning glory 1.04 to 1.13 (a yellow olive); bunchgrass 1.10 to 1.18 with three fifths as much blue as green
+  (grey); the fern 1.26; the pea 1.28 to 1.38; young palms about 1.17; the spider lily 1.18 to 1.30.
+- **A hedge of naupaka at midday beside its sand** (Midway, `midway-beach-top-plant-edge-midday`), its dots
+  sorted from dark to light and averaged in fifths: 22 46 3, 46 74 15, 62 91 29, 80 109 46, 128 153 105, with
+  the sand at 216. A fifth of it is nearly black (the inside, seen between the rosettes), and its lightest
+  fifth is whitened by the sky on its wax. Ours, after the undersides and the dark hearts: 17 28 9, 40 58 20,
+  64 90 32, 94 127 47, 134 179 93 with the sand at 216 (`tools/look/leaf-colour.ts --fifths`, the left 45
+  hundredths of the belt seen from the beach, between 44 and 61 hundredths of the way down). What is left: the lightest fifth is still a purer green
+  than the photograph's (the far leaves have no shine of the sky; only those near the eye do).
+- The bench's light is mid-afternoon and warm: a kind measured there has less blue than the same kind at noon.
+  Green to red is the number to go by there.
+- **The spider lily** in three photographs of the whole plant: 79 102 32, 95 117 29 and 107 140 55, which is 1.22
+  to 1.31 of green to red and 0.25 to 0.39 of blue to green. Ours was 69 100 11 (1.44 and 0.11: "acid"), and no
+  tone mended the blue, because its leaf was photographed with the sun behind it and has none to multiply. A
+  picture like that is given blue as a share of its own green, dot by dot (`plantsConfig.blueOfGreen`): at a
+  half, the lily measures 76 99 32. (The same blue added flat turns the leaf's dark veins teal.) How light
+  it is was not measured until the sitting's end: beside the same picture's sand the three photographs have
+  it 0.47, 0.46 and 0.56 as light; ours was 0.50 in the sun and 0.38 in shade ("dark olive"). Its living
+  leaves are 1.28 times its picture (`LILY.green`): 0.57 and 0.43. Measure a kind's lightness beside the
+  sand in sun and in shade both, as well as its green to red.
+- **The beach sunflower** matches on the whole (78 123 32 for 81 127 45 and 77 115 33) and not in its lightest
+  fifth (148 224 60 for 128 171 75 and 137 172 69): in the sun every leaf of ours is a purer, lighter green
+  than a photograph's, which is the light on leaves and no kind's own tone.
+- **Shade on white sand** (Rangiroa, `rangiroa-motu-palm-shade-on-white-sand`, dark fifth to light): 38 46 34,
+  67 76 74, 86 103 113, 130 153 169, 225 226 226. Ours under the lagoon's palms: 103 114 123, 131 141 147,
+  160 168 168, 171 179 178, 183 191 190. The shade's blue-grey is right; what is missing is full sun between
+  the fronds' shadows, with a sharp edge to it.
 
 ## Sky and light
 

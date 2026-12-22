@@ -1,6 +1,6 @@
 import type { Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { addLeafStrip, type BothLevels, type LeafRow, type Triangles } from './plant-triangles';
+import { addLeafStrip, type ShapeLevels, type LeafRow, type Triangles } from './plant-triangles';
 
 /**
  * A crown of sword-shaped leaves, each one a real strip of surface: it springs from the middle,
@@ -16,6 +16,8 @@ export interface BladeCrown {
   uprightness: number;
   /** How many brown leaves hang underneath. */
   deadBlades: number;
+  /** The living leaves' colour, as a multiple of the usual dark green: that green if left out. */
+  green?: Triple;
 }
 
 /** One leaf of a crown, before it is cut into triangles. */
@@ -34,12 +36,13 @@ interface Blade {
 }
 
 const BLADE_SEGMENTS = 4;
+const USUAL_GREEN: Triple = [1, 1, 1];
 const DEAD_BASE_COLOUR: Triple = [0.22, 0.15, 0.08];
 const DEAD_TIP_COLOUR: Triple = [0.36, 0.27, 0.15];
 
 /** The `i`th leaf of a crown: the living ones from the middle outwards, then the dead. */
 function growBlade(random: Random, crown: BladeCrown, i: number): Blade {
-  const { centre, blades, length, uprightness: up } = crown;
+  const { centre, blades, length, uprightness: up, green = USUAL_GREEN } = crown;
   const isDead = i >= blades;
   const f = isDead ? 1 : (i + 0.5) / blades;
   const az = i * 2.39996 + centre[0] * 5 + centre[2] * 3;
@@ -61,8 +64,12 @@ function growBlade(random: Random, crown: BladeCrown, i: number): Blade {
     sinRise: Math.sin(el),
     length: bladeLength,
     droop,
-    baseColour: isDead ? DEAD_BASE_COLOUR : [0.13 * g, 0.2 * g, 0.11 * g],
-    tipColour: isDead ? DEAD_TIP_COLOUR : [(0.28 + 0.07 * f) * g, 0.4 * g, 0.21 * g],
+    baseColour: isDead
+      ? DEAD_BASE_COLOUR
+      : [0.13 * g * green[0], 0.2 * g * green[1], 0.11 * g * green[2]],
+    tipColour: isDead
+      ? DEAD_TIP_COLOUR
+      : [(0.28 + 0.07 * f) * g * green[0], 0.4 * g * green[1], 0.21 * g * green[2]],
   };
 }
 
@@ -118,13 +125,14 @@ function addBlade(
 
 /** Further away, every second blade is drawn, wider and with fewer bends. */
 export function addBladeCrown(
-  { full, simpler }: BothLevels,
+  { full, simpler, closeUp }: ShapeLevels,
   random: Random,
   crown: BladeCrown,
 ): void {
   for (let i = 0; i < crown.blades + crown.deadBlades; i++) {
     const blade = growBlade(random, crown, i);
     addBlade(full, crown, blade, 1, 1);
+    if (closeUp !== null) addBlade(closeUp, crown, blade, 1, 1);
     if (i % 2 === 0) addBlade(simpler, crown, blade, 2, 1.5);
   }
 }

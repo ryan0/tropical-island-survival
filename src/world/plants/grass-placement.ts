@@ -44,12 +44,15 @@ export interface GrassPlacementDependencies {
   landmarks: Landmarks;
   sandbank: Point;
   isInRock: IsInRock;
+  /** Whether the grove of tall trees stands over a point: no grass grows in its shade. */
+  isUnderGrove: (x: number, z: number) => boolean;
 }
 
 interface TuftPlacer {
   random: Random;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
+  isUnderGrove: (x: number, z: number) => boolean;
   tufts: Record<TuftKind, Tuft[]>;
 }
 
@@ -79,12 +82,25 @@ function hasRoom(tufts: TuftPlacer['tufts'], kind: TuftKind): boolean {
 function offerDuneGrass(placer: TuftPlacer, spot: GroundSpot, edge: number): void {
   const { random, tufts } = placer;
   const isOnDune = spot.ground > dune.lowestGround && edge > dune.lowestEdge;
-  if (!isOnDune || random() >= dune.share || !hasRoom(tufts, 'dune')) return;
+  // (the pattern is read far from where the turf reads it, so that the two are not the one)
+  const inAPatch = soilPatches(spot.x + 173, spot.z - 91) > dune.patchAbove;
+  const share = inAPatch ? dune.share : dune.shareOutsideAPatch;
+  if (!isOnDune || random() >= share || !hasRoom(tufts, 'dune')) return;
 
   const shade = drawAmount(random, dune.shade);
-  const size = drawAmount(random, dune.size);
+  // (a few grown ones and their young about them)
+  const isGrown = random() < dune.grownShare;
+  const size = isGrown
+    ? dune.size.least + dune.size.spread * (0.5 + 0.5 * random())
+    : drawAmount(random, dune.size) * dune.youngAreSmaller;
+  // (no two tussocks alike: one in four is dry, nearly all straw)
+  const [dryRed, dryGreen, dryBlue] = random() < dune.dryShare ? dune.dry : [1, 1, 1];
   const [red, green, blue] = dune.colour;
-  tufts.dune.push({ ...spot, size, colour: [red * shade, green * shade, blue * shade] });
+  tufts.dune.push({
+    ...spot,
+    size,
+    colour: [red * shade * dryRed, green * shade * dryGreen, blue * shade * dryBlue],
+  });
 }
 
 function addTuft(
@@ -114,6 +130,11 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
   if (soil > land.soilEdge && random() < land.leftOutAtSoilEdge) return;
 
   const { lushness, colour } = turfAt(x, z);
+  // In patches, where the ground is lush, as the mats of creeper are: dotted evenly over all the
+  // sand, the tufts were "identical upright grass tufts... dotted evenly over bare sand".
+  const [fewBelow, allAbove] = land.gathersWhereLush;
+  const inAPatch = Math.min(1, Math.max(0, (lushness - fewBelow) / (allAbove - fewBelow)));
+  if (random() > land.leastOutsideAPatch + (1 - land.leastOutsideAPatch) * inAPatch) return;
   const pick = random();
   const shade = drawAmount(random, turf.shade);
   // Drawn even for a tuft that turns out to be seed-head grass, which then takes a size of its own.
@@ -121,9 +142,10 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
   const spreadSize = least + withLushness * lushness + random() * spread;
   const clumpScale = random() < turf.tallClumps ? turf.tallScale : turf.shortScale;
   const turfSize = spreadSize * clumpScale;
-  const red = colour[0] * shade;
-  const green = colour[1] * shade;
-  const blue = colour[2] * shade;
+  const grey = (colour[0] + colour[1] + colour[2]) / 3;
+  const red = mix(colour[0], grey, turf.greyed) * shade;
+  const green = mix(colour[1], grey, turf.greyed) * shade;
+  const blue = mix(colour[2], grey, turf.greyed) * shade;
 
   if (pick > seedHeads.pickedAbove && pick <= seedHeads.pickedUpTo) {
     const size = drawAmount(random, seedHeads.size);
@@ -141,6 +163,8 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
 
 /** Grass grows at a point if the ground there suits one of the kinds and it is not full. */
 function offer(placer: TuftPlacer, x: number, z: number): void {
+  // (none under the grove of tall trees, whose floor is bare in its shade)
+  if (placer.isUnderGrove(x, z)) return;
   const ground = placer.groundHeight(x, z);
   if (ground < land.lowestGround || ground > land.highestGround) return;
   const { hut } = placer.landmarks;
@@ -154,11 +178,12 @@ function offer(placer: TuftPlacer, x: number, z: number): void {
 
 /** The tufts of each kind on land: points on the whole ring, fewer far from home, then the sandbank. */
 export function placeTufts(dependencies: GrassPlacementDependencies): Record<TuftKind, Tuft[]> {
-  const { random, groundHeight, landmarks, sandbank } = dependencies;
+  const { random, groundHeight, landmarks, sandbank, isUnderGrove } = dependencies;
   const placer: TuftPlacer = {
     random,
     groundHeight,
     landmarks,
+    isUnderGrove,
     tufts: { turf: [], seedHeads: [], dune: [] },
   };
   for (let tries = 0; tries < land.pointsOnTheRing; tries++) {

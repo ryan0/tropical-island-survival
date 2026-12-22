@@ -27,16 +27,55 @@ export type Corner = readonly [
 /** A row across a leaf: one edge, the midrib, the other edge. */
 export type LeafRow = readonly [Corner, Corner, Corner];
 
+/** Where a corner is and which way it faces when a part that opens is shut. */
+export type Shut = readonly [
+  x: number,
+  y: number,
+  z: number,
+  normalX: number,
+  normalY: number,
+  normalZ: number,
+];
+
 export interface Triangles {
   /** Without a region, the corners' texture coordinates are kept as they are. */
   add(a: Corner, b: Corner, c: Corner, region?: AtlasRegion): void;
+  /**
+   * A triangle of a part that opens as the eye comes near (a cup of leaves that is a flat card
+   * from further off, a stalk that is nothing): its corners as they are when open, and each
+   * one's place and facing when shut. The shape's material moves each corner between the two
+   * by its distance from the eye, so that the shape for close up becomes the full shape by
+   * degrees, and the one can take the other's place unseen.
+   */
+  addOpening(
+    a: Corner,
+    b: Corner,
+    c: Corner,
+    region: AtlasRegion | undefined,
+    shutA: Shut,
+    shutB: Shut,
+    shutC: Shut,
+  ): void;
+  /**
+   * Counts a corner in the shape's reach and height without drawing anything there: a leaf
+   * card's, where its square was before it was cut to its leaves (sprig-outlines.ts). Every
+   * plant's place was found by the reach its cards had uncut, and measured by the cut ones two
+   * hundred more found room and the island was planted afresh.
+   */
+  reachTo(corner: Corner): void;
+  /** How far any corner lies from the shape's foot, level, along x or z; and how high the highest is. */
+  extent(): { level: number; highest: number };
   geometry(): BufferGeometry;
 }
 
-/** A plant's triangles in full, and for its simpler shape. */
-export interface BothLevels {
+/**
+ * A plant's triangles in full and for its simpler shape; and, for a kind a player comes within
+ * arm's length of, for the shape it has close up.
+ */
+export interface ShapeLevels {
   full: Triangles;
   simpler: Triangles;
+  closeUp: Triangles | null;
 }
 
 export function createTriangles(): Triangles {
@@ -44,9 +83,32 @@ export function createTriangles(): Triangles {
   const uvs: number[] = [];
   const normals: number[] = [];
   const colours: number[] = [];
+  // Every corner's place and facing when shut: its own, for a part that does not open.
+  const shutPositions: number[] = [];
+  const shutNormals: number[] = [];
+  let hasPartsThatOpen = false;
+  let level = 0;
+  let highest = -Infinity;
 
-  function addCorner(corner: Corner, region: AtlasRegion | undefined): void {
+  function reachTo([x, y, z]: Corner): void {
+    // (as the graphics card's numbers have it: what stands where was found by those)
+    level = Math.max(level, Math.fround(Math.abs(x)), Math.fround(Math.abs(z)));
+    highest = Math.max(highest, Math.fround(y));
+  }
+
+  function addCorner(corner: Corner, region: AtlasRegion | undefined, shut?: Shut): void {
     const [x, y, z, u, v, normalX, normalY, normalZ, shade = 1] = corner;
+    reachTo(corner);
+    const [shutX, shutY, shutZ, shutNormalX, shutNormalY, shutNormalZ] = shut ?? [
+      x,
+      y,
+      z,
+      normalX,
+      normalY,
+      normalZ,
+    ];
+    shutPositions.push(shutX, shutY, shutZ);
+    shutNormals.push(shutNormalX, shutNormalY, shutNormalZ);
     const colour: Triple = typeof shade === 'number' ? [shade, shade, shade] : shade;
     const uv = region === undefined ? [u, v] : ATLAS_REGIONS[region](u, v);
     positions.push(x, y, z);
@@ -61,12 +123,24 @@ export function createTriangles(): Triangles {
       addCorner(b, region);
       addCorner(c, region);
     },
+    addOpening(a, b, c, region, shutA, shutB, shutC) {
+      hasPartsThatOpen = true;
+      addCorner(a, region, shutA);
+      addCorner(b, region, shutB);
+      addCorner(c, region, shutC);
+    },
+    reachTo,
+    extent: () => ({ level, highest }),
     geometry() {
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
       geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
       geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
       geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
+      if (hasPartsThatOpen) {
+        geometry.setAttribute('shutPosition', new Float32BufferAttribute(shutPositions, 3));
+        geometry.setAttribute('shutNormal', new Float32BufferAttribute(shutNormals, 3));
+      }
       return geometry;
     },
   };

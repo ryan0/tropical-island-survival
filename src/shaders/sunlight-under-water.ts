@@ -6,15 +6,18 @@
 // So a colouring shader that runs inside three.js's Lambert shader does not multiply its colour
 // by the net: it sets `netOfLight` (how much brighter the sun's light is, less 1) and
 // `shadowFilledIn` (0 for a shadow as dark as in air, 1 for none), and the line of three.js's
-// shader that works out the sun's light is replaced by one that uses them.
+// shader that works out the sun's light is replaced by one that uses them. And `sunPastBody`,
+// the share of the sun's light that the player's own body lets by (shaders/shared/own-shadow.glsl):
+// his shadow is a shadow like any other, which the shadows' own picture does not hold.
 
-const DECLARATIONS = 'float netOfLight = 0.0;\nfloat shadowFilledIn = 0.0;';
+const DECLARATIONS =
+  'float netOfLight = 0.0;\nfloat shadowFilledIn = 0.0;\nfloat sunPastBody = 1.0;';
 
 /** The line of three.js 0.128's Lambert fragment shader that works out the sun's light. */
 const THE_SUNS_LIGHT =
   'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();';
 
-const THE_SUNS_LIGHT_UNDER_WATER = `float sunReaches = getShadowMask();
+const THE_SUNS_LIGHT_UNDER_WATER = `float sunReaches = getShadowMask() * sunPastBody;
 	reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb )
 		* mix( sunReaches, 1.0, shadowFilledIn ) * ( 1.0 + netOfLight * sunReaches );`;
 

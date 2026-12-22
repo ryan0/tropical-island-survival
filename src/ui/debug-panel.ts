@@ -13,21 +13,65 @@ export interface DebugAction {
   run: () => void;
 }
 
-/** A group of the panel's buttons under a heading: switches, buttons that each do one thing, or both. */
+/** A level set by sliding: for what only an eye can find the right amount of. */
+export interface DebugSlider {
+  label: string;
+  lowest: number;
+  highest: number;
+  step: number;
+  get: () => number;
+  set: (value: number) => void;
+}
+
+/**
+ * A group of the panel's controls under a heading: switches, buttons that each do one thing,
+ * sliders, or any of them.
+ */
 export interface DebugSection {
   /** Left out for the first group, which needs none. */
   heading?: string;
+  /**
+   * Folded away, heading and all, until a switch of this name is on: the panel makes the switch
+   * and puts it at the end of its first group. For controls that are seldom wanted and take room.
+   */
+  shownBy?: string;
   switches?: DebugSwitch[];
   actions?: DebugAction[];
+  sliders?: DebugSlider[];
 }
 
 export interface DebugPanel {
   toggle: () => void;
+  readonly isOpen: boolean;
+  /** The names of the switches that are on. */
+  readonly switchesOn: string[];
 }
 
 // What the panel reports changes as the page runs (the frame rate, the quality steps taken), so
 // it is asked for again this often while the panel is open.
 const REPORTED_EVERY_MILLISECONDS = 500;
+
+function slider({ label, lowest, highest, step, get, set }: DebugSlider): HTMLElement {
+  const element = document.createElement('label');
+  element.className = 'debug-slider';
+  const name = document.createElement('span');
+  const says = () => {
+    name.textContent = `${label} ${get().toFixed(2)}`;
+  };
+  const range = document.createElement('input');
+  range.type = 'range';
+  range.min = String(lowest);
+  range.max = String(highest);
+  range.step = String(step);
+  range.value = String(get());
+  range.addEventListener('input', () => {
+    set(Number(range.value));
+    says();
+  });
+  says();
+  element.append(name, range);
+  return element;
+}
 
 function button(className: string, label: string, onClick: () => void): HTMLButtonElement {
   const element = document.createElement('button');
@@ -50,7 +94,18 @@ export function createDebugPanel(
   describe: () => string[],
   sections: DebugSection[],
 ): DebugPanel {
-  const switches = sections.flatMap((section) => section.switches ?? []);
+  // (A folded section's own element is made when the panel is first opened: till then there is
+  // nothing to show or hide.)
+  const folded = sections.filter((section) => section.shownBy !== undefined);
+  const elementOfFolded = new Map<DebugSection, HTMLElement>();
+  const unfolding: DebugSwitch[] = folded.map((section) => ({
+    label: section.shownBy ?? '',
+    set(on) {
+      const element = elementOfFolded.get(section);
+      if (element !== undefined) element.hidden = !on;
+    },
+  }));
+  const switches = [...sections.flatMap((section) => section.switches ?? []), ...unfolding];
   const report = document.createElement('div');
   report.className = 'debug-report';
   // Whether each switch is on, for those that do not say so themselves.
@@ -88,19 +143,31 @@ export function createDebugPanel(
       }),
     );
     element.append(report);
-    for (const section of sections) {
+    sections.forEach((section, place) => {
+      // (a folded section is a block of its own, which its switch shows and hides)
+      const into = section.shownBy === undefined ? element : document.createElement('div');
+      if (into !== element) {
+        into.hidden = !isOn(switches.indexOf(unfolding[folded.indexOf(section)]));
+        elementOfFolded.set(section, into);
+        element.append(into);
+      }
       if (section.heading !== undefined) {
         const heading = document.createElement('div');
         heading.className = 'debug-heading';
         heading.textContent = section.heading;
-        element.append(heading);
+        into.append(heading);
       }
-      for (const one of section.switches ?? [])
-        element.append(switchButtons[switches.indexOf(one)]);
+      // (a section's buttons come before its switches: the one that records the frames is used
+      // with each of the switches under it)
       for (const { label, run } of section.actions ?? []) {
-        element.append(button('debug-switch', label, run));
+        into.append(button('debug-switch', label, run));
       }
-    }
+      for (const one of section.switches ?? []) into.append(switchButtons[switches.indexOf(one)]);
+      for (const one of section.sliders ?? []) into.append(slider(one));
+      if (place === 0) {
+        for (const one of unfolding) element.append(switchButtons[switches.indexOf(one)]);
+      }
+    });
     return element;
   }
 
@@ -123,6 +190,12 @@ export function createDebugPanel(
       if (panel.hidden) return;
       writeReport();
       reporting = window.setInterval(writeReport, REPORTED_EVERY_MILLISECONDS);
+    },
+    get isOpen() {
+      return panel !== null && !panel.hidden;
+    },
+    get switchesOn() {
+      return switches.filter((_, index) => isOn(index)).map(({ label }) => label);
     },
   };
 }

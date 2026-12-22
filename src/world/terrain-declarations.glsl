@@ -18,6 +18,17 @@ uniform float uUnderWater;    // 1 while the eye is under water
 uniform float uDaylight;        // daylight, 0 at night to 1 by day
 uniform float uGritAverage;   // the grit picture's average brightness (ground-grit.ts)
 uniform float uWind;       // the wind's strength, 0 (none) to 1 (high)
+uniform float uLightNetShare; // how much of the net of light is drawn: 1 but for a debug switch
+uniform float uGroundSeenDotByDot; // 1, but 0 with the cost switch `ground by its corners` on
+// the player's own body, for his shadow (shaders/shared/own-shadow.glsl)
+uniform vec3 uBodyFoot;
+uniform vec3 uBodyHead;
+uniform float uOwnShadowShare;
+uniform float uWakeShare;
+// the wake of someone wading or swimming, which throws its own light on the floor (shaders/shared/wake-shape.glsl)
+uniform vec4 uWakeSteps[WAKE_STEPS];
+uniform vec4 uWakeWays[WAKE_STEPS];
+uniform vec4 uWader;
 uniform vec3 uCameraPosition;         // the camera's position
 uniform vec3 uSunDirection;      // the unit vector towards the sun
 uniform vec3 uSkyHorizon;         // the sky's colour at the horizon
@@ -31,12 +42,38 @@ uniform sampler2D uShoreRound;      // the shore in each direction from the cent
 uniform sampler2D uReefCover;       // what covers the reef's floor (reef-cover-picture.ts)
 uniform sampler2D uTurfPatterns;    // the turf's broad patterns (turf-picture.ts)
 uniform sampler2D uTreeCover;       // what stands over the ground (tree-cover-map.ts)
-uniform sampler2D uGravelTile;      // coral gravel and rubble, seen from above (ground-tiles.ts)
-uniform sampler2D uLitterTile;      // the trees' litter, likewise
-uniform sampler2D uLowPlantsTile;   // creepers and seedlings, likewise
-uniform sampler2D uSeaBed;          // the reef's hard floor and lived-in sand (sea-bed/sea-bed-picture.ts)
+
+// The ground's four big tiles: coral gravel and rubble seen from above, the trees' litter, creepers and seedlings
+// (ground-tiles.ts), and the reef's hard floor and lived-in sand (sea-bed/sea-bed-picture.ts). Where the browser
+// can, they are the four layers of one picture (ground-tile-layers.ts: a shader may read 13 pictures on Ryan's
+// phone, and with four apart this one read 16). Each is read through its function here and nowhere else.
+#ifdef GROUND_TILES_LAYERED
+// (as a plain picture is read, where nothing is said: this kind has to be told)
+precision lowp sampler2DArray;
+uniform sampler2DArray uGroundTiles;
+vec4 gravelTileAt(vec2 at) { return texture(uGroundTiles, vec3(at, GRAVEL_LAYER)); }
+vec4 litterTileAt(vec2 at) { return texture(uGroundTiles, vec3(at, LITTER_LAYER)); }
+vec4 lowPlantsTileAt(vec2 at) { return texture(uGroundTiles, vec3(at, LOW_PLANTS_LAYER)); }
+vec4 seaBedAt(vec2 at) { return texture(uGroundTiles, vec3(at, SEA_BED_LAYER)); }
+#else
+uniform sampler2D uGravelTile;
+uniform sampler2D uLitterTile;
+uniform sampler2D uLowPlantsTile;
+uniform sampler2D uSeaBed;
+vec4 gravelTileAt(vec2 at) { return texture2D(uGravelTile, at); }
+vec4 litterTileAt(vec2 at) { return texture2D(uLitterTile, at); }
+vec4 lowPlantsTileAt(vec2 at) { return texture2D(uLowPlantsTile, at); }
+vec4 seaBedAt(vec2 at) { return texture2D(uSeaBed, at); }
+#endif
 
 varying vec3 vGroundPosition;   // this point's position in the world
+// How far the place a dot's shadow is looked up at lies from the place its triangle has for it, in the shadow
+// picture's own measure: nought, but where a dot shows another point of the ground than the one drawn
+// (terrain-colour.glsl, "Where this point is"). terrain.ts adds it to three.js's own reckoning.
+vec4 groundShadowShift = vec4(0.0);
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
+#endif
 
 #include "../shaders/shared/turns"
 #include "../shaders/shared/noise"
@@ -49,6 +86,9 @@ varying vec3 vGroundPosition;   // this point's position in the world
 
 #include "../shaders/shared/light-net"
 #include "../shaders/shared/light-under-sea"
+#include "../shaders/shared/seen-through-surface"
+#include "../shaders/shared/wake-shape"
+#include "../shaders/shared/own-shadow"
 
 // The noise the ground's own patterns are made of, 0 to 1 with one rise and fall to a cell of p, as noise() gives:
 // read from a picture of such noise (ground-noise.ts), where every call was worked out by arithmetic. On Ryan's
@@ -81,10 +121,11 @@ vec4 randomsOf(vec2 square, float set) {
 // is each thing's rank, so that the higher the threshold the fewer show. amount: how thickly they lie, 0 (none) to
 // 1 (as thick as the tile was painted). fullCover: the share of the tile its things cover when all show. farOff: 0
 // near the eye, where single things show, to 1 where the picture has blurred to its average and only how much
-// there is of it can be told.
+// there is of it can be told. (A thing shows whole or not at all, but for those whose rank lies within a
+// thirtieth of the threshold: with a fourteenth, one leaf in a dozen lay on the sand as a grey ghost of itself.)
 float coverOf(vec4 tile, float amount, float fullCover, float farOff) {
   float threshold = 1.0 - amount;
-  float things = smoothstep(threshold, threshold + 0.07, tile.a);
+  float things = smoothstep(threshold, threshold + 0.03, tile.a);
   return mix(things, amount * fullCover, farOff) * step(0.004, amount);
 }
 
@@ -102,6 +143,8 @@ vec2 laidTurned(vec2 p) {
   return vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6);
 }
 
+// How much darker the bottom of the deepest hollow is than the sand round it, for the sky it does not see.
+const float HOLLOW_SEES_LESS_SKY = 0.14;
 // One layer of dimples in loose sand (footprints, hollows the wind has rounded off): at most one round hollow in each
 // square of p, anywhere in it. Returns how much lighter (+) or darker (-) the spot is when lit from sunAlongGround:
 // inside a hollow the wall nearer the sun is in shade and the far wall catches the light.
@@ -121,5 +164,7 @@ float dimples(vec2 p, vec2 sunAlongGround) {
   float bowl = max(1.0 - dot(e, e), 0.0);   // 1 at the bottom of the hollow, 0 at its rim and beyond
   float isThere = step(0.3, shaped.y);
   float depth = 0.35 + 0.65 * shaped.z;
-  return -dot(d, sunAlongGround) * bowl * sqrt(bowl) * isThere * depth;
+  // (and its bottom sees less of the sky than the flat sand round it does, whatever the sun: with the sun
+  // overhead, and in shade, a beach shaded by its hollows' slopes alone was a plane, "no relief")
+  return (-dot(d, sunAlongGround) * sqrt(bowl) - HOLLOW_SEES_LESS_SKY * bowl) * bowl * isThere * depth;
 }

@@ -124,12 +124,17 @@ export const lowPlantsTileConfig = {
 
   colours: {
     /**
-     * Beach morning glory's leaf: olive, a touch grey. Lit by the game (about 1.25 times), the mat
-     * averages what the photographs of creepers on sand in sun measure: OKLCH 0.47, 0.065, 124.
+     * Beach morning glory's leaf: a fresh mid green. (It was an olive that averaged what the
+     * photographs of creepers on sand measured as a whole mat, OKLCH 0.47, 0.065, 124, shade between
+     * the leaves and all: a leaf of that colour was dark confetti on white sand, where Midway's
+     * leaves in the sun are half as light again.)
      */
-    leaf: [0.27, 0.35, 0.17] as Rgb,
+    // (and with more red in it: a mat measured on the screen at noon had 1.3 of green to 1 of
+    // red, where four photographs of the plant's leaves have 1.04 to 1.13, and the leaves cut
+    // from one of those photographs, on the plants that stand on the same sand, 1.1)
+    leaf: [0.385, 0.43, 0.19] as Rgb,
     /** What a leaf moves towards as it varies: yellower, greyer, and old ones yellow-brown. */
-    yellowerLeaf: [0.32, 0.37, 0.15] as Rgb,
+    yellowerLeaf: [0.44, 0.455, 0.17] as Rgb,
     oldLeaf: [0.5, 0.44, 0.19] as Rgb,
     /** The shares of leaves turning yellower and greyer go as random squared, up to these. */
     mostYellowing: 0.5,
@@ -141,8 +146,8 @@ export const lowPlantsTileConfig = {
     leafLightness: [0.78, 1.22] as Range,
     /** How much one plant's leaves differ from the next plant's, as a share. */
     plantLightness: [0.92, 1.08] as Range,
-    creeperLeaf: [0.25, 0.31, 0.2] as Rgb,
-    seedlingLeaf: [0.29, 0.35, 0.2] as Rgb,
+    creeperLeaf: [0.29, 0.37, 0.21] as Rgb,
+    seedlingLeaf: [0.34, 0.43, 0.22] as Rgb,
     /** Long runners range from reddish brown to tan; a short shoot's young stem is this share of the way to green. */
     stem: [0.36, 0.23, 0.16] as Rgb,
     paleStem: [0.5, 0.42, 0.3] as Rgb,

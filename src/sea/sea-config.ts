@@ -66,6 +66,22 @@ export const seaConfig = {
   shoreRoundPicture: { size: 4096, radiusKeptFrom: 150 },
 
   /**
+   * The ground's height with its steep places filled in, so that it nowhere falls faster than
+   * `fallsNoFasterThan` (metres to the metre): made from the floor's height picture, over the
+   * same ground, with `dotsOfFloorHeight` of that picture's dots to each of its own each way
+   * (gentle-floor-picture.ts, which says what it is for). Ground higher than `noHigherThan` over
+   * the still sea counts as that high: or every hill would cast its slope out over the sea. The
+   * filling in is done in rounds, each reaching `jumps` dots from a dot to its eight neighbours:
+   * together they reach as far as any ground can matter.
+   */
+  gentleFloorPicture: {
+    dotsOfFloorHeight: 2,
+    fallsNoFasterThan: 0.25,
+    noHigherThan: 0.8,
+    jumps: [8, 4, 2, 1],
+  },
+
+  /**
    * The sea floor as the waves know it: a picture of its depth, and of how long each swell takes to
    * reach every spot of it (sea-floor-pictures.ts).
    */
@@ -158,6 +174,23 @@ export const seaConfig = {
   /** Out at sea a longer, slower swell that the reef's wave model does not carry: its height. */
   longSwell: 0.5,
 
+  /**
+   * The wake of someone wading or swimming (wake.ts; its shape is shaders/shared/wake-shape.glsl).
+   * A step is counted at every `stride` metres he moves through water, give or take
+   * `strideUneven` of it (the newest takes the oldest's place among `steps`), in water deeper than
+   * the first of `fromDepth` and at its full strength from the second (m); and at its full
+   * strength from `fullAtSpeed` metres a second. He never goes quite straight: each step's
+   * heading is off by up to `headingUneven` radians.
+   */
+  wake: {
+    steps: 6,
+    stride: 0.9,
+    strideUneven: 0.3,
+    fromDepth: [0.05, 0.4],
+    fullAtSpeed: 1.4,
+    headingUneven: 0.05,
+  },
+
   /** How far the eye can see in air, as the fog's near and far distances. */
   fogInAir: [220, 2600],
 
@@ -172,9 +205,60 @@ export const seaConfig = {
     shareOfScreen: 0.5,
     /**
      * A thing whose lowest point is this far above the still sea (m) is never drawn into it: no
-     * wave stands so high where anything stands.
+     * wave stands so high where anything stands. Within the island's outer shore, where the land
+     * and the lagoon lie, it is the second, for a thing that stands on the ground (a palm, a
+     * bush, a stone): the swash runs less than that up the ocean beaches and the lagoon lies
+     * flat. (Until that was told apart, every square of palms and bushes with one foot lower
+     * than a man's chest was drawn into the picture whole: a fifth of a frame's triangles,
+     * looking inland from a beach. The ground itself is another matter: all of it near the
+     * sea is drawn into the picture, however high, since the surface, reading the picture a
+     * little to one side of itself, must find there that the beach beside it is out of the
+     * sea. With the beach left out, it found the deep, and drew a dark band along the shore.)
      */
-    clearOfTheSea: 1.5,
+    clearOfTheSea: { offshore: 1.5, withinOuterShore: 0.5 },
+    /**
+     * And what lies this far under the still sea (m) is drawn into it alone, while the eye is
+     * above the sea: the sea's surface is never so low, so on the screen the surface always hides
+     * it, and drawing it there too was work thrown away (the ground's colouring most of all,
+     * worked out for every dot of the screen the water then covered). The lagoon's water lies
+     * flat; the lowest the swell's troughs go anywhere else is 0.66 m, by the program's wave
+     * model, over a minute and a half of it.
+     */
+    alwaysUnderSea: { inLagoon: 0.15, elsewhere: 1.0 },
+    /**
+     * Under all of that, this far under the still sea (m), lies a level sheet as wide as this
+     * each way from the eye (m), on which the screen shows the picture itself: the sea's sheets
+     * do not everywhere quite meet, and through a crack between two of them a hair's breadth
+     * wide the floor used to show, drawn straight. With the floor left out, the sky showed
+     * through instead, as a dark thread across the far water. (It reaches less far than the far
+     * sea's own sheet does, water-config.ts: past the sea's edge it showed as a dark line along
+     * the horizon.)
+     */
+    backing: { under: 1.1, reach: 2500 },
+  },
+
+  /**
+   * The eye's passage through the sea's surface (under-water.ts). The camera draws nothing nearer
+   * than a certain distance, and a surface nearer than that is cut away: so while the eye was
+   * within a hand's breadth of the surface a hard line lay across the screen, with the floor drawn
+   * dry on one side of it going down, and flat colour coming up, for three frames each way.
+   *
+   * `drawsFrom`: the nearest the camera draws at, for an eye within so many metres of the surface,
+   * above it or below: nearer than its usual 0.2 m from within 0.6 m (a swimmer's eye, looking
+   * steeply down), and from within a hand's breadth so near that the line is on the screen for a
+   * frame at most. (Not so near all the time: the nearer it draws, the worse it tells apart what
+   * lies far off.)
+   *
+   * `wash`: the water closing over the eyes, and running off them: the water's own colour laid
+   * over the whole view, at its strongest (`most`) as the eye meets the surface, gone by `above`
+   * metres over it and `below` metres under it.
+   */
+  crossing: {
+    drawsFrom: [
+      { within: 0.14, from: 0.03 },
+      { within: 0.6, from: 0.12 },
+    ],
+    wash: { above: 0.09, below: 0.3, most: 0.92 },
   },
 
   /**

@@ -6,6 +6,7 @@ import breakerDepthFragmentShader from './breaker-depth.frag.glsl';
 import { breakerPath } from './breaker-shapes';
 import breakerVertexShader from './breaker.vert.glsl';
 import bandVertexShader from './lagoon-shore-band.vert.glsl';
+import { GENTLE_FLOOR_SPAN } from './gentle-floor-picture';
 import { seaConfig } from './sea-config';
 import { waterConfig } from './water-config';
 import fragmentShader from './water.frag.glsl';
@@ -24,14 +25,17 @@ export type WaterSheet =
 export interface WaterMaterialsDependencies {
   /** The uniforms every shader shares. */
   uniforms: Record<string, IUniform>;
-  /** The middle of the home islet, which the map of the coral heads is centred on. */
-  home: { x: number; z: number };
   /** The side of the square the map of cloud shadows covers, in metres. */
   cloudShadeSpan: number;
   /** The way the wind blows, level and of unit length (x, z). */
   windDirection: readonly [number, number];
   /** Metres a second a swell makes in the open sea (sea-floor-pictures.ts). */
   openSeaSpeed: number;
+  /**
+   * Whether the picture of what is under the sea keeps smaller, softer copies of itself
+   * (under-water-picture.ts's canPictureBeSoftened).
+   */
+  isPictureSoftened: boolean;
 }
 
 export interface WaterMaterials {
@@ -105,7 +109,7 @@ function openSeaLinesDefine(): string {
 }
 
 export function createWaterMaterials(dependencies: WaterMaterialsDependencies): WaterMaterials {
-  const { uniforms, home, windDirection } = dependencies;
+  const { uniforms, windDirection } = dependencies;
   const meshRows = waterConfig.waveMesh.rows;
   const waveDefines = {
     SWELLS: swellsDefine(),
@@ -123,8 +127,18 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     MODELLED_SWELL: modelledSwellDefine(dependencies.openSeaSpeed),
     WATER_SWELL: openSeaLinesDefine(),
     LONG_SWELL_SLOPE: glslFloat((seaConfig.longSwell * 0.7) / OPEN_SEA_LINES_SPEED),
-    HOME_ISLET: glslVec2(home.x, home.z),
     REEF_MAP_SPAN: glslFloat(reefConfig.mapSpan),
+    WAKE_STEPS: String(seaConfig.wake.steps),
+    GENTLE_FLOOR_SPAN: glslFloat(GENTLE_FLOOR_SPAN),
+    GENTLE_FLOOR_FALLS: glslFloat(seaConfig.gentleFloorPicture.fallsNoFasterThan),
+    // (Land may be left out of the picture of what is under the sea from this height over the still sea
+    // (sea-reach.ts); less a hand, by which the floor's picture and its triangles disagree.)
+    LAND_NOT_IN_PICTURE_ABOVE: glslFloat(
+      Math.min(
+        seaConfig.underWaterPicture.clearOfTheSea.withinOuterShore,
+        seaConfig.underWaterPicture.clearOfTheSea.offshore,
+      ) - 0.15,
+    ),
     OBSTACLE_FOAM_REACH: glslFloat(waterConfig.surfObstacles.foamReach),
     OBSTACLE_FOAM_REACH_BY_RADIUS: glslFloat(waterConfig.surfObstacles.foamReachByRadius),
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
@@ -184,7 +198,10 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
           ...defines,
           // (the ground's height read from its picture, where the graphics card could draw one)
           ...(uniforms.uFloorHeight.value === null ? {} : { WATER_FLOOR_FROM_PICTURE: '' }),
+          ...(uniforms.uGentleFloor.value === null ? {} : { WATER_HAS_GENTLE_FLOOR: '' }),
           WATER_SHORE_FROM_PICTURE: '',
+          ...(dependencies.isPictureSoftened ? { WATER_PICTURE_HAS_SOFTER_COPIES: '' } : {}),
+          UNDER_WATER_PICTURE_SHARE: glslFloat(seaConfig.underWaterPicture.shareOfScreen),
           ...(isWaveMesh || isBreaker ? { WATER_STANDS_STEEP: '' } : {}),
           ...(isBreaker ? { WATER_HAS_TORN_EDGE: '' } : {}),
           ...(isBreakerDepth ? { BREAKER_DEPTH_ONLY: '' } : {}),

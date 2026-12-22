@@ -176,7 +176,7 @@ function layPieces(random: Random): UnrankedPiece[] {
     sizeOf: () => number,
     shapeOf: (size: number) => Outline,
   ): UnrankedPiece[] => layKind(random, kind, sizeOf, shapeOf, ground, crowding);
-  const { plate, lump, finger, shell, pebble } = kinds;
+  const { plate, lump, finger, shell, pebble, grit } = kinds;
   const flatPlate = (size: number): Outline => {
     const half = size / 2;
     const sides = sidesBetween(random, 5, 7);
@@ -222,13 +222,14 @@ function layPieces(random: Random): UnrankedPiece[] {
       () => dots(sizeWithin(random, pebble.size)),
       brokenPiece(pebble.roundness, 5, 6),
     ),
+    ...lay(grit, () => dots(sizeWithin(random, grit.size)), brokenPiece(grit.roundness, 5, 7)),
   ];
 }
 
 /**
- * Ranks the pieces by size, a little shuffled. A piece's rank is the share of all the ground
- * the pieces cover that smaller pieces cover, so raising a threshold takes away covered ground
- * steadily, the smallest pieces first.
+ * Ranks the pieces by size, well shuffled. A piece's rank is the share of all the ground the
+ * pieces cover that the pieces ranked under it cover, so raising a threshold takes away covered
+ * ground steadily, and what is left is pieces of every size.
  */
 function rankBySize(random: Random, pieces: UnrankedPiece[]): Piece[] {
   const { rankShuffle, lowestRank } = gravelTileConfig;

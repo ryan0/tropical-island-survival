@@ -34,11 +34,15 @@ export interface Landmarks {
   pathDistance(x: number, z: number): number;
   /** 1 on and around the home islet, falling to 0.2 on the far side of the atoll. */
   nearHome(x: number, z: number): number;
-  /** A random point on or near the ring of land, roughly evenly by area, for scattering things. */
-  ringPoint(random: Random): Point;
+  /**
+   * A random point on or near the ring of land, roughly evenly by area, for scattering things:
+   * anywhere round the atoll, or between two directions from its centre (radians).
+   */
+  ringPoint(random: Random, between?: readonly [from: number, to: number]): Point;
 }
 
 const config = worldConfig.landmarks;
+const WHOLE_RING = [0, FULL_TURN] as const;
 // The shorelines are searched for in steps this long.
 const STEP = 0.25;
 
@@ -115,8 +119,8 @@ export function createLandmarks(groundHeight: GroundHeight, islandRadius: Island
       );
     },
 
-    ringPoint(random) {
-      const direction = random() * FULL_TURN;
+    ringPoint(random, [from, to] = WHOLE_RING) {
+      const direction = from + random() * (to - from);
       const outer = islandRadius(direction) + 4;
       const inner = outer - 82;
       const distance = Math.sqrt(inner * inner + random() * (outer * outer - inner * inner));

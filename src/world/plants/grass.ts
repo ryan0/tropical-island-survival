@@ -12,12 +12,24 @@ import {
 import { FULL_TURN } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
+import type { NearInstances } from '../near-instances';
+import type { SeaReach } from '../../sea/sea-reach';
+import type { StandingRoom } from '../standing-room';
+import type { TussockStands } from '../tree-cover-map';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
+import { bladesInItsColours } from './grass-blades';
 import { grassConfig, TUFT_KINDS, type TuftKind } from './grass-config';
-import { drawDuneGrass, drawSeaGrass, drawSeedHeadGrass, drawTurf } from './grass-pictures';
+import { drawSeaGrass, drawTussockOnCards, roomOfTussock } from './grass-pictures';
 import { drawAmount, placeSeaGrass, placeTufts, type Tuft } from './grass-placement';
-import { createCrossedCards, createSwayingMaterial } from './grass-shapes';
+import {
+  cardDirections,
+  createCrossedCards,
+  createSwayingBlades,
+  createSwayingMaterial,
+  createTussock,
+  createTussocksCards,
+} from './grass-shapes';
 
 // Grass: short turf, taller grass with seed heads and dune grass on land, and beds of sea grass
 // in the lagoon. Every tuft is a few crossed cards bearing a picture of its kind, bent by the
@@ -34,15 +46,36 @@ export interface GrassDependencies {
   sandbank: Point;
   /** Whether a point is inside a rock or within `margin` of one: no grass grows there. */
   isInRock: IsInRock;
+  /** Whether the grove of tall trees stands over a point: no grass grows in its shade. */
+  isUnderGrove: (x: number, z: number) => boolean;
   /** The uniforms every shader shares; the grass reads uTime and uWind when it is first drawn. */
   uniforms: Record<string, IUniform>;
   instanceCells: InstanceCells;
+  /** Draws a tuft's every blade for the few tufts nearest the eye. */
+  nearInstances: NearInstances;
+  /** What stands where: no tuft grows inside a shrub or a trunk. */
+  standingRoom: StandingRoom;
+  /** How high the sea ever reaches at a place: no tuft roots where it does. */
+  seaReach: SeaReach;
+  /** The sheet of scanned blades a tussock's blades wear (grass-blades.ts). */
+  bladesSheet: HTMLImageElement;
 }
 
 interface Look {
+  /** How far across its tussock is, at size 1 (m). */
+  across: number;
   shape: BufferGeometry;
   material: MeshLambertMaterial;
+  /** A tussock of blades, drawn over its cards for the few tufts nearest the eye. */
+  tussock: {
+    shape: BufferGeometry;
+    material: MeshLambertMaterial;
+    reachShare: { value: number };
+    reachShareEased: { value: number };
+  };
 }
+
+const NUMBERS_THE_PAINTED_PICTURES_TOOK = 1638;
 
 /** For leaf-light.ts, which needs a different name for each material. */
 const MATERIAL_NAMES: Record<TuftKind, string> = {
@@ -57,27 +90,61 @@ function tuftMatrix(x: number, y: number, z: number, turn: number, scale: Vector
   return new Matrix4().compose(new Vector3(x, y, z), turned, scale);
 }
 
-function addTufts(dependencies: GrassDependencies, look: Look, tufts: readonly Tuft[]): void {
+function addTufts(
+  dependencies: GrassDependencies,
+  kind: TuftKind,
+  look: Look,
+  tufts: readonly Tuft[],
+  stands: TussockStands[],
+): void {
   if (tufts.length === 0) return;
   const { random, isInRock, instanceCells } = dependencies;
   const { heightShare, sunk, colourScale, clearOfRocks, reach, shownWithin } = grassConfig.tufts;
   const mesh = new InstancedMesh(look.shape, look.material, tufts.length);
-  tufts.forEach((tuft, index) => {
+  mesh.name = `grass-${kind}`;
+  let standing = 0;
+  for (const tuft of tufts) {
     const { x, z, size, colour } = tuft;
     const turn = random() * FULL_TURN;
     const height = size * drawAmount(random, heightShare);
-    // None inside a rock: one there keeps its place, shrunk to nothing.
-    const scale = isInRock(x, z, clearOfRocks)
-      ? new Vector3(0, 0, 0)
-      : new Vector3(size, height, size);
-    mesh.setMatrixAt(index, tuftMatrix(x, tuft.ground - sunk, z, turn, scale));
+    // None inside a rock. (One there has drawn its numbers all the same, so that the others
+    // stand as they did; it was once kept at no size, a matrix of noughts, for which three.js's
+    // shader divides by nought in turning the normal.)
+    // And none inside a shrub or a trunk (standing-room.ts): its blades came up through the hedge.
+    // (nor against one: a tussock's blades lie out a hand and more from its foot, and one
+    // rooted at a log's edge or a trunk's foot grew through it)
+    const liesOut = grassConfig.tufts.keepsFromWood * size;
+    if (isInRock(x, z, clearOfRocks) || dependencies.standingRoom.isTakenAt(x, z, liesOut)) {
+      continue;
+    }
+    // And none where the sea reaches, which grass does not root in. (A handful of dune tufts
+    // low on a steep beach had every tussock of the kind drawn a second time each frame, into
+    // the picture of what is under the sea: sea/under-water-picture.ts sorts a kind by every
+    // place it stands at.)
+    if (tuft.ground - sunk <= dependencies.seaReach.clearAbove(x, z)) continue;
+    const scale = new Vector3(size, height, size);
+    mesh.setMatrixAt(standing, tuftMatrix(x, tuft.ground - sunk, z, turn, scale));
     const [red, green, blue] = colour;
     mesh.setColorAt(
-      index,
+      standing,
       new Color(red * colourScale[0], green * colourScale[1], blue * colourScale[2]),
     );
-  });
+    // (the turf's stand so thick under the trees that their shades together darkened its whole floor)
+    if (kind !== 'turf') stands.push({ x, z, reach: (look.across / 2) * size });
+    standing++;
+  }
+  mesh.count = standing;
   mesh.receiveShadow = true;
+  dependencies.nearInstances.add(
+    {
+      kind: 'plants',
+      ...look.tussock,
+      most: grassConfig[kind].tussock.drawnFor,
+      within: grassConfig.tufts.tussocksWithin,
+      receivesShadow: true,
+    },
+    mesh,
+  );
   instanceCells.split(mesh, { kind: 'plants', reach, shownWithin });
 }
 
@@ -111,22 +178,56 @@ function addSeaGrass(dependencies: GrassDependencies): void {
   });
 }
 
-export function createGrass(dependencies: GrassDependencies): void {
+/** Returns where its tussocks stand, for the shade they lay on the ground (tree-cover-map.ts). */
+export function createGrass(dependencies: GrassDependencies): TussockStands[] {
   const { random, uniforms } = dependencies;
-  const pictures: Record<TuftKind, HTMLCanvasElement> = {
-    turf: drawTurf(random),
-    seedHeads: drawSeedHeadGrass(random),
-    dune: drawDuneGrass(random),
+  // The grass's one stream gave its first numbers to the three pictures it painted of its
+  // tufts. They are drawn from the tussocks now and take none: those numbers are passed over,
+  // so that every tuft stands where it did.
+  for (let passed = 0; passed < NUMBERS_THE_PAINTED_PICTURES_TOOK; passed++) random();
+  const lookOf = (kind: TuftKind): Look => {
+    // (how far the kind's pool of tussocks reaches, near-instances.ts; and the same by degrees,
+    // by which its cards and its tussocks change places)
+    const reachShare = { value: 1 };
+    const reachShareEased = { value: 1 };
+    const changesPlaces = {
+      between: [grassConfig.tufts.tussocksAlone, grassConfig.tufts.tussocksWithin],
+      reachShare: reachShareEased,
+      cameraPosition: uniforms.uCameraPosition,
+    } as const;
+    // A tuft's cards are a picture of its own tussock of blades, and as large as it is.
+    const tussock = createTussock(kind, grassConfig[kind].cards, grassConfig[kind].tussock);
+    const blades = bladesInItsColours(
+      dependencies.bladesSheet,
+      grassConfig[kind].tussock.green,
+      grassConfig[kind].tussock.straw,
+    );
+    const room = roomOfTussock(tussock);
+    const { count } = grassConfig[kind].cards;
+    return {
+      across: room.across,
+      shape: createTussocksCards({ count, width: room.across, height: room.tall }),
+      material: createSwayingMaterial(
+        drawTussockOnCards(tussock, blades, room, cardDirections(count)),
+        grassConfig[kind].sway,
+        MATERIAL_NAMES[kind],
+        uniforms,
+        changesPlaces,
+      ),
+      tussock: {
+        shape: tussock,
+        material: createSwayingBlades(
+          blades,
+          grassConfig[kind].sway,
+          `${MATERIAL_NAMES[kind]}, its blades`,
+          uniforms,
+          changesPlaces,
+        ),
+        reachShare,
+        reachShareEased,
+      },
+    };
   };
-  const lookOf = (kind: TuftKind): Look => ({
-    shape: createCrossedCards(grassConfig[kind].cards),
-    material: createSwayingMaterial(
-      pictures[kind],
-      grassConfig[kind].sway,
-      MATERIAL_NAMES[kind],
-      uniforms,
-    ),
-  });
   const looks: Record<TuftKind, Look> = {
     turf: lookOf('turf'),
     seedHeads: lookOf('seedHeads'),
@@ -134,6 +235,8 @@ export function createGrass(dependencies: GrassDependencies): void {
   };
 
   const tufts = placeTufts(dependencies);
-  for (const kind of TUFT_KINDS) addTufts(dependencies, looks[kind], tufts[kind]);
+  const stands: TussockStands[] = [];
+  for (const kind of TUFT_KINDS) addTufts(dependencies, kind, looks[kind], tufts[kind], stands);
   addSeaGrass(dependencies);
+  return stands;
 }

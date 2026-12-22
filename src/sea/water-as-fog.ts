@@ -1,5 +1,6 @@
 import { ShaderChunk, ShaderLib } from 'three';
 import depthInSeaPicture from '../shaders/shared/depth-in-sea-picture.glsl';
+import raisedThroughSurface from '../shaders/shared/raised-through-surface.glsl';
 import throughWater from '../shaders/shared/through-water.glsl';
 
 // To an eye under water, the water between it and a thing is what fog is in air, with two
@@ -15,24 +16,47 @@ import throughWater from '../shaders/shared/through-water.glsl';
 // shader again when the kind of fog changes: a long stumble on a phone at every dive.) Under
 // water the fog's colour is the water's colour looking level, and where it ends means nothing.
 //
-// The same place in every material does one thing more. For an eye above the sea, what is under
-// it is drawn first into a picture that the sea's surface reads (under-water-picture.ts), and
-// into that picture each thing writes, beside its colour, how deep under the sea it lies
-// (depth-in-sea-picture.glsl): the surface draws the water over each thing by that. For it a
-// material must know two numbers that three.js does not hand it: how high the eye is above the
-// sea, and whether it is the picture that is being drawn. They are one uniform, whose value is one
-// array that every material shares: three.js copies a material's uniforms when it first compiles
-// it, but an array of this kind it hands over as it is, so what is written into it reaches them
-// all (docs/DEVICE_NOTES.md).
+// The same place in every material does two things more, while the picture of what is under the
+// sea is drawn for the sea's surface to read (under-water-picture.ts). Into that picture each
+// thing writes, beside its colour, how deep under the sea it lies (depth-in-sea-picture.glsl):
+// the surface draws the water over each thing by that. And in that picture every corner of every
+// thing under the sea is drawn on the line it seems to lie on through the surface, and what
+// stands a little out of the sea lower by the same rule (raised-through-surface.glsl), so that
+// the picture holds what the eye would see through a flat sea. (In the picture only. On the
+// screen things stand where they are: moved there, the far floor of the reef stood up out of the
+// troughs of the waves.) For these a material must know
+// four numbers that three.js does not hand it: how high the eye is above the still sea, whether
+// it is the picture that is being drawn, how strongly the sea bends light as a share of what
+// water does (all of it, but for a debug slider), and how high the eye is above the level the raising takes the sea to lie at
+// (the still sea's, but lifted with a swimmer whom a wave lifts: under-water-picture.ts). They
+// are one uniform, whose value is one array that every material shares: three.js copies a
+// material's uniforms when it first compiles it, but an array of this kind it hands over as it
+// is, so what is written into it reaches them all (docs/DEVICE_NOTES.md).
 
 /** Where the scene's fog begins while the eye is under water (under-water.ts sets it). */
 export const FOG_BEGINS_UNDER_WATER = -1;
 
-// Where the point is from the eye, in the eye's own axes, and how far above the eye it is:
-// the second column of the view matrix is the world's up as the eye sees it.
+// Where the point is from the eye, in the eye's own axes, and how far above the eye it is: the
+// second column of the view matrix is the world's up as the eye sees it. That is where it truly
+// is, and the fog and the depth written into the picture go by it. Then, in the picture of what is
+// under the sea, the point is drawn on the line it seems to lie on (three.js has placed it
+// already: it is placed again). (Only then is that line worked out: it was worked out for every
+// corner of everything drawn onto the screen too, and multiplied by nought.) It is the last thing a vertex shader of three.js's does, and
+// nothing after it reads the place. How far it was moved goes on to the fragment shader, for
+// the ground, which there works out which point of itself each dot shows
+// (shaders/shared/seen-through-surface.glsl).
 const PLACE_FROM_EYE = `
 #ifdef USE_FOG
-	vPlaceFromEye = vec4( mvPosition.xyz, dot( mvPosition.xyz, viewMatrix[ 1 ].xyz ) );
+	vec3 worldUpFromEye = viewMatrix[ 1 ].xyz;
+	vPlaceFromEye = vec4( mvPosition.xyz, dot( mvPosition.xyz, worldUpFromEye ) );
+	vec3 alongLevel = mvPosition.xyz - worldUpFromEye * vPlaceFromEye.w;
+	vec2 drawnThrough = vec2( 0.0 );
+	if ( intoSeaPicture.y > 0.5 ) drawnThrough = drawnThroughSurface(
+		dot( alongLevel, alongLevel ), - ( vPlaceFromEye.w + intoSeaPicture.w ), intoSeaPicture.w,
+		bentLeavingSea( intoSeaPicture.z ) );
+	vMovedInPicture = alongLevel * drawnThrough.x + worldUpFromEye * drawnThrough.y;
+	mvPosition.xyz += vMovedInPicture;
+	gl_Position = projectionMatrix * mvPosition;
 #endif`;
 
 const SEEN_THROUGH_WATER = `
@@ -44,8 +68,8 @@ const SEEN_THROUGH_WATER = `
 				vPlaceFromEye.w / max( metresOfWater, 1e-3 ) );
 		} else {
 			gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, fogDepth ) );
-			if ( depthIntoSeaPicture.y > 0.5 ) {
-				gl_FragColor.a = depthAsHeld( - ( vPlaceFromEye.w + depthIntoSeaPicture.x ) );
+			if ( intoSeaPicture.y > 0.5 ) {
+				gl_FragColor.a = depthAsHeld( - ( vPlaceFromEye.w + intoSeaPicture.x ) );
 			}
 		}
 	#else
@@ -54,12 +78,16 @@ const SEEN_THROUGH_WATER = `
 	#endif
 #endif`;
 
-/** What every material is told, so that it can be drawn into the picture of what is under the sea. */
-export interface DepthIntoSeaPicture {
-  /** How high the eye is above the still sea, in metres (in a wave's trough, less than nought). */
-  setEyeOverSea(metres: number): void;
-  /** While on, each thing writes its depth under the sea beside its colour. */
-  write(on: boolean): void;
+/** What every material is told, for drawing the picture of what is under the sea. */
+export interface IntoSeaPicture {
+  /**
+   * While the picture is drawn: `eyeOverSea` is how high the eye is above the still sea, in
+   * metres. Then each thing writes its depth under the still sea beside its colour, and is
+   * drawn where it seems to be through a flat sea that lies `eyeOverRaisingLevel` under the eye
+   * and bends light `raisingShare` as strongly as water does, which is 1 but for a debug slider.
+   */
+  begin(eyeOverSea: number, eyeOverRaisingLevel: number, raisingShare: number): void;
+  end(): void;
 }
 
 /**
@@ -67,14 +95,17 @@ export interface DepthIntoSeaPicture {
  * the screen, nothing changes. If a different three.js is ever loaded and its fog is not written
  * as expected, it is left alone, and what is returned does nothing.
  */
-export function useWaterAsFog(): DepthIntoSeaPicture {
-  const numbers = new Float32Array(2);
-  const depthIntoSeaPicture: DepthIntoSeaPicture = {
-    setEyeOverSea(metres) {
-      numbers[0] = metres;
+export function useWaterAsFog(): IntoSeaPicture {
+  const numbers = new Float32Array(4);
+  const intoSeaPicture: IntoSeaPicture = {
+    begin(eyeOverSea, eyeOverRaisingLevel, raisingShare) {
+      numbers[0] = eyeOverSea;
+      numbers[1] = 1;
+      numbers[2] = raisingShare;
+      numbers[3] = eyeOverRaisingLevel;
     },
-    write(on) {
-      numbers[1] = on ? 1 : 0;
+    end() {
+      numbers[1] = 0;
     },
   };
   const isAsExpected =
@@ -82,17 +113,18 @@ export function useWaterAsFog(): DepthIntoSeaPicture {
     ShaderChunk.fog_vertex.includes('fogDepth = - mvPosition.z;') &&
     ShaderChunk.fog_pars_fragment.includes('uniform float fogNear;') &&
     ShaderChunk.fog_fragment.includes('smoothstep( fogNear, fogFar, fogDepth )');
-  if (!isAsExpected) return depthIntoSeaPicture;
+  if (!isAsExpected) return intoSeaPicture;
 
   // (Each addition begins on a line of its own: three.js's chunks do not all end with one.)
-  const declaration = '\n#ifdef USE_FOG\n\tvarying vec4 vPlaceFromEye;\n#endif\n';
-  ShaderChunk.fog_pars_vertex += declaration;
+  const declarations =
+    '\n#ifdef USE_FOG\n\tvarying vec4 vPlaceFromEye;\n\tvarying vec3 vMovedInPicture;\n\tuniform vec4 intoSeaPicture;\n#endif\n';
+  ShaderChunk.fog_pars_vertex += `${declarations}${raisedThroughSurface}\n`;
   ShaderChunk.fog_vertex += PLACE_FROM_EYE;
-  ShaderChunk.fog_pars_fragment += `${declaration}#ifdef USE_FOG\n\tuniform vec2 depthIntoSeaPicture;\n#endif\n${throughWater}\n${depthInSeaPicture}\n`;
+  ShaderChunk.fog_pars_fragment += `${declarations}${throughWater}\n${depthInSeaPicture}\n`;
   ShaderChunk.fog_fragment = SEEN_THROUGH_WATER;
   // (every kind of material three.js has: each takes its uniforms from its own list of them)
   for (const kind of Object.values(ShaderLib)) {
-    kind.uniforms.depthIntoSeaPicture = { value: numbers };
+    kind.uniforms.intoSeaPicture = { value: numbers };
   }
-  return depthIntoSeaPicture;
+  return intoSeaPicture;
 }

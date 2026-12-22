@@ -44,8 +44,19 @@ function bendAtCorners(heights: Float32Array): Float32Array {
   return bends;
 }
 
-/** The ground as a shape: its corners (`position`), where each lies on the grit picture (`uv`), and its triangles. */
-export function createTerrainShape(groundHeight: GroundHeight): BufferGeometry {
+/** The ground's shape, and its triangles named again more coarsely, for where it is drawn from afar. */
+export interface TerrainShape {
+  /** Its corners (`position`), where each lies on the grit picture (`uv`), and its triangles. */
+  shape: BufferGeometry;
+  /**
+   * The same ground in fewer triangles, of the same corners: no square is cut in four but those
+   * on the rim of their tile, which are drawn as they are from near, so that a tile drawn one
+   * way meets a neighbour drawn the other with no gap.
+   */
+  orderFromAfar: number[];
+}
+
+export function createTerrainShape(groundHeight: GroundHeight): TerrainShape {
   // x, y, z of every corner: the grid's own first, in rows, then the small squares' as they are made.
   const corners: number[] = [];
   const heights = new Float32Array(cornersAcross * cornersAcross);
@@ -96,76 +107,106 @@ export function createTerrainShape(groundHeight: GroundHeight): BufferGeometry {
   }
 
   const cornerOrder: number[] = [];
+  const orderFromAfar: number[] = [];
+  // (the list being added to: the ground's own triangles, or those it is drawn with from afar)
+  let order = cornerOrder;
   /** A triangle that faces up, whichever way round its corners are given. */
   function addTriangle(a: number, b: number, c: number): void {
     const alongX = corners[b * 3] - corners[a * 3];
     const alongZ = corners[b * 3 + 2] - corners[a * 3 + 2];
     const acrossX = corners[c * 3] - corners[a * 3];
     const acrossZ = corners[c * 3 + 2] - corners[a * 3 + 2];
-    if (alongZ * acrossX - alongX * acrossZ > 0) cornerOrder.push(a, b, c);
-    else cornerOrder.push(a, c, b);
+    if (alongZ * acrossX - alongX * acrossZ > 0) order.push(a, b, c);
+    else order.push(a, c, b);
   }
 
-  /** A square as two triangles, its sides `halves` half squares long. */
+  const heightOf = (corner: number) => corners[corner * 3 + 1];
+
+  /**
+   * A square as two triangles, its sides `halves` half squares long. It is cut along whichever
+   * of its diagonals lies the more nearly level: along a wall's foot or a ridge's top, and not
+   * across it. (All cut the same way, a wall that ran across the cuts was drawn as a row of teeth.)
+   */
   function addSquare(halfColumn: number, halfRow: number, halves: number): void {
     const nearLeft = cornerAt(halfColumn, halfRow);
     const nearRight = cornerAt(halfColumn + halves, halfRow);
     const farLeft = cornerAt(halfColumn, halfRow + halves);
     const farRight = cornerAt(halfColumn + halves, halfRow + halves);
-    addTriangle(nearLeft, farLeft, nearRight);
-    addTriangle(farLeft, farRight, nearRight);
-  }
-
-  /**
-   * A whole square beside a cut one: a fan of triangles round its middle, which takes in the
-   * cut neighbour's corner halfway along the side they share, so that no gap can open there.
-   */
-  function addSquareBesideCutOnes(row: number, column: number): void {
-    const left = 2 * column;
-    const near = 2 * row;
-    const rim = [cornerAt(left, near)];
-    if (isCutInFour(row - 1, column)) rim.push(cornerAt(left + 1, near));
-    rim.push(cornerAt(left + 2, near));
-    if (isCutInFour(row, column + 1)) rim.push(cornerAt(left + 2, near + 1));
-    rim.push(cornerAt(left + 2, near + 2));
-    if (isCutInFour(row + 1, column)) rim.push(cornerAt(left + 1, near + 2));
-    rim.push(cornerAt(left, near + 2));
-    if (isCutInFour(row, column - 1)) rim.push(cornerAt(left, near + 1));
-    const middle = cornerAt(left + 1, near + 1);
-    rim.forEach((corner, i) => {
-      addTriangle(middle, corner, rim[(i + 1) % rim.length]);
-    });
-  }
-
-  for (let row = 0; row < config.squares; row++) {
-    for (let column = 0; column < config.squares; column++) {
-      if (!isDrawn(row, column)) continue;
-
-      if (isCutInFour(row, column)) {
-        for (const [right, far] of [
-          [0, 0],
-          [1, 0],
-          [0, 1],
-          [1, 1],
-        ]) {
-          addSquare(2 * column + right, 2 * row + far, 1);
-        }
-      } else if (
-        isCutInFour(row - 1, column) ||
-        isCutInFour(row, column + 1) ||
-        isCutInFour(row + 1, column) ||
-        isCutInFour(row, column - 1)
-      ) {
-        addSquareBesideCutOnes(row, column);
-      } else {
-        addSquare(2 * column, 2 * row, 2);
-      }
+    const acrossOneWay = Math.abs(heightOf(farLeft) - heightOf(nearRight));
+    const acrossTheOther = Math.abs(heightOf(nearLeft) - heightOf(farRight));
+    if (acrossOneWay <= acrossTheOther) {
+      addTriangle(nearLeft, farLeft, nearRight);
+      addTriangle(farLeft, farRight, nearRight);
+    } else {
+      addTriangle(nearLeft, farLeft, farRight);
+      addTriangle(nearLeft, farRight, nearRight);
     }
   }
-  // The sea floor: one rectangle from the grid's four outermost corners.
-  const lastRow = cornersAcross * (cornersAcross - 1);
-  addTriangle(0, lastRow, cornersAcross - 1);
-  addTriangle(lastRow, lastRow + cornersAcross - 1, cornersAcross - 1);
+
+  /** The ground's squares, those cut in four that `isCut` says are. */
+  function addSquares(isCut: (row: number, column: number) => boolean): void {
+    /**
+     * A whole square beside a cut one: a fan of triangles round its middle, which takes in the
+     * cut neighbour's corner halfway along the side they share, so that no gap can open there.
+     */
+    function addSquareBesideCutOnes(row: number, column: number): void {
+      const left = 2 * column;
+      const near = 2 * row;
+      const rim = [cornerAt(left, near)];
+      if (isCut(row - 1, column)) rim.push(cornerAt(left + 1, near));
+      rim.push(cornerAt(left + 2, near));
+      if (isCut(row, column + 1)) rim.push(cornerAt(left + 2, near + 1));
+      rim.push(cornerAt(left + 2, near + 2));
+      if (isCut(row + 1, column)) rim.push(cornerAt(left + 1, near + 2));
+      rim.push(cornerAt(left, near + 2));
+      if (isCut(row, column - 1)) rim.push(cornerAt(left, near + 1));
+      const middle = cornerAt(left + 1, near + 1);
+      rim.forEach((corner, i) => {
+        addTriangle(middle, corner, rim[(i + 1) % rim.length]);
+      });
+    }
+
+    for (let row = 0; row < config.squares; row++) {
+      for (let column = 0; column < config.squares; column++) {
+        if (!isDrawn(row, column)) continue;
+
+        if (isCut(row, column)) {
+          for (const [right, far] of [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+          ]) {
+            addSquare(2 * column + right, 2 * row + far, 1);
+          }
+        } else if (
+          isCut(row - 1, column) ||
+          isCut(row, column + 1) ||
+          isCut(row + 1, column) ||
+          isCut(row, column - 1)
+        ) {
+          addSquareBesideCutOnes(row, column);
+        } else {
+          addSquare(2 * column, 2 * row, 2);
+        }
+      }
+    }
+    // The sea floor: one rectangle from the grid's four outermost corners.
+    const lastRow = cornersAcross * (cornersAcross - 1);
+    addTriangle(0, lastRow, cornersAcross - 1);
+    addTriangle(lastRow, lastRow + cornersAcross - 1, cornersAcross - 1);
+  }
+
+  addSquares(isCutInFour);
+
+  const squaresToATile = config.tileSide / squareSide;
+  const isOnRim = (alongATile: number) => alongATile === 0 || alongATile === squaresToATile - 1;
+  order = orderFromAfar;
+  addSquares(
+    (row, column) =>
+      isCutInFour(row, column) &&
+      (isOnRim(row % squaresToATile) || isOnRim(column % squaresToATile)),
+  );
 
   // The grit picture lies across the whole square of ground, as it would across a flat sheet.
   const onGritPicture = new Float32Array((corners.length / 3) * 2);
@@ -178,7 +219,22 @@ export function createTerrainShape(groundHeight: GroundHeight): BufferGeometry {
   shape.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
   shape.setAttribute('uv', new BufferAttribute(onGritPicture, 2));
   shape.setIndex(cornerOrder);
-  return shape;
+  return { shape, orderFromAfar };
+}
+
+/**
+ * A tile of the ground, and how many of its triangles' corners come before those the sea always
+ * covers; and, of those, how many come first of all as triangles the sea never reaches.
+ */
+export interface GroundTile {
+  shape: BufferGeometry;
+  cornersNotCovered: number;
+  cornersClear: number;
+  /**
+   * The tile from afar: the same corners, and of its coarser triangles those that the sea can
+   * reach. None for a tile the sea never reaches.
+   */
+  fromAfar: BufferGeometry | null;
 }
 
 /**
@@ -188,18 +244,29 @@ export function createTerrainShape(groundHeight: GroundHeight): BufferGeometry {
  * it needs worked out already (its corners' colours and normals), so that two tiles agree along
  * the edge they share; and the corners stay where they are in the world, so that a corner two
  * tiles share is drawn at the very same place by each, and no gap can open between them.
+ *
+ * A tile's triangles are put in order: those with every corner so deep that the sea's surface
+ * always covers it (`isAlwaysCovered`) come last, so that a drawing can leave them out by
+ * stopping short; and those with every corner so high that the sea never reaches it
+ * (`isAlwaysClear`) come first, so that a drawing can leave those out by starting late.
  */
-export function cutIntoTiles(whole: BufferGeometry): BufferGeometry[] {
+export function cutIntoTiles(
+  whole: BufferGeometry,
+  orderFromAfar: readonly number[],
+  isAlwaysCovered: (x: number, height: number, z: number) => boolean,
+  isAlwaysClear: (x: number, height: number, z: number) => boolean,
+): GroundTile[] {
   const corners = whole.getAttribute('position');
   const order = whole.getIndex();
   if (order === null) throw new Error('the ground has no triangles');
   const names = Object.keys(whole.attributes);
+  const isCovered = (corner: number) =>
+    isAlwaysCovered(corners.getX(corner), corners.getY(corner), corners.getZ(corner));
+  const isClear = (corner: number) =>
+    isAlwaysClear(corners.getX(corner), corners.getY(corner), corners.getZ(corner));
 
-  const trianglesOfTile = new Map<string, number[]>();
-  for (let first = 0; first < order.count; first += 3) {
-    const a = order.getX(first);
-    const b = order.getX(first + 1);
-    const c = order.getX(first + 2);
+  /** The tile a triangle belongs to: the one its middle lies in. */
+  const tileOf = (a: number, b: number, c: number): string => {
     const span = Math.max(
       Math.abs(corners.getX(a) - corners.getX(b)),
       Math.abs(corners.getX(a) - corners.getX(c)),
@@ -212,13 +279,43 @@ export function cutIntoTiles(whole: BufferGeometry): BufferGeometry[] {
     const down = Math.floor(
       (corners.getZ(a) + corners.getZ(b) + corners.getZ(c)) / 3 / config.tileSide,
     );
-    const tile = span > config.tileSide ? 'sea floor' : `${across},${down}`;
-    const triangles = trianglesOfTile.get(tile);
-    if (triangles === undefined) trianglesOfTile.set(tile, [a, b, c]);
-    else triangles.push(a, b, c);
+    return span > config.tileSide ? 'sea floor' : `${across},${down}`;
+  };
+
+  const trianglesOfTile = new Map<
+    string,
+    { clear: number[]; between: number[]; covered: number[]; fromAfar: number[] }
+  >();
+  const trianglesOf = (tile: string) => {
+    let triangles = trianglesOfTile.get(tile);
+    if (triangles === undefined) {
+      triangles = { clear: [], between: [], covered: [], fromAfar: [] };
+      trianglesOfTile.set(tile, triangles);
+    }
+    return triangles;
+  };
+  for (let first = 0; first < order.count; first += 3) {
+    const a = order.getX(first);
+    const b = order.getX(first + 1);
+    const c = order.getX(first + 2);
+    const ofKind =
+      isCovered(a) && isCovered(b) && isCovered(c)
+        ? 'covered'
+        : isClear(a) && isClear(b) && isClear(c)
+          ? 'clear'
+          : 'between';
+    trianglesOf(tileOf(a, b, c))[ofKind].push(a, b, c);
+  }
+  for (let first = 0; first < orderFromAfar.length; first += 3) {
+    const a = orderFromAfar[first];
+    const b = orderFromAfar[first + 1];
+    const c = orderFromAfar[first + 2];
+    if (isClear(a) && isClear(b) && isClear(c)) continue;
+    trianglesOf(tileOf(a, b, c)).fromAfar.push(a, b, c);
   }
 
-  return [...trianglesOfTile.values()].map((wholesCorners) => {
+  return [...trianglesOfTile.values()].map(({ clear, between, covered, fromAfar }) => {
+    const wholesCorners = [...clear, ...between, ...covered];
     // The tile's own corners, numbered as its triangles first name them.
     const ownNumber = new Map<number, number>();
     const tilesOrder = wholesCorners.map((corner) => {
@@ -246,6 +343,24 @@ export function cutIntoTiles(whole: BufferGeometry): BufferGeometry[] {
     shape.setIndex(tilesOrder);
     // (what three.js goes by to tell whether the tile is in view)
     shape.computeBoundingSphere();
-    return shape;
+    let shapeFromAfar: BufferGeometry | null = null;
+    if (fromAfar.length > 0) {
+      shapeFromAfar = new BufferGeometry();
+      shapeFromAfar.attributes = shape.attributes;
+      shapeFromAfar.setIndex(
+        fromAfar.map((corner) => {
+          const own = ownNumber.get(corner);
+          if (own === undefined) throw new Error('a far triangle has a corner its tile has not');
+          return own;
+        }),
+      );
+      shapeFromAfar.boundingSphere = shape.boundingSphere;
+    }
+    return {
+      shape,
+      cornersNotCovered: clear.length + between.length,
+      cornersClear: clear.length,
+      fromAfar: shapeFromAfar,
+    };
   });
 }

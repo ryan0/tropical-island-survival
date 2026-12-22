@@ -4,6 +4,7 @@ import {
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  type IUniform,
   type Texture,
   type WebGLRenderer,
   type WebGLRenderTarget,
@@ -21,9 +22,11 @@ export function drawPictureOnce(
   picture: WebGLRenderTarget,
   fragmentShader: string,
   defines: Record<string, string>,
+  uniforms: Record<string, IUniform> = {},
 ): Texture {
   const material = new ShaderMaterial({
     defines,
+    uniforms,
     depthTest: false,
     depthWrite: false,
     vertexShader: wholePictureShader,

@@ -2,6 +2,7 @@ import type { Scene } from 'three';
 import type { RandomStreams } from '../core/random';
 import type { GroundHeight, IslandRadius, Landmarks, Point } from '../world/landmarks';
 import type { CoralHead } from '../world/reef/reef-layout';
+import { seaConfig } from '../sea/sea-config';
 import { createButterflies } from './butterflies';
 import { createCrabs } from './crabs';
 import { createDolphins } from './dolphins';
@@ -37,7 +38,8 @@ export interface LifeFrame {
   night: number;
   /** Height of the sea's surface where the turtle and the dolphins break it. */
   waterLevel: number;
-  player: Point;
+  /** The eye. */
+  player: Point & { y: number };
 }
 
 export interface Life {
@@ -72,9 +74,13 @@ export function createLife(dependencies: LifeDependencies): Life {
   return {
     update({ time, waveTime, dt, daylight, night, waterLevel, player }) {
       gulls.update(time, dt);
-      fish.update(time);
+      const { within, furtherForEachMetreUp } = lifeConfig.fishSeenFromAbove;
+      const eyeOverSea = player.y - seaConfig.level;
+      const fishSeenWithin =
+        eyeOverSea <= 0 ? Infinity : within + furtherForEachMetreUp * eyeOverSea;
+      fish.update(time, player, fishSeenWithin);
       // By the waves' clock, so that they hold still with the waves while a picture is taken.
-      reefFish.update(waveTime, player);
+      reefFish.update(waveTime, player, fishSeenWithin);
       crabs.update(time, dt, player);
       turtle.update(time, waterLevel);
       butterflies.update(time, daylight);

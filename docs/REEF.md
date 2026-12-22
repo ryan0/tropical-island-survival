@@ -27,7 +27,14 @@ this. A number here is a good guide, not a fact.
 ## The order of work
 
 1. The reef's shape and depth, from the list below.
-2. The present models placed by exposure and by the reef's curve.
+2. The present models placed by exposure and by the reef's curve. *A first step, 26 November 2026* (branch
+   `reef-3-coral-round-the-atoll`): the reef off home is left as it was laid out, and round the rest of the
+   atoll there are now a few heads in each of the gardens' deep basins, low coral on the heads behind the
+   crest, and a scatter on the reef's high ground, each of the kinds of its side: bushes and knobs where the
+   swell arrives, lobed mounds, staghorn and tables in the lee, with giant clams bored in here and there
+   (`pickCoralByExposure`, `reef-layout.ts`). Thin, by what a frame can bear: 14 heads and 1,800 corals for
+   the whole of the rest of the atoll, against 70 heads off home. Still to do of this item: the reef off home
+   itself by the same rule, the lagoon's knolls dressed, and anything by the reef's curve.
 3. The pink ridge dressed: its colour, its blowholes.
 4. Fire coral, the first hazard.
 5. The drop-off and the lee dressed with the kinds we lack.
@@ -47,8 +54,28 @@ The shape and depth work. Ryan agreed items 1 to 6 on 16 November 2026 and they 
 5. The pass: a flat scoured floor, a low ridge of coral across it, and a lobe of sand off its seaward mouth.
 6. The lee: a wall below the sill, not a slope, and no spurs.
 7. Behind the crest: a lower strip of flat-topped heads and pothole pools (1.5-3 m across, 1-1.5 m deep).
+   Built 26 November 2026 as rises and hollows of the ground itself, some 6 and 5 m across, and taken out
+   of its shape again the same evening: three of the ground's squares across, each was plainly a few flat
+   faces, and Ryan saw it at once. Their places are still there, as rock and coral and as sand on a level
+   floor (`behindCrestStrip`, `stripHeads`, `stripPotholes`). What stands at them is a model's to draw: low,
+   flat-topped heads as the reef's own heads are made. Proposed, not built.
 8. The lagoon: patch reefs steep-sided and flat-topped, 3-9 m across; the shelf's edge in lobes; the hole's
-   walls steep.
+   walls steep. Built 26 November 2026: the shelf's edge has a second, finer wander, and the hole's walls
+   were steep already. (The patch reefs were made clusters of flat-topped knolls of the ground, some 8 m
+   across, and are broad domes again since the same evening, for the reason given under 7: the steep-sided,
+   flat-topped things are the coral heads, which are models.) And the way in from the inlet has broad, wandering sides (out in the lagoon only, from 28 m off its shore:
+   reaching the shore, they sank the tips of the island's two horns, which the sea still took for beaches;
+   so for that first stretch the two ledges are back): cut like the inlet itself, it was two
+   straight ledges of rock across the shelf.
+
+**The gardens deeper, with basins (Ryan, 26 November 2026):** "I would like the garden area between the
+breaking waves and shore to be slightly deeper. And as well I would like the depth of this area to vary a
+bit more just so there are deeper areas here (think 10-20 ft) for the player to explore while protected
+from the open ocean." The gardens lie 2.7 m down, give or take 1.9 (they were 2.3, give or take 1.7); the bare
+flat behind the high ridge 1.5 m (it was 1.2); and some half dozen basins lie round the atoll, each fifty to
+eighty metres long, 4.5 to 6.5 m deep with a floor of sand: one straight off home, 55 to 95 m off the beach.
+The shallows by the beach, the crest and everything outside it are as they were, so the swell breaks where
+it did. The debug panel flies to two of the basins.
 
 How items 1 to 6 came out, and the choices made in building them:
 
@@ -371,7 +398,7 @@ For a setting from the Marshall Islands to Kiribati (and we are free to mix):
 ## Liberties we take
 
 - **The crest lies 0.65 m under water.** A real ridge stands at the waterline and is awash at low tide.
-- **The gardens' pools reach 4 m.** No measured pool on a reef flat is deeper than 1.5 m. The deeper water is
+- **The gardens' pools reach 4.6 m and their basins 6.5 m.** No measured pool on a reef flat is deeper than 1.5 m. The deeper water is
   there to explore.
 - **The sea floor is 30 m down.** A real atoll's slope goes on into the deep.
 - **The pass is 45 m wide.** Real ones are 90-200 m.

@@ -47,18 +47,41 @@ interface SceneDebugHooks {
   };
   /** The directions the breaker's own mesh covers, which the wave model reads too (radians). */
   breakerArc: { middle: number; halfWidth: number };
-  camera: { fov: number; updateProjectionMatrix(): void };
+  camera: {
+    fov: number;
+    updateProjectionMatrix(): void;
+    position: { x: number; y: number; z: number };
+    /** Its pitch is its turn about x, its yaw about y. */
+    rotation: { x: number; y: number };
+    /** Where it is and how it is turned, as three.js keeps it: sixteen numbers, column by column. */
+    matrixWorld: { elements: ArrayLike<number> };
+    aspect: number;
+  };
   scene: { traverse(visit: (object: SceneObject) => void): void };
   renderer: {
     compile(scene: object, camera: object): void;
-    info: { programs: object[] | null };
+    /** The graphics context it draws through. */
+    getContext(): WebGLRenderingContext | WebGL2RenderingContext;
+    info: {
+      /** The shaders it has built, each with the graphics card's own handle on it. */
+      programs: { program: WebGLProgram }[] | null;
+      /** Whether the counts begin again at each drawing: three.js's own way. */
+      autoReset: boolean;
+      reset(): void;
+      /** What has been drawn since the counts last began. */
+      render: { triangles: number; calls: number };
+    };
   };
+  /** How many plants stand, and how many pairs of them break the rule of space. */
+  standing(): { standing: number; clashes: number };
 }
 
 interface Window {
   __scene: SceneDebugHooks;
   /** Camera placed by the tests: x, y, z, yaw, pitch. */
   __cameraPose?: [number, number, number, number, number];
+  /** A spot the plants' shapes are chosen from, wherever the picture is drawn from (tools/look/walk-changes.ts). */
+  __shapesChosenFrom?: readonly [x: number, y: number, z: number];
   /** Set by `stopClockAt`; cleared to let the wave clock and the weather run again. */
   __isClockStopped?: boolean;
   /** Wind strength and cloud cover while the clock is stopped. */

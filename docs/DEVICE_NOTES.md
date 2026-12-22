@@ -41,7 +41,14 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
   - *For looking*: flying, draining the sea, the frame rate's label, wireframe, freezing the waves, the waves
     off, no falling lip, plain water colour, the sea floor's pictures drawn on the water, a line along the
     breaking crest.
-  - *What a frame costs* (read the frame rate with one on): `more dots` draws half as many dots again each way,
+  - *What a frame costs* (read the frame rate with one on, or press `record the frames` with it on: the
+    panel shuts, every frame of 24 s is kept, and the panel opens again saying how many came late, with a
+    timeline of the late ones over the shadows' redrawings and the sea at the eye, and which switches were
+    on: `core/frame-recording.ts`; for dips that come and go, which an eye on the frame rate cannot place;
+    and `record the shadows' costs in turn` and `record the water's stages in turn` record a few seconds
+    under each of several conditions, from one spot in one run, since two recordings made minutes apart
+    differ in more than the switch):
+    `more dots` draws half as many dots again each way,
     so that costs hidden by the screen's 60 frames a second can be read; hiding the plants, the rocks, the
     coral or the ground; the ground in the plain colour of its corners (`plain ground`); the sky in one colour; no shadows; hiding the wave mesh, the far sea, the
     breaker's own mesh or the spray along the breaking crest; the wave mesh drawn no finer than its second
@@ -62,14 +69,15 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
   whose question has been answered is taken out again (the panel had grown to 34). Since 19 November 2026 the
   phone holds 60 with `more dots` on whatever is switched, so the switches tell nothing apart until something
   heavy is added or `more dots` is made to draw more (`MORE_DOTS`, `core/automatic-quality.ts`).
-- **A shader may read 16 pictures and no more**: that is all WebGL 2 promises a fragment shader, and many
-  phones give exactly that (Ryan's phone's own limit has not been read). The ground's shader is the one near
-  it: since 20 November 2026 it reads 14 pictures of its own, the grit (three.js's `map`) and the sun's shadow
-  map, 16 in all (counted in the page, from the program's own list of what it reads): the whole of the limit,
-  with the sea bed's picture the last in. Nothing has been seen to fail; past the limit three.js only warns in
-  the console and a picture comes out black. So the next picture for the ground goes into a spare channel of
-  one it reads already, as the sand's ripples went into the grit's red and blue (`world/ground-grit.ts`) and
-  the lived-in sand's relief into the sea bed's blue, or another is taken out first.
+- **A shader's fragment part may read 13 pictures and no more**: WebGL 2 promises 16, but Chrome holds the
+  graphics driver of Ryan's phone to 13, and from version 159 builds no shader that reads more ("Shadows on the
+  Pixel 10", below). The ground's shader is the one at it: its grit (three.js's `map`), 11 of
+  its own, and the sun's shadows, 13 in all, since 30 November 2026, when its four big tiles (gravel, litter,
+  creepers, the sea bed) became the four layers of one picture (`world/ground-tile-layers.ts`); it had read
+  16 since the 20th. A test counts every shader's and fails at 14 (`tests/shaders-compile.spec.ts`). So the
+  next picture for the ground goes into a spare channel of one it reads already, as the sand's ripples went
+  into the grit's red and blue (`world/ground-grit.ts`) and the lived-in sand's relief into the sea bed's
+  blue; or as a fifth layer, if it is read as the four are; or another is taken out first.
 - The phone reads a picture in the water's vertex shader without trouble, bytes or half floats, smoothly
   filtered (tried on 15 November 2026 with a picture of mounds in place of the waves).
 - `uDebugMode` (a shared uniform) can switch parts of the water off without recompiling: 1 = waves off, 2 = no falling lip,
@@ -160,13 +168,164 @@ graphics card's comparison, a map of a quarter the size, the map drawn once and 
 frame. The page creates no textures, framebuffers or programs after its first two frames, so nothing of ours piles
 up: the fault is below the page, in the phone's driver.
 
-**What is suspected, not proven:** reading a depth texture. three.js now draws shadows into a depth texture and
-reads that; 0.128 packs the depth into an ordinary colour texture, which this phone is happy with. Even the map
-drawn once and only read afterwards lost the context. Until shown otherwise, do not read a depth texture.
+**What was suspected then, and was wrong:** reading a depth texture, which three.js now draws its shadows into
+and reads, where 0.128 packs the depth into an ordinary colour picture. **What it was** (30 November 2026,
+"Shadows on the Pixel 10", below): 0.128 had seemed happy with shadows on this phone only because a test in its
+shader fails there and its shadows were never read; with that test mended it lost the context as 0.187 did.
+The fault is in how every three.js names a lamp's shadow picture to its shaders, and the island now names it
+another way. Whether this phone's driver minds a depth texture is not known: nothing of ours reads one.
 
-**So three.js stays at 0.128.** A way round would be to draw the shadows ourselves as 0.128 does, on top of the
-newer three.js; that is a batch or two of work, to weigh if a newer three.js is ever needed for its own sake. Worth
-another try when three.js or the phone's driver has moved on: the trial's branch has all it took.
+**So three.js stayed at 0.128,** and is there still. With the cause known a newer three.js is worth another
+try when one is wanted for its own sake: the trial's branch has all the move took, and the newer one needs the
+same naming of its shadow picture (and has the plain test already).
+
+## Shadows on the Pixel 10: three faults of its graphics driver (27 to 30 November 2026)
+
+Ryan's phone is a Pixel 10: a PowerVR D-Series DXT-48-1536, which Chrome (158, then) draws through ANGLE on
+Imagination's own OpenGL ES driver. He found on 27 November that "the shadows do not render at all on phone
+though they work well on desktop", on `main` as on the work in hand. It took four days and three faults.
+
+**The three faults, and what the island does about each.**
+
+1. *A vector of yes and no, asked whether all of it is yes, says no.* three.js 0.128 asks whether a point is
+   inside the lamp's picture so (`all( bvec4( x >= 0.0, … ) )`): on this phone the answer is no for every
+   point, the picture is never read, and everything is lit. **The island asks with a plain `&&`**
+   (`core/shadow-reading.ts`; three.js itself has since come to). Hard rule: never `all` or `any` of a `bvec`.
+2. *A lamp's shadow picture named to the shaders as a list of pictures loses the graphics context,* within
+   seconds, once more than one shader reads shadows so named. Every three.js names it so
+   (`uniform sampler2D directionalShadowMap[ 1 ]`, a list of one for one lamp). With one shader reading, 49
+   drawings a frame held for as long as it was tried; a second shader given the reading, and it was gone in
+   5 frames. **The island names the sun's shadow picture by itself** (`core/shadow-reading.ts`, and one line
+   of three.js changed so that it hands such a name the first of its list: `tools/three-patches-plugin.ts`).
+   It is what three.js 0.187 died of here on 15 November. Others have it: at least six three.js projects
+   report the Pixel 10 losing its context with shadow maps since August 2026, all ended by switching shadows
+   off or by leaving one shader to read them (<https://github.com/mephistopheles4/stacks/issues/381>, the
+   one that measured it; <https://github.com/laanlabs/openPlan3D/pull/137>;
+   <https://github.com/mrdoob/three.js/issues/34311>, closed as the device's). None names the list as the
+   cause, and it has not been told to anyone outside.
+3. *A shader's fragment part may read 13 pictures.* Chrome reports 13 for this driver on purpose (since its
+   version 154: a fault of the driver's with more), and from 159 builds no shader that reads more
+   (<https://chromium.googlesource.com/angle/angle/+/f8aa82af774eba5e0aaa9a33934f9a2cceb25023>). The ground's
+   read 16. With Chrome 158 it was built all the same, and drawn rightly while its 16th picture, the
+   shadows', was never truly read; read, the context was gone in 5 frames. **The ground's four big tiles are
+   the four layers of one picture** (`world/ground-tile-layers.ts`): 13 in all, and a test fails at 14
+   (`tests/shaders-compile.spec.ts`).
+
+**What held at the end** (30 November, Chrome 158): the island whole, the ground in full, everything reading
+shadows, 30 s standing on the beach at 58 frames a second and 30 s through the opening flight at 55. On the
+desktop every view is the same to the dot as before any of it.
+
+**What is not known.** Why the driver does any of these. Whether Chrome 159, which flushes before leaving a
+framebuffer for this driver's sake, changes anything. (Not a worry, looked up on 6 December: the
+limit ANGLE puts on what this driver's vertex shaders may hand to their fragment shaders is 1024 numbers
+declared, `limitOutputVaryingsTo256AtCompileTime`, and all our shaders' and three.js's declarations together
+come to some hundred, of four numbers each at the most. A first form of that change, which held the driver to
+its own 60, was undone the day after it was made, and the 60 once written here came from it:
+<https://github.com/google/angle/commit/318948133839dcf445f6b39854538f776e3302b3>.)
+The phone's frame rate with shadows on the cost switches: every reading before 30 November was taken with
+none. (In the water, that evening, with shadows read: "generally is solid 60", with the dips it had before:
+`ROADMAP.md`, "The next performance pass".)
+
+**How it was found, for the next fault only the phone shows.** The phone was asked, and answered in words.
+
+- *A page of tests the dev server serves* (`npm run dev:phone` prints its address; `tools/phone/shadows.ts`):
+  three.js's shadows drawn by themselves and what came of each drawing read back from the graphics card. Its
+  first form drew six shadows, each with one more of what the island does: the phone failed the plainest, with
+  the lamp's picture rightly drawn, so the fault was in three.js's own reading. Its second showed three.js's
+  shader's numbers at each step as colours (asked: yes; inside the picture: no; where it looked: right), a
+  shader written by hand with one of three.js's ways at a time (only the test by vectors failed) and
+  three.js's own with one way at a time done otherwise (only the plain test mended it). That was the first
+  fault, in two rounds.
+- *Trials of the island itself, for a fault that ends the page.* `?trial=…` in the island's address ran it
+  under one condition, wrote twice a second where the next page load could read it how far it had got (with
+  a small picture of the view, what the graphics card said was wrong, and the console's lines), and a page
+  listed what each trial came to. After a lost context Chrome gives the address no WebGL until it is closed
+  and opened again: so each loss cost him a restart. The runs that found things: *the island put together a
+  piece at a time* in one run, each step written down before the frame that first had it (the ground alone
+  read shadows unharmed, and it went as the plants arrived); *one shader given the reading in more and more
+  drawings, then a second* (49 a frame held; the second lost it); and the same *with the ground drawn plain*,
+  which parted the second fault from the third. The trials' code is not kept in the repository.
+- *Looking it up.* What broke it open was reading what others had found: that the Pixel 10 loses its context
+  with three.js's shadows whoever draws them, that one page had survived by leaving one shader to read them,
+  and that Chrome's 13 is a limit set on purpose. It was asked for on the fourth day, by him ("I feel like
+  there is something we're missing").
+
+**What went wrong on the way, so as not to again.**
+
+- *Five causes named from reading or from a pattern were wrong,* and each cost a round: a number given its
+  value where it is declared; the shader's way of handing the picture through two functions; the picture
+  being drawn afresh on every frame; a picture that is also drawn into (a plain copy of it lost the context
+  as well); and "about a dozen drawings a frame", the others' reckoning, which was the list seen from outside.
+- *Two trials did not do what their names said:* one that was to leave the plants out left them in, and one
+  that was to leave the flight out flew. A trial's kept picture would have shown it; from then on it was
+  looked at here before the trial was handed over.
+- *Two faults were tangled* in every trial where the ground in full read shadows, and the runs seemed to
+  contradict one another until the ground was drawn plain. And automatic quality was running in every trial
+  until it was noticed: a second thing changing.
+- *What a trial's page wrote to the console was not kept* until the last day. It was the console's lines
+  (the picture units a shader used) that showed which shader had been given the reading.
+
+**Still there for the next one:** the tests page, which now says of a device whether three.js's own shadows
+show there and whether the island's way of reading them holds, kept up for hundreds of frames as a frame of
+the island's has them; the debug panel's `look into the shadows`, which reads the scene's own shadow picture
+back and says what the graphics card allows a shader, which shaders it would not take, and what three.js has
+said to the console since start-up (`core/kept-warnings.ts`: a phone has no console to look in); and the dev
+server's `/build-78.html`, the last build made before the repository, to ask whether a fault is older than it.
+
+**Noticed by the way, not yet mended:** some grass is placed at no size (9 tufts of turf, 3 of seed-head
+grass, 10 of dune grass: a matrix of noughts), for which three.js's shader divides by nought in turning the
+normal. Their triangles have no area and draw no dot.
+
+## What the plants cost the Pixel 10: readings at the hedge (8 December 2026)
+
+Ryan read the frame rate standing at the hedge, the panel's switches on one at a time:
+
+| Switch on | Frames a second |
+|---|---|
+| none | 35 |
+| `no stipple` | 35 |
+| `hide the driftwood` | 36 |
+| `hide the fallen leaves` | 36 |
+| `hide the hedge's young` | 38 |
+| `hide the hedge` | 45 |
+| `hide plants` | 60 (the screen's own rate: they cost at least this much) |
+
+A frame there is 1,280 thousand triangles on the screen in 614 draws. The hedge is 268 thousand of them
+(a fifth) and 6 of the frame's 29 ms; its young are 28 thousand and 2 ms; all the plants are 12 ms at
+least. So it is not triangles the phone pays for: the hedge's young cost, for each triangle, three times
+what the hedge does and many times what the trees do. What the two have most of is leaves' cards near the
+eye, one over another, and a card is cut out by its picture: a dot is left out where the picture is
+clear. The phone's graphics card (a PowerVR, above) sorts out what is hidden before it colours anything,
+and cannot for a shader that may leave a dot out: every card over a dot is then worked out, the hidden
+ones too. The stipple leaves dots out in the same way, and `no stipple` gave nothing because it took the
+stipple out and left the cut-out in.
+
+`nothing cut out` (the panel, from `8c1289c`) asks it: every card whole, no stipple, so that no plant's
+shader leaves a dot out. Every plant is then a heap of black-edged cards. **Never read on the phone, and no
+longer needed for the hedge:** on 21 December 2026 both halves of the question were cut down without it
+(`DECISIONS.md`, 51).
+
+*That "it is not triangles" was too quickly said.* Counted since, the same readings fit a cost for each corner
+as well as one for each layer of cards: the hedge was a fifth of the frame's corners and gave back a fifth of
+its time, and all the plants most of both. More than half of all corners were repeats, which nobody had
+counted; a card of the phone's kind writes each to memory with all that its fragment shader is told, by
+reckoning some 120 bytes, and so near 300 MB a frame. The readings on this page cannot tell the one cost from the other.
+After the pass of 21 December both are down (corners by 52 to 73 in the hundred, dots worked out by 12 to 41, the
+hedge's most), and **the phone reads "now fairly consistent 60fps though occasionally drops" (Ryan, 22 December
+2026) where it read 33 in the island's middle and 45 in the water.** This machine's card had shown a tenth to a
+quarter on land and nothing in the water: so it is corners the phone pays for, and they are the first thing to
+count when it slows. 60 is all its screen shows, so how much is to spare is not known; what the drops keep time
+with is to be found (the panel's `record the frames`).
+
+**This machine's own graphics card can time a frame** (21 December 2026; `tools/look/card-time.ts`). It is a
+desktop's, which finds corners cheap, and it misled three times before it could be used. A card slows when it
+has little to do, and one build came out 56 in the hundred dearer than itself; so it is kept busy, the builds
+taken in turn, and read by its memory's clock. Then, with frames sent on each other's heels, each one's time
+took in some of its neighbour's, and two builds that ask the very same of the card came out 0.70 and 1.13 ms:
+the pass above was thought to save 45 in the hundred at the hedge. With two milliseconds between frames it
+saves 20 to 28 at the hedge, 12 to 21 in the island's middle, 9 to 21 in the grove, and **nothing that can be
+read chest deep in the water**. Those two like builds still read up to a tenth apart: a difference smaller
+than that says nothing. **Always time two builds that must agree beside the two that are asked about.**
 
 ## Things three.js (r128) does that are easy to trip over
 
@@ -179,9 +338,80 @@ another try when three.js or the phone's driver has moved on: the trial's branch
   may not be drawn into a picture it reads; and the shadow map is not redrawn, since the first drawing of a
   frame draws it from what its own camera sees. On the phone on 20 November 2026 as a trial: with `more dots`
   on as well it made 39 to 42 frames a second (its cost by itself has not been read), and Ryan named no fault
-  in the drawing. Its size is `seaConfig.underWaterPicture.shareOfScreen`. Still to save if it is wanted:
-  what lies under the sea is drawn twice, into the picture and onto the screen, where the surface then
-  covers all of it but what lies in a hand's depth of water.
+  in the drawing. Its size is `seaConfig.underWaterPicture.shareOfScreen`. What lay under the sea was drawn
+  twice, into the picture and onto the screen, where the surface then covered all of it: since 26 November
+  2026 what the surface always covers is drawn into the picture alone (`sea/sea-reach.ts`). **Read on the
+  phone that evening:** "fairly consistently 60 fps, rare brief dips to 55ish", where the same work drawn
+  twice had been about 50; with the cost switch `the deep drawn twice` on, "the frames drop". And `ground by
+  its corners` and `no softer copies` had "little to no discernible effect": the three Newton steps for
+  every corner, the ground's dot-by-dot rule and the picture's softer copies are not what a frame is spent
+  on.
+- New on 20 November 2026 and not yet on the phone: every built-in material's vertex shader ends by moving
+  the vertex, while the picture of what is under the sea is drawn (`sea/water-as-fog.ts`, in three.js's
+  `fog_vertex`): up, by how much nearer the surface it seems (`raised-through-surface.glsl`). It is two
+  rounds of plain arithmetic with an inverse square root and a square root of numbers that cannot be nought
+  or less, no loop, no branch, and it moves a vertex by no more than its depth under the sea. On the screen
+  itself nothing is moved. Since 24 November 2026 it also moves what stands out of the sea, within 0.6 m of
+  it, down, by at most that much (one more inverse square root, square root and division, as safe): so that
+  a triangle across a waterline is moved in proportion along its whole length.
+- New on 26 November 2026 and not yet on the phone, **to be read there**: that rule is now three of Newton's
+  steps (each two inverse square roots and a division by a number that cannot be nought), from a first guess
+  that takes one division, with a square root at each end: about twice the arithmetic for every corner of
+  everything drawn into the picture. One more number goes from every built-in material's vertex shader to
+  its fragment shader (how far the corner was raised). And in that picture only, every dot of the ground
+  works out by the law of refraction which point of itself it shows (one normalising, one square root, two
+  divisions, behind a test on a uniform, before any picture is read) and moves the place it looks its shadow
+  up at to match (`shaders/shared/seen-through-surface.glsl`, `world/terrain.ts`). If the frame rate has
+  fallen, the picture's size (`shareOfScreen`) and these are where to look first.
+- New the same night and not yet on the phone: the sea's fragment shader reads one picture more, the gentle
+  floor's (`sea/gentle-floor-picture.ts`: 1024 dots square, one channel of half floats, no smaller copies,
+  read inside the branch that reads the under-water picture; eleven pictures in all). It is made at start-up
+  by five small drawings into half-float pictures, as the floor's height picture is. (For an hour that
+  shader asked how its water's depth changes across the screen, `dFdx` and `dFdy` of a number read from a
+  picture: the graphics card answers in squares of four dots, and the squares showed. Not to be done again
+  for anything that places what is drawn.)
+- **On the phone nothing took a shadow, and with that mended the island lost its graphics context**
+  (27 to 30 November 2026): three faults of the Pixel 10's graphics driver, each now worked round. Told in
+  full in "Shadows on the Pixel 10", above. Every frame rate read on the phone before 30 November was read
+  with no shadow taken there.
+- **The shadows' picture was drawn afresh on every frame or every third, until 27 November 2026**
+  (`ROADMAP.md`, "The next performance pass"): found by counting what each frame draws, over some hundreds
+  of frames, with the day running. Any reading of the frame rate before that date has that in it. The cost
+  switch `shadows redrawn finely` draws them four times as often as now, which is still far less often
+  than they were.
+- New on 27 November 2026 and not yet on the phone: the camera's nearest distance is changed as the eye nears
+  the sea's surface (0.2 m as a rule, 0.12 within 0.6 m of it, 0.03 within 0.14 m), its projection made
+  afresh each time; and an element of the page (`#wash`) is laid over the view while the eye passes through
+  the surface, its opacity and colour set each frame of the passage and at no other time.
+- New the evening of 26 November 2026 and not yet on the phone: that rule now moves a corner *along the
+  level*, further from the eye, to where the eye's line comes down to the corner's own depth (and up only
+  where 3000 m stops it short); the same arithmetic with one more division, by the eye's height, which is
+  never less than 0.1. Three numbers go on to the fragment shader where one did. The ground's dot-by-dot
+  rule now asks how its place changes across the screen (`dFdx`, `dFdy`: WebGL 2's own, worked out before
+  any branch) and divides by a number held above 0.06. The picture's depth is 24 bits and comes with a
+  stencil, which nothing uses.
+- New on 27 November 2026, and **read on the phone that night: the wake and the shadow "do not discernibly
+  affect the fps"** (as first built; the wake has since two lists and twice the arithmetic): the fragment
+  shaders of the sea, the ground, the rocks and the coral each hold two lists of six `vec4` uniforms (the
+  wake's steps) and go through them in a loop of a fixed length, with two sines, two cosines and three
+  exponentials for each step, inside a branch on how far the dot is from the wader; and those of
+  the ground, the rocks and the coral work out how near the sun's line passes the player's body (two
+  divisions and a square root, twice), inside a branch likewise. No picture is read in either branch. The
+  sea's shader had such a list and loop already (the things standing in the surf); the others had not. The
+  sea's mirror is now worked out with one exponential and one square root where it took a few products.
+- New the same night, and **to be read on the phone with the debug panel's `smeared by ripples` slider at
+  nought and at 1**: the picture of what is under the sea keeps smaller copies of itself (mipmaps), made
+  afresh every frame, where WebGL 2 allows (`under-water-picture.ts`); the sea's surface reads one of them
+  once more for every dot (`texture2DLodEXT`, which names its copy and so may sit inside a branch), and its
+  other readings of the picture name the picture's own dots likewise. (Four times more, since that evening,
+  and only where there is a smear to read: inside a branch on a number that differs from dot to dot. Each
+  names its copy, so none needs to know how its place changes across the screen.) The copies are made whatever the
+  slider says (a picture that is to have copies and has none reads as nothing): at nought what is saved is
+  only the reading of a softer copy.
+- **To read these on the phone,** two cost switches (the debug panel, "what a frame costs"): `ground by its
+  corners` leaves out the dot-by-dot working of the ground in the under-water picture, and `no softer copies`
+  stops the picture's copies being made (and with them the smear). The three Newton steps in every vertex
+  shader have no switch: if the frame rate has fallen and neither switch gives it back, they are next.
 - A built-in material's uniforms are copied from three.js's own list for its kind when it is first compiled:
   colours, vectors and plain arrays are copied, but a typed array (`Float32Array`) is handed over as it is. So
   one typed array put into every kind's list is shared by every built-in material, and writing into it

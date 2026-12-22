@@ -56,7 +56,8 @@ export function createIntro(camera: Camera, player: Point, title: HTMLElement): 
     },
 
     end() {
-      secondsGone = config.seconds;
+      // (past its end by any measure, so that no step of time, of whatever size, leaves it short)
+      secondsGone = Infinity;
     },
 
     update(dt) {

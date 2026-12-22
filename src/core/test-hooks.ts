@@ -31,6 +31,8 @@ interface SceneHooks {
     crestStage: number,
     hollowness: number,
   ): readonly [number, number];
+  /** How many plants stand, and how many pairs of them break the rule of space (world/standing-room.ts). */
+  standing(): { standing: number; clashes: number };
 }
 
 declare global {
@@ -38,6 +40,7 @@ declare global {
     __scene?: SceneHooks;
     __isClockStopped?: boolean;
     __cameraPose?: CameraPose;
+    __shapesChosenFrom?: readonly [x: number, y: number, z: number];
     __wind?: number;
     __cloudCover?: number;
     __isAutomaticQualityOff?: boolean;
@@ -62,6 +65,7 @@ export interface HookedSystems {
     crestStage: number,
     hollowness: number,
   ) => readonly [number, number];
+  standing: () => { standing: number; clashes: number };
   /** Sets the clock the waves run by. */
   setWaveTime: (time: number) => void;
   jumpToTimeOfDay: (phase: number) => void;
@@ -82,6 +86,12 @@ export interface TestHooks {
   wind(): number | undefined;
   /** A pose a test has put the camera in, whatever the player does. */
   cameraPose(): CameraPose | undefined;
+  /**
+   * A spot a tool has the plants' shapes chosen from, wherever the picture is drawn from: the
+   * same view with the shapes of a step back beside it shows what a step swaps and nothing else
+   * (tools/look/walk-changes.ts).
+   */
+  shapesChosenFrom(): readonly [x: number, y: number, z: number] | undefined;
   install(systems: HookedSystems): void;
 }
 
@@ -97,6 +107,7 @@ export function createTestHooks(): TestHooks {
     cloudCover: () => window.__cloudCover,
     wind: () => window.__wind,
     cameraPose: () => window.__cameraPose,
+    shapesChosenFrom: () => window.__shapesChosenFrom,
 
     install(systems) {
       window.__scene = {
@@ -121,6 +132,7 @@ export function createTestHooks(): TestHooks {
         seaFloor: systems.seaFloor,
         breakerArc: systems.breakerArc,
         breakerFrontPoint: systems.breakerFrontPoint,
+        standing: systems.standing,
       };
     },
   };

@@ -6,8 +6,10 @@ import type { Rgb } from '../../core/maths';
  * other way, which turns the far side of every leaf card black. A leaf is thin: light that
  * falls on one side shows on the other.
  *
- * With no `through`, the leaf is lit the same from both sides, as if its back did not exist.
- * With one, that share of the light on the far side is added, tinted: the yellow-green glow of
+ * With no `through`, the leaf is lit the same from both sides, as if its back did not exist;
+ * or its underside gives back `undersideGives` of that, where an underside seen is one in the
+ * plant's own shade (a bush's leaves, cupped to the sky and looked at from beside it). With a
+ * `through`, that share of the light on the far side is added, tinted: the yellow-green glow of
  * a frond seen from underneath with the sun above it.
  *
  * `name` must differ for every material this is called on. three.js shares one compiled shader
@@ -18,6 +20,7 @@ export function lightLeavesFromBothSides(
   material: MeshLambertMaterial,
   name: string,
   through: Rgb | null = null,
+  undersideGives = 1,
 ): MeshLambertMaterial {
   const patchBefore = material.onBeforeCompile.bind(material);
   material.customProgramCacheKey = () => name;
@@ -26,7 +29,9 @@ export function lightLeavesFromBothSides(
     if (through === null) {
       shader.fragmentShader = shader.fragmentShader.replace(
         /\( gl_FrontFacing \) \? (\w+) : \w+/g,
-        '$1',
+        undersideGives === 1
+          ? '$1'
+          : `( ( gl_FrontFacing ) ? $1 : $1 * ${undersideGives.toFixed(2)} )`,
       );
       return;
     }
@@ -34,6 +39,184 @@ export function lightLeavesFromBothSides(
     shader.fragmentShader = shader.fragmentShader.replace(
       '( gl_FrontFacing ) ? vLightFront : vLightBack',
       `( gl_FrontFacing ) ? vLightFront + vLightBack * ${tint} : vLightBack + vLightFront * ${tint}`,
+    );
+  };
+  return material;
+}
+
+/** The line of three.js 0.128's Lambert fragment shader that works out the sun's light, and the one that adds the lights up. */
+const THE_SUNS_LIGHT =
+  'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();';
+const THE_LIGHTS_ADDED_UP =
+  'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;';
+
+/**
+ * For the leaves of a small plant that stands in the open over pale sand, each lit as the part
+ * of a mound it stands on: its shade is filled with light. Where the lamp's light on a leaf is
+ * little (it faces away from a sun that is never overhead, or stands in a shadow), the leaf
+ * has at least the share `fromTheSand` of the lamp's full light, which is the sand's light
+ * thrown back up at it (so that under cloud, or the moon, it is as much less as the sand's
+ * is); the light that falls on it from behind shows through it, tinted by `through`, whichever
+ * side is seen; and an underside gives back `undersideGives` of the whole. A leaf in the sun
+ * is as it was.
+ */
+export function lightLeavesInTheOpen(
+  material: MeshLambertMaterial,
+  name: string,
+  { through, undersideGives, fromTheSand }: LightInTheOpen,
+): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  material.customProgramCacheKey = () => name;
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    const tint = `vec3(${through.join(',')})`;
+    const side = `( ( gl_FrontFacing ) ? 1.0 : ${undersideGives.toFixed(2)} )`;
+    if (!shader.fragmentShader.includes(THE_LIGHTS_ADDED_UP))
+      throw new Error(`${name}: the line that adds the lights up is not where it was`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '( gl_FrontFacing ) ? vLightFront : vLightBack',
+        `( vLightFront + vLightBack * ${tint} ) * ${side}`,
+      )
+      .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', `vIndirectFront * ${side}`)
+      .replace(
+        THE_LIGHTS_ADDED_UP,
+        `vec3 outgoingLight = max( reflectedLight.directDiffuse, BRDF_Diffuse_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color * ( PI * ${fromTheSand.toFixed(2)} ) ) + reflectedLight.indirectDiffuse + totalEmissiveRadiance;`,
+      );
+  };
+  return material;
+}
+
+/** How a small plant's leaves are lit in the open (`lightLeavesInTheOpen`). */
+export interface LightInTheOpen {
+  /** How much of the light on a leaf's far side shows through it, by colour. */
+  through: Rgb;
+  /** The share of all of it that an underside gives back. */
+  undersideGives: number;
+  /** A leaf has at least this share of the lamp's full light. */
+  fromTheSand: number;
+}
+
+/** How a waxed leaf shines (`shiningAsWaxDoes`). */
+export interface Gloss {
+  /** How much of the sun's light its upper side shines back where it faces half way between sun and eye. */
+  sun: number;
+  /** How tight that shine is: the power its falling away is raised to. */
+  tightness: number;
+  /** How far the shine is whitened from the sun's own colour, 0 to 1. */
+  whitened: number;
+  /** The lamp's strengths between which the glare comes in: a lamp dimmed by cloud throws none. */
+  lampFor: readonly [none: number, all: number];
+  /** How much of the sky's light it gives back where it is seen at a glance. */
+  sky: number;
+  /** The share of both that its underside gives, which is matt. */
+  underside: number;
+}
+
+/**
+ * Has a material's leaves shine as a waxed, fleshy leaf does: a white glare where the leaf faces
+ * half way between the sun and the eye, none in a shadow, and a pale wash of the sky where it is
+ * seen at a glance. It is light the leaf's skin throws back, and so it is added to the leaf's
+ * colour and not multiplied by it: worked into the light that falls on the leaf, it came out a
+ * brighter green and no shine at all. For a material drawn for a few things near the eye: it is
+ * worked out dot by dot.
+ */
+export function shiningAsWaxDoes(material: MeshLambertMaterial, gloss: Gloss): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    const { fragmentShader } = shader;
+    if (!fragmentShader.includes(THE_SUNS_LIGHT) || !fragmentShader.includes(THE_LIGHTS_ADDED_UP)) {
+      throw new Error("three.js's Lambert shader no longer adds up its lights as expected");
+    }
+    shader.vertexShader =
+      'varying vec3 vSheenNormal;\nvarying vec3 vSheenToEye;\n' +
+      shader.vertexShader.replace(
+        '#include <lights_lambert_vertex>',
+        [
+          '#include <lights_lambert_vertex>',
+          ' vSheenNormal = transformedNormal;',
+          ' vSheenToEye = -mvPosition.xyz;',
+        ].join('\n'),
+      );
+    shader.fragmentShader =
+      'varying vec3 vSheenNormal;\nvarying vec3 vSheenToEye;\n' +
+      fragmentShader
+        .replace(
+          THE_SUNS_LIGHT,
+          [
+            'float leafInTheSun = getShadowMask();',
+            'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * leafInTheSun;',
+          ].join('\n'),
+        )
+        .replace(
+          THE_LIGHTS_ADDED_UP,
+          [
+            THE_LIGHTS_ADDED_UP,
+            'vec3 sheenNormal = normalize( vSheenNormal ) * ( gl_FrontFacing ? 1.0 : -1.0 );',
+            'vec3 sheenToEye = normalize( vSheenToEye );',
+            `float sheenSide = gl_FrontFacing ? 1.0 : ${gloss.underside.toFixed(2)};`,
+            '#if NUM_DIR_LIGHTS > 0',
+            ' vec3 halfWayToSun = normalize( directionalLights[ 0 ].direction + sheenToEye );',
+            ` float sunShine = pow( max( dot( sheenNormal, halfWayToSun ), 0.0001 ), ${gloss.tightness.toFixed(1)} );`,
+            ' vec3 glare = directionalLights[ 0 ].color;',
+            ' float lampStrength = dot( glare, vec3( 0.3333 ) );',
+            ` glare = mix( glare, vec3( lampStrength ), ${gloss.whitened.toFixed(2)} ) * smoothstep( ${gloss.lampFor[0].toFixed(2)}, ${gloss.lampFor[1].toFixed(2)}, lampStrength );`,
+            ` outgoingLight += glare * ( sunShine * leafInTheSun * sheenSide * ${gloss.sun.toFixed(2)} );`,
+            '#endif',
+            '#if NUM_HEMI_LIGHTS > 0',
+            // (the sky shows in a leaf only where the leaf would throw the eye's line up into it,
+            // and strongly only at a glance, as in any smooth skin)
+            ' float glance = 1.0 - max( dot( sheenNormal, sheenToEye ), 0.0 );',
+            ' float skyShows = max( dot( reflect( -sheenToEye, sheenNormal ), hemisphereLights[ 0 ].direction ), 0.0 );',
+            ` outgoingLight += hemisphereLights[ 0 ].skyColor * ( glance * glance * glance * glance * skyShows * sheenSide * ${gloss.sky.toFixed(2)} );`,
+            '#endif',
+          ].join('\n'),
+        );
+  };
+  return material;
+}
+
+/**
+ * Has a material's leaves stand in a shade that is not dark: the leaves above let light through,
+ * and so a roof of leaves seen from underneath glows, where an opaque one would be near black
+ * under its own shadow. `share` of the sun's light reaches a leaf that is in shadow.
+ *
+ * And the sun's light is scattered among a crown's leaves: `wraps` is how far it comes round a
+ * leaf that is turned from it, as a share of the whole (none at 0). Lit by where it faces alone,
+ * a hanging leaf with the sun overhead had none on either side, and a crown was "near-black
+ * rosettes beside lime ones".
+ */
+export function inShadeOfLeaves(
+  material: MeshLambertMaterial,
+  share: number,
+  wraps = 0,
+): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    if (!shader.fragmentShader.includes(THE_SUNS_LIGHT)) {
+      throw new Error("three.js's Lambert shader no longer works out the sun's light as expected");
+    }
+    shader.fragmentShader = shader.fragmentShader.replace(
+      THE_SUNS_LIGHT,
+      `reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * mix( getShadowMask(), 1.0, ${share.toFixed(2)} );`,
+    );
+    if (wraps === 0) return;
+    const wrapped = (dot: string) =>
+      `( saturate( ${dot} * ${(1 - wraps).toFixed(2)} + ${wraps.toFixed(2)} ) - saturate( ${dot} ) )`;
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <lights_lambert_vertex>',
+      [
+        '#include <lights_lambert_vertex>',
+        '#if NUM_DIR_LIGHTS > 0',
+        ' float sunOnLeaf = dot( geometry.normal, directionalLights[ 0 ].direction );',
+        ` vLightFront += ${wrapped('sunOnLeaf')} * PI * directionalLights[ 0 ].color;`,
+        ' #ifdef DOUBLE_SIDED',
+        `  vLightBack += ${wrapped('- sunOnLeaf')} * PI * directionalLights[ 0 ].color;`,
+        ' #endif',
+        '#endif',
+      ].join('\n'),
     );
   };
   return material;

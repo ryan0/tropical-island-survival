@@ -28,6 +28,67 @@ async function compileEveryShader(context: BrowserContext, breakOneFirst = false
   return { programs, problems: scene.problems };
 }
 
+// Chrome allows the graphics driver of Ryan's phone 13 pictures to a shader's fragment part, and
+// from its version 159 builds no shader that reads more: the thing would not be drawn at all
+// there, and nothing on a desktop would say so (docs/DEVICE_NOTES.md, "The plan for the ground's
+// pictures"). The ground's shader read 16 until 30 November 2026.
+const MOST_PICTURES_A_SHADER_MAY_READ = 13;
+
+/** For every shader the page has built, how many pictures its fragment part reads. */
+async function countPicturesRead(context: BrowserContext): Promise<number[]> {
+  const scene = await openScenePage(context, builtPage);
+  return scene.page.evaluate(() => {
+    const hooks = window.__scene;
+    for (const dayPhase of [0.5, 0]) {
+      hooks.stopClockAt(20);
+      hooks.jumpToTimeOfDay(dayPhase);
+      window.__runFrames(1, 50);
+      hooks.renderer.compile(hooks.scene, hooks.camera);
+    }
+    const gl = hooks.renderer.getContext() as WebGL2RenderingContext;
+    const pictureKinds = new Set<number>([
+      gl.SAMPLER_2D,
+      gl.SAMPLER_CUBE,
+      gl.SAMPLER_3D,
+      gl.SAMPLER_2D_ARRAY,
+      gl.SAMPLER_2D_SHADOW,
+    ]);
+    return (hooks.renderer.info.programs ?? []).map((built) => {
+      const { program } = built;
+      const fragmentPart = (gl.getAttachedShaders(program) ?? []).find(
+        (shader) => gl.getShaderParameter(shader, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER,
+      );
+      if (fragmentPart === undefined) return 0;
+      // A picture counts for the fragment part if the shader as built reads it at all and that
+      // part's text names it. (One named there and read only by the vertex part would be counted
+      // too: the count can err on the high side, never the low.)
+      const text = gl.getShaderSource(fragmentPart) ?? '';
+      let read = 0;
+      const uniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
+      for (let index = 0; index < uniforms; index++) {
+        const uniform = gl.getActiveUniform(program, index);
+        if (uniform === null || !pictureKinds.has(uniform.type)) continue;
+        const name = uniform.name.replace(/\[0\]$/, '');
+        if (new RegExp(`\\b${name}\\b`).test(text)) read += uniform.size;
+      }
+      return read;
+    });
+  });
+}
+
+test(
+  `no shader reads more than ${MOST_PICTURES_A_SHADER_MAY_READ} pictures`,
+  { tag: '@quick' },
+  async ({ context }) => {
+    const read = await countPicturesRead(context);
+
+    expect(read.length).toBeGreaterThan(0);
+    // (the ground's reads the most: were none counted, the counting itself would be at fault)
+    expect(Math.max(...read)).toBeGreaterThan(MOST_PICTURES_A_SHADER_MAY_READ / 2);
+    expect(Math.max(...read)).toBeLessThanOrEqual(MOST_PICTURES_A_SHADER_MAY_READ);
+  },
+);
+
 test('every shader in the scene compiles', { tag: '@quick' }, async ({ context }) => {
   const { programs, problems } = await compileEveryShader(context);
 

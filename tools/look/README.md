@@ -78,6 +78,93 @@ side, or take their difference (`ffmpeg ... blend=all_mode=difference`): what st
 floor's own markings must move together, and with the surface's bend set to nought for one build (`BENDS`,
 `water.frag.glsl`) must not move at all.
 
+A board's figure for a row is the average of its photographs. Where they differ in kind (the sea at sunset
+under storm cloud, in a pink calm, under an orange sky) the average is a colour none of them has, and the
+row cannot steer: measure it photograph by photograph (`picture-parts.ts`) before acting on it.
+
+The same pairs of frames measure how busy the water is: the mean difference between a view and itself a tenth
+of a second on (`--later 0.1`), with one thing switched off at a time in a scratch copy of the code (the
+wobble, the net of light), says how much of what moves is each one's (`docs/ROADMAP.md`, "After the
+weekend"). It measures change, not comfort: that is the phone's to say.
+
+### What moves as the eye moves
+
+All of that holds the eye still, and so it missed what turned Ryan's stomach: wading and swimming through
+the shallows (`docs/ROADMAP.md`, "Wading made him queasy"). A slow sway of much of the view counts for
+little in a frame-to-frame difference and for most in a stomach; and an eye that moves through the ripples,
+or rises on a wave, moves everything under the water in ways no still eye sees. `wade.ts` draws what the
+player sees as the keys walk him through the water, a frame at a time on the page's stepped clock, and joins
+the frames into a clip that plays at full speed:
+
+```
+node tools/look/wade.ts node_modules/.cache/look/wade --walk lagoon-swim --seconds 3
+```
+
+`--switches "steady eye"` turns on switches of the debug panel by their labels, and `--levels "ripples
+bend=0,smeared by ripples=0"` sets its sliders by theirs. The walks are
+named in the tool: wading the lagoon's shore and the ocean beach's swash, and swimming the lagoon's shelf
+and the reef flat, where the eye is half a metre over the water. A clip shows motion; whether it is easy on
+the eye is his to say, in a full screen on the desktop and on the phone.
+
+`wade-flow.ts` puts a figure on it: how the image of what is under the water moves at each spot of the
+screen (its flow), and how much that changes from frame to frame (its wobble), in degrees a second. It reads
+frames drawn from a *measuring build*: a scratch copy of the code (`git worktree add --detach <folder>
+HEAD`, with `node_modules` linked into it) in which three things are changed and `npx vite build` run:
+
+1. `src/sea/water-as-fog.ts`, in `SEEN_THROUGH_WATER`, straight after the fog is mixed into the colour of an
+   eye in air: every thing is coloured by where in the world it lies, a metre to a round of colour.
+
+   ```glsl
+   vec3 fromEyeInWorld = ( vec4( vPlaceFromEye.xyz, 0.0 ) * viewMatrix ).xyz;
+   vec3 eyeInWorld = - ( vec4( viewMatrix[ 3 ].xyz, 0.0 ) * viewMatrix ).xyz;
+   gl_FragColor.rgb = vec3( fract( eyeInWorld.xz + fromEyeInWorld.xz ), 0.0 );
+   ```
+
+2. `src/sea/water.frag.glsl`, as the last line of `main`: the surface shows only what it reads from behind
+   itself, and marks itself in blue.
+
+   ```glsl
+   if (uPictureDrawn > 0.5) gl_FragColor = vec4(behind.rg, 1.0, 1.0);
+   ```
+
+3. `index.html`: the canvas's `filter` taken out, and `#glare` given `display: none`. They
+   change the colours the measure reads.
+4. The ground shows, dot by dot, another point than the one its triangle has for it
+   (`terrain-colour.glsl`, "Where this point is"), and that is the point to colour it by: in
+   `terrain-declarations.glsl`, `#define SHOWS_ANOTHER_PLACE` and `vec2 placeShownInstead = vec2(0.0);`; in
+   `terrain-colour.glsl`, `placeShownInstead = xz;` straight after `xz` is set; and in the first edit,
+   `placeShown = placeShownInstead;` under `#ifdef SHOWS_ANOTHER_PLACE` before the colour is written.
+
+With `--truth`, `wade.ts` also records, for spots of every tenth frame, the point of the floor that the law
+of refraction shows there through a flat, still sea (the eye's line bent at the surface and followed down
+to the ground), and `wade-flow.ts` then says how far the picture lies from it, in degrees on the screen.
+Draw such a walk with `--levels "ripples bend=0,smeared by ripples=0"`: the ripples' work is not the law's.
+
+```
+node tools/look/wade.ts <frames> --page <the measuring build's dist/index.html> --walk reef-swim --size 960x540 --no-clip
+```
+
+```
+node tools/look/wade-flow.ts <frames>
+```
+
+(Beside a level floor, look at what stands on it and at a steep wall, from a few spots a metre apart: on 26
+November 2026 the walks' measures, all over level sand, were good, and Ryan found at once that the floor
+moved against the coral heads and that rock crawled on the reef's walls. And what a frame costs to hand to
+the graphics card is counted by `frame-counts.ts`, the picture, the shadows and the screen together.)
+
+Draw each walk as it is and with each switch on, and one with nothing bent or raised and a steady eye, which
+gives the floor's own unevenness and the measure's blur (0.2 to 0.4 degrees a second): the differences say
+whose the wobble is. On 26 November 2026 they said it was the eye's own rise and fall, a step's bob and a
+wave ridden, far more than the ripples' bending, which arithmetic had made the most of it. The figure is how
+much moves, not how it feels: his eyes decide, and the switches are for that.
+
+To see whether what is seen through the water lies where the screen's own drawing has it (at a waterline, at
+the edge of a wave's run up a beach), paint stripes across the ground in a scratch copy of the code, a line
+at the end of `terrain-colour.glsl` that darkens every other half metre of `xz.x + xz.y`: a stripe must run
+unbroken across the water's edge, bent there and not stepped. A seam along the lagoon's shore was found and
+its mending proved so; sand has no markings bold enough to show it.
+
 The sand's ripples have a group of their own, `ripples`: straight down from 3 m in every quarter of the atoll,
 and from 6 m at dusk. A fault in them shows only from above and enlarged, and best of all in their picture
 drawn by itself, lit from one side and tiled, which is where to look first.
@@ -115,11 +202,22 @@ hair from the same view drawn alone (the sky turns with the day, and the day is 
 | `look-views.ts` | The views the look is measured through, in groups: `colour`, `evening`, `weather`, `underWater`, `ground`, `reef`, `seaFloor`, `waterDepth`, `steepFloor`, `pairs`, `flyRound`, `ripples`, `nightSky` |
 | `pair-sheets.ts` | Lays each of the pairs' views beside its photograph, one sheet a pair |
 | `draw-views.ts` | Draws those views from a built page, one picture each |
+| `wade.ts` | Draws the player's own view as he wades or swims, frame by frame, and joins the frames into a clip |
+| `wade-flow.ts` | From such frames of a measuring build: how the image under the water flows and wobbles, in degrees a second |
 | `contact-sheet.ts` | Pictures on one sheet under a lettered grid, for naming parts of them |
 | `boards/*.json` | Materials, and the parts of photographs and of our views that show each |
 | `colour-board.ts` | A board's colours measured, the photographs' beside ours, as a picture and as figures |
 | `busyness.ts` | How far the dots of each material stray from its average, photographs against ours |
 | `colour.ts` | A colour to OKLCH and back; a colour moved by a measured amount |
+| `leaf-colour.ts` | The leaves of a picture, a photograph's or ours: their mean colour, their green to their red, how light they are beside the picture's own sand; and a part's dots from dark to light in fifths |
+| `frame-counts.ts` | What a whole frame draws in some views: its triangles and its draws |
+| `frame-by-kind.ts` | The same kind by kind and picture by picture, with the shadows' redrawing if asked; and how many times over each kind covers the screen |
+| `program-time.ts` | The program's own time for a frame (its JavaScript, by the browser's profiler, over frames stepped at one spot with the day running) and the functions that take most of it: a count of the program's work, build against build, and not what a frame costs the phone |
+| `card-time.ts` | Times whole frames on this machine's own graphics card, builds against each other: which way a change goes and whether it is large, not what the phone will show. Needs an NVIDIA card (it asks `nvidia-smi` for the memory's clock) |
+| `plant-bench.ts`, `plant-benches.ts` | One plant of a kind, drawn from the distances it is judged at, beside its photographs |
+| `standing-count.ts` | How many plants stand, and how many stand through another |
+| `walk-changes.ts` | Walks the eye a step at a time and draws each view twice, with the plants' shapes as chosen a step back and as chosen now: what a step swaps, how much of the picture it changes, and which kinds changed |
+| `walk-up.ts` | Draws a walk up to a spot, a picture every half metre from far to near, on one sheet: whether a thing is the same plant far off as near, and how it comes to be the one from the other. What changes by degrees in a shader does not show in `walk-changes.ts`, nor in stills at chosen distances |
 | `oklch.ts`, `picture-parts.ts`, `board.ts`, `page-picture.ts` | What the others share |
 
 ## To keep in mind
@@ -132,5 +230,8 @@ hair from the same view drawn alone (the sky turns with the day, and the day is 
 - **One material to a part.** A blade of grass across a patch of sand turns its colour and doubles its spread.
 - **The pictures come from the software renderer**, as the tests' do: stills and colour can be trusted, motion
   and frame rate cannot. And the phone shows Adaptive colour, which deepens everything, photographs included.
+- **Pictures to be compared are drawn one run at a time.** Two or three runs of the page at once, on one
+  machine, gave pictures whose shadows differed from the same build's drawn alone (softer, and a tree's shade
+  lying where it had not: 8 December 2026, the trees' feet): a blind round would have judged the shadows.
 - **Natural light under water.** A flash puts back the red that water takes away: `SOURCES.md` in each folder
   of photographs says which were lit by one.

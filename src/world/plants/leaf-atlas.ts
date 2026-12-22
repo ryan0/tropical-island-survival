@@ -1,6 +1,7 @@
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, type Rgb } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { tonedPicture } from './photographs';
 
 // The leafy plants share one picture, the leaf atlas, so that their leaves, bark and dark insides
 // need only one material and a whole plant is drawn in one go. It is 1024 x 512: the left half
@@ -40,6 +41,13 @@ const SPRIGS: readonly Sprig[] = [
   { x: 384, y: 384, hue: 0.9 },
 ];
 const SPRIG_RADIUS = 120;
+/** The four sprigs fill a square of this many dots at the atlas's left. */
+const SPRIGS_SIDE = 512;
+/** Where in the atlas the dark inside of a bush is. */
+const DARK_INSIDE = { left: 544, top: 0, width: 256, height: 512 };
+// A kind with leaves of its own has them inside it too, over this shade and darkened to this.
+const INSIDE_SHADE = 'rgb(30,42,20)';
+const INSIDE_DARKENED = 'rgb(105,110,100)';
 // From the outside in: fewer and shorter leaves, and paler, for the new ones in the middle.
 const SPRIG_RINGS = [
   { leaves: 9, reach: 1, green: 90 },
@@ -141,6 +149,37 @@ function drawBark(random: Random): HTMLCanvasElement {
     context.fillStyle = `rgb(${light},${Math.floor(light * 0.86)},${Math.floor(light * 0.7)})`;
     context.fillRect(0, y, 64, 1);
   }
+  return canvas;
+}
+
+/**
+ * A kind's own leaf atlas: the one the leafy plants share, with its four sprigs replaced by a
+ * picture of that kind's own, laid out as they are. `tone` multiplies the picture's colours: a
+ * photograph is as bright as its camera made it, and a leaf's own colour, which the sun then
+ * lights, is darker.
+ */
+export function leafAtlasWith(
+  shared: HTMLCanvasElement,
+  sprigs: CanvasImageSource,
+  tone: Rgb,
+): HTMLCanvasElement {
+  const toned = tonedPicture(sprigs, SPRIGS_SIDE, SPRIGS_SIDE, tone);
+  const { canvas, context } = createCanvas(shared.width, shared.height, "a kind's own leaves");
+  context.drawImage(shared, 0, 0);
+  context.clearRect(0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
+  context.drawImage(toned, 0, 0);
+  // The dark inside of the bush is its own leaves in deep shade, and not the shared speckle,
+  // which a face held up to the bush sees as blocks.
+  const { left, top, width, height } = DARK_INSIDE;
+  context.fillStyle = INSIDE_SHADE;
+  context.fillRect(left, top, width, height);
+  for (let down = top; down < top + height; down += width) {
+    context.drawImage(toned, left, down, width, width);
+  }
+  context.globalCompositeOperation = 'multiply';
+  context.fillStyle = INSIDE_DARKENED;
+  context.fillRect(left, top, width, height);
+  context.globalCompositeOperation = 'source-over';
   return canvas;
 }
 

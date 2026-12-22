@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { createAudio } from './audio/audio';
 import { createAutomaticQuality } from './core/automatic-quality';
 import {
@@ -8,23 +9,43 @@ import {
   FLYING_KEYS,
   FRAME_COST_HEADING,
   frameCostSwitches,
+  shadersBuiltSoFar,
+  shadowCostsInTurn,
+  waterStagesInTurn,
   placesToFlyTo,
+  SEEN_THROUGH_WATER_HEADING,
+  SEEN_THROUGH_WATER_SHOWN_BY,
+  seenThroughWaterSliders,
+  steadyEyeSwitch,
   WATER_STAGES_HEADING,
   waterStageSwitches,
 } from './core/debug-tools';
 import { createFrameMeter } from './core/frame-meter';
+import {
+  createFrameRecording,
+  recordingLeftUnfinished,
+  type FrameRecorded,
+} from './core/frame-recording';
+import { keepWarnings } from './core/kept-warnings';
 import { createRandomStreams } from './core/random';
 import { createSharedUniforms, SEA_DRAINED } from './core/shared-uniforms';
+import { describeShadows } from './core/shadows-report';
 import { createStage } from './core/stage';
 import { createTestHooks } from './core/test-hooks';
 import { createView } from './core/view';
 import { createLife, type LifeFrame } from './life/life';
+import { createBody } from './player/body';
 import { createFootprints } from './player/footprints';
 import { createPlayer, type PlayerFrame } from './player/player';
 import { seaConfig } from './sea/sea-config';
 import { createSpray, type SprayFrame } from './sea/spray';
 import { createUnderWater, type UnderWaterFrame } from './sea/under-water';
-import { createUnderWaterPicture } from './sea/under-water-picture';
+import { createWake } from './sea/wake';
+import {
+  canPictureBeSoftened,
+  createUnderWaterPicture,
+  type UnderWaterPictureFrame,
+} from './sea/under-water-picture';
 import { createWater, type WaterFrame } from './sea/water';
 import { createWaterMaterials } from './sea/water-materials';
 import { createCrestLine } from './sea/crest-line';
@@ -57,12 +78,19 @@ import { watchSoundButton } from './ui/sound-button';
 import { createBeachFinds } from './world/beach/beach-finds';
 import { createCamp } from './world/camp/camp';
 import { createFire } from './world/camp/fire';
+import { createGentleFloorPicture } from './sea/gentle-floor-picture';
+import { createSeaReach } from './sea/sea-reach';
 import { createInstanceCells } from './world/instance-cells';
+import { createNearInstances } from './world/near-instances';
+import { createStandingRoom } from './world/standing-room';
+import { createKeptGroundHeight } from './world/kept-ground-height';
 import { createIslandShape } from './world/island-shape';
+import { createIsletZones } from './world/islet-zones';
 import { createLandmarks } from './world/landmarks';
-import { createFlowers } from './world/plants/flowers';
 import { createGrass } from './world/plants/grass';
 import { createPalms } from './world/plants/palms';
+import { readPlantPhotographs } from './world/plants/photographs';
+import { readPlantScans } from './world/plants/scans';
 import { createPlants } from './world/plants/plants';
 import { createReef } from './world/reef/reef';
 import { createRocks } from './world/rocks/rocks';
@@ -84,13 +112,21 @@ function pageElement(id: string): HTMLElement {
   return element;
 }
 
+// (first of all: three.js warns as the shaders are compiled, and a phone has no console)
+const keptWarnings = keepWarnings();
 const build = { version: import.meta.env.BUILD_VERSION, commit: import.meta.env.BUILD_COMMIT };
 const testHooks = createTestHooks();
-const { renderer, canvas, scene, camera, fog, depthIntoSeaPicture } = createStage(
+const { renderer, canvas, scene, camera, fog, intoSeaPicture } = createStage(
   pageElement('err'),
   pageElement('hint'),
 );
 const randomStream = createRandomStreams(worldConfig.seed);
+// (the only wait before the island is built: the browser reads these pictures, and the shapes
+// that are scans of real things, in its own time)
+const [plantPhotographs, plantScans] = await Promise.all([
+  readPlantPhotographs(),
+  readPlantScans(),
+]);
 const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 const { hasCamp } = worldConfig;
 
@@ -107,6 +143,8 @@ const clouds = createClouds({
   pictureWidth: cloudPictureWidth,
 });
 const instanceCells = createInstanceCells(scene);
+const nearInstances = createNearInstances(scene, instanceCells);
+const standingRoom = createStandingRoom();
 const dayCycle = createDayCycle();
 const skyLight = createSkyLight();
 const uniforms = createSharedUniforms(
@@ -120,6 +158,7 @@ const cloudShadeSpan = cloudsConfig.shadeMapSpan * 1000;
 // ---- the land, the lights and the sky ----
 const island = createIslandShape();
 const landmarks = createLandmarks(island.groundHeight, island.radius);
+const seaReach = createSeaReach(island.radius);
 const terrain = createTerrain({
   scene,
   renderer,
@@ -129,6 +168,7 @@ const terrain = createTerrain({
   seaBed: createSeaBedPicture(randomStream('sea bed'), maxAnisotropy),
   groundHeight: island.groundHeight,
   landmarks,
+  seaReach,
   uniforms,
   windDirection: windDirection(),
   cloudShadeSpan,
@@ -148,6 +188,7 @@ const seaFloor = createSeaFloorPictures(island.groundHeight);
 uniforms.uSeaFloor.value = seaFloor.floor;
 uniforms.uBreakTimes.value = seaFloor.breaks;
 uniforms.uFloorHeight.value = createFloorHeightPicture(renderer);
+uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloorHeight.value);
 uniforms.uShoreRound.value = createShoreRoundPicture();
 /** How far from the atoll's centre the line its waves break on lies, in a direction. */
 const breakLineFromCentre = (direction: number) =>
@@ -159,10 +200,10 @@ uniforms.uBreakerShapes.value = createBreakerShapes().texture;
 const waves = createWaveModel(island, seaFloor, crests.arc);
 const waterMaterials = createWaterMaterials({
   uniforms,
-  home: landmarks.home,
   cloudShadeSpan,
   windDirection: windDirection(),
   openSeaSpeed: seaFloor.openSeaSpeed,
+  isPictureSoftened: canPictureBeSoftened(renderer),
 });
 const water = createWater({
   scene,
@@ -188,43 +229,65 @@ const rocks = createRocks({
   uniforms,
   instanceCells,
 });
+const isletZones = createIsletZones(
+  island.groundHeight,
+  island.radius,
+  island.seaExposure,
+  windDirection(),
+);
 const palms = createPalms({
   random: randomStream('palms'),
+  youngRandom: randomStream('young palms'),
+  standingRoom,
   groundHeight: island.groundHeight,
   landmarks,
+  isletZones,
   sandbank: island.sandbank,
   isInRock: rocks.isInRock,
   uniforms,
   instanceCells,
   maxAnisotropy,
+  photographs: plantPhotographs,
 });
-createGrass({
+const plants = createPlants({
+  randomFor: (kind) => randomStream(`plants: ${kind}`),
+  standingRoom,
+  groundHeight: island.groundHeight,
+  landmarks,
+  isletZones,
+  isInRock: rocks.isInRock,
+  seaReach,
+  photographs: plantPhotographs,
+  scans: plantScans,
+  renderer,
+  uniforms,
+  nearInstances,
+  palmBarkPicture: palms.barkPicture,
+  palmCrowns: palms.crowns,
+  instanceCells,
+  maxAnisotropy,
+  scene,
+});
+// (after the palms and the plants: no tuft grows inside one)
+const tussocks = createGrass({
   random: randomStream('grass'),
   groundHeight: island.groundHeight,
   landmarks,
   sandbank: island.sandbank,
   isInRock: rocks.isInRock,
+  isUnderGrove: (x, z) => isletZones.grove(x, z) > 0.5,
   uniforms,
   instanceCells,
+  nearInstances,
+  standingRoom,
+  seaReach,
+  bladesSheet: plantPhotographs.grassBlades,
 });
-const plants = createPlants({
-  random: randomStream('plants'),
-  groundHeight: island.groundHeight,
-  landmarks,
-  isInRock: rocks.isInRock,
-  palmFrondPicture: palms.frondPicture,
-  palmCrowns: palms.crowns,
-  instanceCells,
-  maxAnisotropy,
-});
-uniforms.uTreeCover.value = createTreeCoverMap([...palms.crowns, ...plants.crowns]);
-createFlowers({
-  scene,
-  random: randomStream('flowers'),
-  groundHeight: island.groundHeight,
-  isInRock: rocks.isInRock,
-  landmarks,
-});
+uniforms.uTreeCover.value = createTreeCoverMap(
+  [...palms.crowns, ...plants.crowns],
+  plants.lyingWood,
+  tussocks,
+);
 createBeachFinds({
   scene,
   randomStream,
@@ -234,6 +297,7 @@ createBeachFinds({
 });
 const reef = createReef({
   randomStream,
+  island,
   groundHeight: island.groundHeight,
   landmarks,
   isInRock: rocks.isInRock,
@@ -256,7 +320,8 @@ if (hasCamp) {
 const life = createLife({
   scene,
   randomStream,
-  groundHeight: island.groundHeight,
+  // (The animals ask for hundreds of heights a frame: kept-ground-height.ts.)
+  groundHeight: createKeptGroundHeight(island.groundHeight),
   islandRadius: island.radius,
   home: landmarks.home,
   hut: landmarks.hut,
@@ -288,14 +353,25 @@ const footprints = createFootprints({
   waves,
   player,
 });
-const underWater = createUnderWater({ scene, camera, waves, fog, uniforms });
+const wake = createWake({ uniforms, player });
+const body = createBody({ uniforms, player, camera });
+const underWater = createUnderWater({
+  scene,
+  camera,
+  waves,
+  fog,
+  uniforms,
+  wash: pageElement('wash'),
+});
 const underWaterPicture = createUnderWaterPicture({
   renderer,
   scene,
   camera,
   uniforms,
-  depthIntoSeaPicture,
+  intoSeaPicture,
   waterMaterials,
+  seaReach,
+  ground: terrain,
 });
 const audio = createAudio();
 // The biggest things standing in the surf also go to the water's shader, which draws foam round them.
@@ -337,28 +413,108 @@ const menu = createSceneMenu(document.body, {
   chooseWind: weather.wind.choose,
   soundButton,
 });
+// (what the button `look into the shadows` last found: core/shadows-report.ts)
+let shadowsFound = '';
+// (and what `record the frames` last found: core/frame-recording.ts)
+const frameRecording = createFrameRecording();
+const endedUnder = recordingLeftUnfinished();
+let framesFound: string[] =
+  endedUnder === null
+    ? []
+    : [`THE LAST RECORDING OF THE FRAMES DID NOT FINISH: the page ended under "${endedUnder}"`, ''];
+/**
+ * Shuts the debug panel for a recording of the frames, and gives what is to be done with what the
+ * recording finds: it goes to the head of the panel, with what the recording was made under, and
+ * the panel opens again.
+ */
+function shutPanelUntilFramesAreFound(): (found: string[]) => void {
+  const switchesOn = debugPanel.switchesOn.join(', ');
+  debugPanel.toggle();
+  return (found) => {
+    framesFound = [
+      ...found,
+      `switches on: ${switchesOn}`,
+      `wind ${weather.wind.now.toFixed(2)} · cloud cover ${weather.cloudCover.now.toFixed(2)} · ${light.timeOfDay}`,
+      describeEye(camera.position, island),
+      '',
+    ];
+    if (!debugPanel.isOpen) debugPanel.toggle();
+  };
+}
 const debugPanel = createDebugPanel(
   document.body,
   () => [
+    ...framesFound,
     ...describeBuild(renderer, build, water, quality, seaFloor, crests, breaker),
     describeSpeed(renderer, frameMeter),
     describeEye(camera.position, island),
     FLYING_KEYS,
+    ...(shadowsFound === '' ? [] : [shadowsFound]),
+    ...keptWarnings.lines(),
   ],
   [
     {
       switches: debugSwitches(water, uniforms, testHooks, player, frameRateLabel, crestLine),
     },
     {
+      heading: SEEN_THROUGH_WATER_HEADING,
+      shownBy: SEEN_THROUGH_WATER_SHOWN_BY,
+      sliders: seenThroughWaterSliders(uniforms),
+      switches: [steadyEyeSwitch(player)],
+    },
+    {
       heading: FRAME_COST_HEADING,
-      switches: frameCostSwitches(water, uniforms, breaker, spray, quality, {
-        instanceCells,
-        terrain,
-        sky: skyDome.material,
-        skyLamp: lights.skyLamp,
-      }),
+      actions: [
+        {
+          label: 'record the frames',
+          run() {
+            frameRecording.begin(shutPanelUntilFramesAreFound());
+          },
+        },
+        {
+          label: "record the shadows' costs in turn",
+          run() {
+            frameRecording.beginUnderEach(
+              shadowCostsInTurn(renderer, {
+                scene,
+                terrain,
+                instanceCells,
+                skyLamp: lights.skyLamp,
+              }),
+              shutPanelUntilFramesAreFound(),
+            );
+          },
+        },
+        {
+          label: "record the water's stages in turn",
+          run() {
+            frameRecording.beginUnderEach(waterStagesInTurn(water), shutPanelUntilFramesAreFound());
+          },
+        },
+      ],
+      switches: frameCostSwitches(
+        water,
+        uniforms,
+        breaker,
+        spray,
+        quality,
+        { instanceCells, scene, terrain, sky: skyDome.material, skyLamp: lights.skyLamp, lights },
+        underWaterPicture,
+        { wake, body },
+      ),
     },
     { heading: WATER_STAGES_HEADING, switches: waterStageSwitches(water) },
+    {
+      heading: 'for a fault that shows on one device only',
+      actions: [
+        {
+          label: 'look into the shadows',
+          run() {
+            shadowsFound = describeShadows(renderer, lights.skyLamp, lights.timesShadowsDrawn);
+          },
+        },
+      ],
+    },
     { heading: 'fly to', actions: placesToFlyTo(player) },
   ],
 );
@@ -377,6 +533,7 @@ testHooks.install({
   seaFloor,
   breakerArc: crests.arc,
   breakerFrontPoint: frontPoint,
+  standing: () => standingRoom.count(),
   setWaveTime(time) {
     uniforms.uTime.value = time;
   },
@@ -454,6 +611,27 @@ const glareFrame: SunGlareFrame = {
   viewHeight: 0,
 };
 const waterFrame: WaterFrame = { player: player.position, wind: 0, isCameraUnderWater: false };
+const eyeLooks = new Vector3();
+/** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
+const shapesChosenFrom = new Vector3();
+const frameRecorded: FrameRecorded = {
+  realSeconds: 0,
+  programSeconds: 0,
+  timesShadowsDrawn: 0,
+  seaAtEye: 0,
+  breakingAtEye: 0,
+  isEyeUnderWater: false,
+  draws: 0,
+  triangles: 0,
+  shadersBuilt: 0,
+  eye: camera.position,
+  look: eyeLooks,
+};
+const underWaterPictureFrame: UnderWaterPictureFrame = {
+  isCameraUnderWater: false,
+  isSeaDrained: false,
+  eyeLiftedByWaves: 0,
+};
 // The turtle and the dolphins break the surface at the height the sea has off the pier's end.
 const waterLevelX = landmarks.pier.x + 2.3;
 const waterLevelZ = landmarks.pier.z0 + landmarks.pier.length - 3;
@@ -466,7 +644,10 @@ let lastFrameAt = startedAt;
 function frame(now: number): void {
   const begunAt = performance.now();
   const realSeconds = (now - lastFrameAt) / 1000;
-  const dt = Math.min(LONGEST_STEP, realSeconds);
+  // (never backwards: the browser may date the first frame from before the page had finished
+  // building, by seconds on a slow start, and a step back in time undid the ending of the
+  // flight that a trial had asked for, 30 November 2026)
+  const dt = Math.max(0, Math.min(LONGEST_STEP, realSeconds));
   const time = (now - startedAt) / 1000;
   lastFrameAt = now;
   const isClockStopped = testHooks.isClockStopped();
@@ -479,6 +660,8 @@ function frame(now: number): void {
   playerFrame.cameraOverride = testHooks.cameraPose();
   player.update(playerFrame);
   footprints.update(time);
+  wake.update(time, dt);
+  body.update();
   player.updatePlaceNames(dt);
 
   // The light of the moment, which most of what follows reads.
@@ -556,13 +739,48 @@ function frame(now: number): void {
   breaker.chooseDetail(camera.position, underWater.isCameraUnder);
   uniforms.uShoreBandShown.value = water.isBandShown ? 1 : 0;
 
-  instanceCells.update(camera.position);
+  const chosenFrom = testHooks.shapesChosenFrom();
+  if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
+  else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
+  instanceCells.update(shapesChosenFrom, renderer.shadowMap.needsUpdate);
+  nearInstances.update(shapesChosenFrom.x, shapesChosenFrom.z, camera);
 
-  underWaterPicture.update(underWater.isCameraUnder, isSeaDrained);
+  underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
+  underWaterPictureFrame.isSeaDrained = isSeaDrained;
+  // (a camera the tests have placed is no swimmer's eye)
+  underWaterPictureFrame.eyeLiftedByWaves =
+    playerFrame.cameraOverride === undefined ? player.liftedByWaves : 0;
+  // Where everything is, worked out once for the frame's two drawings (the scene is told not to
+  // work it out again at each: `scene.autoUpdate`, below).
+  if (!scene.autoUpdate) scene.updateMatrixWorld();
+  underWaterPicture.update(underWaterPictureFrame);
   renderer.render(scene, camera);
-  frameMeter.update(realSeconds, (performance.now() - begunAt) / 1000);
+  const programSeconds = (performance.now() - begunAt) / 1000;
+  frameMeter.update(realSeconds, programSeconds);
   frameRateLabel.update(frameMeter.framesPerSecond);
+  if (frameRecording.isUnderWay) {
+    frameRecorded.realSeconds = realSeconds;
+    frameRecorded.programSeconds = programSeconds;
+    frameRecorded.timesShadowsDrawn = lights.timesShadowsDrawn;
+    frameRecorded.seaAtEye = waves.heightAt(camera.position.x, camera.position.z, time);
+    // (the wave model says what is breaking at the spot it was last asked the height of)
+    frameRecorded.breakingAtEye = Math.max(
+      waves.spot.bore,
+      waves.spot.fallingLip,
+      waves.spot.landingLip,
+    );
+    frameRecorded.isEyeUnderWater = underWater.isCameraUnder;
+    frameRecorded.draws = renderer.info.render.calls;
+    frameRecorded.triangles = renderer.info.render.triangles;
+    frameRecorded.shadersBuilt = shadersBuiltSoFar(renderer);
+    camera.getWorldDirection(eyeLooks);
+    frameRecording.record(frameRecorded);
+  }
   requestAnimationFrame(frame);
 }
-underWaterPicture.sortScene();
+underWaterPicture.sortScene(nearInstances.placesOfEach);
+// three.js goes through every object of a scene at each drawing of it, to work out where each
+// is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the
+// screen, with nothing moved between. The frame does it once (above).
+scene.autoUpdate = false;
 requestAnimationFrame(frame);

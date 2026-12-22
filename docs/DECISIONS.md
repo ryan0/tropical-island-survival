@@ -68,7 +68,15 @@ the git tag `build-78`.
     under the sea that is drawn before each frame (`sea/under-water-picture.ts`): the surface reads the
     picture a little to one side, as its ripples bend the eye's line, and greys each thing, puts the water's
     glow before it and hides it in the water's colour, by that thing's own depth
-    (`shaders/shared/water-veil.glsl`). Other engines measure the water in front of a thing from the scene's
+    (`shaders/shared/water-veil.glsl`). Into that picture every thing under the sea is drawn on the line it
+    seems to lie on through a flat surface (`shaders/shared/raised-through-surface.glsl`), since the picture
+    is drawn by straight lines and the eye's line is bent down at the surface: without that, an eye looking
+    down a slope that falls away saw past it to the deep. (On that line, further off, at its own depth: not
+    raised where it stands, as it was until 26 November 2026. Only corners are moved, and raised each by
+    its own amount a level floor was no longer level between them.) What lies so deep that the surface
+    always covers it is drawn into that picture and not onto the screen. (And what stands a little out of the sea is drawn
+    lower by the same rule, so that the sand at a waterline, between a corner that is moved and one that is
+    not, stays where it is; the surface allows for it where a wave has run up a beach.) Other engines measure the water in front of a thing from the scene's
     depth behind the surface, which may not be read here (`DEVICE_NOTES.md`): so each thing writes its depth
     under the sea beside its colour, through the same place in every material that fogs it
     (`sea/water-as-fog.ts`), which needs two numbers three.js does not hand a material: they are one uniform
@@ -128,8 +136,10 @@ the git tag `build-78`.
     stay GLSL in any language, and because types catch broken references while one shared scope becomes modules.
     A CPU-heavy system could later be Rust compiled to WebAssembly without changing the rest.
 26. **three.js stays at r128.** It stayed through the refactor because a newer version changes lighting and colour.
-    A trial of 0.187 on 15 November 2026 found the move cheap on the desktop, but its shadows lose the graphics
-    context on Ryan's phone (`DEVICE_NOTES.md`). To try again when three.js or the phone's driver has moved on.
+    A trial of 0.187 on 15 November 2026 found the move cheap on the desktop, but its shadows lost the graphics
+    context on Ryan's phone. The cause was found on 30 November (`DEVICE_NOTES.md`, "Shadows on the Pixel 10":
+    how three.js names a lamp's shadow picture to its shaders, in every version), and the island's shaders now
+    name it another way: a newer three.js can be tried again when one is wanted for its own sake.
 27. **Exactness is a tool, not the aim.** Through the first six steps of the refactor nothing visible changed,
     checked to the pixel against build 78's page. Since 14 November 2026 that build is a stepping stone:
     the aim is to simplify and improve on it. Every change is compared with the last merged build and shown
@@ -142,3 +152,260 @@ the git tag `build-78`.
     git so they can be dropped in locally; `LOOK.md` describes them in words.
 30. **Claude Code does the work**, in cloud sessions against this repository or on Ryan's own sandboxed machine.
     Ryan reviews and merges.
+
+
+31. **The plants start from realism, and realism is not a law.** Ryan, 6 December 2026: "While we want to lean
+    into realism generally it does not have to be a law. We can pull vegetation from other similar biomes or
+    invent our own that fits if it would be aesthetic and enhance gameplay. We should prefer/start from realism
+    though." So a kind of plant is first looked for among what a central Pacific atoll really grows, and placed
+    as it really stands, in belts that follow the shores (`ISLET.md`); a borrowed or invented one is taken where
+    it looks better or gives the player something, and `ISLET.md` says how large a liberty it is. (The reef has
+    the same rule from 16 November: "Nature is the inspiration, not the rule".)
+
+32. **Photographs ship in the page, for what a player sees at arm's length.** Until 6 December 2026 every
+    picture in the build was painted by the program. Ryan, of the plants: "closer will be what is most
+    important for the ground level plants and lower canopy"; "lets try both and see what looks best ... I
+    suspect we will be best served by textures". Tried on the hedge with the shape held the same, leaves cut
+    from a photograph read as leaves and painted ones as drawings (`ROADMAP.md`, "The plants against
+    photographs"). So a plant's leaves, flowers and bark may be cut from photographs
+    (`tools/plant-pictures/`), kept small (20 to 90 kB each, as WebP) and packed into the one page; the page
+    reads them before it builds anything (`src/world/plants/photographs.ts`), which is the one wait at
+    start-up. A photograph that ships is public domain, CC0 or CC BY, never share-alike, and its author is
+    named in `CREDITS.md`, which the cutting tool writes. Painting stays the rule where no such photograph
+    exists and for everything seen only from afar.
+33. **What is drawn far off is made from what is drawn near.** Ryan, 6 December 2026: "the transition to more
+    foliage/leaves at around 3 meters is far too noticeable and jarring"; and a critic shown only pictures
+    found the hedge "two different plants", clover plates far off and spoon-leaved rosettes near. So a kind
+    whose leaves are drawn leaf by leaf near the eye has one builder for those leaves
+    (`src/world/plants/leaf-rosettes.ts`), and what stands for them further off is drawn from that same shape
+    at start-up: the same leaves laid open, on a card folded back up into a cup
+    (`rosette-pictures.ts`; `cupped` in `leaf-masses.ts`). What exists only near the eye grows out of what is
+    there anyway by degrees, never at once. A far shape is judged beside the near one from where it takes over
+    (the bench's `hedge-far-off`).
+
+34. **One register of what stands where, and one rule for what may stand beside what.** Ryan, 6 December
+    2026: "we want to avoid different trees and shrubs clipping into each other unless it is in a way which
+    looks correct"; "yes moving the plants is acceptable". Every kind once chose its spots alone. Now each
+    plant asks `src/world/standing-room.ts` for room and is written down in it, the largest first, and the
+    rule of what looks correct is there and nowhere else: shrubs of a hedge merge, a crown may shade what
+    stands well under it, palms' fronds interlock; wood never stands through wood, nor a trunk through a
+    shrub. What breaks it is counted (`tools/look/standing-count.ts`), and none is the bar.
+
+35. **A tree's wood is one builder, and it is laid along curves.** Each tree once laid its own trunk and limbs
+    as straight tubes between points, and a fresh critic found the same faults in every one: hard elbows, a
+    limb wrung flat, ledges at forks, a foot like a pipe stood on the ground. So a kind says only where its
+    wood runs and how thick it is (`TreeFrame`, or its own runs), and one place draws it
+    (`src/world/plants/tree-frames.ts`): a curve through the points near to and straight lines from afar;
+    rings carried from one to the next; a limb that begins inside the wood it leaves and sets out along it; a
+    foot fluted where its roots leave it; bark that begins a way round of its own on every run. A fault found
+    in one tree's wood is mended there, for all of them (7 December 2026).
+
+36. **A crown is lit as leaves among leaves, and its picture is of leaves, not of a whorl.** What a bush wants
+    was wrong for a tree, three ways, and each made a crown read as cards: its sprays were darkened towards
+    their undersides (a bush is seen from above, a crown from below); a leaf turned from the sun was unlit on
+    both sides (among leaves the light is scattered round it); and a spray's leaves all sprang from one
+    point, so that its picture on a card was one leaf of many lobes. A tree's crown says how little of the
+    darkening it takes (`darkensBelow`), takes the sun part of the way round each leaf (`inShadeOfLeaves`),
+    and, where the real tree's leaves stand along a shoot, has them do so (`alongAShoot`). The plants whose
+    leaves are true whorls (naupaka, the heliotrope) keep theirs (7 December 2026).
+
+37. **Shadows are cast by each kind's simpler shape, at every distance.** A redrawing of the shadows' picture
+    drew every near square of plants in its full shape, 850 thousand triangles twice a second; drawn from the
+    simpler shapes it is 350, and a critic shown eight pairs unlabelled could not pick the cheaper
+    (`instance-cells.ts`). The picture's dots are a hand across: no leaf's own outline was ever in it
+    (7 December 2026).
+
+38. **A bush's leaf is darker underneath; a tree's is not.** Half of what is seen of a hedge from the beach is
+    the undersides of its rosettes, and lit alike from both sides they were as bright as its top: "an even
+    lime". A leaf of a bush gives back seven tenths of its light from underneath
+    (`undersideOfABushsLeafGives`), and from afar each hedge bush has a dark heart inside it, which is what shows
+    between its rosettes (nearer, a ball behind the leaves is seen for a ball). A tree's roof is looked up into, and glows: it keeps its light
+    (`lightInARoofsShade`). Measured, not judged by eye: the hedge's dots, sorted dark to light in fifths,
+    against a hedge at midday beside its sand (`docs/LOOK.md`, "Leaves against photographs"; 7 December 2026).
+
+39. **A kind's green is set from what its photographs measure, as a share of red to green, and a kind's
+    picture is toned no higher than 1.** A leaf picture is toned by multiplying on a canvas, which cannot
+    raise a colour: a tone above 1 did nothing, and two had been written. Where a picture wants a colour its
+    photograph lacks (a leaf photographed against the sun has next to no blue), the part carries a tint over
+    the plant's own colour (`tint` in `plants.ts`), and its wood's colour has that tint taken back out
+    (7 December 2026).
+
+40. **What a card shows must not stand where the thing itself is drawn.** A rosette's card bears a picture
+    of its leaves and is lit as part of the bush's round; near the eye the leaves themselves are drawn over
+    it, and the card showed round their edges as a line of pale dots. Near the eye the card sinks flatter
+    under its leaves, by the same steps as they grow (`cupSinksUnder`). The same will hold for any other
+    kind whose nearest are drawn finer over what is drawn for all of them (7 December 2026).
+
+41. **A far shape's cards are folded, never flat.** A simpler shape drawn from 22 m is seen from beside it,
+    and a flat card seen edge on is a line: a hedge of them was streaks with the sky between, and a blind
+    critic picked it out. Each far card is two triangles folded along a diagonal, facing two ways
+    (`addFoldedCard`); a kind whose near shape is cups draws every second of them from afar. A saving is
+    judged by a build with it turned back beside the build with it, the stamp cut off and the sides
+    shuffled, and where the critic can pick the cheaper the far shape is mended before the full one is drawn
+    further (7 December 2026).
+
+42. **What is flat by its nature gets a few shapes of its own round the eye.** The litter is a picture
+    (`world/ground-tiles/`; decision 20 has why things want real shapes), and four critics of the ground
+    called it paper. The picture stays, for
+    everything beyond a few steps; within nine metres some thousands of single dead leaves, each a real
+    leaf's shape from its photograph, curled and lifted, lie over it and grow in by degrees
+    (`fallenLeaf`). The same is open to stones and to shells (7 December 2026).
+
+43. **A finer shape near the eye is kept only if a fresh eye shown both picks it.** A saving is kept where a
+    blind critic cannot pick the cheaper (the fourth sitting's performance passes); an addition is put to the
+    same test the other way about. A fallen frond's own rib and leaflets were built three ways on 7 December
+    2026 (over its sheet; in its place, forty-four leaflets a side; eighty-four fine ones), each judged by
+    critics' words alone and mended on them. Then a fresh judge was shown the sheet and the last of them in
+    five pairs, sides shuffled, beside photographs, and chose the sheet five times: the sheet's dense
+    leaflets lying on the sand are more a frond than a sparse build with real edges. The build was taken
+    out. What a build must at least match is the picture it replaces, in how full it is before how fine.
+    The same day the test went the other way for the spider lily, which five rounds of critics' words had
+    left "an agave": two trials, each beside the last in five shuffled pairs, were each chosen five times,
+    and the judge's account of what both of a pair still shared was the brief for the next. So too the
+    frond in the end: what its judges had all described was its picture, not its shape, and a dead frond's
+    own picture and then a new lie were each chosen; a third trial was passed over in all five pairs, and
+    there it stopped. Two things the choice does not do. It says which of two is nearer, not that either
+    is near: the lily chosen twice was still the next critic's first fault. And it does not count the
+    cost: what is chosen for its looks is then built as cheaply as a fresh judge cannot tell from it (the
+    lily's leaf of sixteen lengths, chosen, became ten that shorten towards the tip).
+44. **A leaf on the ground throws a shadow only where its edge has curled.** A shadow all along every edge of
+    every thing in the litter's picture is the same grey copy beside each, which is how a sticker lies, and
+    critics in three rounds said so. The ground's fine noise says where an edge has lifted
+    (`LITTER_CURLS`). Shorter shadows alone did not do it, and neither did a stronger one for the lone
+    stones, tried twice.
+45. **A photograph with none of a colour is given it as a share of another.** A tone multiplies, and nought
+    times anything is nought: the lily's leaf, photographed against the sun, has no blue. `tonedPicture`
+    gives each dot at least a share of its green as blue (`plantsConfig.blueOfGreen`), set by measure
+    against photographs of the whole plant.
+46. **What a rule builds badly may be a scan of the real thing, cut down; and it wears a grain of the page's
+    own.** Driftwood built by a rule (round wood on a curve, three stubs) was passed over for a scan of a real
+    dead branch in five blind pairs of five (8 December 2026): what a broken, knotted, crooked thing is, a
+    rule does not say in few numbers. A scan ships as the photographs do: public domain, CC0 or CC BY,
+    credited, its source kept off the repository and fetched by its recipe (`tools/scans/`). It is cut down
+    until a fresh eye cannot tell (a twelfth of its triangles here), and it is not shipped with a picture
+    large enough to hold up at arm's length: a picture laid again and again by the page (bare wood's grain,
+    along the limb) carries what is seen near, and the scan's own picture, small, only its patches, knots and
+    broken ends. A scan is also bleached, stretched and lit by the page's numbers: it is a shape and a
+    surface to start from, as a photograph is, and not a finished thing. One scan is one shape: a kind
+    wants two at least, or every piece is plainly the same. And decision 43 held four times over on it
+    the same night: four sets of mends made on a critic's words (warmer, softer, tapered, flattened, with
+    sticks) each lost or drew its blind pairs against the scan as first bleached, and were taken out but
+    for what every close pair had taken (lower in the sand, fainter cracks). A critic's list says what is
+    wrong with one picture; it does not say that its opposite is better.
+47. **A small plant in the open has light in its shade; a bush keeps its dark.** A bush's leaves are lit as
+    parts of its mound, their backs seven tenths of their fronts: its far side and its inside are dark, as
+    a hedge measured against its photograph is. A plant of a dozen leaves standing by itself on pale sand
+    has no far side to hide and no shade of its own, and lit the same its leaves away from the sun were
+    "black cut-outs" (the sun at noon is two fifths of the way up the southern sky: a quarter of the
+    light, measured). So there are two lights for a leafy kind, and one place says which is in force:
+    `leafyLookOf` (`plants.ts`) makes a kind's look from its pictures either as a bush's
+    (`lightLeavesFromBothSides`) or as a plant's in the open (`lightLeavesInTheOpen`: at least a share of
+    the lamp's full light, as the sand throws it back up, and the light from behind showing through), and
+    a kind asks for the second by wearing its `lookInTheOpen`. The hedge's young wear it (8 December 2026:
+    five blind pairs of five, after every cup lit flat from the sky had lost all five). The floor is a
+    share of the lamp's light and not of the sky's, so that cloud, dusk and the moon dim it as they dim
+    the sand. Whether a kind is "in the open" is the kind's to say, not a spot's: a young shrub against a
+    mound's shaded side is the lighter of the two, which its judge saw.
+48. **A tree's roots are ridges of its trunk's own skin.** Roots built as shapes of their own failed four
+    times: laid at the model's level they stood clear of ground that fell away, pegged into a foot they
+    were claws, and a palm's skirt of them was a pleated curtain twice. A trunk's skin is closed to the
+    ground wherever the ground lies, so a root is a ridge of it (`flutes` in `plant-shape.ts`): the trunk
+    has rings at and just under the ground where the ridges stand out by more than its own thickness, each
+    ridge with a reach of its own, narrower the further it runs, turned aside as it goes, rounded at its
+    end; its flanks face as flanks do (every corner had faced straight out of a round stem, and a ridge
+    had no lit side and no dark one), and the nooks between ridges are dark. A stem that stands in a
+    clump reaches its roots away from its neighbours. The many corners a root
+    wants are in the shape for the trees at arm's length only, gathered towards each root's crest, and a
+    corner faces as the skin slopes along the stem as well as round it: a root's back faces the sky (with
+    three corners across it, all facing square to the stem, its flank fell into its own shadow along a
+    hard edge, "a bit of a seam"). Fourteen blind rounds of five pairs settled the first of it on the
+    morning of 8 December 2026, ten kept and four lost, and the four that lost were each a judge's own "too
+    much" taken at its word: a heliotrope with no spread ("too much flare... photo 4 has almost none")
+    lost four of five to its skirt and was "a post pushed into the sand"; a young tree's roots made fewer
+    and shorter ("too much and too regular for a young tree") lost all five and were "a clubbed foot";
+    lighter nooks ("black hollows... as if it stood on legs") lost all five; a grove tree with fewer
+    roots, and none on its slender stems ("a slight plain swelling is truer than a set of toes"), lost
+    all five and its stems were "pipes or sawn posts". What won each time was more
+    shape, differently made: the heliotrope's skirt narrowed and broken into ridges, the roots' tips
+    rounded. Decision 43 again: a fault names what is wrong with one picture, and the mend that takes the
+    thing away is not the mend that makes it right.
+49. **A colour on the wood does not hide the line where wood meets ground, but for a palm's roots.** A
+    trunk, a stump or a log is a shape that goes on under the ground, and the line where the two cross
+    is as sharp as a knife: every judge of the trees' feet put it first, and Ryan sent three pictures of
+    it in an afternoon (8 December 2026: a palm, a heliotrope, a fallen trunk). Four ways were weighed.
+    (1) *The wood takes the ground's tone in its last hand's breadth*, by its height in its own model,
+    ragged by the bark's cracks. Built, and lost its blind round everywhere but on the palms: a root lies
+    within that hand's breadth along all its length and was toned from end to end, dark bark does not
+    show it, and under a log it is one more stripe. (2) *The same band as a picture of what is truly
+    there*: kept for the palms, whose foot is a band of root stubs (`root-stubs.ts`, five pairs of five),
+    because there something real replaces the bark; it does not move the line either, it takes the
+    eye off it. (3) *The bark cut away along a ragged line*, to show the true ground behind: not built.
+    The cut is made in the wood's own model, and on ground that falls away a trunk would stand on air.
+    (4) *The ground itself heaped against the wood*: not built. It is what the photographs show (sand
+    banked on bark, litter in the nooks of roots, a log half sunk), and it needs either the ground's
+    shader on a shape placed by the hundred, which is at the phone's thirteen pictures, or the ground's
+    own triangles raised at each foot. This is the one that would answer the heliotrope and the log, and
+    it is a change to how the ground is drawn: to be agreed before it is begun.
+50. **The grass's blades wear scans of real blades, which say what a dot is made of and not its colour;
+    the nearest tussocks stand as their blades alone; and a tuft's card is a picture of its own tussock.**
+    The grass was painted: a hundred slivers fanned from one foot on a card, and for the nearest tufts a
+    hundred spikes of one colour each. Two judges had listed the same faults on 8 December 2026 ("a neat
+    starburst of straight clean spikes"), and Ryan asked the same day for the free assets of the study to
+    be used "to iterate and improve on our existing, more informed". Poly Haven's grass (CC0) holds what
+    no rule of ours drew: eight real blades scanned flat, with veins, spots and dried, curled tips. It is
+    a meadow grass and not ours, so the sheet cut from it (`tools/plant-pictures`, `grass-blades`) keeps
+    no colour: a dot's green says how far it is living or dead, and its red how light it is beside its
+    kind, and the page gives the living one grass's green and the dead its straw (`grass-blades.ts`). So
+    the colours measured for each grass are kept, and one scan serves three grasses. A card is a flat
+    picture, "five or six thick fuzzy arms" from above and "a blur" at arm's length whatever is on it:
+    so, against what `near-instances.ts` says of every other kind (what is drawn everywhere goes on
+    being drawn under the finer shape), **a tuft's cards give way near the eye** to a dense tussock of
+    blades drawn for the few nearest (five blind pairs of five). And **the card's picture is drawn from
+    that tussock itself**. The cards first wore real tufts of the meadow grass, scanned side on, which
+    took four blind pairs of five as stills; and then, with the near tussocks ours, a full pale fuzzy
+    mound shrank away at five paces and a flat, darker, sparse starburst stood in its place: "the
+    transitions on the grass are far too obvious and jarring" (Ryan, the same evening; three judges had
+    written "near and far are two different plants" and it was shipped all the same). **What is drawn far
+    off is made from what is drawn near, not beside it**: then they cannot be two plants. A walk up to
+    the thing, a picture every half metre (`tools/look/walk-up.ts`), shows it where five pairs of stills
+    at chosen distances did not. "Better though could still be improved" (Ryan, 21 December 2026), and
+    measured, three things still changed: every one of three crossed cards bore the whole tussock, so a
+    tuft was drawn three times over and 30 levels darker than its blades; two of the three showed
+    blades that stood nowhere near; and the blades *grew* out of the ground while the cards *sank* into
+    it, which is what the eye caught. So now **each blade is on one card**, the one it runs nearest to
+    (three upright and one lying, for the blades that lie out: `createTussocksCards`,
+    `drawTussockOnCards`), and all a tuft's cards together are its tussock once over, each blade within
+    a few fingers of where it is; and the two forms **change places dot by dot between seven metres and
+    three, neither changing size** (`changingPlacesNear` in `dissolving.ts`). What one tussock lays on
+    the picture, step by step of a walk up to it with its distance taken out, changes half as much from
+    step to step as it did, and no longer goes down and up again. What the near tussocks cost is triangles (a pool of 18 to 40
+    of two to four thousand each), which the phone has shown it has to spare where it has not the dots
+    (`docs/DEVICE_NOTES.md`). A cut-out picture of things a dot or two wide is sent to the graphics card
+    as dots with its clear ones coloured (`keepCoverageFarOff`'s `colouredToItsEdges`): a canvas keeps
+    no colour where it is clear, and every blade had a black rim.
+51. **What is drawn by the hundred is drawn with nothing to spare: corners shared, cards cut to their leaves,
+    small squares, and of the nearest things only those in view.** The phone read 33 frames a second in the
+    island's middle and 45 in the water (Ryan, 21 December 2026: "changes that would not affect visuals
+    much or ideally performance optimizations that improve visuals"). Counted, a frame was spending most
+    of what it spent on nothing. (1) *Corners.* Every shape was loose triangles, each corner given to
+    every triangle that met there: 2,459 thousand corners at the hedge where 1,194 thousand were
+    different. A phone's card writes each corner it works out to memory and reads it back. They are
+    shared now where a shape is handed to be drawn in squares or pools (`src/world/shared-corners.ts`),
+    only corners alike to the last bit: no picture changes. (2) *Cards.* A sprig's card was its picture's
+    whole square, and a fifth of that is leaf: at the hedge every dot of the screen was worked out 13.7
+    times over, 11.4 of them for the hedge's cards. Each is cut to an outline found from the leaves
+    themselves (`src/world/plants/sprig-outlines.ts`), of eight corners for the hedge and of four, which
+    costs no triangle, for the trees and from afar: 8.1 times over. The plants are still placed by the
+    whole square (`extent` in `plant-shape.ts`): measured by the cut cards, two hundred more found room
+    and the island was planted afresh. (3) *Squares.* A square is drawn with its full shape while any of
+    it is near enough, so its side is how much further off than meant the full shape goes on: 32 m, for a
+    lily's shape meant for within 14. They are 14 m, 16 for palms and coral. (4) *The nearest things* are
+    chosen all round the eye, and an upright phone sees forty degrees: only those in view are handed over
+    (`TO_SPARE` in `near-instances.ts`), a sixth of the frame in the hedge and the grove. (5) *Small
+    things:* the law of refraction was worked out for every corner drawn onto the screen and multiplied
+    by nought (`water-as-fog.ts`); every reef fish within 70 m was drawn twice from the middle of the
+    land; twigs under a shrub's roof of leaves had two pieces for a bow that nobody sees. Together the
+    corners are down by 52 to 73 in the hundred at six spots and the triangles by 16 to 41, and a fresh
+    judge of five shuffled pairs saw no difference in any. More squares are more objects, and three.js
+    works out afresh at every frame where each one is: the program took a third longer until the squares,
+    which never move, were left out of that (`squares` in `instance-cells.ts`), and takes now what it did.

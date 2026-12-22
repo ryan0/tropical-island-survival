@@ -35,6 +35,33 @@ export const worldConfig = {
   },
 
   /**
+   * Where a spot lies on the ring of land, for the plants (islet-zones.ts). The back of each
+   * beach, where the plants begin, is where the ground first reaches these heights, looked for
+   * from a little beyond the island's edge over this distance in. How hard the sea's salt beats on
+   * a shore: where the trade wind blows straight onto the land, this share of what the swell's own
+   * shore takes; and this much even in the lee. And the grove of tall trees in the home islet's
+   * middle: between these directions from the atoll's centre (degrees: home is at 90, due south,
+   * and the grove east of it), at least so far behind each beach, its edge soft over so many
+   * metres and wandering in and out by so many.
+   */
+  isletZones: {
+    oceanBeachBack: 1.6,
+    lagoonBeachBack: 1.25,
+    searchedFromBeyond: 6,
+    searchedOver: 130,
+    exposureToTheWind: 0.8,
+    exposureInTheLee: 0.25,
+    grove: {
+      fromDirection: 43,
+      toDirection: 75,
+      behindOceanBeach: 15,
+      behindLagoonBeach: 6,
+      edge: 3,
+      edgeWanders: 2.5,
+    },
+  },
+
+  /**
    * The picture of noise that the ground's patterns are read from (ground-noise.ts): how many
    * cells of the noise it holds across before it repeats, and how many dots it gives each cell.
    * A pattern read at 0.2 cells a metre repeats every 320 m. And the dots across of the picture of
@@ -66,7 +93,8 @@ export const worldConfig = {
    * in metres, centred on the atoll, and its dots across: under a metre each, where the smallest
    * crown it marks is some 3 m across.
    */
-  treeCoverMap: { span: 400, size: 512 },
+  // (a dot is two fifths of a metre: at twice that, a trunk's foot was too small to mark)
+  treeCoverMap: { span: 400, size: 1024 },
 
   /**
    * The pictures of what lies on the ground (ground-tiles/): the share of each its things cover
@@ -115,6 +143,11 @@ export const worldConfig = {
      * nothing. Smaller tiles leave out more, at one more draw for each tile in view.
      */
     tileSide: 80,
+    /**
+     * In the picture of what is under the sea, a tile whose nearest point is further than this
+     * from the eye (m) is drawn in its coarser triangles (terrain-shape.ts).
+     */
+    coarserBeyond: 90,
     /** The sea floor beyond the reef: the lowest the island's shape goes. */
     seaFloor: -30.49,
     /** Dots along each side of the grit picture, and how many times it repeats across the ground. */
