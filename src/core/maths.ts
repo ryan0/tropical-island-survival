@@ -5,6 +5,7 @@ export type Rgb = readonly [red: number, green: number, blue: number];
 
 /** A full turn, in radians. */
 export const FULL_TURN = Math.PI * 2;
+export const HALF_TURN = Math.PI;
 
 export function clamp(value: number, low: number, high: number): number {
   return value < low ? low : value > high ? high : value;

@@ -43,7 +43,7 @@ import {
   whiteWaterAt,
   whiteWaterHeight,
 } from 'virtual:wave-timing';
-import { clamp, FULL_TURN, mix, smoothstep } from '../core/maths';
+import { clamp, mix, smoothstep } from '../core/maths';
 import type { IslandShape } from '../world/island-shape';
 import { seaConfig, type Swell } from './sea-config';
 import type { SeaFloorPictures } from './sea-floor-pictures';
@@ -79,7 +79,6 @@ export interface WaveModel {
 }
 
 const { swells, level } = seaConfig;
-const HALF_TURN = FULL_TURN / 2;
 // The swell fades out over the last of the wave mesh (waves.glsl's swellReaching).
 const meshEnds = waterConfig.waveMesh.rows.outerEdge;
 const meshFadesFrom = meshEnds - waterConfig.waveMesh.rows.swellFadesOver;
@@ -94,24 +93,12 @@ const WAVE_MESH_STARTS_UP_THE_BEACH = 9;
 const BEACH_CURVE_LENGTH = 55;
 const BEACH_CURVE_DEPTH = 5;
 
-/** GLSL's mod: the remainder that takes the sign of `y`. */
-function mod(x: number, y: number): number {
-  return x - y * Math.floor(x / y);
-}
-
-/** The directions the breaker's own mesh can follow a crest in (crest-picture.ts). */
-export interface BreakerArc {
-  readonly middle: number;
-  readonly halfWidth: number;
-}
-
 // Where the crests of the two swells cross they stand up higher (waves.glsl).
 const CROSSING_STANDS = 0.3;
 
 export function createWaveModel(
   island: IslandShape,
   seaFloor: SeaFloorPictures,
-  breakerArc: BreakerArc,
   /** How big each swell is now, as a share of its usual size: read at every call (sea-state.ts). */
   swellStrengths: { readonly x: number; readonly y: number },
 ): WaveModel {
@@ -130,6 +117,8 @@ export function createWaveModel(
     th: 0,
     /** The sea floor's depth. */
     depth: 0,
+    /** How well the breaker's mesh can follow the main swell's crest here, 0 to 1. */
+    followed: 0,
     /** Metres a second: how fast the swell travels here. */
     speed: 0,
     /** The depth on the beach, as the swash feels it. */
@@ -179,13 +168,6 @@ export function createWaveModel(
     );
   }
 
-  /** How far inside the breaker's arc a direction lies: 1 inside, 0 outside (waves.glsl's). */
-  function inBreakerArc(th: number): number {
-    const { middle, halfWidth } = breakerArc;
-    const fromMiddle = Math.abs(mod(th - middle + HALF_TURN, FULL_TURN) - HALF_TURN);
-    return 1 - smoothstep(halfWidth - 0.12, halfWidth - 0.04, fromMiddle);
-  }
-
   // Adds one swell's wave to the surface height `surface` and returns the sum; what it finds of
   // breaking goes into `spot`. `turns` is the swell's crests gone by here, `fullSize` its size
   // here before sets. (waves.glsl's waveOfTrain, without the foam.)
@@ -196,7 +178,7 @@ export function createWaveModel(
     turns: number,
     fullSize: number,
   ): number {
-    const { th, depth, speed, depthAtBeach, gate, since0, since1, since2, since3 } = site;
+    const { th, depth, followed, speed, depthAtBeach, gate, since0, since1, since2, since3 } = site;
     const { variety, period } = swell;
     const waveSize = sizeOfWave(fullSize, th, turns, variety);
     const usualSize = usualSizeOfWave(fullSize, turns, variety);
@@ -248,7 +230,7 @@ export function createWaveModel(
     const plunging =
       plungingFor(shoalingSeconds(since0, since1, since2, since3, breakingDepth)) *
       swell.canPlunge *
-      inBreakerArc(th) *
+      followed *
       gate;
     const bigEnough = smoothstep(0.05, 0.3, height);
     const inHeights = fromCrest / Math.max(height, 0.2);
@@ -310,6 +292,7 @@ export function createWaveModel(
       const delay1 = read(floorValues, 1);
       site.th = th;
       site.depth = read(floorValues, 2);
+      site.followed = read(floorValues, 3);
       site.speed = swellSpeed(site.depth);
       site.depthAtBeach = clamp(-ground, 0.12, 6);
       site.gate = smoothstep(-1.5, 0.3, offBeach);

@@ -78,7 +78,7 @@ void main() {
   float cameFrom = fract((th - uFoamCentreBefore) / FULL_TURN + 0.5) - 0.5;
   float wasHeld = step(abs(cameFrom) * FOAM_TIMES_ROUND, 0.5 - 2.0 / FOAM_DOTS.x) * (1.0 - uStartsAfresh);
   vec4 before = texture2D(uFoamBefore, onPicture);
-  if (wasHeld < 0.5) before = leftByWavesGoneBy(p, th, sea.z, seaFloor);
+  if (wasHeld < 0.5) before = leftByWavesGoneBy(p, th, offBeachOf(shoreH(p.x, p.y)), seaFloor);
 
   float foam = before.r;
   float bubbles = before.g;

@@ -206,12 +206,11 @@ uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloor
 uniforms.uShoreRound.value = createShoreRoundPicture();
 const crests = createCrestPicture(seaFloor, breakLineFromCentre);
 uniforms.uCrests.value = crests.texture;
-uniforms.uBreakerArc.value.set(crests.arc.middle, crests.arc.halfWidth);
 uniforms.uBreakerShapes.value = createBreakerShapes().texture;
 uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
 uniforms.uSurfPuffs.value = createSurfPuffsPicture(surfPuffs);
 const seaState = createSeaState(uniforms.uSwellStrengths.value);
-const waves = createWaveModel(island, seaFloor, crests.arc, uniforms.uSwellStrengths.value);
+const waves = createWaveModel(island, seaFloor, uniforms.uSwellStrengths.value);
 const waterMaterials = createWaterMaterials({
   uniforms,
   cloudShadeSpan,
@@ -238,7 +237,7 @@ const breaker = createBreaker({
   createMaterial: waterMaterials.create,
   uniforms,
   breakerDefines: waterMaterials.breakerDefines,
-  arc: crests.arc,
+  crestFollowed: seaFloor.crestFollowed,
   breakLineFromCentre,
   uBreakerShown: uniforms.uBreakerShown,
 });
@@ -476,7 +475,7 @@ const debugPanel = createDebugPanel(
   document.body,
   () => [
     ...framesFound,
-    ...describeBuild(renderer, build, water, quality, seaFloor, crests, breaker),
+    ...describeBuild(renderer, build, water, quality, seaFloor, breaker),
     describeSpeed(renderer, frameMeter),
     describeEye(camera.position, island),
     FLYING_KEYS,
@@ -564,7 +563,6 @@ testHooks.install({
   swellStrengths: uniforms.uSwellStrengths.value,
   waveShaderSource: waterMaterials.waveShaderSource,
   seaFloor,
-  breakerArc: crests.arc,
   breakerFrontPoint: frontPoint,
   standing: () => standingRoom.count(),
   setWaveTime(time) {

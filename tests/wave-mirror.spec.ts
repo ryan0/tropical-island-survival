@@ -98,8 +98,6 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
     }
     gl.uniform1i(uniform(unit === 0 ? 'uSeaFloor' : 'uBreakTimes'), unit);
   });
-  // (and the arc the breaker's own mesh covers, in which alone a wave throws a lip)
-  gl.uniform2f(uniform('uBreakerArc'), hooks.breakerArc.middle, hooks.breakerArc.halfWidth);
   gl.uniform2f(uniform('uSwellStrengths'), hooks.swellStrengths.x, hooks.swellStrengths.y);
   // (a line reaches from up the beach out across the whole reef to the drop-off)
   const metresBetweenSamples = 1;

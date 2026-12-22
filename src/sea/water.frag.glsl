@@ -147,12 +147,14 @@ const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
 const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
 #ifdef WATER_STANDS_STEEP
-// Piled white water: how far this point is part of it, 0 to 1; how far along the wave's cross-section it lies, in
-// metres; and how high up its front, 0 at its foot to 1 at its top. (A breaking wave's, breaker.vert.glsl, and in the
-// sea's own mesh the small bores that it draws.)
-centroid varying vec3 vWhiteMass;
+// A broken wave run on as a bore: how white the wave is here, 0 to 1; how many metres behind its crest this point lies;
+// how high it stands there, in metres; how many metres along the reef from here its crest is, square to it.
+centroid varying vec4 vBore;
 #endif
 #ifdef WATER_IS_BREAKER
+// The heap of white water that a landed lip throws up: how far this point is part of it, 0 to 1; how far along the
+// wave's cross-section it lies, in metres; and how high up its front, 0 at its foot to 1 at its top.
+centroid varying vec3 vWhiteMass;
 // How far a breaking wave has carried this water along with it, in metres.
 centroid varying float vWaterCarried;
 centroid varying vec4 vLip;
@@ -414,15 +416,18 @@ const float MASS_FROTH_TILT = 0.45;
 const float MASS_GRAIN_FINER = 13.0;
 const float MASS_GRAIN_TILT = 0.4;
 const vec2 MASS_LIT = vec2(0.62, 0.30);
-// A small bore, drawn by the sea's own mesh, is the same white water. The mesh is far too coarse for its front, half a
-// metre long: it is shaped dot by dot, by how far each lies behind the crest. Its billows are so many times as fine as
-// the big wave's (a whole number, for the picture goes round the atoll), and drawn out down its front, which falls.
-const float BORE_BILLOWS_FINER = 3.0;
-const float BORE_BILLOWS_DOWN_FRONT = 0.6;
-// Its foot lies so far ahead of the crest (metres), the billows bulge it out and in by so much, and it is heaped as far
-// behind the crest as between these; from there the foam lies on the water.
-const float BORE_FOOT = 0.75;
-const float BORE_BULGES = 1.3;
+// Run on in over the reef, that heap sinks to a bore, and a small wave is one from the start: the same white water, on a
+// front that the meshes are too coarse for. It is shaped dot by dot, by how far each lies behind the crest. The lower
+// it is the less there is of the great billows: a bore this high (metres) has froth and grain only, one this high all
+// three. (So the breaker's mesh and the sea's draw one bore alike, whichever has it.)
+const vec2 BORE_HAS_BILLOWS = vec2(0.35, 0.85);
+const float BORE_GRAIN_TILT = 0.45;
+// Its foot lies so many times its height ahead of its crest, but within these (metres); the billows bulge it out and in
+// by so many metres, on a low one and on a high; and it is heaped as far behind the crest as between these, for a low
+// one; from there the foam lies on the water.
+const float BORE_FOOT = 2.1;
+const vec2 BORE_FOOT_WITHIN = vec2(0.6, 1.9);
+const vec2 BORE_BULGES = vec2(1.3, 1.9);
 const vec2 BORE_HEAPED_TO = vec2(0.2, 1.8);
 // It is white where the wave model says the wave is so much so, and is left to the shore's own rules this near the
 // beach (metres).
@@ -1159,52 +1164,63 @@ void main() {
   float lipVeil = smoothstep(LIP_VEILS_WHITE.x, LIP_VEILS_WHITE.y, 0.5 * lipVeils.b + 0.5 * lipVeilsFiner.b);
   float lipTop = LIP_TOP_WHITER * (1.0 - smoothstep(LIP_TOP.x, LIP_TOP.y, vLip.x));
   float lipWhite = clamp(0.10 + 0.74 * lipVeil + lipTop + LIP_THREADS_SHOW * (lipThread - 0.5) * 2.0, 0.0, 1.0);
-  vec2 onBillows = billowsPlace(directionFromCentre, vWhiteMass.y);
-  vec4 massPuffs = texture2D(uBillows, onBillows);
-  vec4 massFroth = texture2D(uBillows, onBillows * MASS_FROTH_FINER + vec2(0.37, uTime * 0.11));
-  vec4 massGrain = texture2D(uBillows, onBillows * MASS_GRAIN_FINER + vec2(uTime * 0.05, 0.61));
-  // (the slope of the heap: along the shore, and along the cross-section)
-  vec2 massSlope = (massPuffs.rg - 0.5 + MASS_FROTH_TILT * (massFroth.rg - 0.5) + MASS_GRAIN_TILT * (massGrain.rg - 0.5))
-    * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN);
-  float massOpenness = 0.45 * massPuffs.a + 0.30 * massFroth.a + 0.25 * massGrain.a;
-  float whiteMass = vWhiteMass.x * awayFromSeam;
-  float massHeightsUp = vWhiteMass.z;
   float ofLip = vLip.z * awayFromSeam;
   float tornBack = LIP_TORN * (0.6 * lipVeilsFiner.b + 0.4 * lipBroad.b) * vLip.w;
   if (vLip.w > 0.05 && vLip.x > 1.0 - tornBack) discard;
   float lipGroove = (0.6 * (lipFine.r - 0.5) + 0.7 * (lipBroad.r - 0.5)) * ofLip * (1.0 - smoothstep(0.15, 0.6, vLip.x));
   #else
+  float ofLip = 0.0;
+  float lipWhite = 0.0;
+  float lipThread = 0.5;
+  float lipGroove = 0.0;
+  #endif
+  // White water: the heap a landed lip throws up, while the breaker's mesh stands as one (`ofBore` 0), and the bore that
+  // it sinks to, and that small waves are (1).
   #ifdef WATER_STANDS_STEEP
-  // (The front of a small bore is the same white water, its billows smaller.)
-  float downFront = min(vWhiteMass.y, 0.0) * BORE_BILLOWS_DOWN_FRONT + max(vWhiteMass.y, 0.0);
-  vec2 onBillows = billowsPlace(directionFromCentre, downFront) * BORE_BILLOWS_FINER;
+  #ifdef WATER_IS_BREAKER
+  float heaped = clamp(vWhiteMass.x, 0.0, 1.0) * awayFromSeam;
+  float heapHeightsUp = vWhiteMass.z;
+  float alongSection = vWhiteMass.y;
+  #else
+  float heaped = 0.0;
+  float heapHeightsUp = 1.0;
+  float alongSection = boreAlongSection(vBore.y);
+  #endif
+  float ofBore = 1.0 - heaped;
+  float directionOfCrest = directionFromCentre + vBore.w / distanceFromCentre;
+  vec2 onBillows = billowsPlace(directionOfCrest, alongSection);
   vec4 massPuffs = texture2D(uBillows, onBillows);
   vec4 massFroth = texture2D(uBillows, onBillows * MASS_FROTH_FINER + vec2(0.37, uTime * 0.11));
-  vec2 massSlope = (massPuffs.rg - 0.5 + MASS_FROTH_TILT * (massFroth.rg - 0.5))
-    * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN * BORE_TILT);
-  float massOpenness = 0.6 * massPuffs.a + 0.4 * massFroth.a;
-  float boreBulge = BORE_BULGES * (0.8 * massPuffs.a + 0.2 * massFroth.a - 0.5);
-  float boreThick = noise(vec2(directionFromCentre * BORE_UNEVEN_ROUND, 0.31 * vWhiteMass.y + 7.3)) - 0.5;
+  vec4 massGrain = texture2D(uBillows, onBillows * MASS_GRAIN_FINER + vec2(uTime * 0.05, 0.61));
+  float hasBillows = max(heaped, smoothstep(BORE_HAS_BILLOWS.x, BORE_HAS_BILLOWS.y, vBore.z));
+  // (the slope of the heap: along the shore, and along the cross-section)
+  vec2 massSlope = ((massPuffs.rg - 0.5) * hasBillows + (massFroth.rg - 0.5) * mix(1.0, MASS_FROTH_TILT, hasBillows)
+    + (massGrain.rg - 0.5) * mix(BORE_GRAIN_TILT, MASS_GRAIN_TILT, hasBillows))
+    * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN) * mix(BORE_TILT, 1.0, hasBillows);
+  float massOpenness = mix(0.6 * massFroth.a + 0.4 * massGrain.a,
+    0.45 * massPuffs.a + 0.30 * massFroth.a + 0.25 * massGrain.a, hasBillows);
+  float boreBulge = mix(BORE_BULGES.x * (0.8 * massFroth.a + 0.2 * massGrain.a - 0.5),
+    BORE_BULGES.y * (0.6 * massPuffs.a + 0.3 * massFroth.a + 0.1 * massGrain.a - 0.5), hasBillows);
+  float boreThick = noise(vec2(directionOfCrest * BORE_UNEVEN_ROUND, 0.31 * vBore.y + 7.3)) - 0.5;
   float boreHere = awayFromSeam * smoothstep(BORE_ENDS_OFF_BEACH.x, BORE_ENDS_OFF_BEACH.y, metresOffBeach);
-  float behindFoot = vWhiteMass.y + BORE_FOOT + boreBulge + BORE_UNEVEN * boreThick;
-  float whiteMass = boreHere * smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, vWhiteMass.x + 0.4 * boreBulge + 0.6 * boreThick)
+  float boreFoot = clamp(BORE_FOOT * vBore.z, BORE_FOOT_WITHIN.x, BORE_FOOT_WITHIN.y);
+  float behindFoot = vBore.y + boreFoot + boreBulge + BORE_UNEVEN * boreThick;
+  float boreWhite = boreHere * smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, vBore.x + 0.4 * boreBulge + 0.6 * boreThick)
+    * smoothstep(0.08, 0.25, vBore.x)
     * smoothstep(-0.05, 0.10, behindFoot)
-    * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, vWhiteMass.y - boreBulge - 2.0 * boreThick));
-  float massHeightsUp = smoothstep(-0.35, BORE_FOOT + 0.2, behindFoot);
+    * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, vBore.y - boreBulge - 2.0 * boreThick));
+  float whiteMass = max(heaped, boreWhite);
+  float massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
   // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
   // now taking along, its foot was drawn out into teeth.)
-  float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, vWhiteMass.y)) * boreHere * step(0.003, vWhiteMass.x);
+  float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, vBore.y)) * boreHere * smoothstep(0.02, 0.22, vBore.x) * ofBore;
   waveFoam = mix(waveFoam, max(whiteMass, foamLyingHere), aheadOfCrest);
   #else
   vec2 massSlope = vec2(0.0);
   float massOpenness = 1.0;
   float whiteMass = 0.0;
   float massHeightsUp = 1.0;
-  #endif
-  float ofLip = 0.0;
-  float lipWhite = 0.0;
-  float lipThread = 0.5;
-  float lipGroove = 0.0;
+  float ofBore = 0.0;
   #endif
 
   // One slow reading, 250 m across and drifting, for the wind's gusts and slicks (below).
@@ -1930,10 +1946,9 @@ void main() {
       foam *= mix(mix(THIN_FOAM_HIDES, THIN_FOAM_HIDES_ON_SAND, onSand), 1.0, max(thickFoam, whiteMass));
       #ifdef WATER_IS_BREAKER
       float tornHere = smoothstep(MASS_TORN_WHERE.x, MASS_TORN_WHERE.y, foamBroad.b);
-      foam *= 1.0 - MASS_TORN * whiteMass * tornHere * (1.0 - smoothstep(0.35, 0.72, massOpenness));
+      foam *= 1.0 - MASS_TORN * heaped * tornHere * (1.0 - smoothstep(0.35, 0.72, massOpenness));
       #endif
-      // (the white mass a little less than the whitest, or its sunlit tops lose their shape)
-      vec3 foamThickness = mix(THIN_FOAM, vec3(1.08 - 0.05 * whiteMass), max(thickFoam, whiteMass));
+      vec3 foamThickness = mix(THIN_FOAM, vec3(1.02), max(thickFoam, whiteMass));
       // (the foam is lit as a rougher surface than the water: the ripples' tilt counts for more close up, and the lace
       // and the streaks give it lumps of its own)
       vec3 rippleTilt = vec3(-foamSlope.x, 0.0, -foamSlope.y)
@@ -1951,18 +1966,14 @@ void main() {
       // shaded where they turn away and in the creases between them - a pale shade, not the blue-grey of thin foam.)
       vec3 alongShore = vec3(-xz.y, 0.0, xz.x) / max(distanceFromCentre, 1e-3);
       vec3 massTilt = -(alongShore * massSlope.x + cross(waveNormal, alongShore) * massSlope.y);
-      #if defined(WATER_STANDS_STEEP) && !defined(WATER_IS_BREAKER)
-      massTilt.xz -= xz / max(distanceFromCentre, 1e-3) * BORE_FRONT_TILT * (1.0 - massHeightsUp);
-      #endif
+      massTilt.xz -= xz / max(distanceFromCentre, 1e-3) * BORE_FRONT_TILT * (1.0 - massHeightsUp) * ofBore;
       vec3 foamNormal = normalize(waveNormal + (rippleTilt + lumps) * laidFromAbove
         + steepLumps * piledUp * (1.0 - whiteMass) + massTilt * whiteMass);
       float facesSun = dot(foamNormal, uSunDirection);
       vec3 foamShade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
       foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
       float massLit = MASS_LIT.x + MASS_LIT.y * facesSun;
-      #if defined(WATER_STANDS_STEEP) && !defined(WATER_IS_BREAKER)
-      massLit -= BORE_HOLLOWS * (1.0 - smoothstep(0.25, 0.75, massOpenness));
-      #endif
+      massLit -= BORE_HOLLOWS * (1.0 - smoothstep(0.25, 0.75, massOpenness)) * ofBore;
       foamShade = mix(foamShade, whiteWaterLight(massLit, massHeightsUp), whiteMass);
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
       foamShade = mix(foamShade, SHEET_LIT_THROUGH * (0.86 + 0.28 * fallingStreak), 0.75 * fallingSheet * uDaylight);

@@ -9,7 +9,6 @@ import type {
 import type { Breaker } from '../sea/breaker';
 import type { FoamPicture } from '../sea/foam-picture';
 import type { CrestLine } from '../sea/crest-line';
-import type { CrestPicture } from '../sea/crest-picture';
 import type { SeaFloorPictures } from '../sea/sea-floor-pictures';
 import type { Body } from '../player/body';
 import type { Spray } from '../sea/spray';
@@ -62,7 +61,6 @@ export function describeBuild(
   water: Water,
   quality: AutomaticQuality,
   seaFloor: SeaFloorPictures,
-  crests: CrestPicture,
   breaker: Breaker,
 ): string[] {
   const context = renderer.getContext();
@@ -71,7 +69,7 @@ export function describeBuild(
     `build v${build.version} · ${build.commit} · WebGL${webGl} · frag highp bits ${fragmentPrecisionBits(context)} · three precision ${renderer.capabilities.precision}`,
     `GPU: ${graphicsCardName(context)}`,
     `water: ${water.waveMeshDescription} · breaker ${breaker.description} · quality stage ${quality.stage} · pixel ratio ${renderer.getPixelRatio()}`,
-    `sea floor pictures: ${seaFloor.size} dots across, made in ${seaFloor.madeInMilliseconds.toFixed(0)} ms · a crest found in ${(crests.shareOfDirectionsFound * 100).toFixed(0)}% of directions`,
+    `sea floor pictures: ${seaFloor.size} dots across, made in ${seaFloor.madeInMilliseconds.toFixed(0)} ms`,
   ];
 }
 

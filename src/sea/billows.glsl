@@ -12,6 +12,12 @@ const float BILLOWS_SPAN = 8.7;
 // They roll down the wave's front as it goes, so many metres a second.
 const float BILLOWS_ROLL = 1.5;
 
+// On a bore they are drawn out down its front, which falls: its metres ahead of the crest count for so much less there.
+const float BORE_BILLOWS_DOWN_FRONT = 0.9;
+float boreAlongSection(float behindCrest) {
+  return min(behindCrest, 0.0) * BORE_BILLOWS_DOWN_FRONT + max(behindCrest, 0.0);
+}
+
 vec2 billowsPlace(float direction, float alongSection) {
   return vec2(direction * BILLOWS_ROUND, (alongSection + uTime * BILLOWS_ROLL) / BILLOWS_SPAN);
 }

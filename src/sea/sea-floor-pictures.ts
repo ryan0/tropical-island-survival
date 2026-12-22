@@ -13,8 +13,9 @@ import {
   breakDepth3,
   swellSpeed,
 } from 'virtual:wave-timing';
-import { smoothstep } from '../core/maths';
+import { FULL_TURN, smoothstep, wrap } from '../core/maths';
 import type { GroundHeight } from '../world/landmarks';
+import { howWellFollowed, type ArrivalAt } from './crest-rays';
 import { seaConfig } from './sea-config';
 
 // The sea floor as the waves know it. The waves have no formula of their own for where the water
@@ -56,15 +57,17 @@ export interface SeaFloorPictures {
   /** Metres across, centred on the atoll; and dots across. */
   readonly span: number;
   readonly size: number;
-  /** Each dot: the delay of swell 0, the delay of swell 1, the depth, how nearly swell 0 heads inshore. */
+  /** Each dot: the delay of swell 0, the delay of swell 1, the depth, how well swell 0's crest is followed (0 to 1). */
   readonly floor: DataTexture;
   /** Each dot: seconds since the main swell first crossed each of the four break depths. */
   readonly breaks: DataTexture;
   /** The pictures' numbers for the program, exactly as the textures hold them. */
   readonly floorValues: Float32Array;
   readonly breakValues: Float32Array;
-  /** When the main swell reaches each dot, in seconds: the crest picture is made from it. */
-  readonly mainArrival: Float32Array;
+  /** When the main swell reaches a spot, in seconds: the crest picture is made from it. */
+  readonly mainArrivalAt: ArrivalAt;
+  /** How well the breaker's mesh can follow that swell's crest in a direction, 0 to 1 (crest-rays.ts). */
+  readonly crestFollowed: (direction: number) => number;
   /** Metres a second in the open sea: a swell's delay is how far behind this it has fallen. */
   readonly openSeaSpeed: number;
   /** How long the pictures took to make, for the debug panel. */
@@ -378,6 +381,23 @@ function asTexture(values: Float32Array): DataTexture {
   return texture;
 }
 
+/** What a picture of one number a dot says anywhere, read between its dots. */
+function readBetweenDots(values: Float32Array): (x: number, z: number) => number {
+  const last = size - 1;
+  return (x, z) => {
+    const across = Math.min(last, Math.max(0, ((x + span / 2) / span) * size - 0.5));
+    const down = Math.min(last, Math.max(0, ((z + span / 2) / span) * size - 0.5));
+    const column = Math.min(last - 1, Math.floor(across));
+    const row = Math.min(last - 1, Math.floor(down));
+    const alongRow = across - column;
+    const alongColumn = down - row;
+    const at = row * size + column;
+    const near = values[at] * (1 - alongRow) + values[at + 1] * alongRow;
+    const far = values[at + size] * (1 - alongRow) + values[at + size + 1] * alongRow;
+    return near * (1 - alongColumn) + far * alongColumn;
+  };
+}
+
 /**
  * @param breakLineFromCentre How far from the atoll's centre the line the swell's waves break on lies, in a direction.
  */
@@ -397,6 +417,10 @@ export function createSeaFloorPictures(
   const mainArrival = arrivalTimes(depth, mainSwell.towards, openSeaSpeed, breakLineFromCentre);
   const secondArrival = arrivalTimes(depth, secondSwell.towards, openSeaSpeed, breakLineFromCentre);
   const breakValues = timesSinceCrossing(depth, mainArrival);
+  const mainArrivalAt = readBetweenDots(mainArrival);
+  const followed = howWellFollowed(mainArrivalAt, breakLineFromCentre);
+  const crestFollowed = (direction: number) =>
+    followed[wrap(Math.floor((direction / FULL_TURN + 0.5) * followed.length), followed.length)];
 
   // A swell's delay is how far it has fallen behind a swell crossing open sea: a small number,
   // which a half float holds finely, where the arrival time itself is a large one.
@@ -411,6 +435,7 @@ export function createSeaFloorPictures(
       floorValues[at * CHANNELS] = delay(mainArrival, mainSwell.towards);
       floorValues[at * CHANNELS + 1] = delay(secondArrival, secondSwell.towards);
       floorValues[at * CHANNELS + 2] = depth[at];
+      floorValues[at * CHANNELS + 3] = crestFollowed(Math.atan2(z, x));
     }
   }
 
@@ -423,7 +448,8 @@ export function createSeaFloorPictures(
     breaks,
     floorValues,
     breakValues,
-    mainArrival,
+    mainArrivalAt,
+    crestFollowed,
     openSeaSpeed,
     madeInMilliseconds: performance.now() - startedAt,
   };

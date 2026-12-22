@@ -19,7 +19,8 @@ centroid varying float vWaterBehind;   // metres of water behind the surface, le
 #ifdef WATER_STANDS_STEEP
 centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
 centroid varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
-centroid varying vec3 vWhiteMass;    // the front of a small bore: (how white the wave is here, 0..1; metres behind its crest; nothing)
+centroid varying vec4 vBore;    // a broken wave: (how white it is here, 0..1; metres behind its crest; its height in metres;
+                       // metres along the reef to where its crest is)
 #endif
 
 #include "waves"
@@ -60,13 +61,13 @@ void main() {
   float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
   float insideStrip = min(behindCrest + STRIP_AHEAD, STRIP_BEHIND - behindCrest);
   vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
-  vWhiteMass = vec3(0.0);
+  vBore = vec4(0.0);
   #endif
   if (uIsFlatSheet < 0.5) {
     vec2 p = wp.xz;
     vec4 wave = waveF(p, uTime);
-    float alongX = waveF(p + vec2(SLOPE_STEP, 0.0), uTime).x;
-    float alongZ = waveF(p + vec2(0.0, SLOPE_STEP), uTime).x;
+    vec4 alongX = waveF(p + vec2(SLOPE_STEP, 0.0), uTime);
+    vec4 alongZ = waveF(p + vec2(0.0, SLOPE_STEP), uTime);
 
     // The hard limit: the water stays within a few metres of its still level. If the GPU returns anything outside
     // that (huge, infinite or not-a-number), the vertex is simply left at rest, so no triangle can ever be stretched
@@ -75,12 +76,14 @@ void main() {
     float isWithinLimit = (abs(limited - wave.x) < 1e-5) ? 1.0 : 0.0;
     wp.y = isWithinLimit > 0.5 ? uSeaLevel + limited : uSeaLevel;
     vWaterNormal = isWithinLimit > 0.5
-      ? normalize(vec3(wave.x - alongX, SLOPE_STEP, wave.x - alongZ)) : vec3(0.0, 1.0, 0.0);
+      ? normalize(vec3(wave.x - alongX.x, SLOPE_STEP, wave.x - alongZ.x)) : vec3(0.0, 1.0, 0.0);
     vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(wave.x) : 100.0;
     // (a vertex left at rest is drawn as plain water, out past the surf)
-    vWaveState = isWithinLimit > 0.5 ? vec3(wave.y, wave.z, wave.x) : vec3(0.0, 60.0, 0.0);
+    vWaveState = isWithinLimit > 0.5 ? vec3(wave.y, offBeachOf(shoreH(p.x, p.y)), wave.x) : vec3(0.0, 60.0, 0.0);
     #ifdef WATER_STANDS_STEEP
-    vWhiteMass = vec3(whiteOfBore(wave.w) * isWithinLimit, behindCrestOfBore(wave.w), 0.0);
+    vec2 byCrest = squareToCrest(wave.z, vec2(alongX.z, alongZ.z), SLOPE_STEP, vec2(-outwards.y, outwards.x));
+    vBore = vec4(shareIn(wave.w, NO_WAVE_SO_HIGH) * isWithinLimit, byCrest.x, metresIn(wave.w, NO_WAVE_SO_HIGH),
+      byCrest.y);
     #endif
   }
   vWaterPosition = wp.xyz;

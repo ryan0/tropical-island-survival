@@ -47,7 +47,8 @@ vec4 crestOfWave(vec2 outwards, float th, float wavesAgo) {
     + wavesAgo * MAIN_SWELL_PERIOD;
   float momentInPicture = (sinceCrossing + CREST_SECONDS_BEFORE) / (CREST_SECONDS_BEFORE + CREST_SECONDS_AFTER);
   vec4 crest = texture2D(uCrests, vec2(th / FULL_TURN + 0.5, momentInPicture));
-  float isThere = crest.w * inBreakerArc(th)
+  float followed = texture2D(uSeaFloor, outwards * lineFromCentre / SEA_PICTURE_SPAN + 0.5).w;
+  float isThere = crest.w * followed
     * (1.0 - smoothstep(CREST_SECONDS_AFTER - CREST_LEFT_OVER, CREST_SECONDS_AFTER, sinceCrossing));
   return vec4(lineFromCentre + crest.x, crest.yz / max(length(crest.yz), 1e-4), isThere);
 }

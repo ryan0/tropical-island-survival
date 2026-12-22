@@ -9,7 +9,7 @@ import {
   type IUniform,
   type Scene,
 } from 'three';
-import { wrap } from '../core/maths';
+import { FULL_TURN, HALF_TURN, wrap } from '../core/maths';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
 import { seaConfig } from './sea-config';
 import cloudFragmentShader from './surf-cloud.frag.glsl';
@@ -19,8 +19,8 @@ import type { WaterSheet } from './water-materials';
 // The breaker's own mesh: a ribbon round the reef that keeps to the crest of the groundswell's
 // wave as it comes in, breaks and runs on, and is the sea along that strip: the sea's own mesh
 // leaves it out (crest-place.glsl). It has a lip with two sides (breaker.vert.glsl). It lies only
-// round the arc in which the crest picture can find a crest. It is cut into pieces, so that those
-// out of view are not drawn, and each piece exists at several levels of detail, chosen by how near
+// along the stretches of reef on which there is one crest to follow (crest-rays.ts), whichever way
+// the swell comes from. It is cut into pieces, so that those out of view are not drawn, and each piece exists at several levels of detail, chosen by how near
 // it is to the eye.
 //
 // With each piece goes the cloud its white water throws up: soft puffs that ride on it
@@ -36,8 +36,8 @@ export interface BreakerDependencies {
   /** The uniforms every shader shares, and the defines breaker-front.glsl needs: for the cloud. */
   uniforms: Record<string, IUniform>;
   breakerDefines: Readonly<Record<string, string>>;
-  /** The directions it can follow a crest in (crest-picture.ts). */
-  arc: { readonly middle: number; readonly halfWidth: number };
+  /** How well it can follow a crest in a direction, 0 to 1 (crest-rays.ts). */
+  crestFollowed: (direction: number) => number;
   /** How far from the atoll's centre the line its waves break on lies, in a direction. */
   breakLineFromCentre: (direction: number) => number;
   /** Set to 1 while the mesh is drawn, and the sea leaves out its strip. */
@@ -153,16 +153,48 @@ function detailLevel(distance: number): number {
   return config.levels.findIndex(({ within }) => distance < within);
 }
 
-export function createBreaker(dependencies: BreakerDependencies): Breaker {
-  const { scene, createMaterial, arc, breakLineFromCentre, uBreakerShown } = dependencies;
-  const { uniforms, breakerDefines } = dependencies;
-  // The columns are `columnsApart` metres apart along the line the waves break on.
-  const directions: number[] = [];
-  let direction = arc.middle - arc.halfWidth;
-  while (direction < arc.middle + arc.halfWidth) {
-    directions.push(direction);
+/**
+ * The stretches of reef along which the swell has a crest to follow, each as the directions of its
+ * columns, which are `columnsApart` metres apart along the line the waves break on.
+ */
+function stretchesFollowed(
+  crestFollowed: (direction: number) => number,
+  breakLineFromCentre: (direction: number) => number,
+): number[][] {
+  const stretches: number[][] = [];
+  let stretch: number[] = [];
+  const endStretch = () => {
+    if (stretch.length > 1) stretches.push(stretch);
+    stretch = [];
+  };
+  // (Round from where there is no crest, if there is such a place, so that no stretch is cut by the start.)
+  let from = -HALF_TURN;
+  while (from < HALF_TURN && crestFollowed(from) > 0) from += 0.01;
+  let direction = from;
+  while (direction < from + FULL_TURN) {
+    if (crestFollowed(direction) > 0) stretch.push(direction);
+    else endStretch();
     direction += config.columnsApart / breakLineFromCentre(direction);
   }
+  // (Followed all the way round, it closes on itself.)
+  if (stretch.length > 0 && crestFollowed(from) > 0) stretch.push(from + FULL_TURN);
+  endStretch();
+  return stretches;
+}
+
+/** A stretch cut into pieces: each shares its last column with the next one's first. */
+function piecesOf(stretch: readonly number[]): number[][] {
+  const pieces: number[][] = [];
+  for (let first = 0; first < stretch.length - 1; first += config.columnsInAPiece) {
+    pieces.push(stretch.slice(first, first + config.columnsInAPiece + 1));
+  }
+  return pieces;
+}
+
+export function createBreaker(dependencies: BreakerDependencies): Breaker {
+  const { scene, createMaterial, crestFollowed, breakLineFromCentre, uBreakerShown } = dependencies;
+  const { uniforms, breakerDefines } = dependencies;
+  const stretches = stretchesFollowed(crestFollowed, breakLineFromCentre);
 
   const onLine = (towards: number) =>
     new Vector3(Math.cos(towards), 0, Math.sin(towards)).multiplyScalar(
@@ -182,9 +214,7 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
   const group = new Group();
   scene.add(group);
   const pieces: Piece[] = [];
-  for (let first = 0; first < directions.length - 1; first += config.columnsInAPiece) {
-    // (a piece shares its last column with the next piece's first)
-    const ofPiece = directions.slice(first, first + config.columnsInAPiece + 1);
+  for (const ofPiece of stretches.flatMap(piecesOf)) {
     const ends = [ofPiece[0], ofPiece[ofPiece.length - 1]].map(onLine);
     const middle = onLine(ofPiece[Math.floor(ofPiece.length / 2)]);
     // The shader moves the piece's corners to the crest, which is never far from the line the
@@ -204,7 +234,7 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
   }
 
   return {
-    description: `${directions.length * config.rows} vertices in ${pieces.length} pieces`,
+    description: `${stretches.flat().length * config.rows} vertices in ${pieces.length} pieces, ${stretches.length} stretches of reef`,
     get isShown() {
       return group.visible;
     },

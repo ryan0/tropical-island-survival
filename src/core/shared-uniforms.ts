@@ -79,7 +79,6 @@ export type SharedUniforms = Record<string, IUniform> &
     uFoam: { value: Texture | null };
     uFoamCentre: { value: number };
     /** The directions that mesh can follow a crest in: the middle of their arc, and half its width. */
-    uBreakerArc: { value: Vector2 };
     /** The camera's position, for materials three.js does not give it to. */
     uCameraPosition: { value: Vector3 };
     /**
@@ -175,7 +174,6 @@ export function createSharedUniforms(
     uSwellStrengths: { value: new Vector2(1, 1) },
     uFoam: { value: null },
     uFoamCentre: { value: 0 },
-    uBreakerArc: { value: new Vector2() },
     uCameraPosition: { value: new Vector3() },
     uUnderWaterPicture: { value: null },
     uPictureDrawn: { value: 0 },

@@ -162,6 +162,11 @@ export const seaConfig = {
      * crosses the line, has no crest the breaker's mesh could follow.
      */
     steadyFor: 7,
+    /**
+     * The breaker's mesh lets go of a crest on the way to a direction in which there is none to
+     * follow: from so many radians off it is not held at all, to so many, where it is held whole.
+     */
+    followedFrom: [0.04, 0.12],
     /** The crest is looked for from so far outside that line to so far inside it, at steps this long (metres). */
     lookedForFrom: 60,
     lookedForTo: 110,
