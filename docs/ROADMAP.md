@@ -213,10 +213,12 @@ average of fourteen spots spread over the islet and 3 more at the middle one, bu
 21 more, the smooth leaf edges among it (62). Beside the grove's palms, where long fronds hang near the eye, it
 was a quarter to a half more before those edges came; fronds are cut to their leaflets for it (59).
 
-**What to do first next:** (1) Ryan looks, on the desktop and the phone: sheets 68 on, and `REFERENCE=1a99496
-npm run compare`. The phone must say the frame rate in the grove, over the fore reef and with the sky's new
-clouds; how the clouds and the longer fronds move; and what the panel's `hard leaf edges`, pressed off, does to
-the leaves and to the frame rate. (2) The breaking wave, which this sitting left out: it wants one of its own.
+*His word on it (22 December 2026):* "This is great!", with one fault, corals that hung hollow off edges, mended the
+same day (68, sheet 77); merged into `main` at his word.
+
+**What to do first next:** (1) agree the next step with him, from what follows. The phone has yet to say
+the frame rate in the grove, over the fore reef and with the sky's new clouds; how the clouds and the longer
+fronds move; and what the panel's `hard leaf edges`, pressed off, does to the leaves and to the frame rate. (2) The breaking wave, which this sitting left out: it wants one of its own.
 (3) What the judges still found wrong, the most seen first: a far palm's frond is a broad blade with even teeth,
 where a photograph shows separate, drooping leaflets with sky between them (narrower leaflets that hang further
 were tried and lost, 63), and its crown has too few fronds and is like its neighbour's (its green measures
