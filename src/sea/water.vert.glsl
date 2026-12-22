@@ -19,6 +19,7 @@ centroid varying float vWaterBehind;   // metres of water behind the surface, le
 #ifdef WATER_STANDS_STEEP
 centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
 centroid varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
+centroid varying vec3 vWhiteMass;    // the front of a small bore: (how white the wave is here, 0..1; metres behind its crest; nothing)
 #endif
 
 #include "waves"
@@ -59,10 +60,11 @@ void main() {
   float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
   float insideStrip = min(behindCrest + STRIP_AHEAD, STRIP_BEHIND - behindCrest);
   vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
+  vWhiteMass = vec3(0.0);
   #endif
   if (uIsFlatSheet < 0.5) {
     vec2 p = wp.xz;
-    vec3 wave = waveF(p, uTime);
+    vec4 wave = waveF(p, uTime);
     float alongX = waveF(p + vec2(SLOPE_STEP, 0.0), uTime).x;
     float alongZ = waveF(p + vec2(0.0, SLOPE_STEP), uTime).x;
 
@@ -77,6 +79,9 @@ void main() {
     vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(wave.x) : 100.0;
     // (a vertex left at rest is drawn as plain water, out past the surf)
     vWaveState = isWithinLimit > 0.5 ? vec3(wave.y, wave.z, wave.x) : vec3(0.0, 60.0, 0.0);
+    #ifdef WATER_STANDS_STEEP
+    vWhiteMass = vec3(whiteOfBore(wave.w) * isWithinLimit, behindCrestOfBore(wave.w), 0.0);
+    #endif
   }
   vWaterPosition = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;

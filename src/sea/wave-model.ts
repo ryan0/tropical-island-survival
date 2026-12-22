@@ -20,6 +20,7 @@ import {
   brokenAt,
   crestHalfLength,
   crestSinceBreaking,
+  crumblesLate,
   frontLengthOf,
   highestCarried,
   lipFallSeconds,
@@ -206,10 +207,9 @@ export function createWaveModel(
 
     const breakingDepth = breakingDepthOf(waveSize);
     const breakerHeight = breakerHeightOf(breakingDepth);
-    const brokeAgo = crestSinceBreaking(
-      sinceCrossing(since0, since1, since2, since3, breakingDepth),
-      sinceCrest,
-    );
+    const brokeAgo =
+      crestSinceBreaking(sinceCrossing(since0, since1, since2, since3, breakingDepth), sinceCrest) -
+      crumblesLate(th, Math.floor(turns), swell.canPlunge);
     const crestStage = stageOf(brokeAgo, lipFallSeconds(breakerHeight));
     const steepening = steepeningAt(crestStage);
     const broken = brokenAt(crestStage);

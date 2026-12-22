@@ -155,6 +155,16 @@ float stageOf(float sinceBreaking, float lipFall) {
     + max(sinceBreaking - lipFall, 0.0) / SECONDS_A_STAGE_AFTER;
 }
 
+// A wave that crumbles does not go white all along its crest at once: it starts in places and spreads from them. This is
+// by how many seconds this wave breaks later in this direction than the depth has it. (One that throws a lip breaks by
+// the reef's own points and bays: sea-floor-pictures.ts. canPlunge is the swell's own number, 1 for that one.)
+const float CRUMBLES_LATE = 0.85;
+float crumblesLate(float th, float wavesGoneBy, float canPlunge) {
+  float starts = sin(th * 41.0 + wavesGoneBy * 4.3 + 1.7 * sin(th * 17.0 - wavesGoneBy * 1.9));
+  float unevenly = sin(th * 113.0 - wavesGoneBy * 2.7);
+  return (1.0 - canPlunge) * CRUMBLES_LATE * (1.0 + 0.75 * starts + 0.25 * unevenly);
+}
+
 // How far a wave has steepened towards breaking, 0 to 1: its front draws together and its back draws out, over the
 // last four seconds.
 float steepeningAt(float stage) {

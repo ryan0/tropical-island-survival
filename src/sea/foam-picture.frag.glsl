@@ -71,7 +71,7 @@ void main() {
   vec2 p = outwards * (islandR(th) + offshore);
 
   vec4 seaFloor = texture2D(uSeaFloor, p / SEA_PICTURE_SPAN + 0.5);
-  vec3 sea = waveF(p, uTime);
+  vec4 sea = waveF(p, uTime);
   float made = sea.y;
 
   // Was this spot in the stretch held before?

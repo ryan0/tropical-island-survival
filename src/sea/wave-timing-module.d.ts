@@ -44,6 +44,7 @@ declare module 'virtual:wave-timing' {
   export function standsAsBreaker(crestStage: number): number;
   export function brokenAt(crestStage: number): number;
   export function plungingFor(shoaling: number): number;
+  export function crumblesLate(th: number, wavesGoneBy: number, canPlunge: number): number;
   export function crestSinceBreaking(sinceBreakingHere: number, sinceCrest: number): number;
   export function runUpOf(
     fullSize: number,

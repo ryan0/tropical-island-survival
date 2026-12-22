@@ -146,13 +146,16 @@ centroid varying float vStrip;
 const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
 const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
+#ifdef WATER_STANDS_STEEP
+// Piled white water: how far this point is part of it, 0 to 1; how far along the wave's cross-section it lies, in
+// metres; and how high up its front, 0 at its foot to 1 at its top. (A breaking wave's, breaker.vert.glsl, and in the
+// sea's own mesh the small bores that it draws.)
+centroid varying vec3 vWhiteMass;
+#endif
 #ifdef WATER_IS_BREAKER
 // How far a breaking wave has carried this water along with it, in metres.
 centroid varying float vWaterCarried;
-// Piled white water (breaker.vert.glsl): how far this point is part of it, 0 to 1; how far along the mesh's
-// cross-section it lies, in metres; and how high up its front, 0 at its foot to 1 at its top.
-centroid varying vec3 vWhiteMass;
-centroid varying vec3 vLip;
+centroid varying vec4 vLip;
 #endif
 
 #include "../shaders/shared/turns"
@@ -167,7 +170,7 @@ centroid varying vec3 vLip;
 #include "../shaders/shared/water-veil"
 #include "../shaders/shared/depth-in-sea-picture"
 #include "../shaders/shared/raised-through-surface"
-#ifdef WATER_IS_BREAKER
+#ifdef WATER_STANDS_STEEP
 uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts)
 #include "billows"
 #endif
@@ -333,7 +336,7 @@ const float FACE_LINES_BETWEEN = 0.15;
 // A face is glassier than the sea round it: its ripples are lower by this share where it stands upright. And they show
 // in it, lighter and darker, by the light that each bends towards the eye or away: so much for each unit of their slope.
 const float CALMER_ON_FACES = 0.6;
-const float FACE_RIPPLES_SHADE = 1.5;
+const float FACE_RIPPLES_SHADE = 0.38;
 // And it has ripples of its own. (Without them a face was a smooth sheet of coloured glass between a rippled sea before
 // it and a rippled sea behind.) The detail texture read twice more, the second time turned about and finer: how many
 // times to a metre; how steep they are, and by how much more or less in patches; how much steeper the face must be than
@@ -411,6 +414,28 @@ const float MASS_FROTH_TILT = 0.45;
 const float MASS_GRAIN_FINER = 13.0;
 const float MASS_GRAIN_TILT = 0.4;
 const vec2 MASS_LIT = vec2(0.62, 0.30);
+// A small bore, drawn by the sea's own mesh, is the same white water. The mesh is far too coarse for its front, half a
+// metre long: it is shaped dot by dot, by how far each lies behind the crest. Its billows are so many times as fine as
+// the big wave's (a whole number, for the picture goes round the atoll), and drawn out down its front, which falls.
+const float BORE_BILLOWS_FINER = 3.0;
+const float BORE_BILLOWS_DOWN_FRONT = 0.6;
+// Its foot lies so far ahead of the crest (metres), the billows bulge it out and in by so much, and it is heaped as far
+// behind the crest as between these; from there the foam lies on the water.
+const float BORE_FOOT = 0.75;
+const float BORE_BULGES = 1.3;
+const vec2 BORE_HEAPED_TO = vec2(0.2, 1.8);
+// It is white where the wave model says the wave is so much so, and is left to the shore's own rules this near the
+// beach (metres).
+const vec2 BORE_WHITE_FROM = vec2(0.25, 0.65);
+const vec2 BORE_ENDS_OFF_BEACH = vec2(4.0, 9.0);
+// It is thick here and thin some metres on: by so much, in stretches so many to the full turn.
+const float BORE_UNEVEN = 0.9;
+const float BORE_UNEVEN_ROUND = 330.0 / FULL_TURN;
+// Its front leans the light by so much; the billows tilt it more than they do the big wave, and it is darker by so much
+// deep between them.
+const float BORE_FRONT_TILT = 0.42;
+const float BORE_TILT = 1.25;
+const float BORE_HOLLOWS = 0.24;
 // It is not white all through: here and there it is torn so thin that the churned water under it shows, blue-green,
 // in its creases first. So much of the white is gone there at the most, and it is torn where the broad pattern of the
 // foam lies between these.
@@ -420,19 +445,30 @@ const vec2 MASS_TORN_WHERE = vec2(0.56, 0.38);
 // from behind as well, in this colour, and fully so at the second.
 const vec2 SHEET_THICKNESS = vec2(0.6, 0.2);
 const vec3 SHEET_LIT_THROUGH = vec3(0.88, 1.02, 1.01);
-// The falling lip is a curtain: threads of white water drawn out down it, with clear water between them, and grooves
-// where it bends over the crest. They are read from the detail picture twice, fine and broad: so many times round the
-// atoll, and so many times for each metre down the lip.
-const vec2 LIP_THREADS_ROUND = vec2(8300.0, 2710.0) / FULL_TURN;
-const vec2 LIP_THREADS_DOWN = vec2(0.85, 0.33);
-// (The broad ones are moved along by up to so much of the picture, at places some two metres apart.)
+// The falling lip is a curtain of clear water that the sun shines through, and white lies on it in veils a stride or two
+// across, whitest just under where it bends over the crest. They are read from the detail picture: so many times round
+// the atoll, and so many times for each metre down the lip.
+const vec2 LIP_VEILS_ROUND = vec2(490.0, 1270.0) / FULL_TURN;
+const vec2 LIP_VEILS_DOWN = vec2(0.10, 0.23);
+const vec2 LIP_VEILS_WHITE = vec2(0.30, 0.76);
+// The white under the bend: by so much more, over this much of the way out along the lip.
+const float LIP_TOP_WHITER = 0.30;
+const vec2 LIP_TOP = vec2(0.30, 0.68);
+// Through both run the threads it falls in, fine, and faint beside the veils. They do not run straight down: they lean
+// a little, and are drawn out unevenly, or they were a fence.
+const vec2 LIP_THREADS_ROUND = vec2(14700.0, 5230.0) / FULL_TURN;
+const vec2 LIP_THREADS_DOWN = vec2(1.9, 0.8);
+const vec2 LIP_THREADS_LEAN = vec2(0.45, -0.16);
 const float LIP_THREADS_UNEVEN = 1.1;
 const float LIP_THREADS_UNEVEN_ROUND = 1050.0 / FULL_TURN;
-// They do not run straight down: the two lean across each other by so much, and braid.
-const vec2 LIP_THREADS_LEAN = vec2(0.45, -0.16);
-// The white between its threads is this colour where it is thinnest; and so much of it is clear there.
-const vec3 LIP_BETWEEN_THREADS = vec3(0.72, 0.88, 0.89);
-const float LIP_CLEAR = 0.36;
+const float LIP_THREADS_SHOW = 0.45;
+// (its white is never the whitest there is, or its veils were flat patches)
+const vec3 LIP_WHITE = vec3(0.95, 0.985, 1.0);
+// The clear water is this colour in the sun, and so much of what is behind it shows.
+const vec3 LIP_CLEAR_WATER = vec3(0.46, 0.80, 0.84);
+const float LIP_CLEAR = 0.40;
+// Its edge is torn as it falls: up to so much of the way back from its tip.
+const float LIP_TORN = 0.24;
 // How steeply the grooves tilt the water where it bends over.
 const float LIP_GROOVES = 1.1;
 
@@ -924,13 +960,15 @@ void main() {
   float waveFoam = vWaveState.x;
   float bubblesInWater = waveFoam;
   vec2 laceFrom = xz;
+  float foamLyingHere = 0.0;
   #ifdef WATER_KEEPS_FOAM
   float restsAt = length(vWaterAtRest);
   float restsOffshore = restsAt - oceanShoreRadius;
   vec2 outOverSea = vWaterAtRest / restsAt;
   vec4 lyingFoam = texture2D(uFoam, foamPicturePlace(directionFromCentre, restsOffshore))
     * heldByFoamPicture(directionFromCentre, restsOffshore);
-  waveFoam = max(waveFoam, lyingFoam.r);
+  foamLyingHere = lyingFoam.r;
+  waveFoam = max(waveFoam, foamLyingHere);
   bubblesInWater = max(bubblesInWater, lyingFoam.g);
   laceFrom -= lyingFoam.b * vec2(-outOverSea.y, outOverSea.x) + lyingFoam.a * outOverSea;
   #endif
@@ -1108,16 +1146,19 @@ void main() {
   // And the puffs of the white mass a landed lip throws up, which only the breaker's mesh draws, and which stands out
   // by the same picture.
   #ifdef WATER_IS_BREAKER
-  // (The lip's threads: they start from its tip and go with it.)
-  // (and lie closer here than there, or they would be a fence)
+  // (The lip's veils and threads: they start from its tip and go with it.)
   float lipDrawnOut = LIP_THREADS_UNEVEN * noise(vec2(directionFromCentre * LIP_THREADS_UNEVEN_ROUND, 0.5));
   vec4 lipFine = texture2D(uDetail, vec2(directionFromCentre * LIP_THREADS_ROUND.x + 2.0 * lipDrawnOut
     + vLip.y * LIP_THREADS_LEAN.x, vLip.y * LIP_THREADS_DOWN.x));
   vec4 lipBroad = texture2D(uDetail, vec2(directionFromCentre * LIP_THREADS_ROUND.y + lipDrawnOut
     + vLip.y * LIP_THREADS_LEAN.y, 0.4 + 0.7 * lipDrawnOut + vLip.y * LIP_THREADS_DOWN.y));
-  // (whiter towards its tip)
-  // (and thicker here than there)
-  float lipThread = smoothstep(0.16, 0.86, 0.42 * lipFine.b + 0.42 * lipBroad.b + 0.16 * foamBroad.b + 0.30 * (vLip.x - 0.5));
+  vec4 lipVeils = texture2D(uDetail, vec2(directionFromCentre * LIP_VEILS_ROUND.x, 0.2 + vLip.y * LIP_VEILS_DOWN.x));
+  vec4 lipVeilsFiner = texture2D(uDetail, vec2(directionFromCentre * LIP_VEILS_ROUND.y + 0.3 * lipDrawnOut,
+    vLip.y * LIP_VEILS_DOWN.y));
+  float lipThread = 0.5 * lipFine.b + 0.5 * lipBroad.b;
+  float lipVeil = smoothstep(LIP_VEILS_WHITE.x, LIP_VEILS_WHITE.y, 0.5 * lipVeils.b + 0.5 * lipVeilsFiner.b);
+  float lipTop = LIP_TOP_WHITER * (1.0 - smoothstep(LIP_TOP.x, LIP_TOP.y, vLip.x));
+  float lipWhite = clamp(0.10 + 0.74 * lipVeil + lipTop + LIP_THREADS_SHOW * (lipThread - 0.5) * 2.0, 0.0, 1.0);
   vec2 onBillows = billowsPlace(directionFromCentre, vWhiteMass.y);
   vec4 massPuffs = texture2D(uBillows, onBillows);
   vec4 massFroth = texture2D(uBillows, onBillows * MASS_FROTH_FINER + vec2(0.37, uTime * 0.11));
@@ -1129,14 +1170,40 @@ void main() {
   float whiteMass = vWhiteMass.x * awayFromSeam;
   float massHeightsUp = vWhiteMass.z;
   float ofLip = vLip.z * awayFromSeam;
+  float tornBack = LIP_TORN * (0.6 * lipVeilsFiner.b + 0.4 * lipBroad.b) * vLip.w;
+  if (vLip.w > 0.05 && vLip.x > 1.0 - tornBack) discard;
   float lipGroove = (0.6 * (lipFine.r - 0.5) + 0.7 * (lipBroad.r - 0.5)) * ofLip * (1.0 - smoothstep(0.15, 0.6, vLip.x));
+  #else
+  #ifdef WATER_STANDS_STEEP
+  // (The front of a small bore is the same white water, its billows smaller.)
+  float downFront = min(vWhiteMass.y, 0.0) * BORE_BILLOWS_DOWN_FRONT + max(vWhiteMass.y, 0.0);
+  vec2 onBillows = billowsPlace(directionFromCentre, downFront) * BORE_BILLOWS_FINER;
+  vec4 massPuffs = texture2D(uBillows, onBillows);
+  vec4 massFroth = texture2D(uBillows, onBillows * MASS_FROTH_FINER + vec2(0.37, uTime * 0.11));
+  vec2 massSlope = (massPuffs.rg - 0.5 + MASS_FROTH_TILT * (massFroth.rg - 0.5))
+    * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN * BORE_TILT);
+  float massOpenness = 0.6 * massPuffs.a + 0.4 * massFroth.a;
+  float boreBulge = BORE_BULGES * (0.8 * massPuffs.a + 0.2 * massFroth.a - 0.5);
+  float boreThick = noise(vec2(directionFromCentre * BORE_UNEVEN_ROUND, 0.31 * vWhiteMass.y + 7.3)) - 0.5;
+  float boreHere = awayFromSeam * smoothstep(BORE_ENDS_OFF_BEACH.x, BORE_ENDS_OFF_BEACH.y, metresOffBeach);
+  float behindFoot = vWhiteMass.y + BORE_FOOT + boreBulge + BORE_UNEVEN * boreThick;
+  float whiteMass = boreHere * smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, vWhiteMass.x + 0.4 * boreBulge + 0.6 * boreThick)
+    * smoothstep(-0.05, 0.10, behindFoot)
+    * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, vWhiteMass.y - boreBulge - 2.0 * boreThick));
+  float massHeightsUp = smoothstep(-0.35, BORE_FOOT + 0.2, behindFoot);
+  // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
+  // now taking along, its foot was drawn out into teeth.)
+  float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, vWhiteMass.y)) * boreHere * step(0.003, vWhiteMass.x);
+  waveFoam = mix(waveFoam, max(whiteMass, foamLyingHere), aheadOfCrest);
   #else
   vec2 massSlope = vec2(0.0);
   float massOpenness = 1.0;
   float whiteMass = 0.0;
   float massHeightsUp = 1.0;
+  #endif
   float ofLip = 0.0;
-  float lipThread = 0.0;
+  float lipWhite = 0.0;
+  float lipThread = 0.5;
   float lipGroove = 0.0;
   #endif
 
@@ -1769,8 +1836,8 @@ void main() {
     lace = mix(lace, steepLace, steep);
     // (The white mass is no lace at all, nor a falling sheet: it is thick white water, in lumps.)
     lace = mix(lace, 0.6 + 0.4 * massOpenness, whiteMass);
-    // (Nor is the falling lip, which has its threads: the lace on it was a skin of little cells.)
-    lace = mix(lace, 0.50 + 0.30 * lipThread, ofLip);
+    // (Nor is the falling lip, which has its veils: the lace on it was a skin of little cells.)
+    lace = mix(lace, 0.46 + 0.36 * lipWhite, ofLip);
     // (where the lace pattern is above this the foam is white, below it blue-grey)
     float whiteLaceThreshold = 0.3;
     // (how far this is the thin sheet of water on the sand: below)
@@ -1884,16 +1951,23 @@ void main() {
       // shaded where they turn away and in the creases between them - a pale shade, not the blue-grey of thin foam.)
       vec3 alongShore = vec3(-xz.y, 0.0, xz.x) / max(distanceFromCentre, 1e-3);
       vec3 massTilt = -(alongShore * massSlope.x + cross(waveNormal, alongShore) * massSlope.y);
+      #if defined(WATER_STANDS_STEEP) && !defined(WATER_IS_BREAKER)
+      massTilt.xz -= xz / max(distanceFromCentre, 1e-3) * BORE_FRONT_TILT * (1.0 - massHeightsUp);
+      #endif
       vec3 foamNormal = normalize(waveNormal + (rippleTilt + lumps) * laidFromAbove
         + steepLumps * piledUp * (1.0 - whiteMass) + massTilt * whiteMass);
       float facesSun = dot(foamNormal, uSunDirection);
       vec3 foamShade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
       foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
-      foamShade = mix(foamShade, whiteWaterLight(MASS_LIT.x + MASS_LIT.y * facesSun, massHeightsUp), whiteMass);
+      float massLit = MASS_LIT.x + MASS_LIT.y * facesSun;
+      #if defined(WATER_STANDS_STEEP) && !defined(WATER_IS_BREAKER)
+      massLit -= BORE_HOLLOWS * (1.0 - smoothstep(0.25, 0.75, massOpenness));
+      #endif
+      foamShade = mix(foamShade, whiteWaterLight(massLit, massHeightsUp), whiteMass);
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
       foamShade = mix(foamShade, SHEET_LIT_THROUGH * (0.86 + 0.28 * fallingStreak), 0.75 * fallingSheet * uDaylight);
-      foamShade = mix(foamShade, mix(LIP_BETWEEN_THREADS, vec3(1.04), lipThread), ofLip);
-      foam *= 1.0 - LIP_CLEAR * ofLip * (1.0 - lipThread);
+      foamShade = mix(foamShade, mix(LIP_CLEAR_WATER, LIP_WHITE, lipWhite) * (0.90 + 0.16 * lipThread), ofLip);
+      foam *= 1.0 - LIP_CLEAR * ofLip * (1.0 - lipWhite);
       // (thin foam is a film, with no lumps to stand in each other's shade)
       foamShade = mix(vec3(1.0), foamShade, max(thickFoam, whiteMass));
       colour = mix(colour, foamColour * foamThickness * foamShade, foam);

@@ -35,8 +35,8 @@ centroid varying float vWaterBehind;   // metres of water behind the surface, le
 centroid varying float vStrip;   // the breaker's strip: above 0.5 a point is this mesh's to draw (see water.frag.glsl)
 centroid varying vec3 vWhiteMass;      // the piled white water: (how far this is it, metres along the cross-section, how high up
                               // its front, 0 at its foot to 1 at its top)
-centroid varying vec3 vLip;    // the lip while it falls: (how far out along it, 0 at the crest to 1 at its tip; metres from its
-                      // tip; how far this is it, 0 to 1)
+centroid varying vec4 vLip;    // the lip while it falls: (how far out along it, 0 at the crest to 1 at its tip; metres from its
+                      // tip; how far this is it, 0 to 1; how far its edge is torn, 0 to 1)
 
 #include "waves"
 #include "crest-place"
@@ -75,6 +75,9 @@ const float LIP_OVER_CREST = 0.45;
 const float LIP_BLOWN_WHITE = 0.9;
 // It thins to a sheet between these shares of the way out.
 const vec2 LIP_THINS = vec2(0.10, 0.55);
+// Its edge tears between the first two of these moments, on the wave's own clock (it lands at 1), and is whole again
+// between the last two: once it touches the water before it, a gap in it would be a gap in the sea.
+const vec4 LIP_TEARS = vec4(0.45, 0.72, 0.84, 0.94);
 
 // How far ahead of the crest a row lies on the wave model's own surface, in metres: below 0 behind it.
 float liesAhead(float partWay, float waveHeight) {
@@ -113,7 +116,7 @@ void main() {
   // This row on the wave model's own surface.
   float ahead = liesAhead(partWay, waveHeight);
   vec2 atRest = crestPoint - outwards * ahead;
-  vec3 sea = waveF(atRest, uTime);
+  vec4 sea = waveF(atRest, uTime);
   float seaRisesOutwards = (waveF(atRest + outwards * SLOPE_STEP, uTime).x - sea.x) / SLOPE_STEP;
   vec2 along = vec2(-outwards.y, outwards.x);
   float seaRisesAlong = (waveF(atRest + along * SLOPE_STEP, uTime).x - sea.x) / SLOPE_STEP;
@@ -178,8 +181,9 @@ void main() {
   vec3 facing = mix(facingOnSea, facingOnFront, ofFront);
   vWaterNormal = isWithinLimit > 0.5 ? facing / max(length(facing), 1e-4) : vec3(0.0, 1.0, 0.0);
 
-  // (Neither the lip's edge nor the white mass's top is torn into gaps: this mesh is all the sea there is here, and a
-  // gap in it shows the reef through the wave. The cloud over them gives them their soft edge: surf-cloud.vert.glsl.)
+  // (The white mass's top is not torn into gaps, nor the lip's edge but while it hangs over water, lipTears: this mesh is
+  // all the sea there is here, and a gap in it shows the reef through the wave. The cloud gives them their soft edge:
+  // surf-cloud.vert.glsl.)
   float tipAt = mix(FRONT_LIES.x, FRONT_LIES.y, 0.5 * (SHAPE_UNDERSIDE_ENDS + SHAPE_TIP_ENDS));
   float fromTip = abs(partWay - tipAt);
 
@@ -207,7 +211,9 @@ void main() {
   float overCrest = max(partWay - FRONT_LIES.y, 0.0) / (1.0 - FRONT_LIES.y) * STRIP_BEHIND;
   float isLip = stoodUp * smoothstep(0.02, 0.18, lipFall) * (1.0 - whiteHere)
     * (partWay < FRONT_LIES.y ? onLip : 1.0 - smoothstep(0.0, LIP_OVER_CREST * waveHeight, overCrest));
-  vLip = vec3(outAlongLip, (1.0 - outAlongLip) * lipLong + overCrest, isLip);
+  float lipTears = smoothstep(LIP_TEARS.x, LIP_TEARS.y, crestStage) * (1.0 - smoothstep(LIP_TEARS.z, LIP_TEARS.w, crestStage))
+    * smoothstep(0.7, 0.95, isLip);
+  vLip = vec4(outAlongLip, (1.0 - outAlongLip) * lipLong + overCrest, isLip, lipTears);
 
   float bodyBehind = CREST_THICK + BODY_WIDENS * (1.0 - upTheFront);
   // (where the lip bends over the crest the whole wave is behind it: it thins to a sheet on its way out)
