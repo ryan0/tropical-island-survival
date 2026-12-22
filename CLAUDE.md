@@ -19,7 +19,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   written once for shader and program (`src/sea/wave-timing/timing.glsl`). Two swells run: a groundswell that is
   no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`). Along a crest
   a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), and the
-  sea's mesh leaves that strip out; white water stands out and is lit by one picture of its billows
+  sea's mesh leaves that strip out; the ripples on its face go with the water, up and out with the lip
+  (`src/sea/breaker-shapes.ts`; `docs/DECISIONS.md`, 73); white water stands out and is lit by one picture of its billows
   (`src/sea/billows.glsl`); and the foam lying on the sea is a picture made each frame from the last one
   (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). All water is coloured by one rule, how much of it the eye looks through
   (`src/sea/water.frag.glsl`).

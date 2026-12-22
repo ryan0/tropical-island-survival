@@ -1,0 +1,60 @@
+// The front of a breaking wave that has stood up: where its places lie, as the breaker's own mesh draws it
+// (breaker.vert.glsl) and as the spray that flies off its white water starts from it (spray-veil.vert.glsl).
+//
+// Needs noise (shaders/shared/noise) and billows.glsl; uBreakerShapes, uBillows and uTime, declared by the includer; and
+// SHAPE_PLACES, SHAPE_FIRST_STAGE, SHAPE_LAST_STAGE and SHAPE_BURST_FORMED_BY (water-materials.ts).
+
+// The strip's rows: the run ahead of the wave ends at the first of these shares of the way along, and there its front
+// begins; the front ends at the second, which is the crest, and from there on it is the wave's back.
+const vec2 FRONT_LIES = vec2(0.14, 0.80);
+// White water billows: its lumps stand out from its surface by this share of the wave's height, about their usual
+// height in the picture.
+const float BILLOWS_STAND = 1.1;
+const float BILLOWS_USUAL = 0.21;
+// The front of white water is so many wave heights long, along its cross-section.
+const float WHITE_FRONT_LENGTH = 2.3;
+// And it is thrown up higher here than there: the mass stands between these shares of its height, in towers this many
+// metres across that come and go as it runs on (so many a second).
+const vec2 TOWERS_STAND = vec2(0.66, 1.42);
+const float TOWERS_ACROSS = 4.2;
+const float TOWERS_CHANGE = 0.35;
+
+// How hollow a wave stands that breaks at such a height, 0 to 1.
+float hollownessOf(float breakerHeight) {
+  return smoothstep(0.8, 1.9, breakerHeight);
+}
+
+// How far the lip has landed and burst into the white mass, 0 to 1.
+float landedAt(float crestStage) {
+  return smoothstep(1.0, SHAPE_BURST_FORMED_BY, crestStage);
+}
+
+// Where a place on the front lies at a stage of the wave's breaking, for a wave so hollow: (ahead of the crest; up from
+// the wave's foot; and how far the wave has carried the water there along with it), in wave heights. The picture is two wide, a wave that is not hollow on the left and a hollow one on
+// the right.
+vec3 frontPoint(float partWay, float crestStage, float hollowness) {
+  float place = clamp((partWay - FRONT_LIES.x) / (FRONT_LIES.y - FRONT_LIES.x), 0.0, 1.0);
+  float across = (place * (SHAPE_PLACES - 1.0) + 0.5) / (2.0 * SHAPE_PLACES);
+  float down = (crestStage - SHAPE_FIRST_STAGE) / (SHAPE_LAST_STAGE - SHAPE_FIRST_STAGE);
+  vec4 plain = texture2D(uBreakerShapes, vec2(across, down));
+  vec4 hollow = texture2D(uBreakerShapes, vec2(across + 0.5, down));
+  return mix(plain.xyz, hollow.xyz, hollowness);
+}
+
+// By how much higher or lower the white mass is thrown up here, metres along the crest: as a share of its height.
+// (Not at the crest, where the front meets the wave's back.)
+float towerOfMass(float alongCrest, float partWay, float landed) {
+  float towerHere = smoothstep(0.30, 0.85, noise(vec2(alongCrest / TOWERS_ACROSS, uTime * TOWERS_CHANGE)));
+  float mayTower = landed * (1.0 - smoothstep(0.62, FRONT_LIES.y, partWay));
+  return mix(1.0, mix(TOWERS_STAND.x, TOWERS_STAND.y, towerHere), mayTower);
+}
+
+// How far down its front a place on white water lies, along its cross-section from the crest, in metres.
+float downWhiteFront(float partWay, float waveHeight) {
+  return (FRONT_LIES.y - partWay) / (FRONT_LIES.y - FRONT_LIES.x) * WHITE_FRONT_LENGTH * waveHeight;
+}
+
+// How far white water stands out of its cross-section here, in wave heights.
+float billowsStandOut(float direction, float alongTheSection) {
+  return BILLOWS_STAND * (texture2D(uBillows, billowsPlace(direction, alongTheSection)).b - BILLOWS_USUAL);
+}

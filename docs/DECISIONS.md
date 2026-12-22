@@ -523,7 +523,9 @@ the git tag `build-78`.
     two surfaces showed through each other: a flat blue blade as a wave stood up, a hard line behind it, grey stripes in
     the white water. Now the sea leaves out a strip 9 m ahead of the crest and 11 m behind it, and the breaker's mesh
     draws all of that strip, once. Off the wave's front it is the wave model's own surface, so that at its edges the two
-    are one. The price: a gap in this mesh shows the reef through the wave, so only the tip of the falling lip may be torn.
+    are one. The price: a gap in this mesh shows the reef through the wave, so nothing of it
+    is torn (its spray is what is ragged). Where the two overlap the sea counts as further off in depth alone: lowered in
+    truth, it opened a crack for an eye from the side.
 70. **White water stands out and is lit by one picture of its billows** (22 December 2026; `billows-picture.ts`,
     `billows.glsl`). The mesh stood out by one noise and was shaded by another, the lace of the foam among them, and a
     judge saw "a net printed on a wall". Now both read the same heap of round puffs, in three sizes with creases between,
@@ -540,3 +542,11 @@ the git tag `build-78`.
 72. **The groundswell is not the wind's** (22 December 2026; `sea-state.ts`; Ryan: "windswell is seperate from
     groundswell and at most breaks groundswell is what matters most"). One strength for both had the reef go quiet with
     the wind, where the surf of a calm day is often the biggest.
+73. **The ripples on a wave go with its water** (22 December 2026; `breaker-shapes.ts`, `vWaterCarried`; Ryan: "instead of
+    up over and behind the surface travels up forward and then down to crash"). A swell passes under the water and leaves
+    it behind, so ripples are read by their place on the sea. On a wave that breaks that is wrong: its water climbs the
+    face slower and slower, stops against the crest and goes out with the lip. So the picture of the cross-sections also
+    holds, for every place and stage, how far the wave has carried its water. It costs one number for each corner.
+    *Tried before it:* read by the place along the cross-section, the ripples boiled; by where the water lay at rest, they
+    were drawn out sixfold, to the texture's own dots; by their place on the sea, they ran up an upright face nearly
+    twice as fast as the wave goes and out over its top.

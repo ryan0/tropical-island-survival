@@ -48,6 +48,8 @@ export interface WaterMaterials {
   show(isShown: boolean): void;
   /** The wave model's defines, for another shader that includes it (crest-line.ts). */
   waveDefines: Readonly<Record<string, string>>;
+  /** The same with the numbers of the breaker's cross-sections, for one that includes breaker-front.glsl. */
+  breakerDefines: Readonly<Record<string, string>>;
   /** The wave model as the shader has it, ready to compile on its own: the tests compare it with the program's copy. */
   waveShaderSource: () => string;
 }
@@ -123,6 +125,16 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     OPEN_SEA_SPEED: glslFloat(dependencies.openSeaSpeed),
   };
   const band = waterConfig.lagoonShoreBand;
+  // (for the breaker's own mesh and the veil of spray on it)
+  const shapeDefines = {
+    SHAPE_PLACES: glslFloat(seaConfig.breakerShapes.places),
+    SHAPE_FIRST_STAGE: glslFloat(seaConfig.breakerShapes.firstStage),
+    SHAPE_LAST_STAGE: glslFloat(seaConfig.breakerShapes.lastStage),
+    SHAPE_FACE_ENDS: glslFloat(breakerPath.faceEnds),
+    SHAPE_UNDERSIDE_ENDS: glslFloat(breakerPath.undersideEnds),
+    SHAPE_TIP_ENDS: glslFloat(breakerPath.tipEnds),
+    SHAPE_BURST_FORMED_BY: glslFloat(breakerPath.burstFormedBy),
+  };
   const defines = {
     ...waveDefines,
     MODELLED_SWELL: modelledSwellDefine(dependencies.openSeaSpeed),
@@ -154,18 +166,13 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     ...foamPictureDefines,
     // (for the breaker's own mesh)
     BILLOWS_STEEPEST: glslFloat(seaConfig.billowsPicture.steepest),
-    SHAPE_PLACES: glslFloat(seaConfig.breakerShapes.places),
-    SHAPE_FIRST_STAGE: glslFloat(seaConfig.breakerShapes.firstStage),
-    SHAPE_LAST_STAGE: glslFloat(seaConfig.breakerShapes.lastStage),
-    SHAPE_FACE_ENDS: glslFloat(breakerPath.faceEnds),
-    SHAPE_UNDERSIDE_ENDS: glslFloat(breakerPath.undersideEnds),
-    SHAPE_TIP_ENDS: glslFloat(breakerPath.tipEnds),
-    SHAPE_BURST_FORMED_BY: glslFloat(breakerPath.burstFormedBy),
+    ...shapeDefines,
   };
 
   const made: ShaderMaterial[] = [];
   return {
     waveDefines,
+    breakerDefines: { ...waveDefines, ...shapeDefines },
 
     show(isShown) {
       for (const material of made) material.visible = isShown;
@@ -192,7 +199,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
           WATER_SHORE_FROM_PICTURE: '',
           ...(dependencies.isPictureSoftened ? { WATER_PICTURE_HAS_SOFTER_COPIES: '' } : {}),
           UNDER_WATER_PICTURE_SHARE: glslFloat(seaConfig.underWaterPicture.shareOfScreen),
-          ...(isWaveMesh || isBreaker ? { WATER_STANDS_STEEP: '' } : {}),
+          ...(isWaveMesh || isBreaker
+            ? { WATER_STANDS_STEEP: '', RIPPLES_CLIMB: glslFloat(seaConfig.ripplesClimb) }
+            : {}),
           ...((isWaveMesh || isBreaker) && dependencies.isFoamKept ? { WATER_KEEPS_FOAM: '' } : {}),
           ...(isBreaker ? { WATER_IS_BREAKER: '' } : {}),
         },

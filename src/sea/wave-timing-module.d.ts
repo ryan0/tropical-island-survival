@@ -6,6 +6,7 @@ declare module 'virtual:wave-timing' {
   export function sizeAlongCrest(waveSize: number, alongShore: number, variety: number): number;
   export function usualSizeOfWave(fullSize: number, turns: number, variety: number): number;
   export function sizeOfWave(fullSize: number, th: number, turns: number, variety: number): number;
+  export function reachOfWave(turns: number): number;
   export function alongShoreSwing(th: number, t: number, variety: number): number;
   export function crestIsLate(th: number, wavesGoneBy: number, variety: number): number;
   export function secondsSinceCrest(

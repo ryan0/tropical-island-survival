@@ -11,12 +11,19 @@ uniform sampler2D uCrests;    // where the main swell's crest lies (crest-pictur
 // shore, and so many behind it. Within it the sea's mesh leaves the sea out.
 const float STRIP_AHEAD = 9.0;
 const float STRIP_BEHIND = 11.0;
-// The mesh takes over from the sea and gives back to it at this share of half the swell's period either side of the
-// line the waves break on: there the crest it follows changes from one wave to the next.
-const vec2 CREST_LET_GO = vec2(0.86, 0.94);
+// Half the swell's period either side of the line the waves break on, the crest that is followed changes from one wave
+// to the next. How well it is held there, 0 to 1: it is let go over the last of that time, this share of it.
+const float CREST_LET_GO_OVER = 0.45;
+// Up to where the breaker's mesh is drawn, and where the sea leaves the strip to it (a little sooner: between the two
+// both are drawn, and lie on each other); and between which the wave that is let go comes down from the breaker's shape
+// to the sea's own. (It must be all the way down before it is let go. Let go while it still tumbled, a whole wave of
+// white water turned into smooth sea within an eighth of a second, once for every wave.)
+const float HELD_TO_BE_DRAWN = 0.13;
+const float HELD_TO_BE_LEFT_OUT = 0.31;
+const vec2 HELD_TO_STAND = vec2(0.34, 0.95);
 
 // (How far from the atoll's centre the crest lies, in metres; the way the wave travels there, of unit length (x, z);
-// whether there is a crest to follow, 1 or 0, fading between.)
+// how well there is a crest held to there, 0 to 1.)
 vec4 crestPlaceAt(vec2 outwards, float th) {
   float lineFromCentre = islandR(th) + offshoreOfReef(BREAK_LINE_ALONG, th);
   vec2 onLine = outwards * lineFromCentre;
@@ -26,6 +33,7 @@ vec4 crestPlaceAt(vec2 outwards, float th) {
   float sinceCrossing = secondsSinceCrest(turns, MAIN_SWELL_PERIOD, th, MAIN_SWELL_VARIETY);
   float momentInPicture = (sinceCrossing + CREST_SECONDS_BEFORE) / (CREST_SECONDS_BEFORE + CREST_SECONDS_AFTER);
   vec4 crest = texture2D(uCrests, vec2(th / FULL_TURN + 0.5, momentInPicture));
-  float followed = crest.w * inBreakerArc(th) * (1.0 - smoothstep(CREST_LET_GO.x, CREST_LET_GO.y, abs(fract(turns) - 0.5) * 2.0));
-  return vec4(lineFromCentre + crest.x, crest.yz / max(length(crest.yz), 1e-4), followed);
+  float beforeItChanges = 1.0 - abs(fract(turns) - 0.5) * 2.0;
+  float held = crest.w * inBreakerArc(th) * min(beforeItChanges / CREST_LET_GO_OVER, 1.0);
+  return vec4(lineFromCentre + crest.x, crest.yz / max(length(crest.yz), 1e-4), held);
 }

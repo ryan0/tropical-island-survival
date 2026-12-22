@@ -144,6 +144,9 @@ export const seaConfig = {
     lookedForEvery: 0.5,
   },
 
+  /** On a wave all ripples are read so much further out for each metre the water stands higher. */
+  ripplesClimb: 0.6,
+
   /**
    * The picture of the breaking wave's front in cross-section, for the breaker's own mesh
    * (breaker-shapes.ts): dots across, one for each place along the front from its foot to its
@@ -159,17 +162,22 @@ export const seaConfig = {
 
   /**
    * The picture of white water's billows (billows-picture.ts), `size` dots a side: its layers of
-   * puffs, the largest first, each with so many `cells` a side and so much `weight` in the heap;
-   * and the steepest slope it can hold, in heights for one width of the picture.
+   * lumps, the largest first, each with so many cells `across` the picture (along the wave) and
+   * `down` it, so much `weight` in the heap, and creases so dark; how far the whole is folded over
+   * on itself, as a share of its width; and the steepest slope it can hold, in heights for one
+   * width of the picture.
    */
   billowsPicture: {
-    size: 256,
-    puffs: [
-      { cells: 4, weight: 0.5 },
-      { cells: 9, weight: 0.29 },
-      { cells: 22, weight: 0.21 },
+    size: 512,
+    layers: [
+      { across: 5, down: 4, weight: 0.46, crease: 0.34 },
+      { across: 11, down: 9, weight: 0.25, crease: 0.34 },
+      { across: 25, down: 19, weight: 0.15, crease: 0.3 },
+      { across: 53, down: 41, weight: 0.09, crease: 0.26 },
+      { across: 113, down: 89, weight: 0.05, crease: 0.22 },
     ],
-    steepest: 13,
+    folds: { cells: 6, by: 0.06 },
+    steepest: 28,
   },
 
   /**
@@ -194,17 +202,19 @@ export const seaConfig = {
     columnsApart: 0.4,
     /** It is cut into pieces of this many columns; a piece out of view is not drawn. */
     columnsInAPiece: 64,
+    /** Rows across the strip, from ahead of the wave to behind it. */
+    rows: 61,
     /**
-     * Each piece exists at several levels of detail, the finest first: so many rows across the
-     * strip, from ahead of the wave to behind it, and every so many of its columns, shown while
-     * the eye is within so many metres of it. (The finest follows puffs of white water a stride
-     * across; with columns twice as far apart they were peaks with straight sides.)
+     * Each piece exists at several levels of detail, the finest first: every so many of its
+     * columns and rows, shown while the eye is within so many metres of it. (The finest follows
+     * puffs of white water a stride across; with columns twice as far apart they were peaks with
+     * straight sides.)
      */
     levels: [
-      { rows: 60, everyColumn: 1, within: 45 },
-      { rows: 60, everyColumn: 2, within: 80 },
-      { rows: 40, everyColumn: 4, within: 200 },
-      { rows: 28, everyColumn: 8, within: Infinity },
+      { everyColumn: 1, everyRow: 1, within: 45 },
+      { everyColumn: 2, everyRow: 1, within: 80 },
+      { everyColumn: 4, everyRow: 2, within: 200 },
+      { everyColumn: 8, everyRow: 3, within: Infinity },
     ],
     /** The crest it draws is never further than this from the line the waves break on (metres). */
     reachFromLine: 75,

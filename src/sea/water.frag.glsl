@@ -136,14 +136,16 @@ varying float vWaterBehind;
 // Where this water lies on the still sea (x, z): a wave's front is thrown far ahead of it, and carries its foam along.
 varying vec2 vWaterAtRest;
 // The strip that the breaker's own mesh draws and the wave mesh leaves out (crest-place.glsl). In the wave mesh: how
-// far inside it this point is, in metres. In the breaker's: how far there is a crest here to follow, 0 to 1.
+// far inside it this point is, in metres. In the breaker's: how well there is a crest held to here, 0 to 1.
 varying float vStrip;
-// (the two overlap by this much, in metres, so that no crack shows between them)
-const float STRIPS_OVERLAP = 0.4;
+// (The two overlap by the first of these, in metres, so that no crack shows between them; and by the second far from
+// the eye, where the sea's triangles are wide and cut the corners of a strip that bends: growing between so many metres.)
+const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
+const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
 #ifdef WATER_IS_BREAKER
-// How near the torn edge of a breaking wave's lip this point is, 0 to 1 (torn-edge.glsl).
-varying float vTornEdge;
+// How far a breaking wave has carried this water along with it, in metres.
+varying float vWaterCarried;
 // Piled white water (breaker.vert.glsl): how far this point is part of it, 0 to 1; how far along the mesh's
 // cross-section it lies, in metres; and how high up its front, 0 at its foot to 1 at its top.
 varying vec3 vWhiteMass;
@@ -162,11 +164,8 @@ varying vec3 vWhiteMass;
 #include "../shaders/shared/depth-in-sea-picture"
 #include "../shaders/shared/raised-through-surface"
 #ifdef WATER_IS_BREAKER
-#include "torn-edge"
-#ifdef WATER_IS_BREAKER
 uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts)
 #include "billows"
-#endif
 #endif
 #ifdef WATER_KEEPS_FOAM
 uniform sampler2D uFoam;    // the foam lying on the sea (foam-picture.ts)
@@ -194,7 +193,7 @@ const float WHITECAPS_FROM_WIND = 0.74;
 // The hole cut in the far sea for the wave mesh: from this far up the ocean beach to this far short of the mesh's
 // outer edge, a little inside the mesh's own edges (waterConfig.waveMesh.rows: change them together).
 const float FAR_SEA_HOLE_UP_BEACH = 8.6;
-const float FAR_SEA_HOLE_SHORT_OF_EDGE = 2.0;
+const float FAR_SEA_HOLE_SHORT_OF_EDGE = 0.1;
 // The lagoon's shore band reaches this far out into the lagoon, a little short of its mesh's last row
 // (waterConfig.lagoonShoreBand.rows: change them together).
 const float BAND_OUT_INTO_LAGOON = 13.0;
@@ -328,8 +327,21 @@ const float FACE_LINES_SHADE = 0.2;
 const float FACE_LINES_BETWEEN = 0.15;
 // A face is glassier than the sea round it: its ripples are lower by this share where it stands upright. And they show
 // in it, lighter and darker, by the light that each bends towards the eye or away: so much for each unit of their slope.
-const float CALMER_ON_FACES = 0.35;
+const float CALMER_ON_FACES = 0.6;
 const float FACE_RIPPLES_SHADE = 1.5;
+// And it has ripples of its own. (Without them a face was a smooth sheet of coloured glass between a rippled sea before
+// it and a rippled sea behind.) The detail texture read twice more, the second time turned about and finer: how many
+// times to a metre; how steep they are, and by how much more or less in patches; how much steeper the face must be than
+// flat water for them to begin, and to be all there; and how little of them is left in a calm.
+const float FACE_RIPPLES_BROAD = 0.31;
+const float FACE_RIPPLES_FINE = 0.93;
+const vec2 FACE_RIPPLES_STEEP = vec2(0.6, 1.0);
+const vec2 FACE_RIPPLES_PATCHY = vec2(0.5, 1.4);
+const vec2 FACE_RIPPLES_FROM = vec2(0.02, 0.12);
+const float FACE_RIPPLES_IN_A_CALM = 0.45;
+// What a face mirrors is little, but the water it lies on is dark, and there the eye makes much of a little light: the
+// share of the mirror's law goes to this power there.
+const float FACE_MIRRORS_POWER = 0.5;
 // How much brighter the water is on a slope turned full to the sun than on one edge on to it.
 const float SUN_ON_SLOPES = 0.6;
 // How much steeper the swell looks from afar than it stands: so many times as much again, coming in between these
@@ -381,20 +393,28 @@ const float SMALL_RIPPLES_STEEPEST = 1.5;
 // light air on.
 const vec2 MIRRORS_FROM_HIGHER = vec2(0.1, 0.3);
 
-// Piled white water, lit by the picture of its billows (billows.glsl): how far its puffs tilt it, by the slopes of the
-// heap itself; how much the same picture read again so many times as fine, for the froth on the puffs, counts beside
-// it; its colour where it is turned from the sun, which footage has as a grey a little towards violet, some seven
-// tenths of the white; how much darker the creases between the puffs are; and how much darker its foot is than its
-// top, which stands in its light.
-const float MASS_PUFFS_TILT = 0.85;
+// Piled white water, lit by the picture of its billows (billows.glsl), read three times: for its billows, for the
+// froth on them, so many times as fine, and for the grain of the froth, finer still. How far the billows tilt it, by
+// the slopes of the heap itself, and how much the other two count beside them (the grain is what makes it water: with
+// the billows alone it looked like something moulded); its colour where it is turned from the sun; what its creases
+// leave of the light; and how much darker its foot is than its top, which stands in its light. (Footage has its shade
+// nearly as light as its sunlit side, and blue-green: darker, it was marble, and grey, it was a snow bank.)
+const float MASS_PUFFS_TILT = 0.45;
 const float MASS_FROTH_FINER = 4.0;
-const float MASS_FROTH_TILT = 0.30;
-const vec3 MASS_IN_SHADE = vec3(0.81, 0.85, 0.91);
-const float MASS_CREASES = 0.20;
-const float MASS_FOOT_IN_SHADE = 0.10;
+const float MASS_FROTH_TILT = 0.85;
+const float MASS_GRAIN_FINER = 13.0;
+const float MASS_GRAIN_TILT = 0.55;
+const vec3 MASS_IN_SHADE = vec3(0.76, 0.85, 0.90);
+const vec3 MASS_CREASES = vec3(0.74, 0.84, 0.89);
+// It is not white all through: here and there it is torn so thin that the churned water under it shows, blue-green,
+// in its creases first. So much of the white is gone there at the most, and it is torn where the broad pattern of the
+// foam lies between these.
+const float MASS_TORN = 0.5;
+const vec2 MASS_TORN_WHERE = vec2(0.56, 0.38);
+const float MASS_FOOT_IN_SHADE = 0.05;
 // (The light goes about inside it from bubble to bubble, as in a cloud: its sides are lit too, by the first number's
 // share of the light, and what faces the sun by so much more.)
-const vec2 MASS_LIT = vec2(0.42, 0.95);
+const vec2 MASS_LIT = vec2(0.58, 1.0);
 // (And the sky lights what faces up, by this share of the light.)
 const float MASS_LIT_BY_SKY = 0.42;
 // White water no thicker than the first of these (metres) is a falling sheet that the sun shines through: it is lit
@@ -813,20 +833,18 @@ vec3 seenFromUnderWater(vec3 towardsCamera, float cameraDistance, vec3 surfaceUp
 }
 
 void main() {
-  // The gaps in the torn edges of a breaking wave's white mass: only the breaker's mesh is compiled with them.
-  // Not from under water, where the mesh's foot would show as a net of dark threads. (The texture is read here,
-  // before any branch.)
+  // (Where the breaker's strip ends and the sea's own mesh takes over.)
   #ifdef WATER_IS_BREAKER
-  float tornAway = isTornAway(vWaterPosition, vTornEdge) * (1.0 - uUnderWater);
-  if (vStrip < 0.05) discard;
+  if (vStrip < 0.13) discard;
   #else
-  float tornAway = 0.0;
   #ifdef WATER_STANDS_STEEP
-  if (vStrip > STRIPS_OVERLAP) discard;
+  float stripsOverlap = mix(STRIPS_OVERLAP.x, STRIPS_OVERLAP.y,
+    smoothstep(OVERLAP_GROWS.x, OVERLAP_GROWS.y, distance(cameraPosition, vWaterPosition)));
+  if (vStrip > stripsOverlap) discard;
   #endif
   #endif
   // (uDebugMode 5: the sea is drained, to see its floor)
-  if (uDebugMode > 4.5 || tornAway > 0.5) discard;
+  if (uDebugMode > 4.5) discard;
   // (WATER_BARE: a debug switch draws the wave mesh in one colour and works out nothing more, to see what all of
   // its colouring costs.)
   #ifdef WATER_BARE
@@ -911,10 +929,17 @@ void main() {
   // (The clock is wrapped, so that the readings stay
   // exact however long the game has run: after RIPPLES_REPEAT seconds each is back where it began.)
   // (They are read here, before the branch below: the underside is bent by them as the top is.)
-  // (They go with the water they lie on: read where it lies at rest, they are swept up a breaking wave's face and
-  // drawn out down its lip, as the water is. Laid on from above, they were smeared down both.)
+  // (They belong to the water and not to the wave, which passes under them and lifts them; and on a wave they are read
+  // a little further out for each metre the water stands higher. By their place on the sea alone they were smeared down
+  // an upright face. By where the water lay at rest, they were drawn out sixfold on a face about to break, until the
+  // texture's own dots showed. But a wave that breaks takes the water of its face and its lip along with it, and the
+  // ripples with the water: breaker-shapes.ts.)
   #ifdef WATER_STANDS_STEEP
-  vec2 ripplesFrom = vWaterAtRest;
+  float ripplesFurtherOut = (vWaterPosition.y - uSeaLevel) * RIPPLES_CLIMB;
+  #ifdef WATER_IS_BREAKER
+  ripplesFurtherOut += vWaterCarried;
+  #endif
+  vec2 ripplesFrom = xz + xz / max(distanceFromCentre, 1e-3) * ripplesFurtherOut;
   #else
   vec2 ripplesFrom = xz;
   #endif
@@ -1049,6 +1074,13 @@ void main() {
   float faceLine = (0.6 * faceLines.r + 0.4 * faceLines.g - 0.5) * awayFromSeam
     * mix(FACE_LINES_BETWEEN, 1.0, smoothstep(0.38, 0.66, ripplesLarge.b));
   float fallingStreak = faceLines.a * 0.6 + faceLines.b * 0.4;
+  vec4 faceRipplesBroad = texture2D(uDetail, ripplesFrom * FACE_RIPPLES_BROAD + rippleTime * vec2(0.013, 0.021));
+  vec4 faceRipplesFine = texture2D(uDetail, vec2(-ripplesFrom.y, ripplesFrom.x) * FACE_RIPPLES_FINE
+    + rippleTime * vec2(0.047, 0.031));
+  // (their slope along x and z)
+  vec2 faceRipplesSlope = ((faceRipplesBroad.rg - 0.5) * FACE_RIPPLES_STEEP.x
+    + (faceRipplesFine.gr - 0.5) * vec2(1.0, -1.0) * FACE_RIPPLES_STEEP.y)
+    * mix(FACE_RIPPLES_PATCHY.x, FACE_RIPPLES_PATCHY.y, smoothstep(0.35, 0.65, 0.5 * (ripplesLarge.b + ripplesMedium.b)));
   // Along the shore and up the water's height alike, for foam on steep water - the front of white water, the mass
   // a landed lip throws up - where the readings laid on from above would be smeared down it.
   // (It runs down the water as white water tumbles: STEEP_FOAM_FALLS metres a second.)
@@ -1065,10 +1097,11 @@ void main() {
   vec2 onBillows = billowsPlace(directionFromCentre, vWhiteMass.y);
   vec4 massPuffs = texture2D(uBillows, onBillows);
   vec4 massFroth = texture2D(uBillows, onBillows * MASS_FROTH_FINER + vec2(0.37, uTime * 0.11));
+  vec4 massGrain = texture2D(uBillows, onBillows * MASS_GRAIN_FINER + vec2(uTime * 0.05, 0.61));
   // (the slope of the heap: along the shore, and along the cross-section)
-  vec2 massSlope = (massPuffs.rg + MASS_FROTH_TILT * massFroth.rg - 0.5 * (1.0 + MASS_FROTH_TILT))
+  vec2 massSlope = (massPuffs.rg - 0.5 + MASS_FROTH_TILT * (massFroth.rg - 0.5) + MASS_GRAIN_TILT * (massGrain.rg - 0.5))
     * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN);
-  float massOpenness = 0.65 * massPuffs.a + 0.35 * massFroth.a;
+  float massOpenness = 0.45 * massPuffs.a + 0.30 * massFroth.a + 0.25 * massGrain.a;
   float whiteMass = vWhiteMass.x * awayFromSeam;
   float upTheMass = smoothstep(0.0, 0.8, vWhiteMass.z);
   #else
@@ -1195,6 +1228,11 @@ void main() {
   float steep = clamp(1.0 - waveNormal.y, 0.0, 1.0);
   vec2 alongWave = vec2(-waveNormal.z, waveNormal.x) / max(length(waveNormal.xz), 1e-3);
   vec2 ripplesOnSlope = surfaceSlope * (1.0 - CALMER_ON_FACES * steep) - alongWave * faceLine * FACE_LINES_TILT * steep;
+  float isFace = 0.0;
+  #ifdef WATER_STANDS_STEEP
+  isFace = smoothstep(FACE_RIPPLES_FROM.x, FACE_RIPPLES_FROM.y, steep);
+  ripplesOnSlope += faceRipplesSlope * isFace * mix(FACE_RIPPLES_IN_A_CALM, 1.0, min(ruffling, 1.0));
+  #endif
   vec3 rippleTiltsBy = vec3(-ripplesOnSlope.x, 0.0, -ripplesOnSlope.y);
   float shadedByRipples = 0.0;
   #ifdef WATER_STANDS_STEEP
@@ -1229,10 +1267,13 @@ void main() {
   float metSquarely = min(sqrt(facesEye * facesEye + ROUGH_LOOKS_SQUARER * slopesSquared), 1.0);
   float fresnel = MIRRORED_SQUARE_ON_FROM_ABOVE
     + (1.0 - MIRRORED_SQUARE_ON_FROM_ABOVE) * (1.0 - metSquarely) * exp(-MIRROR_FALLS_OFF * metSquarely);
+  fresnel = mix(fresnel, pow(clamp(fresnel, 1e-3, 1.0), FACE_MIRRORS_POWER), isFace);
   // (A ray mirrored a little way down into the water, off a ripple, is turned back up to the sky. One mirrored well
   // down - under a lip, or off a face seen from above - meets the sea: there the surface mirrors water like itself.)
   vec3 mirrored = reflect(-towardsCamera, normal);
   float mirrorsTheSea = smoothstep(0.15, 0.5, -mirrored.y);
+  // (Nor does the underside of a lip have any sky before it.)
+  mirrorsTheSea = max(mirrorsTheSea, smoothstep(0.0, 0.2, -waveNormal.y));
   mirrored.y = abs(mirrored.y) + 0.02;
   mirrored = normalize(mirrored);
   // (The clouds are looked for by the broad ripples alone. Each small ripple mirrors its own bit of sky, and where
@@ -1386,7 +1427,7 @@ void main() {
   float towardsTheSun = clamp(0.5 - 0.5 * dot(towardsCamera, uSunDirection), 0.0, 1.0);
   throughWave *= mix(LIGHT_THROUGH_DIM, LIGHT_THROUGH_GLOW, towardsTheSun);
   waterColour = mix(waterColour, throughWave, lightThrough);
-  waterColour *= 1.0 + clamp(FACE_RIPPLES_SHADE * shadedByRipples, -0.28, 0.28);
+  waterColour *= 1.0 + clamp(FACE_RIPPLES_SHADE * shadedByRipples, -0.24, 0.26);
   float facingSun = clamp((surfaceSlope.x * uSunDirection.x + surfaceSlope.y * uSunDirection.z) * 4.0, 0.0, 1.0);
   waterColour += SUNLIT_RIPPLE_TINT * facingSun * uDaylight;
   // The sun lights the water through its surface: a slope turned to the sun takes in more of it than flat water
@@ -1774,8 +1815,10 @@ void main() {
       // close up, even thick foam is a mass of bubbles with water showing between them
       // (not the white mass: water showing through it in specks made it look like ice)
       float bubbles = mix(foamFine.a, steepFoam.a, steep);
+      // (nor the sheet of a falling lip, which is drawn out in streaks: the bubbles were rows of dots on it)
+      float isSheet = steep > 0.05 ? smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind) : 0.0;
       foam *= 1.0 - 0.45 * (1.0 - smoothstep(0.25, 0.75, bubbles)) * (1.0 - smoothstep(3.0, 14.0, cameraDistance))
-        * (1.0 - whiteMass);
+        * (1.0 - max(whiteMass, isSheet));
       // no foam at all on water a few centimetres deep unless the wave model put plenty there (the white edge of the swash)
       foam *= max(smoothstep(0.03, 0.10, waterDepth), smoothstep(0.2, 0.4, waveFoam));
       foam = min(foam, 0.94);
@@ -1786,8 +1829,12 @@ void main() {
       // (on the sand, less still: there the holes of the lace are wet sand, and it is their darkness against the
       // white threads that makes it lace)
       foam *= mix(mix(THIN_FOAM_HIDES, THIN_FOAM_HIDES_ON_SAND, onSand), 1.0, max(thickFoam, whiteMass));
+      #ifdef WATER_IS_BREAKER
+      float tornHere = smoothstep(MASS_TORN_WHERE.x, MASS_TORN_WHERE.y, foamBroad.b);
+      foam *= 1.0 - MASS_TORN * whiteMass * tornHere * (1.0 - smoothstep(0.35, 0.72, massOpenness));
+      #endif
       // (the white mass a little less than the whitest, or its sunlit tops lose their shape)
-      vec3 foamThickness = mix(THIN_FOAM, vec3(1.08 - 0.10 * whiteMass), thickFoam);
+      vec3 foamThickness = mix(THIN_FOAM, vec3(1.08 - 0.05 * whiteMass), max(thickFoam, whiteMass));
       // (the foam is lit as a rougher surface than the water: the ripples' tilt counts for more close up, and the lace
       // and the streaks give it lumps of its own)
       vec3 rippleTilt = vec3(-foamSlope.x, 0.0, -foamSlope.y)
@@ -1812,7 +1859,7 @@ void main() {
       float lit = mix(facesSun * 1.1 + 0.2, facesSun * MASS_LIT.y + MASS_LIT.x + MASS_LIT_BY_SKY * foamNormal.y, whiteMass);
       vec3 foamShade = mix(foamInShade, vec3(1.06), clamp(lit, 0.0, 1.0));
       foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
-      foamShade *= 1.0 - MASS_CREASES * whiteMass * (1.0 - massOpenness);
+      foamShade *= mix(vec3(1.0), MASS_CREASES, whiteMass * (1.0 - massOpenness));
       foamShade *= 1.0 - MASS_FOOT_IN_SHADE * whiteMass * (1.0 - upTheMass);
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
       foamShade = mix(foamShade, SHEET_LIT_THROUGH * (0.86 + 0.28 * fallingStreak), 0.75 * fallingSheet * uDaylight);

@@ -29,6 +29,15 @@ uniform float uBreakerShown;    // 1 while the breaker's own mesh is drawn
 
 // The surface's slope is measured between points this many metres apart.
 const float SLOPE_STEP = 0.10;
+#ifdef WATER_STANDS_STEEP
+const float FAR_OUTSIDE_STRIP = -1000.0;
+// Where the breaker's mesh and this one lie on each other this one counts as this much lower (metres), and lower still
+// for each metre it is from the eye, for the depth of things far off is known less finely; and no line of sight is
+// taken as flatter than this.
+const float OVERLAP_COUNTS_LOWER = 0.25;
+const float OVERLAP_LOWER_WITH_DISTANCE = 0.0006;
+const float OVERLAP_FLATTEST_SIGHT = 0.08;
+#endif
 
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -44,7 +53,12 @@ void main() {
   float behindCrest = length(wp.xz) - crestPlace.x;
   // (Left out only where the breaker's mesh is sure to be: that one goes on until there is hardly a crest to follow,
   // and the two lie on each other there. Where this one was left out as soon, a sliver of neither showed.)
-  vStrip = min(behindCrest + STRIP_AHEAD, STRIP_BEHIND - behindCrest) * step(0.95, crestPlace.w) * uBreakerShown;
+  // (A corner with no crest to follow counts as far outside the strip, and not as on its edge: a triangle from it to a
+  // corner within the strip was left out nearly whole, and from the air, where triangles are 20 m wide, a dark wedge
+  // of bare floor went round the reef with each wave.)
+  float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
+  float insideStrip = min(behindCrest + STRIP_AHEAD, STRIP_BEHIND - behindCrest);
+  vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
   #endif
   if (uIsFlatSheet < 0.5) {
     vec2 p = wp.xz;
@@ -66,4 +80,18 @@ void main() {
   }
   vWaterPosition = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;
+  #ifdef WATER_STANDS_STEEP
+  // Where the two overlap the breaker's is the one seen: at one height, now the one showed and now the other, and from
+  // high up the strip's edges flickered. This one is drawn where it lies, but is tested as if it lay behind.
+  vec3 fromEye = wp.xyz - cameraPosition;
+  float away = max(length(fromEye), 0.1);
+  // (wherever the breaker's is drawn, and so also where a wave is being let go and both are, whole)
+  float liesUnderBreaker = clamp(insideStrip + 1.0, 0.0, 1.0) * uBreakerShown
+    * smoothstep(0.5 * HELD_TO_BE_DRAWN, HELD_TO_BE_DRAWN, crestPlace.w);
+  float countsLower = (OVERLAP_COUNTS_LOWER + OVERLAP_LOWER_WITH_DISTANCE * away) * liesUnderBreaker;
+  float countsFurther = countsLower / max(abs(fromEye.y) / away, OVERLAP_FLATTEST_SIGHT);
+  vec4 tested = projectionMatrix * viewMatrix * vec4(wp.xyz + fromEye / away * countsFurther, 1.0);
+  // (not for a corner beside the eye or behind it, whose depth is nobody's)
+  gl_Position.z = mix(gl_Position.z, tested.z / max(tested.w, 0.1) * gl_Position.w, step(1.0, gl_Position.w));
+  #endif
 }

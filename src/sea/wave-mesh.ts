@@ -92,11 +92,6 @@ function columnDirections(): Float32Array {
   return directions;
 }
 
-/** Every `stride`-th item, and always the last, so that neighbouring pieces still meet. */
-function everyNth(items: readonly number[], stride: number): number[] {
-  return items.filter((_, i) => i % stride === 0 || i === items.length - 1);
-}
-
 function detailLevel(distance: number): number {
   if (distance < config.finestDetailWithin) return 0;
   return distance < config.middleDetailWithin ? 1 : 2;
@@ -109,16 +104,19 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
   const probeBall = new Sphere(new Vector3(), config.probeRadius);
   scene.add(group);
 
-  /** One piece of the ring: the given columns by the given rows. */
+  /** One piece of the ring: the given columns by the given rows, inside it only every so many of each. */
   function addPiece(
     directions: readonly number[],
     distances: readonly number[],
+    every: { columns: number; rows: number },
     pieceMaterial: ShaderMaterial,
   ): WaterStrip {
     const piece = createWaterStrip(
       {
         across: directions.length,
         down: distances.length,
+        everyColumn: every.columns,
+        everyRow: every.rows,
         pointAt(column, row) {
           const direction = directions[column];
           const r = island.radius(direction) + island.offshoreOfReef(distances[row], direction);
@@ -180,8 +178,8 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
 
   const distances = rowDistances();
   const directions = columnDirections();
-  // The rows the tiles of a sector end at, from the open sea inwards. Each laps over the one outside it by a row:
-  // the two may be drawn at different levels of detail, and where they only met, cracks opened between them.
+  // The rows the tiles of a sector end at, from the open sea inwards. Tiles meet and do not lap: where one lay over
+  // the next at the same height, now the one was in front and now the other, and from high up the joins flickered.
   const firstRowWithin = (along: number) => distances.findIndex((distance) => distance <= along);
   const cuts = [0, ...config.cutAcrossAt.map(firstRowWithin), distances.length - 1];
   const columnsPerSector = config.columns / config.sectors;
@@ -191,14 +189,10 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
     const first = sector * columnsPerSector;
     const sectorDirections = Array.from(directions.subarray(first, first + columnsPerSector + 1));
     for (let cut = 0; cut < cuts.length - 1; cut++) {
-      const tileDistances = distances.slice(Math.max(cuts[cut] - 1, 0), cuts[cut + 1] + 1);
+      const tileDistances = distances.slice(cuts[cut], cuts[cut + 1] + 1);
       const isFarOut = cut === 0;
       const pieces = (isFarOut ? config.detailFarOut : config.detail).map((every) =>
-        addPiece(
-          everyNth(sectorDirections, every.columns),
-          everyNth(tileDistances, every.rows),
-          isFarOut ? materialFarOut : material,
-        ),
+        addPiece(sectorDirections, tileDistances, every, isFarOut ? materialFarOut : material),
       );
       tiles.push({
         levels: pieces.map((piece) => piece.mesh),

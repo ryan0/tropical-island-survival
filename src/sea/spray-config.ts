@@ -61,7 +61,7 @@ export const sprayConfig = {
      */
     droplets: 3,
     mists: 5,
-    mistBrightness: 0.68,
+    mistBrightness: 0.5,
     startAt: [0.85, 1.45],
     thrownOnAt: [2.5, 5],
   },

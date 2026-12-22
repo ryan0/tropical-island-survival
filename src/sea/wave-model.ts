@@ -24,6 +24,7 @@ import {
   highestCarried,
   lipFallSeconds,
   plungingFor,
+  reachOfWave,
   runUpOf,
   secondsSinceCrest,
   shoaledHeight,
@@ -238,7 +239,8 @@ export function createWaveModel(
     const steepened = Math.max(steepening * (1 - broken), shoreBreak);
     const frontLength = frontLengthOf(halfLength, height, steepened, whiteWater);
     const backLength = backLengthOf(halfLength, height, steepened, whiteWater);
-    const stands = height * waveShape(fromCrest, frontLength, backLength);
+    const reaches = reachOfWave(turns);
+    const stands = height * waveShape(fromCrest, frontLength, backLength) * reaches;
     standing[index] = stands;
 
     // What the spray wants to know: where a lip is in the air, ahead of the crest; where it has
@@ -273,7 +275,7 @@ export function createWaveModel(
       surface +
       stands -
       troughUnder(usualHeight, crestHalfLength(usualHeight, depth, wavelength), wavelength) -
-      suckedDown(fromCrest, height, frontLength, steepened * (1 - whiteWater))
+      suckedDown(fromCrest, height, frontLength, steepened * (1 - whiteWater)) * reaches
     );
   }
 

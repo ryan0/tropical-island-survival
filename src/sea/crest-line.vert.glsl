@@ -38,6 +38,6 @@ void main() {
   vec3 limited = clamp(displacement, vec3(-5.0), vec3(5.0));
   vec3 excess = abs(limited - displacement);
   float isWithinLimit = (excess.x + excess.y + excess.z < 1e-5) ? 1.0 : 0.0;
-  vShown = crest.w * isWithinLimit;
+  vShown = step(HELD_TO_BE_DRAWN, crest.w) * isWithinLimit;
   gl_Position = projectionMatrix * viewMatrix * vec4(isWithinLimit > 0.5 ? rest + limited : rest, 1.0);
 }

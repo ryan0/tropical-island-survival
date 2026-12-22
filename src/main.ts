@@ -232,6 +232,8 @@ const crestLine = createCrestLine({ scene, uniforms, waveDefines: waterMaterials
 const breaker = createBreaker({
   scene,
   createMaterial: waterMaterials.create,
+  uniforms,
+  breakerDefines: waterMaterials.breakerDefines,
   arc: crests.arc,
   breakLineFromCentre,
   uBreakerShown: uniforms.uBreakerShown,

@@ -62,6 +62,14 @@ float sizeOfWave(float fullSize, float th, float turns, float variety) {
   return mix(ownSize, betweenWaves, smoothstep(0.75, 1.0, abs(turns - wavesGoneBy - 0.5) * 2.0));
 }
 
+// How much of a wave there is here: all of it round its crest, and none half way to the next wave's. (A wave that has
+// drawn its back out before it breaks reaches further than that: what was left of it there, a few centimetres, ended in
+// a step, and the line where it did flashed on the sea as it ran in with the swell.)
+const float WAVE_ENDS_FROM = 0.55;
+float reachOfWave(float turns) {
+  return 1.0 - smoothstep(WAVE_ENDS_FROM, 1.0, abs(turns - floor(turns) - 0.5) * 2.0);
+}
+
 // The swell's size also swings gently along the shore, and the swing drifts.
 float alongShoreSwing(float th, float t, float variety) {
   return 0.88 + 0.12 * sin(th * 13.0 + variety * 1.7 + t * 0.05);

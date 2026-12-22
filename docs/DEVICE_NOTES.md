@@ -84,8 +84,8 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
   3 = plain water colour. Handy for narrowing down a bug from screenshots.
 - The breaker's own mesh is drawn once, before the sea, which leaves out the strip it draws (`breaker.ts`,
   `crest-place.glsl`; since 22 December 2026: it was drawn twice, depth first). Its vertex shader reads the pictures
-  of the front's cross-sections and of the billows, and its fragment shader throws away the gaps in the falling lip's
-  tip by a reading of the detail texture, made before the branch (`torn-edge.glsl`). None of this, nor the foam's
+  of the front's cross-sections and of the billows. Nothing of it is thrown away: it is all the sea there is there, and
+  the spray over it gives it its ragged edge (`spray-veil.vert.glsl`). None of this, nor the foam's
   picture (half floats, drawn into every frame), has been on the phone yet.
 - A sheet of water is compiled with only what it can show: the readings of the detail texture that steep water
   needs are behind defines that only the wave mesh and the breaker's mesh are given (`water-materials.ts`).

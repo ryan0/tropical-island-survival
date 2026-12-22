@@ -151,10 +151,11 @@ vec4 waveOfTrain(
   float steepened = max(steepening * (1.0 - broken), shoreBreak);
   float frontLength = frontLengthOf(halfLength, height, steepened, whiteWater);
   float backLength = backLengthOf(halfLength, height, steepened, whiteWater);
-  float stands = height * waveShape(fromCrest, frontLength, backLength);
+  float reaches = reachOfWave(turns);
+  float stands = height * waveShape(fromCrest, frontLength, backLength) * reaches;
   float surface = stands
     - troughUnder(usualHeight, crestHalfLength(usualHeight, depth, wavelength), wavelength)
-    - suckedDown(fromCrest, height, frontLength, steepened * (1.0 - whiteWater));
+    - suckedDown(fromCrest, height, frontLength, steepened * (1.0 - whiteWater)) * reaches;
 
   // A wave that meets a sudden shallow throws a lip; one that shoals gently crumbles. (uDebugMode 2: no lip.)
   float shoalsIn =

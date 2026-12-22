@@ -222,7 +222,9 @@ No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
   thin a stride away. *Rejected:* an even sheet with pinholes, which reads as paper; tan or blue blotches in it.
 - The falling lip comes down unevenly, in stretches of some metres. *Rejected:* unevenness finer than about three
   metres, which the mesh draws as stairs.
-- A wave's face is darker and bluer than its top, its glow comes in patches, and its ripples ride with it.
+- The lip's edge is thick and round, never a blade.
+- A wave's face is darker and bluer than its top, and its glow comes in patches. The ripples climb it slower and slower
+  and go out with the lip; they never run over the top of a wave that is about to break.
 
 ## The lagoon shore
 

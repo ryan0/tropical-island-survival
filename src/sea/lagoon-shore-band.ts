@@ -71,6 +71,8 @@ function createPiece(
     {
       across: last - first + 1,
       down: rows.length,
+      everyColumn: 1,
+      everyRow: 1,
       pointAt: (column, row) => pointAt(first + column, rows[row]),
       height: seaConfig.level,
       roomForWaves: ROOM_FOR_WAVES,

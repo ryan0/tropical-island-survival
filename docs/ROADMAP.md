@@ -8,7 +8,8 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
 **In hand (22 December 2026): the sea, in three sittings, his notes between.** Ryan: "lets focus on the breaking
 wave as well as the smaller waves, lapping on shore, and ocean/water rendering in general next". The work is on
 `look-8-waves`; `main` is at `f6db760`, and nothing is merged before he has looked. (1) *The reef's wave*: done,
-and waiting for his look ("The sea: the first sitting", at the end of "The breaking wave, rebuilt"). (2) *The
+his notes on it answered, and waiting for his second look ("The sea: the first sitting" and "Ryan's notes on it", at
+the end of "The breaking wave, rebuilt"). (2) *The
 shores*: thin clear sheets that run up and slide back, wet sand that shines, foam left as lace, small lapping
 waves on the lagoon in every wind. (3) *The open water*: relief near the eye, whitecaps (flat ribbons with dark
 outlines in a strong wind now) and reflections (mirrored clouds are hard squiggles), then dusk, night and a pass
@@ -933,7 +934,7 @@ reaches. (The script that makes them is not in the repository yet.)
   into streaks the way the water falls; the patterns laid on from above were smeared down it. Piled-up white
   water is lit as a heap of lumps, with the hollows between them in shade.
 - The top of the mass is torn into tufts, and its foot into lace where it runs out over the sea
-  (`torn-edge.glsl`): both of the mesh's drawings leave the gaps out. The top is torn only for an eye that sees
+  (`torn-edge.glsl`, taken out again on 22 December): both of the mesh's drawings leave the gaps out. The top is torn only for an eye that sees
   it from the side, against the sky; nothing is torn beyond 110 m, where the tufts would be smaller than a dot
   of the screen and only glitter; nor from under water, where the gaps showed as a net of dark threads.
 - *At the last the mass breaks up* into tufts and lace and is gone, and only then sinks back under the sea.
@@ -1398,6 +1399,37 @@ measured, the lip 7 in the hundred, over the reef 15, the open sea 18, inland 5.
 has a torn one; as the lip lands its sheet folds through itself for a sixth of a second (`burstFormedBy` in
 `breaker-shapes.ts`) and shows as a pale panel; dark ticks along the lip's foot; the face close up is smoother than
 a real one.
+
+### Ryan's notes on the first sitting, and what was done (22 December 2026)
+
+- *"some clipping and issue rendering faces of the water when viewed from above"; "resemble z-clipping. easier to see
+  from high up".* Four causes. The sea's pieces lapped over each other and fought for the same dots: neighbours now
+  share every corner along their edges (`grid-with-whole-edges.ts`), with no laps. The breaker's mesh and the sea
+  fought where they overlap: the sea's depth there counts as a little further off, and its place is not moved
+  (`OVERLAP_COUNTS_LOWER` in `water.vert.glsl`). A wave's back, drawn out before it breaks, ended half way to the next
+  wave in a step of some centimetres, which flashed as it ran in: it now dies away before it (`reachOfWave`). And a
+  wave being let go was drawn by both meshes with nothing to choose between them.
+- *"flickering in the reflections".* The clouds' shade was a picture redrawn every eight frames, and at a low sun the
+  whole sea's light changed at once, a fifth of the picture in one frame. It is eased from one to the next
+  (`cloud-shade-easing.frag.glsl`).
+- *"too much like styrofoam".* The billows are lit bluer and softer in their hollows, and three ribbons of torn spray
+  stand on the white water: at its front, at its crest and at its foot (`spray-veil.vert.glsl`).
+- *"the ripples move rapidly across the face"; "very stretched and pixelated"; "instead of up over and behind the
+  surface travels up forward and then down to crash".* The last was the cause of all three (`DECISIONS.md`, 73).
+- *"the very tip of the lip may be too thin/pointed".* The lip's thickness was measured straight down, and its tip points
+  steeply down, so there it was a third as thick as was written. It is measured square to the lip now, and is thicker.
+
+*How it was found.* `outline.ts`-like counts of dots that flash for one frame, with one quantity of the shader shown at
+a time, until only the sun on the slope was left; and for the ripples one upright strip of the face laid side by side
+through time, where the slope of a streak is the water's speed. A still shows neither.
+
+*Judged.* A fresh helper, blind, seven pairs against the build he had seen: the newer in all seven, five clearly. That
+was before the ripples went with the water and the lip was thickened, which nobody else has judged. It would pass
+neither as footage. *Left, worst first:* the white water still reads as marble, with streaks like a brush's; its top
+edge is clean and the spray behind it like grass; the lip and its landing are flat; the tube is too even.
+
+*What it costs* (this machine's card, against the build he had seen): nothing, to within three in the hundred, in all
+six views. Single runs read up to eleven apart both ways, and none of those came back when measured again.
 
 ## Groundwork for more life (19 November 2026)
 

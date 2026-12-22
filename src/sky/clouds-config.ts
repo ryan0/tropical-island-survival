@@ -74,4 +74,6 @@ export const cloudsConfig = {
   shadeMapSpan: 24,
   /** An eighth of the shade map is redrawn each frame. */
   shadeMapStrips: 8,
+  /** The light follows the clouds' shade by this share of the difference a second. */
+  shadeFollows: 3,
 } as const;
