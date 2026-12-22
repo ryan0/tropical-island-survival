@@ -381,5 +381,6 @@ export const palmsConfig = {
   simplerBeyond: 38,
   /** A trunk is drawn with its shape for close up within this far: far enough that the change of outline is small. */
   closeUpWithin: 9,
-  cellSize: 32,
+  /** (Small squares, so that few palms are drawn with their full shapes beyond the distance those are for.) */
+  cellSize: 16,
 } as const;

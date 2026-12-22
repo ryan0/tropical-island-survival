@@ -40,7 +40,8 @@ export const FOG_BEGINS_UNDER_WATER = -1;
 // second column of the view matrix is the world's up as the eye sees it. That is where it truly
 // is, and the fog and the depth written into the picture go by it. Then, in the picture of what is
 // under the sea, the point is drawn on the line it seems to lie on (three.js has placed it
-// already: it is placed again). It is the last thing a vertex shader of three.js's does, and
+// already: it is placed again). (Only then is that line worked out: it was worked out for every
+// corner of everything drawn onto the screen too, and multiplied by nought.) It is the last thing a vertex shader of three.js's does, and
 // nothing after it reads the place. How far it was moved goes on to the fragment shader, for
 // the ground, which there works out which point of itself each dot shows
 // (shaders/shared/seen-through-surface.glsl).
@@ -49,7 +50,8 @@ const PLACE_FROM_EYE = `
 	vec3 worldUpFromEye = viewMatrix[ 1 ].xyz;
 	vPlaceFromEye = vec4( mvPosition.xyz, dot( mvPosition.xyz, worldUpFromEye ) );
 	vec3 alongLevel = mvPosition.xyz - worldUpFromEye * vPlaceFromEye.w;
-	vec2 drawnThrough = intoSeaPicture.y * drawnThroughSurface(
+	vec2 drawnThrough = vec2( 0.0 );
+	if ( intoSeaPicture.y > 0.5 ) drawnThrough = drawnThroughSurface(
 		dot( alongLevel, alongLevel ), - ( vPlaceFromEye.w + intoSeaPicture.w ), intoSeaPicture.w,
 		bentLeavingSea( intoSeaPicture.z ) );
 	vMovedInPicture = alongLevel * drawnThrough.x + worldUpFromEye * drawnThrough.y;

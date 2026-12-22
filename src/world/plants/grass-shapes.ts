@@ -6,37 +6,95 @@ import {
   MeshLambertMaterial,
   type IUniform,
 } from 'three';
-import { FULL_TURN } from '../../core/maths';
+import { FULL_TURN, type Triple } from '../../core/maths';
 import { createRandomStreams } from '../../core/random';
+import { changingPlacesNear, type ChangesPlaces } from '../dissolving';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { BLADE_STRIPS, BLADES_PICTURE_DARKER_BY, STRIP_SHARE_WORN } from './grass-blades';
 import type { CrossedCards, Tussock } from './grass-config';
 import { lightLeavesFromBothSides } from './leaf-light';
 
-/** Upright cards crossed at the middle, standing on y = 0. */
-export function createCrossedCards({ count, width, height }: CrossedCards): BufferGeometry {
-  const shape = new BufferGeometry();
+/** Which way each of so many crossed cards runs from the middle to its right edge (radians, from x towards z). */
+export function cardDirections(count: number): number[] {
+  return Array.from({ length: count }, (_, card) => (card * Math.PI) / count + 0.3);
+}
+
+/** Flat cards, four corners each in turn from the picture's bottom left, lit as the ground they stand on is. */
+function createCards(
+  cards: readonly { corners: readonly Triple[]; left: number; right: number }[],
+): BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const normals: number[] = [];
   const corners: number[] = [];
-  for (let card = 0; card < count; card++) {
-    const direction = (card * Math.PI) / count + 0.3;
-    const x = (Math.cos(direction) * width) / 2;
-    const z = (Math.sin(direction) * width) / 2;
-    const first = card * 4;
-    positions.push(-x, 0, -z, x, 0, z, x, height, z, -x, height, -z);
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+  for (const [card, { corners: four, left, right }] of cards.entries()) {
+    for (const corner of four) positions.push(...corner);
+    uvs.push(left, 0, right, 0, right, 1, left, 1);
     // Pointing up, not out of the card: a tuft takes the light as the ground it grows from does.
     normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
     // Each card is one face, seen from both sides: the material is two-sided and lit the same on each.
+    const first = card * 4;
     corners.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
+  const shape = new BufferGeometry();
   shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
   shape.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
   shape.setAttribute('normal', new Float32BufferAttribute(normals, 3));
   shape.setIndex(corners);
   return shape;
+}
+
+function uprightCard(direction: number, width: number, height: number): Triple[] {
+  const x = (Math.cos(direction) * width) / 2;
+  const z = (Math.sin(direction) * width) / 2;
+  return [
+    [-x, 0, -z],
+    [x, 0, z],
+    [x, height, z],
+    [-x, height, -z],
+  ];
+}
+
+/** Upright cards crossed at the middle, standing on y = 0, each bearing the whole picture. */
+export function createCrossedCards({ count, width, height }: CrossedCards): BufferGeometry {
+  return createCards(
+    cardDirections(count).map((direction) => ({
+      corners: uprightCard(direction, width, height),
+      left: 0,
+      right: 1,
+    })),
+  );
+}
+
+/** How high over the ground a tussock's lying card is (m): over the sand where that is not quite level. */
+const LYING_CARD_HEIGHT = 0.05;
+
+/**
+ * A tussock's cards: so many upright, crossed at its middle, and one lying on the ground, which
+ * has the blades that lie out over the sand. Each bears its own part of the picture, the
+ * upright ones' in turn from the left and the lying one's last (grass-pictures.ts,
+ * `drawTussockOnCards`).
+ */
+export function createTussocksCards({ count, width, height }: CrossedCards): BufferGeometry {
+  const share = 1 / (count + 1);
+  const half = width / 2;
+  return createCards([
+    ...cardDirections(count).map((direction, card) => ({
+      corners: uprightCard(direction, width, height),
+      left: card * share,
+      right: (card + 1) * share,
+    })),
+    {
+      corners: [
+        [-half, LYING_CARD_HEIGHT, half],
+        [half, LYING_CARD_HEIGHT, half],
+        [half, LYING_CARD_HEIGHT, -half],
+        [-half, LYING_CARD_HEIGHT, -half],
+      ],
+      left: count * share,
+      right: 1,
+    },
+  ]);
 }
 
 // A blade is a ribbon of four lengths, its rings closer at its foot, where it leaves its sheath,
@@ -310,32 +368,20 @@ function swayInTheWind(sway: number): string {
 /** A tuft is drawn where its picture is more opaque than this. */
 const TUFT_CUTOFF = 0.45;
 
-/** How a tuft's cards give way, near the eye, to the tussock of blades drawn for the nearest. */
-export interface GivesWayNear {
-  /** A card is whole from the second of these distances from the eye and nothing within the first (m). */
-  between: readonly [gone: number, whole: number];
-  /**
-   * How far the pool of tussocks reaches, as a share of how far it may, brought there by
-   * degrees (near-instances.ts, `reachShareEased`): the distances go by it.
-   */
-  reachShare: { value: number };
-}
-
 /**
  * The material of one kind of tuft: its picture, cut out where the picture is clear, lit the same
  * from both sides and bent by the wind. `name` must differ for each kind (leaf-light.ts says
  * why). `uniforms` are the ones every shader shares, read when the tuft is first drawn.
  *
- * With `givesWay`, a tuft's cards shrink to nothing as the eye comes near, where its tussock
- * of blades has grown (`createSwayingBlades`): by the same distances and the same reach, so
- * that the two are in step whatever the pool holds.
+ * With `givesWay`, a tuft's cards give way as the eye comes near to its tussock of blades
+ * (`createSwayingBlades`, which is given the same).
  */
 export function createSwayingMaterial(
   picture: HTMLCanvasElement,
   sway: number,
   name: string,
   uniforms: Record<string, IUniform>,
-  givesWay: GivesWayNear | null = null,
+  givesWay: ChangesPlaces | null = null,
 ): MeshLambertMaterial {
   const map = new CanvasTexture(picture);
   // (a tuft's blades are a dot or two across in its picture: coloured to their edges)
@@ -349,24 +395,11 @@ export function createSwayingMaterial(
     lightLeaves(shader, renderer);
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uWind = uniforms.uWind;
-    if (givesWay === null) {
-      shader.vertexShader =
-        'uniform float uTime,uWind;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
-      return;
-    }
-    // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
-    shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
-    shader.uniforms.uNearReach = givesWay.reachShare;
-    const shrinks = [
-      '#ifdef USE_INSTANCING',
-      ` transformed *= smoothstep( ${givesWay.between[0].toFixed(1)} * uNearReach, ${givesWay.between[1].toFixed(1)} * uNearReach, distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) );`,
-      '#endif',
-    ].join('\n');
     shader.vertexShader =
-      'uniform float uTime,uWind,uNearReach;\nuniform vec3 uCameraPosition;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', `${swayInTheWind(sway)}\n${shrinks}`);
+      'uniform float uTime,uWind;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
   };
+  if (givesWay !== null) changingPlacesNear(material, 'further', givesWay);
   return material;
 }
 
@@ -380,10 +413,8 @@ export function createSwayingBlades(
   sway: number,
   name: string,
   uniforms: Record<string, IUniform>,
-  /** A tussock is at its full size within the first of these distances from the eye, and nothing at the second. */
-  grownBetween: readonly [fully: number, notAtAll: number],
-  /** How far the pool of tussocks reaches, as a share of how far it may (near-instances.ts). */
-  reachShare: { value: number },
+  /** Where it takes the place of the tuft's cards. */
+  takesTheirPlace: ChangesPlaces,
 ): MeshLambertMaterial {
   const material = lightLeavesFromBothSides(
     new MeshLambertMaterial({
@@ -398,18 +429,10 @@ export function createSwayingBlades(
     lightLeaves(shader, renderer);
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uWind = uniforms.uWind;
-    // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
-    shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
-    shader.uniforms.uNearReach = reachShare;
-    // It rises out of its cards as the eye comes near, and is not suddenly there.
-    const grows = [
-      '#ifdef USE_INSTANCING',
-      ` transformed *= 1.0 - smoothstep( ${grownBetween[0].toFixed(1)} * uNearReach, ${grownBetween[1].toFixed(1)} * uNearReach, distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) );`,
-      '#endif',
-    ].join('\n');
     shader.vertexShader =
-      'uniform float uTime,uWind,uNearReach;\nuniform vec3 uCameraPosition;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', `${swayInTheWind(sway)}\n${grows}`);
+      'uniform float uTime,uWind;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
   };
+  changingPlacesNear(material, 'nearer', takesTheirPlace);
   return material;
 }

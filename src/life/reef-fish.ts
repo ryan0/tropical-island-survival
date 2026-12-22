@@ -12,6 +12,7 @@ import { FULL_TURN, smoothstep, type Rgb } from '../core/maths';
 import type { Random } from '../core/random';
 import type { Point } from '../world/landmarks';
 import type { CoralHead } from '../world/reef/reef-layout';
+import { staysUnderTheSea } from '../sea/under-water-picture';
 import { createFishModel } from './fish-model';
 import { lifeConfig } from './life-config';
 
@@ -26,8 +27,11 @@ export interface ReefFishDependencies {
 }
 
 export interface ReefFish {
-  /** `time` is the clock the waves run by. Only the fish of heads near the viewer are drawn. */
-  update(time: number, viewer: Point): void;
+  /**
+   * `time` is the clock the waves run by. Only the fish of heads near the viewer are drawn;
+   * `seenWithin` is how far off a fish can be made out from where the viewer is.
+   */
+  update(time: number, viewer: Point, seenWithin: number): void;
 }
 
 interface OneFish {
@@ -105,6 +109,7 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
   for (const mesh of [blue, yellow]) {
     // Only the first `count` places of each are drawn, and those are wherever the fish are.
     mesh.frustumCulled = false;
+    staysUnderTheSea(mesh);
     scene.add(mesh);
   }
 
@@ -129,13 +134,14 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
   }
 
   return {
-    update(time, viewer) {
+    update(time, viewer, seenWithin) {
       // Each mesh's first places are filled afresh with the fish near enough to be drawn.
       let bluesShown = 0;
       let yellowsShown = 0;
+      const within = Math.min(config.shownWithin, seenWithin);
       for (const one of fish) {
         const fromViewer = Math.hypot(one.head.x - viewer.x, one.head.z - viewer.z);
-        if (fromViewer > config.shownWithin) continue;
+        if (fromViewer > within) continue;
 
         findPlace(one, time, position);
         findPlace(one, time + SECONDS_AHEAD, ahead);

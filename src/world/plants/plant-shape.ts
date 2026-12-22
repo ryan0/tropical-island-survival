@@ -51,6 +51,11 @@ export interface PlantModel {
    * (near-instances.ts): where each sprig is in the model.
    */
   sprigs?: readonly SprigPlace[];
+  /**
+   * How far the full shape reaches from its foot, level, for the room it asks for, and how high
+   * it stands from afar: measured from its corners if left out.
+   */
+  extent?: { level: number; highestFromAfar: number };
 }
 
 /** The dark heart of a bush: a plain ball that stops you seeing through it. */
@@ -578,6 +583,10 @@ export function createPlantShape(
       full: levels.full.geometry(),
       simpler: levels.simpler.geometry(),
       closeUp: levels.closeUp?.geometry(),
+      extent: {
+        level: levels.full.extent().level,
+        highestFromAfar: levels.simpler.extent().highest,
+      },
     }),
   };
 }

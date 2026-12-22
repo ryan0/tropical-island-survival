@@ -10,6 +10,11 @@ export type Limb = readonly [x: number, y: number, z: number, size: number];
 
 /** A twig's last stretch, this share of its length, runs along its rosette's stalk. */
 const TWIG_TURNS_UP_OVER = 0.38;
+/**
+ * A shrub's wood that runs up more steeply from its foot than this, as a share of straight up, is
+ * under its roof of leaves: what shows of a bush's wood is what stands under its skirts.
+ */
+const UNDER_THE_ROOF_ABOVE = 0.3;
 export interface Wood {
   twigGroups: { round: number; up: number };
   branchGroups: number;
@@ -240,8 +245,12 @@ export function growWoodUnder(
       ];
       if (wood.bows !== undefined) {
         // (in two pieces: a twig is as thick as a pencil, and a third piece to each was a third
-        // more of a bush's triangles near the eye, for a curve that could not be told from this)
-        bowed(fork, knee, tip, wood.thick.twig, wood.thick.tip, 2, { opensFrom: tip });
+        // more of a bush's triangles near the eye, for a curve that could not be told from this;
+        // and in one where the roof of leaves is over it, seen through a gap if at all)
+        const isUnderTheRoof = upFromTheFoot(centre) > UNDER_THE_ROOF_ABOVE;
+        bowed(fork, knee, tip, wood.thick.twig, wood.thick.tip, isUnderTheRoof ? 1 : 2, {
+          opensFrom: tip,
+        });
         continue;
       }
       shrub.addStem({ ...stem(fork, knee, wood.thick.twig, atKnee), opensFrom: tip });
@@ -275,9 +284,16 @@ export function growWoodUnder(
       } else {
         if (wood.bows !== undefined) {
           const towards = bowsTowards(fork, twigFork, wood.bows);
-          bowed(fork, towards, twigFork, wood.thick.branch, wood.thick.twig, 2, {
-            drawnIn: 'the close-up',
-          });
+          const isUnderTheRoof = upFromTheFoot(twigFork) > UNDER_THE_ROOF_ABOVE;
+          bowed(
+            fork,
+            towards,
+            twigFork,
+            wood.thick.branch,
+            wood.thick.twig,
+            isUnderTheRoof ? 1 : 2,
+            { drawnIn: 'the close-up' },
+          );
         } else {
           shrub.addStem({
             ...stem(fork, twigFork, wood.thick.branch, wood.thick.twig),

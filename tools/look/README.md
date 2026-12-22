@@ -213,6 +213,7 @@ hair from the same view drawn alone (the sky turns with the day, and the day is 
 | `frame-counts.ts` | What a whole frame draws in some views: its triangles and its draws |
 | `frame-by-kind.ts` | The same kind by kind and picture by picture, with the shadows' redrawing if asked; and how many times over each kind covers the screen |
 | `program-time.ts` | The program's own time for a frame (its JavaScript, by the browser's profiler, over frames stepped at one spot with the day running) and the functions that take most of it: a count of the program's work, build against build, and not what a frame costs the phone |
+| `card-time.ts` | Times whole frames on this machine's own graphics card, builds against each other: which way a change goes and whether it is large, not what the phone will show. Needs an NVIDIA card (it asks `nvidia-smi` for the memory's clock) |
 | `plant-bench.ts`, `plant-benches.ts` | One plant of a kind, drawn from the distances it is judged at, beside its photographs |
 | `standing-count.ts` | How many plants stand, and how many stand through another |
 | `walk-changes.ts` | Walks the eye a step at a time and draws each view twice, with the plants' shapes as chosen a step back and as chosen now: what a step swaps, how much of the picture it changes, and which kinds changed |

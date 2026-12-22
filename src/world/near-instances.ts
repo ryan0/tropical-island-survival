@@ -7,8 +7,10 @@ import {
   type BufferGeometry,
   type Material,
   type Scene,
+  type PerspectiveCamera,
 } from 'three';
 import type { InstanceCells, InstanceKind } from './instance-cells';
+import { withCornersShared } from './shared-corners';
 
 // A shape too fine to be drawn for every one of a kind (a tussock's every blade) is drawn for
 // the few of them nearest the eye, from a pool of that many: as the eye moves, the pool is
@@ -70,7 +72,8 @@ export interface NearInstances {
     reach: number,
     sizeTimes: number,
   ): void;
-  update(eyeX: number, eyeZ: number): void;
+  /** The pools are filled by where the eye is; of what they hold, what the camera may see is drawn. */
+  update(eyeX: number, eyeZ: number, camera: PerspectiveCamera): void;
   /**
    * Each mesh a pool is drawn with, and every place its instances may come to stand at: the
    * matrices of all of its kind, as an instanced mesh holds its own. (What is sorted once by where
@@ -86,6 +89,12 @@ interface Pool {
   reach: number;
   sizeTimes: number;
   mesh: InstancedMesh;
+  /** What it holds, nearest first: so many matrices and colours. The mesh is given those of them in view. */
+  held: number;
+  heldMatrices: Float32Array;
+  heldColours: Float32Array | null;
+  /** How far any of the shape lies from its own place, at size 1. */
+  shapeReaches: number;
   /** Every instance's matrix and colour, as the kind's own mesh has them. */
   matrices: Float32Array;
   colours: Float32Array | null;
@@ -105,6 +114,7 @@ interface Pool {
 
 const NUMBERS_IN_A_MATRIX = 16;
 const X = 12;
+const Y = 13;
 const Z = 14;
 // A pool is filled again when the eye has moved this far from where it was last filled. (A full
 // pool's reach is taken at each filling, and what grows by it changes size a little all at once:
@@ -117,8 +127,18 @@ const FILLED_AGAIN_AFTER = 0.2;
 const EASED_EACH_FRAME = 0.15;
 const FILLED_AT_ONCE_BEYOND = 0.5;
 const POOLS_FILLED_A_FRAME = 3;
+// A pool holds the nearest all round the eye, and most of them are not before it: an upright
+// phone sees forty degrees across. Only those in view are handed to the graphics card, with so
+// much to spare on every side, and they are picked out again when the eye has turned or moved
+// by half of that. (All of them were drawn, wherever they stood: a hundred thousand triangles
+// and more of a frame, a sixth of it, behind the player's back, 21 December 2026.)
+const TO_SPARE = { turning: (8 * Math.PI) / 180, moving: 0.3 } as const;
+const PICKED_AGAIN_AFTER = { turning: Math.cos(TO_SPARE.turning / 2), moving: 0.15 } as const;
 // Squares are numbered across by so many to a row: far more than an island is squares wide.
 const SQUARES_IN_A_ROW = 4096;
+
+/** (Math.hypot guards against numbers no island has, and takes several times as long: a filling asks some thousands of times.) */
+const lengthOf = (x: number, z: number) => Math.sqrt(x * x + z * z);
 
 export function createNearInstances(scene: Scene, instanceCells: InstanceCells): NearInstances {
   const pools: Pool[] = [];
@@ -145,7 +165,8 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
 
   /** Fills a pool with the nearest; gives how far it then reaches, as a share of how far it may. */
   function fill(pool: Pool, eyeX: number, eyeZ: number): number {
-    const { mesh, matrices, colours, within, bySquare, nearest, distances, parts, reach } = pool;
+    const { matrices, colours, within, bySquare, nearest, distances, parts, reach } = pool;
+    const { heldMatrices, heldColours } = pool;
     const most = nearest.length;
     const side = within + reach;
     let found = 0;
@@ -168,7 +189,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
         if (square === undefined) continue;
         for (const instance of square) {
           const at = instance * NUMBERS_IN_A_MATRIX;
-          const distance = Math.hypot(matrices[at + X] - eyeX, matrices[at + Z] - eyeZ);
+          const distance = lengthOf(matrices[at + X] - eyeX, matrices[at + Z] - eyeZ);
           if (parts === null) {
             offer(instance, distance);
             continue;
@@ -184,17 +205,16 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
               matrices[at + 6] * y +
               matrices[at + 10] * z +
               matrices[at + Z];
-            offer(instance * PARTS_AT_MOST + part, Math.hypot(partX - eyeX, partZ - eyeZ));
+            offer(instance * PARTS_AT_MOST + part, lengthOf(partX - eyeX, partZ - eyeZ));
           }
         }
       }
     }
-    const poolMatrices = mesh.instanceMatrix.array as Float32Array;
     for (let i = 0; i < found; i++) {
       const instance = parts === null ? nearest[i] : Math.floor(nearest[i] / PARTS_AT_MOST);
       const from = instance * NUMBERS_IN_A_MATRIX;
       if (parts === null) {
-        poolMatrices.set(
+        heldMatrices.set(
           matrices.subarray(from, from + NUMBERS_IN_A_MATRIX),
           i * NUMBERS_IN_A_MATRIX,
         );
@@ -215,19 +235,87 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
         placed.compose(partPlace, partTurn, partSize);
         ofInstance.fromArray(matrices, from);
         placed.premultiply(ofInstance);
-        placed.toArray(poolMatrices, i * NUMBERS_IN_A_MATRIX);
+        placed.toArray(heldMatrices, i * NUMBERS_IN_A_MATRIX);
       }
-      if (colours !== null && mesh.instanceColor !== null) {
-        (mesh.instanceColor.array as Float32Array).set(
-          colours.subarray(instance * 3, instance * 3 + 3),
-          i * 3,
-        );
+      if (colours !== null && heldColours !== null) {
+        heldColours.set(colours.subarray(instance * 3, instance * 3 + 3), i * 3);
       }
     }
-    mesh.count = found;
+    pool.held = found;
+    return found === most ? distances[most - 1] / within : 1;
+  }
+
+  // How the eye stood when what is in view was last picked out.
+  const pickedFrom = new Vector3(Infinity, Infinity, Infinity);
+  const pickedLooking = new Vector3();
+  const looking = new Vector3();
+  let pickedWithin = 0;
+
+  /** Whether those in view are to be picked out again: the eye has turned, or moved, or sees wider. */
+  function hasViewChanged(camera: PerspectiveCamera): boolean {
+    camera.getWorldDirection(looking);
+    const seesWithin = camera.fov * camera.aspect;
+    if (
+      looking.dot(pickedLooking) > PICKED_AGAIN_AFTER.turning &&
+      camera.position.distanceTo(pickedFrom) < PICKED_AGAIN_AFTER.moving &&
+      seesWithin === pickedWithin
+    ) {
+      return false;
+    }
+    pickedLooking.copy(looking);
+    pickedFrom.copy(camera.position);
+    pickedWithin = seesWithin;
+    return true;
+  }
+
+  /** Gives a pool's mesh those of what it holds that the camera may see. */
+  function showThoseInView(pool: Pool, camera: PerspectiveCamera): void {
+    const { mesh, heldMatrices, heldColours } = pool;
+    const drawnMatrices = mesh.instanceMatrix.array as Float32Array;
+    const drawnColours =
+      mesh.instanceColor === null ? null : (mesh.instanceColor.array as Float32Array);
+    const seen = camera.matrixWorldInverse.elements;
+    const halfUp = (camera.fov * Math.PI) / 360;
+    const halfAcross = Math.atan(Math.tan(halfUp) * camera.aspect);
+    const cosUp = Math.cos(halfUp + TO_SPARE.turning);
+    const sinUp = Math.sin(halfUp + TO_SPARE.turning);
+    const cosAcross = Math.cos(halfAcross + TO_SPARE.turning);
+    const sinAcross = Math.sin(halfAcross + TO_SPARE.turning);
+    let drawn = 0;
+    for (let i = 0; i < pool.held; i++) {
+      const at = i * NUMBERS_IN_A_MATRIX;
+      const x = heldMatrices[at + X];
+      const y = heldMatrices[at + Y];
+      const z = heldMatrices[at + Z];
+      let largest = 0;
+      for (let axis = 0; axis < 3; axis++) {
+        const from = at + axis * 4;
+        largest = Math.max(
+          largest,
+          Math.hypot(heldMatrices[from], heldMatrices[from + 1], heldMatrices[from + 2]),
+        );
+      }
+      const reaches = pool.shapeReaches * largest + TO_SPARE.moving;
+      // (from the eye, by its own axes; then how far outside each pair of the view's sides)
+      const across = Math.abs(seen[0] * x + seen[4] * y + seen[8] * z + seen[12]);
+      const up = Math.abs(seen[1] * x + seen[5] * y + seen[9] * z + seen[13]);
+      const ahead = -(seen[2] * x + seen[6] * y + seen[10] * z + seen[14]);
+      if (across * cosAcross - ahead * sinAcross > reaches) continue;
+      if (up * cosUp - ahead * sinUp > reaches) continue;
+
+      for (let part = 0; part < NUMBERS_IN_A_MATRIX; part++) {
+        drawnMatrices[drawn * NUMBERS_IN_A_MATRIX + part] = heldMatrices[at + part];
+      }
+      if (heldColours !== null && drawnColours !== null) {
+        for (let part = 0; part < 3; part++) {
+          drawnColours[drawn * 3 + part] = heldColours[i * 3 + part];
+        }
+      }
+      drawn++;
+    }
+    mesh.count = drawn;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true;
-    return found === most ? distances[most - 1] / within : 1;
   }
 
   function addPool(
@@ -256,7 +344,11 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       if (others === undefined) bySquare.set(square, [instance]);
       else others.push(instance);
     }
-    const mesh = new InstancedMesh(shape, material, most);
+    const drawn = withCornersShared(shape);
+    drawn.computeBoundingSphere();
+    if (drawn.boundingSphere === null) throw new Error('a shape for the near with no corners');
+    const { center, radius } = drawn.boundingSphere;
+    const mesh = new InstancedMesh(drawn, material, most);
     if (colours !== null) {
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
     }
@@ -273,6 +365,10 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       reach,
       sizeTimes,
       mesh,
+      held: 0,
+      heldMatrices: new Float32Array(most * NUMBERS_IN_A_MATRIX),
+      heldColours: colours === null ? null : new Float32Array(most * 3),
+      shapeReaches: center.length() + radius,
       matrices,
       colours,
       within,
@@ -295,7 +391,8 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       addPool(near, instancesOf, parts, reach, sizeTimes);
     },
 
-    update(eyeX, eyeZ) {
+    update(eyeX, eyeZ, camera) {
+      const isPickedAgain = hasViewChanged(camera);
       let filled = 0;
       let hasLeapt = false;
       for (let tried = 0; tried < pools.length; tried++) {
@@ -308,7 +405,9 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
         pool.filledAtX = eyeX;
         pool.filledAtZ = eyeZ;
         filled++;
+        if (!isPickedAgain) showThoseInView(pool, camera);
       }
+      if (isPickedAgain) for (const pool of pools) showThoseInView(pool, camera);
       if (pools.length > 0) firstTried = (firstTried + 1) % pools.length;
       if (filled > 0) {
         // What grows by a pool's reach goes by the least of the pools that share it.

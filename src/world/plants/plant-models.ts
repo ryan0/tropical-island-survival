@@ -29,7 +29,11 @@ import { coconutSprout, sproutedNut } from './coconut-sprouts';
 import { driftwood, driftwoodFromAfar, driftwoodStick } from './driftwood';
 import type { PlantScans } from './scans';
 import { spiderLily } from './spider-lily';
-import { createFallenPisoniaLeaf } from './pisonia-leaves';
+import { createFallenPisoniaLeaf, createPisoniaSpray } from './pisonia-leaves';
+import { createCordiaSpray } from './cordia-leaves';
+import { createHeliotropeRosette } from './heliotrope-leaves';
+import { createNaupakaRosette } from './naupaka-leaves';
+import { outlinesOfSprigs } from './sprig-outlines';
 import {
   coconut,
   coconutFromAfar,
@@ -159,6 +163,10 @@ function onlyShape(full: BufferGeometry): PlantModel {
 export function createPlantModels(scans: PlantScans): PlantModels {
   const random = createShapeRandom(SHAPE_SEED);
   const { leafAtlas, bark } = drawLeafPictures(random);
+  // (what the cards of each kind that has leaves of its own are cut to)
+  const naupaka = outlinesOfSprigs(createNaupakaRosette);
+  const cordia = outlinesOfSprigs(createCordiaSpray);
+  const pisonia = outlinesOfSprigs(createPisoniaSpray);
   // A kind reworked has a stream of its own. It was once made here from the shared stream: the
   // numbers it drew then are drawn and dropped where it stood in the order, so that the kinds
   // made after it keep their shapes until each has a stream of its own.
@@ -169,17 +177,20 @@ export function createPlantModels(scans: PlantScans): PlantModels {
   return {
     leafAtlas,
     bark,
-    beachShrub: inPlaceOf(DRAWN_BY_THE_OLD_HEDGE, beachShrub(createShapeRandom(HEDGE_SEED), 1)),
-    beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), TALL_HEDGE_GROWN),
-    beachShrubYoung: youngBeachShrub(createShapeRandom(HEDGE_SEED + 2)),
+    beachShrub: inPlaceOf(
+      DRAWN_BY_THE_OLD_HEDGE,
+      beachShrub(createShapeRandom(HEDGE_SEED), naupaka, 1),
+    ),
+    beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), naupaka, TALL_HEDGE_GROWN),
+    beachShrubYoung: youngBeachShrub(createShapeRandom(HEDGE_SEED + 2), naupaka),
     broadleafTree: inPlaceOf(
       DRAWN_BY_THE_OLD_BROADLEAF,
-      broadleafTree(createShapeRandom(CORDIA_SEED)),
+      broadleafTree(createShapeRandom(CORDIA_SEED), cordia),
     ),
     broadleafTreeWood: broadleafTreeWood(),
-    broadleafTreeOld: broadleafTreeOld(createShapeRandom(CORDIA_OLD_SEED)),
+    broadleafTreeOld: broadleafTreeOld(createShapeRandom(CORDIA_OLD_SEED), cordia),
     broadleafTreeOldWood: broadleafTreeOldWood(),
-    scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(createShapeRandom(SCRUB_SEED))),
+    scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(createShapeRandom(SCRUB_SEED), naupaka)),
     rosette: inPlaceOf(
       DRAWN_BY_THE_OLD_ROSETTE,
       spiderLily(() => createShapeRandom(LILY_SEED), false),
@@ -220,13 +231,13 @@ export function createPlantModels(scans: PlantScans): PlantModels {
     // (the kinds added since come last, so that the older ones keep the shapes they had)
     treeHeliotrope: inPlaceOf(
       DRAWN_BY_THE_OLD_HELIOTROPE,
-      treeHeliotrope(createShapeRandom(HELIOTROPE_SEED)),
+      treeHeliotrope(createShapeRandom(HELIOTROPE_SEED), outlinesOfSprigs(createHeliotropeRosette)),
     ),
     treeHeliotropeWood: treeHeliotropeWood(),
     // (the last kind that drew from the shared stream: nothing after it needs its numbers dropped)
-    groveTree: groveTree(createShapeRandom(GROVE_SEED)),
+    groveTree: groveTree(createShapeRandom(GROVE_SEED), pisonia),
     groveTreeWood: groveTreeWood(),
-    groveTreeOld: groveTreeOld(createShapeRandom(GROVE_OLD_SEED)),
+    groveTreeOld: groveTreeOld(createShapeRandom(GROVE_OLD_SEED), pisonia),
     groveTreeOldWood: groveTreeOldWood(),
     beachSunflower: beachSunflower(createShapeRandom(SUNFLOWER_SEED)),
   };

@@ -56,6 +56,15 @@ export interface Triangles {
     shutB: Shut,
     shutC: Shut,
   ): void;
+  /**
+   * Counts a corner in the shape's reach and height without drawing anything there: a leaf
+   * card's, where its square was before it was cut to its leaves (sprig-outlines.ts). Every
+   * plant's place was found by the reach its cards had uncut, and measured by the cut ones two
+   * hundred more found room and the island was planted afresh.
+   */
+  reachTo(corner: Corner): void;
+  /** How far any corner lies from the shape's foot, level, along x or z; and how high the highest is. */
+  extent(): { level: number; highest: number };
   geometry(): BufferGeometry;
 }
 
@@ -78,9 +87,18 @@ export function createTriangles(): Triangles {
   const shutPositions: number[] = [];
   const shutNormals: number[] = [];
   let hasPartsThatOpen = false;
+  let level = 0;
+  let highest = -Infinity;
+
+  function reachTo([x, y, z]: Corner): void {
+    // (as the graphics card's numbers have it: what stands where was found by those)
+    level = Math.max(level, Math.fround(Math.abs(x)), Math.fround(Math.abs(z)));
+    highest = Math.max(highest, Math.fround(y));
+  }
 
   function addCorner(corner: Corner, region: AtlasRegion | undefined, shut?: Shut): void {
     const [x, y, z, u, v, normalX, normalY, normalZ, shade = 1] = corner;
+    reachTo(corner);
     const [shutX, shutY, shutZ, shutNormalX, shutNormalY, shutNormalZ] = shut ?? [
       x,
       y,
@@ -111,6 +129,8 @@ export function createTriangles(): Triangles {
       addCorner(b, region, shutB);
       addCorner(c, region, shutC);
     },
+    reachTo,
+    extent: () => ({ level, highest }),
     geometry() {
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));

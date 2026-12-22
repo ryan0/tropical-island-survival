@@ -3,6 +3,7 @@ import type { Random } from '../../core/random';
 import type { SprigPlace } from './leaf-masses';
 import { createPlantShape, type PlantModel } from './plant-shape';
 import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
+import type { SprigOutline } from './sprig-outlines';
 
 // The plants made of masses of leaves over dark cores, on stems. Each is one mesh: its leaves,
 // dark cores and stems all take their pictures from the leaf atlas.
@@ -23,6 +24,7 @@ const NAUPAKA_ROSETTES_STAND = {
   // (one closed roof of rosettes)
   shell: [0.9, 1.03],
   cupSinksUnder: { flatter: 0.7, smaller: 0.86 },
+  cupsCutClosely: true,
 } as const;
 const NAUPAKA = {
   ...NAUPAKA_ROSETTES_STAND,
@@ -82,13 +84,18 @@ const times = ([x, y, z]: Triple, factor: number): Triple => [x * factor, y * fa
  * A naupaka bush `grown` times the size of the low one, which is 1: the same mound, that many
  * times as large each way, covered in rosettes of the one size.
  */
-export function beachShrub(random: Random, grown: number): PlantModel {
-  return naupakaMound(random, grown, NAUPAKA, NAUPAKA_WOOD, true);
+export function beachShrub(
+  random: Random,
+  outlines: readonly SprigOutline[],
+  grown: number,
+): PlantModel {
+  return naupakaMound(random, outlines, grown, NAUPAKA, NAUPAKA_WOOD, true);
 }
 
 /** The bush's mound, `grown` times its size, its rosettes standing and lit as told, on that wood. */
 function naupakaMound(
   random: Random,
+  outlines: readonly SprigOutline[],
   grown: number,
   rosettesStand: typeof NAUPAKA | typeof YOUNG_NAUPAKA,
   wood: Wood,
@@ -117,6 +124,7 @@ function naupakaMound(
       sprigs: Math.round(NAUPAKA_ROSETTES * share * grown ** 1.5),
       sprigSize: NAUPAKA_ROSETTE,
       reachBelowMiddle,
+      outlines,
       ...rosettesStand,
     });
     growWoodUnder(shrub, rosettes, [centre[0] * grown, 0, centre[2] * grown], grown, wood);
@@ -162,8 +170,15 @@ const YOUNG_NAUPAKA_WOOD: Wood = {
 };
 
 /** A young naupaka: a dozen rosettes low on the sand, on a foot of stems. */
-export function youngBeachShrub(random: Random): PlantModel {
-  return naupakaMound(random, YOUNG_NAUPAKA_GROWN, YOUNG_NAUPAKA, YOUNG_NAUPAKA_WOOD, false);
+export function youngBeachShrub(random: Random, outlines: readonly SprigOutline[]): PlantModel {
+  return naupakaMound(
+    random,
+    outlines,
+    YOUNG_NAUPAKA_GROWN,
+    YOUNG_NAUPAKA,
+    YOUNG_NAUPAKA_WOOD,
+    false,
+  );
 }
 
 // Beach sunflower (Wollastonia biflora; docs/ISLET.md): a scrambling thicket waist to chest
@@ -273,7 +288,7 @@ const SCRUB_ROSETTES = { toAHead: 46, ofSize: 0.85 };
 /** Each stem leaves the ground this share of the way out from the bush's middle to under its head. */
 const SCRUB_FOOT_OUT = 0.22;
 
-export function scrubBush(random: Random): PlantModel {
+export function scrubBush(random: Random, outlines: readonly SprigOutline[]): PlantModel {
   const scrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
   const everyRosette: SprigPlace[] = [];
   for (const [x, y, z, size] of SCRUB_STEMS) {
@@ -283,6 +298,7 @@ export function scrubBush(random: Random): PlantModel {
       sprigs: Math.round(SCRUB_ROSETTES.toAHead * (size / SCRUB_ROSETTES.ofSize) ** 2),
       sprigSize: NAUPAKA_ROSETTE,
       reachBelowMiddle: 0.5,
+      outlines,
       ...NAUPAKA,
     });
     growWoodUnder(scrub, rosettes, [x * SCRUB_FOOT_OUT, 0, z * SCRUB_FOOT_OUT], 1, SCRUB_WOOD);

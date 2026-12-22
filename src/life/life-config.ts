@@ -24,6 +24,14 @@ export const lifeConfig = {
     steepestBank: 0.6,
   },
 
+  /**
+   * How far off a fish is drawn for an eye above the sea: this far, and so much further for each
+   * metre the eye is up. (A fish is a hand long and the reef's are a finger: from the island's
+   * middle, all those within `shownWithin` were some 40 thousand triangles to a frame, each less
+   * than a dot and under a surface that at that slant shows the sky.)
+   */
+  fishSeenFromAbove: { within: 20, furtherForEachMetreUp: 10 },
+
   fish: {
     /** How tall the body is for its length; the reef fish are other shapes of the same model. */
     bodyDepth: 0.5,

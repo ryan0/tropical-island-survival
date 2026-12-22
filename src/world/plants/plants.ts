@@ -213,13 +213,18 @@ const CROWN_SHARE_OF_REACH = 0.8;
 
 /** How far a model reaches from its foot, level, at size 1. */
 function levelReachOf(model: PlantModel): number {
+  if (model.extent !== undefined) return model.extent.level;
   model.full.computeBoundingBox();
   const box = model.full.boundingBox;
   if (box === null) return 0;
   return Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
 }
 
-const CELL_SIZE = 32;
+// The side of the squares a kind is cut into that names none. All of a square is drawn with its
+// full shape while any of it is near enough for that, so a square's own size is how much further
+// off than `simplerBeyond` the full shape goes on being drawn: at 32 m a spider lily's, meant for
+// within 14 m, was drawn 50 m off, and a frame had a sixth more triangles for no more to see.
+const CELL_SIZE = 14;
 const DEGREE = FULL_TURN / 360;
 // The grove's trees are tried for between the grove's own directions and this many degrees beyond.
 const GROVE_TRIED_BEYOND = 3;
@@ -323,6 +328,7 @@ interface Footprint {
 
 /** How high a kind's model stands (m), as it is drawn from far off. */
 function heightOf(model: PlantModel): number {
+  if (model.extent !== undefined) return model.extent.highestFromAfar;
   const shape = model.simpler ?? model.full;
   shape.computeBoundingBox();
   return shape.boundingBox?.max.y ?? 0;

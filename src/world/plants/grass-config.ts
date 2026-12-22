@@ -60,7 +60,7 @@ export const grassConfig = {
   /** Short turf: most of the grass. */
   turf: {
     most: 9000,
-    cards: { count: 2, width: 1.25, height: 0.62 },
+    cards: { count: 3, width: 1.25, height: 0.62 },
     /** How far its tips bend in the wind. */
     sway: 0.09,
     /** Bigger where the turf is lush: `least`, `withLushness` times how lush, and up to `spread`. */
@@ -255,20 +255,16 @@ export const grassConfig = {
     /** Grass further off than this is not drawn. */
     shownWithin: 110,
     /**
-     * A kind's tussock of blades is drawn for the tufts within this far of the eye (for so many
-     * of the kind at most, the nearest: its `drawnFor`).
+     * A tuft is its tussock of blades alone within the first of these distances of the eye and
+     * its cards alone from the second on, and over the metres between the one gives way to the
+     * other dot by dot (dissolving.ts, `changingPlacesNear`). So many of a kind are blades at
+     * most, the nearest (its `drawnFor`): where tufts stand thick those are all nearer than
+     * this, and both distances are so much the less. (A card near the eye is a flat picture:
+     * looked down on it was "five or six thick fuzzy arms" with "a hard spine line", and at
+     * arm's length "a blur... with no blade in focus".)
      */
-    tussocksWithin: 6,
-    /** A tussock rises out of its cards as the eye comes near: it is full grown within this far. */
-    tussocksGrownWithin: 4.5,
-    /**
-     * And nearer than that its cards give way to it: they are gone within this far. A card is a
-     * flat picture: looked down on it was "five or six thick fuzzy arms" with "a hard spine
-     * line", and at arm's length "a blur... with no blade in focus". (Where tufts stand thick the
-     * pool holds only the nearest of them, and all these distances are so much the less: the
-     * cards must be gone by well inside what it holds.)
-     */
-    cardsGoneWithin: 3.6,
+    tussocksAlone: 3,
+    tussocksWithin: 7,
   },
 
   /** Beds of short blades on the sandy floor of the lagoon, 1-4 m down. */

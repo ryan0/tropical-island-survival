@@ -1,5 +1,6 @@
 import {
   BufferGeometry,
+  Group,
   InstancedBufferAttribute,
   InstancedMesh,
   Sphere,
@@ -15,6 +16,7 @@ import {
   GOES_ATTRIBUTE,
   setGoes,
 } from './dissolving';
+import { withCornersShared } from './shared-corners';
 
 // three.js draws an instanced mesh in full, on screen or not, in the picture and again in the
 // shadow pass. So a finished, static instanced mesh (plants, rocks) is regrouped into one mesh
@@ -142,6 +144,14 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   const cutOutBelow = new Map<Material, number>();
   let keepBindings = true;
   const layersWhenShown = new Map<InstancedMesh, number>();
+  // The squares stand still, and where each is in the world is worked out once, as it is made.
+  // (three.js works it out for every object of the scene afresh at every frame: with the
+  // island's two thousand squares that was a fifth of the program's own time.)
+  const squares = new Group();
+  squares.name = 'squares';
+  squares.matrixAutoUpdate = false;
+  squares.updateMatrixWorld = () => undefined;
+  scene.add(squares);
 
   /** Takes a mesh out of every drawing while its kind or its name is left out, and puts it back on the layers it was on. */
   function sortOntoLayers(kind: InstanceKind, mesh: InstancedMesh): void {
@@ -185,6 +195,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     mesh.position.copy(middle);
     mesh.updateMatrix();
     mesh.matrixAutoUpdate = false;
+    mesh.matrixWorld.copy(mesh.matrix);
     // (its shape object is its own, with its own instances: tools/three-patches-plugin.ts)
     mesh.userData.keepsItsBindings = keepBindings;
     // three.js switches culling off for instanced meshes; a square has known bounds.
@@ -196,7 +207,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     const { customDepthMaterial } = whole as { customDepthMaterial?: Material };
     const depthMaterial = shadowMaterial ?? customDepthMaterial;
     if (depthMaterial !== undefined) mesh.customDepthMaterial = depthMaterial;
-    scene.add(mesh);
+    squares.add(mesh);
     return mesh;
   }
 
@@ -216,6 +227,9 @@ export function createInstanceCells(scene: Scene): InstanceCells {
         else instances.push(i);
       }
 
+      const fullShape = withCornersShared(whole.geometry);
+      const simplerShape = simpler === null ? null : withCornersShared(simpler.shape);
+      const closeUpShape = closeUp === null ? null : withCornersShared(closeUp.shape);
       const made: InstancedMesh[] = [];
       for (const instances of instancesByCell.values()) {
         const middle = new Vector3();
@@ -240,7 +254,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
         }
 
         const count = instances.length;
-        const full = addCellMesh(whole, whole.geometry, count, middle, radius + reach, null);
+        const full = addCellMesh(whole, fullShape, count, middle, radius + reach, null);
         const cellMatrices = full.instanceMatrix.array as Float32Array;
         instances.forEach((instance, index) => {
           const from = instance * NUMBERS_IN_A_MATRIX;
@@ -258,16 +272,16 @@ export function createInstanceCells(scene: Scene): InstanceCells {
         made.push(full);
 
         let simplerMesh: InstancedMesh | null = null;
-        if (simpler !== null) {
-          simplerMesh = addCellMesh(whole, simpler.shape, count, middle, radius + reach, full);
+        if (simplerShape !== null) {
+          simplerMesh = addCellMesh(whole, simplerShape, count, middle, radius + reach, full);
           simplerMesh.visible = false;
           made.push(simplerMesh);
         }
         let closeUpMesh: InstancedMesh | null = null;
-        if (closeUp !== null) {
+        if (closeUp !== null && closeUpShape !== null) {
           closeUpMesh = addCellMesh(
             whole,
-            closeUp.shape,
+            closeUpShape,
             count,
             middle,
             radius + reach,
@@ -331,12 +345,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
 
     update(cameraPosition, areShadowsDue) {
       for (const cell of cells) {
-        const distance =
-          Math.hypot(
-            cameraPosition.x - cell.middle.x,
-            cameraPosition.y - cell.middle.y,
-            cameraPosition.z - cell.middle.z,
-          ) - cell.radius;
+        const distance = cameraPosition.distanceTo(cell.middle) - cell.radius;
         // How far it has gone from sight altogether, over the last of the way to where it is
         // shown no more; and how far its full shape has given way to its simpler one.
         const goneFromSight =

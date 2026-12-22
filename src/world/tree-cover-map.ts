@@ -156,6 +156,36 @@ function drawLyingWood(pixels: Uint8Array, { from, to, halfThick }: LyingWood): 
   }
 }
 
+/** Where a tussock of grass stands, and how far its blades reach from its middle (m). */
+export interface TussockStands {
+  x: number;
+  z: number;
+  reach: number;
+}
+
+/**
+ * How a tussock marks the ground: in its own shade under its heart, so dark (as a share of a
+ * shrub's low roof's), and as open sand by so many of its reaches out. The grass casts no
+ * shadow, and stood on the sand as if laid there.
+ */
+const UNDER_A_TUSSOCK = { shade: 0.62, goneBy: 0.95 } as const;
+
+function drawTussock(pixels: Uint8Array, { x, z, reach }: TussockStands): void {
+  const middleColumn = dotsAcross(x);
+  const middleRow = dotsAcross(z);
+  const goneBy = reach * UNDER_A_TUSSOCK.goneBy;
+  const dots = Math.ceil((goneBy / span) * size) + 1;
+  for (let row = Math.floor(middleRow) - dots; row <= middleRow + dots; row++) {
+    for (let column = Math.floor(middleColumn) - dots; column <= middleColumn + dots; column++) {
+      if (row < 0 || row >= size || column < 0 || column >= size) continue;
+      const out = (Math.hypot(column + 0.5 - middleColumn, row + 0.5 - middleRow) / size) * span;
+      const shaded = UNDER_A_TUSSOCK.shade * (1 - smoothstep(0, goneBy, out));
+      const alpha = (row * size + column) * 4 + 3;
+      pixels[alpha] = Math.max(pixels[alpha], Math.round(255 * shaded));
+    }
+  }
+}
+
 function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot']>): void {
   const { shade, shadeBetween, litter, litterBetween } = AT_A_TRUNKS_FOOT;
   const middleColumn = dotsAcross(x);
@@ -216,13 +246,14 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
  * The map, `span` metres square about the atoll's centre. Red: how much litter lies here, under
  * a crown. Green: how near the foot of a shrub this is, where creepers gather. Blue: how deep the
  * shade is, by how many crowns stand over the spot. Alpha: how far under a shrub's low roof it
- * is, or in the shade at a trunk's foot or beside lying wood. Smoothly filtered and without
+ * is, or in the shade at a trunk's foot, beside lying wood or under a tussock. Smoothly filtered and without
  * mipmaps, so
  * that it may be read inside a branch (docs/DEVICE_NOTES.md).
  */
 export function createTreeCoverMap(
   crowns: readonly Crown[],
   lyingWood: readonly LyingWood[] = [],
+  tussocks: readonly TussockStands[] = [],
 ): DataTexture {
   const pixels = new Uint8Array(size * size * 4);
   for (const crown of crowns) {
@@ -230,6 +261,7 @@ export function createTreeCoverMap(
     if (crown.foot !== undefined) drawFoot(pixels, crown.foot);
   }
   for (const wood of lyingWood) drawLyingWood(pixels, wood);
+  for (const tussock of tussocks) drawTussock(pixels, tussock);
   const map = new DataTexture(pixels, size, size, RGBAFormat);
   map.magFilter = LinearFilter;
   map.minFilter = LinearFilter;

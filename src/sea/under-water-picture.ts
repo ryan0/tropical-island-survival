@@ -114,6 +114,15 @@ export interface UnderWaterPicture {
   drawCoveredTwice(isDrawnTwice: boolean): void;
 }
 
+/**
+ * Says of a thing that moves that it never leaves the water: while the picture is drawn it is
+ * then drawn into that alone, as what stands still under the sea is, and not onto the screen
+ * as well under the surface that hides it.
+ */
+export function staysUnderTheSea(thing: Object3D): void {
+  thing.userData.staysUnderTheSea = true;
+}
+
 function takesNoFog(material: Material | Material[]): boolean {
   return Array.isArray(material) ? material.every((each) => !each.fog) : !material.fog;
 }
@@ -324,9 +333,10 @@ export function createUnderWaterPicture(
         if (takesNoFog(thing.material) || isClear) {
           thing.layers.set(NOT_IN_PICTURE);
         } else if (
-          isSquareOfInstances &&
-          !thing.castShadow &&
-          areAllAlwaysUnderSea(thing, seaLevel, seaReach)
+          thing.userData.staysUnderTheSea === true ||
+          (isSquareOfInstances &&
+            !thing.castShadow &&
+            areAllAlwaysUnderSea(thing, seaLevel, seaReach))
         ) {
           thing.layers.set(ONLY_IN_PICTURE);
         }

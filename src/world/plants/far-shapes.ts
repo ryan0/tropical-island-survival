@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { FULL_TURN } from '../../core/maths';
 import { comingInFromAfar, SHOWN_BEYOND_ATTRIBUTE } from '../dissolving';
+import { withCornersShared } from '../shared-corners';
 
 // A bush or a small tree is drawn only within some distance (plants-config.ts, `shownWithin`),
 // and beyond it there was nothing: a far shore "can look odd/barren that there are no bushes",
@@ -107,7 +108,7 @@ export function createFarShapes(): FarShapes {
       if (plants.length === 0) return null;
       const material = new MeshLambertMaterial({ vertexColors: true });
       comingInFromAfar(material, cameraPosition);
-      const mesh = new InstancedMesh(createMound(), material, plants.length);
+      const mesh = new InstancedMesh(withCornersShared(createMound()), material, plants.length);
       const shownBeyond = new Float32Array(plants.length);
       const placed = new Matrix4();
       const place = new Vector3();

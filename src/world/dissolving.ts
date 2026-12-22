@@ -23,8 +23,10 @@ const EVERY_INSTANCE = 1 << 30;
 // Where a dot falls in the stipple, from 0 to 1: a pattern with no rows or lumps in it
 // (interleaved gradient noise), worked out from the dot's place on the screen with no table and
 // no picture. It is asked at the very end of a shader, when every picture has been read.
+const FALLS_IN_THE_STIPPLE =
+  'fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) )';
 const STIPPLE = `
-  float goesStipple = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+  float goesStipple = ${FALLS_IN_THE_STIPPLE};
   if ( vGoes.y > 0.5 ) goesStipple = 1.0 - goesStipple;
   if ( goesStipple < vGoes.x ) discard;
 `;
@@ -120,6 +122,61 @@ export function comingInFromAfar(material: Material, cameraPosition: IUniform): 
       'varying vec2 vGoes;\n' +
       shader.fragmentShader.slice(0, end) +
       STIPPLE +
+      shader.fragmentShader.slice(end);
+  };
+}
+
+/** Where a thing's nearer form and its further one change places. */
+export interface ChangesPlaces {
+  /** Within the first of these distances from the eye there is the nearer form alone, and from the second on the further (m). */
+  between: readonly [nearerAlone: number, furtherAlone: number];
+  /** Both distances are multiplied by this: how far the pool of nearer forms reaches (near-instances.ts). */
+  reachShare: IUniform;
+  /** The shared uniform of where the eye is. */
+  cameraPosition: IUniform;
+}
+
+/**
+ * Has a material draw each instance as one of a thing's two forms, which change places as the
+ * eye comes near: over the metres between, each is drawn through the stipple, the nearer in the
+ * dots the further leaves, so that nothing grows or shrinks and every dot has one of the two.
+ * Both forms are given the same `places`. For two forms that are one thing, leaf for leaf: through
+ * a stipple the eye sees whatever else changes. (The nearest tussocks grew up out of their cards
+ * and the cards then sank into the ground: "better though could still be improved", Ryan, 21
+ * December 2026.)
+ */
+export function changingPlacesNear(
+  material: Material,
+  form: 'nearer' | 'further',
+  { between: [nearerAlone, furtherAlone], reachShare, cameraPosition }: ChangesPlaces,
+): void {
+  const changeBefore = material.onBeforeCompile.bind(material);
+  const nameBefore = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () =>
+    `${nameBefore()}, the ${form} form between ${nearerAlone} and ${furtherAlone}`;
+  material.onBeforeCompile = (shader, renderer) => {
+    changeBefore(shader, renderer);
+    // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
+    shader.uniforms.uCameraPosition = cameraPosition;
+    shader.uniforms.uNearReach = reachShare;
+    shader.vertexShader =
+      'uniform vec3 uCameraPosition;\nuniform float uNearReach;\nvarying float vNearer;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        [
+          `vNearer = 1.0 - smoothstep( ${nearerAlone.toFixed(1)} * uNearReach, ${furtherAlone.toFixed(1)} * uNearReach, distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) );`,
+          // (at no size where nothing of it would be left)
+          form === 'nearer'
+            ? 'transformed *= step( 0.004, vNearer );'
+            : 'transformed *= step( vNearer, 0.996 );',
+          '#include <project_vertex>',
+        ].join('\n'),
+      );
+    const end = shader.fragmentShader.lastIndexOf('}');
+    shader.fragmentShader =
+      'varying float vNearer;\n' +
+      shader.fragmentShader.slice(0, end) +
+      `  if ( ${FALLS_IN_THE_STIPPLE} ${form === 'nearer' ? '>=' : '<'} vNearer ) discard;\n` +
       shader.fragmentShader.slice(end);
   };
 }

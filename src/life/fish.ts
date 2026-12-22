@@ -1,7 +1,8 @@
 import { Color, DoubleSide, Euler, MeshLambertMaterial, Quaternion, type Scene } from 'three';
 import { smoothstep } from '../core/maths';
 import { within, type Random, type Range } from '../core/random';
-import { addInstances, coloursAreSet, createInstancePlacer } from '../world/instances';
+import { staysUnderTheSea } from '../sea/under-water-picture';
+import { addInstances, createInstancePlacer } from '../world/instances';
 import type { GroundHeight, Landmarks, Point } from '../world/landmarks';
 import {
   ANY_DIRECTION,
@@ -23,7 +24,8 @@ export interface FishDependencies {
 }
 
 export interface Fish {
-  update(time: number): void;
+  /** Only the fish within `seenWithin` of the viewer are drawn. */
+  update(time: number, viewer: Point, seenWithin: number): void;
 }
 
 /** A school's middle travels a loop round a spot; its fish circle the middle. */
@@ -85,6 +87,7 @@ export function createFish(dependencies: FishDependencies): Fish {
     new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }),
     fishCount,
   );
+  staysUnderTheSea(mesh);
 
   const placeByThePier = findPlace(
     random,
@@ -193,7 +196,10 @@ export function createFish(dependencies: FishDependencies): Fish {
       fish.push({ school, phase, circle, pace, paceVariation, length });
     }
   }
-  coloursAreSet(mesh);
+  if (mesh.instanceColor === null) throw new Error('a school of fish with no colours');
+  // (each fish's own colour: those drawn are the first of the mesh's, whichever fish they are)
+  const colourOfEach = Float32Array.from(mesh.instanceColor.array);
+  const coloursDrawn = mesh.instanceColor;
 
   const placeInstance = createInstancePlacer();
   const heading = new Euler();
@@ -210,13 +216,15 @@ export function createFish(dependencies: FishDependencies): Fish {
   }
 
   return {
-    update(time) {
+    update(time, viewer, seenWithin) {
+      let shown = 0;
       for (let i = 0; i < fish.length; i++) {
         const one = fish[i];
         const { school } = one;
         findSpot(one, time);
         let x = spot.x;
         let z = spot.z;
+        if (Math.hypot(x - viewer.x, z - viewer.z) > seenWithin) continue;
         findSpot(one, time + SECONDS_AHEAD);
         let aheadX = spot.x;
         let aheadZ = spot.z;
@@ -237,9 +245,18 @@ export function createFish(dependencies: FishDependencies): Fish {
         const wiggle = 0.14 * Math.sin(time * 9 + one.phase);
         heading.set(0, Math.atan2(-(aheadZ - z), aheadX - x) + wiggle, 0);
         facing.setFromEuler(heading);
-        placeInstance(mesh, i, x, y, z, facing, one.length, one.length, one.length);
+        placeInstance(mesh, shown, x, y, z, facing, one.length, one.length, one.length);
+        coloursDrawn.setXYZ(
+          shown,
+          colourOfEach[i * 3],
+          colourOfEach[i * 3 + 1],
+          colourOfEach[i * 3 + 2],
+        );
+        shown++;
       }
+      mesh.count = shown;
       mesh.instanceMatrix.needsUpdate = true;
+      coloursDrawn.needsUpdate = true;
     },
   };
 }

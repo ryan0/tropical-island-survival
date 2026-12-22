@@ -269,7 +269,7 @@ const plants = createPlants({
   scene,
 });
 // (after the palms and the plants: no tuft grows inside one)
-createGrass({
+const tussocks = createGrass({
   random: randomStream('grass'),
   groundHeight: island.groundHeight,
   landmarks,
@@ -286,6 +286,7 @@ createGrass({
 uniforms.uTreeCover.value = createTreeCoverMap(
   [...palms.crowns, ...plants.crowns],
   plants.lyingWood,
+  tussocks,
 );
 createBeachFinds({
   scene,
@@ -742,7 +743,7 @@ function frame(now: number): void {
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
   instanceCells.update(shapesChosenFrom, renderer.shadowMap.needsUpdate);
-  nearInstances.update(shapesChosenFrom.x, shapesChosenFrom.z);
+  nearInstances.update(shapesChosenFrom.x, shapesChosenFrom.z, camera);
 
   underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
   underWaterPictureFrame.isSeaDrained = isSeaDrained;

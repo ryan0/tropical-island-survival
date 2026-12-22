@@ -3,6 +3,7 @@ import type { Random } from '../../core/random';
 import type { LeafMass, SprigPlace } from './leaf-masses';
 import { createPlantShape, type PlantModel } from './plant-shape';
 import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
+import type { SprigOutline } from './sprig-outlines';
 import {
   closedBetween,
   createWoodRuns,
@@ -73,6 +74,7 @@ function endsOf(limbs: readonly Limb[], inwards: number, below: number): Triple[
 /** A tree's crown, with the wood that carries each rosette. */
 function treeCrown(
   random: Random,
+  outlines: readonly SprigOutline[],
   tree: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'>,
 ): PlantModel {
   const { crown } = tree;
@@ -88,6 +90,7 @@ function treeCrown(
       sprigs: Math.round(count),
       sprigSize: crown.size,
       reachBelowMiddle: crown.reachBelowMiddle,
+      outlines,
       ...crown.rosettes,
     });
     const inner = shape.addLeafMass({
@@ -101,6 +104,7 @@ function treeCrown(
       sprigSize: crown.size,
       reachBelowMiddle: crown.inner.reachBelowMiddle,
       tint: crown.inner.tint,
+      outlines,
       ...crown.rosettes,
     });
     // (the inner shell's are behind the outer's and have no twigs of their own)
@@ -195,8 +199,8 @@ const HELIOTROPE: RosetteTree = {
 };
 
 /** Tree heliotrope's crown; `treeHeliotropeWood` is its trunk and limbs. */
-export function treeHeliotrope(random: Random): PlantModel {
-  return treeCrown(random, HELIOTROPE);
+export function treeHeliotrope(random: Random, outlines: readonly SprigOutline[]): PlantModel {
+  return treeCrown(random, outlines, HELIOTROPE);
 }
 
 /** Tree heliotrope's trunk and limbs, to be drawn with its bark's own picture. */
@@ -311,8 +315,8 @@ const CORDIA: RosetteTree = {
 };
 
 /** The broadleaf tree's crown; `broadleafTreeWood` is its trunk and limbs. */
-export function broadleafTree(random: Random): PlantModel {
-  return treeCrown(random, CORDIA);
+export function broadleafTree(random: Random, outlines: readonly SprigOutline[]): PlantModel {
+  return treeCrown(random, outlines, CORDIA);
 }
 
 /** The broadleaf tree's trunk and limbs, to be drawn with its bark's own picture. */
@@ -371,8 +375,8 @@ const CORDIA_OLD: RosetteTree = {
 };
 
 /** The broadleaf tree's larger, older shape: its crown. */
-export function broadleafTreeOld(random: Random): PlantModel {
-  return treeCrown(random, CORDIA_OLD);
+export function broadleafTreeOld(random: Random, outlines: readonly SprigOutline[]): PlantModel {
+  return treeCrown(random, outlines, CORDIA_OLD);
 }
 
 /** The broadleaf tree's larger, older shape: its trunk and limbs. */
@@ -588,8 +592,12 @@ const GROVE_CROWN: TreeCrown = {
 };
 
 /** A grove tree's roof of leaves. */
-function groveCrown(random: Random, shape: GroveShape): PlantModel {
-  return treeCrown(random, {
+function groveCrown(
+  random: Random,
+  outlines: readonly SprigOutline[],
+  shape: GroveShape,
+): PlantModel {
+  return treeCrown(random, outlines, {
     limbs: shape.limbs,
     ends: shape.limbs.map((_, which) => groveLimb(shape, which).points[2]),
     crown: GROVE_CROWN,
@@ -597,8 +605,8 @@ function groveCrown(random: Random, shape: GroveShape): PlantModel {
 }
 
 /** The grove's smaller tree: its roof of leaves; `groveTreeWood` is its stems and limbs. */
-export function groveTree(random: Random): PlantModel {
-  return groveCrown(random, GROVE_YOUNG);
+export function groveTree(random: Random, outlines: readonly SprigOutline[]): PlantModel {
+  return groveCrown(random, outlines, GROVE_YOUNG);
 }
 
 /** The grove's smaller tree: its stems and limbs, to be drawn with its bark's own picture. */
@@ -607,8 +615,8 @@ export function groveTreeWood(): PlantModel {
 }
 
 /** The grove's larger, older tree: its roof of leaves. */
-export function groveTreeOld(random: Random): PlantModel {
-  return groveCrown(random, GROVE_OLD);
+export function groveTreeOld(random: Random, outlines: readonly SprigOutline[]): PlantModel {
+  return groveCrown(random, outlines, GROVE_OLD);
 }
 
 /** The grove's larger, older tree: its stems and limbs. */

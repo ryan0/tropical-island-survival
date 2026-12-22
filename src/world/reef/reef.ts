@@ -51,7 +51,8 @@ export interface Reef {
 // How far a head, and anything else, can reach from its own middle.
 const HEAD_REACH = 8;
 const CORAL_REACH = 2.5;
-const CELL_SIZE = 32;
+// (small squares, so that few corals are drawn with their full shapes further off than those are for)
+const CELL_SIZE = 16;
 
 export function createReef(dependencies: ReefDependencies): Reef {
   const { randomStream, groundHeight, landmarks, isInRock, uniforms, instanceCells } = dependencies;
