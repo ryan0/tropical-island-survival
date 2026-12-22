@@ -17,6 +17,7 @@ import {
   setGoes,
 } from './dissolving';
 import { withCornersShared } from './shared-corners';
+import { cutHardForNow } from './plants/smooth-edges';
 
 // three.js draws an instanced mesh in full, on screen or not, in the picture and again in the
 // shadow pass. So a finished, static instanced mesh (plants, rocks) is regrouped into one mesh
@@ -90,6 +91,9 @@ export interface InstanceCells {
    * stipple; or all is as usual again.
    */
   cutNothingOut(isNothingCutOut: boolean): void;
+  /** A debug switch: every leaf cut out all or nothing, dot by dot, or with smooth edges as usual. */
+  cutLeavesHard(isHard: boolean): void;
+  readonly areLeavesCutHard: boolean;
   readonly isNothingCutOut: boolean;
   /** Every square's meshes of a kind, for the debug panel's measuring. */
   meshesOf(kind: InstanceKind): readonly InstancedMesh[];
@@ -156,6 +160,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   const stippled = new Set<Material>();
   let isDrawnWhole = false;
   let isNothingCutOut = false;
+  let areLeavesCutHard = false;
   /** What each material's picture cuts out below, while the debug switch has it cut nothing out. */
   const cutOutBelow = new Map<Material, number>();
   let keepBindings = true;
@@ -481,6 +486,14 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     },
     get isNothingCutOut() {
       return isNothingCutOut;
+    },
+    cutLeavesHard(isHard) {
+      areLeavesCutHard = isHard;
+      const materials = new Set(meshesOfKind.plants.flatMap(({ material }) => material));
+      for (const material of materials) cutHardForNow(material, isHard);
+    },
+    get areLeavesCutHard() {
+      return areLeavesCutHard;
     },
     meshesOf: (kind) => meshesOfKind[kind],
     adopt(kind, mesh) {

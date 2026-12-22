@@ -327,6 +327,14 @@ saves 20 to 28 at the hedge, 12 to 21 in the island's middle, 9 to 21 in the gro
 read chest deep in the water**. Those two like builds still read up to a tenth apart: a difference smaller
 than that says nothing. **Always time two builds that must agree beside the two that are asked about.**
 
+## New on 22 December 2026 and not yet on the phone
+
+- Every leaf's edge by `alphaToCoverage` (`src/world/plants/smooth-edges.ts`): each cut-out plant's shader takes one
+  `fwidth` of its picture's opacity and hands the card a coverage. On screens of 2 dots to a pixel or more it is off when
+  the page opens, and the panel's `hard leaf edges` is on: press it off among the palms, and see whether the outlines
+  are calmer as you turn, whether anything flickers or goes to a stipple, and what the frame rate does. If all is
+  well, take `HARD_LEAF_EDGES_FROM` out of `main.ts`.
+
 ## Things three.js (r128) does that are easy to trip over
 
 - It goes through every object in the scene at every drawing (the shadows' and the under-water picture's too), seen or

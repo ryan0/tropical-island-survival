@@ -2,6 +2,7 @@ import { Fog, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'thre
 import { seaConfig } from '../sea/sea-config';
 import { useWaterAsFog, type IntoSeaPicture } from '../sea/water-as-fog';
 import { readShadowsAsTheIslandDoes } from './shadow-reading';
+import { teachSmoothEdges } from '../world/plants/smooth-edges';
 
 export interface Stage {
   renderer: WebGLRenderer;
@@ -60,6 +61,7 @@ export function createStage(errorMessage: HTMLElement, hint: HTMLElement): Stage
   renderer.shadowMap.type = PCFShadowMap;
   readShadowsAsTheIslandDoes();
   const intoSeaPicture = useWaterAsFog();
+  teachSmoothEdges();
 
   // A context the browser takes away (a driver fault, too little memory) stops the picture with no
   // error thrown. The page says so, and how far it had got.

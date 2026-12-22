@@ -117,6 +117,9 @@ function pageElement(id: string): HTMLElement {
 const keptWarnings = keepWarnings();
 const build = { version: import.meta.env.BUILD_VERSION, commit: import.meta.env.BUILD_COMMIT };
 const testHooks = createTestHooks();
+/** On screens with so many dots to a page's pixel, or more, leaves start with hard edges (plants/smooth-edges.ts). */
+const HARD_LEAF_EDGES_FROM = 2;
+
 const { renderer, canvas, scene, camera, fog, intoSeaPicture } = createStage(
   pageElement('err'),
   pageElement('hint'),
@@ -398,6 +401,9 @@ const spray = createSpray({
 
 // ---- the page's controls ----
 const view = createView(renderer, camera);
+// (a phone starts with its leaves cut hard, and the debug panel's switch smooths them: what the smooth edges
+// cost its graphics card, and whether its driver draws them rightly, it has yet to say)
+if (window.devicePixelRatio >= HARD_LEAF_EDGES_FROM) instanceCells.cutLeavesHard(true);
 const quality = createAutomaticQuality(
   renderer,
   view,

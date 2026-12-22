@@ -196,22 +196,28 @@ Each thing went to a fresh judge who saw only photographs and shuffled pairs. In
 | Palms' fronds longer, arched, hanging, more of them; far bushes heaps of leaves; boulders bedded in sand | 7 of 7 (2 slightly) | 55, 56 |
 | Hollows in the sand crisp and not smudges; shells bleached | 4 of 5 (2 slightly), one tie; then mended by its words | 60 |
 | A ghost crab for the orange ball; what lies in shade lit as shade is | not judged | 61, 57 |
+| Every leaf's edge smooth on a desktop (a phone has it by a switch) | 2 of 4 slightly, one tie, one against; measured in motion | 62 |
 
 *What it costs* (this machine; the phone has not seen it). At the six spots the last sitting counted: corners from 8 in
 the hundred fewer to 7 more, triangles from 9 fewer to 10 more. The program's time for a frame: level to 6 more
-(decision 58). The card's time: level over fourteen spots spread over the islet (4 less on the average, 1 more at the
-middle one), but spot by spot from 37 less to 26 more, and at the phone's full sharpness beside the grove's palms, where
-long fronds hang near the eye, a quarter to a half more. Fronds are cut to their leaflets for it (59).
+(decision 58). The card's time, read with twice as many dots each way as the page ever draws, for a quiet reading: level
+over fourteen spots spread over the islet (4 less on the average, 1 more at the middle one), but spot by spot from 37
+less to 26 more, and beside the grove's palms, where long fronds hang near the eye, a quarter to a half more. Fronds are
+cut to their leaflets for it (59). The smooth leaf edges came after these readings, and add 5 at the middle spot and 33
+at the worst, on a desktop only (62).
 
 **What to do first next:** (1) Ryan looks, on the desktop and the phone: sheets 68 on, and `REFERENCE=1a99496 npm run
-compare`. The phone must say the frame rate in the grove, over the fore reef and with the sky's new clouds, and how the
-clouds and the longer fronds move. (2) The breaking wave, which this sitting left out: it wants one of its own.
-(3) What the judges still found wrong, the most seen first: a palm far off has fronds like saw-toothed blades, and its
-crown is like its neighbour's; the wall of trees thins towards the ends of the far shore; the rocks' skin is an even
-crumple, without large hollows or weed; litter lies flat and evenly spread, and a patch of gravel ends in a cut edge;
-gravel at the feet is a speckle where a photograph shows chips; hollows in the sand are shallower than prints and do
-not run in trails; the crab has no shadow and its legs do not step. (4) Seen in passing, and older: from high up the
-sea's horizon has corners; a lone pyramid of rock on the steep fore reef.
+compare`. The phone must say the frame rate in the grove, over the fore reef and with the sky's new clouds; how the
+clouds and the longer fronds move; and what the panel's `hard leaf edges`, pressed off, does to the leaves and to the
+frame rate. (2) The breaking wave, which this sitting left out: it wants one of its own. (3) What the judges still found
+wrong, the most seen first: a far palm's frond is a broad blade with even teeth, where a photograph shows separate,
+drooping leaflets with sky between them, and its crown is like its neighbour's and too olive; the leaves of the trees and
+the scrub are large, flat and evenly lit; plants stand apart, where a real shore's merge into one thick wall, and the
+far shore's wall thins towards its ends; the rocks' skin is an even crumple, without large hollows or weed; litter lies
+flat and evenly spread, and a patch of gravel ends in a cut edge; gravel at the feet is a speckle where a photograph
+shows chips; hollows in the sand are shallower than prints and do not run in trails; the crab has no shadow and its legs
+do not step. (4) Seen in passing, and older: from high up the sea's horizon has corners; a lone pyramid of rock on the
+steep fore reef.
 
 **Where things stand (26 November 2026, after a night's sitting; Ryan came back from the weekend on the
 24th).**

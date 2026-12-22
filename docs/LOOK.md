@@ -519,6 +519,9 @@ of grey gravel, the trees' litter under their crowns and creepers running out fr
 of the real thing (`ROADMAP.md`, "The third sitting"; `DECISIONS.md` 20). The lawn is gone. Ryan, before it
 was tried: "judge both what looks best and as well fits a real island".
 
+*Leaves' edges (22 December 2026, for Ryan to judge on the desktop):* smooth, near and far, where they were staircases of
+dots that crawled as the eye turned.
+
 *Hollows, shells and shade (22 December 2026, for Ryan to judge):* a hollow is a narrow, broken crescent of shade
 with a bright wall across from it, and the floor between as light as the sand; shells are bleached, with now and then
 a faint pink one. Shade on our sand was suspected of being too dark and measured right: 77 to 96 of 255 against 72 to

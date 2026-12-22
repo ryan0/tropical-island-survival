@@ -42,6 +42,7 @@ import {
   type TrunkConfig,
   type TrunkKind,
 } from './palms-config';
+import { smoothEdged } from './smooth-edges';
 
 // Coconut palms: four shapes of trunk (ordinary, tall and slender, leaning out over the beach,
 // young and short), each palm with its own size and lean, and a crown of feathery fronds that
@@ -224,11 +225,9 @@ function createFrondMaterial(
   picture: CanvasTexture,
   uniforms: Record<string, IUniform>,
 ): MeshLambertMaterial {
-  const material = new MeshLambertMaterial({
-    map: picture,
-    alphaTest: FROND_CUTOFF,
-    side: DoubleSide,
-  });
+  const material = smoothEdged(
+    new MeshLambertMaterial({ map: picture, alphaTest: FROND_CUTOFF, side: DoubleSide }),
+  );
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uWind = uniforms.uWind;

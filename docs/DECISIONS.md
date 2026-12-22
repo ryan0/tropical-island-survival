@@ -461,3 +461,16 @@ the git tag `build-78`.
 61. **The crabs share the corals' builder** (22 December 2026; `src/world/moulded-mesh.ts`, out of
     `coral-mesh.ts`, which keeps what only a coral has). The crab had been a ball 24 cm wide with sticks beside it;
     it is the beaches' horned ghost crab now, at its own size (`src/life/crab-shape.ts`).
+62. **A leaf's edge covers part of a dot** (22 December 2026; `src/world/plants/smooth-edges.ts`). A leaf is cut out of
+    its picture, and was cut all or nothing: every leaf's outline was a staircase, and a palm at thirty paces had fronds
+    like saws, which judge after judge named first. The screen has four samples to a dot, but smooths only triangles'
+    edges. Now the edge is handed to the graphics card as how much of the dot it covers (`alphaToCoverage`), its opacity
+    stretched so that it goes from nothing to all over one dot; three.js 0.128 can ask the card for this, but its shader
+    throws every dot under the cutoff away first, so its cut is replaced (`teachSmoothEdges`). The picture of what is
+    under the sea has one sample to a dot and is cut as before. On this machine's card a frame costs 5 in the hundred more at
+    the middle one of fourteen spots, from nothing to 33. A judge of four pairs of stills hardly saw it (the new slightly
+    in two, the old very slightly in one, one tie); what it mends is seen as the eye moves. Turning it a third of a dot at a
+    time, the dots among the leaves that jump fall from 2.2 in the hundred to 0.7 and from 1.1 to 0.4 on a desktop, and
+    from 0.4 to under 0.1 on a phone's screen. **A phone starts with the old cut** (`HARD_LEAF_EDGES_FROM` in `main.ts`):
+    neither its cost nor its look has been seen there, and the panel's `hard leaf edges`, pressed off, shows both. A new
+    cut-out material wants `smoothEdged` round it.

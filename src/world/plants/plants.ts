@@ -55,6 +55,7 @@ import type { PlantScans } from './scans';
 import { grainedAlongItsLength } from './wood-grain';
 import { plantsConfig, type PlantKindConfig } from './plants-config';
 import { drawSprigPictures, SPRIG_CELL_SHOWS } from './rosette-pictures';
+import { smoothEdged } from './smooth-edges';
 import { worldConfig } from '../world-config';
 
 export interface PlantsDependencies {
@@ -434,12 +435,14 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         : `${name}, ${lightInItsShade} of the light in its shade`) +
       (inTheOpen === null ? '' : ', in the open');
     const leafMaterial = (name: string) => {
-      const plain = new MeshLambertMaterial({
-        map: picture,
-        alphaTest: LEAF_CUTOFF,
-        side: DoubleSide,
-        vertexColors: true,
-      });
+      const plain = smoothEdged(
+        new MeshLambertMaterial({
+          map: picture,
+          alphaTest: LEAF_CUTOFF,
+          side: DoubleSide,
+          vertexColors: true,
+        }),
+      );
       const lit =
         inTheOpen === null
           ? lightLeavesFromBothSides(plain, named(name), null, undersideGives)
@@ -799,12 +802,14 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     keepCoverageFarOff(picture, LEAF_CUTOFF);
     return {
       material: lightLeavesFromBothSides(
-        new MeshLambertMaterial({
-          map: picture,
-          alphaTest: LEAF_CUTOFF,
-          side: DoubleSide,
-          vertexColors: true,
-        }),
+        smoothEdged(
+          new MeshLambertMaterial({
+            map: picture,
+            alphaTest: LEAF_CUTOFF,
+            side: DoubleSide,
+            vertexColors: true,
+          }),
+        ),
         name,
       ),
       shadowMaterial: new MeshDepthMaterial({
@@ -829,16 +834,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // A frond on the ground is dead, and wears a dead frond's own picture.
   const deadFrond = paintDeadFrondPicture(dependencies.maxAnisotropy);
   const fallenFronds = lightLeavesFromBothSides(
-    new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
+    smoothEdged(
+      new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
+    ),
     'fallen fronds',
   );
   // One lately fallen is green to yellow, its leaflets all but whole.
   const freshFronds = lightLeavesFromBothSides(
-    new MeshLambertMaterial({
-      map: paintFreshFrondPicture(dependencies.maxAnisotropy),
-      alphaTest: FROND_CUTOFF,
-      side: DoubleSide,
-    }),
+    smoothEdged(
+      new MeshLambertMaterial({
+        map: paintFreshFrondPicture(dependencies.maxAnisotropy),
+        alphaTest: FROND_CUTOFF,
+        side: DoubleSide,
+      }),
+    ),
     'fronds lately fallen',
   );
   const isUnderAPalm = crownsOver(dependencies.palmCrowns);
