@@ -46,8 +46,9 @@ function sunFixedAt(elevation: number, waveTime = 20): Moment {
   return at({ waveTime, wind: 0.66, sun: { elevation } });
 }
 
-// A moment at which a wave of a set has stood up on the south-east fore reef and is about to throw its lip.
-const A_SET_WAVE_BREAKS = 72.6;
+// A moment at which a wave is breaking on the south-east fore reef: its lip coming over, white water behind that.
+// (It is the wave model's timing that says when: change that, and look again for the moment.)
+const A_SET_WAVE_BREAKS = 79.5;
 
 const DAWN = { dayPhase: 0.19 };
 const GOLDEN_HOUR = { dayPhase: 0.754 };
