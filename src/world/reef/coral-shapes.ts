@@ -188,14 +188,15 @@ function boulderCoral(random: Random, boulder: Boulder, cuts: number): BufferGeo
 
 /** How finely each boulder is cut: near the eye, some way off, and far off or for the many small ones. */
 const BOULDER_CUTS = { closeUp: 15, usual: 6, fromAfar: 2 };
+const CLAM_CUTS = { usual: 7, fromAfar: 3 };
 const HEAD_CUTS = { closeUp: 22, usual: 12, fromAfar: 5 };
 /** And the many small mounds, cushions and lumps of rubble, near and far. */
 const SMALL_CUTS = { usual: 3, fromAfar: 2 };
 
 /** Giant clam: two fat ribbed shells a little open, the fleshy lips between them in a vivid colour. */
-function giantClam(lip: Triple): BufferGeometry {
+function giantClam(lip: Triple, cuts: number): BufferGeometry {
   const mesh = createCoralMesh();
-  addBall(mesh, 7, -0.5, (dx, dy, dz) => {
+  addBall(mesh, cuts, -0.5, (dx, dy, dz) => {
     const [x, y, z] = [dx * 0.5, dy * 0.5, dz * 0.5];
     const rib = 1 + 0.07 * Math.sin(x * 26);
     const place: Triple = [x * 1.25, y * 0.62 * rib + 0.12, z * 0.8 * rib];
@@ -279,6 +280,9 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
       shapes: smallBoulders(SMALL_CUTS.usual),
       fromAfar: smallBoulders(SMALL_CUTS.fromAfar),
     },
-    clam: { shapes: clamLips.map((lip) => giantClam(lip)) },
+    clam: {
+      shapes: clamLips.map((lip) => giantClam(lip, CLAM_CUTS.usual)),
+      fromAfar: clamLips.map((lip) => giantClam(lip, CLAM_CUTS.fromAfar)),
+    },
   };
 }

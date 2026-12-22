@@ -88,6 +88,9 @@ const vec3 PATH_SAND = vec3(1.095, 1.1, 1.115);
 // (Trodden unevenly: pale where feet have it clean, greyer where dust and grit gather, over a step or two and over a
 // hand's breadth, by so much either way. All of one shade it was "a poured floor".)
 const float PATH_TRODDEN_UNEVENLY = 0.2;
+// In a tree's shade a hollow or a stone has this much of the light side and dark side the sun gives it: the sky is
+// lighter on one side than another, too, but not by much.
+const float RELIEF_IN_SHADE = 0.25;
 // What litter a path has beside the ground next to it: the few leaves that have fallen since it was last walked.
 const float LITTER_ON_PATH = 0.22;
 // The pictures' own colours are multiplied by these, to bring each to what the photographs measure with the game's
@@ -292,6 +295,9 @@ if (intoSeaPicture.y * uGroundSeenDotByDot > 0.5) {
   groundShadowShift = directionalShadowMatrix[ 0 ] * vec4(groundPoint - vGroundPosition, 0.0);
   #endif
 }
+outOfShadow = getShadowMask();
+// How much sun there is here to light one side of a thing and leave the other dark.
+float sunOnRelief = uDaylight * mix(RELIEF_IN_SHADE, 1.0, outOfShadow);
 float height = groundPoint.y;
 vec2 xz = groundPoint.xz;
 float waterDepth = max(uSeaLevel - height, 0.0);
@@ -414,7 +420,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
   // ---- Dry sand ----
 
   float broadPatches = groundFbm(xz * 0.11);
-  vec2 sunAlongGround = towardsSun * (1.0 - 0.45 * uSunDirection.y);
+  vec2 sunAlongGround = towardsSun * (1.0 - 0.45 * uSunDirection.y) * mix(RELIEF_IN_SHADE, 1.0, outOfShadow);
   // What the water's edge does to the sand - wet sand, the swash's lines, the lagoon's film and foam - reaches
   // from WETTED_FROM (lower where the lagoon's waves are up) to WETTED_TO and no further: outside that band every
   // part of it comes to exactly nothing, and none of it is worked out. (Most of the ground is outside it: the sea
@@ -619,7 +625,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     float bitCover = coverOf(gravelTile, bits, GRAVEL_FULL_COVER, farOff);
     float bitsTowardsSun = coverOf(gravelTileSunward, bits, GRAVEL_FULL_COVER, farOff);
     sand = mix(sand, gravelTile.rgb * LONE_STONE_TINT, bitCover)
-      * litAgainstSun(bitCover - bitsTowardsSun, (1.0 - farOff) * uDaylight * LONE_STONES_SHADOW);
+      * litAgainstSun(bitCover - bitsTowardsSun, (1.0 - farOff) * sunOnRelief * LONE_STONES_SHADOW);
     // And along the same line the sea leaves its wrack: bits of weed, twig and husk, dark from the water, thinly
     // and in stretches, never a drawn line. (It is the litter's picture, darkened: ground-tiles.ts.)
     float wrackStretches = smoothstep(0.4, 0.62, groundNoise(xz * 0.17 + 31.0));
@@ -627,7 +633,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     float wrackCover = coverOf(litterTile, wrack, LITTER_FULL_COVER, farOff);
     float wrackTowardsSun = coverOf(litterTileSunward, wrack, LITTER_FULL_COVER, farOff);
     sand = mix(sand, litterTile.rgb * WRACK_DARKER, wrackCover)
-      * litAgainstSun(wrackCover - wrackTowardsSun, (1.0 - farOff) * uDaylight);
+      * litAgainstSun(wrackCover - wrackTowardsSun, (1.0 - farOff) * sunOnRelief);
   }
   diffuseColor.rgb = sand;
 
@@ -711,7 +717,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float trodden = 0.6 * groundNoise(xz * 0.62 + 17.0) + 0.25 * handsBreadthNoise + 0.15 * fingersBreadthNoise - 0.5;
       ground *= mix(vec3(1.0), PATH_SAND * (1.0 + PATH_TRODDEN_UNEVENLY * trodden), onPath);
       ground = mix(ground, gravelTile.rgb * stoneTint, stoneCover);
-      float sunOnThings = (1.0 - farOff) * uDaylight;
+      float sunOnThings = (1.0 - farOff) * sunOnRelief;
       ground *= litAgainstSun(stoneRelief, sunOnThings * mix(LONE_STONES_SHADOW, 1.0, inABank));
 
       // 2. Litter. A thin drift along the back of the beach; inland a little everywhere, and thick under the
@@ -917,7 +923,7 @@ if (waterDepth > 0.0) {
   rubbleCover = max(rubbleCover, wholeBed);
   // (each piece pitted and stained in its own way: the rock's grain)
   vec3 rubblePieces = mix(gravelTile.rgb, GRAVEL_AVERAGE_COLOUR, floorBlurs) * (1.0 + RUBBLE_GRAIN * rockGrain);
-  float sunOnRubble = RUBBLE_SHADOWS * (1.0 - farOff) * uDaylight;
+  float sunOnRubble = RUBBLE_SHADOWS * (1.0 - farOff) * sunOnRelief;
   sand = mix(sand, rubblePieces * mix(DEAD_CORAL_TINT, OVERGROWN_RUBBLE, smoothstep(0.25, 0.8, rubble)), rubbleCover)
     * litAgainstSun(rubbleRelief, sunOnRubble);
 

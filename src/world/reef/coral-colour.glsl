@@ -109,4 +109,5 @@ diffuseColor.rgb *= mix(EDGE_ON_DARKER, 1.0, seenSquareOn);
 diffuseColor.rgb = seaTint(diffuseColor.rgb, vSurfacePosition, CORAL_TINT_STRENGTH);
 netOfLight = netOfLightUnderSea(vSurfacePosition, max(facingOut.y, CORAL_FACES_UP_AT_LEAST));
 shadowFilledIn = shadowFilledUnderSea(vSurfacePosition);
+outOfShadow = getShadowMask();
 sunPastBody = sunPastOwnBody(vSurfacePosition);

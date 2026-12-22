@@ -100,7 +100,8 @@ rockColour = mix(rockColour, rockColour * WET_ROCK, wetness);
 float inHollow = smoothstep(HOLLOWS.x, HOLLOWS.y, broad.g) + fineness * smoothstep(HOLLOWS.x, HOLLOWS.y, finer.g);
 rockColour *= 1.0 - ROCK_PIT * min(inHollow, 1.0);
 vec3 tipped = facing - rockNormal;
-rockColour *= clamp(1.0 + SUN_ON_RELIEF * uDaylight * dot(tipped, uSunDirection) + SKY_ON_RELIEF * tipped.y, 0.35, 1.8);
+outOfShadow = getShadowMask();
+rockColour *= clamp(1.0 + SUN_ON_RELIEF * uDaylight * outOfShadow * dot(tipped, uSunDirection) + SKY_ON_RELIEF * tipped.y, 0.35, 1.8);
 
 // The water's own tint below that, in full for rock
 diffuseColor.rgb = seaTint(rockColour, rockPoint, 1.0);

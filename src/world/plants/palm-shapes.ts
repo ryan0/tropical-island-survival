@@ -8,6 +8,7 @@ import {
   type BufferAttribute,
 } from 'three';
 import { smoothstep, type Rgb } from '../../core/maths';
+import { FROND_ENDS, frondReachesOut } from './palm-pictures';
 import { palmsConfig, type TrunkConfig, type TrunkDetail } from './palms-config';
 
 export interface ColouredShape {
@@ -21,23 +22,45 @@ const TRUNK_RADIUS = 0.2;
 const WOOD: Rgb = [1, 1, 1];
 
 /**
+ * How far out a frond's strip goes at each end of each of its pieces, as a share of the picture's
+ * half: as little as leaves no leaflet outside it.
+ */
+function outlineInPieces(pieces: number): number[] {
+  const LOOKED_AT = 12;
+  const at = (piece: number) => frondReachesOut((piece / pieces) * FROND_ENDS);
+  const out = Array.from({ length: pieces + 1 }, (_, j) => at(j));
+  for (let j = 0; j < pieces; j++) {
+    let short = 0;
+    for (let look = 1; look < LOOKED_AT; look++) {
+      const share = look / LOOKED_AT;
+      short = Math.max(short, at(j + share) - (out[j] + (out[j + 1] - out[j]) * share));
+    }
+    out[j] = Math.min(1, out[j] + short);
+    out[j + 1] = Math.min(1, out[j + 1] + short);
+  }
+  return out;
+}
+
+/**
  * The strip a frond's picture is on, in `pieces` along its length. It arches up from the crown
  * and droops at the tip, its two halves hanging down from the midrib.
  */
 export function createFrondShape(pieces: number): BufferGeometry {
   const { length, halfWidth } = palmsConfig.fronds;
+  const reachesOut = outlineInPieces(pieces);
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
   for (let j = 0; j <= pieces; j++) {
-    const u = j / pieces;
+    const u = (j / pieces) * FROND_ENDS;
     const x = length * (u - 0.2 * u * u * u);
     const y = length * (0.5 * u - 0.92 * u * u);
-    const width = halfWidth * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * u)));
+    const out = reachesOut[j];
+    const width = out * halfWidth * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * u)));
     // The two halves hang a little from the midrib, more towards the tip.
     const hang = 0.42 + 0.6 * u;
     positions.push(x, y - hang * width, -width, x, y, 0, x, y - hang * width, width);
-    uvs.push(u, 0, u, 0.5, u, 1);
+    uvs.push(u, 0.5 - 0.5 * out, u, 0.5, u, 0.5 + 0.5 * out);
   }
   // Each piece is four triangles between two rows of three corners: edge, midrib, edge.
   for (let j = 0; j < pieces; j++) {

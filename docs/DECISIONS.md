@@ -409,3 +409,46 @@ the git tag `build-78`.
     judge of five shuffled pairs saw no difference in any. More squares are more objects, and three.js
     works out afresh at every frame where each one is: the program took a third longer until the squares,
     which never move, were left out of that (`squares` in `instance-cells.ts`), and takes now what it did.
+52. **Corals are built from two things, branches and moulded balls, by one builder** (22 December 2026;
+    `src/world/reef/coral-mesh.ts`). They had been faceted balls, discs on posts and hollow domes of spikes,
+    all one olive, each kind put together in its own way. Now a branch has any number of stops, and a ball is
+    moulded by a rule and painted as it is moulded, so that a crease is dark because it is deep. A head, a
+    boulder and a cushion have three shapes by distance and the rest two, all grown from one stream of chance:
+    near and far are the same coral. They stand in stands of one kind and one colour, as real reefs have them,
+    down the slopes that were bare rock. Under water the land's still things are left out of the picture: they
+    were 40 in the hundred of the triangles there, all behind the underside of the sea.
+53. **The clouds' flat bases, lumps and horizon row are in the field, not painted on** (22 December 2026;
+    `src/sky/cloud-field.glsl`, and `cloud-field.ts`, its other copy). Columns that a flat base cuts across,
+    where a cloud had been the middle of a lump hanging anywhere in the layer. The creases between the lumps
+    lose light by a share of their own: the walk towards the sun is too coarse to find them, and they are what
+    makes a cauliflower of it. A row of small cumulus stands along the horizon even when it is clear overhead,
+    broken but all the way round. At sunset the light that bounces about inside a cloud is nearly all taken
+    away, so that its body is slate and only its edges burn.
+54. **The far shore is planted by its own rule, thicker the further from home** (22 December 2026; `away` in
+    `src/world/plants/palms-config.ts`). A real motu across a lagoon is a wall of crowns, and ours was palms one
+    by one with sky between. The added palms, and the fronds added to every palm, draw from streams of their
+    own: drawn from the palms' stream they made every palm lean another way.
+55. **A bush far off is a heap of leaves drawn on a mound, in squares** (22 December 2026;
+    `src/world/plants/far-shapes.ts`). Clumps three quarters of a metre across left it a smooth green ball, since
+    many a bush is only twice that; a quarter of a metre, with strong lights and darks and a ragged outline,
+    matches the real bush it stands for. Stills of the bushes alone hid the fault, and a walk up to one showed
+    it. The mounds are in squares so that those behind the eye are left out, which needs `frustumCulled = true`:
+    three.js turns that off for every `InstancedMesh`.
+56. **The shore's rocks wear a scan of old coral rock, and go down into the sand** (22 December 2026;
+    `src/world/rocks/`; Poly Haven's, CC0). The scan is laid on from three sides at two sizes, its relief lit by the
+    sun; the finer is strong in some places and gone in others, or the rock looks like bark. Below its widest
+    line a boulder goes straight down, and the sand is shaded round its foot: a rounded underside made it stand
+    on the beach like a tooth.
+57. **A shadow is read before a surface is coloured, not after** (22 December 2026;
+    `src/shaders/sunlight-under-water.ts`). Each colouring shader sets `outOfShadow` and lights its own relief by
+    it, and three.js's light uses the same number, so the shadows' picture is still read once. Before, bits of
+    leaf and stone were lit as though the sun reached them in the shade too, and lay there like spots of oil.
+58. **Squares stand in blocks, and a block out of reach is passed over whole** (22 December 2026;
+    `src/world/instance-cells.ts`). three.js goes through every object in the scene at every drawing, seen or not.
+    The new corals took the scene from 8,100 objects to 15,600, and the program's time for a frame rose by about
+    an eighth. Squares alike in reach are gathered in blocks 64 m wide, hidden together: the time is back where
+    the session began (1.18, 1.38 and 1.25 ms at three spots, for 1.18, 1.32 and 1.24).
+59. **A palm frond's strip is cut to the outline its leaflets are painted to** (22 December 2026;
+    `frondReachesOut` in `src/world/plants/palm-pictures.ts`). Three quarters of the strip was empty, and an empty
+    dot is paid for as a full one. The outline is worked out from the painter's own rule, so that it follows if the
+    leaflets change.

@@ -156,7 +156,7 @@ export const reefConfig = {
       ],
     },
     /** Giant clam: two fat ribbed shells a little open, the fleshy lips between them vivid. */
-    clam: { shapes: 3, tall: 0.4, tints: [[0.74, 0.7, 0.62]] },
+    clam: { shapes: 3, tall: 0.4, simplerBeyond: 12, tints: [[0.74, 0.7, 0.62]] },
   } satisfies Record<CoralKind, CoralKindConfig>,
 
   /** The colour of the lips of each of the clam's models. */
