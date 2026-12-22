@@ -495,3 +495,14 @@ the git tag `build-78`.
     nut's size now, over the stubs of fallen fronds (from afar a bunch is one lump). A judge picked that in three of five
     pairs, two of them clearly, with one tie and one slightly against; one nut fewer to a bunch and fewer corners came
     after, and were not judged. It is paid for in part by the fronds a thin crown has lost, which had been drawn at no size.
+66. **The trees' crowns have hollows** (22 December 2026; `hollows` in `src/world/plants/leaf-masses.ts`, `HOLLOWS` in
+    `rosette-trees.ts`). A crown of Cordia or heliotrope was one smooth ball, "a topiary globe": its darkest third 0.46 and
+    0.39 as light as its lightest, where three photographs of shore trees have 0.31, 0.32 and 0.46. A slow pattern over the
+    ball draws some of its sprays inwards and darkens them, so that it is clumps with dark between; it costs nothing to
+    draw. A judge picked it in five of five pairs, three clearly. The grove's tall trees are left as they were: hollows
+    went black in their shade. A plant's room is still measured as if there were none (`centreWithoutHollows`): measured
+    with them, three plants fewer found room, others moved, and the clearing cost 4 in the hundred more. *What the judge
+    still asks for:* sprays that hang at different depths with twigs and sky between, fewer leaves alike.
+67. **The white patch in a leaf's picture is in its top left corner** (22 December 2026; `withPlainPatch` in
+    `leaf-rosettes.ts`). Flowers and twigs take their colour from it. In the bottom right corner it covered the tip of
+    Cordia's leaf, and near the eye every leaf of the kind ended in white. A new leaf's picture must leave that corner free.

@@ -92,8 +92,9 @@ export interface Gathered {
 }
 
 // What a rosette bears beside its leaves, its flowers, buds and fruit, is coloured by its corners
-// alone, and reads a patch of plain white painted into the bottom right corner of the leaf's
-// picture.
+// alone, and reads a patch of plain white painted into the top left corner of the leaf's picture,
+// where no kind's leaf lies. (In the bottom right one it covered Cordia's tip, and every leaf of
+// it ended in white.)
 const PLAIN_PATCH = 64;
 
 /** A leaf's picture with a patch of plain white in its corner, for what is coloured by its corners alone. */
@@ -101,18 +102,13 @@ export function withPlainPatch(picture: HTMLCanvasElement): HTMLCanvasElement {
   const context = picture.getContext('2d');
   if (context === null) throw new Error("the leaf's picture cannot be drawn on");
   context.fillStyle = '#fff';
-  context.fillRect(
-    picture.width - PLAIN_PATCH,
-    picture.height - PLAIN_PATCH,
-    PLAIN_PATCH,
-    PLAIN_PATCH,
-  );
+  context.fillRect(0, 0, PLAIN_PATCH, PLAIN_PATCH);
   return picture;
 }
 
 /** Where in a leaf's picture the plain patch's middle is, as texture coordinates. */
 export function plainSpotOf({ width, height }: RosetteLeaf['picture']): readonly [number, number] {
-  return [(width - PLAIN_PATCH / 2) / width, PLAIN_PATCH / 2 / height];
+  return [PLAIN_PATCH / 2 / width, 1 - PLAIN_PATCH / 2 / height];
 }
 
 /** A triangle that reads one spot of the picture, coloured at each corner and facing `normal`. */

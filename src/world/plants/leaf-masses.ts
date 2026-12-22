@@ -1,4 +1,4 @@
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, smoothstep, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
 import type { AtlasRegion } from './leaf-atlas';
 import type { Corner, Shade, ShapeLevels, Shut, Triangles } from './plant-triangles';
@@ -44,6 +44,12 @@ export interface LeafMass {
    * shadows shade them, and darkened as a bush's they were black leaves against the sky.
    */
   darkensBelow?: number;
+  /**
+   * For a tree's crown: a real one is clumps of leaves with dark hollows between them, where a
+   * mass is one smooth ball. Its hollows are so close together (radians of the ball to a turn of
+   * their pattern), draw a sprig in by up to this share of the mass's reach and darken it by up to this.
+   */
+  hollows?: { apart: number; deep: number; dark: number };
   /**
    * How far in and out of the ball's surface its sprigs are set, as shares of the ball's reach:
    * a loose crown's lie anywhere through the outer third of it. A plant whose leaves make one
@@ -104,6 +110,8 @@ export interface SprigPlace {
 /** One sprig of a leaf mass, before it is drawn at its size. */
 interface Sprig {
   centre: Triple;
+  /** Where it would be if its crown had no hollows. */
+  centreWithoutHollows: Triple;
   /** Half the card, across and along, at size 1. */
   across: Triple;
   along: Triple;
@@ -131,6 +139,21 @@ const NOT_CUT: SprigOutline = { four: WHOLE_SQUARE, eight: WHOLE_SQUARE };
 const pictureOf = ([u, v]: Sprig['cell']): number =>
   Math.round(u * 2) + 2 * (1 - Math.round(v * 2));
 
+/** How deep in a hollow of its crown a sprig stands, 0 to 1: a slow pattern over the ball, each mass's its own. */
+function inAHollow(
+  [dx, dy, dz]: readonly [number, number, number],
+  [cx, cy, cz]: LeafMass['centre'],
+  apart: number,
+): number {
+  const often = FULL_TURN / apart;
+  const itsOwn = cx * 3.1 + cy * 1.7 + cz * 2.3;
+  const swell =
+    Math.sin(often * (dx + 0.6 * dy) + itsOwn) +
+    Math.sin(often * (dz - 0.5 * dy) + itsOwn * 1.7) +
+    Math.sin(often * (dy + 0.4 * dx - 0.3 * dz) + itsOwn * 2.3);
+  return smoothstep(0.1, 1.5, -swell);
+}
+
 /** The sprig of a leaf mass that comes `i`th from the top. */
 function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   const { centre, radii, sprigs, sprigSize, reachBelowMiddle: low } = mass;
@@ -144,7 +167,10 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   const dx = r * Math.cos(ph);
   const dz = r * Math.sin(ph);
   const [innermost, outermost] = mass.shell ?? LOOSE_SHELL;
-  const depth = innermost + (outermost - innermost) * random();
+  const { hollows } = mass;
+  const hollow = hollows === undefined ? 0 : inAHollow([dx, y, dz], centre, hollows.apart);
+  const depthWithoutHollows = innermost + (outermost - innermost) * random();
+  const depth = depthWithoutHollows - (hollows === undefined ? 0 : hollows.deep * hollow);
 
   let nx = dx + (random() - 0.5) * 0.9;
   let ny = y + (random() - 0.5) * 0.9 + 0.25;
@@ -188,6 +214,7 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   const shade =
     (1 - darkens * (0.5 - 0.5 * Math.min(1, Math.max(0, (y + low) / (1 + low) + 0.15)))) *
     (1 - darkens * (0.38 - 0.5 * depth)) *
+    (hollows === undefined ? 1 : 1 - hollows.dark * hollow) *
     (0.85 + 0.3 * random());
 
   const cell: Sprig['cell'] =
@@ -196,8 +223,14 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
       : // (a picture's cells are counted from its top left, its texture coordinates from its bottom left)
         [(named & 1) * 0.5, (1 - (named >> 1)) * 0.5];
 
+  const centreAt = (depthHere: number): Triple => [
+    cx + dx * rx * depthHere,
+    cy + y * ry * depthHere,
+    cz + dz * rz * depthHere,
+  ];
   return {
-    centre: [cx + dx * rx * depth, cy + y * ry * depth, cz + dz * rz * depth],
+    centre: centreAt(depth),
+    centreWithoutHollows: centreAt(depthWithoutHollows),
     across: [tx * cr + bx * sr, ty * cr + by * sr, tz * cr + bz * sr],
     along: [bx * cr - tx * sr, by * cr - ty * sr, bz * cr - tz * sr],
     size,
@@ -230,6 +263,13 @@ function createCardCorners(sprig: Sprig, size: number): [Corner, Corner, Corner,
   const [a, b, c, d] = outline.four;
   return [corner(a), corner(b), corner(c), corner(d)];
 }
+
+/** A sprig as it counts in its plant's reach and height: uncut, and not drawn into a hollow. */
+const asCounted = (sprig: Sprig): Sprig => ({
+  ...sprig,
+  centre: sprig.centreWithoutHollows,
+  outline: NOT_CUT,
+});
 
 /**
  * Counts the corners a card has uncut in a shape's reach and height: the plants were planted by
@@ -300,7 +340,7 @@ function addFoldedCard(
   // (folded along the diagonal between the two corners let down)
   triangles.add(a, b, d, region);
   triangles.add(b, c, d, region);
-  countWhole(triangles, foldedCorners({ ...sprig, outline: NOT_CUT }, size, folds));
+  countWhole(triangles, foldedCorners(asCounted(sprig), size, folds));
 }
 
 // Close up a sprig is a cup of leaves: its card's middle sunk and its four corners raised, so
@@ -491,8 +531,8 @@ export function addLeafMass(
     countWhole(
       full,
       cupped === undefined
-        ? createCardCorners({ ...sprig, outline: NOT_CUT }, sprig.size)
-        : cupCorners(sprig, WHOLE_SQUARE, cupped),
+        ? createCardCorners(asCounted(sprig), sprig.size)
+        : cupCorners(asCounted(sprig), WHOLE_SQUARE, cupped),
     );
     if (cupped === undefined) {
       if (i % SIMPLER.every === 0)
@@ -523,7 +563,7 @@ export function addLeafMass(
       const sprig = placeSprig(placedBy, inside, i);
       const dark = { ...sprig, shade: darkened(sprig.shade, shade) };
       addSprigCard(full, dark, sprig.size * larger, region);
-      countWhole(full, createCardCorners({ ...dark, outline: NOT_CUT }, sprig.size * larger));
+      countWhole(full, createCardCorners(asCounted(dark), sprig.size * larger));
       if (closeUp !== null) addSprigCard(closeUp, dark, sprig.size * larger, region);
     }
   }
