@@ -22,6 +22,7 @@ attribute vec4 aPuff;
 uniform float uTime;
 uniform float uSeaLevel;
 uniform float uDebugMode;
+uniform float uWind;    // the wind's strength, 0 (none) to 1 (high)
 uniform sampler2D uBreakerShapes;
 uniform sampler2D uBillows;
 uniform vec3 uSunDirection;
@@ -73,6 +74,8 @@ const vec2 BURST_RADIUS = vec2(0.30, 0.74);
 // It starts so far ahead of the crest and drifts back over it, in wave heights.
 const vec2 BURST_AHEAD = vec2(1.05, 0.45);
 const float BURST_SCATTERS = 0.35;
+// And the wind takes it: a high one carries it so many metres downwind within a stage, and four times as far in two.
+const float BURST_BLOWN = 2.6;
 // The picture (surf-puffs.ts): so many puffs side by side, the first of them billows, the rest thrown up from a point at
 // their foot. So many of the burst's puffs are of those.
 const float PUFFS_IN_PICTURE = 8.0;
@@ -118,10 +121,12 @@ void main() {
   // (more of them start high than low: along its top the solid water's edge has to be hidden)
   float startsAt = mix(ROLLERS_START.x, ROLLERS_START.y, pow(max(number, 1e-3), 0.75) + 0.12 * (ownNumber(ownNow, 1.0) - 0.5));
   float partWay = clamp(startsAt - ROLLER_TUMBLES * ofLife, FRONT_LIES.x + 0.03, FRONT_LIES.y - 0.01);
-  vec2 onFront = frontPoint(partWay, crestStage, hollownessOf(breaking.w)).xy;
+  vec2 onFront = frontPoint(partWay, crestStage, hollownessOf(breaking.w, heading)).xy;
   float frontHeight = onFront.y;
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
-  float ofWhiteWater = brokenAt(crestStage) * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;
+  float depthThere = texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z;
+  float ofWhiteWater = whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere)
+    * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;
   float rollerRadius = mix(ROLLER_RADIUS.x, ROLLER_RADIUS.y, ownNumber(ownNow, 2.0) * ownNumber(ownNow, 2.0)) * (0.75 + 0.5 * ofLife);
   // (where the wave is the wave model's own low bore, its front is the model's)
   float modelAhead = (FRONT_LIES.y - partWay) / (FRONT_LIES.y - FRONT_LIES.x);
@@ -147,7 +152,7 @@ void main() {
   float ownSize = ownNumber(own, 5.0);
   float burstRadius = mix(BURST_RADIUS.x, BURST_RADIUS.y, sqrt(ageOfBurst)) * (0.55 + 0.75 * ownSize * ownSize);
   float burstAhead = mix(BURST_AHEAD.x, BURST_AHEAD.y, ageOfBurst) + BURST_SCATTERS * (ownNumber(own, 6.0) - 0.5);
-  vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight;
+  vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight + WIND_BLOWS * uWind * BURST_BLOWN * since * since;
   float footLevel = waveF(crestPoint + heading * BURST_AHEAD.x * waveHeight, uTime).x;
   float burstHeight = footLevel + (0.5 * burstRadius + max(upBy, 0.0)) * waveHeight;
   float burstThick = stoodUp * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst));

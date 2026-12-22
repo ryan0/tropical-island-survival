@@ -124,15 +124,21 @@ function cloudOf(directions: readonly number[], everyColumn: number): BufferGeom
     triangleCorners.push(...PUFF_TRIANGLES.map((corner) => corner + 4 * puff));
     puff++;
   };
-  for (let column = 0; column < directions.length - 1; column += everyColumns * everyColumn) {
+  const stride = everyColumns * everyColumn;
+  for (let column = 0; column < directions.length - 1; column += stride) {
     const direction = directions[column];
+    const reach = directions[Math.min(column + stride, directions.length - 1)] - direction;
     const own = (which: number) => wrap(which * GOLDEN_SHARE + direction * 97, 1);
+    // (Each at a place of its own along the crest: gathered at the column, from far off, where the
+    // columns taken lie metres apart, they were a row of beads.)
+    const placeOf = (which: number) => direction + reach * wrap(which * GOLDEN_SHARE, 1);
     for (let i = 0; i < bursts; i++) {
-      add(direction, BURSTS_NUMBERED_FROM + (i + 0.5) / bursts, own(rollers + i));
+      const which = rollers + i;
+      add(placeOf(which), BURSTS_NUMBERED_FROM + (i + 0.5) / bursts, own(which));
     }
     for (const numberedFrom of [EARLIER_WAVE_NUMBERED_FROM, 0]) {
       for (let i = 0; i < rollers; i++) {
-        add(direction, numberedFrom + 1 - (i + 0.5) / rollers, own(i));
+        add(placeOf(i), numberedFrom + 1 - (i + 0.5) / rollers, own(i));
       }
     }
   }

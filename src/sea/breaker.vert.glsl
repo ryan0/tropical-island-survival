@@ -20,20 +20,22 @@
 
 uniform float uTime;    // seconds on the clock the waves run by
 uniform float uSeaLevel;   // the height of the still sea surface
+uniform float uWind;    // the wind's strength, 0 (none) to 1 (high)
 uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NOTES.md)
 uniform sampler2D uBreakerShapes;    // the front's cross-sections (breaker-shapes.ts)
 uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts)
 
-varying vec3 vWaterPosition;      // this point's position in the world
-varying vec3 vWaterNormal;      // the surface's normal
-varying vec3 vWaveState;   // (foam being made 0..1, metres off the beach, height above still water)
-varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
-varying float vWaterCarried;  // how far the wave has carried this water along with it, in metres
-varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
-varying float vStrip;   // the breaker's strip: above 0.5 a point is this mesh's to draw (see water.frag.glsl)
-varying vec3 vWhiteMass;      // the piled white water: (how far this is it, metres along the cross-section, how high up
+// (`centroid`: water.frag.glsl says why.)
+centroid varying vec3 vWaterPosition;      // this point's position in the world
+centroid varying vec3 vWaterNormal;      // the surface's normal
+centroid varying vec3 vWaveState;   // (foam being made 0..1, metres off the beach, height above still water)
+centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
+centroid varying float vWaterCarried;  // how far the wave has carried this water along with it, in metres
+centroid varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
+centroid varying float vStrip;   // the breaker's strip: above 0.5 a point is this mesh's to draw (see water.frag.glsl)
+centroid varying vec3 vWhiteMass;      // the piled white water: (how far this is it, metres along the cross-section, how high up
                               // its front, 0 at its foot to 1 at its top)
-varying vec3 vLip;    // the lip while it falls: (how far out along it, 0 at the crest to 1 at its tip; metres from its
+centroid varying vec3 vLip;    // the lip while it falls: (how far out along it, 0 at the crest to 1 at its tip; metres from its
                       // tip; how far this is it, 0 to 1)
 
 #include "waves"
@@ -69,6 +71,10 @@ const float LIP_EDGE_WHITE = 0.62;
 // over the crest too, so many wave heights down its back.
 const vec2 LIP_LONG = vec2(0.25, 1.35);
 const float LIP_OVER_CREST = 0.45;
+// A high wind from behind a wave whitens its lip sooner, by this share of its fall.
+const float LIP_BLOWN_WHITE = 0.9;
+// It thins to a sheet between these shares of the way out.
+const vec2 LIP_THINS = vec2(0.10, 0.55);
 
 // How far ahead of the crest a row lies on the wave model's own surface, in metres: below 0 behind it.
 float liesAhead(float partWay, float waveHeight) {
@@ -102,7 +108,7 @@ void main() {
     + LIP_UNEVEN * lipInTheAir * (noise(vec2(alongCrest / LIP_UNEVEN_ACROSS, 3.1)) - 0.5);
   float plunging = breaking.y;
   float waveHeight = max(breaking.z, 0.1);
-  float hollowness = hollownessOf(breaking.w);
+  float hollowness = hollownessOf(breaking.w, heading);
 
   // This row on the wave model's own surface.
   float ahead = liesAhead(partWay, waveHeight);
@@ -184,7 +190,9 @@ void main() {
   float onLip = step(lipFrom, partWay) * step(partWay, FRONT_LIES.y);
   float outAlongLip = 1.0 - clamp(fromTip / (0.5 * (FRONT_LIES.y - lipFrom)), 0.0, 1.0);
   float lipFall = clamp(crestStage, 0.0, 1.0);
-  float lipWhitens = onLip * smoothstep(0.32, 0.92, lipFall * (0.62 + 0.56 * outAlongLip));
+  // (sooner where the wind blows it down)
+  float blownDown = LIP_BLOWN_WHITE * max(windWith(heading), 0.0);
+  float lipWhitens = onLip * smoothstep(0.32, 0.92, lipFall * (0.62 + 0.56 * outAlongLip + blownDown));
   float edgeWhitens = LIP_EDGE_WHITE * onLip * smoothstep(0.02, 0.22, lipFall) * smoothstep(0.55, 0.9, outAlongLip);
   lipWhitens = max(lipWhitens, edgeWhitens);
   float behindTheTip = clamp((partWay - tipAt) / (FRONT_LIES.y - tipAt), 0.0, 1.0);
@@ -202,6 +210,8 @@ void main() {
   vLip = vec3(outAlongLip, (1.0 - outAlongLip) * lipLong + overCrest, isLip);
 
   float bodyBehind = CREST_THICK + BODY_WIDENS * (1.0 - upTheFront);
-  float behindFront = waveHeight * mix(bodyBehind, LIP_SHEET, onLip * smoothstep(0.0, 0.3, lipFall));
+  // (where the lip bends over the crest the whole wave is behind it: it thins to a sheet on its way out)
+  float isSheet = onLip * smoothstep(0.0, 0.3, lipFall) * smoothstep(LIP_THINS.x, LIP_THINS.y, outAlongLip);
+  float behindFront = waveHeight * mix(bodyBehind, LIP_SHEET, isSheet);
   vWaterBehind = mix(waterBehindWave(height), behindFront, smoothstep(0.2, 0.9, ofFront));
 }

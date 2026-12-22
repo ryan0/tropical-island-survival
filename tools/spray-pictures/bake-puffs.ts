@@ -12,7 +12,7 @@ import { chromium } from '@playwright/test';
 // edges where it is thin and shades itself where it is thick, which no pattern laid on a flat disc gives. It takes
 // some hundred thousand steps for a dot: too much for a page's start, so it is done here, once.
 //
-// The picture is grey, for a file keeps a grey picture best: a row for each thing known of the puffs (PUFF_ROWS in
+// The picture is grey, for a file keeps a grey picture best: a row for each thing known of the puffs (ROWS in
 // src/sea/surf-puffs.ts, which reads it), and in each row the puffs side by side.
 const PUFFS = 8;
 const DOTS = 192;

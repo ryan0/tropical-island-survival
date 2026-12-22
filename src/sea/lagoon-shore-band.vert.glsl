@@ -12,10 +12,10 @@ uniform float uTime;    // seconds on the clock the waves run by
 uniform float uSeaLevel;   // the height of the still water surface
 uniform float uWind;    // the wind's strength, 0 (none) to 1 (high)
 
-varying vec3 vWaterPosition;      // this point's position in the world
-varying vec3 vWaterNormal;      // the surface's normal
-varying vec3 vWaveState;   // what water.vert.glsl hands on from the wave model; here always open, still water
-varying float vWaterBehind;   // metres of water behind the surface, level with it: here always more than matters
+centroid varying vec3 vWaterPosition;      // this point's position in the world
+centroid varying vec3 vWaterNormal;      // the surface's normal
+centroid varying vec3 vWaveState;   // what water.vert.glsl hands on from the wave model; here always open, still water
+centroid varying float vWaterBehind;   // metres of water behind the surface, level with it: here always more than matters
 
 #include "../shaders/shared/turns"
 #include "../shaders/shared/noise"

@@ -81,6 +81,11 @@ float offBeachOf(float shoreHeight) {
 const float THE_SURFACE = 0.0;
 const float THE_BREAKING = 1.0;
 
+// The foam on a wave begins and ends over so many metres at the least: the sea's mesh knows it at its corners only,
+// whose rows lie 1.1 m apart. A sharper edge stood still between two rows and then leapt to the next, and the white
+// crest of a small wave, narrower than that, came and went as it passed over them.
+const float FOAM_EDGE_AT_LEAST = 1.8;
+
 // One swell at one spot. Returns, as `part` asks:
 //   THE_SURFACE     (height; foam being made, 0..1; how high the wave itself stands over its trough; nothing)
 //   THE_BREAKING    (the stage of its breaking at its crest; how much of a lip it throws, 0 to 1; the wave's height,
@@ -165,11 +170,16 @@ vec4 waveOfTrain(
 
   // The foam being made just here: on the front of white water and a little behind it; where a crest spills, from its
   // top down its front; and where a lip lands. (What lies on the water after is the foam picture's: foam-picture.ts.)
-  float onItsFront = smoothstep(-2.4 * frontLength, -1.4 * frontLength, fromCrest)
+  float edgeOver = 0.5 * max(frontLength, FOAM_EDGE_AT_LEAST);
+  float onItsFront = smoothstep(-1.9 * frontLength - edgeOver, -1.9 * frontLength + edgeOver, fromCrest)
     * (1.0 - smoothstep(0.5 * height, 0.8 + 3.0 * height, fromCrest));
   float spills = smoothstep(-0.4, 0.8, crestStage);
-  float onItsCrest = smoothstep(-1.6 * frontLength * spills - 0.05, -0.8 * frontLength * spills, fromCrest)
-    * (1.0 - smoothstep(0.1 * height, 0.3 + height, fromCrest)) * spills * (1.0 - plunging);
+  float crestFrontOver = 0.5 * max(0.8 * frontLength * spills + 0.05, FOAM_EDGE_AT_LEAST);
+  float crestBackOver = 0.5 * max(0.3 + 0.9 * height, FOAM_EDGE_AT_LEAST);
+  float fromCrestFront = fromCrest + 1.2 * frontLength * spills + 0.03;
+  float fromCrestBack = fromCrest - 0.15 - 0.55 * height;
+  float onItsCrest = smoothstep(-crestFrontOver, crestFrontOver, fromCrestFront)
+    * (1.0 - smoothstep(-crestBackOver, crestBackOver, fromCrestBack)) * spills * (1.0 - plunging);
   float fromLanding = (fromCrest + 0.7 * height) / max(0.8 * height, 0.1);
   float landing = plunging * smoothstep(0.85, 1.05, crestStage) * (1.0 - smoothstep(1.8, 2.6, crestStage))
     * exp(-fromLanding * fromLanding);

@@ -121,6 +121,23 @@ export const seaConfig = {
      * some metres, not each spur and groove of the fore reef, which would break it raggedly.
      */
     smoothedOver: 2,
+    /**
+     * A reef's edge has points and bays, and over them a swell's crests bend: each wave breaks at the
+     * points first and runs along the reef towards the bays. (Left straight, two hundred metres of
+     * crest came down within a second.) In the middle of a bay the swell is `secondsLate`: it falls
+     * behind as it comes in over the outer slope, from `outside[0]` metres outside the line its waves
+     * break on to `outside[1]`, and stays as late from there on in. There are about so many bays
+     * round the atoll, and they are `uneven`: drawn out here and drawn together there. Where they lie
+     * (`turned`, radians: the bays, and their unevenness) was searched for, so that of the reef off
+     * home the least comes down all at once.
+     */
+    bays: {
+      secondsLate: 2.4,
+      outside: [95, 15],
+      roundTheAtoll: 15,
+      uneven: 1.4,
+      turned: [2.62, 4.19],
+    },
     /** Times before and after a crossing are kept up to this many seconds. */
     longestKept: 30,
   },

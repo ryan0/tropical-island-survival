@@ -13,6 +13,7 @@ import {
   breakDepth3,
   swellSpeed,
 } from 'virtual:wave-timing';
+import { smoothstep } from '../core/maths';
 import type { GroundHeight } from '../world/landmarks';
 import { seaConfig } from './sea-config';
 
@@ -70,6 +71,20 @@ export interface SeaFloorPictures {
   readonly madeInMilliseconds: number;
 }
 
+/**
+ * How many seconds the bays of the reef's edge have made a swell late, so many metres outside the
+ * line its waves break on, in this direction from the atoll's centre (`seaConfig.floorPicture.bays`).
+ * It only ever grows on the way in, so that a crest has one place in every direction. (Slowed over
+ * the bays instead, a swell came in twice there: once by itself, and once from the points beside.)
+ */
+function latenessInBays(outsideLine: number, direction: number): number {
+  const { secondsLate, outside, roundTheAtoll, uneven, turned } = seaConfig.floorPicture.bays;
+  // (whole numbers of turns, so that it joins up round the atoll)
+  const drawnOut = uneven * Math.sin(Math.round(roundTheAtoll / 3) * direction + turned[1]);
+  const inTheBay = 0.5 + 0.5 * Math.sin(roundTheAtoll * direction + drawnOut + turned[0]);
+  return secondsLate * inTheBay * (1 - smoothstep(outside[1], outside[0], outsideLine));
+}
+
 function metresAt(dot: number): number {
   return (dot + 0.5) * METRES_A_DOT - span / 2;
 }
@@ -114,6 +129,7 @@ function arrivalTimes(
   depth: Float32Array,
   towards: readonly [number, number],
   openSeaSpeed: number,
+  breakLineFromCentre: (direction: number) => number,
 ): Float32Array {
   const arrival = new Float32Array(size * size).fill(UNREACHED);
   const isGiven = new Uint8Array(size * size);
@@ -122,8 +138,10 @@ function arrivalTimes(
   for (let row = 0; row < size; row++) {
     for (let column = 0; column < size; column++) {
       const at = row * size + column;
+      const x = metresAt(column);
+      const z = metresAt(row);
       crossing[at] = METRES_A_DOT / swellSpeed(depth[at]);
-      const along = metresAt(column) * towards[0] + metresAt(row) * towards[1];
+      const along = x * towards[0] + z * towards[1];
       if (along < -PLANE_WAVE_BEYOND) {
         arrival[at] = along / openSeaSpeed;
         isGiven[at] = 1;
@@ -167,6 +185,16 @@ function arrivalTimes(
       }
     }
     if (mostChanged < SETTLED_WITHIN_SECONDS) break;
+  }
+
+  for (let row = 0; row < size; row++) {
+    for (let column = 0; column < size; column++) {
+      const x = metresAt(column);
+      const z = metresAt(row);
+      const direction = Math.atan2(z, x);
+      const outsideLine = Math.hypot(x, z) - breakLineFromCentre(direction);
+      arrival[row * size + column] += latenessInBays(outsideLine, direction);
+    }
   }
   return arrival;
 }
@@ -350,7 +378,13 @@ function asTexture(values: Float32Array): DataTexture {
   return texture;
 }
 
-export function createSeaFloorPictures(groundHeight: GroundHeight): SeaFloorPictures {
+/**
+ * @param breakLineFromCentre How far from the atoll's centre the line the swell's waves break on lies, in a direction.
+ */
+export function createSeaFloorPictures(
+  groundHeight: GroundHeight,
+  breakLineFromCentre: (direction: number) => number,
+): SeaFloorPictures {
   const startedAt = performance.now();
   const depth = depthOfTheFloor(groundHeight);
   // The open sea is as deep as the picture's upstream edge.
@@ -360,8 +394,8 @@ export function createSeaFloorPictures(groundHeight: GroundHeight): SeaFloorPict
     -groundHeight(-mainSwell.towards[0] * edge, -mainSwell.towards[1] * edge),
   );
 
-  const mainArrival = arrivalTimes(depth, mainSwell.towards, openSeaSpeed);
-  const secondArrival = arrivalTimes(depth, secondSwell.towards, openSeaSpeed);
+  const mainArrival = arrivalTimes(depth, mainSwell.towards, openSeaSpeed, breakLineFromCentre);
+  const secondArrival = arrivalTimes(depth, secondSwell.towards, openSeaSpeed, breakLineFromCentre);
   const breakValues = timesSinceCrossing(depth, mainArrival);
 
   // A swell's delay is how far it has fallen behind a swell crossing open sea: a small number,

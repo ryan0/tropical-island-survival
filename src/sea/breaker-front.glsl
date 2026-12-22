@@ -1,8 +1,8 @@
 // The front of a breaking wave that has stood up: where its places lie, as the breaker's own mesh draws it
 // (breaker.vert.glsl) and as the cloud its white water throws up starts from it (surf-cloud.vert.glsl).
 //
-// Needs noise (shaders/shared/noise) and billows.glsl; uBreakerShapes, uBillows and uTime, declared by the includer; and
-// SHAPE_PLACES, SHAPE_FIRST_STAGE, SHAPE_LAST_STAGE and SHAPE_BURST_FORMED_BY (water-materials.ts).
+// Needs noise (shaders/shared/noise) and billows.glsl; uBreakerShapes, uBillows, uTime and uWind, declared by the
+// includer; WIND_BLOWS (the way it blows, of unit length) and MAIN_SWELL_PERIOD; and SHAPE_PLACES, SHAPE_FIRST_STAGE, SHAPE_LAST_STAGE and SHAPE_BURST_FORMED_BY (water-materials.ts).
 
 // The strip's rows: the run ahead of the wave ends at the first of these shares of the way along, and there its front
 // begins; the front ends at the second, which is the crest, and from there on it is the wave's back.
@@ -19,9 +19,24 @@ const vec2 TOWERS_STAND = vec2(0.55, 0.92);
 const float TOWERS_ACROSS = 4.2;
 const float TOWERS_CHANGE = 0.35;
 
-// How hollow a wave stands that breaks at such a height, 0 to 1.
-float hollownessOf(float breakerHeight) {
-  return smoothstep(0.8, 1.9, breakerHeight);
+// How hollow a wave stands, 0 to 1. A big one throws its lip further than a small one; one of a long swell further than
+// one of a short, by its period over the first of these, seconds, and by no less and no more than the other two.
+const vec3 HOLLOW_BY_PERIOD = vec3(11.0, 0.5, 1.3);
+// And the wind has a say: one that blows with the wave pushes its lip down before it is thrown, one against it holds it
+// up. By so much each, for the strongest wind along the wave's own way.
+const vec2 WIND_SHAPES = vec2(0.75, 0.30);
+
+// How strongly the wind blows along with a wave that travels this way (`heading`, of unit length): 1 a high wind from
+// straight behind it, -1 one in its face.
+float windWith(vec2 heading) {
+  return uWind * dot(WIND_BLOWS, heading);
+}
+
+float hollownessOf(float breakerHeight, vec2 heading) {
+  float thrown = smoothstep(0.8, 1.9, breakerHeight)
+    * clamp(MAIN_SWELL_PERIOD / HOLLOW_BY_PERIOD.x, HOLLOW_BY_PERIOD.y, HOLLOW_BY_PERIOD.z);
+  float wind = windWith(heading);
+  return clamp(thrown * (1.0 - WIND_SHAPES.x * max(wind, 0.0) + WIND_SHAPES.y * max(-wind, 0.0)), 0.0, 1.0);
 }
 
 // How far the lip has landed and burst into the white mass, 0 to 1.

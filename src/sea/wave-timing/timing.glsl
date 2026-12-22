@@ -78,7 +78,7 @@ float alongShoreSwing(float th, float t, float variety) {
 // No crest is a ruled line: it runs a little ahead here and hangs back there. This is by how many seconds this wave
 // is late in this direction.
 float crestIsLate(float th, float wavesGoneBy, float variety) {
-  return 0.50 * sin(th * 23.0 + wavesGoneBy * 2.1 + variety) + 0.14 * sin(th * 61.0 - wavesGoneBy * 3.7);
+  return 0.30 * sin(th * 23.0 + wavesGoneBy * 2.1 + variety) + 0.10 * sin(th * 61.0 - wavesGoneBy * 3.7);
 }
 
 // How long ago the nearest crest of the swell went by a spot, in seconds: negative while it is still to come. `turns`

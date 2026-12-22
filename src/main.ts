@@ -195,15 +195,15 @@ const skyDome = createSkyDome({
 const sunGlare = createSunGlare(pageElement('glare'), camera);
 
 // ---- the sea ----
-const seaFloor = createSeaFloorPictures(island.groundHeight);
+/** How far from the atoll's centre the line its waves break on lies, in a direction. */
+const breakLineFromCentre = (direction: number) =>
+  island.radius(direction) + island.offshoreOfReef(seaConfig.reefBreak, direction);
+const seaFloor = createSeaFloorPictures(island.groundHeight, breakLineFromCentre);
 uniforms.uSeaFloor.value = seaFloor.floor;
 uniforms.uBreakTimes.value = seaFloor.breaks;
 uniforms.uFloorHeight.value = createFloorHeightPicture(renderer);
 uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloorHeight.value);
 uniforms.uShoreRound.value = createShoreRoundPicture();
-/** How far from the atoll's centre the line its waves break on lies, in a direction. */
-const breakLineFromCentre = (direction: number) =>
-  island.radius(direction) + island.offshoreOfReef(seaConfig.reefBreak, direction);
 const crests = createCrestPicture(seaFloor, breakLineFromCentre);
 uniforms.uCrests.value = crests.texture;
 uniforms.uBreakerArc.value.set(crests.arc.middle, crests.arc.halfWidth);

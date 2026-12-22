@@ -123,21 +123,24 @@ uniform float uSmearingShare;
 uniform float uEyeOverRaisingLevel;
 uniform float uSunThroughCloud;
 
+// (`centroid`, here and in the vertex shaders: on the edge of a triangle the card may work a value out at the dot's
+// middle, outside the triangle, and some of these leap from row to row: they overshot, and left single dark dots along
+// the edges of white water.)
 // The point on the water and the normal of the sheet there (the waves', without the ripples).
-varying vec3 vWaterPosition;
-varying vec3 vWaterNormal;
+centroid varying vec3 vWaterPosition;
+centroid varying vec3 vWaterNormal;
 // From the wave model (water.vert.glsl): x = how much foam is being made here (0..1), y = metres off the ocean beach,
 // z = how high the wave lifts the water. The flat sheets have (0, 200, 0).
-varying vec3 vWaveState;
+centroid varying vec3 vWaveState;
 // How much water lies behind the surface, level with it, in metres: the sea has no far side (100), but the front of
 // a breaking wave does, and its lip is a sheet (breaker.vert.glsl).
-varying float vWaterBehind;
+centroid varying float vWaterBehind;
 #ifdef WATER_STANDS_STEEP
 // Where this water lies on the still sea (x, z): a wave's front is thrown far ahead of it, and carries its foam along.
-varying vec2 vWaterAtRest;
+centroid varying vec2 vWaterAtRest;
 // The strip that the breaker's own mesh draws and the wave mesh leaves out (crest-place.glsl). In the wave mesh: how
 // far inside it this point is, in metres. In the breaker's: how well there is a crest held to here, 0 to 1.
-varying float vStrip;
+centroid varying float vStrip;
 // (The two overlap by the first of these, in metres, so that no crack shows between them; and by the second far from
 // the eye, where the sea's triangles are wide and cut the corners of a strip that bends: growing between so many metres.)
 const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
@@ -145,11 +148,11 @@ const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
 #ifdef WATER_IS_BREAKER
 // How far a breaking wave has carried this water along with it, in metres.
-varying float vWaterCarried;
+centroid varying float vWaterCarried;
 // Piled white water (breaker.vert.glsl): how far this point is part of it, 0 to 1; how far along the mesh's
 // cross-section it lies, in metres; and how high up its front, 0 at its foot to 1 at its top.
-varying vec3 vWhiteMass;
-varying vec3 vLip;
+centroid varying vec3 vWhiteMass;
+centroid varying vec3 vLip;
 #endif
 
 #include "../shaders/shared/turns"
@@ -420,8 +423,11 @@ const vec3 SHEET_LIT_THROUGH = vec3(0.88, 1.02, 1.01);
 // The falling lip is a curtain: threads of white water drawn out down it, with clear water between them, and grooves
 // where it bends over the crest. They are read from the detail picture twice, fine and broad: so many times round the
 // atoll, and so many times for each metre down the lip.
-const vec2 LIP_THREADS_ROUND = vec2(5300.0, 1310.0) / FULL_TURN;
-const vec2 LIP_THREADS_DOWN = vec2(0.75, 0.24);
+const vec2 LIP_THREADS_ROUND = vec2(8300.0, 2710.0) / FULL_TURN;
+const vec2 LIP_THREADS_DOWN = vec2(0.85, 0.33);
+// (The broad ones are moved along by up to so much of the picture, at places some two metres apart.)
+const float LIP_THREADS_UNEVEN = 1.1;
+const float LIP_THREADS_UNEVEN_ROUND = 1050.0 / FULL_TURN;
 // They do not run straight down: the two lean across each other by so much, and braid.
 const vec2 LIP_THREADS_LEAN = vec2(0.45, -0.16);
 // The white between its threads is this colour where it is thinnest; and so much of it is clear there.
@@ -1103,12 +1109,15 @@ void main() {
   // by the same picture.
   #ifdef WATER_IS_BREAKER
   // (The lip's threads: they start from its tip and go with it.)
-  vec4 lipFine = texture2D(uDetail, vec2(directionFromCentre * LIP_THREADS_ROUND.x + vLip.y * LIP_THREADS_LEAN.x,
-    vLip.y * LIP_THREADS_DOWN.x));
-  vec4 lipBroad = texture2D(uDetail, vec2(directionFromCentre * LIP_THREADS_ROUND.y + vLip.y * LIP_THREADS_LEAN.y,
-    0.4 + vLip.y * LIP_THREADS_DOWN.y));
+  // (and lie closer here than there, or they would be a fence)
+  float lipDrawnOut = LIP_THREADS_UNEVEN * noise(vec2(directionFromCentre * LIP_THREADS_UNEVEN_ROUND, 0.5));
+  vec4 lipFine = texture2D(uDetail, vec2(directionFromCentre * LIP_THREADS_ROUND.x + 2.0 * lipDrawnOut
+    + vLip.y * LIP_THREADS_LEAN.x, vLip.y * LIP_THREADS_DOWN.x));
+  vec4 lipBroad = texture2D(uDetail, vec2(directionFromCentre * LIP_THREADS_ROUND.y + lipDrawnOut
+    + vLip.y * LIP_THREADS_LEAN.y, 0.4 + 0.7 * lipDrawnOut + vLip.y * LIP_THREADS_DOWN.y));
   // (whiter towards its tip)
-  float lipThread = smoothstep(0.20, 0.74, 0.5 * (lipFine.b + lipBroad.b) + 0.22 * (vLip.x - 0.5));
+  // (and thicker here than there)
+  float lipThread = smoothstep(0.16, 0.86, 0.42 * lipFine.b + 0.42 * lipBroad.b + 0.16 * foamBroad.b + 0.30 * (vLip.x - 0.5));
   vec2 onBillows = billowsPlace(directionFromCentre, vWhiteMass.y);
   vec4 massPuffs = texture2D(uBillows, onBillows);
   vec4 massFroth = texture2D(uBillows, onBillows * MASS_FROTH_FINER + vec2(0.37, uTime * 0.11));
@@ -1760,6 +1769,8 @@ void main() {
     lace = mix(lace, steepLace, steep);
     // (The white mass is no lace at all, nor a falling sheet: it is thick white water, in lumps.)
     lace = mix(lace, 0.6 + 0.4 * massOpenness, whiteMass);
+    // (Nor is the falling lip, which has its threads: the lace on it was a skin of little cells.)
+    lace = mix(lace, 0.50 + 0.30 * lipThread, ofLip);
     // (where the lace pattern is above this the foam is white, below it blue-grey)
     float whiteLaceThreshold = 0.3;
     // (how far this is the thin sheet of water on the sand: below)
@@ -1839,7 +1850,7 @@ void main() {
       // (nor the sheet of a falling lip, which is drawn out in streaks: the bubbles were rows of dots on it)
       float isSheet = steep > 0.05 ? smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind) : 0.0;
       foam *= 1.0 - 0.45 * (1.0 - smoothstep(0.25, 0.75, bubbles)) * (1.0 - smoothstep(3.0, 14.0, cameraDistance))
-        * (1.0 - max(whiteMass, isSheet));
+        * (1.0 - max(max(whiteMass, ofLip), isSheet));
       // no foam at all on water a few centimetres deep unless the wave model put plenty there (the white edge of the swash)
       foam *= max(smoothstep(0.03, 0.10, waterDepth), smoothstep(0.2, 0.4, waveFoam));
       foam = min(foam, 0.94);

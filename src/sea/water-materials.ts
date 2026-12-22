@@ -134,6 +134,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     SHAPE_UNDERSIDE_ENDS: glslFloat(breakerPath.undersideEnds),
     SHAPE_TIP_ENDS: glslFloat(breakerPath.tipEnds),
     SHAPE_BURST_FORMED_BY: glslFloat(breakerPath.burstFormedBy),
+    WIND_BLOWS: glslVec2(windDirection[0], windDirection[1]),
   };
   const defines = {
     ...waveDefines,

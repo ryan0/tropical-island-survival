@@ -12,13 +12,13 @@ uniform float uSeaLevel;   // the height of the still sea surface
 uniform float uIsFlatSheet;     // 1 for the far sea, which stays flat; 0 for the wave mesh
 uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NOTES.md)
 
-varying vec3 vWaterPosition;      // this point's position in the world
-varying vec3 vWaterNormal;      // the surface's normal
-varying vec3 vWaveState;   // the wave model here: (foam being made 0..1, metres off the beach, height above still water)
-varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
+centroid varying vec3 vWaterPosition;      // this point's position in the world
+centroid varying vec3 vWaterNormal;      // the surface's normal
+centroid varying vec3 vWaveState;   // the wave model here: (foam being made 0..1, metres off the beach, height above still water)
+centroid varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
 #ifdef WATER_STANDS_STEEP
-varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
-varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
+centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
+centroid varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
 #endif
 
 #include "waves"
