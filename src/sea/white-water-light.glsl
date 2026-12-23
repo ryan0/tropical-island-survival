@@ -5,12 +5,12 @@
 // it faces the sun, and blue-grey low down and where it turns away; never dark, and nowhere hard.
 // lit: how much of the sun's light gets to it, 0 to 1. heightsUp: how far above the foot of the wave, in the wave's heights: the cloud's
 // top stands WHITE_WATER_TOP of them up.
-const vec3 WHITE_WATER_BELOW = vec3(0.46, 0.58, 0.69);
+const vec3 WHITE_WATER_BELOW = vec3(0.55, 0.67, 0.77);
 const vec3 WHITE_WATER_ABOVE = vec3(1.0, 1.0, 1.0);
 
 const float WHITE_WATER_TOP = 1.25;
 
 vec3 whiteWaterLight(float lit, float heightsUp) {
   float upIt = clamp(heightsUp / WHITE_WATER_TOP, 0.0, 1.0);
-  return mix(WHITE_WATER_BELOW, WHITE_WATER_ABOVE, clamp(1.15 * lit + 0.42 * upIt - 0.24, 0.0, 1.0));
+  return mix(WHITE_WATER_BELOW, WHITE_WATER_ABOVE, clamp(1.15 * lit + 0.30 * upIt - 0.24, 0.0, 1.0));
 }

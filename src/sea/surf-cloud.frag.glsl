@@ -1,11 +1,12 @@
 // One puff of the cloud a breaking wave throws up (surf-cloud.vert.glsl), from the picture of puffs that were worked out as
 // things with depth (surf-puffs.ts). It is thinner the older it is, as spray that spreads is: its edges go first, and its
 // middle last.
-// Needs uDaylight and uNight (the light of the hour), uUnderWater and uSurfPuffs.
+// Needs uDaylight and uNight (the light of the hour), uUnderWater, uSurfPuffs and uBillows.
 uniform float uDaylight;
 uniform float uNight;
 uniform float uUnderWater;    // 1 while the eye is under water
 uniform sampler2D uSurfPuffs;
+uniform sampler2D uBillows;
 varying vec2 vOnPicture;
 varying vec4 vPuff;
 varying vec4 vLitFrom;
@@ -43,6 +44,11 @@ const float FOOT_DROPS_LIT = 0.45;
 const vec2 SPECKS_PATTERN = vec2(0.88, 0.22);
 // They are in its light as well, by so much: white water is grainy all through.
 const float GRAIN = 0.42;
+// Between the size of a puff and of a drop it is clots, with hollows between them: the billows' picture (billows-picture.ts),
+// so many times across a puff, in its light by so much; and about how open that picture is.
+const float CLOTS_ACROSS = 1.6;
+const float CLOTS = 0.52;
+const float CLOTS_USUAL = 0.62;
 // How much less light comes back to the eye from the middle of a puff than from its edge.
 const float MIDDLE_DARKER = 0.30;
 
@@ -67,6 +73,8 @@ void main() {
   float covers = 1.0 - pow(max(1.0 - puff.r, 0.002), density);
   vec2 onPuff = vec2(vOnPicture.x * PUFFS_IN_PICTURE, vOnPicture.y);
   float specks = specksAt(onPuff);
+  // (each puff in the picture has a place of its own in that one, or their clots would lie on each other)
+  float clots = CLOTS * (texture2D(uBillows, vec2(onPuff.x, onPuff.y + 0.23 * floor(onPuff.x)) * CLOTS_ACROSS).a - CLOTS_USUAL);
   float overWater = vHeightsUp + FOOT_RAGGED.x * (specks - 0.5) + FOOT_RAGGED.y * (puff.b - 0.5);
   float alpha = covers * smoothstep(CLEAR_OF_WATER.x, CLEAR_OF_WATER.y, overWater) * (1.0 - uUnderWater);
   float atFoot = 1.0 - smoothstep(SPECKS_AT_FOOT.x, SPECKS_AT_FOOT.y, vHeightsUp);
@@ -77,6 +85,6 @@ void main() {
   alpha = mix(alpha, asSpecks(specks, alpha), ofSpecks);
   // (0.004 is about one step of 8-bit colour: nothing that could be seen is dropped)
   if (alpha < 0.004) discard;
-  float lit = dot(vec4(puff.gba, 1.0 - MIDDLE_DARKER * puff.r), vLitFrom) + GRAIN * (specks - 0.5) + FOOT_DROPS_LIT * atFoot;
+  float lit = dot(vec4(puff.gba, 1.0 - MIDDLE_DARKER * puff.r), vLitFrom) + GRAIN * (specks - 0.5) + clots + FOOT_DROPS_LIT * atFoot;
   gl_FragColor = vec4(foamInThisLight(uDaylight, uNight) * whiteWaterLight(lit, max(vHeightsUp, 0.0) + vPuff.z), alpha);
 }

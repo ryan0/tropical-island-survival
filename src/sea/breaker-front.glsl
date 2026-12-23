@@ -66,6 +66,15 @@ vec4 frontPoint(float partWay, float crestStage, float hollowness) {
   return mix(plain, hollow, hollowness);
 }
 
+// How far a point of the front, so many wave heights ahead of the crest, is in the splash, 0 to 1. When the lip lands the
+// front's lowest rows still lie far out on the water ahead, where the clear face ran in: white, they were a flat tongue
+// before the splash. So white water is from the splash's own foot back, and by no more than this ahead of it.
+const float WHITE_BEFORE_SPLASH = 0.12;
+float inTheSplash(float frontAhead, float crestStage, float hollowness) {
+  float splashFoot = frontPoint(FRONT_LIES.x, max(crestStage, SHAPE_BURST_FORMED_BY), hollowness).x;
+  return 1.0 - smoothstep(splashFoot, splashFoot + WHITE_BEFORE_SPLASH, frontAhead);
+}
+
 // By how much higher or lower the white mass is thrown up here, metres along the crest: as a share of its height.
 // (Not at the crest, where the front meets the wave's back.)
 float towerOfMass(float alongCrest, float partWay, float landed) {

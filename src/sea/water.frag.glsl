@@ -263,6 +263,8 @@ const float LACE_UNTIL = 0.72;
 const float LACE_OPENS_BY = 0.5;
 // How far the pattern of a sheet of foam lying flat tilts it, for its shading.
 const float FLAT_FOAM_LUMPS = 0.3;
+// A sheet of it is milky with the water it lies on: as white as the wave that left it, the two were one from above.
+const vec3 FLAT_FOAM = vec3(0.84, 0.96, 0.96);
 // The sun's sparkle on ripples too fine to draw: how rough those make the water in a calm and how much rougher
 // in a high wind (the mean square of their slope: some two thirds of what is measured at sea, Cox and Munk's
 // figures, since the ripples that are drawn carry the rest); how many dots of the picture a sparkle's cell is
@@ -502,7 +504,7 @@ const float BORE_HOLLOWS = 0.24;
 const vec2 SHEET_THICKNESS = vec2(0.6, 0.2);
 const vec3 SHEET_LIT_THROUGH = vec3(0.88, 1.02, 1.01);
 // The falling lip is clear water where it bends over the crest, and from just under the bend a sheet of white water,
-// knotted in lumps with dark gashes between them. (White veils on clear water, as it was once, are the other way about:
+// drawn out in strands and knotted in lumps, with dark gashes between them. (White veils on clear water, as it was once, are the other way about:
 // they were strokes of a brush.) Its lumps are the billows', read twice, larger and finer: so many times round the atoll,
 // so many times for each metre down the lip, and leaning by so much, or they fall in rows. A gash is where the picture's
 // creases are as deep as this.
@@ -510,7 +512,15 @@ const vec2 LIP_LUMPS_ROUND = vec2(390.0, 1130.0) / FULL_TURN;
 const vec2 LIP_LUMPS_DOWN = vec2(0.17, 0.55);
 const vec2 LIP_LUMPS_LEAN = vec2(0.06, -0.10);
 const vec2 LIP_GASHES = vec2(0.22, 0.56);
-const float LIP_LUMPS_TILT = 1.7;
+const float LIP_LUMPS_TILT = 0.9;
+// And long strands run down the whole of the fall, as water that is drawn out has: so many times round the atoll, so many
+// for each metre down, leaning a little. By this share the sheet is strands and not lumps (all lumps, it was plaster), and
+// this is how much they show in its light.
+const float LIP_STRANDS_ROUND = 2300.0 / FULL_TURN;
+const float LIP_STRANDS_DOWN = 0.10;
+const float LIP_STRANDS_LEAN = 0.05;
+const float LIP_IS_STRANDS = 0.6;
+const float LIP_STRANDS_LIT = 1.4;
 // The white begins this much of the way out along the lip.
 const vec2 LIP_TOP = vec2(0.12, 0.34);
 const vec2 LIP_WHITENS = vec2(0.35, 0.80);
@@ -1252,14 +1262,17 @@ void main() {
     + vLip.y * LIP_LUMPS_LEAN.x, vLip.y * LIP_LUMPS_DOWN.x));
   vec4 lipFroth = texture2D(uBillows, vec2(directionFromCentre * LIP_LUMPS_ROUND.y + 0.2 * lipDrawnOut
     + vLip.y * LIP_LUMPS_LEAN.y, 0.37 + vLip.y * LIP_LUMPS_DOWN.y));
-  float lipOpenness = 0.55 * lipLumps.a + 0.45 * lipFroth.a;
+  vec4 lipStrands = texture2D(uDetail, vec2(directionFromCentre * LIP_STRANDS_ROUND + 0.35 * lipDrawnOut
+    + vLip.y * LIP_STRANDS_LEAN, 0.13 + vLip.y * LIP_STRANDS_DOWN));
+  float lipStrand = 0.55 * lipStrands.b + 0.25 * lipBroad.b + 0.20 * lipFine.b;
+  float lipOpenness = mix(0.55 * lipLumps.a + 0.45 * lipFroth.a, 1.7 * lipStrand - 0.25, LIP_IS_STRANDS);
   float underTheBend = smoothstep(LIP_TOP.x, LIP_TOP.y, vLip.x + 0.25 * (lipLumps.b - 0.5));
   // (and it whitens as it falls, from its edge back, in tatters: the wave model says how far, waveFoam)
   float lipWhitens = smoothstep(LIP_WHITENS.x, LIP_WHITENS.y,
     waveFoam + LIP_TATTERS.x * (lipOpenness - 0.6) + LIP_TATTERS.y * (0.5 * lipBroad.b + 0.5 * lipFine.b - 0.5));
   float lipWhite = underTheBend * lipWhitens * mix(0.25, 1.0, smoothstep(LIP_GASHES.x, LIP_GASHES.y, lipOpenness));
   float lipLit = clamp(0.6 + LIP_LUMPS_TILT * ((lipLumps.g - 0.5) + 0.8 * (lipFroth.g - 0.5))
-    + 0.5 * (lipOpenness - 0.6), 0.0, 1.0);
+    + 0.5 * (lipOpenness - 0.6) + LIP_STRANDS_LIT * (lipStrand - 0.5), 0.0, 1.0);
   float ofLip = vLip.z * awayFromSeam;
   float tornBack = LIP_TORN * (0.6 * lipFroth.a + 0.4 * lipBroad.b) * vLip.w;
   if (vLip.w > 0.05 && vLip.x > 1.0 - tornBack) discard;
@@ -2088,7 +2101,7 @@ void main() {
       foam *= mix(mix(THIN_FOAM_HIDES, THIN_FOAM_HIDES_ON_SAND, onSand), 1.0, max(thickFoam, whiteMass));
       // (And it hides all that is behind it: the glints of the water, through a cover not quite whole, were threads in it.)
       foam = max(foam, smoothstep(0.5, 0.9, whiteMass));
-      vec3 foamThickness = mix(THIN_FOAM, vec3(1.02), max(thickFoam, whiteMass));
+      vec3 foamThickness = mix(mix(THIN_FOAM, FLAT_FOAM, thickFoam), vec3(1.02), whiteMass);
       // (the foam is lit as a rougher surface than the water: the ripples' tilt counts for more close up, and the lace
       // and the streaks give it lumps of its own)
       vec3 rippleTilt = vec3(-foamSlope.x, 0.0, -foamSlope.y)

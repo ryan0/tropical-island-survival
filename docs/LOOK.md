@@ -223,6 +223,13 @@ No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
 - The falling lip comes down unevenly, in stretches of some metres. *Rejected:* unevenness finer than about three
   metres, which the mesh draws as stairs.
 - The lip's edge is thick and round, never a blade.
+- The lip is white in long strands from the crest down the whole of its fall, with clear green between them.
+- White water is grainy all through, with clots and hollows between the size of a billow and of a drop, and as bright at its
+  foot as half way up. It ends in thrown drops all round, never in a line and never in haze. *Rejected on the way:* a
+  smooth blue belt along the foot, speckled fog, cotton wool, creases like old paint.
+- From the air the wave's body is the whitest thing there is, and the sheet it leaves is a net over milky teal. (The body
+  is burnt out to one white in the drone's film; that is the camera's.)
+- A small bore crumbles over some seconds, from a line along its crest outwards, and tapers at its ends.
 - A wave's face is darker and bluer than its top, and its glow comes in patches. The ripples climb it slower and slower
   and go out with the lip; they never run over the top of a wave that is about to break.
 

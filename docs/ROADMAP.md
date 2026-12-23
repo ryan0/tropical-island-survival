@@ -8,8 +8,8 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
 **In hand (22 December 2026): the sea, in three sittings, his notes between.** Ryan: "lets focus on the breaking
 wave as well as the smaller waves, lapping on shore, and ocean/water rendering in general next". The work is on
 `look-8-waves`; `main` is at `f6db760`, and nothing is merged before he has looked. (1) *The reef's wave*: done,
-his notes on it answered, and waiting for his second look ("The sea: the first sitting" and "Ryan's notes on it", at
-the end of "The breaking wave, rebuilt"). (2) *The
+his notes on it answered, then a long evening's refining at his word, and waiting for his look ("The sea: the first
+sitting" and the two sections after it, at the end of "The breaking wave, rebuilt"). (2) *The
 shores*: thin clear sheets that run up and slide back, wet sand that shines, foam left as lace, small lapping
 waves on the lagoon in every wind. (3) *The open water*: relief near the eye, whitecaps (flat ribbons with dark
 outlines in a strong wind now) and reflections (mirrored clouds are hard squiggles), then dusk, night and a pass
@@ -1413,7 +1413,8 @@ a real one.
   whole sea's light changed at once, a fifth of the picture in one frame. It is eased from one to the next
   (`cloud-shade-easing.frag.glsl`).
 - *"too much like styrofoam".* The billows are lit bluer and softer in their hollows, and three ribbons of torn spray
-  stand on the white water: at its front, at its crest and at its foot (`spray-veil.vert.glsl`).
+  stand on the white water: at its front, at its crest and at its foot. (They are gone since: the cloud of the next
+  section took their place.)
 - *"the ripples move rapidly across the face"; "very stretched and pixelated"; "instead of up over and behind the
   surface travels up forward and then down to crash".* The last was the cause of all three (`DECISIONS.md`, 73).
 - *"the very tip of the lip may be too thin/pointed".* The lip's thickness was measured straight down, and its tip points
@@ -1430,6 +1431,48 @@ edge is clean and the spray behind it like grass; the lip and its landing are fl
 
 *What it costs* (this machine's card, against the build he had seen): nothing, to within three in the hundred, in all
 six views. Single runs read up to eleven apart both ways, and none of those came back when measured again.
+
+### The breaking wave, a long evening on it (22 December 2026)
+
+Ryan, going out: "spend 6 or so hours continuing to refine this ... be sure to test both stills and video ... make sure
+it looks perfect in motion ... our solution for crashing waves must be adaptable to later account for different swell
+directions, surface chop, wave height, wave size". Milestones were pushed to `look-8-waves` as each passed every check
+(`2add867` on). What was decided and what was tried is in `DECISIONS.md`, 74 to 85.
+
+*How it was judged.* In films beside the footage, a frame every thirtieth of a second where something looked sudden, and
+in stills at full size. A count of frames that change more than their neighbours (`jumps`), one of gaps in the sea, one
+of stray dots, and the card's time were run on every build that was kept. Near the end a fresh helper, blind, was given
+strips of film from the build Ryan last saw and from ours: ours "far" nearer to real water from the front, "clearly" from
+the air. It would still pass neither as footage. The strands down the lip, the clots in the cloud, the drops at its foot
+and the milky foam answer its list, and nobody else has judged those.
+
+*Two mistakes worth not repeating.* With the clock stopped, 5 to 8 frames in the hundred still flip a few dots,
+which is this card's edge smoothing: a count of flicker means nothing without the same count of a frozen moment. And the
+first counts were taken at moments when no wave was breaking, and had to be taken again: measure the frame the change is in.
+
+**What ties the breaking wave to one swell**, for the day there are several:
+
+| What | Where it lives | To change it |
+|---|---|---|
+| Its size | `uSwellStrengths`, each frame | nothing: it is live; tried from half to one and a half times the usual |
+| The chop, the wind's part in the lip | the wind's strength, each frame | nothing: live |
+| Shapes, lip, cloud, froth, foot, mirror | in wave heights and stages of its breaking | nothing: they go with any wave |
+| Where it can break | a channel of the sea floor's picture, all round | nothing: any side |
+| Its direction and its period | numbers written into the shaders (`water-materials.ts`), and the sea floor's and the crest's pictures, both made at start-up for `seaConfig.swells[0]` | uniforms for the numbers, and the pictures made again |
+| The wind's direction | written into the shaders | a uniform |
+| How many waves have a mesh of their own | one, the newest; it is let go half a period after it breaks | a second strip that follows the wave before (thought through, not built) |
+
+*Tried on benches, each a build with its own swell:* from the west, from the north, 8 s, 13 s and 16 s, at 0.9, 1.3 and
+2.6 m, in a light and a strong wind. The wave holds up in all of them with nothing changed for it. What the benches found:
+**on the sheltered side the swell breaks on the sand shelf behind the island as if the reef had taken nothing from it**,
+in ragged white slabs. `main` has them too. It belongs to the shores' sitting, with a shape of its own for the shore break
+(ours, tried there, made icicles).
+
+*Left, worst first:* a small bore between two others starts and ends bluntly, seen from the air, and crosses the big one
+in an X; the band of white is too even in width along the reef; the lip's edge is a rope of froth with no shade under it,
+where the footage has a thin glassy edge over a dark hollow; the face has none of the sharp sun-glints that run in slanting
+grooves; loose handfuls of drops hang above the cloud. For the open water's sitting: a whitecap's front edge is a blade,
+because the crest band is a noise cut at a level; it might be made by the foam's picture instead.
 
 ## Groundwork for more life (19 November 2026)
 

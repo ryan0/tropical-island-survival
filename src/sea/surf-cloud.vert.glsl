@@ -139,7 +139,9 @@ void main() {
   float ownBack = ownNumber(own, 1.0);
   partWay = mix(partWay, LIP_TIP + FROTH_BACK * ownBack * ownBack, isFroth);
   float stageHere = mix(crestStage, stageOfLip(crestStage, alongCrest), isFroth);
-  vec4 onFront = frontPoint(partWay, stageHere, hollownessOf(breaking.w, heading));
+  float hollowness = hollownessOf(breaking.w, heading);
+  vec4 onFront = frontPoint(partWay, stageHere, hollowness);
+  float ofSplash = mix(1.0, inTheSplash(onFront.x, crestStage, hollowness), stoodUp);
   float frontHeight = onFront.y;
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
@@ -157,7 +159,7 @@ void main() {
   float standsOut = mix(billowsStandOut(th, -onFront.w * waveHeight) + ROLLER_STANDS_OUT * rollerRadius,
     -FROTH_HANGS * ownNumber(own, 3.0), isFroth);
   float rollerHeight = mix(modelHeight, crestLevel + (onFront.y - 1.0) * waveHeight, stoodUp) + standsOut * waveHeight;
-  float climbed = whiteHasClimbed(crestStage, frontHeight);
+  float climbed = whiteHasClimbed(crestStage, frontHeight) * ofSplash;
   float rollerThick = ROLLER_THICK * max(stoodUp * climbed, ofWhiteWater * mix(1.0, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
     * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(1.0, 1.06, crestStage + wavesAgo);
   float frothThick = FROTH_THICK * stoodUp * smoothstep(FROTH_COMES.x, FROTH_COMES.y, stageHere)
