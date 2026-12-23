@@ -20,22 +20,20 @@ import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import { bladesInItsColours } from './grass-blades';
 import { grassConfig, TUFT_KINDS, type TuftKind } from './grass-config';
-import { drawSeaGrass, drawTussockOnCards, roomOfTussock } from './grass-pictures';
-import { drawAmount, placeSeaGrass, placeTufts, type Tuft } from './grass-placement';
+import { drawTussockOnCards, roomOfTussock } from './grass-pictures';
+import { drawAmount, placeTufts, type Tuft } from './grass-placement';
 import {
   cardDirections,
-  createCrossedCards,
   createSwayingBlades,
   createSwayingMaterial,
   createTussock,
   createTussocksCards,
 } from './grass-shapes';
 
-// Grass: short turf, taller grass with seed heads and dune grass on land, and beds of sea grass
-// in the lagoon. Every tuft is a few crossed cards bearing a picture of its kind, bent by the
-// wind. All of it takes its numbers from one stream, in this order: the pictures of the three
-// kinds on land, where their tufts go, how each tuft is turned and sized, and then the same
-// again for the sea grass.
+// Grass: short turf, taller grass with seed heads and dune grass, all on land (what grows in the
+// lagoon is world/sea-plants'). Every tuft is a few crossed cards bearing a picture of its kind,
+// bent by the wind. All of it takes its numbers from one stream, in this order: the pictures of
+// the three kinds, where their tufts go, and how each tuft is turned and sized.
 
 export interface GrassDependencies {
   /** The grass's own stream of random numbers. */
@@ -148,36 +146,6 @@ function addTufts(
   instanceCells.split(mesh, { kind: 'plants', reach, shownWithin });
 }
 
-function addSeaGrass(dependencies: GrassDependencies): void {
-  const { random, uniforms, instanceCells } = dependencies;
-  const config = grassConfig.seaGrass;
-  const { colour, dimming } = config;
-  const picture = drawSeaGrass(random);
-  const spots = placeSeaGrass(dependencies);
-  const mesh = new InstancedMesh(
-    createCrossedCards(config.cards),
-    createSwayingMaterial(picture, config.sway, 'sea grass', uniforms),
-    Math.max(1, spots.length),
-  );
-  spots.forEach((spot, index) => {
-    const turn = random() * FULL_TURN;
-    const size = drawAmount(random, config.size);
-    const width = size * config.widthShare;
-    const scale = new Vector3(width, size * drawAmount(random, config.heightShare), width);
-    mesh.setMatrixAt(index, tuftMatrix(spot.x, spot.floor - config.sunk, spot.z, turn, scale));
-    const depth = -spot.floor;
-    const shade = (i: 0 | 1 | 2) =>
-      (colour.least[i] + random() * colour.spread[i]) * Math.exp(-depth * dimming[i]);
-    mesh.setColorAt(index, new Color(shade(0), shade(1), shade(2)));
-  });
-  mesh.count = spots.length;
-  instanceCells.split(mesh, {
-    kind: 'plants',
-    reach: config.reach,
-    shownWithin: config.shownWithin,
-  });
-}
-
 /** Returns where its tussocks stand, for the shade they lay on the ground (tree-cover-map.ts). */
 export function createGrass(dependencies: GrassDependencies): TussockStands[] {
   const { random, uniforms } = dependencies;
@@ -237,6 +205,5 @@ export function createGrass(dependencies: GrassDependencies): TussockStands[] {
   const tufts = placeTufts(dependencies);
   const stands: TussockStands[] = [];
   for (const kind of TUFT_KINDS) addTufts(dependencies, kind, looks[kind], tufts[kind], stands);
-  addSeaGrass(dependencies);
   return stands;
 }

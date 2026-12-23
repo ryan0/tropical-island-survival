@@ -266,29 +266,4 @@ export const grassConfig = {
     tussocksAlone: 3,
     tussocksWithin: 7,
   },
-
-  /** Beds of short blades on the sandy floor of the lagoon, 1-4 m down. */
-  seaGrass: {
-    most: 1500,
-    tries: 90000,
-    /** Spots are tried within this far of home, along x and along z. */
-    reachFromHome: 130,
-    shallowestFloor: -1,
-    deepestFloor: -4.2,
-    /** A bed's pattern must pass a threshold drawn from this, so that it thins towards its edge. */
-    bedThreshold: { least: 0.15, spread: 0.35 },
-    clearOfRocks: 0.3,
-    cards: { count: 3, width: 0.55, height: 1.5 },
-    sway: 0.03,
-    size: { least: 0.1, spread: 0.08 },
-    /** Short and wide: from above a bed reads as a mottling of the sand, not as things standing on it. */
-    widthShare: 4.5,
-    heightShare: { least: 0.7, spread: 0.6 },
-    sunk: 0.04,
-    colour: { least: [0.7, 0.68, 0.48], spread: [0.14, 0.12, 0.1] },
-    /** How quickly the water takes out its red, green and blue with depth. */
-    dimming: [0.2, 0.06, 0.04],
-    reach: 3,
-    shownWithin: 60,
-  },
 } as const;
