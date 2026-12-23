@@ -58,6 +58,12 @@ const marks: Record<
 };
 /** The ground is darkest under a low roof within the first of these reaches out, and as open ground by the second. */
 const UNDER_A_LOW_ROOF: readonly [number, number] = [0.45, 1.15];
+/**
+ * A bush of this reach (m) and more is a roof the sky does not come through; a smaller one shades
+ * the ground by its share of it. (With the hedge's dark, each seedling on the open beach stood in
+ * a soft black spot, seen from above as if sprayed there.)
+ */
+const A_WHOLE_ROOF_REACHES = 1.4;
 
 /** Dots are drawn for a crown this many reaches out, beyond the reach of any mark. */
 const DRAWN_WITHIN = 2.5;
@@ -92,7 +98,9 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
         pixels[red + 1] = Math.max(pixels[red + 1], Math.round(255 * atFoot));
       }
       if (mark.isALowRoof) {
-        const under = 1 - smoothstep(UNDER_A_LOW_ROOF[0], UNDER_A_LOW_ROOF[1], reachesOut);
+        const under =
+          Math.min(1, crown.reach / A_WHOLE_ROOF_REACHES) *
+          (1 - smoothstep(UNDER_A_LOW_ROOF[0], UNDER_A_LOW_ROOF[1], reachesOut));
         pixels[red + 3] = Math.max(pixels[red + 3], Math.round(255 * under));
       }
       const shade = 1 - smoothstep(0.7, 1.1, reachesOut);
