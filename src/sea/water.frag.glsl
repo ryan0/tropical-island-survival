@@ -242,9 +242,9 @@ const float CRESTS_B_SPEED = 3.5;
 
 // (The colour of the water itself, and how it hides what is under it, are water-veil.glsl's.)
 // Added where the ripples face the sun.
-const vec3 SUNLIT_RIPPLE_TINT = vec3(0.0, 0.10, 0.08);
+const vec3 SUNLIT_RIPPLE_TINT = vec3(0.03, 0.09, 0.08);
 // Water full of bubbles where waves have just broken.
-const vec3 AERATED_WATER = vec3(0.52, 0.87, 0.85);
+const vec3 AERATED_WATER = vec3(0.58, 0.82, 0.84);
 // The water under a white horse's foam.
 const vec3 UNDER_WHITECAP = vec3(0.34, 0.66, 0.74);
 // Foam (its colour in the light of the hour is foam-in-this-light.glsl's): thin foam; foam turned away from the sun.
@@ -380,7 +380,7 @@ const float NEVER_DRAWN = 0.2;
 // A ripple's crest is a thin wedge of water with the sun in it, and its trough looks down into the deep: so much lighter
 // and darker than the sea's own colour from the one to the other, and so much greener at the crest.
 const float RIPPLES_SHADE = 0.68;
-const vec3 LIGHT_IN_CRESTS = vec3(0.02, 0.12, 0.08);
+const vec3 LIGHT_IN_CRESTS = vec3(0.04, 0.10, 0.08);
 // Each wave in a reading runs its own way, and rises and falls by so many radians a second, as real waves of the length
 // that shows most in it do (large, medium, small, and the longest). Each reading as a whole goes with the wind by so much
 // of itself a second, a few centimetres, as the wind drags the top of the water along. (That drift was once all they had,
@@ -609,7 +609,7 @@ const float LIP_THREADS_UNEVEN_ROUND = 1050.0 / FULL_TURN;
 const vec3 LIP_WHITE = vec3(0.95, 0.985, 0.985);
 const vec3 LIP_SHADED = vec3(0.66, 0.80, 0.83);
 // The clear water is this colour in the sun, and so much of what is behind it shows.
-const vec3 LIP_CLEAR_WATER = vec3(0.34, 0.63, 0.67);
+const vec3 LIP_CLEAR_WATER = vec3(0.44, 0.60, 0.65);
 const float LIP_CLEAR = 0.40;
 // Its edge is torn as it falls: up to so much of the way back from its tip.
 const float LIP_TORN = 0.16;
@@ -720,18 +720,24 @@ const vec2 GREYS_UNDER_WATER = vec2(0.5, 0.28);
 // The floor is never far under a ray that runs along through shallow water, and lights it from below: such a ray
 // counts as going down at least this steeply, or a wave over the reef would be as dark as the open sea.
 const float LEAST_WAY_DOWN = 0.33;
-// The light that comes through a wave from behind it: through a sheet of water, and through a metre and a half.
-// (Footage has a wave's upper face a green some way short of cyan, and never as bright as the sky behind it: at
-// (0.40, 0.88, 0.86) and (0.06, 0.52, 0.64) a face as high as these stand glowed like a lamp.)
-const vec3 LIGHT_THROUGH_THIN = vec3(0.30, 0.68, 0.63);
-const vec3 LIGHT_THROUGH_THICK = vec3(0.03, 0.33, 0.38);
+// A wave's face, from so steep to so steep (0 level, 1 upright), shows the inside of the wave: so much of the floor's
+// light gets into it; and what hangs in it, sand and the bubbles of the waves before, sends back a little light of every
+// colour, so that it is a dark grey-blue and not blue glass. (Footage: OKLCH lightness 0.33 to 0.43, chroma 0.03 to
+// 0.05, hue 226 to 243; photographs of clearer water: 0.43 to 0.54, 0.08 to 0.09, 226 to 231.)
+const vec2 FACE_STANDS_FROM = vec2(0.06, 0.40);
+const float FACE_LIT_OFF_FLOOR = 0.24;
+const vec3 SCATTERED_IN_FACE = vec3(0.014, 0.027, 0.004);
+// The light that comes through a wave from behind it, and how much of each colour a metre of the wave takes from it.
+const vec3 LIGHT_BEHIND_WAVE = vec3(0.23, 0.36, 0.41);
+const vec3 TAKEN_THROUGH_WAVE = vec3(0.8, 0.28, 0.18);
 // How bright that light is with the sun behind the eye, and looking straight towards the sun.
 const float LIGHT_THROUGH_DIM = 0.75;
 const float LIGHT_THROUGH_PATCHY = 1.1;
 const float LIGHT_THROUGH_GLOW = 1.06;
 // Light comes through a wave's water freely up to the first of these thicknesses (metres), and not at all through
-// the second: through more than that the wave is a wall, as deep in colour as the sea behind it.
-const vec2 LIGHT_COMES_THROUGH = vec2(0.9, 3.4);
+// the second: through more than that the wave is a wall, as deep in colour as the sea behind it. (Only its lip and the
+// water just under its crest are thin enough. Let through three metres, it lit the whole of a face, as if dyed.)
+const vec2 LIGHT_COMES_THROUGH = vec2(0.3, 1.6);
 
 const float BORE_EDGES_MOVE = 1.2;
 
@@ -1116,7 +1122,8 @@ vec4 waveInTheMirror(vec3 mirrored, vec2 outwards) {
     * (1.0 - smoothstep(MIRRORS_WAVE_WITHIN.x, MIRRORS_WAVE_WITHIN.y, vWaveAhead.x))
     * smoothstep(MIRRORS_WAVE_OF.x, MIRRORS_WAVE_OF.y, height) * smoothstep(0.0, 0.8, vWaveAhead.w);
   float upIt = clamp(meetsAt / top, 0.0, 1.0);
-  vec3 face = waterBodyColour(mix(MIRRORED_FACE_DEPTH.x, MIRRORED_FACE_DEPTH.y, upIt)) * waterInThisLight(uDaylight, uNight);
+  vec3 face = waterBodyColour(mix(MIRRORED_FACE_DEPTH.x, MIRRORED_FACE_DEPTH.y, upIt), FACE_LIT_OFF_FLOOR,
+    SCATTERED_IN_FACE) * waterInThisLight(uDaylight, uNight);
   vec3 whiteWater = foamInThisLight(uDaylight, uNight) * whiteWaterLight(MIRRORED_WHITE_LIT, upIt);
   return vec4(mix(face, whiteWater, white), meetsIt);
 }
@@ -1319,7 +1326,7 @@ void main() {
   // what has been worked out so far as a rough colour, so that nothing before the place is left out and nothing
   // after it is worked out. Read with the frame rate, they say which part of the colouring costs the frames.)
   #ifdef WATER_STOPS_AFTER_DEPTH
-  gl_FragColor = vec4(mix(OVER_SAND_AQUA, OCEAN_BLUE, smoothstep(0.0, 16.0, waterDepth * colouredAsDeep)), 0.9);
+  gl_FragColor = vec4(waterBodyColour(waterDepth * colouredAsDeep, 1.0, vec3(0.0)), 0.9);
   return;
   #endif
   float sunShows = 1.0 - uNight;
@@ -1681,7 +1688,7 @@ void main() {
   }
 
   #ifdef WATER_STOPS_AFTER_RIPPLES
-  gl_FragColor = vec4(mix(OVER_SAND_AQUA, OCEAN_BLUE, smoothstep(0.0, 16.0, waterDepth * colouredAsDeep))
+  gl_FragColor = vec4(waterBodyColour(waterDepth * colouredAsDeep, 1.0, vec3(0.0))
     + vec3(surfaceSlope, slick * 0.2 + swellLineSide * 0.1) * 0.5, 0.9);
   return;
   #endif
@@ -1874,7 +1881,7 @@ void main() {
   }
 
   #ifdef WATER_STOPS_AFTER_MIRROR
-  gl_FragColor = vec4(mix(mix(OVER_SAND_AQUA, OCEAN_BLUE, smoothstep(0.0, 16.0, waterDepth * colouredAsDeep)),
+  gl_FragColor = vec4(mix(waterBodyColour(waterDepth * colouredAsDeep, 1.0, vec3(0.0)),
     skyMirrored, fresnel) + glints, 0.9);
   return;
   #endif
@@ -1919,12 +1926,14 @@ void main() {
   // ---- The colour of the water itself ----
 
   // (The lagoon's water is coloured as any other water of its depth is: only the wind treats it differently.)
-  vec3 waterColour = waterBodyColour(seenDepth);
+  float ofFace = smoothstep(FACE_STANDS_FROM.x, FACE_STANDS_FROM.y, steep);
+  vec3 waterColour = waterBodyColour(seenDepth, mix(1.0, FACE_LIT_OFF_FLOOR, ofFace), SCATTERED_IN_FACE * ofFace);
   // (the light behind a wave, seen through it: pale through a sheet, cyan through a metre of water)
   // (No wave is one thickness along its length: its glow comes and goes in patches. Even, it was a painted band.)
   float thicknessHere = pathInLift * (1.0 + LIGHT_THROUGH_PATCHY * (blotchesLarge + blotchesMedium - 1.0))
     + LIGHT_THROUGH_PATCHY * 0.25 * blotchesLarge;
-  vec3 throughWave = mix(LIGHT_THROUGH_THIN, LIGHT_THROUGH_THICK, smoothstep(0.1, 1.3, thicknessHere));
+  vec3 throughWave = asOnScreen(LIGHT_OF_THE_DEEP
+    + LIGHT_BEHIND_WAVE * exp(-max(thicknessHere, 0.0) * TAKEN_THROUGH_WAVE));
   // (It is the sun's light: looked at towards the sun the wave glows with it, and with the sun behind the eye it
   // is dimmer.)
   float towardsTheSun = clamp(0.5 - 0.5 * dot(towardsCamera, uSunDirection), 0.0, 1.0);

@@ -715,3 +715,12 @@ the git tag `build-78`.
     and heights to make room; the detail texture gives the first, and the second is the slope a quarter of a wave on.
     The blotches that put the ripples out of step must be far wider than the ripples, or they run along the blotches' edges
     in dark squiggles.
+105. **The water's colour is light, and not a paint** (23 December 2026; `waterBodyColour` in `water-veil.glsl`). Ryan: "as
+    if our water is blue paint or dyed fluid". The colour was a ramp, aqua to turquoise to a blue with no red in it, and a
+    wave's face was lit from behind through as much as three metres of water, as nothing is. Now what the deep sends back
+    and what the floor sends back are added as light, the floor's less what the water took from it on the way down and up,
+    red first. A wave's face gets little of the floor's light, and a little of every colour from what hangs in it; light
+    comes through it from behind only where it is thin, at the lip and just under the crest. Measured (OKLCH): the face had
+    a chroma of 0.094 and has 0.077, where footage has 0.03 to 0.05 and photographs of clearer water 0.08 to 0.09; the
+    churned shallows behind it went from hue 190, a green, to 202, where photographs of shallows have 210. The lagoon and
+    the open sea, which the photographs had already set, are nearly as they were.

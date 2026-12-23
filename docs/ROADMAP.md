@@ -1526,6 +1526,9 @@ joined, and each is a commit of its own on the branch, so that any one can be un
 *Ryan's notes on it (23 December 2026):* "looking much better overall", and three faults. Sharp white shards between two
 rollers: `DECISIONS.md`, 103. The surface flowed one way "like a river": 104, which also answers the ripples "combed one
 way" above.
+The water looked painted or dyed, a breaking wave most of all: 105. *Left as it is:* over sand and
+coral behind the reef the water is still a strong cyan (chroma 0.10; photographs of shallows have 0.07 from standing
+height and 0.10 from the air), and the clear gaps in a falling lip are a pale teal. The next to try if he still sees dye.
 
 ## Groundwork for more life (19 November 2026)
 

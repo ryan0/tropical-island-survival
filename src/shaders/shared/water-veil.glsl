@@ -13,10 +13,14 @@
 
 #include "light-under-sea"
 
-// The colour of the water itself: pale aqua over the sand, turquoise where it deepens, blue where it is deep.
-const vec3 OVER_SAND_AQUA = vec3(0.24, 0.71, 0.67);
-const vec3 TURQUOISE = vec3(0.11, 0.49, 0.58);
-const vec3 OCEAN_BLUE = vec3(0.0, 0.14, 0.30);
+// The water has no colour of its own to be painted with: what is seen is light that has been through it. Some comes back
+// up out of the deep, and is blue; and over that, where the floor is near, comes what the floor sends back, less what the
+// water took of it on its way down and up again: the red within a metre or two, the green over ten, the blue last. (All
+// three are light itself, and not the numbers of a screen. The first rule was a painted ramp, aqua over sand through
+// turquoise to a blue with no red in it: a wave's face and the churned water behind it looked dyed.)
+const vec3 LIGHT_OF_THE_DEEP = vec3(0.006, 0.026, 0.078);
+const vec3 LIGHT_OFF_THE_FLOOR = vec3(0.26, 0.42, 0.37);
+const vec3 TAKEN_THERE_AND_BACK = vec3(0.85, 0.18, 0.095);
 // What the water's colour is multiplied by when the sun is at the horizon (full daylight leaves it as it is),
 // and the share of it that goes with the night.
 const vec3 LOW_SUN_WATER_TINT = vec3(0.54, 0.53, 0.56);
@@ -34,11 +38,17 @@ const vec3 GLOW_OF_THE_WATER = vec3(0.0, 0.075, 0.13);
 const float GLOW_COMES_IN = 0.9;
 const float GLOW_IN_FULL_LIGHT = 1.12;
 
-// The water's own colour over a thing so many metres under it. (By the depth, not by how far the light runs
-// through the water at a slant: a lagoon is one colour from the beach and from above it.)
-vec3 waterBodyColour(float metres) {
-  vec3 shallows = mix(OVER_SAND_AQUA, TURQUOISE, smoothstep(0.6, 3.2, metres));
-  return mix(shallows, OCEAN_BLUE, smoothstep(3.0, 16.0, metres));
+// Light as a screen's numbers, which is how all colours here are kept.
+vec3 asOnScreen(vec3 light) {
+  return pow(max(light, 0.0), vec3(1.0 / 2.2));
+}
+
+// The water's own colour over a floor so many metres under it. (By the depth, not by how far the light runs
+// through the water at a slant: a lagoon is one colour from the beach and from above it.) offTheFloor: how much of the
+// floor's light gets here, 1 on level water. scattered: light sent back by what hangs in the water.
+vec3 waterBodyColour(float metres, float offTheFloor, vec3 scattered) {
+  return asOnScreen(LIGHT_OF_THE_DEEP + scattered
+    + offTheFloor * LIGHT_OFF_THE_FLOOR * exp(-metres * TAKEN_THERE_AND_BACK));
 }
 
 // What that colour is multiplied by in this light. daylight: 0 with the sun at the horizon to 1 by day. night: 0
