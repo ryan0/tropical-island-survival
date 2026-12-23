@@ -653,3 +653,8 @@ the git tag `build-78`.
     A dot whose neighbour is thrown away cannot tell how fast anything changes from dot to dot, so the far sea's last row
     before the hole cut for the wave mesh read every picture wrongly: a broken dark and white line under the horizon, all
     round the island. Four metres of overlap cover that row from high up, but from the beach one dot is a hundred metres.
+96. **Most sparkles are faint and few are white, and the far sea keeps its dark dashes** (23 December 2026). A blind judge
+    picked the new water over the old in all eight pairs, and named these two as its worst faults: sparkles all as bright
+    as each other were chips of paper (`SPARKLE_FROM_FAINT_TO_FULL`), and the ruffle ended at a line some 200 m out. Far
+    off a long wave carries the short ones that are too fine to draw there, steeper on its front than on its back, and the
+    eye takes them for the long one's own steepness: so it is drawn steeper with distance (`LONG_RIPPLES_SHOW`).

@@ -299,6 +299,8 @@ const float SPARKLE_DOTS_ACROSS = 2.4;
 // Sparkles are drawn within the first of these distances of the eye (metres), and none beyond the second.
 const vec2 SPARKLES_SEEN_WITHIN = vec2(90.0, 200.0);
 const float SPARKLE_BRIGHT = 2.5;
+// (how far above the least height that shines a ripple's own must be to shine in full)
+const float SPARKLE_FROM_FAINT_TO_FULL = 0.34;
 // The sun's whole image on glassy water: the power its mirrored direction's closeness to the sun is raised to
 // (12000 is an image some two sun's widths across).
 const float SUNS_IMAGE_SHARP = 12000.0;
@@ -367,6 +369,9 @@ const float LONG_RIPPLES_A_METRE = 0.004;
 const float LONG_RIPPLES_A_SECOND = 0.018;
 const vec2 LONG_RIPPLES_WAY = vec2(WIND_DIR.x * 0.982 + WIND_DIR.y * 0.187, -WIND_DIR.x * 0.187 + WIND_DIR.y * 0.982);
 const float LONG_RIPPLES_STEEP = 0.34;
+// Far off they are drawn so many times steeper again, from the first of these distances and in full from the second.
+const float LONG_RIPPLES_SHOW = 4.0;
+const vec2 LONG_RIPPLES_SHOW_FROM = vec2(50.0, 220.0);
 const float RIPPLES_OCTAVES = 7.0;
 const float RIPPLES_READ_ALONG = 4.0;
 const float NEVER_DRAWN = 0.2;
@@ -1550,7 +1555,11 @@ void main() {
   // those that show a few metres out and beyond, each drawn out level by the view into a streak of sky or a
   // window to the floor. The small ones are too fine to be made out there, and without the middling ones
   // sheltered water was a smooth sheet from ten metres out.)
-  vec2 largeRipples = (largeSlope * RIPPLES_STEEP.x + longSlope * LONG_RIPPLES_STEEP * openToWind) * rippleExposure;
+  // (Far off each long wave carries all the shorter ones, too fine to draw there, steeper on its front than on its back: the
+  // eye takes them together for the long one's own steepness, and sees dark dashes almost to the horizon.)
+  float longRipplesSteep = LONG_RIPPLES_STEEP
+    * (1.0 + LONG_RIPPLES_SHOW * smoothstep(LONG_RIPPLES_SHOW_FROM.x, LONG_RIPPLES_SHOW_FROM.y, cameraDistance));
+  vec2 largeRipples = (largeSlope * RIPPLES_STEEP.x + longSlope * longRipplesSteep * openToWind) * rippleExposure;
   vec2 mediumRipples = mediumSlope * RIPPLES_STEEP.y * mix(MIDDLING_RIPPLES_IN_SHELTER, 1.0, rippleExposure);
   vec2 smallRipples = smallSlope * RIPPLES_STEEP.z * (0.70 + 0.30 * rippleExposure) * gust;
   // The wind ruffles the surface (windOverUsual = 1 in the island's usual breeze): none of it in a calm - the water
@@ -1777,7 +1786,9 @@ void main() {
         ceil(sizeWanted) - sizeWanted);
       // (the noise is mostly near a half: above 0.58 lies a quarter of it, above 0.82 a few points in a thousand)
       float sparkleFrom = 0.88 - 0.36 * sqrt(sparkleChance);
-      glints += uSunColour * SPARKLE_BRIGHT * smoothstep(sparkleFrom, sparkleFrom + 0.16, sparkle) * sunShows;
+      // (Most are faint and few are white: all as bright as each other, they were chips of paper on the water.)
+      float shines = smoothstep(sparkleFrom, sparkleFrom + SPARKLE_FROM_FAINT_TO_FULL, sparkle);
+      glints += uSunColour * SPARKLE_BRIGHT * shines * shines * sunShows;
     }
     // (On glassy water the sun is mirrored whole, not scattered into glitter. Its image is small: drawn several
     // times the sun's own width, it lay on clear water near the eye as white blots a pace across.)
