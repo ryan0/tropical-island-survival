@@ -10,6 +10,9 @@ import type { SkyLightUniforms } from '../sky/sky-light';
  */
 export const SEA_DRAINED = 5;
 
+/** Its values that give the sea colours of their own: one plain colour, and the sea floor's pictures. */
+export const DEBUG_COLOURS: readonly number[] = [3, 4];
+
 /**
  * The share of the fine ripples' slope that bends what is under the water (`uFineRipplesBend`).
  * It was all of it, and then none, when Ryan found the water "a bit busy for eyes" and the fine

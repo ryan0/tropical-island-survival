@@ -606,9 +606,7 @@ export function waterStagesInTurn(water: Water): RecordedUnder[] {
 
 /**
  * What each part of what the sea draws costs: the frames as they are, and with one part left out
- * in turn, from one spot, with `more dots`. (`no spares` leaves out of the sea's shader what it
- * holds for an eye under water, for a high wind and for the debug modes, none of which runs: it
- * asks whether the phone pays for a long shader's length.)
+ * in turn, from one spot, with `more dots`.
  */
 export function waterPartsInTurn(
   water: Water,
@@ -624,7 +622,6 @@ export function waterPartsInTurn(
   });
   return [
     { name: 'as it is', set: asItIs },
-    without('no spares', 'WATER_WITHOUT_SPARES'),
     without('no floor seen', 'WATER_WITHOUT_FLOOR'),
     without('no foam on the sea', 'WATER_WITHOUT_FOAM'),
     {

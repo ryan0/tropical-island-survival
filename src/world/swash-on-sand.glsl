@@ -45,6 +45,13 @@ const vec2 DRAWN_OUT = vec2(1.9, 1.3);
 // (light-net.glsl).
 const mat2 SMALL_NET = mat2(1.9, 0.0, 0.0, 1.9);
 const mat2 SMALLEST_NET = mat2(2.5, -3.3, 3.3, 2.5);
+// They drift, each its own way, in metres a second: with the sheet alone, the net stood still wherever the sheet had come to rest.
+const vec2 SMALL_NET_DRIFTS = vec2(0.075, 0.040);
+const vec2 SMALLEST_NET_DRIFTS = vec2(-0.055, 0.085);
+// A film of water has none: it comes in over so many metres behind the edge of a sheet running up, and of one that has slid
+// back; and under the still sea over these depths.
+const vec2 SMALL_NET_COMES_IN = vec2(0.25, 1.8);
+const vec2 SMALL_NET_UNDER = vec2(0.02, 0.17);
 const float SMALL_NET_LIGHTS = 0.18;
 const float SMALL_NET_LEAVES = 0.75;
 // The broad net's threads are cut from its picture between these; the small net is strung in its meshes here and there; and
@@ -178,15 +185,22 @@ vec3 sandWithSwash(vec3 sand, vec2 xz, float height, float roundTheShore, vec2 o
     - 0.45 * smoothstep(FROTH_CREVICES.x, FROTH_CREVICES.y, bubbles.a);
   float lobes = FROTH_LOBES * fresh * (0.75 * (lumps.b - 0.5) + 0.35 * (heaped - 0.6));
   float inSheet = smoothstep(-soft, soft, behindEdge + lobes);
-  float shines = max(trace.x * wet, inSheet);
+  // (There is water on it under a sheet and under the still sea alike: a sheet slides back to below that, and there its
+  // edge was a line that stood on the floor until the next wave.)
+  float underWater = max(inSheet, smoothstep(0.0, 0.06, -height));
+  float shines = max(trace.x * wet, underWater);
   sand *= mix(vec3(1.0), SHINING_SAND, shines);
 
   // The water: clear, over a net of light, and a mirror at a low angle, shaken by its own ripples.
   vec2 ripples = (broadLace.rg + smallLace.rg - 1.0) * 0.5;
-  vec2 underRipples = onSheet + 0.25 * (bends.rg - 0.5);
-  float netLight = lightOnSheet(underRipples, SMALL_NET) * (0.45 + 0.55 * lightOnSheet(underRipples, SMALLEST_NET)) - SMALL_NET_LEAVES;
-  sand *= mix(vec3(1.0), SHEET_TINT * (1.0 + SMALL_NET_LIGHTS * clamp(netLight, -1.0, 1.6) * daylight), inSheet);
-  float cosine = towardsEye.y + dot(ripples, towardsEye.xz) * mix(0.05, 0.5, inSheet);
+  // (not by the sheet's number, as its foam is: where one sheet gives way to the next the net would leap)
+  vec2 underRipples = xz + outwards * sheet.x / BEACH_RISES + 0.25 * (bends.rg - 0.5);
+  float netLight = lightOnSheet(underRipples + SMALL_NET_DRIFTS * uTime, SMALL_NET)
+    * (0.45 + 0.55 * lightOnSheet(underRipples + SMALLEST_NET_DRIFTS * uTime, SMALLEST_NET)) - SMALL_NET_LEAVES;
+  float comesInOver = mix(SMALL_NET_COMES_IN.x, SMALL_NET_COMES_IN.y, smoothstep(0.9, 1.8, on));
+  float netShows = max(inSheet * smoothstep(0.0, comesInOver, behindEdge), smoothstep(SMALL_NET_UNDER.x, SMALL_NET_UNDER.y, -height));
+  sand *= mix(vec3(1.0), SHEET_TINT, underWater) * (1.0 + SMALL_NET_LIGHTS * clamp(netLight, -1.0, 1.6) * daylight * netShows);
+  float cosine = towardsEye.y + dot(ripples, towardsEye.xz) * mix(0.05, 0.5, underWater);
   sand = mix(sand, uSkyHorizon * 0.92, shines * mirrors(cosine));
 
   // The foam: froth heaped at the front, with its shade on the sand before it; lace behind; a thread where it stopped. Both

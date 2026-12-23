@@ -797,3 +797,19 @@ the git tag `build-78`.
 119. **Sand is flat where the swash has wetted it, and nowhere else** (23 December 2026; `wettedBySwash`). For an hour the loose sand began higher up the
     ocean's beach, to keep its dimples out of the wet: between the two lay some strides of bare, burnt white. The height is what it was, and the
     swash itself says what it has washed flat.
+120. **The sea is solid, and drawn before the land** (23 December 2026; `drawnBeforeLand` in `water-config.ts`). Since the picture of what is under the sea
+    holds everything that shows through it, no dot of the surface is see-through; but it was still drawn last, as glass is, over ground that
+    had been coloured for nothing. Now it goes first and the ground, the plants and the sky are not coloured where it hides them. On this
+    machine's card a whole frame takes a tenth to a fifth less for that alone. No picture changed. *The far sea now hides what lies behind
+    it*, so the sky's dome, which stood at 3000 m, had to go past the sea's edge at 6800, or it covered the last row of the sea.
+121. **The sea's shader holds only what the eye can now meet** (23 December 2026; `suit` in `water-materials.ts`). Seen from below, with white horses, in a
+    debug mode's colours: each was behind a test that most frames fail, and Ryan's phone paid 3 to 6 ms a frame for their being there. Each is now a
+    define, set as the eye goes under, as the wind passes 0.74, or by the debug panel. With 120, a frame takes this card 27 in a hundred less looking out
+    from the shore, 45 looking down at the water's edge, 18 looking back from the water.
+122. **All shaders are asked for at the start, side by side** (23 December 2026; `core/start-shaders.ts`, `tools/three-patches-plugin.ts`). three.js waits for each
+    before it asks for the next, and builds none until it is first drawn, which is a halt in play. Twice as many are now built before the first
+    frame, and the start is a sixth shorter here (8.2 s for 9.8). *`renderer.compile` was no way to do it as it stands*: it works out each shader's long
+    name afresh for every object in the scene, 2 s of the program's own time.
+123. **Light on shallow sand goes by the water over it, and not by the wave's sheet** (23 December 2026; `SMALL_NET_*` in `swash-on-sand.glsl`). The small net of light was
+    the sheet's: it slid with it, stood still wherever the sheet came to rest under the sea, and ended there at a hard line. Now it shows wherever water
+    lies on the sand, comes in by degrees with its depth, and its two layers drift each its own way.

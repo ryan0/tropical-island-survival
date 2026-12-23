@@ -1,4 +1,4 @@
-// The water's vertex shader: it moves the wave mesh (uIsFlatSheet 0) by the wave model and passes the far sea (uIsFlatSheet 1)
+// The water's vertex shader: it moves the wave mesh (IS_FLAT_SHEET 0) by the wave model and passes the far sea (IS_FLAT_SHEET 1)
 // through untouched. The colouring is water.frag.glsl's, as for all water.
 //
 // Needs the wave model's defines (see waves.glsl), which water-materials.ts writes.
@@ -9,7 +9,6 @@
 
 uniform float uTime;    // seconds on the clock the waves run by
 uniform float uSeaLevel;   // the height of the still sea surface
-uniform float uIsFlatSheet;     // 1 for the far sea, which stays flat; 0 for the wave mesh
 uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NOTES.md)
 
 centroid varying vec3 vWaterPosition;      // this point's position in the world
@@ -70,7 +69,7 @@ void main() {
   vOtherBore = vec4(0.0);
   vWaveAhead = vec4(0.0);
   #endif
-  if (uIsFlatSheet < 0.5) {
+  if (IS_FLAT_SHEET < 0.5) {
     vec2 p = wp.xz;
     float th = atan(p.y, p.x);
     vec4 shore = shoreRoundAbout(p, th);

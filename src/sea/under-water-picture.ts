@@ -425,6 +425,7 @@ export function createUnderWaterPicture(
       uniforms.uPictureDrawn.value = isDrawn ? 1 : 0;
       // (With no picture, the screen is all there is to draw what is under the sea.)
       drawWhatSeaCovers(true);
+      waterMaterials.show(!isSeaDrained);
       if (!isDrawn) return;
 
       renderer.getDrawingBufferSize(screen);

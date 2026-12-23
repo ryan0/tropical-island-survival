@@ -10,6 +10,18 @@ export interface RowStretch {
 
 export const waterConfig = {
   /**
+   * Where each sheet stands in the order things are drawn (three.js's renderOrder): the sea is solid and
+   * comes before the land, the plants and the sky, so that the card colours none of what it hides. (Drawn
+   * after them, as it was until 23 December 2026, all the ground under the waves was coloured first
+   * and then covered: a tenth to a fifth of a frame at the shore.) The wave mesh covers the far sea's
+   * last rows, and the breaker's the edge of the hole the wave mesh leaves for it.
+   */
+  drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoonShoreBand: -1 },
+
+  /** White horses begin at this wind (0 to 1). */
+  whiteHorsesFromWind: 0.74,
+
+  /**
    * The things standing in the surf that the water draws foam round: how many of the biggest
    * (water.frag.glsl declares as many), in how many groups of neighbours, and how far beyond a
    * thing's edge its foam reaches: so many metres, and so much more for each metre of its radius.

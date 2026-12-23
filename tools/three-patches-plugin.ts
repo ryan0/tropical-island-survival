@@ -75,6 +75,31 @@ const PATCHES: Patch[] = [
     from: /(['"`])#define varying in\1/,
     to: "( parameters.defines?.COLOURED_INSIDE_EDGES === undefined ? '#define varying in' : '#define varying centroid in' )",
   },
+  // three.js 0.128 waits for each shader as soon as it has asked for it, to hear of errors and where
+  // its uniforms are, so that they are built one after another: here half a second for each of the
+  // sea's. Asked for together, the graphics driver builds them side by side. So a shader is asked
+  // about only when it is first drawn with, and `renderer.onlyStartsShaders` has a call of
+  // `renderer.compile` ask for all of them and wait for none (src/core/start-shaders.ts).
+  {
+    lost: 'three.js no longer asks after errors as it builds a shader',
+    from: /if\s*\(\s*renderer\.debug\.checkShaderErrors\s*\)\s*\{/,
+    to: 'const askAfterErrors = () => { if ( ! renderer.debug.checkShaderErrors ) return;',
+  },
+  {
+    lost: 'three.js no longer lets go of the two parts of a shader once it is built',
+    from: /gl\.deleteShader\(\s*glVertexShader\s*\);\s*gl\.deleteShader\(\s*glFragmentShader\s*\);/,
+    to: '',
+  },
+  {
+    lost: 'three.js no longer looks for the uniforms of a shader when they are first wanted',
+    from: /if\s*\(\s*cachedUniforms\s*===\s*(?:undefined|void 0)\s*\)\s*\{/,
+    to: 'if ( cachedUniforms === undefined ) { askAfterErrors(); gl.deleteShader( glVertexShader ); gl.deleteShader( glFragmentShader );',
+  },
+  {
+    lost: 'three.js no longer keeps a new shader with its material',
+    from: /(programs\.set\(\s*programCacheKey\s*,\s*program\s*\);\s*materialProperties\.uniforms\s*=\s*parameters\.uniforms;)/,
+    to: '$1 if ( _this.onlyStartsShaders === true ) return program;',
+  },
 ];
 
 function isThreeJs(id: string): boolean {

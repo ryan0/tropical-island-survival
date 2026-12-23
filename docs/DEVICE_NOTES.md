@@ -380,6 +380,39 @@ deeper water facing the shore, `record the water's parts in turn`. **And since t
 `hard edges under the sea` on and off. It is a tenth to a sixth dearer to this card, 0.09 ms, most of it the copying out of the samples, which a
 phone's card may do for less or for more.
 
+**Read on the phone the same evening (3fda6e6), with half as many dots again each way, 4.5 s to a condition.** So the milliseconds are about
+twice what the game's own are.
+
+On the shore looking out (x -21, z 166; wind 0.37, overcast), the colouring ended after each stage:
+
+| Ended after | Rate | ms | So the stage costs |
+|---|---|---|---|
+| nothing: as it is | 22.7, again 23.5 | 44.1, 42.6 | |
+| bare wave mesh | 47.8 | 20.9 | |
+| the depth | 46.0 | 21.7 | 0.8 |
+| the ripples | 42.5 | 23.5 | 1.8 |
+| the mirror | 33.7 | 29.7 | 6.2 |
+| the colour | 28.5 | 35.1 | 5.4 |
+| the foam | 23.8 | 42.0 | 6.9 |
+
+And one part left out in turn, there (golden hour) and swimming in deeper water facing the shore (x -1, z 243, 529 to 560 draws):
+
+| Left out | Shore, ms | Swimming, ms |
+|---|---|---|
+| nothing: as it is | 40.3, again 41.8 | 35.7, again 35.6 |
+| the code that never runs ("spares") | 35.1 | 32.8 |
+| the floor seen through the water | 38.1 | 33.7 |
+| the foam on the sea | 33.9 | 32.7 |
+| the foam picture's steps | 42.0 | 33.4 |
+| the breaker's mesh | 39.5 | 32.9 |
+| the cloud over the surf | 42.3 | 34.3 |
+
+- **The phone pays for code that never runs**: 3 to 6 ms for the underside, the white horses and the debug colours, with none of them in
+  force. They are now compiled in only when they can be met (`DECISIONS.md`, 121). They stood in the "foam" stage above, so most of what that
+  stage seemed to cost may be theirs.
+- The program's own time is 9 ms a frame looking out and 13 looking back at the shore.
+- **To be read again on the build with 120 and 121 in**: the same three recordings, from the same places.
+
 ## New on 22 December 2026 and not yet on the phone
 
 - Every leaf's edge by `alphaToCoverage` (`src/world/plants/smooth-edges.ts`): each cut-out plant's shader takes one

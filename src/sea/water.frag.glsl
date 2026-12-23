@@ -4,13 +4,13 @@
 // surface seen from under water.
 //
 // One shader colours five sheets of water (water-materials.ts, water.ts, breaker.ts):
-//   the wave mesh             uIsFlatSheet 0, uIsShoreBand 0   the ring round the ocean beach, moved by water.vert.glsl
-//   the open sea              uIsFlatSheet 0, uIsShoreBand 0   the same out past the reef, where no wave breaks
-//   the breaker's own mesh    uIsFlatSheet 0, uIsShoreBand 0   the strip round a breaking wave's crest, moved by
+//   the wave mesh             IS_FLAT_SHEET 0, IS_SHORE_BAND 0   the ring round the ocean beach, moved by water.vert.glsl
+//   the open sea              IS_FLAT_SHEET 0, IS_SHORE_BAND 0   the same out past the reef, where no wave breaks
+//   the breaker's own mesh    IS_FLAT_SHEET 0, IS_SHORE_BAND 0   the strip round a breaking wave's crest, moved by
 //                                               breaker.vert.glsl; the wave mesh leaves it out
-//   the far sea               uIsFlatSheet 1, uIsShoreBand 0   flat out to the horizon, with a hole cut for the wave mesh; it is
+//   the far sea               IS_FLAT_SHEET 1, IS_SHORE_BAND 0   flat out to the horizon, with a hole cut for the wave mesh; it is
 //                                               also the calm water of the lagoon
-//   the lagoon's shore band   uIsFlatSheet 1, uIsShoreBand 1   lifted into small waves in a high wind by lagoon-shore-band.vert.glsl
+//   the lagoon's shore band   IS_FLAT_SHEET 1, IS_SHORE_BAND 1   lifted into small waves in a high wind by lagoon-shore-band.vert.glsl
 // Each is compiled with only what it can show: WATER_STANDS_STEEP for the two meshes whose water can stand steep,
 // and WATER_IS_BREAKER for the breaker's (the materials' defines); those two read the foam that lies on the sea from
 // the picture of it (WATER_KEEPS_FOAM, foam-picture.ts). All read the ground's height and the
@@ -49,8 +49,7 @@ uniform float uNight;
 uniform float uDaylight;
 // The height of the still sea surface.
 uniform float uSeaLevel;
-// 1 when the camera is under water, and the water's own colour there.
-uniform float uUnderWater;
+// The water's own colour for an eye under it.
 uniform vec3 uUnderWaterColour;
 // A debug switch: 0 normal, 1 waves off, 2 no falling lip (the vertex shader's), 3 plain water colour.
 uniform float uDebugMode;
@@ -62,9 +61,6 @@ uniform vec3 uMoonDirection;
 // The sky's colour overhead and at the horizon.
 uniform vec3 uSkyOverhead;
 uniform vec3 uSkyHorizon;
-// Which sheet this is (see above).
-uniform float uIsFlatSheet;
-uniform float uIsShoreBand;
 // 1 while the lagoon's shore band is shown (in a high wind, with the eye above water).
 uniform float uShoreBandShown;
 // The wind's strength: 0 none, 0.33 low, 0.66 medium, 1 high.
@@ -205,8 +201,6 @@ vec4 pictureAt(vec2 place) {
 const vec2 PILED_FROM = vec2(0.5, 1.4);
 // The white horses' foam is drawn out along the wind: its pattern's repeats a metre, across the wind and along it.
 const vec2 WIND_STREAKS_A_METRE = vec2(0.16, 0.07);
-// White horses begin at this wind.
-const float WHITECAPS_FROM_WIND = 0.74;
 // Between these distances (m) they turn from the ripples' own crests, breaking, to white dashes that stand up.
 const vec2 WHITECAPS_ARE_FAR = vec2(60.0, 160.0);
 // A crest breaks where it stands so many typical heights over the sea, as the first of them do and in a high wind; what
@@ -1187,8 +1181,6 @@ void main() {
   if (vStrip > stripsOverlap) discard;
   #endif
   #endif
-  // (uDebugMode 5: the sea is drained, to see its floor)
-  if (uDebugMode > 4.5) discard;
   // (WATER_BARE: a debug switch draws the wave mesh in one colour and works out nothing more, to see what all of
   // its colouring costs.)
   #ifdef WATER_BARE
@@ -1226,7 +1218,7 @@ void main() {
   float inLagoon = 0.0;
   // (The two meshes the waves move are neither: they are compiled without this.)
   #ifndef WATER_STANDS_STEEP
-  if (uIsFlatSheet > 0.5) {
+  if (IS_FLAT_SHEET > 0.5) {
     // (A dot beside a discarded one has no neighbour to tell by how much anything changes from dot to dot, and every picture
     // it reads is read wrongly: the far sea's last row was dots of dark and pale, a broken line all round the island. So
     // that row lies where the wave mesh covers it: some dots further in, however many metres those are.)
@@ -1237,7 +1229,7 @@ void main() {
     float holeInside = oceanShoreRadius - FAR_SEA_HOLE_UP_BEACH;
     if (distanceFromCentre < holeOutside && distanceFromCentre > holeInside) discard;
     inLagoon = step(distanceFromCentre, oceanShoreRadius);
-    // The lagoon's shore-wave band (lagoon-shore-band.ts, uIsShoreBand = 1; lagoon-shore-band.vert.glsl lifts it): a strip
+    // The lagoon's shore-wave band (lagoon-shore-band.ts, IS_SHORE_BAND = 1; lagoon-shore-band.vert.glsl lifts it): a strip
     // of mesh from BAND_UP_BEACH up the lagoon's beaches (and the sandbank's) to BAND_OUT_INTO_LAGOON out, drawn in a
     // high wind within BAND_SHOWN_WITHIN of the eye. Where it is drawn, the flat sheet leaves a gap for it; and the band
     // draws nothing outside that.
@@ -1248,7 +1240,7 @@ void main() {
     float landward = max(landwardOfLagoonShore, landwardOfSandbankShore);
     float inBand = step(-BAND_OUT_INTO_LAGOON, landward) * step(landward, BAND_UP_BEACH)
       * step(cameraDistance, BAND_SHOWN_WITHIN) * uShoreBandShown;
-    if (abs(inBand - uIsShoreBand) > 0.5) discard;
+    if (abs(inBand - IS_SHORE_BAND) > 0.5) discard;
   }
   #endif
 
@@ -1313,14 +1305,13 @@ void main() {
   vec2 laceStepX = dFdx(laceFrom);
   vec2 laceStepY = dFdy(laceFrom);
 
-  // From under water none of what follows shows: the surface is its underside alone. (Not while a debug colour
-  // is asked for, which the end of main lays over it.)
-  #ifndef WATER_WITHOUT_SPARES
-  if (uUnderWater > 0.5 && uDebugMode < 2.5) {
+  // From under water none of what follows shows: the surface is its underside alone.
+  #ifdef WATER_SEEN_FROM_BELOW
+  {
     // (the water's depth here, as "How deep the water is" works it out below: the floor's picture has no mipmaps
     // and may be read anywhere)
     float depthBelow = vWaterPosition.y + SEA_FLOOR_DEPTH;
-    if (uIsFlatSheet < 0.5 || inLagoon > 0.5) depthBelow = vWaterPosition.y - groundHeightAt(xz);
+    if (IS_FLAT_SHEET < 0.5 || inLagoon > 0.5) depthBelow = vWaterPosition.y - groundHeightAt(xz);
     vec4 foamFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
     vec3 surfaceUp = rippledFromBelow(vWaterNormal, largeSlope, mediumSlope, smallSlope, foamFine);
     // (Each ripple is a lens too: it gathers the light here and spreads it there. Broadly, by the ripples that
@@ -1338,17 +1329,16 @@ void main() {
     vec3 underside = seenFromUnderWater(towardsCamera, cameraDistance, surfaceUp, xz, depthBelow, gathered,
       waveFoam, foamLumps);
     gl_FragColor = vec4(underside + (hash(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0), 1.0);
-    return;
   }
-  #endif
+  #else
 
   // ---- How deep the water is ----
 
   // (under the far sea the floor lies as deep as the ground ever goes)
   float waterDepth = vWaterPosition.y + SEA_FLOOR_DEPTH;
-  if (uIsFlatSheet < 0.5 || inLagoon > 0.5) waterDepth = vWaterPosition.y - groundHeightAt(xz);
+  if (IS_FLAT_SHEET < 0.5 || inLagoon > 0.5) waterDepth = vWaterPosition.y - groundHeightAt(xz);
   // how far the lagoon's shore-wave band stands above still water here
-  float bandLift = (vWaterPosition.y - uSeaLevel) * uIsShoreBand;
+  float bandLift = (vWaterPosition.y - uSeaLevel) * IS_SHORE_BAND;
   // the depth of still water over the sand itself
   float depthOverSand = waterDepth - bandLift;
   // Where the floor falls away suddenly the water's colour does not: light spreads sideways in water, so the deep
@@ -1359,7 +1349,7 @@ void main() {
   float liftOverSea = vWaterPosition.y - uSeaLevel;
 
   float sightLevel = max(length(towardsCamera.xz), 1e-3);
-  float hasFloor = uIsFlatSheet < 0.5 || inLagoon > 0.5 ? 1.0 : 0.0;
+  float hasFloor = IS_FLAT_SHEET < 0.5 || inLagoon > 0.5 ? 1.0 : 0.0;
   // (Under the far sea there is no floor to ask after: nothing is read there. The picture has no mipmaps, so it
   // may be read inside this branch.)
   // (The colour once went by the depth further on along the line of sight as well, for a low eye, as if the line
@@ -1401,7 +1391,10 @@ void main() {
   nearWhiteWater = nearWhiteWater || vWhiteMass.x > 0.0;
   isLip = vLip.z > 0.0 || vLip.w > 0.05;
   #endif
-  bool mayFoam = uWind > WHITECAPS_FROM_WIND || nearWhiteWater || isLip;
+  bool mayFoam = nearWhiteWater || isLip;
+  #ifdef WATER_HAS_WHITE_HORSES
+  mayFoam = true;
+  #endif
   float foamRoundRocks = 0.0;
   bool wavesFoam = false;
   #ifdef WATER_STANDS_STEEP
@@ -1425,11 +1418,13 @@ void main() {
     foamSmall = detailAt(turnedForSmall(laceFrom) * 0.23 + uTime * vec2(0.031, 0.017),
       turnedForSmall(laceStepX) * 0.23, turnedForSmall(laceStepY) * 0.23);
     foamFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
-    if (uWind > WHITECAPS_FROM_WIND) {
+    #ifdef WATER_HAS_WHITE_HORSES
+    {
       windStreaks = detailAt(alongAndLeft(xz, WIND_DIR).yx * WIND_STREAKS_A_METRE + uTime * vec2(0.008, 0.02),
         alongAndLeft(pixelStepX, WIND_DIR).yx * WIND_STREAKS_A_METRE,
         alongAndLeft(pixelStepY, WIND_DIR).yx * WIND_STREAKS_A_METRE);
     }
+    #endif
   }
 
   // Readings laid out along the shore have a seam on the west side of the atoll (direction = +-pi), so they are faded out
@@ -1784,7 +1779,7 @@ void main() {
   float swellLineSide = 0.0;
   // (The two meshes the waves move end short of there: they are compiled without this.)
   #ifndef WATER_STANDS_STEEP
-  float swellMetresOffshore = mix(metresOffBeach, distanceFromCentre - oceanShoreRadius, uIsFlatSheet);
+  float swellMetresOffshore = mix(metresOffBeach, distanceFromCentre - oceanShoreRadius, IS_FLAT_SHEET);
   float swellAlongReef = alongReefBy(swellMetresOffshore, reefsShare);
   float pastModelledWaves = smoothstep(WAVE_MESH_FADES_FROM, WAVE_MESH_ENDS, swellAlongReef);
   float notFarOut = 1.0 - smoothstep(WAVE_MESH_ENDS + 150.0, WAVE_MESH_ENDS + 470.0, swellAlongReef);
@@ -2279,9 +2274,8 @@ void main() {
   // windFoam: foam lying on the water (the lagoon's shore waves add theirs below); whiteCrests: crests standing up.
   float windFoam = 0.0;
   float whiteCrests = 0.0;
-  // (Below the wind that raises them there are none, and none of this is worked out: the test is on a uniform.)
-  #ifndef WATER_WITHOUT_SPARES
-  if (uWind > WHITECAPS_FROM_WIND) {
+  #ifdef WATER_HAS_WHITE_HORSES
+  {
     float sheltered = max(inLagoon, step(reefDistance, FORE_REEF_BEGINS - 2.0));
     float openSeaWhitecaps = smoothstep(FORE_REEF_BEGINS + 5.0, FORE_REEF_BEGINS + 21.0, reefDistance)
       * smoothstep(1.0, 2.6, waterDepth);
@@ -2289,7 +2283,7 @@ void main() {
       * smoothstep(0.5, 1.1, waterDepth);
     float lagoonWhitecaps = smoothstep(1.6, 3.6, waterDepth);
     float shelteredWhitecaps = mix(reefFlatWhitecaps, lagoonWhitecaps, inLagoon);
-    float whitecaps = smoothstep(WHITECAPS_FROM_WIND, 1.0, uWind) * (1.0 - uUnderWater)
+    float whitecaps = smoothstep(WHITECAPS_FROM_WIND, 1.0, uWind)
       * mix(openSeaWhitecaps, shelteredWhitecaps, sheltered);
     // (None where a swell stands up to break: they ran straight up its face, and it whitens in a way of its own.)
     whitecaps *= (1.0 - smoothstep(0.010, 0.050, 1.0 - waveNormal.y)) * (1.0 - smoothstep(0.35, 0.9, waveHeight));
@@ -2344,7 +2338,7 @@ void main() {
   #ifndef WATER_STANDS_STEEP
   // (and only from the wind that raises them: below it lagExposure is nothing)
   if (uWind > LAGOON_WAVES_FROM_WIND && inLagoon > 0.5 && depthOverSand < 1.6) {
-    float shoreWaves = lagExposure(xz) * (1.0 - uUnderWater);
+    float shoreWaves = lagExposure(xz);
     if (shoreWaves > 0.003) {
       vec3 shoreWave = lagWave(xz, depthOverSand, uTime);
       float secondsSinceCrest = shoreWave.x;
@@ -2379,7 +2373,7 @@ void main() {
   float foam = 0.0;
   // (None of the foam is worked out where there can be none, which is most of the sea: neither the waves' (wavesFoam, above,
   // or the white water's, which puts its own in waveFoam) nor the wind's.)
-  bool wavesMayFoam = uIsFlatSheet < 0.5 && (wavesFoam || nearWhiteWater || isLip);
+  bool wavesMayFoam = IS_FLAT_SHEET < 0.5 && (wavesFoam || nearWhiteWater || isLip);
   bool windFoams = windFoam + whiteCrests > 0.003;
   #ifndef WATER_WITHOUT_FOAM
   if (wavesMayFoam || windFoams) {
@@ -2575,12 +2569,7 @@ void main() {
   float haze = 1.0 - exp(-cameraDistance * 0.00042 * (1.0 - 0.8 * clamp(towardsCamera.y, 0.0, 1.0)));
   colour = mix(colour, uSkyHorizon, haze);
   opacity = mix(opacity, 1.0, haze);
-  #ifndef WATER_WITHOUT_SPARES
-  if (uUnderWater > 0.5) {
-    colour = seenFromUnderWater(towardsCamera, cameraDistance, normal, xz, waterDepth, vec2(0.5), waveFoam,
-      vec2(0.5));
-    opacity = 1.0;
-  }
+  #ifdef WATER_SHOWS_DEBUG_COLOURS
   if (abs(uDebugMode - 3.0) < 0.5) {
     colour = PLAIN_WATER;
     opacity = 0.95;
@@ -2616,4 +2605,5 @@ void main() {
     opacity = 1.0;
   }
   gl_FragColor = vec4(colour, opacity);
+  #endif
 }

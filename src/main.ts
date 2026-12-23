@@ -29,7 +29,8 @@ import {
 } from './core/frame-recording';
 import { keepWarnings } from './core/kept-warnings';
 import { createRandomStreams } from './core/random';
-import { createSharedUniforms, SEA_DRAINED } from './core/shared-uniforms';
+import { startShaders } from './core/start-shaders';
+import { createSharedUniforms, DEBUG_COLOURS, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
 import { createStage } from './core/stage';
@@ -49,7 +50,7 @@ import {
   type UnderWaterPictureFrame,
 } from './sea/under-water-picture';
 import { createWater, type WaterFrame } from './sea/water';
-import { createWaterMaterials } from './sea/water-materials';
+import { createWaterMaterials, type SeaAsSeen } from './sea/water-materials';
 import { createCrestLine } from './sea/crest-line';
 import { createBreaker } from './sea/breaker';
 import { createBillowsPicture } from './sea/billows-picture';
@@ -698,6 +699,7 @@ const frameRecorded: FrameRecorded = {
   eye: camera.position,
   look: eyeLooks,
 };
+const seaAsSeen: SeaAsSeen = { isEyeUnderWater: false, wind: 0, showsDebugColours: false };
 const underWaterPictureFrame: UnderWaterPictureFrame = {
   isCameraUnderWater: false,
   isSeaDrained: false,
@@ -809,6 +811,10 @@ function frame(now: number): void {
   water.update(waterFrame);
   if (isClockStopped) seaState.set(testHooks.groundswell(), weather.wind.now);
   else seaState.update(dt, weather.wind.now);
+  seaAsSeen.isEyeUnderWater = underWater.isCameraUnder;
+  seaAsSeen.wind = uniforms.uWind.value;
+  seaAsSeen.showsDebugColours = DEBUG_COLOURS.includes(uniforms.uDebugMode.value);
+  waterMaterials.suit(seaAsSeen);
   foamPicture?.update(Math.atan2(camera.position.z, camera.position.x));
   drawSwash?.();
   uniforms.uShoreBandShown.value = water.isBandShown ? 1 : 0;
@@ -854,6 +860,11 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 underWaterPicture.sortScene(nearInstances.placesOfEach);
+// (Every shader is asked for now, so that none is waited for as it is first met in play.)
+startShaders(renderer, scene, camera);
+waterMaterials.buildForAll((isWaters) => {
+  startShaders(renderer, scene, camera, isWaters);
+});
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the
 // screen, with nothing moved between. The frame does it once (above).

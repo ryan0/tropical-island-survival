@@ -79,8 +79,7 @@ function createPiece(
     },
     material,
   );
-  // After the far sea, which does not write depth.
-  piece.mesh.renderOrder = 6;
+  piece.mesh.renderOrder = waterConfig.drawnBeforeLand.lagoonShoreBand;
   piece.mesh.position.y = seaConfig.level;
   piece.mesh.visible = false;
   return piece;

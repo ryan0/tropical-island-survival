@@ -1,4 +1,4 @@
-import { DoubleSide, ShaderMaterial, type IUniform } from 'three';
+import { DoubleSide, ShaderMaterial, type IUniform, type Material } from 'three';
 import { glslFloat, glslVec2 } from '../shaders/defines';
 import { skyConfig } from '../sky/sky-config';
 import { reefConfig } from '../world/reef/reef-config';
@@ -12,6 +12,15 @@ import { waterConfig } from './water-config';
 import fragmentShader from './water.frag.glsl';
 import vertexShader from './water.vert.glsl';
 import wavesShader from './waves.glsl';
+
+/** What the sea's shader is built for: only what the eye can now meet (see `suit`). */
+export interface SeaAsSeen {
+  isEyeUnderWater: boolean;
+  /** The wind's strength, 0 to 1. */
+  wind: number;
+  /** Whether a debug mode asks for colours of its own (`uDebugMode` 3 and 4). */
+  showsDebugColours: boolean;
+}
 
 /**
  * The sheets of water, all coloured by one shader: the wave mesh over the reef that the vertex
@@ -46,6 +55,18 @@ export interface WaterMaterials {
    * the surfaces read and so may not be drawn into.
    */
   show(isShown: boolean): void;
+  /**
+   * Has the shader built for what the eye can now meet: the surface from above or from below, and
+   * the white horses of a high wind only in one. (Ryan's phone pays for the length of a shader
+   * and not only for what of it runs: with the underside, the white horses and the debug colours
+   * all in it, and none of them running, a frame took 3 to 6 ms more, 23 December 2026.)
+   */
+  suit(seen: SeaAsSeen): void;
+  /**
+   * Has `build` called with the shader suited to each thing the eye can meet in turn, so that
+   * none is built as it is first met: that takes a phone long enough to be seen as a halt.
+   */
+  buildForAll(build: (isWaters: (material: Material) => boolean) => void): void;
   /** The wave model's defines, for another shader that includes it (crest-line.ts). */
   waveDefines: Readonly<Record<string, string>>;
   /** The same with the numbers of the breaker's cross-sections, for one that includes breaker-front.glsl. */
@@ -156,6 +177,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     OBSTACLE_FOAM_REACH: glslFloat(waterConfig.surfObstacles.foamReach),
     OBSTACLE_FOAM_REACH_BY_RADIUS: glslFloat(waterConfig.surfObstacles.foamReachByRadius),
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
+    WHITECAPS_FROM_WIND: glslFloat(waterConfig.whiteHorsesFromWind),
     USUAL_WIND: glslFloat(skyConfig.wind.usualBreeze),
     BAND_UP_BEACH: glslFloat(band.rows.first),
     BAND_SHOWN_WITHIN: glslFloat(band.shownWithin),
@@ -171,6 +193,28 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   };
 
   const made: ShaderMaterial[] = [];
+
+  /** The defines that say what can now be met, and whether each is set. */
+  const met = {
+    WATER_SEEN_FROM_BELOW: false,
+    WATER_HAS_WHITE_HORSES: false,
+    WATER_SHOWS_DEBUG_COLOURS: false,
+  };
+  function setMet(define: keyof typeof met, isMet: boolean): void {
+    if (met[define] === isMet) return;
+    met[define] = isMet;
+    for (const material of made) {
+      // (three.js leaves out a define whose value is false, and keeps each shader it has built)
+      material.defines[define] = isMet ? '' : false;
+      material.needsUpdate = true;
+    }
+  }
+  function suit({ isEyeUnderWater, wind, showsDebugColours }: SeaAsSeen): void {
+    setMet('WATER_SEEN_FROM_BELOW', isEyeUnderWater);
+    setMet('WATER_HAS_WHITE_HORSES', !isEyeUnderWater && wind > waterConfig.whiteHorsesFromWind);
+    setMet('WATER_SHOWS_DEBUG_COLOURS', !isEyeUnderWater && showsDebugColours);
+  }
+
   return {
     waveDefines,
     breakerDefines: { ...waveDefines, ...shapeDefines },
@@ -179,21 +223,34 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
       for (const material of made) material.visible = isShown;
     },
 
+    suit,
+
+    buildForAll(build) {
+      const isWaters = (material: Material) => made.some((ours) => ours === material);
+      const fromAbove = { isEyeUnderWater: false, wind: 0, showsDebugColours: false };
+      for (const seen of [
+        { ...fromAbove, isEyeUnderWater: true },
+        { ...fromAbove, wind: 1 },
+        fromAbove,
+      ]) {
+        suit(seen);
+        build(isWaters);
+      }
+    },
+
     create(sheet) {
       const isWaveMesh = sheet === 'wave mesh';
       const isBand = sheet === 'lagoon shore band';
       const isBreaker = sheet === 'breaker';
       const isMovedByWaves = isWaveMesh || isBreaker || sheet === 'open sea';
       const material = new ShaderMaterial({
-        // uIsFlatSheet: 1 leaves the sheet flat. uIsShoreBand: 1 for the band.
-        uniforms: {
-          uIsFlatSheet: { value: isMovedByWaves ? 0 : 1 },
-          uIsShoreBand: { value: isBand ? 1 : 0 },
-          ...uniforms,
-        },
+        uniforms: { ...uniforms },
         // (Each sheet is compiled with only what it can show: water.frag.glsl says what these switch on.)
         defines: {
           ...defines,
+          ...met,
+          IS_FLAT_SHEET: isMovedByWaves ? '0.0' : '1.0',
+          IS_SHORE_BAND: isBand ? '1.0' : '0.0',
           // (the ground's height read from its picture, where the graphics card could draw one)
           ...(uniforms.uFloorHeight.value === null ? {} : { WATER_FLOOR_FROM_PICTURE: '' }),
           ...(uniforms.uGentleFloor.value === null ? {} : { WATER_HAS_GENTLE_FLOOR: '' }),
@@ -206,10 +263,8 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
           ...((isWaveMesh || isBreaker) && dependencies.isFoamKept ? { WATER_KEEPS_FOAM: '' } : {}),
           ...(isBreaker ? { WATER_IS_BREAKER: '' } : {}),
         },
-        transparent: true,
+        // (Solid: what shows through it is in its own colour, from the picture of what is under the sea.)
         extensions: { derivatives: true },
-        // The far sea lies under everything and must not hide what is drawn after it.
-        depthWrite: sheet !== 'far sea',
         fog: false,
         side: DoubleSide,
         polygonOffset: sheet !== 'far sea',

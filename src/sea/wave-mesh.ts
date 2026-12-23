@@ -127,8 +127,7 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
       },
       pieceMaterial,
     );
-    // With the far sea: before the lagoon shore band, what hangs in the water under it and the spray.
-    piece.mesh.renderOrder = 5;
+    piece.mesh.renderOrder = waterConfig.drawnBeforeLand.waveMesh;
     group.add(piece.mesh);
     return piece;
   }

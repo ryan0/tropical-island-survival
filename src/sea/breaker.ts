@@ -12,6 +12,7 @@ import {
 import { FULL_TURN, HALF_TURN, wrap } from '../core/maths';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
 import { seaConfig } from './sea-config';
+import { waterConfig } from './water-config';
 import cloudFragmentShader from './surf-cloud.frag.glsl';
 import cloudVertexShader from './surf-cloud.vert.glsl';
 import type { WaterSheet } from './water-materials';
@@ -230,8 +231,7 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     );
     for (const shape of [...shapes, ...cloudShapes]) shape.boundingSphere = bounds;
     const mesh = new Mesh(shapes[0], material);
-    // Before the sea's own meshes, which are drawn at 5: a wave hides much of the sea behind it.
-    mesh.renderOrder = 4.5;
+    mesh.renderOrder = waterConfig.drawnBeforeLand.breaker;
     const cloud = new Mesh(cloudShapes[0], cloudMaterial);
     // After the sea and before the spray's own sprites, which are drawn at 7.
     cloud.renderOrder = 6.5;
