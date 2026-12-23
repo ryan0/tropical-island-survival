@@ -16,8 +16,9 @@ import { glslFloat, glslVec2, glslVec3 } from '../shaders/defines';
 import { withColouring } from '../shaders/sunlight-under-water';
 import { createGroundGrit } from './ground-grit';
 import { createGroundTileLayers, GROUND_TILE_LAYERS } from './ground-tile-layers';
-import { createGroundNoise, createGroundRandoms } from './ground-noise';
+import { createGroundNoise } from './ground-noise';
 import type { GroundTiles } from './ground-tiles/ground-tiles';
+import { sandTileConfig } from './ground-tiles/sand-tile-config';
 import type { GroundHeight, Landmarks, Point } from './landmarks';
 import { seaConfig } from '../sea/sea-config';
 import type { SeaReach } from '../sea/sea-reach';
@@ -57,6 +58,7 @@ const SHARED_UNIFORMS = [
   'uGroundSeenDotByDot',
   'uCameraPosition',
   'uSunDirection',
+  'uMoonDirection',
 ] as const;
 
 export interface TerrainDependencies {
@@ -203,7 +205,6 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     createSandRippleSlopes(dependencies.randomOfRipples, worldConfig.terrain.gritSize),
   );
   const groundNoise = createGroundNoise();
-  const groundRandoms = createGroundRandoms();
   const reefCover = createReefCoverPicture(renderer);
   const turfPatterns = createTurfPicture(renderer);
   const material = new MeshLambertMaterial({ vertexColors: true, map: grit.texture });
@@ -216,7 +217,6 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
     GROUND_NOISE_PERIOD: glslFloat(worldConfig.groundNoise.period),
-    GROUND_RANDOMS_SIZE: glslFloat(worldConfig.groundNoise.randomsSize),
     REEF_COVER_SPAN: glslFloat(worldConfig.reefCoverPicture.span),
     ...turfPictureDefines,
     SHORE_ROUND_FROM: glslFloat(seaConfig.shoreRoundPicture.radiusKeptFrom),
@@ -225,6 +225,8 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     LITTER_LAYER: glslFloat(GROUND_TILE_LAYERS.litter),
     LOW_PLANTS_LAYER: glslFloat(GROUND_TILE_LAYERS.lowPlants),
     SEA_BED_LAYER: glslFloat(GROUND_TILE_LAYERS.seaBed),
+    SAND_LAYER: glslFloat(GROUND_TILE_LAYERS.sand),
+    SAND_STEEPEST: glslFloat(sandTileConfig.steepest),
     GRAVEL_TILE_SPAN: glslFloat(groundTiles.gravel.span),
     LITTER_TILE_SPAN: glslFloat(groundTiles.litter.span),
     LOW_PLANTS_TILE_SPAN: glslFloat(groundTiles.lowPlants.span),
@@ -236,13 +238,14 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     SEA_BED_AVERAGES: `vec4(${seaBed.averages.map(glslFloat).join(',')})`,
     GRAVEL_AVERAGE_COLOUR: glslVec3(...groundTiles.gravel.averageColour),
   };
-  // The four big tiles, read as the four layers of one picture where the browser can
+  // The big tiles, read as the layers of one picture where the browser can
   // (ground-tile-layers.ts says why).
   const bigTiles = {
     gravel: groundTiles.gravel.texture,
     litter: groundTiles.litter.texture,
     lowPlants: groundTiles.lowPlants.texture,
     seaBed: seaBed.texture,
+    sand: groundTiles.sand,
   };
   const tileLayers = dependencies.renderer.capabilities.isWebGL2
     ? createGroundTileLayers(bigTiles)
@@ -252,7 +255,6 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
     shader.uniforms.uGritAverage = { value: grit.mean };
     shader.uniforms.uGroundNoise = { value: groundNoise };
-    shader.uniforms.uGroundRandoms = { value: groundRandoms };
     shader.uniforms.uReefCover = { value: reefCover };
     shader.uniforms.uTurfPatterns = { value: turfPatterns };
     if (tileLayers !== null) shader.uniforms.uGroundTiles = { value: tileLayers };

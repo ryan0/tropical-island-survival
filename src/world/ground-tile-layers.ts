@@ -1,6 +1,6 @@
 import { DataTexture2DArray, type Texture } from 'three';
 
-// The ground's four big tiles as one picture of four layers.
+// The ground's big tiles as the layers of one picture.
 //
 // Chrome allows the graphics driver of Ryan's phone 13 pictures to a shader, and from its version
 // 159 builds no shader that reads more: the ground would not be drawn at all. Read with its 16th,
@@ -9,10 +9,17 @@ import { DataTexture2DArray, type Texture } from 'three';
 // are alike in everything but what is painted on them, so the shader can name them as one picture
 // and say which layer it wants: 16 pictures come down to 13, and every dot is read as it was.
 //
-// It is WebGL 2's kind of picture. Where a browser has only WebGL 1 the four stay four.
+// It is WebGL 2's kind of picture. Where a browser has only WebGL 1 the first four stay four, and the
+// fifth, the relief of loose sand, is not read: the sand is level there.
 
 /** Which layer each tile is. The ground's shader is told the same numbers (terrain.ts). */
-export const GROUND_TILE_LAYERS = { gravel: 0, litter: 1, lowPlants: 2, seaBed: 3 } as const;
+export const GROUND_TILE_LAYERS = {
+  gravel: 0,
+  litter: 1,
+  lowPlants: 2,
+  seaBed: 3,
+  sand: 4,
+} as const;
 
 export type GroundTileName = keyof typeof GROUND_TILE_LAYERS;
 
@@ -22,7 +29,7 @@ interface Dots {
   height: number;
 }
 
-/** What must be the same of all four, for one picture to hold them and be read as each was. */
+/** What must be the same of them all, for one picture to hold them and be read as each was. */
 const READ_ALIKE = [
   'format',
   'type',
@@ -36,7 +43,7 @@ const READ_ALIKE = [
 ] as const;
 
 /**
- * The one picture of the four. Each tile's own picture is left holding its dots as a part of the
+ * The one picture of them all. Each tile's own picture is left holding its dots as a part of the
  * one picture's, not a copy: a browser that reads the four apart has the same dots to read.
  */
 export function createGroundTileLayers(tiles: Record<GroundTileName, Texture>): DataTexture2DArray {

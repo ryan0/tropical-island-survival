@@ -1,8 +1,10 @@
+import type { Texture } from 'three';
 import type { RandomStreams } from '../../core/random';
 import type { GroundTile } from './ground-tile';
 import { createGravelTile } from './gravel-tile';
 import { createLitterTile } from './litter-tile';
 import { createLowPlantsTile } from './low-plants-tile';
+import { createSandTile } from './sand-tile';
 
 // Pictures of what lies on the island's ground, each seen from straight above and painted once at
 // start-up: the ground's colouring lays them over the sand where its patterns and the map of the
@@ -17,6 +19,8 @@ export interface GroundTiles {
   litter: GroundTile;
   /** Creepers and seedlings. */
   lowPlants: GroundTile;
+  /** The relief of loose dry sand, with the bits of coral and shell that lie on it (sand-tile.ts). */
+  sand: Texture;
 }
 
 /** `maxAnisotropy` is the most anisotropic filtering the graphics card offers. */
@@ -26,7 +30,9 @@ export function createGroundTiles(randomStream: RandomStreams, maxAnisotropy: nu
     litter: createLitterTile(randomStream('litter tile')),
     lowPlants: createLowPlantsTile(randomStream('low plants tile')),
   };
+  const sand = createSandTile(randomStream('sand tile'));
   // The ground is seen at a low angle, where plain filtering would blur these to nothing a few steps off.
-  for (const tile of Object.values(tiles)) tile.texture.anisotropy = Math.min(4, maxAnisotropy);
-  return tiles;
+  const pictures = [...Object.values(tiles).map((tile) => tile.texture), sand];
+  for (const picture of pictures) picture.anisotropy = Math.min(4, maxAnisotropy);
+  return { ...tiles, sand };
 }
