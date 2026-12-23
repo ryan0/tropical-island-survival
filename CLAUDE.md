@@ -22,7 +22,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   sea's mesh leaves that strip out; the ripples on its face go with the water, up and out with the lip
   (`src/sea/breaker-shapes.ts`; `docs/DECISIONS.md`, 73); a cloud of puffs that end in drops stands on the white
   water and hangs along the lip's edge (`src/sea/surf-cloud.vert.glsl`), and both are lit by one picture of billows
-  (`src/sea/billows.glsl`; 74 to 87, and `docs/ROADMAP.md` has what ties the wave to one swell); and the foam lying on the sea is a picture made each frame from the last one
+  (`src/sea/billows.glsl`; 74 to 88, and `docs/ROADMAP.md` has what ties the wave to one swell); and the foam lying on the sea is a picture made each frame from the last one
   (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). All water is coloured by one rule, how much of it the eye looks through
   (`src/sea/water.frag.glsl`).
 - For an eye above the sea, everything the water does to the look of what is under it is the sea's surface's to

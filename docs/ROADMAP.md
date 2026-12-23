@@ -1437,7 +1437,7 @@ six views. Single runs read up to eleven apart both ways, and none of those came
 Ryan, going out: "spend 6 or so hours continuing to refine this ... be sure to test both stills and video ... make sure
 it looks perfect in motion ... our solution for crashing waves must be adaptable to later account for different swell
 directions, surface chop, wave height, wave size". Milestones were pushed to `look-8-waves` as each passed every check
-(`2add867` on). What was decided and what was tried is in `DECISIONS.md`, 74 to 87.
+(`2add867` on). What was decided and what was tried is in `DECISIONS.md`, 74 to 88.
 
 *How it was judged.* In films beside the footage, a frame every thirtieth of a second where something looked sudden, and
 in stills at full size. A count of frames that change more than their neighbours (`jumps`), one of gaps in the sea, one
@@ -1462,7 +1462,7 @@ random, in `main` as well and with the clock stopped, and then it ends for good 
 | The chop, the wind's part in the lip | the wind's strength, each frame | nothing: live |
 | Shapes, lip, cloud, froth, foot, mirror | in wave heights and stages of its breaking | nothing: they go with any wave |
 | Where it can break | a channel of the sea floor's picture, all round | nothing: any side |
-| Its direction and its period | numbers written into the shaders (`water-materials.ts`), and the sea floor's and the crest's pictures, both made at start-up for `seaConfig.swells[0]` | uniforms for the numbers, and the pictures made again |
+| Its direction and its period | numbers written into the shaders (`water-materials.ts`), and the sea floor's and the crest's pictures, both made at start-up for `seaConfig.swells[0]` | uniforms for the numbers, and the pictures made again: 0.8 s of the program's time for the floor's on this desktop, 0.04 s for the crest's, so not within a frame |
 | The wind's direction | written into the shaders | a uniform |
 | How many waves have a mesh of their own | one, the newest; it is let go half a period after it breaks | a second strip that follows the wave before (thought through, not built) |
 
@@ -1472,8 +1472,8 @@ random, in `main` as well and with the clock stopped, and then it ends for good 
 in ragged white slabs. `main` has them too. It belongs to the shores' sitting, with a shape of its own for the shore break
 (ours, tried there, made icicles).
 
-*Left, worst first, by the second helper's list:* the falling sheet is flat mint with dark dabs, where the footage has fine
-streaks unbroken from over the crest, glitter at the top and turquoise where it is thin; from the air the white water's
+*Left, worst first, by the second helper's list:* the falling sheet's streaks start below the crest, where the footage's run
+unbroken from over it with glitter at the top (its flat mint and dark dabs are answered: `DECISIONS.md`, 88); from the air the white water's
 front edge is cut out, with no thickness and no shadow; small bores beside the big one start and end as tapered slugs and cross it; and the foam
 left behind is a smooth sheet and then scraps, where the drone's footage has a wide net of threads. Of the first list: the
 band of white is too even in width along the reef, and the face has none of the sharp sun-glints that run in slanting

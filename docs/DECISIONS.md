@@ -619,3 +619,7 @@ the git tag `build-78`.
     photograph of near white water its middle tone is (211, 221, 230) and the lightest tenth only ten steps lighter; ours
     is (209, 225, 238) and eleven, from fifteen. *Tried:* turquoise in the shade, which looked right to the eye and
     measured wrong; and fainter clots alone, which were fog.
+88. **The falling sheet is threads, pale where it is thick** (22 December 2026; `LIP_FINE_LIT`, `LIP_SHEET_PALE` in
+    `water.frag.glsl`). It was a flat mint with dark dabs, by a fresh helper's word. The fine threads were already read
+    for its grooves and its tears; now they are its light and shade too, and its white is nearly as opaque as white
+    water's, with the sea's turquoise only between the threads. No single frame jumps for it.

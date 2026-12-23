@@ -544,6 +544,10 @@ const vec3 LIP_CLEAR_WATER = vec3(0.34, 0.63, 0.67);
 const float LIP_CLEAR = 0.40;
 // Its edge is torn as it falls: up to so much of the way back from its tip.
 const float LIP_TORN = 0.16;
+// Its finest threads are in light and in shade by so much: without them the sheet was a flat colour with dabs on it.
+const float LIP_FINE_LIT = 1.8;
+// Where it is white it is so nearly as thick as white water, and lets that much less of the sea's green through.
+const float LIP_SHEET_PALE = 0.8;
 // How steeply the grooves tilt the water where it bends over.
 const float LIP_GROOVES = 1.1;
 // The hollow under it is in its shade: so much darker.
@@ -1282,7 +1286,7 @@ void main() {
     waveFoam + LIP_TATTERS.x * (lipOpenness - 0.6) + LIP_TATTERS.y * (0.5 * lipBroad.b + 0.5 * lipFine.b - 0.5));
   float lipWhite = underTheBend * lipWhitens * mix(0.25, 1.0, smoothstep(LIP_GASHES.x, LIP_GASHES.y, lipOpenness));
   float lipLit = clamp(0.6 + LIP_LUMPS_TILT * ((lipLumps.g - 0.5) + 0.8 * (lipFroth.g - 0.5))
-    + 0.5 * (lipOpenness - 0.6) + LIP_STRANDS_LIT * (lipStrand - 0.5), 0.0, 1.0);
+    + LIP_FINE_LIT * (lipFine.r - 0.5) + 0.5 * (lipOpenness - 0.6) + LIP_STRANDS_LIT * (lipStrand - 0.5), 0.0, 1.0);
   float ofLip = max(vLip.z, 0.0) * awayFromSeam;
   float underLip = smoothstep(0.0, 1.0, -vLip.z) * awayFromSeam;
   // (how long the lip hangs, in wave heights: the metres from its tip over the share of it that they are)
@@ -2124,7 +2128,8 @@ void main() {
       foam *= mix(mix(THIN_FOAM_HIDES, THIN_FOAM_HIDES_ON_SAND, onSand), 1.0, max(thickFoam, whiteMass));
       // (And it hides all that is behind it: the glints of the water, through a cover not quite whole, were threads in it.)
       foam = max(foam, smoothstep(0.5, 0.9, whiteMass));
-      vec3 foamThickness = mix(mix(THIN_FOAM, FLAT_FOAM, thickFoam), vec3(1.02), max(whiteMass, lipEdge));
+      vec3 foamThickness = mix(mix(THIN_FOAM, FLAT_FOAM, thickFoam), vec3(1.02),
+        max(max(whiteMass, lipEdge), LIP_SHEET_PALE * ofLip * lipWhite));
       // (the foam is lit as a rougher surface than the water: the ripples' tilt counts for more close up, and the lace
       // and the streaks give it lumps of its own)
       vec3 rippleTilt = vec3(-foamSlope.x, 0.0, -foamSlope.y)
