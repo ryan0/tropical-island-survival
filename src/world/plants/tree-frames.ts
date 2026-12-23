@@ -1,5 +1,5 @@
 import type { Triple } from '../../core/maths';
-import { createPlantShape, type PlantModel, type PlantShape } from './plant-shape';
+import { createPlantShape, type DrawnIn, type PlantModel, type PlantShape } from './plant-shape';
 
 // A tree's frame of trunk and limbs, and the runs of wood it is laid in: curved tubes that wear a
 // bark of their own picture, closed at every fork. The trees that bear rosettes are built on it
@@ -132,6 +132,8 @@ const A_LENGTH_IS_SO_MANY_THICKNESSES = 0.9;
 const LENGTHS_TO_A_STRETCH_AT_MOST = 3;
 /** In the simpler shape, for twenty paces off and more, a run of wood has this share of its sides, and never fewer than so many. */
 const SIDES_FROM_AFAR = { share: 0.55, atLeast: 4 };
+/** And in the shape for the furthest, seen from across the water, so many whatever it has. */
+const SIDES_FURTHEST_OFF = { trunk: 5, limb: 3 };
 
 const unitOf = ([x, y, z]: Triple): Triple => {
   const length = Math.hypot(x, y, z) || 1;
@@ -210,7 +212,11 @@ function fewerRings(points: readonly Triple[], radii: readonly number[]): number
  */
 export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodRuns {
   // (it has no leaves to place: its stream of random numbers is never drawn from)
-  const wood = createPlantShape(() => 0.5, { inLeafAtlas: false, hasCloseUp: hasFinerFoot });
+  const wood = createPlantShape(() => 0.5, {
+    inLeafAtlas: false,
+    hasCloseUp: hasFinerFoot,
+    hasFarther: true,
+  });
   let along = 0;
   /** Lays a run through the points into some of the wood's shapes; gives back how much of the bark's picture it took. */
   const lay = (
@@ -219,7 +225,7 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
     sides: number,
     round: number,
     leaves: Triple | undefined,
-    drawnIn: 'the nearer shapes' | 'the simpler shape' | 'the full shape' | 'the close-up',
+    drawnIn: DrawnIn,
     flutes: Flutes | undefined,
   ): number => {
     // The way it runs at each point: at a bend, half way between the two stems that meet there.
@@ -344,21 +350,25 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
       if (thin === undefined) {
         const kept =
           flutes?.narrows === undefined ? points.map((_, at) => at) : fewerRings(points, radii);
-        lay(
-          kept.map((at) => points[at]),
-          // (a run has one thickness more than its points: its last, where it closes)
-          [...kept.map((at) => radii[at]), ...radii.slice(points.length)],
-          Math.min(
-            sides,
-            Math.max(SIDES_FROM_AFAR.atLeast, Math.round(sides * SIDES_FROM_AFAR.share)),
-          ),
-          round,
-          leaves,
+        const layFromAfar = (sidesThere: number, drawnIn: DrawnIn) =>
+          lay(
+            kept.map((at) => points[at]),
+            // (a run has one thickness more than its points: its last, where it closes)
+            [...kept.map((at) => radii[at]), ...radii.slice(points.length)],
+            Math.min(sides, sidesThere),
+            round,
+            leaves,
+            drawnIn,
+            flutes === undefined
+              ? undefined
+              : { ...flutes, by: kept.map((at) => flutes.by[at] ?? 0) },
+          );
+        layFromAfar(
+          Math.max(SIDES_FROM_AFAR.atLeast, Math.round(sides * SIDES_FROM_AFAR.share)),
           'the simpler shape',
-          flutes === undefined
-            ? undefined
-            : { ...flutes, by: kept.map((at) => flutes.by[at] ?? 0) },
         );
+        const { trunk, limb } = SIDES_FURTHEST_OFF;
+        layFromAfar(flutes === undefined ? limb : trunk, 'the furthest shape');
       }
       const ridged = flutes === undefined ? undefined : { ...flutes, by: curve.flutedBy };
       if (flutes?.narrows === undefined || !hasFinerFoot) {

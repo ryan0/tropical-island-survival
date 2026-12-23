@@ -81,7 +81,11 @@ function treeCrown(
   tree: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'>,
 ): PlantModel {
   const { crown } = tree;
-  const shape = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: crown.hasTwigs });
+  const shape = createPlantShape(random, {
+    inLeafAtlas: true,
+    hasCloseUp: crown.hasTwigs,
+    hasFarther: true,
+  });
   const everyRosette: SprigPlace[] = [];
   for (const [at, limb] of tree.limbs.entries()) {
     const [x, y, z, size] = limb;
@@ -94,6 +98,7 @@ function treeCrown(
       sprigSize: crown.size,
       reachBelowMiddle: crown.reachBelowMiddle,
       outlines,
+      fromAfar: 'pairs of sprigs',
       ...crown.rosettes,
     });
     const inner = shape.addLeafMass({
@@ -107,7 +112,7 @@ function treeCrown(
       sprigSize: crown.size,
       reachBelowMiddle: crown.inner.reachBelowMiddle,
       tint: crown.inner.tint,
-      isInside: true,
+      fromAfar: 'fewer pairs of sprigs',
       outlines,
       ...crown.rosettes,
     });

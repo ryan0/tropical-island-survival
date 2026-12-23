@@ -44,6 +44,8 @@ export interface PlantModel {
   full: BufferGeometry;
   /** For plants further away; null for a kind that has only the one shape. */
   simpler: BufferGeometry | null;
+  /** For the furthest of a tall kind, seen from across the water. */
+  farther?: BufferGeometry;
   /** For the few within some metres, of a kind a player comes within arm's length of. */
   closeUp?: BufferGeometry;
   /**
@@ -88,6 +90,14 @@ export interface DarkCore {
   goesCloseUp?: boolean;
 }
 
+/** Which of a plant's shapes a stem is part of; the furthest has only what names it. */
+export type DrawnIn =
+  | 'the nearer shapes'
+  | 'the furthest shape'
+  | 'the simpler shape'
+  | 'the full shape'
+  | 'the close-up';
+
 /** A stem from one point to another: five-sided, or of as many sides as it says. */
 export interface Stem {
   from: Triple;
@@ -104,7 +114,7 @@ export interface Stem {
    * Which of the plant's shapes it is part of: all of them unless it says. A thing made of many
    * thin stems (a cone of roots) has them bent and round near to, and few and straight from afar.
    */
-  drawnIn?: 'the nearer shapes' | 'the simpler shape' | 'the full shape' | 'the close-up';
+  drawnIn?: DrawnIn;
   /**
    * For a twig that is there only close up: it is part of the shape for close up alone, and
    * shut it is a point here (its tip), so that it grows out as the eye comes near
@@ -195,10 +205,12 @@ export interface PlantShapeOptions {
    * them, so that the plant is not seen through.
    */
   hasCloseUp?: boolean;
+  /** A tall kind seen from across the water has another, with half the simpler one's triangles. */
+  hasFarther?: boolean;
 }
 
 function addDarkCore(
-  { full, simpler, closeUp }: ShapeLevels,
+  { full, simpler, farther, closeUp }: ShapeLevels,
   {
     centre: [cx, cy, cz],
     radius,
@@ -244,7 +256,10 @@ function addDarkCore(
     corner[7],
   ];
   addBallTriangles(corners, segments, rings, (a, b, c) => {
-    if (notFromAfar !== true) simpler.add(a, b, c, region);
+    if (notFromAfar !== true) {
+      simpler.add(a, b, c, region);
+      farther?.add(a, b, c, region);
+    }
     if (onlyFromAfar) return;
     full.add(a, b, c, region);
     if (closeUp === null) return;
@@ -313,7 +328,7 @@ function facing(square: Triple, turned: number, runs: Triple, thins: number): Tr
 }
 
 function addStem(
-  { full, simpler, closeUp }: ShapeLevels,
+  { full, simpler, farther, closeUp }: ShapeLevels,
   stem: Stem,
   region: AtlasRegion | undefined,
 ): void {
@@ -536,11 +551,13 @@ function addStem(
         ? [full, simpler, closeUp]
         : stem.drawnIn === 'the simpler shape'
           ? [simpler]
-          : stem.drawnIn === 'the full shape'
-            ? [full]
-            : stem.drawnIn === 'the close-up'
-              ? [closeUp]
-              : [full, closeUp];
+          : stem.drawnIn === 'the furthest shape'
+            ? [farther]
+            : stem.drawnIn === 'the full shape'
+              ? [full]
+              : stem.drawnIn === 'the close-up'
+                ? [closeUp]
+                : [full, closeUp];
     for (const level of levels) {
       // (wound so that each side faces out of the stem. They faced in until 7 December 2026,
       // which a leaf atlas's two-sided material never showed; drawn with bark of its own, which
@@ -554,11 +571,12 @@ function addStem(
 /** `random` places the sprigs and the blades. */
 export function createPlantShape(
   random: Random,
-  { inLeafAtlas, hasCloseUp = false }: PlantShapeOptions,
+  { inLeafAtlas, hasCloseUp = false, hasFarther = false }: PlantShapeOptions,
 ): PlantShape {
   const levels: ShapeLevels = {
     full: createTriangles(),
     simpler: createTriangles(),
+    farther: hasFarther ? createTriangles() : null,
     closeUp: hasCloseUp ? createTriangles() : null,
   };
   const inAtlas = (region: AtlasRegion) => (inLeafAtlas ? region : undefined);
@@ -577,11 +595,13 @@ export function createPlantShape(
     addToEveryShape: (draw) => {
       draw(levels.full);
       draw(levels.simpler);
+      if (levels.farther !== null) draw(levels.farther);
       if (levels.closeUp !== null) draw(levels.closeUp);
     },
     model: () => ({
       full: levels.full.geometry(),
       simpler: levels.simpler.geometry(),
+      farther: levels.farther?.geometry(),
       closeUp: levels.closeUp?.geometry(),
       extent: {
         level: levels.full.extent().level,

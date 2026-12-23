@@ -75,6 +75,8 @@ export interface Triangles {
 export interface ShapeLevels {
   full: Triangles;
   simpler: Triangles;
+  /** For a kind seen from across the water: the shape for the furthest of it. */
+  farther: Triangles | null;
   closeUp: Triangles | null;
 }
 

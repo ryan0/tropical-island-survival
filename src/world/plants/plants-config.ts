@@ -14,6 +14,8 @@ export interface PlantKindConfig {
   shownWithin: number;
   /** It is drawn with its simpler model from this distance on; 0 for a kind with only one model. */
   simplerBeyond: number;
+  /** And, for a tall kind that has one, with the shape for the furthest of it from this distance on. */
+  fartherBeyond?: number;
   castsShadow: boolean;
   /** No two of the kind stand nearer than this, for each of their sizes; left out for no rule. */
   apart?: number;
@@ -445,6 +447,7 @@ export const plantsConfig = {
       shownWithin: 420,
       // (its crown of leaves along shoots is half as many triangles again as the one it replaced)
       simplerBeyond: 34,
+      fartherBeyond: 62,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
       closeUpWithin: 14,
@@ -472,6 +475,7 @@ export const plantsConfig = {
       reach: 4,
       shownWithin: 200,
       simplerBeyond: 25,
+      fartherBeyond: 62,
       castsShadow: true,
       // (it is three draws to a square, its leaves, its wood and its roots)
       cellSize: 20,
@@ -689,6 +693,7 @@ export const plantsConfig = {
       reach: 5,
       shownWithin: 320,
       simplerBeyond: 21.5,
+      fartherBeyond: 62,
       castsShadow: true,
       apart: 5.5,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
@@ -706,6 +711,7 @@ export const plantsConfig = {
       shownWithin: 520,
       // (its roof's sprays are cups only near: from further its far shape of cards serves)
       simplerBeyond: 32,
+      fartherBeyond: 62,
       castsShadow: true,
       apart: 6.2,
       // (small squares, so that the stems' shape for close up is drawn for the trees at hand)

@@ -1888,6 +1888,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
                 beyond: config.simplerBeyond,
                 cellSize: config.cellSize ?? CELL_SIZE,
               },
+        farther:
+          model.farther === undefined || config.fartherBeyond === undefined
+            ? null
+            : { shape: model.farther, beyond: config.fartherBeyond },
         closeUp:
           model.closeUp === undefined || config.closeUpWithin === undefined
             ? null
