@@ -197,7 +197,7 @@ void main() {
   float radius = max(mix(rollerRadius, burstRadius, isBurst) * waveHeight,
     (1.0 - isBurst) * mix(ROLLER_HIGH_AT_LEAST, FROTH_AT_LEAST, isFroth));
   // (scattered along the crest, too)
-  vec2 along = vec2(-outwards.y, outwards.x);
+  vec2 along = vec2(-heading.y, heading.x);
   p += along * (ownNumber(own, 7.0) - 0.5) * waveHeight * 0.8 * (1.0 - isFroth);
 
   // The hard limit, as the breaker's own mesh has it.
@@ -222,7 +222,13 @@ void main() {
   vec2 turnedBy = vec2(cos(turned), sin(turned));
   vec2 corner = vec2(aPuff.x * turnedBy.x - aPuff.y * turnedBy.y, aPuff.x * turnedBy.y + aPuff.y * turnedBy.x);
   float wide = max(radius * mix(1.0, FROTH_WIDE, isFroth), (1.0 - isBurst) * (1.0 - isFroth) * ROLLER_WIDE_AT_LEAST * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
-  inView.xy += corner * vec2(wide, size);
+  // (It is wide along the crest, whichever way that runs on the screen. Drawn out level, a low bore that came towards the
+  // eye, or was seen from above, was combed across with long white strokes.)
+  vec3 crestInView = (viewMatrix * vec4(along.x, 0.0, along.y, 0.0)).xyz;
+  float crestSeen = length(crestInView.xy);
+  vec2 crestOnScreen = crestSeen > 0.05 ? crestInView.xy / crestSeen : vec2(1.0, 0.0);
+  vec2 fromMiddle = corner * size + crestOnScreen * dot(crestOnScreen, corner) * (wide - size) * crestSeen;
+  inView.xy += fromMiddle;
   gl_Position = projectionMatrix * inView;
   // Drawn over the water it lies on: its depth is tested as if it stood its own radius nearer the eye.
   vec4 nearer = projectionMatrix * vec4(inView.xy, min(inView.z + size + 0.95 * waveHeight * step(1e-4, size), -0.1), 1.0);
@@ -242,7 +248,7 @@ void main() {
   // (the froth is thin, and has the light from every side)
   vec4 litFrom = SKY_LIGHTS_FROM + max(vec4(sunOnPuff.y, sunOnPuff.x, -sunOnPuff.x, sunInView.z), isFroth);
   vLitFrom = litFrom / dot(litFrom, vec4(1.0));
-  float cornerHeight = height + corner.y * size * viewMatrix[1][1];
+  float cornerHeight = height + fromMiddle.y * viewMatrix[1][1];
   vHeightsUp = (cornerHeight - footLevel) / waveHeight;
   // (Over many puffs together there is light here and shade there, as one burst stands before another: with the puffs'
   // own light alone it was one even mottling. Not the froth on the lip.)
