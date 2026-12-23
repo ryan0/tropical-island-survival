@@ -197,7 +197,10 @@ height in different wind and light. What they show:
   with faint lighter flecks; at dusk a calm lagoon is pale teal and glassy.
 - **The water's edge** (`heron-island-foam-lace-sand`, `heron-island-thin-sheet-wet-sand`,
   `seychelles-beach-lapping-waves`): a thin clear sheet slides over the sand with a lace edge; the foam lines of
-  small waves are thin and broken; the sand under the sheet shows its own ripple marks.
+  small waves are thin and broken; the sand under the sheet shows its own ripple marks. A small wave breaking on coral sand
+  (`maldives-eriyadu-wet-coral-sand-at-swash`, in `ground-and-shore/`) is torn and half clear, green water showing through grey-white
+  lumps, and little of it is at its lightest; the froth at the sheet's front is a lumpy roll of bubbles with sand showing through; and the next
+  wave's front runs up over the last one's sheet (`DECISIONS.md`, 111 to 113, has what ours measures).
 
 No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
 

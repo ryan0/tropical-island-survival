@@ -60,6 +60,7 @@ import { createFoamPicture } from './sea/foam-picture';
 import { createFloorHeightPicture } from './sea/floor-height-picture';
 import { createSeaFloorPictures } from './sea/sea-floor-pictures';
 import { createShoreRoundPicture } from './sea/shore-round-picture';
+import { createSwashPicture } from './sea/swash-picture';
 import { writeSurfObstacles } from './sea/surf-obstacles';
 import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
 import { createWaveModel } from './sea/wave-model';
@@ -224,6 +225,11 @@ const waterMaterials = createWaterMaterials({
   isFoamKept: canDrawHalfFloats(renderer),
 });
 const foamPicture = createFoamPicture({
+  renderer,
+  uniforms,
+  waveDefines: waterMaterials.waveDefines,
+});
+const drawSwash = createSwashPicture({
   renderer,
   uniforms,
   waveDefines: waterMaterials.waveDefines,
@@ -804,6 +810,7 @@ function frame(now: number): void {
   if (isClockStopped) seaState.set(testHooks.groundswell(), weather.wind.now);
   else seaState.update(dt, weather.wind.now);
   foamPicture?.update(Math.atan2(camera.position.z, camera.position.x));
+  drawSwash?.();
   uniforms.uShoreBandShown.value = water.isBandShown ? 1 : 0;
 
   const chosenFrom = testHooks.shapesChosenFrom();

@@ -7,7 +7,7 @@
 //
 // Five things the colouring once worked out by arithmetic for every dot it reads from pictures, which Ryan's
 // phone finds far cheaper: its noise (groundNoise, below), loose sand's relief (bedAt, below), the shore's shape
-// (uShoreRound), the reef's cover (uReefCover) and the turf's broad patterns (uTurfPatterns). The pictures' own defines
+// (uShoreNow), the reef's cover (uReefCover) and the turf's broad patterns (uTurfPatterns). The pictures' own defines
 // (GROUND_NOISE_PERIOD, REEF_COVER_SPAN, SHORE_ROUND_FROM, TURF_PICTURE_SPAN, TURF_WANDER_KEPT) come from terrain.ts.
 
 uniform float uDebugMode;      // a debug switch: 5 drains the sea, to see its floor
@@ -37,7 +37,7 @@ uniform sampler2D uCaustics;        // the caustics texture (caustics-texture.ts
 uniform sampler2D uCloudShadeMap;   // the map of the clouds' shadows
 uniform sampler2D uReefMap;         // the map of the coral heads (reef-map.ts)
 uniform sampler2D uGroundNoise;     // the noise the ground's patterns are made of (ground-noise.ts)
-uniform sampler2D uShoreRound;      // the shore in each direction from the centre (sea/shore-round-picture.ts)
+uniform sampler2D uShoreNow;        // the shore in each direction from the centre, and the swash on it (sea/swash-picture.ts)
 uniform sampler2D uReefCover;       // what covers the reef's floor (reef-cover-picture.ts)
 uniform sampler2D uTurfPatterns;    // the turf's broad patterns (turf-picture.ts)
 uniform sampler2D uTreeCover;       // what stands over the ground (tree-cover-map.ts)
@@ -111,6 +111,8 @@ const float NOISE_STRAYS = 0.2;
 
 // How much of the ground a dot shows, along its longer way (m): terrain-colour.glsl measures it before it draws anything.
 float groundInADot = 0.0;
+vec2 groundStepX = vec2(0.0);   // the same, as the ways from this dot to the next across the picture and up it
+vec2 groundStepY = vec2(0.0);
 
 // How much of a pattern of so many cells a metre a dot can still show: 1, all of it, to 0 where one dot takes in cells of
 // it. (The noise has no smaller copies of itself to be read far off. Seen from a beach at a slant, in the half-sized
@@ -134,6 +136,8 @@ float groundFbm(vec2 p) {
   vec2 third = nextOctave * second + vec2(3.1, 1.7);
   return (0.5 * groundNoise(p) + 0.25 * groundNoise(second) + 0.125 * groundNoise(third)) / 0.875;
 }
+
+#include "swash-on-sand"
 
 // How much of a spot the things in a ground tile cover (ground-tiles.ts). tile: the tile as read there, whose alpha
 // is each thing's rank, so that the higher the threshold the fewer show. amount: how thickly they lie, 0 (none) to

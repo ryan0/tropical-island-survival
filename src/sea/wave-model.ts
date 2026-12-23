@@ -97,6 +97,8 @@ const BEACH_CURVE_DEPTH = 5;
 
 // Where the crests of the two swells cross they stand up higher (waves.glsl).
 const CROSSING_STANDS = 0.3;
+const SWASH_LIFTS = 0.2;
+const SWASH_LIFTS_WITHIN = 7;
 
 export function createWaveModel(
   island: IslandShape,
@@ -340,23 +342,19 @@ export function createWaveModel(
           (i === 0 ? delayAtWaterline0 : delayAtWaterline1);
         const turns = (time - arrival) / swell.period + 0.5;
         surface = addSwell(surface, swell, i, turns, fullSize);
-        runUp +=
-          swell.runUp *
+        runUp = Math.max(
+          runUp,
           runUpOf(
-            fullSize,
+            swell.runUp * fullSize,
             th,
             (time - arrivalAtWaterline) / swell.period,
             swell.period,
             swell.variety,
-          );
+          ),
+        );
       }
       surface += CROSSING_STANDS * standing[0] * standing[1];
-      runUp *= 0.8;
-      surface += 0.2 * runUp * (1 - smoothstep(0, 7, offBeach));
-
-      // A sheet of water lies on the sand where the swash has run up.
-      const film = clamp((runUp - ground) * 0.3, -0.2, 0.1);
-      if (ground > -0.5 && ground + film > surface) surface = ground + film;
+      surface += SWASH_LIFTS * runUp * (1 - smoothstep(0, SWASH_LIFTS_WITHIN, offBeach));
       spot.runUp = runUp;
       spot.groundHeight = ground;
       return surface;

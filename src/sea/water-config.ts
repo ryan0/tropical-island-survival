@@ -59,11 +59,13 @@ export const waterConfig = {
         // the gardens
         { to: 45, spacing: 1.1 },
         // the shallows
-        { to: 7, spacing: 0.8 },
-        { to: 1.6, spacing: 0.2 },
-        // the waterline
-        { to: -1.6, spacing: 0.1 },
-        { to: -4, spacing: 0.3 },
+        { to: 13, spacing: 0.8 },
+        // the shore, where what is left of the waves stands up again: their fronts are a foot long
+        // (with the rows no closer than those, the crests had teeth)
+        { to: 7, spacing: 0.3 },
+        { to: -1.6, spacing: 0.2 },
+        // up the sand, where there is only the last of a wave
+        { to: -4, spacing: 0.4 },
         { to: -9, spacing: 1 },
       ] satisfies RowStretch[],
       innerEdge: -9,

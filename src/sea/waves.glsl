@@ -267,7 +267,8 @@ vec4 waveOfTrain(
   float foam = max(max(whiteWater * onItsFront, onItsCrest * (1.0 - broken)), landing)
     * smoothstep(0.05, 0.30, height) * foamAtWaterline * beatsIn;
 
-  float whiteAsBore = whiteWater * smoothstep(0.05, 0.30, height) * foamAtWaterline
+  // (white until it is hardly a wave: the last of it ran up the beach with a bare blue front)
+  float whiteAsBore = whiteWater * smoothstep(0.04, 0.22, height) * foamAtWaterline
     * mix(BORE_WHITE_AT_FIRST, 1.0, smoothstep(BORE_WHITENS_IN.x, BORE_WHITENS_IN.y, brokeAgo))
     * (1.0 - smoothstep(BORE_TOLD_WITHIN.x, BORE_TOLD_WITHIN.y, abs(fromCrest)));
   float turnedWhite = smoothstep(TURNS_WHITE_IN.x, TURNS_WHITE_IN.y, crestStage);
@@ -307,7 +308,11 @@ vec4 siteAt(float depth, float shoreHeight, float offBeach) {
 // uSwellStrengths that says how big it is now; TOWARDS the way it travels. A crest is where the clock and the swell's
 // arrival agree: there `turns` is a whole number and a half. The run-up goes by the swell's arrival at the waterline.
 // It is made of waveByShore's local names, so it belongs inside that and nowhere else.
-#define SWELL(NAME, DELAY, TOWARDS, PERIOD, SIZE, VARIETY, CAN_PLUNGE, RUN_UP) fullSize = SIZE * uSwellStrengths.DELAY * swellStrength * alongShoreSwing(th, t, VARIETY); turns = (t - dot(p, TOWARDS) / OPEN_SEA_SPEED - seaFloor.DELAY) / PERIOD + 0.5; vec4 NAME = waveOfTrain(turns, fullSize, PERIOD, VARIETY, CAN_PLUNGE, seaFloor.w, th, depth, depthForWhite, sinceCrossings, site, THE_SURFACE); runUp += RUN_UP * runUpOf(fullSize, th, (t - dot(waterline, TOWARDS) / OPEN_SEA_SPEED - delaysAtWaterline.DELAY) / PERIOD, PERIOD, VARIETY);
+#define SWELL(NAME, DELAY, TOWARDS, PERIOD, SIZE, VARIETY, CAN_PLUNGE, RUN_UP) fullSize = SIZE * uSwellStrengths.DELAY * swellStrength * alongShoreSwing(th, t, VARIETY); turns = (t - dot(p, TOWARDS) / OPEN_SEA_SPEED - seaFloor.DELAY) / PERIOD + 0.5; vec4 NAME = waveOfTrain(turns, fullSize, PERIOD, VARIETY, CAN_PLUNGE, seaFloor.w, th, depth, depthForWhite, sinceCrossings, site, THE_SURFACE); runUp = max(runUp, runUpOf(RUN_UP * fullSize, th, (t - dot(waterline, TOWARDS) / OPEN_SEA_SPEED - delaysAtWaterline.DELAY) / PERIOD, PERIOD, VARIETY));
+
+// The swash lifts the water off the beach by this share of its own height, within so many metres of the sand.
+const float SWASH_LIFTS = 0.2;
+const float SWASH_LIFTS_WITHIN = 7.0;
 
 // Where the crests of the two swells cross they stand up higher: by this much for each metre and metre of theirs.
 const float CROSSING_STANDS = 0.3;
@@ -348,7 +353,7 @@ vec4 waveByShore(vec2 p, float t, float th, vec4 shore, vec4 atWaterline) {
   float depth = seaFloor.z;
   vec4 site = siteAt(depth, ground, offBeach);
 
-  // The swells: SWELLS sets swell0 and swell1, and adds up their run-up.
+  // The swells: SWELLS sets swell0 and swell1, and finds the higher run-up of the two.
   float runUp = 0.0;
   float fullSize;
   float turns;
@@ -357,12 +362,9 @@ vec4 waveByShore(vec2 p, float t, float th, vec4 shore, vec4 atWaterline) {
   float height = swell0.x + swell1.x + CROSSING_STANDS * swell0.z * swell1.z;
   float foam = max(shareOfThreeIn(swell0.y, NO_WAVE_SO_HIGH), shareOfThreeIn(swell1.y, NO_WAVE_SO_HIGH));
 
-  // The swash lifts the water near the beach, and leaves a sheet of water on the sand where it has run up. (The sheet
-  // carries no foam of its own: it used to, and it showed as a band of lace sitting on the beach above the waves.)
-  runUp *= 0.8;
-  height += 0.2 * runUp * (1.0 - smoothstep(0.0, 7.0, offBeach));
-  float film = clamp((runUp - ground) * 0.3, -0.2, 0.10);
-  height += max(ground + film - height, 0.0) * step(-0.5, ground);
+  // The swash lifts the water near the beach. (The sheet it sends up the sand is the sand's own shader's to draw,
+  // src/world/swash-on-sand.glsl: thinner than a hand, it cannot be a mesh over ground drawn as triangles.)
+  height += SWASH_LIFTS * runUp * (1.0 - smoothstep(0.0, SWASH_LIFTS_WITHIN, offBeach));
   vec2 heights = vec2(metresIn(swell0.y, NO_WAVE_SO_HIGH), metresIn(swell1.y, NO_WAVE_SO_HIGH)) / NO_WAVE_SO_HIGH;
   return vec4(height, ofBothWaves(heights, turnedIn(swell0.y, NO_WAVE_SO_HIGH), foam), swell0.w, swell1.w);
 }

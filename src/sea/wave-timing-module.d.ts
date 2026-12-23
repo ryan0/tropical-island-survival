@@ -46,8 +46,27 @@ declare module 'virtual:wave-timing' {
   export function plungingFor(shoaling: number): number;
   export function crumblesLate(th: number, wavesGoneBy: number, canPlunge: number): number;
   export function crestSinceBreaking(sinceBreakingHere: number, sinceCrest: number): number;
+  export function beachRises(): number;
+  export function sheetRisesFor(reach: number): number;
+  export function sheetSlidesFor(reach: number): number;
+  export function sheetIsOn(since: number, reach: number): number;
+  export function sheetEdge(reach: number, on: number): number;
+  export function reachOfSheet(
+    fullReach: number,
+    th: number,
+    wavesGoneBy: number,
+    variety: number,
+  ): number;
+  export function lastAtWaterline(turnsAtWaterline: number, period: number): number;
+  export function sinceAtWaterline(
+    turnsAtWaterline: number,
+    wavesGoneBy: number,
+    period: number,
+    th: number,
+    variety: number,
+  ): number;
   export function runUpOf(
-    fullSize: number,
+    fullReach: number,
     th: number,
     turnsAtWaterline: number,
     period: number,

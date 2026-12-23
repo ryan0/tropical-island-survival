@@ -197,11 +197,57 @@ float crestSinceBreaking(float sinceBreakingHere, float sinceCrest) {
 
 // ---- The swash ----
 
-// How far up the beach the water is running (metres above sea level): one pulse for each wave, as it arrives.
-// turnsAtWaterline counts the swell's crests that have reached the waterline, whole and part.
-float runUpOf(float fullSize, float th, float turnsAtWaterline, float period, float variety) {
-  float share = sizeOfWave(fullSize, th, turnsAtWaterline, variety) / 1.65;
-  float sinceCrest = (turnsAtWaterline - floor(turnsAtWaterline)) * period;
-  float reach = min(1.9 * share * (1.0 + 1.8 * share), 1.0);
-  return reach * smoothstep(0.0, 0.8, sinceCrest) * (1.0 - smoothstep(1.0, 3.1, sinceCrest));
+// Each wave throws a sheet of water up the beach. It runs up as a ball is thrown, slowed by its own weight alone, and
+// slides back more slowly, for the sand holds it. How high it gets, in metres above the still sea, is its `reach`; the
+// beach rises BEACH_RISES metres to the metre there (the slope of shore.glsl's beach at its waterline).
+const float BEACH_RISES = 0.18;
+const float SLIDES_BACK_SLOWER = 1.7;
+// (the foot of the white water, which throws it, is so many seconds ahead of the wave's crest)
+const float FOOT_AHEAD_OF_CREST = 0.60;
+float beachRises() { return BEACH_RISES; }
+
+// How long a sheet takes to its highest, in seconds, and how long to slide back.
+float sheetRisesFor(float reach) {
+  return sqrt(2.0 * max(reach, 0.01) / GRAVITY) / BEACH_RISES;
+}
+float sheetSlidesFor(float reach) {
+  return SLIDES_BACK_SLOWER * sheetRisesFor(reach);
+}
+// How far on it is, `since` seconds after its wave came to the waterline: 0 as it starts up the sand, 1 at its
+// highest, 2 when it has gone.
+float sheetIsOn(float since, float reach) {
+  float rises = sheetRisesFor(reach);
+  return clamp(since / rises, 0.0, 1.0) + clamp((since - rises) / sheetSlidesFor(reach), 0.0, 1.0);
+}
+// And how high its edge then stands. It sets out from below the still sea and slides back there: the sea has just drawn
+// down before the wave, and from the still sea's line a sheet had its first metre all at once.
+const float SETS_OUT_BELOW = 0.16;
+float sheetEdge(float reach, float on) {
+  return (reach + SETS_OUT_BELOW) * (1.0 - (1.0 - on) * (1.0 - on)) - SETS_OUT_BELOW;
+}
+
+// One wave's reach: `fullReach` is the swell's there, before sets, and each wave has its own size.
+float reachOfSheet(float fullReach, float th, float wavesGoneBy, float variety) {
+  return sizeAlongCrest(fullReach * setShare(wavesGoneBy, variety), th + PEAKS_SHIFT * wavesGoneBy, variety);
+}
+// Which wave is the last that may have thrown a sheet by now, for its foot comes before its crest and may be early here;
+// and the seconds since a wave's foot came to the waterline. turnsAtWaterline counts the swell's crests that have, whole
+// and part.
+const float EARLIEST_FOOT = 1.1;   // FOOT_AHEAD_OF_CREST and the most that crestIsLate can be early, with a little over
+float lastAtWaterline(float turnsAtWaterline, float period) {
+  return floor(turnsAtWaterline + EARLIEST_FOOT / period);
+}
+float sinceAtWaterline(float turnsAtWaterline, float wavesGoneBy, float period, float th, float variety) {
+  return (turnsAtWaterline - wavesGoneBy) * period - crestIsLate(th, wavesGoneBy, variety) + FOOT_AHEAD_OF_CREST;
+}
+
+// How far up the beach one swell's water is running (metres above sea level). (Two of its waves are asked: the last may
+// be a little late here, with the sheet of the one before still on the sand.)
+float runUpOf(float fullReach, float th, float turnsAtWaterline, float period, float variety) {
+  float last = lastAtWaterline(turnsAtWaterline, period);
+  float reach = reachOfSheet(fullReach, th, last, variety);
+  float reachBefore = reachOfSheet(fullReach, th, last - 1.0, variety);
+  float on = sheetIsOn(sinceAtWaterline(turnsAtWaterline, last, period, th, variety), reach);
+  float onBefore = sheetIsOn(sinceAtWaterline(turnsAtWaterline, last - 1.0, period, th, variety), reachBefore);
+  return max(max(sheetEdge(reach, on), sheetEdge(reachBefore, onBefore)), 0.0);
 }

@@ -66,6 +66,8 @@ export type SharedUniforms = Record<string, IUniform> &
     uGentleFloor: { value: Texture | null };
     /** The shore in each direction from the centre, once it is made (sea/shore-round-picture.ts). */
     uShoreRound: { value: Texture | null };
+    /** The same with the swash on it as it stands now (sea/swash-picture.ts). */
+    uShoreNow: { value: Texture | null };
     /** Where the main swell's crest lies, once it is made (sea/crest-picture.ts). */
     uCrests: { value: Texture | null };
     /** The breaking front's cross-sections, once they are made (sea/breaker-shapes.ts). */
@@ -170,6 +172,7 @@ export function createSharedUniforms(
     uFloorHeight: { value: null },
     uGentleFloor: { value: null },
     uShoreRound: { value: null },
+    uShoreNow: { value: null },
     uCrests: { value: null },
     uBreakerShapes: { value: null },
     uBillows: { value: null },

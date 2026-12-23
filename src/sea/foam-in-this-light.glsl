@@ -8,7 +8,7 @@
 const vec3 DAY_FOAM = vec3(0.935, 0.95, 0.96);
 const vec3 LOW_SUN_FOAM = vec3(1.0, 0.86, 0.74);
 const vec3 MOONLIT_FOAM = vec3(0.66, 0.78, 1.0);
-const float NIGHT_TAKES_FROM_FOAM = 0.75;
+const float NIGHT_TAKES_FROM_FOAM = 0.62;
 
 vec3 foamInThisLight(float daylight, float night) {
   return mix(mix(LOW_SUN_FOAM, DAY_FOAM, daylight), MOONLIT_FOAM, night) * (1.0 - NIGHT_TAKES_FROM_FOAM * night);

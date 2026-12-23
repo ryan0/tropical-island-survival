@@ -11,6 +11,7 @@ import {
   type Shader,
   type WebGLRenderer,
 } from 'three';
+import { beachRises, sheetSlidesFor } from 'virtual:wave-timing';
 import type { Random } from '../core/random';
 import { CAUSTICS_BRIGHTEST } from '../shaders/caustics-texture';
 import { glslFloat, glslVec2, glslVec3 } from '../shaders/defines';
@@ -23,6 +24,7 @@ import { sandTileConfig } from './ground-tiles/sand-tile-config';
 import type { GroundHeight, Landmarks, Point } from './landmarks';
 import { seaConfig } from '../sea/sea-config';
 import type { SeaReach } from '../sea/sea-reach';
+import { swashDefines } from '../sea/swash-picture';
 import { reefConfig } from './reef/reef-config';
 import { createReefCoverPicture } from './reef-cover-picture';
 import { createSandRippleSlopes } from './sand-ripples';
@@ -46,7 +48,7 @@ const SHARED_UNIFORMS = [
   'uCloudShadeMap',
   'uReefMap',
   'uTreeCover',
-  'uShoreRound',
+  'uShoreNow',
   'uWind',
   'uLightNetShare',
   'uWakeSteps',
@@ -227,6 +229,9 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     REEF_COVER_SPAN: glslFloat(worldConfig.reefCoverPicture.span),
     ...turfPictureDefines,
     SHORE_ROUND_FROM: glslFloat(seaConfig.shoreRoundPicture.radiusKeptFrom),
+    ...swashDefines(renderer),
+    BEACH_RISES: glslFloat(beachRises()),
+    SHEET_SLIDES_FOR_ONE: glslFloat(sheetSlidesFor(1)),
     TREE_COVER_SPAN: glslFloat(worldConfig.treeCoverMap.span),
     GRAVEL_LAYER: glslFloat(GROUND_TILE_LAYERS.gravel),
     LITTER_LAYER: glslFloat(GROUND_TILE_LAYERS.litter),

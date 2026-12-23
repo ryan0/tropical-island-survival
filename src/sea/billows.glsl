@@ -9,6 +9,8 @@
 // where the waves break, and as many metres along the cross-section.
 const float BILLOWS_ROUND = 230.0 / FULL_TURN;
 const float BILLOWS_SPAN = 8.7;
+// (so far from the atoll's centre they are as long along the wave as across it)
+const float BILLOWS_TRUE_AT = BILLOWS_SPAN * BILLOWS_ROUND;
 // They roll down the wave's front as it goes, so many metres a second.
 const float BILLOWS_ROLL = 1.5;
 

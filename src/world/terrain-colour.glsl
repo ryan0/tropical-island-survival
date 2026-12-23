@@ -17,7 +17,7 @@
 //   openSea and the reef's zones (island-shape/shore.glsl); lagHi, lagEx, lagExposure, lagWave, lagFoam and LW_T
 //   (lagwave.glsl); the net of light's readings and lightOfNet (light-net.glsl). The shore's shape, the
 //   reef's cover, the turf's broad patterns, what stands over the ground and what lies on it, it reads from
-//   pictures (uShoreRound, uReefCover, uTurfPatterns, uTreeCover, and the big tiles, read through gravelTileAt,
+//   pictures (uShoreNow, uReefCover, uTurfPatterns, uTreeCover, and the big tiles, read through gravelTileAt,
 //   litterTileAt, lowPlantsTileAt and bedAt).
 // Needs the defines REEF_MAP_SPAN (the side of the square about the atoll's centre that the
 //   reef's map covers), CLOUD_SHADE_SPAN_M, CAUSTICS_BRIGHTEST (caustics-texture.ts), and for each ground tile
@@ -77,6 +77,8 @@ const float LAGOON_RUN_UP = 0.42;
 // the numbers in "Wet sand towards the water", which they bound.
 const float WETTED_FROM = -0.4;
 const float WETTED_TO = 1.0;
+// The swash packs the ocean beach flat up to this height, where loose sand begins.
+const float PACKED_TO_BY_SWASH = 0.46;
 // The beach's loose dry sand lies no higher than this.
 const float LOOSE_SAND_TO = 2.1;
 
@@ -368,7 +370,9 @@ float waterDepth = max(uSeaLevel - height, 0.0);
 // worked out here, before any branch)
 #ifdef CAN_MEASURE_ACROSS_A_PIXEL
 float depthAcrossPixel = max(fwidth(waterDepth), 1e-5);
-groundInADot = max(length(dFdx(xz)), length(dFdy(xz)));
+groundStepX = dFdx(xz);
+groundStepY = dFdy(xz);
+groundInADot = max(length(groundStepX), length(groundStepY));
 #endif
 
 // (uCameraPosition, not three.js's cameraPosition: three.js does not fill that in for this kind of material, and for a long time
@@ -383,7 +387,8 @@ float farOff = smoothstep(THINGS_SHOW_WITHIN.x, THINGS_SHOW_WITHIN.y, cameraDist
 // (The shore's shape in this direction is read from its picture, which the water's shader reads too: the ocean
 // shoreline's distance from the centre, the reef's share of its full width, the land's width.)
 float directionFromCentre = atan(xz.y, xz.x);
-vec4 shoreRound = texture2D(uShoreRound, vec2(directionFromCentre / FULL_TURN + 0.5, 0.5));
+float roundTheShore = directionFromCentre / FULL_TURN + 0.5;
+vec4 shoreRound = texture2D(uShoreNow, vec2(roundTheShore, SWASH_ROW_OF_SHORE));
 float shoreRadius = shoreRound.r + SHORE_ROUND_FROM;
 float landWidth = shoreRound.b;
 float metresOffshore = length(xz) - shoreRadius;   // outside the ocean beach line (negative inland)
@@ -531,7 +536,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
   // light they take (netOfLight, below: so that there is none of it in a shadow), and a little less of the sky's.
   // (It was soft ovals worked out one by one, shaded into the sand's colour: from standing height the beach was
   // plaster, and with the sun low, when a real one is all light and shade, it was the same plaster.)
-  float loose = smoothstep(0.30, 0.62, height + zoneWander * 0.2)
+  float loose = smoothstep(0.0, 0.32, height + zoneWander * 0.2 - mix(PACKED_TO_BY_SWASH, 0.30, lagoonSide))
     * mix(1.0, INLAND_RELIEF, smoothstep(1.75, LOOSE_SAND_TO, height));
   sand *= mix(1.0, LOOSE_SAND_PALENESS, loose);
 #ifndef INTO_SEA_PICTURE
@@ -568,8 +573,14 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     // actually reach, up to about 45 cm above the sea, is wet, and only a shade darker.)
     float aboveWaterline = smoothstep(-0.3, 0.0, height);
     float dampPatches = groundNoise(xz * 1.3) - 0.5;
+    #ifdef SWASH_KEPT
+    // (the ocean's beach is wetted by its swash: below)
+    float soaked = 0.0;
+    float damp = 0.0;
+    #else
     float soaked = (1.0 - smoothstep(0.03, 0.30, height + zoneWander * 0.14)) * aboveWaterline;
     float damp = (1.0 - smoothstep(0.22, 0.60, height + zoneWander * 0.28 + dampPatches * 0.16)) * aboveWaterline;
+    #endif
 
     // The lagoon's edge has no swash: only a film of water that laps a hand's breadth up the sand and slides back.
     // So there the wet sand is a narrow strip (and paler), and lapHeight is how high the film reaches at this moment.
@@ -634,21 +645,17 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     vec3 soakedTint = mix(vec3(1.0), soakedColour, soaked);
     sand *= dampTint * soakedTint;
 
-    // The lines each retreating wave leaves behind: thin scalloped arcs, a darker wet edge with a paler rim of dried
-    // foam and fine shell above it, closer together and fainter up the beach.
-    // (faint, unevenly spaced, and each one peters out along the beach: they must not read as contour lines)
-    float swashHeight = height + 0.16 * groundNoise(xz * 0.33 + 3.0) + 0.03 * groundNoise(xz * 1.7);
-    float betweenLines = fract(swashHeight * 5.0 + 0.35 * sin(swashHeight * 17.0));
-    float lineShows = smoothstep(0.35, 0.65, groundNoise(vec2(xz.x * 0.5 + floor(swashHeight * 5.0) * 7.3, xz.y * 0.5)));
-    float paleRim = smoothstep(0.0, 0.12, betweenLines) * (1.0 - smoothstep(0.12, 0.35, betweenLines)) * 0.035;
-    float wetEdge = (1.0 - smoothstep(0.0, 0.06, betweenLines)) * 0.045;
-    float swashLines = (paleRim - wetEdge) * lineShows * damp * (1.0 - 0.6 * soaked) * aboveWaterline
-      * (1.0 - lagoonSide);
-    sand *= 1.0 + swashLines;
-
     // soaked sand is glossy: at a low angle it mirrors the sky a little
     float grazing = 1.0 - clamp(normalize(toCamera).y, 0.0, 1.0);
     sand = mix(sand, uSkyHorizon * 0.80, soaked * smoothstep(-0.02, 0.06, height) * grazing * grazing * grazing * 0.38);
+
+    #ifdef SWASH_KEPT
+    if (lagoonSide < 0.99) {
+      vec3 withSwash = sandWithSwash(sand, xz, height, roundTheShore, xz / max(length(xz), 1e-3), normalize(toCamera),
+        towardsSun, uDaylight);
+      sand = mix(sand, withSwash, (1.0 - lagoonSide) * smoothstep(WETTED_FROM, WETTED_FROM + 0.2, height));
+    }
+    #endif
 
     if (lagoonSide > 0.01) {
       // Under the film the sand shows clear but a touch cooler, and glassier; at the film's leading edge a thin broken

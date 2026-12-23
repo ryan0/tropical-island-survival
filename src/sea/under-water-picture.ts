@@ -4,6 +4,7 @@ import {
   type BufferAttribute,
   LinearFilter,
   LinearMipmapLinearFilter,
+  MirroredRepeatWrapping,
   Mesh,
   PlaneGeometry,
   RGBAFormat,
@@ -268,6 +269,12 @@ export function createUnderWaterPicture(
     if (made instanceof WebGLMultisampleRenderTarget) made.samples = config.samples;
     // (Drawn as the screen is, so that every material is compiled once for both.)
     made.texture.encoding = renderer.outputEncoding;
+    // (Water a wave has lifted reads the floor a little below itself, and at the foot of the screen
+    // that is outside the picture: held at its last row, the foam on the sand ran down there in
+    // stripes. Only WebGL 2 can turn a picture back at its edge that is no power of two across.)
+    if (renderer.capabilities.isWebGL2) {
+      made.texture.wrapS = made.texture.wrapT = MirroredRepeatWrapping;
+    }
     uniforms.uUnderWaterPicture.value = made.texture;
     return made;
   }

@@ -29,7 +29,7 @@ export interface Swell {
   size: number;
   /** An offset that gives the swell its own sets, and its waves their own peaks along the crest. */
   variety: number;
-  /** How far its swash runs up the beach, relative to the other's. */
+  /** How high its waves run up the beach, in metres for each metre of their size. */
   runUp: number;
   /** 1: its waves throw a lip where the floor rises abruptly. 0: they always crumble. */
   canPlunge: 0 | 1;
@@ -57,8 +57,8 @@ export const seaConfig = {
    * throwing a lip. How big each is from one hour to the next is sea-state.ts's.
    */
   swells: [
-    { period: 11, towards: [0.423, -0.906], size: 1.7, variety: 0.0, runUp: 0.2, canPlunge: 1 },
-    { period: 6.2, towards: [-0.602, -0.799], size: 0.4, variety: 2.1, runUp: 0.1, canPlunge: 0 },
+    { period: 11, towards: [0.423, -0.906], size: 1.7, variety: 0.0, runUp: 0.26, canPlunge: 1 },
+    { period: 6.2, towards: [-0.602, -0.799], size: 0.4, variety: 2.1, runUp: 0.42, canPlunge: 0 },
   ] satisfies Swell[],
 
   /**

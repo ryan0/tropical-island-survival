@@ -31,9 +31,11 @@ float backLengthOf(float halfLength, float height, float steepening, float white
   return mix(halfLength * mix(1.0, BACK_DRAWS_OUT, steepening), 1.2 + 4.5 * height, whiteWater);
 }
 
-// The shape: 1 at the crest, falling to nothing on either side.
+// The shape: 1 at the crest, falling to nothing on either side. The very top is level for so many metres either way: the
+// front of a wave on the shore is a foot long, and between the sea's rows of corners its crest had been cut down to teeth.
+const float CREST_LEVEL_WITHIN = 0.12;
 float waveShape(float fromCrest, float frontLength, float backLength) {
-  float lengths = abs(fromCrest) / mix(frontLength, backLength, step(0.0, fromCrest));
+  float lengths = max(abs(fromCrest) - CREST_LEVEL_WITHIN, 0.0) / mix(frontLength, backLength, step(0.0, fromCrest));
   float grown = exp(min(lengths, 12.0));
   float cosh2 = grown + 1.0 / grown;
   return 4.0 / (cosh2 * cosh2);

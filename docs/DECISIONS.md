@@ -758,3 +758,26 @@ the git tag `build-78`.
     ground or the water, which tell their facing from dot to dot. Flicker, as how far a dot is from halfway between the frames before and
     after: 1.6 to 0.8 off the south beach, 6.2 to 4.8 in the lagoon, where the net of light is most of what is left; the shapes alone, 6.0 to
     3.1, where the finer picture has 2.2. *Two guesses were wrong*, that samples alone would do it and that the coral's relief sparkled.
+
+111. **The sheet of water a wave throws up the beach is drawn by the sand, from a picture of the shore as it stands now**
+    (23 December 2026; `src/sea/swash-picture.ts`, `src/world/swash-on-sand.glsl`). The sea's mesh cannot draw a film of water a finger deep:
+    within a hand's depth of the edge it and the ground disagree. So the sand's shader draws the sheet, its froth, the lace behind it, the
+    thread it leaves and the wet sand. Where a sheet's edge stands is a matter of the direction from the centre alone, so it is worked
+    out once a frame for each of 4096 directions, into a picture of four rows: the shore's own picture (so the ground still reads 13), the sheet
+    seen, the one before it, and the next one coming up over it. The timing is `timing.glsl`'s, which the program shares. Needs WebGL 2
+    and half floats; without them the ocean's beach has no sheet. *It starts from below still water* (`SETS_OUT_BELOW`): the sea draws down before a wave, and a
+    sheet that began at the still sea's line had its first metre or two at once. *The next sheet's front is drawn before it is the higher one*, or its
+    froth was there from nowhere, in patches. *Where one sheet gives way to another between two dots of the picture, the nearer dot is
+    taken whole*: blended, the sheets' numbers ran through all between, and drew a sheaf of straight streaks for a few frames.
+112. **A small wave is white to the beach, by its own white water** (23 December 2026; `water.frag.glsl`). It ran in as a pale blue-green roll with a
+    bare front. Two old rules took its white away: it was drawn only where other foam already lay, and foam was let on to the sand only in fixed tongues,
+    between which the wave was cut through in blue windows a stride wide. Both rules stay for lying foam; the white mass is let past them. *Four
+    causes named from reading were wrong* (its height, its place, its gaps, the bulges of its foot). Drawing the wave with one ingredient to each colour,
+    the last steps too, showed each time in one picture which step threw the white away.
+113. **A small wave's white is torn and dimmer than a big one's** (23 December 2026; `SHORE_WAVE_*`). It is half clear water. Lit as the reef's
+    wave is, half of its dots lay between 244 and 250 of 255 and it was a bolster; in the photograph of one on coral sand its white runs from 141 to 223
+    (a darker exposure). Ours now runs from 190 to 241 (5th to 95th in the hundred), and has gaps told by its fine froth, wider as the last of it goes.
+114. **By night foam loses 0.62 of its light, not 0.75** (23 December 2026; `foam-in-this-light.glsl`). The surf was darker than the sand it
+    ran up. This is every foam's rule, and the spray's.
+115. **The very top of a crest is level** (23 December 2026; `CREST_LEVEL_WITHIN` in `wave-shape.glsl`). It came to a point, which the mesh's rows
+    met or missed, and the crest line had teeth.

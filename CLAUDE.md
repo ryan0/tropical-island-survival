@@ -23,7 +23,9 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`src/sea/breaker-shapes.ts`; `docs/DECISIONS.md`, 73); a cloud of puffs that end in drops stands on the white
   water and hangs along the lip's edge (`src/sea/surf-cloud.vert.glsl`), and both are lit by one picture of billows
   (`src/sea/billows.glsl`; 74 to 88, and `docs/ROADMAP.md` has what ties the wave to one swell); and the foam lying on the sea is a picture made each frame from the last one
-  (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). All water is coloured by one rule, how much of it the eye looks through
+  (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). On the ocean's beach the thin sheet each wave throws up the sand, its froth and
+  the wet sand are the sand's to draw, not the sea's, from a picture of the shore made each frame (`src/sea/swash-picture.ts`,
+  `src/world/swash-on-sand.glsl`; 111 to 113). All water is coloured by one rule, how much of it the eye looks through
   (`src/sea/water.frag.glsl`; the colour is light the water has let by, and not a paint: 105;
   what the sea costs the phone is in `docs/DEVICE_NOTES.md`). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
   the waves a real wind raises, read at four sizes and changing as it goes (89 to 96, 104).

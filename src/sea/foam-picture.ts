@@ -2,13 +2,8 @@ import {
   ClampToEdgeWrapping,
   HalfFloatType,
   LinearFilter,
-  Mesh,
-  OrthographicCamera,
-  PlaneGeometry,
   RepeatWrapping,
   RGBAFormat,
-  Scene,
-  ShaderMaterial,
   WebGLRenderTarget,
   type IUniform,
   type Texture,
@@ -16,8 +11,7 @@ import {
 } from 'three';
 import { FULL_TURN } from '../core/maths';
 import { glslFloat, glslVec2 } from '../shaders/defines';
-import { canDrawHalfFloats } from '../shaders/picture-drawn-once';
-import wholePictureShader from '../sky/whole-picture.vert.glsl';
+import { canDrawHalfFloats, createPicturePainter } from '../shaders/picture-drawn-once';
 import stepShader from './foam-picture.frag.glsl';
 import { seaConfig } from './sea-config';
 
@@ -89,19 +83,11 @@ export function createFoamPicture(dependencies: FoamPictureDependencies): FoamPi
   const uStep = { value: 0 };
   const uFoamCentreBefore = { value: 0 };
   const uStartsAfresh = { value: 1 };
-  const material = new ShaderMaterial({
-    uniforms: { ...uniforms, uFoamBefore, uStep, uFoamCentreBefore, uStartsAfresh },
-    defines: { ...waveDefines, ...foamPictureDefines, FOAM_DOTS: glslVec2(across, down) },
-    depthTest: false,
-    depthWrite: false,
-    vertexShader: wholePictureShader,
+  const painter = createPicturePainter(renderer, {
     fragmentShader: stepShader,
+    defines: { ...waveDefines, ...foamPictureDefines, FOAM_DOTS: glslVec2(across, down) },
+    uniforms: { ...uniforms, uFoamBefore, uStep, uFoamCentreBefore, uStartsAfresh },
   });
-  const quad = new Mesh(new PlaneGeometry(2, 2), material);
-  quad.frustumCulled = false;
-  const scene = new Scene();
-  scene.add(quad);
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   let drawnAt = Number.NaN;
   let isStill = false;
@@ -132,10 +118,7 @@ export function createFoamPicture(dependencies: FoamPictureDependencies): FoamPi
 
       [picture, before] = [before, picture];
       uFoamBefore.value = before.texture;
-      const drawnIntoBefore = renderer.getRenderTarget();
-      renderer.setRenderTarget(picture);
-      renderer.render(scene, camera);
-      renderer.setRenderTarget(drawnIntoBefore);
+      painter.paint(picture);
       uniforms.uFoam.value = picture.texture;
     },
   };

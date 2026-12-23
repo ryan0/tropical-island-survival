@@ -11,9 +11,9 @@ wave as well as the smaller waves, lapping on shore, and ocean/water rendering i
 water's surface*: done, "looking great both on phone and browser". Then speed, which he asked for next, for the phone was
 at about 40 looking out to sea: a first pass is in ("The sea's surface, and speed", at the end of "The breaking wave, rebuilt").
 (3) *The details of the water*, in his words "where the water meets the shore, water behind the reef, details of the
-foam/mist etc": thin clear sheets that run up and slide back, wet sand that shines, foam left as lace, small lapping waves on
-the lagoon in every wind, a shape of its own for the shore break on the sheltered side, and the strong cyan behind the reef.
-**What to do first:** speed is still the task. He read the phone after the first pass: about 42 on the shore looking out, and as low as 30
+foam/mist etc". The ocean's beach is done and waits for his eye ("The waves on the shore", at the end of "The breaking wave, rebuilt"). Left: small
+lapping waves on the lagoon in every wind, a shape of its own for the shore break on the sheltered side, the strong cyan behind the reef, foam and mist.
+**What to do first:** his notes on the shore; then speed, which is still the task. He read the phone after the first pass: about 42 on the shore looking out, and as low as 30
 looking back at the shore from the water (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", has the readings, what they
 rule out, and the three recordings he is to make next). They will say which part of the sea's shader after the mirror costs at least 8 ms;
 mend that. Beside it: the draws looking back at the shore, the breaker's 3 ms from a shore where it is a few dots tall, and the
@@ -1546,6 +1546,25 @@ called five and was right in all by the breaker's coarser shape (106), and the t
 third found in both builds alike, for the details of the water:* a hard, nearly straight line between blue water and bare reef
 (eye at (-20, 1.7, 296), 58.4 s); blue pinholes in level rows through far white water; a lone white dash on clear water; round
 grey puffs that read as discs.
+
+### The waves on the shore (23 December 2026)
+
+Ryan, stepping away for two hours: "I recommend refining the waves crashing on shore but it is up to you". `DECISIONS.md`, 111 to
+115. Before, a wave ran in as a pale blue-green roll and faded into the sand. Now it is white and torn to the beach, and hands
+over to a clear sheet that runs up with froth at its front, lace behind it and a net of light under it, slides back, and leaves the sand
+wet as high as the largest waves of late have come. The next wave's front runs up over the last one's sheet. It was looked at
+in stills and films, at noon, with the sun low, at midnight, in four winds (none, 0.4, 0.66, 0.9) and on five beaches, and held to
+`maldives-eriyadu-wet-coral-sand-at-swash`.
+
+*What it costs:* this machine's card draws the beach in the time it took, within 6 in the hundred (looking out 6 more, at one's feet 5 more, along the
+beach 4 less). A saving of a third at one's feet, read on the way, was not real: in that run the two builds were not timed at the same moment of
+the wave. Views are compared within one run, and a surprising figure is read twice.
+
+*A fresh critic, shown an earlier state of it beside the photographs,* passed none of six pictures. Mended since: the solid white roll, squiggles for lace, a sheet
+with no water in it, the wave's toe cut out in teal, white water gone too soon. *Left:* the froth at the front is a smooth ribbon where the
+photograph has lumps of bubbles; turquoise turns to tan through a soft band, where it should pass through pale green with
+ripples all the way; the wave throws up no drops; close to, its grain is a little combed; and a lens of flat white foam forms off the west
+beach, which was there before.
 
 ## Groundwork for more life (19 November 2026)
 
