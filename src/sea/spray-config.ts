@@ -47,21 +47,17 @@ export const sprayConfig = {
     fallingChance: 0.5,
     /**
      * The white mass goes on shedding spray as it tumbles on: a unit of white water throws as much
-     * as this much of a lip landing. (Without it the mist was gone within half a second, and the
-     * mass ran on with an outline as clean as a snowdrift's.)
+     * as this much of a lip landing.
      */
     tumblingAsLanding: 0.45,
     /**
-     * Where the lip has landed the white mass sheds this many droplets and this many small clouds
-     * of mist, so bright: the mist is what softens the mass's outline and shows it to be moving.
+     * Where the lip has landed the white mass sheds this many droplets.
      * They start between these heights above the water ahead of the wave, in wave heights: at the
      * mass's top and over it (the breaker's own mesh draws it, higher than the wave), or they
      * would be hidden inside it. And they are thrown on with the wave, between these speeds
      * (metres a second), or it would leave them behind.
      */
     droplets: 3,
-    mists: 5,
-    mistBrightness: 0.5,
     startAt: [0.85, 1.45],
     thrownOnAt: [2.5, 5],
   },
@@ -79,15 +75,6 @@ export const sprayConfig = {
      * top, so that they fly off it and are not hidden inside it.
      */
     dropletsStartAt: [0.4, 1.1],
-    /** The chance of a puff of mist with them. */
-    puffChance: 0.5,
-    /**
-     * A wave higher than this also throws a brighter cloud well above itself where its lip lands:
-     * this many times as fast upwards as the others, and this bright.
-     */
-    highCloudAbove: 0.9,
-    highCloudLift: 1.7,
-    highCloudBrightness: 0.2,
   },
 
   fallingLip: {

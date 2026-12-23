@@ -18,5 +18,5 @@ vec4 breakingAt(vec2 p, float t) {
     * alongShoreSwing(th, t, MAIN_SWELL_VARIETY);
   float turns = (t - dot(p, MAIN_SWELL_TOWARDS) / OPEN_SEA_SPEED - seaFloor.x) / MAIN_SWELL_PERIOD + 0.5;
   return waveOfTrain(turns, fullSize, MAIN_SWELL_PERIOD, MAIN_SWELL_VARIETY, MAIN_SWELL_CAN_PLUNGE, seaFloor.w, th,
-    seaFloor.z, sinceCrossings, siteAt(seaFloor.z, ground, offBeach), THE_BREAKING);
+    seaFloor.z, seaFloor.z, sinceCrossings, siteAt(seaFloor.z, ground, offBeach), THE_BREAKING);
 }

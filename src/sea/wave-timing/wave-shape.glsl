@@ -72,6 +72,16 @@ float highestCarried(float depthAtBeach) {
   return 0.72 * depthAtBeach + 0.04;
 }
 
+// White water tumbles on for a while where the water deepens: it loses its height slowly. So of the depth it feels
+// this share is that of the water so many metres further out, where the wave has just been, if that was shallower.
+// (Without it a wall of white water was gone within a stride or two behind the reef's crest.)
+const float WHITE_RUNS_ON = 12.0;
+const float WHITE_REMEMBERS = 0.65;
+float whiteRunsOn() { return WHITE_RUNS_ON; }
+float depthWhiteFeels(float depth, float depthFurtherOut) {
+  return mix(depth, min(depth, depthFurtherOut), WHITE_REMEMBERS);
+}
+
 // Whether a broken wave is white water still, 0 to 1. Where the reef falls away again behind the break the low wave
 // that is left runs on green: it is white only where it stands high for the water it is in.
 float whiteWaterAt(float broken, float height, float depth) {

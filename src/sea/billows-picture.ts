@@ -14,8 +14,10 @@ import { seaConfig } from './sea-config';
 // creases. The breaker's own mesh stands out by it and its shader is lit by it (billows.glsl), so
 // that the lumps the light finds are the lumps that are there.
 //
-// (It was round puffs scattered on a grid once, in three sizes: smooth-sided and much of a size,
-// they made the wave a bank of styrofoam.)
+// The great lumps are smooth noise folded where it crosses nought. The smaller are knobs heaped on
+// them, of many sizes, each with a crease closed about it. (Made of folded noise as well, their
+// creases were long unbroken lines, and froth at arm's length was combed hair. Made of knobs all
+// through, in three sizes and each much of a size, the wave was a bank of styrofoam.)
 //
 //   red, green   the slope of the heap: across the picture and down it, 0.5 where it is level
 //   blue         the height of its larger lumps alone, which a mesh's corners can follow
@@ -25,6 +27,8 @@ const { size: SIZE, layers: LAYERS, folds: FOLDS, steepest: STEEPEST } = seaConf
 // How many of the layers, the largest first, a mesh's corners follow. (Its columns lie 0.4 m apart:
 // the second layer's lumps were two columns wide, and stood as tents with straight sides.)
 const LAYERS_IN_THE_MESH = 1;
+// Knobs reach so far from their middles, the smallest and the largest, in cells of their layer.
+const KNOBS_WIDE = [0.45, 1.0] as const;
 // The noise lies between about -0.7 and 0.7: this brings the lumps' tops to 1.
 const NOISE_TO_LUMPS = 1.45;
 // The small lumps lie on the large ones' tops and sides: in the creases there is this share of them.
@@ -61,16 +65,55 @@ function createNoise(random: Random, across: number, down: number): Noise {
   };
 }
 
+/** Round knobs of many sizes heaped together, 0 to 1, that repeat at 1: one in each cell, so many across and down. */
+function createKnobs(random: Random, across: number, down: number): Noise {
+  const knobs = Array.from({ length: across * down }, () => {
+    const size = random();
+    return {
+      right: 0.15 + 0.7 * random(),
+      below: 0.15 + 0.7 * random(),
+      radius: mix(KNOBS_WIDE[0], KNOBS_WIDE[1], size * size),
+    };
+  });
+  return (u, v) => {
+    const x = u * across;
+    const y = v * down;
+    const column = Math.floor(x);
+    const row = Math.floor(y);
+    let highest = 0;
+    for (let below = -1; below <= 1; below++) {
+      for (let right = -1; right <= 1; right++) {
+        const knob = knobs[wrap(row + below, down) * across + wrap(column + right, across)];
+        const dx = x - column - right - knob.right;
+        const dy = y - row - below - knob.below;
+        const inside = 1 - (dx * dx + dy * dy) / (knob.radius * knob.radius);
+        if (inside > 0)
+          highest = Math.max(highest, (Math.sqrt(inside) * knob.radius) / KNOBS_WIDE[1]);
+      }
+    }
+    return highest;
+  };
+}
+
 function toByte(value: number): number {
   return Math.round(255 * clamp(value, 0, 1));
 }
 
 export function createBillowsPicture(random: Random): DataTexture {
-  const layers = LAYERS.map(({ across, down, weight, crease }) => ({
-    weight,
-    crease,
-    noise: createNoise(random, across, down),
-  }));
+  const layers = LAYERS.map(({ across, down, weight, crease }, layer) => {
+    const noise = createNoise(random, across, down);
+    const knobs = createKnobs(random, across, down);
+    return {
+      weight,
+      crease,
+      lumpAt: (u: number, v: number) => {
+        if (layer >= LAYERS_IN_THE_MESH) return knobs(u, v);
+        // (from a sharp crease up to a round top)
+        const shortOfTop = 1 - Math.min(Math.abs(noise(u, v)) * NOISE_TO_LUMPS, 1);
+        return 1 - shortOfTop * shortOfTop;
+      },
+    };
+  });
   // (The whole is folded over on itself, or the creases would show the grid the noise is made on.)
   const foldAcross = createNoise(random, FOLDS.cells, FOLDS.cells);
   const foldDown = createNoise(random, FOLDS.cells, FOLDS.cells);
@@ -86,10 +129,8 @@ export function createBillowsPicture(random: Random): DataTexture {
       let inTheMesh = 0;
       let openness = 1;
       let onTheLarger = 1;
-      layers.forEach(({ noise, weight, crease }, layer) => {
-        // (from a sharp crease up to a round top)
-        const shortOfTop = 1 - Math.min(Math.abs(noise(u, v)) * NOISE_TO_LUMPS, 1);
-        const lump = 1 - shortOfTop * shortOfTop;
+      layers.forEach(({ lumpAt, weight, crease }, layer) => {
+        const lump = lumpAt(u, v);
         height += weight * lump * onTheLarger;
         if (layer < LAYERS_IN_THE_MESH) inTheMesh += weight * lump * onTheLarger;
         openness *= 1 - crease * (1 - smoothstep(0, CREASE_WIDE, lump));

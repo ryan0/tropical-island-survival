@@ -141,7 +141,7 @@ void main() {
   float frontHeight = onFront.y;
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
-  float depthThere = texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z;
+  float depthThere = depthForWhiteAt(crestPoint, texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z);
   float ofWhiteWater = whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere)
     * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;
   float rollerRadius = mix(ROLLER_RADIUS.x, ROLLER_RADIUS.y, ownNumber(ownNow, 2.0) * ownNumber(ownNow, 2.0)) * (0.75 + 0.5 * ofLife);

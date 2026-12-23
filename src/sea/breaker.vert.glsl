@@ -59,6 +59,8 @@ const float LEAVES_OVER = 0.10;
 // But white water stands up out of the sea with a blunt foot: over so little, which is one row of the mesh. And it is
 // white from the next row on, so between these beyond its foot: a row that lay half on the sea was a pale ledge there.
 const float WHITE_LEAVES_OVER = 0.01;
+// (nor further ahead of the splash's own foot than this, in wave heights)
+const float WHITE_BEFORE_SPLASH = 0.12;
 const vec2 WHITE_FROM = vec2(0.010, 0.027);
 // So near its foot, as a share of the strip, its billows only stand out, and as they lie from the second.
 const vec2 BILLOWS_DRAW_IN_FROM = vec2(0.05, 0.30);
@@ -140,6 +142,7 @@ void main() {
   float crestLevel = waveF(crestPoint, uTime).x;
   vec4 onFront = frontPoint(partWay, crestStage, hollowness);
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
+  float frontAhead = onFront.x;
   onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
   float ofFront = stoodUp * smoothstep(FRONT_LIES.x, FRONT_LIES.x + leavesOver, partWay)
     * step(partWay, FRONT_LIES.y);
@@ -161,7 +164,11 @@ void main() {
 
   // The billows of white water: on the mass a landed lip throws up, and on the front and the top of all white water.
   float upTheFront = clamp(onFront.y, 0.0, 1.0);
-  float whiteHere = whiteHasClimbed(crestStage, upTheFront);
+  // (White from the splash's own foot back. When the lip lands the front's lowest rows still lie far out on the water
+  // ahead, where the clear face ran in: all white at once, they were a flat tongue before the splash.)
+  float splashFoot = frontPoint(FRONT_LIES.x, max(crestStage, SHAPE_BURST_FORMED_BY), hollowness).x;
+  float inTheSplash = 1.0 - smoothstep(splashFoot, splashFoot + WHITE_BEFORE_SPLASH, frontAhead);
+  float whiteHere = whiteHasClimbed(crestStage, upTheFront) * inTheSplash;
   float ofMass = ofFront * landed;
   float overItsBack = smoothstep(0.80, 0.93, partWay);
   float onHeap = isHeld * mix(smoothstep(FRONT_LIES.x, FRONT_LIES.x + LEAVES_OVER, partWay),
@@ -175,7 +182,9 @@ void main() {
   // At the heap's foot, where neither is white, the one measure gives way to the other at once: blended there, they
   // folded the pattern into arcs.)
   float byHeap = isHeld * step(FRONT_LIES.x, partWay) * (1.0 - overItsBack);
-  float alongHeap = -(partWay < FRONT_LIES.y ? onFront.w * waveHeight : ahead);
+  // (As far as it has sunk back to the sea's own surface its rows lie as they do there, and so are its metres: or they
+  // drew the froth out down its front as it sank, into icicles.)
+  float alongHeap = -(partWay < FRONT_LIES.y ? mix(ahead, onFront.w * waveHeight, stoodUp) : ahead);
   vec2 byCrest = squareToCrest(sea.z, vec2(seaOutwards.z, seaAlong.z), SLOPE_STEP, vec2(0.0, 1.0));
   float alongTheSection = mix(boreAlongSection(byCrest.x), alongHeap, byHeap);
   // (Near its foot a billow only stands out: where one drew the front in, the foot was left before it as a ledge.)
@@ -229,7 +238,7 @@ void main() {
   lipWhitens = max(lipWhitens, edgeWhitens);
   float behindTheTip = clamp((partWay - LIP_TIP) / (FRONT_LIES.y - LIP_TIP), 0.0, 1.0);
   float massWhitens = smoothstep(1.0 + 0.2 * behindTheTip, SHAPE_BURST_FORMED_BY + 0.35 * behindTheTip, crestStage);
-  float foam = max(max(lipWhitens, massWhitens) * ofFront, shareOfThreeIn(sea.y, NO_WAVE_SO_HIGH));
+  float foam = max(max(lipWhitens, massWhitens * inTheSplash) * ofFront, shareOfThreeIn(sea.y, NO_WAVE_SO_HIGH));
   vWaveState = vec3(foam, offBeachOf(shoreH(atRest.x, atRest.y)), height);
 
   float upTheSea = partWay < FRONT_LIES.y ? clamp(1.0 - (crestLevel - sea.x) / waveHeight, 0.0, 1.0) : 1.0;

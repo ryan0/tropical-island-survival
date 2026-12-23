@@ -36,7 +36,7 @@ const float CARRIED_LET_GO = 9.0;
 
 // The foam that the groundswell's last two waves left here, for a dot that holds none of its own yet: how thick, by
 // how long ago each went by and how white it was then.
-float leftByWave(float wavesGoneBy, float ago, float fullSize, float th, float depth, vec4 sinceCrossings) {
+float leftByWave(float wavesGoneBy, float ago, float fullSize, float th, float depthForWhite, vec4 sinceCrossings) {
   float waveSize = sizeAlongCrest(fullSize * setShare(wavesGoneBy, MAIN_SWELL_VARIETY), th + PEAKS_SHIFT * wavesGoneBy,
     MAIN_SWELL_VARIETY);
   float breakingDepth = breakingDepthOf(waveSize);
@@ -44,7 +44,7 @@ float leftByWave(float wavesGoneBy, float ago, float fullSize, float th, float d
   float brokeAgo =
     sinceCrossing(sinceCrossings.x, sinceCrossings.y, sinceCrossings.z, sinceCrossings.w, breakingDepth);
   float height = whiteWaterHeight(breakerHeight, brokeAgo);
-  float wasWhite = whiteWaterAt(brokenAt(stageOf(brokeAgo, lipFallSeconds(breakerHeight))), height, depth);
+  float wasWhite = whiteWaterAt(brokenAt(stageOf(brokeAgo, lipFallSeconds(breakerHeight))), height, depthForWhite);
   return wasWhite * smoothstep(0.05, 0.30, height) * exp(-ago * mix(FOAM_GOES.x, FOAM_GOES.y, 0.5));
 }
 
@@ -53,11 +53,12 @@ vec4 leftByWavesGoneBy(vec2 p, float th, float offBeach, vec4 seaFloor) {
   float fullSize = MAIN_SWELL_SIZE * uSwellStrengths.x * swellReaching(th, offBeach)
     * alongShoreSwing(th, uTime, MAIN_SWELL_VARIETY);
   float turns = (uTime - dot(p, MAIN_SWELL_TOWARDS) / OPEN_SEA_SPEED - seaFloor.x) / MAIN_SWELL_PERIOD + 0.5;
+  float depthForWhite = depthForWhiteAt(p, seaFloor.z);
   // (the last wave whose crest has gone by)
   float last = floor(turns - 0.5);
   float ago = (turns - 0.5 - last) * MAIN_SWELL_PERIOD;
-  float foam = max(leftByWave(last, ago, fullSize, th, seaFloor.z, sinceCrossings),
-    leftByWave(last - 1.0, ago + MAIN_SWELL_PERIOD, fullSize, th, seaFloor.z, sinceCrossings));
+  float foam = max(leftByWave(last, ago, fullSize, th, depthForWhite, sinceCrossings),
+    leftByWave(last - 1.0, ago + MAIN_SWELL_PERIOD, fullSize, th, depthForWhite, sinceCrossings));
   return vec4(foam, foam * exp(-ago * BUBBLES_GO), 0.0, 0.0);
 }
 

@@ -92,7 +92,7 @@ const BURST = {
   highestAt: 1.95,
   settlesTo: 0.7,
   settledBy: 3.2,
-  frontAhead: [0.3, 0.8],
+  frontAhead: [0.1, 0.8],
 } as const;
 
 // The crest begins to carry its water along at the stage `from`; and in a stage of the wave's

@@ -21,6 +21,7 @@ import {
   crestHalfLength,
   crestSinceBreaking,
   crumblesLate,
+  depthWhiteFeels,
   frontLengthOf,
   highestCarried,
   lipFallSeconds,
@@ -40,6 +41,7 @@ import {
   troughUnder,
   usualSizeOfWave,
   waveShape,
+  whiteRunsOn,
   whiteWaterAt,
   whiteWaterHeight,
 } from 'virtual:wave-timing';
@@ -117,6 +119,8 @@ export function createWaveModel(
     th: 0,
     /** The sea floor's depth. */
     depth: 0,
+    /** The depth that white water feels: partly the shallower water it has just come from. */
+    depthForWhite: 0,
     /** How well the breaker's mesh can follow the main swell's crest here, 0 to 1. */
     followed: 0,
     /** Metres a second: how fast the swell travels here. */
@@ -178,7 +182,19 @@ export function createWaveModel(
     turns: number,
     fullSize: number,
   ): number {
-    const { th, depth, followed, speed, depthAtBeach, gate, since0, since1, since2, since3 } = site;
+    const {
+      th,
+      depth,
+      depthForWhite,
+      followed,
+      speed,
+      depthAtBeach,
+      gate,
+      since0,
+      since1,
+      since2,
+      since3,
+    } = site;
     const { variety, period } = swell;
     const waveSize = sizeOfWave(fullSize, th, turns, variety);
     const usualSize = usualSizeOfWave(fullSize, turns, variety);
@@ -203,7 +219,7 @@ export function createWaveModel(
       carried,
     );
     const height = mix(shoaledHeight(waveSize, depth, breakerHeight), whiteHeight, broken) * gate;
-    const whiteWater = whiteWaterAt(broken, height, Math.min(depth, depthAtBeach));
+    const whiteWater = whiteWaterAt(broken, height, Math.min(depthForWhite, depthAtBeach));
 
     const usualBreakingDepth = breakingDepthOf(usualSize);
     const usualBreakerHeight = breakerHeightOf(usualBreakingDepth);
@@ -287,11 +303,15 @@ export function createWaveModel(
       lookAt(waterlineX, waterlineZ);
       const delayAtWaterline0 = read(floorValues, 0);
       const delayAtWaterline1 = read(floorValues, 1);
+      const furtherOut = 1 + whiteRunsOn() / Math.max(Math.hypot(x, z), 1e-3);
+      lookAt(x * furtherOut, z * furtherOut);
+      const depthFurtherOut = read(floorValues, 2);
       lookAt(x, z);
       const delay0 = read(floorValues, 0);
       const delay1 = read(floorValues, 1);
       site.th = th;
       site.depth = read(floorValues, 2);
+      site.depthForWhite = depthWhiteFeels(site.depth, depthFurtherOut);
       site.followed = read(floorValues, 3);
       site.speed = swellSpeed(site.depth);
       site.depthAtBeach = clamp(-ground, 0.12, 6);

@@ -77,5 +77,7 @@ declare module 'virtual:wave-timing' {
   export function whiteWaterHeight(breakerHeight: number, sinceBreaking: number): number;
   export function shoreBreakAt(depthAtBeach: number): number;
   export function highestCarried(depthAtBeach: number): number;
+  export function whiteRunsOn(): number;
+  export function depthWhiteFeels(depth: number, depthFurtherOut: number): number;
   export function whiteWaterAt(broken: number, height: number, depth: number): number;
 }

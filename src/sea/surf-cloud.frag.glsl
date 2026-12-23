@@ -36,16 +36,22 @@ const vec2 SPECKS_ON_UPPER_SIDE = vec2(0.40, 0.70);
 const float SPECKS_LEAVE_HAZE = 0.35;
 // The pattern is seldom near nought or one: above the first of these lies hardly any of it, above the second nearly all.
 const vec2 SPECKS_PATTERN = vec2(0.88, 0.22);
+// They are in its light as well, by so much: white water is grainy all through.
+const float GRAIN = 0.42;
 // How much less light comes back to the eye from the middle of a puff than from its edge.
 const float MIDDLE_DARKER = 0.30;
 
-// How much a puff hides where it is told to hide so much, as the drops it is there. `onPuff` is the place on it, 0 to 1.
-float asSpecks(vec2 onPuff, float hides) {
+// The pattern of drops at a place on a puff, 0 to 1 across it.
+float specksAt(vec2 onPuff) {
   // (The pattern is laid at the two sizes, each twice the other, that the size wanted falls between, and the two are
   // blended: so it does not swim as the eye comes nearer.)
   float across = clamp(1.0 / max(SPECK_DOTS * fwidth(onPuff.y), 1e-4), SPECKS_ACROSS.x, SPECKS_ACROSS.y);
   float finer = ceil(log2(across));
-  float pattern = mix(noise(onPuff * exp2(finer)), noise(onPuff * exp2(finer - 1.0)), finer - log2(across));
+  return mix(noise(onPuff * exp2(finer)), noise(onPuff * exp2(finer - 1.0)), finer - log2(across));
+}
+
+// How much a puff hides where it is told to hide so much, as the drops it is there.
+float asSpecks(float pattern, float hides) {
   float over = mix(SPECKS_PATTERN.x, SPECKS_PATTERN.y, sqrt(clamp(hides, 0.0, 1.0)));
   return smoothstep(over - SPECKS_CRISP, over + SPECKS_CRISP, pattern);
 }
@@ -56,12 +62,13 @@ void main() {
   float covers = 1.0 - pow(max(1.0 - puff.r, 0.002), density);
   float alpha = covers * smoothstep(0.0, CLEAR_OF_WATER, vHeightsUp) * (1.0 - uUnderWater);
   vec2 onPuff = vec2(vOnPicture.x * PUFFS_IN_PICTURE, vOnPicture.y);
+  float specks = specksAt(onPuff);
   float ofSpecks = (1.0 - SPECKS_LEAVE_HAZE) * (1.0 - smoothstep(SPECKS_WHERE_THIN.x, SPECKS_WHERE_THIN.y, alpha))
     * smoothstep(0.0, 0.03, alpha) * smoothstep(SPECKS_AT_HEIGHT.x, SPECKS_AT_HEIGHT.y, vHeightsUp)
     * smoothstep(SPECKS_ON_UPPER_SIDE.x, SPECKS_ON_UPPER_SIDE.y, onPuff.y);
-  alpha = mix(alpha, asSpecks(onPuff, alpha), ofSpecks);
+  alpha = mix(alpha, asSpecks(specks, alpha), ofSpecks);
   // (0.004 is about one step of 8-bit colour: nothing that could be seen is dropped)
   if (alpha < 0.004) discard;
-  float lit = dot(vec4(puff.gba, 1.0 - MIDDLE_DARKER * puff.r), vLitFrom);
+  float lit = dot(vec4(puff.gba, 1.0 - MIDDLE_DARKER * puff.r), vLitFrom) + GRAIN * (specks - 0.5);
   gl_FragColor = vec4(foamInThisLight(uDaylight, uNight) * whiteWaterLight(lit, max(vHeightsUp, 0.0) + vPuff.z), alpha);
 }

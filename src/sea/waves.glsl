@@ -159,6 +159,7 @@ const vec2 TURNS_WHITE_IN = vec2(1.0, 1.5);
 //   followed       how well the breaker's own mesh can follow its crest here, 0 to 1
 //   th             the direction from the atoll's centre
 //   depth          the sea floor's depth here
+//   depthForWhite  the depth white water feels here (depthForWhiteAt)
 //   sinceCrossings the breaks picture here
 //   site           what every swell meets here (see siteAt)
 vec4 waveOfTrain(
@@ -170,6 +171,7 @@ vec4 waveOfTrain(
   float followed,
   float th,
   float depth,
+  float depthForWhite,
   vec4 sinceCrossings,
   vec4 site,
   float part
@@ -206,7 +208,7 @@ vec4 waveOfTrain(
   float carried = highestCarried(depthAtBeach);
   float whiteHeight = min(whiteWaterHeight(breakerHeight, brokeAgo) * (1.0 + 1.6 * shoreBreak), carried);
   float height = mix(shoaledHeight(waveSize, depth, breakerHeight), whiteHeight, broken) * gate;
-  float whiteWater = whiteWaterAt(broken, height, min(depth, depthAtBeach));
+  float whiteWater = whiteWaterAt(broken, height, min(depthForWhite, depthAtBeach));
 
   // The same for the swell's usual wave, by its breaking at this very point: it changes evenly from wave to wave.
   float usualBreakingDepth = breakingDepthOf(usualSize);
@@ -275,6 +277,12 @@ float swellReaching(float th, float offBeach) {
   return towardsMeshEdge * southern * openSeaAt(th, offBeach) * switchedOn;
 }
 
+// The depth that white water feels at p, where the sea floor lies `depth` deep (wave-shape.glsl).
+float depthForWhiteAt(vec2 p, float depth) {
+  vec2 furtherOut = p + p / max(length(p), 1e-3) * whiteRunsOn();
+  return depthWhiteFeels(depth, texture2D(uSeaFloor, furtherOut / SEA_PICTURE_SPAN + 0.5).z);
+}
+
 // What every swell meets at a spot: (its speed in metres a second; the depth on the beach, as the swash feels it; a
 // gate that is 1 in the water and fades to nothing up the beach; the foam's fade at the waterline).
 vec4 siteAt(float depth, float shoreHeight, float offBeach) {
@@ -288,7 +296,7 @@ vec4 siteAt(float depth, float shoreHeight, float offBeach) {
 // uSwellStrengths that says how big it is now; TOWARDS the way it travels. A crest is where the clock and the swell's
 // arrival agree: there `turns` is a whole number and a half. The run-up goes by the swell's arrival at the waterline.
 // It is made of waveF's local names, so it belongs inside waveF and nowhere else.
-#define SWELL(NAME, DELAY, TOWARDS, PERIOD, SIZE, VARIETY, CAN_PLUNGE, RUN_UP) fullSize = SIZE * uSwellStrengths.DELAY * swellStrength * alongShoreSwing(th, t, VARIETY); turns = (t - dot(p, TOWARDS) / OPEN_SEA_SPEED - seaFloor.DELAY) / PERIOD + 0.5; vec4 NAME = waveOfTrain(turns, fullSize, PERIOD, VARIETY, CAN_PLUNGE, seaFloor.w, th, depth, sinceCrossings, site, THE_SURFACE); runUp += RUN_UP * runUpOf(fullSize, th, (t - dot(waterline, TOWARDS) / OPEN_SEA_SPEED - seaFloorAtWaterline.DELAY) / PERIOD, PERIOD, VARIETY);
+#define SWELL(NAME, DELAY, TOWARDS, PERIOD, SIZE, VARIETY, CAN_PLUNGE, RUN_UP) fullSize = SIZE * uSwellStrengths.DELAY * swellStrength * alongShoreSwing(th, t, VARIETY); turns = (t - dot(p, TOWARDS) / OPEN_SEA_SPEED - seaFloor.DELAY) / PERIOD + 0.5; vec4 NAME = waveOfTrain(turns, fullSize, PERIOD, VARIETY, CAN_PLUNGE, seaFloor.w, th, depth, depthForWhite, sinceCrossings, site, THE_SURFACE); runUp += RUN_UP * runUpOf(fullSize, th, (t - dot(waterline, TOWARDS) / OPEN_SEA_SPEED - seaFloorAtWaterline.DELAY) / PERIOD, PERIOD, VARIETY);
 
 // Where the crests of the two swells cross they stand up higher: by this much for each metre and metre of theirs.
 const float CROSSING_STANDS = 0.3;
@@ -314,6 +322,7 @@ vec4 waveF(vec2 p, float t) {
   vec2 waterline = vec2(cos(th), sin(th)) * islandR(th);
   vec4 seaFloorAtWaterline = texture2D(uSeaFloor, waterline / SEA_PICTURE_SPAN + 0.5);
   float depth = seaFloor.z;
+  float depthForWhite = depthForWhiteAt(p, depth);
   vec4 site = siteAt(depth, ground, offBeach);
   float swellStrength = swellReaching(th, offBeach);
 

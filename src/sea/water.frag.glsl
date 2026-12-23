@@ -455,8 +455,8 @@ const float MASS_GRAIN_TILT = 0.7;
 const vec2 MASS_LIT = vec2(0.62, 0.30);
 // The heap's lumps show more the higher up it, between these of the wave's heights; and it stands in its own shade at its
 // foot, by so much, up to so high.
-const vec2 HEAP_SHOWS_FROM = vec2(-0.25, 0.6);
-const float HEAP_FOOT_SHADE = 0.16;
+const vec2 HEAP_SHOWS_FROM = vec2(-0.9, 0.25);
+const float HEAP_FOOT_SHADE = 0.13;
 const float HEAP_FOOT_SHADE_TO = 0.4;
 // Its front is white from where it is so much of a heap, and all white at the second; and its foot is broken up by so much.
 const vec2 HEAP_WHITE_FROM = vec2(0.03, 0.30);
@@ -485,6 +485,8 @@ const vec2 BORE_ENDS_OFF_BEACH = vec2(4.0, 9.0);
 // From one bore to the next the metres behind the crest change by so many for each metre, or more.
 const vec2 BORE_LEAPS = vec2(1.6, 2.2);
 const vec2 WHITE_ACROSS_LEAP = vec2(0.50, 0.75);
+// (and only where the crests lie near each other: further apart, by how fast the metres change, there is water between)
+const vec2 LEAP_TOO_WIDE = vec2(2.6, 3.6);
 // It is thick here and thin some metres on: by so much, in stretches so many to the full turn.
 const float BORE_UNEVEN = 1.7;
 const float BORE_UNEVEN_ROUND = 330.0 / FULL_TURN;
@@ -1313,10 +1315,11 @@ void main() {
     boreSpread);
   float behindFoot = vBore.y + boreFoot + boreBulge + BORE_UNEVEN * boreThick;
   float boreWhite = smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, vBore.x + 0.4 * boreBulge + 0.6 * boreThick)
-    * smoothstep(0.08, 0.25, vBore.x)
+    * smoothstep(0.16, 0.34, vBore.x)
     * smoothstep(-0.05, 0.10, behindFoot)
     * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, (vBore.y - boreBulge - 2.0 * boreThick) / boreHeapedBy));
-  boreWhite = boreHere * mix(boreWhite, smoothstep(WHITE_ACROSS_LEAP.x, WHITE_ACROSS_LEAP.y, vBore.x), boreLeaps);
+  boreWhite = boreHere * mix(boreWhite, smoothstep(WHITE_ACROSS_LEAP.x, WHITE_ACROSS_LEAP.y, vBore.x)
+    * (1.0 - smoothstep(LEAP_TOO_WIDE.x, LEAP_TOO_WIDE.y, metresRun)), boreLeaps);
   float whiteMass = max(heaped, boreWhite);
   float massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
   // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
