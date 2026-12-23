@@ -128,22 +128,17 @@ export function tonedPicture(
 ): HTMLCanvasElement {
   const { canvas, context } = createCanvas(width, height, 'a photograph, toned');
   context.drawImage(photograph, 0, 0, width, height);
-  context.globalCompositeOperation = 'multiply';
-  context.fillStyle = `rgb(${red * 255},${green * 255},${blue * 255})`;
-  context.fillRect(0, 0, width, height);
-  // (multiplying coloured what was clear in it too: that is cut out again)
-  context.globalCompositeOperation = 'destination-in';
-  context.drawImage(photograph, 0, 0, width, height);
-  context.globalCompositeOperation = 'source-over';
-  if (blueOfGreen > 0) {
-    // (dot by dot, once: no way of laying one picture over another gives a colour a share of
-    // another's)
-    const dots = context.getImageData(0, 0, width, height);
-    for (let at = 0; at < dots.data.length; at += 4) {
-      dots.data[at + 2] = Math.max(dots.data[at + 2], dots.data[at + 1] * blueOfGreen);
-    }
-    context.putImageData(dots, 0, 0);
+  // (dot by dot: a canvas that multiplies one picture by another lets the second show through
+  // wherever the first is part clear, and the rim of every leaf cut out was then half the
+  // tone's own near white: a pale line round each leaf of the island, near and far)
+  const dots = context.getImageData(0, 0, width, height);
+  const { data } = dots;
+  for (let at = 0; at < data.length; at += 4) {
+    data[at] *= red;
+    data[at + 1] *= green;
+    data[at + 2] = Math.max(data[at + 2] * blue, data[at + 1] * blueOfGreen);
   }
+  context.putImageData(dots, 0, 0);
   return canvas;
 }
 

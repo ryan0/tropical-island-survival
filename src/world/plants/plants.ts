@@ -401,7 +401,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   function leafAtlasPicture(atlas: HTMLCanvasElement): CanvasTexture {
     const picture = new CanvasTexture(atlas);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-    keepCoverageFarOff(picture, LEAF_CUTOFF);
+    keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return picture;
   }
   /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
@@ -799,7 +799,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       softened === null ? toned : softenedPicture(toned, softened.by, softened.rows),
     );
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-    keepCoverageFarOff(picture, LEAF_CUTOFF);
+    keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return {
       material: lightLeavesFromBothSides(
         smoothEdged(
