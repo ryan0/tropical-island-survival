@@ -491,6 +491,8 @@ const vec2 BORE_LEAPS = vec2(1.6, 2.2);
 const vec2 WHITE_ACROSS_LEAP = vec2(0.50, 0.75);
 // (and only where the crests lie near each other: further apart, by how fast the metres change, there is water between)
 const vec2 LEAP_TOO_WIDE = vec2(2.6, 3.6);
+// (and only this near a crest, in metres: further off the leap was a white slash on the clear back of the wave)
+const vec2 LEAP_NEAR_CREST = vec2(1.6, 2.6);
 // It is thick here and thin some metres on: by so much, in stretches so many to the full turn.
 const float BORE_UNEVEN = 1.7;
 const float BORE_UNEVEN_ROUND = 330.0 / FULL_TURN;
@@ -544,6 +546,8 @@ const float LIP_CLEAR = 0.40;
 const float LIP_TORN = 0.16;
 // How steeply the grooves tilt the water where it bends over.
 const float LIP_GROOVES = 1.1;
+// The hollow under it is in its shade: so much darker.
+const float UNDER_LIP_DARK = 0.45;
 
 // Light bends as it enters water: the sine of its angle to the surface's normal shrinks by this (1 / 1.33).
 const float INTO_WATER = 0.75;
@@ -1273,12 +1277,14 @@ void main() {
   float lipWhite = underTheBend * lipWhitens * mix(0.25, 1.0, smoothstep(LIP_GASHES.x, LIP_GASHES.y, lipOpenness));
   float lipLit = clamp(0.6 + LIP_LUMPS_TILT * ((lipLumps.g - 0.5) + 0.8 * (lipFroth.g - 0.5))
     + 0.5 * (lipOpenness - 0.6) + LIP_STRANDS_LIT * (lipStrand - 0.5), 0.0, 1.0);
-  float ofLip = vLip.z * awayFromSeam;
+  float ofLip = max(vLip.z, 0.0) * awayFromSeam;
+  float underLip = smoothstep(0.0, 1.0, -vLip.z) * awayFromSeam;
   float tornBack = LIP_TORN * (0.6 * lipFroth.a + 0.4 * lipBroad.b) * vLip.w;
   if (vLip.w > 0.05 && vLip.x > 1.0 - tornBack) discard;
   float lipGroove = (0.6 * (lipFine.r - 0.5) + 0.7 * (lipBroad.r - 0.5)) * ofLip * (1.0 - smoothstep(0.15, 0.6, vLip.x));
   #else
   float ofLip = 0.0;
+  float underLip = 0.0;
   float lipWhite = 0.0;
   float lipLit = 1.0;
   float lipGroove = 0.0;
@@ -1338,7 +1344,8 @@ void main() {
     * smoothstep(-0.05, 0.10, behindFoot)
     * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, (vBore.y - boreBulge - 2.0 * boreThick) / boreHeapedBy));
   boreWhite = boreHere * mix(boreWhite, smoothstep(WHITE_ACROSS_LEAP.x, WHITE_ACROSS_LEAP.y, vBore.x)
-    * (1.0 - smoothstep(LEAP_TOO_WIDE.x, LEAP_TOO_WIDE.y, metresRun)), boreLeaps);
+    * (1.0 - smoothstep(LEAP_TOO_WIDE.x, LEAP_TOO_WIDE.y, metresRun))
+    * (1.0 - smoothstep(LEAP_NEAR_CREST.x, LEAP_NEAR_CREST.y, abs(vBore.y))), boreLeaps);
   float whiteMass = max(heaped, boreWhite);
   float heapGrain = HEAP_GRAIN_SHADES * (0.6 * massGrain.a + 0.4 * massFroth.a - 0.5) * heaped;
   float massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
@@ -1864,7 +1871,8 @@ void main() {
   // clear they would be drawn as faintly as it is: there they are given their own place in the picture.)
   float glintShows = min(max(glints.r, max(glints.g, glints.b)), 1.0);
   opacity = max(hides, glintShows);
-  vec3 colour = (seen * hides + glints) / max(opacity, 1e-3) * (1.0 - 0.13 * swellLineSide);
+  vec3 colour = (seen * hides + glints) / max(opacity, 1e-3) * (1.0 - 0.13 * swellLineSide)
+    * (1.0 - UNDER_LIP_DARK * underLip);
 
   #ifdef WATER_STOPS_AFTER_COLOUR
   gl_FragColor = vec4(colour, opacity);

@@ -52,13 +52,15 @@ export const sprayConfig = {
     tumblingAsLanding: 0.45,
     /**
      * Where the lip has landed the white mass sheds this many droplets.
-     * They start between these heights above the water ahead of the wave, in wave heights: at the
-     * mass's top and over it (the breaker's own mesh draws it, higher than the wave), or they
-     * would be hidden inside it. And they are thrown on with the wave, between these speeds
-     * (metres a second), or it would leave them behind.
+     * They start between these heights above the water ahead of the wave, in wave heights: about
+     * the top of the cloud, or they would be hidden inside it. They are thrown up between these
+     * speeds (metres a second, for a wave a metre high), to fly just clear of it: faster, they
+     * hung in the empty sky like snow. And they are thrown on with the wave, between these, or it
+     * would leave them behind.
      */
     droplets: 3,
-    startAt: [0.85, 1.45],
+    startAt: [0.7, 1.15],
+    thrownUpAt: [0.9, 2.7],
     thrownOnAt: [2.5, 5],
   },
 
@@ -75,6 +77,8 @@ export const sprayConfig = {
      * top, so that they fly off it and are not hidden inside it.
      */
     dropletsStartAt: [0.4, 1.1],
+    /** They are thrown up between these speeds (metres a second, for a wave a metre high). */
+    dropletsThrownUpAt: [1.1, 3],
   },
 
   fallingLip: {

@@ -37,7 +37,7 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
     // droplets thrown up and on ahead of the wave.
     fromBurstingCrest({ x, z, surface, inwardX, inwardZ, breakerHeight }) {
       const lift = Math.sqrt(breakerHeight + 0.08);
-      const { startAt, thrownOnAt } = config.onCrest;
+      const { startAt, thrownUpAt, thrownOnAt } = config.onCrest;
       const lowestStart = startAt[0] * breakerHeight;
       const startsOver = (startAt[1] - startAt[0]) * breakerHeight;
       const slowest = thrownOnAt[0];
@@ -49,7 +49,7 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
           surface + lowestStart + random() * startsOver,
           z + (random() - 0.5) * 1.6,
           inwardX * speed + (random() - 0.5) * 1.6,
-          (1.2 + random() * 3.2) * lift,
+          (thrownUpAt[0] + random() * (thrownUpAt[1] - thrownUpAt[0])) * lift,
           inwardZ * speed + (random() - 0.5) * 1.6,
           0.5 + random() * 0.7,
           0.04 + random() * 0.07,
@@ -63,6 +63,7 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
       // Bigger waves throw higher, though not in proportion.
       const lift = Math.sqrt(breakerHeight + 0.08);
       const [startLow, startHigh] = config.landingLip.dropletsStartAt;
+      const [slowest, fastest] = config.landingLip.dropletsThrownUpAt;
       const count =
         config.landingLip.fewestDroplets +
         Math.floor(random() * config.landingLip.dropletsPerMetre * breakerHeight);
@@ -72,7 +73,7 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
           surface + (startLow + random() * (startHigh - startLow)) * breakerHeight,
           z + inwardZ * 0.3 + (random() - 0.5) * 0.9,
           inwardX * (1 + random() * 2.4) + (random() - 0.5) * 1.4,
-          (1.6 + random() * 3.4) * lift,
+          (slowest + random() * (fastest - slowest)) * lift,
           inwardZ * (1 + random() * 2.4) + (random() - 0.5) * 1.4,
           0.6 + random() * 0.7,
           0.035 + random() * 0.055,

@@ -40,7 +40,8 @@ centroid varying vec4 vWaveAhead;    // the big wave coming in on this water: (m
 centroid varying vec4 vBore;    // a broken wave: (how white it is here, 0..1; metres behind its crest; its height in metres;
                        // metres along the reef to where its crest is)
 centroid varying vec4 vLip;    // the lip while it falls: (how far out along it, 0 at the crest to 1 at its tip; metres from its
-                      // tip; how far this is it, 0 to 1; how far its edge is torn, 0 to 1)
+                      // tip; how far this is it, 0 to 1, or below 0 how far this is the face in its shade; how far its edge is
+                      // torn, 0 to 1)
 
 #include "waves"
 #include "crest-place"
@@ -85,6 +86,8 @@ const vec2 LIP_THINS = vec2(0.10, 0.55);
 // Its edge tears between the first two of these moments, on the wave's own clock (it lands at 1), and is whole again
 // between the last two: once it touches the water before it, a gap in it would be a gap in the sea.
 const vec4 LIP_TEARS = vec4(0.45, 0.72, 0.84, 0.94);
+// The face is in the lip's shade from so far short of its tip, to so far beyond it, in wave heights.
+const vec2 UNDER_LIP_FADES = vec2(0.10, 0.35);
 
 // How far ahead of the crest a row lies on the wave model's own surface, in metres: below 0 behind it.
 float liesAhead(float partWay, float waveHeight, float foot) {
@@ -252,7 +255,11 @@ void main() {
     * (partWay < FRONT_LIES.y ? onLip : 1.0 - smoothstep(0.0, LIP_OVER_CREST * waveHeight, overCrest));
   float lipTears = smoothstep(LIP_TEARS.x, LIP_TEARS.y, crestStage) * (1.0 - smoothstep(LIP_TEARS.z, LIP_TEARS.w, crestStage))
     * smoothstep(0.7, 0.95, isLip);
-  vLip = vec4(outAlongLip, (1.0 - outAlongLip) * lipLong + overCrest, isLip, lipTears);
+  // (Below 0 where the lip hangs over the face, by how far it is under it: it stands in its shade there.)
+  float lipReaches = frontPoint(LIP_TIP, crestStage, hollowness).x;
+  float underLip = stoodUp * (1.0 - onLip) * step(partWay, lipFrom) * smoothstep(0.08, 0.45, lipFall)
+    * (1.0 - smoothstep(lipReaches - UNDER_LIP_FADES.x, lipReaches + UNDER_LIP_FADES.y, onFront.x)) * (1.0 - whiteHere);
+  vLip = vec4(outAlongLip, (1.0 - outAlongLip) * lipLong + overCrest, isLip - underLip, lipTears);
 
   float bodyBehind = CREST_THICK + BODY_WIDENS * (1.0 - upTheFront);
   // (where the lip bends over the crest the whole wave is behind it: it thins to a sheet on its way out)

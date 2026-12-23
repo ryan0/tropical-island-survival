@@ -595,6 +595,7 @@ the git tag `build-78`.
     their own along it (cotton wool); drops drawn on the water before it (scraps of paper); drops laid one to a square
     (their grid showed). Between a puff's size and a drop's it has clots and hollows, from the billows' picture: without
     them it was speckled fog. The mist that `spray-bursts.ts` drew over the break is gone; the cloud owns it.
+    Loose drops are thrown just clear of the cloud: faster, they hung in the empty sky like snow.
 82. **The still water before a wave shows the wave** (22 December 2026; `MIRRORED_*` in `water.frag.glsl`). Worked out,
     not read from a picture, and only where it could be seen: the shader already reads its 13 pictures.
 83. **Water mirrors the clouds run together** (22 December 2026). The sky's picture is read from its softer copies, by how
@@ -606,3 +607,7 @@ the git tag `build-78`.
     the depth 12 m further out as well. *Tried:* 18 m, which kept it white all across the flat and left gaps in it.
 85. **A sheet of foam is milky, and only what stands is white** (22 December 2026; `FLAT_FOAM`). As white as each other,
     the wave and what it left behind were one shapeless band from above.
+86. **The hollow under a falling lip is in its shade** (22 December 2026; `UNDER_LIP_DARK`). Without it the lip hung over
+    nothing; in the footage the hollow is the darkest water there is. *Tried and taken out, the same hour:* keeping the
+    crest's back clear until the white had climbed to it. In a still it was better than a white band over a green front;
+    moving, the white swept in from behind over a muddy patch.

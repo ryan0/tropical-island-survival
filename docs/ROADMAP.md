@@ -1437,18 +1437,20 @@ six views. Single runs read up to eleven apart both ways, and none of those came
 Ryan, going out: "spend 6 or so hours continuing to refine this ... be sure to test both stills and video ... make sure
 it looks perfect in motion ... our solution for crashing waves must be adaptable to later account for different swell
 directions, surface chop, wave height, wave size". Milestones were pushed to `look-8-waves` as each passed every check
-(`2add867` on). What was decided and what was tried is in `DECISIONS.md`, 74 to 85.
+(`2add867` on). What was decided and what was tried is in `DECISIONS.md`, 74 to 86.
 
 *How it was judged.* In films beside the footage, a frame every thirtieth of a second where something looked sudden, and
 in stills at full size. A count of frames that change more than their neighbours (`jumps`), one of gaps in the sea, one
 of stray dots, and the card's time were run on every build that was kept. Near the end a fresh helper, blind, was given
 strips of film from the build Ryan last saw and from ours: ours "far" nearer to real water from the front, "clearly" from
-the air. It would still pass neither as footage. The strands down the lip, the clots in the cloud, the drops at its foot
-and the milky foam answer its list, and nobody else has judged those.
+the air. It would still pass neither as footage. The strands down the lip, the clots in the cloud, the drops at its foot,
+the milky foam and the shade under the lip answer its list, and nobody else has judged those.
 
 *Two mistakes worth not repeating.* With the clock stopped, 5 to 8 frames in the hundred still flip a few dots,
 which is this card's edge smoothing: a count of flicker means nothing without the same count of a frozen moment. And the
 first counts were taken at moments when no wave was breaking, and had to be taken again: measure the frame the change is in.
+Nor does it mean anything in a page's first ten seconds: there single frames draw every edge a little differently, at
+random, in `main` as well and with the clock stopped, and then it ends for good (this machine's graphics driver).
 
 **What ties the breaking wave to one swell**, for the day there are several:
 
@@ -1469,9 +1471,8 @@ in ragged white slabs. `main` has them too. It belongs to the shores' sitting, w
 (ours, tried there, made icicles).
 
 *Left, worst first:* a small bore between two others starts and ends bluntly, seen from the air, and crosses the big one
-in an X; the band of white is too even in width along the reef; the lip's edge is a rope of froth with no shade under it,
-where the footage has a thin glassy edge over a dark hollow; the face has none of the sharp sun-glints that run in slanting
-grooves; loose handfuls of drops hang above the cloud. For the open water's sitting: a whitecap's front edge is a blade,
+in an X; the band of white is too even in width along the reef; the lip's edge is a rope of froth, where the footage has a
+thin glassy edge; the face has none of the sharp sun-glints that run in slanting grooves. For the open water's sitting: a whitecap's front edge is a blade,
 because the crest band is a noise cut at a level; it might be made by the foam's picture instead.
 
 ## Groundwork for more life (19 November 2026)
