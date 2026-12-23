@@ -173,6 +173,21 @@ export const seaConfig = {
     lookedForEvery: 0.5,
   },
 
+  /**
+   * The picture of the ripples the wind raises (ripples-picture.ts). `crestsAcross`: the longest and
+   * the shortest trains, in crests to the picture's width. `runWithWind`: how closely they keep to the
+   * wind's way. `drawnTogether`: how much a crest's water is drawn together (0, a sine; much over a
+   * third, it would fold over). `slopesHeld`: the steepest slope it holds, against the typical one.
+   */
+  ripplesPicture: {
+    size: 512,
+    crestsAcross: [5, 72],
+    runWithWind: 3,
+    drawnTogether: 0.3,
+    slopesHeld: 2.8,
+    mostAnisotropy: 8,
+  },
+
   /** On a wave all ripples are read so much further out for each metre the water stands higher. */
   ripplesClimb: 0.6,
 
