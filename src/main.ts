@@ -336,6 +336,7 @@ const reef = createReef({
   isInRock: rocks.isInRock,
   uniforms,
   instanceCells,
+  seaReach,
 });
 uniforms.uReefMap.value = reef.map;
 // The camp and its fire are a starting point for what the player will build; for now there is neither.

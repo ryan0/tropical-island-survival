@@ -1,11 +1,20 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
 import { clamp, smoothstep } from '../../core/maths';
-import { reefConfig } from './reef-config';
-import { bottomOfHead, HEAD_ROCK_HEIGHT, type CoralHead } from './reef-layout';
+import type { CoverPattern } from './coral-cover';
+import { CORAL_KINDS, reefConfig } from './reef-config';
+import {
+  bottomOfHead,
+  HEAD_ROCK_HEIGHT,
+  type CoralHead,
+  type PlacedCoral,
+  type ReefLayout,
+} from './reef-layout';
 
-// A map of how high the coral heads stand, over a square about the atoll's centre, for the shaders. Over a head
-// the water is shallow, so it must be drawn as clear as shallow water, not as the deep water round
-// it; and the sand round a head's foot is painted with reef rock and rubble.
+// A map of the reef, over a square about the atoll's centre, for the shaders. How high the coral heads stand: over
+// a head the water is shallow, so it must be drawn as clear as shallow water, not as the deep water round
+// it; and the sand round a head's foot is painted with reef rock and rubble. And where coral covers the rock, and
+// how pale: the ground is painted by that (terrain-colour.glsl), so that the reef is as mottled where no coral is
+// drawn, far off, as where they all are, and what lives between the corals is as thick as they are.
 
 const { mapSize, mapSpan } = reefConfig;
 
@@ -64,13 +73,94 @@ function drawHead(pixels: Uint8Array, head: CoralHead): void {
   }
 }
 
+const DOTS_A_METRE = mapSize / mapSpan;
+/** As much of the living cover's paint as there is between corals, where they grow thickest. */
+const BETWEEN_CORALS = 0.62;
+/** A tint this light is the darkest cover there is, and this light the palest. */
+const TONES = { darkest: 0.41, palest: 0.6 };
+
+/** How much of each dot the corals cover, and how pale they are there. */
+interface Covered {
+  share: Float32Array;
+  /** The tones of all that covers a dot, each by the share it covers; and those shares together. */
+  tones: Float32Array;
+  weights: Float32Array;
+}
+
+function addCover(covered: Covered, dot: number, share: number, tone: number): void {
+  covered.share[dot] = 1 - (1 - covered.share[dot]) * (1 - share);
+  covered.tones[dot] += tone * share;
+  covered.weights[dot] += share;
+}
+
+/** What grows between the corals, by the pattern that says how thickly they stand. */
+function paintBetweenCorals(
+  covered: Covered,
+  { squares, side, thickness, tone }: CoverPattern,
+): void {
+  for (const { x, z, isLagoon } of squares) {
+    const firstColumn = Math.round(dotsAcross(x));
+    const firstRow = Math.round(dotsAcross(z));
+    const lastColumn = Math.round(dotsAcross(x + side));
+    const lastRow = Math.round(dotsAcross(z + side));
+    for (let row = firstRow; row < lastRow; row++) {
+      for (let column = firstColumn; column < lastColumn; column++) {
+        const atX = (column + 0.5 - mapSize / 2) / DOTS_A_METRE;
+        const atZ = (row + 0.5 - mapSize / 2) / DOTS_A_METRE;
+        const thick = thickness(atX, atZ, isLagoon);
+        if (thick > 0)
+          addCover(covered, row * mapSize + column, thick * BETWEEN_CORALS, tone(atX, atZ));
+      }
+    }
+  }
+}
+
+function paintCoral(covered: Covered, { x, z, size }: PlacedCoral, tone: number): void {
+  const radius = size * 0.5 * DOTS_A_METRE;
+  // (one narrower than a dot covers only its share of it)
+  const most = Math.min(1, 4 * radius * radius);
+  const [middleColumn, middleRow] = [dotsAcross(x), dotsAcross(z)];
+  const reach = Math.ceil(radius + 1);
+  for (let row = Math.floor(middleRow) - reach; row <= middleRow + reach; row++) {
+    for (let column = Math.floor(middleColumn) - reach; column <= middleColumn + reach; column++) {
+      const away = Math.hypot(column + 0.5 - middleColumn, row + 0.5 - middleRow);
+      const share = most * clamp(radius + 0.5 - away, 0, 1);
+      if (share > 0) addCover(covered, row * mapSize + column, share, tone);
+    }
+  }
+}
+
+/** How pale a coral is, from 0 to 1, by the tint it has. */
+function toneOf(kind: (typeof CORAL_KINDS)[number], coral: PlacedCoral): number {
+  const { tints } = reefConfig.kinds[kind];
+  const [red, green, blue] = tints[(coral.tint ?? 0) % tints.length];
+  return clamp(((red + green + blue) / 3 - TONES.darkest) / (TONES.palest - TONES.darkest), 0, 1);
+}
+
 /**
- * A map of how high the coral heads stand, `mapSpan` metres square about the atoll's centre: red
- * is the height of a head's top, green how near a head is.
+ * A map of the reef, `mapSpan` metres square about the atoll's centre: red is the height of a coral
+ * head's top, green how near a head is, blue how much of the ground living coral covers, and alpha
+ * how pale that is.
  */
-export function createReefMap(heads: readonly CoralHead[]): DataTexture {
+export function createReefMap({ heads, corals, cover }: ReefLayout): DataTexture {
   const pixels = new Uint8Array(mapSize * mapSize * 4);
   for (const head of heads) drawHead(pixels, head);
+  const dots = mapSize * mapSize;
+  const covered: Covered = {
+    share: new Float32Array(dots),
+    tones: new Float32Array(dots),
+    weights: new Float32Array(dots),
+  };
+  paintBetweenCorals(covered, cover);
+  for (const kind of CORAL_KINDS) {
+    if (kind === 'head' || kind === 'rubble') continue;
+    for (const coral of corals[kind].flat()) paintCoral(covered, coral, toneOf(kind, coral));
+  }
+  for (let dot = 0; dot < dots; dot++) {
+    pixels[dot * 4 + 2] = Math.round(255 * covered.share[dot]);
+    const weight = covered.weights[dot];
+    pixels[dot * 4 + 3] = weight > 0 ? Math.round((255 * covered.tones[dot]) / weight) : 128;
+  }
   const map = new DataTexture(pixels, mapSize, mapSize, RGBAFormat);
   map.magFilter = LinearFilter;
   map.minFilter = LinearFilter;

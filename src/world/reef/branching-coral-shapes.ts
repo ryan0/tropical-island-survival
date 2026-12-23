@@ -215,7 +215,7 @@ export const STAGHORN_NEAR: StaghornDetail = {
   thicker: 1,
   everySideBranch: true,
 };
-export const STAGHORN_FROM_AFAR: StaghornDetail = {
+export const STAGHORN_FURTHER: StaghornDetail = {
   sides: 3,
   hasNubs: false,
   isBent: false,
