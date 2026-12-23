@@ -85,9 +85,10 @@ export interface Stance {
   bearing: number;
 }
 
-/** So many places round a foot's edge are looked at. */
-const ROUND_THE_EDGE = Array.from({ length: 12 }, (_, i) => {
-  const angle = (i * FULL_TURN) / 12;
+/** So many places round a foot's edge are looked at: at 12, a dip between two of them went unseen under the widest. */
+const PLACES_ROUND = 18;
+const ROUND_THE_EDGE = Array.from({ length: PLACES_ROUND }, (_, i) => {
+  const angle = (i * FULL_TURN) / PLACES_ROUND;
   return { across: Math.cos(angle), along: Math.sin(angle) };
 });
 /** A coral's middle is this deep (m) in what it stands on, where that is level. */
