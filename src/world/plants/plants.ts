@@ -1020,8 +1020,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.broadleafTree.ground)) return 0;
-        const isInTheMiddle = spot.behindOcean > hedgeEnds(spot) + 3 && spot.behindLagoon > 5;
-        if (!isInTheMiddle || spot.grove > 0.2) return 0;
+        if (spot.grove > 0.2) return 0;
+        // In a gap between two stands of palms they close the shore to the eye, from the hedge's
+        // back in, their crowns out over it: what is seen of a real islet from its beach or
+        // from the sea is a wall of leaves with the palms standing out of the top of it.
+        const back = hedgeEnds(spot);
+        const inAGap = 1 - isletZones.palmStand(spot.x, spot.z);
+        const atTheFront = smoothstep(back - 8, back - 5, spot.behindOcean);
+        const clearOfTheLagoon = smoothstep(3, 5, spot.behindLagoon);
+        if (random() < 0.85 * inAGap * atTheFront * clearOfTheLagoon) {
+          const upTheRamp = smoothstep(back - 6, back + 6, spot.behindOcean);
+          return mix(1.0, 1.45, upTheRamp) * (0.85 + random() * 0.35);
+        }
+        const isInTheMiddle = spot.behindOcean > back + 3 && spot.behindLagoon > 5;
+        if (!isInTheMiddle) return 0;
         // (they are home's own shade, thick within a walk of the clearing; and they stand among
         // the palms all round, or a shore of those alone is trunks with the sky between them)
         const nearHome = landmarks.nearHome(spot.x, spot.z);

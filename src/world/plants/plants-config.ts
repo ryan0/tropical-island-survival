@@ -437,7 +437,7 @@ export const plantsConfig = {
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
-      count: 48,
+      count: 96,
       stands: { storey: 'tree', wood: 0.3, leaves: [2.3, 5.6] },
       tries: 40000,
       ground: [2.1, 9],
@@ -448,7 +448,7 @@ export const plantsConfig = {
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
       closeUpWithin: 14,
-      cellSize: 18,
+      cellSize: 24,
     },
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
     scrubBush: {
@@ -471,8 +471,10 @@ export const plantsConfig = {
       ground: [1.4, 6],
       reach: 4,
       shownWithin: 200,
-      simplerBeyond: 28,
+      simplerBeyond: 25,
       castsShadow: true,
+      // (it is three draws to a square, its leaves, its wood and its roots)
+      cellSize: 20,
     },
     /** Knee-high stars of strap leaves on the ground. */
     rosette: {

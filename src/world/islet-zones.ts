@@ -26,6 +26,11 @@ export interface IsletZones {
   exposure(x: number, z: number): number;
   /** How much of the grove of tall trees in the islet's middle stands over a spot, 0 to 1. */
   grove(x: number, z: number): number;
+  /**
+   * Whether a spot is in a stand of palms (1) or in a gap between two (0), where the broadleaved
+   * trees have the light: a shore's wood is a stand of the one and then of the other.
+   */
+  palmStand(x: number, z: number): number;
 }
 
 const config = worldConfig.isletZones;
@@ -113,6 +118,14 @@ export function createIsletZones(
         within(behindOceanBeach(x, z) - grove.behindOceanBeach) *
         within(behindLagoonBeach(x, z) - grove.behindLagoonBeach)
       );
+    },
+    palmStand(x, z) {
+      const { alongAStand, alongAPatch, turned, gapBelow, standAbove } = config.palmStands;
+      const fromCentre = Math.hypot(x, z);
+      const along = Math.atan2(z, x) * fromCentre;
+      const broad = Math.sin((along / alongAStand) * FULL_TURN + turned + 0.9 * Math.sin(z * 0.07));
+      const fine = Math.sin((along / alongAPatch) * FULL_TURN + 1.3 * Math.sin(fromCentre * 0.11));
+      return smoothstep(gapBelow, standAbove, 0.65 * broad + 0.35 * fine);
     },
   };
 }

@@ -94,6 +94,12 @@ export const palmsConfig = {
   saltFront: 5,
   shareInSaltFront: 0.4,
 
+  /**
+   * Of the palms of home's own shore, this share are left standing in a gap between two stands
+   * (islet-zones.ts, `palmStand`), where the broadleaved trees take their place.
+   */
+  shareInAGap: 0.35,
+
   /** Ground lower than this is the edge of the beach. */
   beachBelow: 2.7,
   // Palms at the edge of the beach mostly lean out over it; inland they grow tall to reach the light.
@@ -161,6 +167,21 @@ export const palmsConfig = {
       frondSize: 1.15,
     },
   } satisfies Record<TrunkKind, TrunkConfig>,
+  /**
+   * A palm's age, by its own spot. A coconut's crown is full grown in its first few years and its
+   * trunk goes on for eighty: so an old palm is a taller trunk under the same crown, and the crown
+   * follows the palm's size only so far (`crownFollowsSize`: 1 is as much as its trunk does, 0 not
+   * at all). `share` of them are old, their trunks drawn out by `taller` and their crowns a little
+   * worn; the rest are drawn out by less. (Every palm of the home shore had the one height for its
+   * crown, crowns growing with their trunks: from the sea "a picket row", each a large mop on a
+   * short post, where a photographed shore has a few old palms standing out over the rest.)
+   */
+  ages: {
+    crownFollowsSize: 0.45,
+    share: 0.2,
+    old: { taller: { from: 1.55, range: 0.5 }, crown: 0.88 },
+    others: { taller: { from: 1.02, range: 0.34 }, crown: 1 },
+  },
   /** A trunk's thickness where it enters the ground, from its middle, for a palm of size 1 (m): the ground is marked by it (tree-cover-map.ts). */
   footRadius: 0.48,
   /**
@@ -466,5 +487,5 @@ export const palmsConfig = {
    * and a trunk is a tenth of its crown's triangles.)
    */
   cellSize: 16,
-  trunksCellSize: 22,
+  trunksCellSize: 30,
 } as const;

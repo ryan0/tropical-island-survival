@@ -59,6 +59,18 @@ export const worldConfig = {
       edge: 3,
       edgeWanders: 2.5,
     },
+    /**
+     * The stands of palms along the shore and the gaps between them (`palmStand`): so many metres
+     * from one stand to the next, broken by patches so far apart; where round the ring they
+     * begin (radians); and where the two waves together make a gap and where a full stand.
+     */
+    palmStands: {
+      alongAStand: 43,
+      alongAPatch: 17,
+      turned: 0.8,
+      gapBelow: -0.2,
+      standAbove: 0.3,
+    },
   },
 
   /**
