@@ -180,7 +180,13 @@ const vec2 INLAND_BETWEEN = vec2(1.74, 1.84);
 // or a white chip. The bits on open sand are the loose sand's own, which stand up from it: sand-tile.ts.)
 const vec2 STONES = vec2(0.97, 0.9);
 // (At a bank's edge, where they lie one by one, their shadow is this share of the bank's.)
-const float LONE_STONES_SHADOW = 0.4;
+const float LONE_STONES_SHADOW = 0.65;
+// (Towards a bank's edge they thin out in clusters, by the crumb of the ground: how far it takes them up and down.
+// Thinned by the bank's own broad pattern alone, a bank was one rounded patch with an edge a hand wide.)
+const float STONES_GATHER = 0.7;
+// The band of rubble at the back of the beach comes in between these values of its broad pattern: far apart, so that
+// it runs out into the sand over a couple of steps.
+const vec2 RUBBLE_BAND = vec2(0.4, 0.7);
 // A bank of gravel comes in between these values of the land's broad pattern (-1 to 1): the higher, the less of
 // the islet is gravel and the more of it sand.
 const vec2 GRAVEL_BANKS = vec2(0.0, 0.45);
@@ -193,7 +199,7 @@ const vec3 LITTER = vec3(0.1, 0.22, 0.6);
 // (and more of it where it has made soil)
 const float LITTER_ON_SOIL = 0.2;
 // (and how far its drifts take it up and down)
-const float LITTER_DRIFTS = 0.5;
+const float LITTER_DRIFTS = 0.7;
 // The wrack the sea leaves along the tide line: how thickly, at most; and how much darker than the trees' litter
 // (its colour is multiplied by this).
 const float WRACK = 0.42;
@@ -218,7 +224,10 @@ const vec2 LOW_PLANTS_IN_MATS = vec2(0.52, 0.74);
 const float THICKEST_MAT = 0.8;
 // How high stones and litter stand off the ground, in centimetres, for the shadows they throw; and the lowest
 // sun those are worked out for (the upward part of the unit vector towards it): lower, they would be endless.
-const float STONES_STAND = 2.5;
+const float RUBBLE_STANDS = 2.5;
+// (on the land by less than their thickness, for they are round: the shadow starts under the stone's own side. By
+// all of it, each stone had a whole grey copy of itself lying free beside it, and a bank's edge was grey shards.)
+const float STONES_STAND = 1.1;
 // (the litter by half a centimetre: by more, a leaf seen from a crouch lay over "an offset grey drop-shadow" of
 // itself, as a sticker does)
 const float LITTER_STANDS = 0.5;
@@ -410,7 +419,7 @@ vec4 lowPlantsTile = lowPlantsTileAt(
 // finger's breadth off the ground throws a shadow behind it and catches the light on its sunward edge, and
 // without that a painted stone is a stain. The shadow is longer the lower the sun.)
 vec2 shadowOfACentimetre = 0.01 * uSunDirection.xz / max(uSunDirection.y, LOWEST_SUN_FOR_SHADOWS);
-vec2 stonesSunward = onGround + shadowOfACentimetre * STONES_STAND * asRubble;
+vec2 stonesSunward = onGround + shadowOfACentimetre * mix(STONES_STAND, RUBBLE_STANDS * RUBBLE_SCALE, step(RUBBLE_BELOW, waterDepth));
 vec4 gravelTileSunward = gravelTileAt(stonesSunward / (GRAVEL_TILE_SPAN * asRubble));
 // The sea bed's own picture (sea-bed/sea-bed-picture.ts): the reef's hard floor, as its light and dark, what covers
 // it and how high it stands, and the humps and pits of sand that is lived in. It is read once more a little
@@ -747,22 +756,25 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float soil = smoothstep(SOIL_BETWEEN.x, SOIL_BETWEEN.y, soilGathers) * inland * offPath;
       float handsBreadthNoise = groundNoise(xz * 7.3 + 3.0);
       float fingersBreadthNoise = groundNoise(xz * 23.0);
-      float crumb = 0.5 * groundNoise(xz * 1.9 + 21.0) + 0.32 * handsBreadthNoise + 0.18 * fingersBreadthNoise;
+      float halfStepNoise = groundNoise(xz * 1.9 + 21.0);
+      float crumb = 0.5 * halfStepNoise + 0.32 * handsBreadthNoise + 0.18 * fingersBreadthNoise;
       float soilCover = smoothstep(1.0 - soil, 1.12 - soil, crumb) * step(0.004, soil);
       ground = mix(ground, SOIL * (0.82 + 0.36 * groundNoise(xz * 5.1 + 8.0)), soilCover);
 
       // 1. Stones. A band of rubble at the back of the beach, where storms leave it; inland, banks of gravel
       // with sand between. A path is trodden sand, with none.
-      float rubbleBand = smoothstep(0.95, 1.3, layerHeight) * smoothstep(0.42, 0.6, groundFbm(xz * 0.5 + 13.0))
+      float rubbleBand = smoothstep(0.95, 1.3, layerHeight) * smoothstep(RUBBLE_BAND.x, RUBBLE_BAND.y, groundFbm(xz * 0.5 + 13.0))
         * (1.0 - inland);
       float gravelBanks = smoothstep(GRAVEL_BANKS.x, GRAVEL_BANKS.y, broadWaves + patchy * 1.2);
       float stones = max(rubbleBand * STONES.y, inland * STONES.x * gravelBanks);
       stones *= 1.0 - onPath;
+      float atBanksEdge = smoothstep(0.0, 0.2, stones) * (1.0 - smoothstep(0.7, 1.0, stones));
+      stones = clamp(stones + STONES_GATHER * (crumb - 0.5) * atBanksEdge, 0.0, 1.0);
       float stoneCover = coverOf(gravelTile, stones, GRAVEL_FULL_COVER, farOff);
       float stonesTowardsSun = coverOf(gravelTileSunward, stones, GRAVEL_FULL_COVER, farOff);
       // (thickest, it is the whole bed as painted, grit and all; and there a stone's rank stands for its height)
       // (its edge is broken by the crumb of the ground: cut off by the amount alone, a bank ended as a stain does)
-      float wholeBed = smoothstep(0.82, 0.98, stones + 0.5 * (crumb - 0.5));
+      float wholeBed = smoothstep(0.82, 0.98, stones + 0.8 * (crumb - 0.5));
       float stoneRelief = mix(stoneCover - stonesTowardsSun, BED_RELIEF * (gravelTile.a - gravelTileSunward.a),
         wholeBed);
       stoneCover = max(stoneCover, wholeBed);
@@ -778,9 +790,10 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
 
       // 2. Litter. A thin drift along the back of the beach; inland a little everywhere, and thick under the
       // crowns it falls from. Little on a path: feet clear it.
-      // (It gathers in drifts a step or two across, with barer ground between.)
+      // (It gathers in drifts a step or two across, with barer ground between, and a drift's edge is ragged.)
+      float drift = smoothstep(0.32, 0.68, 0.6 * groundNoise(xz * 0.7 + 5.0) + 0.4 * halfStepNoise);
       float litter = backOfBeach * LITTER.x + inland * LITTER.y + underCrown * LITTER.z + patchy * 0.5
-        + LITTER_ON_SOIL * soilCover + LITTER_DRIFTS * (groundNoise(xz * 0.7 + 5.0) - 0.5);
+        + LITTER_ON_SOIL * soilCover + LITTER_DRIFTS * (drift - 0.5);
       litter = clamp(litter, 0.0, 1.0) * max(offPath, LITTER_ON_PATH) * backOfBeach;
       float litterCover = coverOf(litterTile, litter, LITTER_FULL_COVER, farOff);
       float litterTowardsSun = coverOf(litterTileSunward, litter, LITTER_FULL_COVER, farOff);
