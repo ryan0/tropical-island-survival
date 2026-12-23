@@ -26,7 +26,7 @@ import type { StandingRoom } from '../standing-room';
 import type { Crown } from '../tree-cover-map';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { wearingRootStubs } from './root-stubs';
-import { lightLeavesFromBothSides } from './leaf-light';
+import { inShadeOfLeaves, lightLeavesFromBothSides } from './leaf-light';
 import {
   DRAWN_BY_THE_PAINTED_BARK,
   FROND_CUTOFF,
@@ -259,7 +259,11 @@ function createFrondMaterial(
         .replace('#include <color_vertex>', shadeOfTheHeart());
   };
   // A frond is thin: sunlight on its upper side glows through, yellow-green, when you look up at it from below.
-  return lightLeavesFromBothSides(material, 'palm fronds', [0.46, 0.59, 0.36]);
+  return inShadeOfLeaves(
+    lightLeavesFromBothSides(material, 'palm fronds', [0.46, 0.59, 0.36]),
+    palmsConfig.fronds.lightInItsShade,
+    palmsConfig.fronds.sunComesRound,
+  );
 }
 
 /** A palm on its spot: its kind, size and lean. `index` is its place among all the palms. */

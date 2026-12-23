@@ -375,13 +375,11 @@ export const palmsConfig = {
      * Four tiers, frond by frond in turn: a spear and young fronds standing up, bright; the
      * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk. `arch` is
      * how much of the strip's own bend a frond has: a young one stands nearly straight. (All bent
-     * alike, none stood: in photographs a sheaf of them tops every crown.) The upright ones are
-     * tinted lighter for the noon sun that only grazes a standing strip, where a real frond's
-     * leaflets hang every way and catch it: the sheaf was near black from the sea.
+     * alike, none stood: in photographs a sheaf of them tops every crown.)
      */
     tiers: [
-      { pitch: 1.18, arch: { from: 0.28, range: 0.3 }, size: 0.8, tint: [1.24, 1.21, 1.0] },
-      { pitch: 0.7, arch: { from: 0.5, range: 0.36 }, size: 1, tint: [1.08, 1.06, 0.92] },
+      { pitch: 1.18, arch: { from: 0.28, range: 0.3 }, size: 0.8, tint: [1.12, 1.1, 0.9] },
+      { pitch: 0.7, arch: { from: 0.5, range: 0.36 }, size: 1, tint: [1.02, 1.01, 0.87] },
       { pitch: 0.2, arch: { from: 0.58, range: 0.42 }, size: 1, tint: [1.01, 1, 0.84] },
       { pitch: -0.42, arch: { from: 0.66, range: 0.5 }, size: 0.88, tint: [1.02, 0.97, 0.78] },
     ] satisfies readonly FrondTier[],
@@ -401,7 +399,16 @@ export const palmsConfig = {
     /** ...and turned round the crown by up to this more. */
     turnSpread: 0.6,
     size: { from: 0.82, range: 0.36 },
-    brightness: { from: 0.77, range: 0.31 },
+    brightness: { from: 0.73, range: 0.31 },
+    /**
+     * A frond is drawn as a strip, and its leaflets hang from it every way: how far the sun comes
+     * round a strip turned from it, and the share of the sun's light that reaches one in the shade
+     * of the others (leaf-light.ts, `inShadeOfLeaves`). By where the strip faces alone, the fronds
+     * that stand up in the crown's middle had no sun at noon on either side, and were a black
+     * wedge against the sky.
+     */
+    sunComesRound: 0.2,
+    lightInItsShade: 0.1,
     /**
      * How light a frond is at its foot, in the crown's heart, and how far along it (0 to 1) the shade
      * of the heart reaches. In nine photographs a crown's darkest third is 0.36 as light as its
