@@ -1,8 +1,10 @@
-import { smoothstep } from '../../core/maths';
+import { mix, smoothstep } from '../../core/maths';
+import { createGroundNoise } from '../ground-noise';
 import type { GroundHeight, Point } from '../landmarks';
 import type { CoverPattern } from '../reef/coral-cover';
 import type { CoralHead, ReefZones } from '../reef/reef-layout';
 import { valueNoise } from '../rocks/rock-noise';
+import { worldConfig } from '../world-config';
 import { seaPlantsConfig } from './sea-plants-config';
 
 // Where the turtle grass has its beds. The grass is placed by this, and the ground is painted by
@@ -13,8 +15,10 @@ export interface GrassBeds {
   /** The squares of the map with any of it, by the corner nearest north-west, and how wide each is. */
   squares: readonly Point[];
   side: number;
-  /** How thickly it grows at a place, 0 to 1. */
+  /** How thick a bed is at a place, 0 to 1, as the reef's map has it. */
   thickness: (x: number, z: number) => number;
+  /** How thickly leaves stand there, 0 to 1: as the ground is drawn, which parts a bed into clumps and hollows. */
+  leaves: (x: number, z: number) => number;
 }
 
 export interface GrassBedsDependencies {
@@ -28,6 +32,9 @@ const { beds, square: side, reach, clearOfHeads } = seaPlantsConfig;
 /** Its edge towards deeper and shallower water comes in over so much of depth (m). */
 const DEPTH_EDGE = 0.35;
 
+const isByHead = (head: CoralHead, x: number, z: number) =>
+  Math.hypot(x - head.x, z - head.z) < head.radius * clearOfHeads;
+
 /** The beds' own pattern: broad patches with ragged edges, and holes and tongues in those. */
 function pattern(x: number, z: number): number {
   const noise = (across: number, seed: number) =>
@@ -37,9 +44,27 @@ function pattern(x: number, z: number): number {
   return smoothstep(beds.grows[0], beds.grows[1], together);
 }
 
+/** The ground's noise, read as the ground's shader reads it: smoothed between the picture's dots, and repeating. */
+function createNoiseReader(): (x: number, z: number) => number {
+  const { data, width } = createGroundNoise().image;
+  const { dotsACell } = worldConfig.groundNoise;
+  const dotAt = (column: number, row: number) =>
+    data[(((row % width) + width) % width) * width + (((column % width) + width) % width)] / 255;
+  return (x, z) => {
+    const across = x * dotsACell - 0.5;
+    const down = z * dotsACell - 0.5;
+    const [column, row] = [Math.floor(across), Math.floor(down)];
+    const [toNext, toFar] = [across - column, down - row];
+    const near = mix(dotAt(column, row), dotAt(column + 1, row), toNext);
+    const far = mix(dotAt(column, row + 1), dotAt(column + 1, row + 1), toNext);
+    return mix(near, far, toFar);
+  };
+}
+
 export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds {
   const { groundHeight, zones, cover, heads } = dependencies;
   const [deepest, shallowest] = beds.depths;
+  const noise = createNoiseReader();
 
   function thickness(x: number, z: number): number {
     const grows = pattern(x, z);
@@ -62,6 +87,18 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
     return grows * inDepth * (1 - onRock) * clear;
   }
 
+  // (terrain-colour.glsl's lines for turtle grass, but for the finest fray of its edge)
+  function leaves(x: number, z: number): number {
+    const stretches = noise(x * 0.37 + 14, z * 0.37 + 14) - 0.5;
+    const clumps = noise(x * 1.1 + 77, z * 1.1 + 77) - 0.5;
+    const tufts = noise(x * 3.1 + 31, z * 3.1 + 31) - 0.5;
+    const strayX = 4 * stretches + 1.6 * clumps;
+    const strayZ = 4 * (noise(z * 0.37 + 52, x * 0.37 + 52) - 0.5) + 1.6 * tufts;
+    const bedHere = thickness(x + strayX, z + strayZ);
+    if (bedHere === 0 || heads.some((head) => isByHead(head, x, z))) return 0;
+    return smoothstep(0.05, 0.4, 0.9 * bedHere - 0.5 + 1.8 * stretches + 1.5 * clumps + tufts);
+  }
+
   const squares: Point[] = [];
   const STEPS = 4;
   for (let x = -reach; x < reach; x += side) {
@@ -77,5 +114,5 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
       if (hasAny) squares.push({ x, z });
     }
   }
-  return { squares, side, thickness };
+  return { squares, side, thickness, leaves };
 }

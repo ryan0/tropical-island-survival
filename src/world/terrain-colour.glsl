@@ -159,11 +159,14 @@ const vec2 MOTTLED_WITHIN = vec2(160.0, 420.0);
 const vec3 CORALS_ROCK = vec3(0.3, 0.6, 0.8);
 // A groove's sand is choked where the pattern is over the first of these, wholly at the second.
 const vec2 GROOVES_CHOKED = vec2(0.5, 0.66);
-// Turtle grass: a bed this thick (0 to 1) begins to keep its floor sand, and this thick has no rock in it; what a bed
-// takes of its sand's colour seen from off it; how much of that there is among the leaves; and from how far (m).
-const vec2 GRASS_KEEPS_SAND = vec2(0.05, 0.3);
-const vec3 GRASS_BED = vec3(0.47, 0.62, 0.45);
-const float BED_AMONG_LEAVES = 0.3;
+// Turtle grass: the depths it is looked for at (m, a little past where it is placed: sea-plants-config.ts); how far the
+// noise shifts where its beds are read, by broad stretches and by clumps (m); its canopy seen from off it, where green
+// and where old and brown (both darker than rock); how much of that there is among the leaves; and from how far (m).
+const vec2 GRASS_DEPTHS = vec2(0.6, 5.2);
+const vec2 GRASS_STRAYS = vec2(4.0, 1.6);
+const vec3 GREEN_CANOPY = vec3(0.195, 0.205, 0.088);
+const vec3 BROWN_CANOPY = vec3(0.19, 0.14, 0.07);
+const float BED_AMONG_LEAVES = 0.2;
 const vec2 BED_FROM_AFAR = vec2(5.0, 14.0);
 // (for an eye above the sea the leaves are gone sooner, so all of it is that much nearer: sea-plants-config.ts)
 const float BED_FROM_ABOVE_SEA = 0.5;
@@ -961,15 +964,26 @@ if (waterDepth > 0.0) {
     onForeReef * smoothstep(GROOVES_CHOKED.x, GROOVES_CHOKED.y, choked + 0.3 * reefCover.r));
   hard = max(hard, CORALS_ROCK.z * coralsRock);
   nearReef = max(nearReef, coralsRock);
-  // (The map's alpha says from its middle up how pale the coral's cover is, and from its middle down how thick a bed
-  // of turtle grass: grass roots in sand, so a bed has no rock in it, and rock comes back where the bed thins out, by
-  // the noise that cuts the coral's edge and not by the map's own dots: grass-beds.ts.)
-  float grassBed = clamp(1.0 - reefHere.a * 255.0 / 128.0, 0.0, 1.0);
-  if (grassBed > 0.004) {
-    grassBed = clamp(grassBed + 0.7 * (groundNoise(xz * 0.92 + 14.0) - 0.5) + 0.7 * (groundNoise(xz * 2.7 + 77.0) - 0.5), 0.0, 1.0)
-      * smoothstep(0.0, 0.2, grassBed);
+  // Turtle grass (grass-beds.ts): the map's alpha says from its middle down how thick a bed of it is. The map is read
+  // astray by the noise, for its own dots are 0.6 m across and a bed's edge drawn by them ran straight; and the same
+  // noise parts the bed into clumps, thin places and hollows blown bare. (The leaves are placed by these same lines,
+  // written once more in grass-beds.ts: what is changed here is changed there.) Rock gives way to just what is dark with
+  // leaves, so that no line of clean sand is left between the two; in the middle of a bed the hollows are sand.
+  float grassBed = 0.0;
+  vec3 grassCanopy = GREEN_CANOPY;
+  if (waterDepth > GRASS_DEPTHS.x && waterDepth < GRASS_DEPTHS.y) {
+    float stretches = groundNoise(xz * 0.37 + 14.0) - 0.5;
+    float clumps = groundNoise(xz * 1.1 + 77.0) - 0.5;
+    float tufts = groundNoise(xz * 3.1 + 31.0) - 0.5;
+    vec2 strays = GRASS_STRAYS.x * vec2(stretches, groundNoise(xz.yx * 0.37 + 52.0) - 0.5) + GRASS_STRAYS.y * vec2(clumps, tufts);
+    float bedHere = clamp(1.0 - texture2D(uReefMap, reefUv + strays / REEF_MAP_SPAN).a * 255.0 / 128.0, 0.0, 1.0);
+    float density = 0.9 * bedHere - 0.5 + 1.8 * stretches + 1.5 * clumps + tufts;
+    // (its edge is frayed finer than its clumps are: the last few leaves and the runners between them)
+    density += 0.8 * (groundNoise(xz * 7.3 + 5.0) - 0.5);
+    grassBed = smoothstep(0.0, 0.5, density) * smoothstep(0.0, 0.15, bedHere);
+    grassCanopy = mix(BROWN_CANOPY, GREEN_CANOPY, smoothstep(-0.16, 0.12, clumps + 0.6 * stretches)) * (1.0 + 2.2 * tufts);
+    hard *= 1.0 - max(smoothstep(0.0, 0.3, grassBed), smoothstep(0.9, 1.0, bedHere));
   }
-  hard *= 1.0 - smoothstep(GRASS_KEEPS_SAND.x, GRASS_KEEPS_SAND.y, grassBed);
   // (even solid reef keeps sand in its deepest holes)
   hard *= MOST_OF_A_REEF_IS_ROCK;
 
@@ -1023,14 +1037,11 @@ if (waterDepth > 0.0) {
   sand = mix(sand, rubblePieces * mix(DEAD_CORAL_TINT, OVERGROWN_RUBBLE, smoothstep(0.25, 0.8, rubble)), rubbleCover)
     * litAgainstSun(rubbleRelief, sunOnRubble);
 
-  // A bed of turtle grass, from where its leaves are too fine to be seen one by one: a darker, greener patch of the
-  // sand, its edge cut by the same noise as the coral's. (Among the leaves there is only a little of it: the litter
-  // and the shade of a bed's floor.)
-  if (grassBed > 0.004) {
-    float bedShows = smoothstep(0.08, 0.6, grassBed) * mix(BED_AMONG_LEAVES, 1.0,
-      smoothstep(BED_FROM_AFAR.x, BED_FROM_AFAR.y, cameraDistance / (uCameraPosition.y > 0.0 ? BED_FROM_ABOVE_SEA : 1.0)));
-    sand *= mix(vec3(1.0), GRASS_BED, bedShows);
-  }
+  // A bed of turtle grass, from where its leaves are too fine to be seen one by one: dark canopy. (Among the leaves
+  // there is only a little of it: the litter and the shade of a bed's floor.)
+  float bedShows = grassBed * mix(BED_AMONG_LEAVES, 1.0,
+    smoothstep(BED_FROM_AFAR.x, BED_FROM_AFAR.y, cameraDistance / (uCameraPosition.y > 0.0 ? BED_FROM_ABOVE_SEA : 1.0)));
+  sand = mix(sand, grassCanopy, bedShows);
 
   // Rock: the reef's hard floor (the sea bed's picture). The sand floods it to a level: the more of the floor
   // is rock, the lower the sand lies in it, so that the edge of a reef is knobs of rock standing out of sand and

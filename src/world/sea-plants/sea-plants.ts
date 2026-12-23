@@ -53,9 +53,6 @@ const TALLEST = 0.3;
 const REACH = 0.6;
 const UP = new Vector3(0, 1, 0);
 
-/** Turtle grass stands where its bed is thicker than this (0 to 1): the ground lets rock show in the thinnest of it. */
-const ROOTS_FROM = 0.35;
-
 export function addSeaPlants(dependencies: SeaPlantsDependencies): void {
   const { randomStream, instanceCells, material, beds } = dependencies;
   const shapes = createSeaPlantShapes(randomStream);
@@ -73,7 +70,7 @@ export function addSeaPlants(dependencies: SeaPlantsDependencies): void {
             thickest,
             isUnderCoral,
             random,
-            ({ x, z }) => smoothstep(ROOTS_FROM, 1, beds.thickness(x, z)),
+            ({ x, z }) => beds.leaves(x, z),
           )
         : scatter(
             dependencies,
