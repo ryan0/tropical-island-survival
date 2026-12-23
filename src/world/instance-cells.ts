@@ -70,7 +70,11 @@ export interface SplitOptions {
   simpler?: SimplerShape | null;
   /** A third shape, for the furthest: it takes over from the simpler one from its distance on. */
   farther?: { shape: BufferGeometry; beyond: number } | null;
-  /** The squares to sort into, where other kinds are sorted into the same ones. */
+  /**
+   * The squares by which it comes and goes, where other kinds go by the same ones. It is sorted
+   * into them, or, with a `cellSize` that goes into their side a whole number of times, into
+   * parts of them that come and go together: then only what is really close gets the finest shape.
+   */
   sharedSquares?: SharedSquares | null;
   /** A square nearer than this is not drawn: another shape stands for it there, and goes out as this one comes in. */
   shownBeyond?: number;
@@ -143,6 +147,8 @@ interface Cell {
   closeUpWithin: number;
   middle: Vector3;
   radius: number;
+  /** The square by which it comes and goes: itself, or a wider one it shares with others. */
+  goesBy: { middle: Vector3; radius: number };
   simplerBeyond: number;
   fartherBeyond: number;
   shownWithin: number;
@@ -294,6 +300,10 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   /** Shows the shape of one square that belongs at the eye's distance from it. */
   function updateCell(cell: Cell, cameraPosition: Vector3, areShadowsDue: boolean): void {
     const distance = cameraPosition.distanceTo(cell.middle) - cell.radius;
+    const goesByDistance =
+      cell.goesBy.middle === cell.middle
+        ? distance
+        : cameraPosition.distanceTo(cell.goesBy.middle) - cell.goesBy.radius;
     const share =
       cell.shareFromAboveSea === 1
         ? 1
@@ -303,7 +313,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             smoothstep(WELL_ABOVE_SEA.from, WELL_ABOVE_SEA.to, cameraPosition.y),
           );
     if (cell.shownBeyond > 0) {
-      updateFarCell(cell, distance, cell.shownBeyond * share);
+      updateFarCell(cell, goesByDistance, cell.shownBeyond * share);
       return;
     }
     const shownWithin = cell.shownWithin * share;
@@ -312,7 +322,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     const goneFromSight =
       shownWithin === 0
         ? 0
-        : Math.min(1, Math.max(0, 1 + (distance - shownWithin) / DISSOLVES_OVER));
+        : Math.min(1, Math.max(0, 1 + (goesByDistance - shownWithin) / DISSOLVES_OVER));
     const fullGone =
       cell.simpler === null
         ? 0
@@ -354,7 +364,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       const { kind, reach, shownWithin = 0, cellSize: side, simpler = null } = options;
       const { closeUp = null, farther = null, sharedSquares = null } = options;
       const { shownBeyond = 0, shareFromAboveSea = 1 } = options;
-      const cellSize = sharedSquares?.side ?? simpler?.cellSize ?? side ?? USUAL_CELL_SIZE;
+      const cellSize = simpler?.cellSize ?? side ?? sharedSquares?.side ?? USUAL_CELL_SIZE;
       const matrices = whole.instanceMatrix.array as Float32Array;
       const colours =
         whole.instanceColor === null ? null : (whole.instanceColor.array as Float32Array);
@@ -383,9 +393,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           middle.z += matrices[at + Z];
         }
         middle.multiplyScalar(1 / instances.length);
-        const shared = sharedSquares?.at(middle.x, middle.z);
-        if (shared !== undefined) middle.copy(shared.middle);
-        let radius = shared?.radius ?? 0;
+        let radius = 0;
         for (const instance of instances) {
           const at = instance * NUMBERS_IN_A_MATRIX;
           radius = Math.max(
@@ -397,6 +405,8 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             ),
           );
         }
+
+        const goesBy = sharedSquares?.at(middle.x, middle.z) ?? { middle, radius };
 
         const count = instances.length;
         const block = comesAndGoes ? blockAt(middle, shownWithin) : null;
@@ -508,7 +518,10 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             };
           }
           const shownTo = shownWithin === 0 ? Infinity : shownWithin;
-          block.reach = Math.max(block.reach, block.middle.distanceTo(middle) + radius + shownTo);
+          block.reach = Math.max(
+            block.reach,
+            block.middle.distanceTo(goesBy.middle) + goesBy.radius + shownTo,
+          );
           block.cells.push({
             full,
             simpler: simplerMesh,
@@ -518,6 +531,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             closeUpWithin: closeUp?.within ?? 0,
             middle,
             radius,
+            goesBy,
             simplerBeyond: simpler?.beyond ?? 0,
             fartherBeyond: farther?.beyond ?? 0,
             shownWithin,
