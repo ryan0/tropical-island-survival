@@ -56,9 +56,10 @@ export interface TrunkDetail {
   oldFrondStubs: number;
 }
 
-/** A tier of fronds: how steeply they stand out from the crown, how big and what colour they are. */
+/** A tier of fronds: how steeply they stand out from the crown, how much they arch, how big and what colour they are. */
 export interface FrondTier {
   pitch: number;
+  arch: Spread;
   size: number;
   tint: Rgb;
 }
@@ -355,26 +356,34 @@ export const palmsConfig = {
      * home beach are what it is known by.
      */
     fromThePalmsStream: 20,
-    /** Frond by frond, they wind this many times round the crown. */
-    turnsRound: 3,
+    /**
+     * From each frond to the next older, so far round the crown (radians): the golden angle, as a
+     * coconut's leaves come. (Evenly wound, each tier's fronds lay to two sides only, and a crown
+     * against the sky was a pair of wings with a notch between them.)
+     */
+    fromLeafToLeaf: 2.4,
     /** They spring from this far below the top of the trunk. */
     belowTop: 0.05,
     length: 5.2,
     halfWidth: 1.25,
     /** A frond's strip is made of this many pieces along its length, and fewer further away. */
     pieces: 9,
-    piecesFromAfar: 4,
-    /** And fewer yet across the lagoon, and in every palm's shadow: a frond is an arc of three straight pieces there. */
-    piecesAcrossTheLagoon: 3,
+    piecesFromAfar: 6,
+    /** And fewer yet across the lagoon, and in every palm's shadow. (Of three pieces, a frond against the sky was bent like a knee.) */
+    piecesAcrossTheLagoon: 4,
     /**
      * Four tiers, frond by frond in turn: a spear and young fronds standing up, bright; the
-     * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk.
+     * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk. `arch` is
+     * how much of the strip's own bend a frond has: a young one stands nearly straight. (All bent
+     * alike, none stood: in photographs a sheaf of them tops every crown.) The upright ones are
+     * tinted lighter for the noon sun that only grazes a standing strip, where a real frond's
+     * leaflets hang every way and catch it: the sheaf was near black from the sea.
      */
     tiers: [
-      { pitch: 0.95, size: 0.86, tint: [1.07, 1.08, 0.82] },
-      { pitch: 0.48, size: 1, tint: [1.01, 1, 0.84] },
-      { pitch: 0.05, size: 1, tint: [1.01, 1, 0.84] },
-      { pitch: -0.5, size: 0.86, tint: [1.07, 0.98, 0.76] },
+      { pitch: 1.18, arch: { from: 0.28, range: 0.3 }, size: 0.8, tint: [1.24, 1.21, 1.0] },
+      { pitch: 0.7, arch: { from: 0.5, range: 0.36 }, size: 1, tint: [1.08, 1.06, 0.92] },
+      { pitch: 0.2, arch: { from: 0.58, range: 0.42 }, size: 1, tint: [1.01, 1, 0.84] },
+      { pitch: -0.42, arch: { from: 0.66, range: 0.5 }, size: 0.88, tint: [1.02, 0.97, 0.78] },
     ] satisfies readonly FrondTier[],
     /**
      * On this share of palms every other old frond is dead: grey-brown, hanging down against
@@ -392,9 +401,7 @@ export const palmsConfig = {
     /** ...and turned round the crown by up to this more. */
     turnSpread: 0.6,
     size: { from: 0.82, range: 0.36 },
-    /** How much more or less a frond arches than the strip's own shape. */
-    arch: { from: 0.72, range: 0.56 },
-    brightness: { from: 0.8, range: 0.32 },
+    brightness: { from: 0.77, range: 0.31 },
     /**
      * How light a frond is at its foot, in the crown's heart, and how far along it (0 to 1) the shade
      * of the heart reaches. In nine photographs a crown's darkest third is 0.36 as light as its
@@ -410,7 +417,7 @@ export const palmsConfig = {
     fromPalmToPalm: {
       droop: 0.34,
       deepGreen: [0.98, 0.945, 1.015],
-      yellowGreen: [1.2, 1.015, 0.865],
+      yellowGreen: [1.11, 1.01, 0.9],
       thinCrowns: 0.3,
       lostFromAThinCrown: 0.3,
     },

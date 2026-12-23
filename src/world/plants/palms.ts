@@ -259,7 +259,7 @@ function createFrondMaterial(
         .replace('#include <color_vertex>', shadeOfTheHeart());
   };
   // A frond is thin: sunlight on its upper side glows through, yellow-green, when you look up at it from below.
-  return lightLeavesFromBothSides(material, 'palm fronds', [0.52, 0.6, 0.36]);
+  return lightLeavesFromBothSides(material, 'palm fronds', [0.46, 0.59, 0.36]);
 }
 
 /** A palm on its spot: its kind, size and lean. `index` is its place among all the palms. */
@@ -362,13 +362,15 @@ function growFronds(
       (random() - 0.5) * config.pitchSpread * (isDead ? 0.5 : 1) +
       (tierIndex === 0 || isDead ? 0 : droops);
     const roll = (random() - 0.5) * config.rollSpread;
-    const turn = ((f * FULL_TURN) / perPalm) * config.turnsRound + random() * config.turnSpread;
+    // (its place in the order the leaves came in, the youngest tier first)
+    const age = tierIndex * (perPalm / tiers.length) + Math.floor(f / tiers.length);
+    const turn = age * config.fromLeafToLeaf + random() * config.turnSpread;
     quaternion.setFromEuler(rotation.set(roll, turn, pitch, 'YZX'));
     const isLost =
       isThin && tierIndex !== 0 && ofItsOwn(x + f, z - f, 6) < fromPalmToPalm.lostFromAThinCrown;
     const size =
       palm.size * palm.crownSize * tier.size * spread(random, config.size) * palm.trunk.frondSize;
-    scale.set(size, size * spread(random, config.arch), size * (isDead ? config.deadWidth : 1));
+    scale.set(size, size * spread(random, tier.arch), size * (isDead ? config.deadWidth : 1));
     matrix.compose(palm.crown, quaternion, scale);
 
     const brightness = spread(random, config.brightness);
