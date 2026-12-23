@@ -9,6 +9,7 @@ uniform float uPixelsPerMetre;
 varying float vOpacity;
 varying float vIsMist;
 varying float vOwnNumber;
+varying float vDotsAcross;
 
 // Sprites at least this big across are mist, and smaller ones droplets.
 const float MIST_SIZE = 0.3;
@@ -33,5 +34,6 @@ void main() {
   // (the distance is kept from 0.2 m, so that a sprite at the camera does not divide by nothing)
   float across = aSize * mix(HANDFUL, 1.0, vIsMist);
   gl_PointSize = min(across * uPixelsPerMetre / max(distanceAhead, 0.2), MAX_SPRITE_PIXELS);
+  vDotsAcross = gl_PointSize;
   gl_Position = projectionMatrix * viewPosition;
 }

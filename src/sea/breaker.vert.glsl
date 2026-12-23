@@ -66,9 +66,10 @@ const float BODY_WIDENS = 2.6;
 // Its very edge is so white as soon as it is thrown.
 const float LIP_EDGE_WHITE = 0.62;
 // Thrown and fallen, the lip is so many wave heights long from the crest to its tip; and what is drawn on it is drawn
-// over the crest too, so many wave heights down its back.
+// over the crest too, so many wave heights down its back. (Less far, the foam that lies behind showed over a clear crest
+// as a white line drawn along it.)
 const vec2 LIP_LONG = vec2(0.25, 1.35);
-const float LIP_OVER_CREST = 0.45;
+const float LIP_OVER_CREST = 1.5;
 // A high wind from behind a wave whitens its lip sooner, by this share of its fall.
 const float LIP_BLOWN_WHITE = 0.9;
 // It thins to a sheet between these shares of the way out.
@@ -132,6 +133,8 @@ void main() {
   float frontLevel = crestLevel + (onFront.y - 1.0) * waveHeight;
   vec2 p = mix(atRest, frontPlace, ofFront);
   float height = mix(sea.x, frontLevel, ofFront);
+  float highUp = clamp(1.0 - (crestLevel - height) / waveHeight, 0.0, 1.0) * (1.0 - smoothstep(0.86, 0.98, partWay));
+  height += chopOnCrest(alongCrest, uWind) * highUp * highUp * waveHeight * isHeld;
 
   // The way the surface faces: out of the cross-section, along the strip (ahead, up).
   float aheadBefore = liesAhead(partWay - PLACES_APART, waveHeight);

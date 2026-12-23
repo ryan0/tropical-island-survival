@@ -422,19 +422,23 @@ const float SMALL_RIPPLES_STEEPEST = 1.5;
 const vec2 MIRRORS_FROM_HIGHER = vec2(0.1, 0.3);
 
 // Piled white water, lit by the picture of its billows (billows.glsl), read three times: for its billows, for the
-// froth on them, so many times as fine, and for the grain of the froth, finer still. How far the billows tilt it, by
-// the slopes of the heap itself, and how much the other two count beside them (the grain is what makes it water: with
-// the billows alone it looked like something moulded). It is lit softly, by the light that goes about in it: from this
+// froth on them, so many times as fine, and for the grain of the froth, finer still. How far they tilt it, and how much
+// each of the three counts on the big wave (its mesh stands out by the billows as it is: lit by them in full as well, it
+// was combed hair). It is lit softly, by the light that goes about in it: from this
 // much where it is turned from the sun to so much more where it faces it. (white-water-light.glsl has its colours. It
 // is seen through the cloud it throws up, and by itself at its foot and on the lowest bores: tilted and shaded more, it
 // was marble.)
 const float MASS_PUFFS_TILT = 0.26;
 const float MASS_FROTH_FINER = 4.0;
-const float MASS_FROTH_TILT = 0.45;
+const float MASS_BILLOWS_TILT = 0.22;
+const float MASS_FROTH_TILT = 0.75;
 const float MASS_GRAIN_FINER = 13.0;
-const float MASS_GRAIN_TILT = 0.4;
+const float MASS_GRAIN_TILT = 0.7;
 const vec2 MASS_LIT = vec2(0.62, 0.30);
 const vec2 HEAP_SHOWS_FROM = vec2(0.0, 0.8);
+// Its front is white from where it is so much of a heap, and all white at the second; and its foot is broken up by so much.
+const vec2 HEAP_WHITE_FROM = vec2(0.03, 0.30);
+const float HEAP_FOOT_BROKEN = 0.7;
 // Run on in over the reef, that heap sinks to a bore, and a small wave is one from the start: the same white water, on a
 // front that the meshes are too coarse for. It is shaped dot by dot, by how far each lies behind the crest. The lower
 // it is the less there is of the great billows: a bore this high (metres) has froth and grain only, one this high all
@@ -1226,6 +1230,12 @@ void main() {
   float heapHeightsUp = 1.0;
   float alongSection = boreAlongSection(vBore.y);
   #endif
+  // (Its foot is broken up by the pattern of the foam on the water: a smooth hem, it had a rim of clear water before it.)
+  float footBroken = HEAP_FOOT_BROKEN * (0.6 * foamSmall.a + 0.4 * foamFine.a - 0.55) * (1.0 - heaped)
+    * smoothstep(0.0, 0.12, heaped);
+  float upToTheCrest = 1.0 - smoothstep(-0.5, 0.5, alongSection);
+  heaped = mix(heaped, smoothstep(HEAP_WHITE_FROM.x, HEAP_WHITE_FROM.y, heaped + footBroken),
+    upToTheCrest * (1.0 - smoothstep(0.7, 1.0, heaped)));
   float ofBore = 1.0 - heaped;
   float directionOfCrest = directionFromCentre + vBore.w / distanceFromCentre;
   vec2 onBillows = billowsPlace(directionOfCrest, alongSection);
@@ -1234,7 +1244,7 @@ void main() {
   vec4 massGrain = texture2D(uBillows, onBillows * MASS_GRAIN_FINER + vec2(uTime * 0.05, 0.61));
   float hasBillows = max(heaped, smoothstep(BORE_HAS_BILLOWS.x, BORE_HAS_BILLOWS.y, vBore.z));
   // (the slope of the heap: along the shore, and along the cross-section)
-  vec2 massSlope = ((massPuffs.rg - 0.5) * hasBillows + (massFroth.rg - 0.5) * mix(1.0, MASS_FROTH_TILT, hasBillows)
+  vec2 massSlope = ((massPuffs.rg - 0.5) * hasBillows * MASS_BILLOWS_TILT + (massFroth.rg - 0.5) * mix(1.0, MASS_FROTH_TILT, hasBillows)
     + (massGrain.rg - 0.5) * mix(BORE_GRAIN_TILT, MASS_GRAIN_TILT, hasBillows))
     * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN) * mix(BORE_TILT, 1.0, hasBillows);
   float massOpenness = mix(0.6 * massFroth.a + 0.4 * massGrain.a,

@@ -212,7 +212,7 @@ void main() {
   inView.xy += corner * vec2(wide, size);
   gl_Position = projectionMatrix * inView;
   // Drawn over the water it lies on: its depth is tested as if it stood its own radius nearer the eye.
-  vec4 nearer = projectionMatrix * vec4(inView.xy, min(inView.z + size + 0.45 * waveHeight * step(1e-4, size), -0.1), 1.0);
+  vec4 nearer = projectionMatrix * vec4(inView.xy, min(inView.z + size + 0.95 * waveHeight * step(1e-4, size), -0.1), 1.0);
   gl_Position.z = mix(gl_Position.z, nearer.z / max(nearer.w, 0.1) * gl_Position.w, step(1.0, gl_Position.w));
 
   float ofKind = fract(ownKind * 7.0 + 0.31);

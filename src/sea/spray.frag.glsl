@@ -6,6 +6,7 @@ uniform float uNight;
 varying float vOpacity;
 varying float vIsMist;
 varying float vOwnNumber;
+varying float vDotsAcross;
 
 #include "foam-in-this-light"
 #include "../shaders/shared/noise"
@@ -16,6 +17,9 @@ varying float vOwnNumber;
 // disc, and a wave threw up snow.)
 const float DROPLET_CELLS = 11.0;
 const float DROPLET_WIDEST = 0.34;
+// One that would be narrower on the screen than this many dots is drawn that wide, and the fainter for it: drawn as it
+// was, a far handful was a square of single hard dots.
+const float DROPLET_DOTS_AT_LEAST = 1.3;
 // A puff of mist is torn: its pattern has this many lumps across it, and it is clear below the first of these numbers
 // of the pattern, at its thickest above the second.
 const float MIST_LUMPS = 4.5;
@@ -27,8 +31,10 @@ float dropletsHere(vec2 place) {
   vec2 lies = vec2(hash(own), hash(own + 13.7));
   // (one cell in two is empty, and they thin out towards the edge, so that no handful is a square of dots)
   float wide = DROPLET_WIDEST * max(1.6 * hash(own + 5.1) - 0.6, 0.02);
-  vec2 inCell = fract(place * DROPLET_CELLS) - mix(vec2(wide), vec2(1.0 - wide), lies);
-  return (1.0 - smoothstep(0.4 * wide, wide, length(inCell))) * (1.0 - smoothstep(0.15, 0.5, length(place - 0.5)));
+  float drawnWide = clamp(DROPLET_DOTS_AT_LEAST * DROPLET_CELLS / max(vDotsAcross, 1.0), wide, 0.5);
+  vec2 inCell = fract(place * DROPLET_CELLS) - mix(vec2(drawnWide), vec2(1.0 - drawnWide), lies);
+  float thinned = wide * wide / (drawnWide * drawnWide);
+  return thinned * (1.0 - smoothstep(0.4 * drawnWide, drawnWide, length(inCell))) * (1.0 - smoothstep(0.15, 0.5, length(place - 0.5)));
 }
 
 float mistHere(vec2 place) {

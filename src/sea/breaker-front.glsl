@@ -101,6 +101,19 @@ float stageOfLip(float crestStage, float alongCrest) {
 // The place on the front that is the lip's tip.
 const float LIP_TIP = 0.14 + (0.80 - 0.14) * 0.5 * (SHAPE_UNDERSIDE_ENDS + SHAPE_TIP_ENDS);
 
+// The crest is no ruled line: small waves ride over it with the wind, and it stands in peaks so many metres apart, the
+// broad and the short ones. By up to half this much of the wave's height, in a calm and in a high wind. (No shorter: the
+// mesh's columns are 0.4 m apart.) The whole wave is so much higher or lower there, by how high up it a place lies: the
+// crest's own rows alone stood out of the water behind them as a blade.
+const vec2 CREST_CHOP = vec2(0.10, 0.30);
+const vec2 CREST_CHOP_ACROSS = vec2(2.6, 1.1);
+const vec2 CREST_CHOP_CHANGES = vec2(0.6, 1.1);
+float chopOnCrest(float alongCrest, float windStrength) {
+  float peaks = 0.6 * noise(vec2(alongCrest / CREST_CHOP_ACROSS.x, uTime * CREST_CHOP_CHANGES.x))
+    + 0.4 * noise(vec2(alongCrest / CREST_CHOP_ACROSS.y + 9.0, uTime * CREST_CHOP_CHANGES.y)) - 0.5;
+  return peaks * mix(CREST_CHOP.x, CREST_CHOP.y, windStrength);
+}
+
 // How far white water stands out of its cross-section here, in wave heights.
 float billowsStandOut(float direction, float alongTheSection) {
   return BILLOWS_STAND * (texture2D(uBillows, billowsPlace(direction, alongTheSection)).b - BILLOWS_USUAL);
