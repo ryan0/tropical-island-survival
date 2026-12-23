@@ -11,8 +11,8 @@ wave as well as the smaller waves, lapping on shore, and ocean/water rendering i
 water's surface*: done, "looking great both on phone and browser". Then speed, which he asked for next, for the phone was
 at about 40 looking out to sea: a first pass is in ("The sea's surface, and speed", at the end of "The breaking wave, rebuilt").
 (3) *The details of the water*, in his words "where the water meets the shore, water behind the reef, details of the
-foam/mist etc". The ocean's beach is done and waits for his eye ("The waves on the shore", at the end of "The breaking wave, rebuilt"). Left: small
-lapping waves on the lagoon in every wind, a shape of its own for the shore break on the sheltered side, the strong cyan behind the reef, foam and mist.
+foam/mist etc". The ocean's beach and the lagoon's ripples in a light wind are done and wait for his eye ("The waves on the shore", at the end of
+"The breaking wave, rebuilt"). Left: a shape of its own for the shore break on the sheltered side, the strong cyan behind the reef, foam and mist.
 **What to do first:** his notes on the shore; then speed, which is still the task. He read the phone after the first pass: about 42 on the shore looking out, and as low as 30
 looking back at the shore from the water (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", has the readings, what they
 rule out, and the three recordings he is to make next). They will say which part of the sea's shader after the mirror costs at least 8 ms;
@@ -1550,14 +1550,14 @@ grey puffs that read as discs.
 ### The waves on the shore (23 December 2026)
 
 Ryan, stepping away for two hours: "I recommend refining the waves crashing on shore but it is up to you". `DECISIONS.md`, 111 to
-117. Before, a wave ran in as a pale blue-green roll and faded into the sand. Now it is white and torn to the beach, and hands
+119. Before, a wave ran in as a pale blue-green roll and faded into the sand. Now it is white and torn to the beach, and hands
 over to a clear sheet that runs up with froth at its front, lace behind it and a net of light under it, slides back, and leaves the sand
 wet as high as the largest waves of late have come. The next wave's front runs up over the last one's sheet. It was looked at
 in stills and films, at noon, with the sun low, at midnight, in four winds (none, 0.4, 0.66, 0.9) and on five beaches, and held to
 `maldives-eriyadu-wet-coral-sand-at-swash`.
 
-*What it costs:* this machine's card draws the beach in the time it took, within 6 in the hundred (looking out 6 more, at one's feet 5 more, along the
-beach 4 less). A saving of a third at one's feet, read on the way, was not real: in that run the two builds were not timed at the same moment of
+*What it costs:* this machine's card draws the beach in the time it took, within 9 in the hundred (looking out 9 more, at one's feet 2 more, along the
+beach 5 less). A saving of a third at one's feet, read on the way, was not real: in that run the two builds were not timed at the same moment of
 the wave. Views are compared within one run, and a surprising figure is read twice.
 
 *A fresh critic, shown an earlier state of it beside the photographs,* passed none of six pictures. Mended since: the solid white roll, squiggles for lace, a sheet

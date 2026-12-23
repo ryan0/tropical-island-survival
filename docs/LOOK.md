@@ -248,7 +248,8 @@ No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
 *References:* a lagoon with sand islets from the air; a gentle shore where clear water thins to nothing over
 white sand; a leaning palm over the water's edge.
 
-*Approved:* no surf. A film of water laps a hand's breadth up the sand and slides back. From a medium wind small
+*Approved:* no surf. A film of water laps a hand's breadth up the sand and slides back. (In a light wind ripples a finger or two high come in too,
+since 23 December 2026: Ryan has not seen them yet.) From a medium wind small
 waves come in every couple of seconds, in stretches a few metres long and at a slant, break a step or two out and
 run up as a foamy sheet with an uneven edge. In a high wind they have real height and come in sets.
 

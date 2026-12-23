@@ -10,6 +10,9 @@
 
 #ifdef SWASH_KEPT
 
+// How wet the swash has made the sand here, 0 to 1: sandWithSwash says, for whoever draws the sand's relief.
+float wettedBySwash = 0.0;
+
 // How far its edge strays from a level line, in shares of its height: in tongues some strides across, in lobes within
 // them, and in the finest a hand across. (Cells a metre.)
 const vec3 TONGUES_A_METRE = vec3(0.21, 0.85, 3.1);
@@ -166,6 +169,7 @@ vec3 sandWithSwash(vec3 sand, vec2 xz, float height, float roundTheShore, vec2 o
   float wetEdge = sheetEdgeAt(alongTheEdge * 0.5, before.w, 0.0);
   float wet = 1.0 - smoothstep(-0.015, 0.02 + 0.3 * soft, height - wetEdge);
   sand *= mix(vec3(1.0), WET_SAND, wet);
+  wettedBySwash = wet;
   float agoHighest = (on - 1.0) * SHEET_SLIDES_FOR_ONE * sqrt(max(reach, 1e-4));
   vec2 trace = max(traceOfSheet(alongTheEdge, height, reach, on < 1.0 ? -1.0 : agoHighest, number, soft),
     traceOfSheet(alongTheEdge, height, before.x, before.y, before.z, soft));

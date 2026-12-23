@@ -77,8 +77,6 @@ const float LAGOON_RUN_UP = 0.42;
 // the numbers in "Wet sand towards the water", which they bound.
 const float WETTED_FROM = -0.4;
 const float WETTED_TO = 1.0;
-// The swash packs the ocean beach flat up to this height, where loose sand begins.
-const float PACKED_TO_BY_SWASH = 0.46;
 // The beach's loose dry sand lies no higher than this.
 const float LOOSE_SAND_TO = 2.1;
 
@@ -536,7 +534,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
   // light they take (netOfLight, below: so that there is none of it in a shadow), and a little less of the sky's.
   // (It was soft ovals worked out one by one, shaded into the sand's colour: from standing height the beach was
   // plaster, and with the sun low, when a real one is all light and shade, it was the same plaster.)
-  float loose = smoothstep(0.0, 0.32, height + zoneWander * 0.2 - mix(PACKED_TO_BY_SWASH, 0.30, lagoonSide))
+  float loose = smoothstep(0.30, 0.62, height + zoneWander * 0.2)
     * mix(1.0, INLAND_RELIEF, smoothstep(1.75, LOOSE_SAND_TO, height));
   sand *= mix(1.0, LOOSE_SAND_PALENESS, loose);
 #ifndef INTO_SEA_PICTURE
@@ -653,7 +651,10 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     if (lagoonSide < 0.99) {
       vec3 withSwash = sandWithSwash(sand, xz, height, roundTheShore, xz / max(length(xz), 1e-3), normalize(toCamera),
         towardsSun, uDaylight);
-      sand = mix(sand, withSwash, (1.0 - lagoonSide) * smoothstep(WETTED_FROM, WETTED_FROM + 0.2, height));
+      float drawnBySwash = (1.0 - lagoonSide) * smoothstep(WETTED_FROM, WETTED_FROM + 0.2, height);
+      sand = mix(sand, withSwash, drawnBySwash);
+      // (what the swash has wetted it has washed flat)
+      sunOnSlopes *= 1.0 - drawnBySwash * wettedBySwash;
     }
     #endif
 

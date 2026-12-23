@@ -791,3 +791,9 @@ the git tag `build-78`.
     Beyond about 26 m off the beach the old rule stands, and the change from one to the other wanders so that no line shows.
 117. **Froth on the sand is a heap of bubbles** (23 December 2026; `FROTH_CREVICES` in `swash-on-sand.glsl`). It was a smooth ribbon. The
     foam picture's net, read at two sizes, is now the dark between lumps and between the bubbles on them, and cuts the froth's edge as well as shading it.
+118. **The lagoon's shore has ripples in a light wind** (23 December 2026; `LAGOON_RIPPLES` in `lagwave.glsl`). Its waves came only from a wind of
+    0.4 up, and below that its edge was a still line. Now they begin with the first breath of wind, at three tenths of a medium wind's waves, and
+    are what they were from 0.66 (the usual breeze) up. No wind still leaves it glass.
+119. **Sand is flat where the swash has wetted it, and nowhere else** (23 December 2026; `wettedBySwash`). For an hour the loose sand began higher up the
+    ocean's beach, to keep its dimples out of the wet: between the two lay some strides of bare, burnt white. The height is what it was, and the
+    swash itself says what it has washed flat.
