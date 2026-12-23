@@ -62,6 +62,9 @@ export const sprayConfig = {
     startAt: [0.7, 1.15],
     thrownUpAt: [0.9, 2.7],
     thrownOnAt: [2.5, 5],
+    /** So far apart at most (metres), and so large: many fine and a few coarse. */
+    scatter: 3,
+    dropletSize: [0.018, 0.085],
   },
 
   landingLip: {
@@ -79,6 +82,9 @@ export const sprayConfig = {
     dropletsStartAt: [0.4, 1.1],
     /** They are thrown up between these speeds (metres a second, for a wave a metre high). */
     dropletsThrownUpAt: [1.1, 3],
+    /** So far apart at most (metres), and so large: many fine and a few coarse. */
+    scatter: 2.4,
+    dropletSize: [0.018, 0.075],
   },
 
   fallingLip: {

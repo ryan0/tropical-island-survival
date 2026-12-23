@@ -88,6 +88,10 @@ const vec2 LIP_THINS = vec2(0.10, 0.55);
 const vec4 LIP_TEARS = vec4(0.45, 0.72, 0.84, 0.94);
 // The face is in the lip's shade from so far short of its tip, to so far beyond it, in wave heights.
 const vec2 UNDER_LIP_FADES = vec2(0.10, 0.35);
+// The hollow closes between these moments of the wave's own clock.
+const vec2 HOLLOW_CLOSES = vec2(0.88, 0.98);
+// Its underside is drawn then as the sheet is this far out along it, 0 to 1.
+const float UNDERSIDE_AS_SHEET = 0.55;
 
 // How far ahead of the crest a row lies on the wave model's own surface, in metres: below 0 behind it.
 float liesAhead(float partWay, float waveHeight, float foot) {
@@ -228,6 +232,10 @@ void main() {
   float lipFrom = mix(FRONT_LIES.x, FRONT_LIES.y, SHAPE_FACE_ENDS);
   float onLip = step(lipFrom, partWay) * step(partWay, FRONT_LIES.y);
   float outAlongLip = 1.0 - clamp(fromTip / (0.5 * (FRONT_LIES.y - lipFrom)), 0.0, 1.0);
+  // (As the hollow closes the lip's underside comes out through the sheet before it. It is drawn as that sheet is by
+  // then: clear, as it is nearer the crest, it was a green flap there.)
+  float comesThrough = onLip * step(partWay, LIP_TIP) * smoothstep(HOLLOW_CLOSES.x, HOLLOW_CLOSES.y, crestStage);
+  outAlongLip = max(outAlongLip, UNDERSIDE_AS_SHEET * comesThrough);
   float lipFall = clamp(crestStage, 0.0, 1.0);
   // (sooner where the wind blows it down)
   float blownDown = LIP_BLOWN_WHITE * max(windWith(heading), 0.0);

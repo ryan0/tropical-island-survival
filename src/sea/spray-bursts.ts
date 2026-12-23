@@ -37,7 +37,9 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
     // droplets thrown up and on ahead of the wave.
     fromBurstingCrest({ x, z, surface, inwardX, inwardZ, breakerHeight }) {
       const lift = Math.sqrt(breakerHeight + 0.08);
-      const { startAt, thrownUpAt, thrownOnAt } = config.onCrest;
+      const { startAt, thrownUpAt, thrownOnAt, scatter } = config.onCrest;
+      const [smallest, largest] = config.onCrest.dropletSize;
+      const sizesOver = largest - smallest;
       const lowestStart = startAt[0] * breakerHeight;
       const startsOver = (startAt[1] - startAt[0]) * breakerHeight;
       const slowest = thrownOnAt[0];
@@ -45,14 +47,14 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
       for (let i = 0; i < config.onCrest.droplets; i++) {
         const speed = slowest + random() * speedsOver;
         droplets.launch(
-          x + (random() - 0.5) * 1.6,
+          x + (random() - 0.5) * scatter,
           surface + lowestStart + random() * startsOver,
-          z + (random() - 0.5) * 1.6,
+          z + (random() - 0.5) * scatter,
           inwardX * speed + (random() - 0.5) * 1.6,
           (thrownUpAt[0] + random() * (thrownUpAt[1] - thrownUpAt[0])) * lift,
           inwardZ * speed + (random() - 0.5) * 1.6,
           0.5 + random() * 0.7,
-          0.04 + random() * 0.07,
+          smallest + random() * random() * sizesOver,
           0.06,
           0.85,
         );
@@ -64,19 +66,21 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
       const lift = Math.sqrt(breakerHeight + 0.08);
       const [startLow, startHigh] = config.landingLip.dropletsStartAt;
       const [slowest, fastest] = config.landingLip.dropletsThrownUpAt;
+      const [smallest, largest] = config.landingLip.dropletSize;
+      const scatter = config.landingLip.scatter;
       const count =
         config.landingLip.fewestDroplets +
         Math.floor(random() * config.landingLip.dropletsPerMetre * breakerHeight);
       for (let i = 0; i < count; i++) {
         droplets.launch(
-          x + inwardX * 0.3 + (random() - 0.5) * 0.9,
+          x + inwardX * 0.3 + (random() - 0.5) * scatter,
           surface + (startLow + random() * (startHigh - startLow)) * breakerHeight,
-          z + inwardZ * 0.3 + (random() - 0.5) * 0.9,
+          z + inwardZ * 0.3 + (random() - 0.5) * scatter,
           inwardX * (1 + random() * 2.4) + (random() - 0.5) * 1.4,
           (slowest + random() * (fastest - slowest)) * lift,
           inwardZ * (1 + random() * 2.4) + (random() - 0.5) * 1.4,
           0.6 + random() * 0.7,
-          0.035 + random() * 0.055,
+          smallest + random() * random() * (largest - smallest),
           0.05,
           0.85,
         );

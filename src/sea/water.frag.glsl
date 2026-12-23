@@ -548,6 +548,12 @@ const float LIP_TORN = 0.16;
 const float LIP_GROOVES = 1.1;
 // The hollow under it is in its shade: so much darker.
 const float UNDER_LIP_DARK = 0.45;
+// Its edge is one bright, ragged line, about so many metres deep, that runs up into the sheet.
+const float LIP_EDGE_DEEP = 0.35;
+// (and no more than the outer part of a lip that has only begun to fall: all of it, it was white tape)
+const vec2 LIP_EDGE_FROM = vec2(0.60, 0.92);
+// (It comes as the lip grows so long, in wave heights: until then the lip's edge is the loose froth of surf-cloud.vert.glsl.)
+const vec2 LIP_EDGE_COMES = vec2(0.60, 1.05);
 
 // Light bends as it enters water: the sine of its angle to the surface's normal shrinks by this (1 / 1.33).
 const float INTO_WATER = 0.75;
@@ -1279,12 +1285,21 @@ void main() {
     + 0.5 * (lipOpenness - 0.6) + LIP_STRANDS_LIT * (lipStrand - 0.5), 0.0, 1.0);
   float ofLip = max(vLip.z, 0.0) * awayFromSeam;
   float underLip = smoothstep(0.0, 1.0, -vLip.z) * awayFromSeam;
+  // (how long the lip hangs, in wave heights: the metres from its tip over the share of it that they are)
+  float lipHangs = (vLip.y + 0.03 * vWaveAhead.y) / ((1.0 - vLip.x + 0.02) * max(vWaveAhead.y, 0.1));
+  float lipEdgeHere = LIP_EDGE_DEEP * (0.25 + 1.5 * lipFroth.a * (0.4 + 1.2 * lipBroad.b));
+  float lipEdge = ofLip * (1.0 - smoothstep(0.3, 1.0, vLip.y / lipEdgeHere))
+    * smoothstep(LIP_EDGE_FROM.x, LIP_EDGE_FROM.y, vLip.x + 0.3 * (lipFroth.a - 0.5))
+    * smoothstep(LIP_EDGE_COMES.x, LIP_EDGE_COMES.y, lipHangs) * mix(0.55, 1.0, smoothstep(0.3, 0.6, lipOpenness));
+  lipWhite = max(lipWhite, lipEdge);
+  lipLit = max(lipLit, lipEdge);
   float tornBack = LIP_TORN * (0.6 * lipFroth.a + 0.4 * lipBroad.b) * vLip.w;
   if (vLip.w > 0.05 && vLip.x > 1.0 - tornBack) discard;
   float lipGroove = (0.6 * (lipFine.r - 0.5) + 0.7 * (lipBroad.r - 0.5)) * ofLip * (1.0 - smoothstep(0.15, 0.6, vLip.x));
   #else
   float ofLip = 0.0;
   float underLip = 0.0;
+  float lipEdge = 0.0;
   float lipWhite = 0.0;
   float lipLit = 1.0;
   float lipGroove = 0.0;
@@ -2109,7 +2124,7 @@ void main() {
       foam *= mix(mix(THIN_FOAM_HIDES, THIN_FOAM_HIDES_ON_SAND, onSand), 1.0, max(thickFoam, whiteMass));
       // (And it hides all that is behind it: the glints of the water, through a cover not quite whole, were threads in it.)
       foam = max(foam, smoothstep(0.5, 0.9, whiteMass));
-      vec3 foamThickness = mix(mix(THIN_FOAM, FLAT_FOAM, thickFoam), vec3(1.02), whiteMass);
+      vec3 foamThickness = mix(mix(THIN_FOAM, FLAT_FOAM, thickFoam), vec3(1.02), max(whiteMass, lipEdge));
       // (the foam is lit as a rougher surface than the water: the ripples' tilt counts for more close up, and the lace
       // and the streaks give it lumps of its own)
       vec3 rippleTilt = vec3(-foamSlope.x, 0.0, -foamSlope.y)

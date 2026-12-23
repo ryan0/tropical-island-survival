@@ -58,11 +58,13 @@ const float ROLLER_STANDS_OUT = 0.22;
 // and goes (the lip lands at 1).
 const vec2 FROTH_RADIUS = vec2(0.035, 0.075);
 const float FROTH_AT_LEAST = 0.05;
-const float FROTH_THICK = 0.68;
+const vec2 FROTH_THICK = vec2(0.68, 0.28);
 const float FROTH_BACK = 0.05;
 const float FROTH_HANGS = 0.02;
 // (and so many times as wide as high)
 const float FROTH_WIDE = 2.6;
+// (thick at first and thin later, between these moments: the sheet has a bright edge of its own by then)
+const vec2 FROTH_THINS = vec2(0.35, 0.75);
 const vec4 FROTH_COMES = vec4(0.04, 0.34, 0.94, 1.0);
 // A bore this high, in metres, begins to have them, and one this high has them all.
 const vec2 ROLLERS_FROM = vec2(0.10, 0.30);
@@ -162,7 +164,8 @@ void main() {
   float climbed = whiteHasClimbed(crestStage, frontHeight) * ofSplash;
   float rollerThick = ROLLER_THICK * max(stoodUp * climbed, ofWhiteWater * mix(1.0, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
     * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(1.0, 1.06, crestStage + wavesAgo);
-  float frothThick = FROTH_THICK * stoodUp * smoothstep(FROTH_COMES.x, FROTH_COMES.y, stageHere)
+  float frothThick = mix(FROTH_THICK.x, FROTH_THICK.y, smoothstep(FROTH_THINS.x, FROTH_THINS.y, stageHere)) * stoodUp
+    * smoothstep(FROTH_COMES.x, FROTH_COMES.y, stageHere)
     * (1.0 - smoothstep(FROTH_COMES.z, FROTH_COMES.w, crestStage));
   rollerThick = mix(rollerThick, frothThick, isFroth);
 

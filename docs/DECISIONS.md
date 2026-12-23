@@ -586,8 +586,10 @@ the git tag `build-78`.
 80. **The falling lip is a sheet drawn out in strands** (22 December 2026; `LIP_*` in `water.frag.glsl`). Four ways were
     tried. Veils of white on clear water were strokes of a brush; threads side by side were a fence; lumps of the
     billows' picture were plaster. What reads as falling water is long strands down the whole of the fall, uneven, with
-    lumps among them and clear water in the gashes. Its edge is froth: the cloud's puffs that have nothing to do before
-    the lip lands hang along it as drops.
+    lumps among them and clear water in the gashes. Its edge is loose froth as it leaves the crest (the cloud's puffs,
+    which have nothing to do before the lip lands) and, as the sheet is drawn out, one bright ragged line of the sheet's
+    own that runs up into it. Froth all the way down was popcorn; the line from the start was white tape. As the hollow
+    closes, the lip's underside comes out through the sheet, and is drawn as the sheet there: clear, it was a green flap.
 81. **Spray ends in drops, never in haze** (22 December 2026; `SPECK*` in `surf-cloud.frag.glsl`). Where a puff is thin
     it is specks, a set number of the screen's dots across whatever the distance, and no larger than a centimetre close
     to. They are over the cloud's top, all along the lip's edge, and at the cloud's foot, where they are in the light:
@@ -595,7 +597,8 @@ the git tag `build-78`.
     their own along it (cotton wool); drops drawn on the water before it (scraps of paper); drops laid one to a square
     (their grid showed). Between a puff's size and a drop's it has clots and hollows, from the billows' picture: without
     them it was speckled fog. The mist that `spray-bursts.ts` drew over the break is gone; the cloud owns it.
-    Loose drops are thrown just clear of the cloud: faster, they hung in the empty sky like snow.
+    Loose drops are thrown just clear of the cloud, many fine and a few coarse: faster and all of a size, they hung in
+    the empty sky like snow.
 82. **The still water before a wave shows the wave** (22 December 2026; `MIRRORED_*` in `water.frag.glsl`). Worked out,
     not read from a picture, and only where it could be seen: the shader already reads its 13 pictures.
 83. **Water mirrors the clouds run together** (22 December 2026). The sky's picture is read from its softer copies, by how
