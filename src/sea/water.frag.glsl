@@ -233,9 +233,19 @@ const vec3 SHADED_FOAM = vec3(0.76, 0.85, 0.90);
 // The broad net of the foam's lace: so many of its tiles to a metre; and how far the small net gives way to it where
 // its meshes stand open.
 const float BROAD_LACE_A_METRE = 0.062;
+const float LACE_BENDS_A_METRE = 0.027;
+const float LACE_BENDS_BY = 0.22;
+const float THREADS_THIN_TO = 0.62;
+const float STRUNG_ACROSS = 0.75;
 const float SMALL_LACE_GIVES_WAY = 0.85;
-// Foam lying on the sea is this thin in the thinnest stretches of it, as a share of the thickest.
-const float FOAM_THINS_TO = 0.66;
+// Foam lying on the sea is this thin in the thinnest stretches of it, as a share of the thickest; but not what a wave has
+// just left, which is thicker than this and white all through.
+const float FOAM_THINS_TO = 0.80;
+const vec2 FOAM_IS_FRESH = vec2(0.62, 0.85);
+// The net is seen as threads from this near and as a veil from this far (metres); and its threads grow soft with
+// distance, this much as fast as the small lace does. (As a veil from nearer, the foam was pale blobs from above.)
+const vec2 LACE_SEEN_FROM = vec2(60.0, 220.0);
+const float LACE_SOFTENS = 0.3;
 // The broad net's threads run where its pattern is above the first of these, and are whole at the second.
 const vec2 BROAD_LACE_THREADS = vec2(0.30, 0.95);
 // On the sheet of water that runs up the sand - water shallower than the first of these depths, and not at all
@@ -424,18 +434,25 @@ const vec2 HEAP_SHOWS_FROM = vec2(0.0, 0.8);
 const vec2 BORE_HAS_BILLOWS = vec2(0.35, 0.85);
 const float BORE_GRAIN_TILT = 0.45;
 // Its foot lies so many times its height ahead of its crest, but within these (metres); the billows bulge it out and in
-// by so many metres, on a low one and on a high; and it is heaped as far behind the crest as between these, for a low
-// one; from there the foam lies on the water.
+// by so many metres, on a low one and on a high; and it is heaped as far behind the crest as between these, or so many
+// times as far, on a low one and on one a metre high; from there the foam lies on the water.
 const float BORE_FOOT = 2.1;
 const vec2 BORE_FOOT_WITHIN = vec2(0.6, 1.9);
 const vec2 BORE_BULGES = vec2(1.3, 1.9);
 const vec2 BORE_HEAPED_TO = vec2(0.2, 1.8);
-// It is white where the wave model says the wave is so much so, and is left to the shore's own rules this near the
-// beach (metres).
-const vec2 BORE_WHITE_FROM = vec2(0.25, 0.65);
+const vec2 BORE_HEAPED_BY = vec2(0.8, 2.0);
+// It is white where the wave model says the wave is so much so, a line this much as wide as it will be, and is at its
+// full width where the wave is as white as the last of these; it is left to the shore's own rules this near the beach
+// (metres). (White at its full width from the first, a bore ended along its crest as bluntly as a sausage.)
+const vec2 BORE_WHITE_FROM = vec2(0.20, 0.42);
+const vec2 BORE_SPREADS = vec2(0.30, 0.95);
+const float BORE_STARTS_NARROW = 0.28;
 const vec2 BORE_ENDS_OFF_BEACH = vec2(4.0, 9.0);
+// From one bore to the next the metres behind the crest change by so many for each metre, or more.
+const vec2 BORE_LEAPS = vec2(1.6, 2.2);
+const vec2 WHITE_ACROSS_LEAP = vec2(0.50, 0.75);
 // It is thick here and thin some metres on: by so much, in stretches so many to the full turn.
-const float BORE_UNEVEN = 0.9;
+const float BORE_UNEVEN = 1.7;
 const float BORE_UNEVEN_ROUND = 330.0 / FULL_TURN;
 // Its front leans the light by so much; the billows tilt it more than they do the big wave, and it is darker by so much
 // deep between them.
@@ -473,7 +490,7 @@ const vec3 LIP_SHADED = vec3(0.66, 0.80, 0.83);
 const vec3 LIP_CLEAR_WATER = vec3(0.34, 0.63, 0.67);
 const float LIP_CLEAR = 0.40;
 // Its edge is torn as it falls: up to so much of the way back from its tip.
-const float LIP_TORN = 0.24;
+const float LIP_TORN = 0.16;
 // How steeply the grooves tilt the water where it bends over.
 const float LIP_GROOVES = 1.1;
 
@@ -1096,7 +1113,10 @@ void main() {
   vec2 laceTurnedForSmall = vec2(laceFrom.x * 0.28 + laceFrom.y * 0.96, -laceFrom.x * 0.96 + laceFrom.y * 0.28);
   vec4 foamSmall = texture2D(uDetail, laceTurnedForSmall * 0.23 + uTime * vec2(0.031, 0.017));
   // (and a broad one, with holes a stride and more across, which shows from as far as foam is seen at all)
-  vec4 foamBroad = texture2D(uDetail, laceTurnedForSmall.yx * BROAD_LACE_A_METRE + uTime * vec2(0.004, 0.006));
+  // (bent by a broader reading still: straight, its meshes were all of a size, a giraffe's skin)
+  vec4 laceBends = texture2D(uDetail, laceTurnedForSmall * LACE_BENDS_A_METRE + 0.31);
+  vec4 foamBroad = texture2D(uDetail, laceTurnedForSmall.yx * BROAD_LACE_A_METRE + LACE_BENDS_BY * (laceBends.rg - 0.5)
+    + uTime * vec2(0.004, 0.006));
   #else
   vec4 foamSmall = ripplesSmall;
   #endif
@@ -1206,18 +1226,33 @@ void main() {
   float boreBulge = mix(BORE_BULGES.x * (0.8 * massFroth.a + 0.2 * massGrain.a - 0.5),
     BORE_BULGES.y * (0.6 * massPuffs.a + 0.3 * massFroth.a + 0.1 * massGrain.a - 0.5), hasBillows);
   float boreThick = noise(vec2(directionOfCrest * BORE_UNEVEN_ROUND, 0.31 * vBore.y + 7.3)) - 0.5;
+  // (Between two bores the metres behind the crest leap from one's to the other's, and a triangle that spans the leap
+  // passes a crest that is not there: a line of white across bare water. In truth they run a metre for each metre. So in
+  // such a triangle the metres are not gone by: where both crests are close by it is white, else it is not.)
+  float metresRun = max(abs(dFdx(vBore.y)) / max(length(dFdx(vWaterAtRest)), 1e-5),
+    abs(dFdy(vBore.y)) / max(length(dFdy(vWaterAtRest)), 1e-5));
+  float boreLeaps = smoothstep(BORE_LEAPS.x, BORE_LEAPS.y, metresRun);
   float boreHere = awayFromSeam * smoothstep(BORE_ENDS_OFF_BEACH.x, BORE_ENDS_OFF_BEACH.y, metresOffBeach);
-  float boreFoot = clamp(BORE_FOOT * vBore.z, BORE_FOOT_WITHIN.x, BORE_FOOT_WITHIN.y);
+  // (It starts as a line along the crest and spreads from there, down the front and back: the lumps in its edges with it.)
+  float boreSpread = smoothstep(BORE_SPREADS.x, BORE_SPREADS.y, vBore.x);
+  boreBulge *= mix(BORE_STARTS_NARROW, 1.0, boreSpread);
+  boreThick *= mix(BORE_STARTS_NARROW, 1.0, boreSpread);
+  float boreFoot = clamp(BORE_FOOT * vBore.z, BORE_FOOT_WITHIN.x, BORE_FOOT_WITHIN.y)
+    * mix(BORE_STARTS_NARROW, 1.0, boreSpread);
+  float boreHeapedBy = mix(BORE_STARTS_NARROW, mix(BORE_HEAPED_BY.x, BORE_HEAPED_BY.y, smoothstep(0.3, 1.0, vBore.z)),
+    boreSpread);
   float behindFoot = vBore.y + boreFoot + boreBulge + BORE_UNEVEN * boreThick;
-  float boreWhite = boreHere * smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, vBore.x + 0.4 * boreBulge + 0.6 * boreThick)
+  float boreWhite = smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, vBore.x + 0.4 * boreBulge + 0.6 * boreThick)
     * smoothstep(0.08, 0.25, vBore.x)
     * smoothstep(-0.05, 0.10, behindFoot)
-    * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, vBore.y - boreBulge - 2.0 * boreThick));
+    * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, (vBore.y - boreBulge - 2.0 * boreThick) / boreHeapedBy));
+  boreWhite = boreHere * mix(boreWhite, smoothstep(WHITE_ACROSS_LEAP.x, WHITE_ACROSS_LEAP.y, vBore.x), boreLeaps);
   float whiteMass = max(heaped, boreWhite);
   float massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
   // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
   // now taking along, its foot was drawn out into teeth.)
-  float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, vBore.y)) * boreHere * smoothstep(0.02, 0.22, vBore.x) * ofBore;
+  float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, vBore.y)) * boreHere * smoothstep(0.02, 0.22, vBore.x) * ofBore
+    * (1.0 - boreLeaps);
   waveFoam = mix(waveFoam, max(whiteMass, foamLyingHere), aheadOfCrest);
   #else
   vec2 massSlope = vec2(0.0);
@@ -1846,9 +1881,13 @@ void main() {
     // small net fills the meshes of the broad one here, and there leaves them open. With the small one alone a
     // sheet of foam was a honeycomb.)
     float smallNetHere = 1.0 - SMALL_LACE_GIVES_WAY * smoothstep(0.42, 0.58, foamBroad.b);
-    float broadThreads = smoothstep(BROAD_LACE_THREADS.x, BROAD_LACE_THREADS.y, foamBroad.a);
+    // (Its threads are stout here and thin there, and in places the small net is strung across its meshes.)
+    float broadThreads = smoothstep(BROAD_LACE_THREADS.x, BROAD_LACE_THREADS.y, foamBroad.a)
+      * mix(THREADS_THIN_TO, 1.0, smoothstep(0.35, 0.60, laceBends.b));
+    float strungAcross = smoothstep(0.35, 0.95, foamSmall.a) * smoothstep(0.45, 0.62, laceBends.a);
+    broadThreads = max(broadThreads, STRUNG_ACROSS * strungAcross);
     laceNear = max(0.9 * broadThreads, laceNear * smallNetHere);
-    laceFar = mix(laceFar, 0.08 + 0.50 * broadThreads + 0.36 * foamBroad.b, 0.8);
+    laceFar = mix(laceFar, 0.05 + 0.78 * broadThreads + 0.14 * foamBroad.b, 0.9);
     #endif
     laceNear = laceNear * 0.6 + (foamSmall.b + foamFine.b) * 0.2;
     float lace = mix(laceNear, laceFar, smoothstep(8.0, 30.0, cameraDistance)) * 0.62 + shoreStreak * 0.38;
@@ -1884,7 +1923,8 @@ void main() {
         #ifdef WATER_STANDS_STEEP
         // (Lying foam is thick here and thin a stride away: thick everywhere, it was a sheet of paper. Not the white
         // mass nor what the lip has just made, which is white all through.)
-        float lies = (1.0 - whiteMass) * (1.0 - steep) * (1.0 - onSand);
+        float lies = (1.0 - whiteMass) * (1.0 - steep) * (1.0 - onSand)
+          * (1.0 - smoothstep(FOAM_IS_FRESH.x, FOAM_IS_FRESH.y, waveFoam));
         foamAmount *= mix(1.0, mix(FOAM_THINS_TO, 1.0, smoothstep(0.40, 0.62, foamBroad.b)), lies);
         #endif
         // the sheet of water sliding up and down the sand carries a white edge and a little lace, not a grey veil
@@ -1892,10 +1932,10 @@ void main() {
         foamAmount *= mix(0.3, 1.0, offTheSheet);
         float threshold = mix(laceThreshold(foamAmount), laceThresholdOnSand(foamAmount), onSand);
         whiteLaceThreshold = max(threshold, -0.05);
-        foam = foamAsLace(foamAmount, threshold, lace, cameraDistance);
+        foam = foamAsLace(foamAmount, threshold, lace, LACE_SOFTENS * cameraDistance);
         // from far off the lace is too fine to see: thin foam then reads as a pale veil, patchier where it is thinner
         float veil = clamp(foamAmount * (0.30 + 1.1 * lace), 0.0, 1.0);
-        foam = mix(foam, veil, smoothstep(12.0, 55.0, cameraDistance) * offTheSheet);
+        foam = mix(foam, veil, smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.y, cameraDistance) * offTheSheet);
         foam = max(foam,
           smoothstep(mix(0.72, 0.86, onSand), 1.0, max(foamAmount, foamOfWaves * max(whiteMass, steep))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, lace)));
         // a line of foam at the very edge of moving water (not round a still puddle lying in a dip in the sand)

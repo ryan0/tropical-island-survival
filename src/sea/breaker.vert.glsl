@@ -63,10 +63,6 @@ const float SLOPE_STEP = 0.15;
 const float LIP_SHEET = 0.14;
 const float CREST_THICK = 0.22;
 const float BODY_WIDENS = 2.6;
-// The lip falls unevenly along the crest: by up to half this much of its fall sooner or later, in stretches this many
-// metres long. (Not in shorter ones: the mesh's columns draw those as stairs.)
-const float LIP_UNEVEN = 0.26;
-const float LIP_UNEVEN_ACROSS = 3.4;
 // Its very edge is so white as soon as it is thrown.
 const float LIP_EDGE_WHITE = 0.62;
 // Thrown and fallen, the lip is so many wave heights long from the crest to its tip; and what is drawn on it is drawn
@@ -105,12 +101,8 @@ void main() {
   vec2 heading = crestPlace.yz;
   vec2 crestPoint = outwards * crestPlace.x;
   vec4 breaking = breakingAt(crestPoint, uTime);
-  // (The lip is not thrown all along at once: here a stretch of it is a little ahead and there one hangs back, and its
-  // edge comes down as a ragged fringe.)
-  float lipInTheAir = smoothstep(0.0, 0.35, breaking.x) * (1.0 - smoothstep(0.8, 1.0, breaking.x));
   float alongCrest = th * crestPlace.x;
-  float crestStage = breaking.x
-    + LIP_UNEVEN * lipInTheAir * (noise(vec2(alongCrest / LIP_UNEVEN_ACROSS, 3.1)) - 0.5);
+  float crestStage = stageOfLip(breaking.x, alongCrest);
   float plunging = breaking.y;
   float waveHeight = max(breaking.z, 0.1);
   float hollowness = hollownessOf(breaking.w, heading);
@@ -133,6 +125,7 @@ void main() {
   float stoodUp = standsAsBreaker(crestStage) * plunging * isHeld;
   float landed = landedAt(crestStage);
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
+  onFront.x += lobeOfMass(alongCrest, partWay, crestStage);
   float ofFront = stoodUp * smoothstep(FRONT_LIES.x, FRONT_LIES.x + LEAVES_OVER, partWay)
     * step(partWay, FRONT_LIES.y);
   vec2 frontPlace = crestPoint + heading * onFront.x * waveHeight;
@@ -197,8 +190,7 @@ void main() {
   // (The white mass's top is not torn into gaps, nor the lip's edge but while it hangs over water, lipTears: this mesh is
   // all the sea there is here, and a gap in it shows the reef through the wave. The cloud gives them their soft edge:
   // surf-cloud.vert.glsl.)
-  float tipAt = mix(FRONT_LIES.x, FRONT_LIES.y, 0.5 * (SHAPE_UNDERSIDE_ENDS + SHAPE_TIP_ENDS));
-  float fromTip = abs(partWay - tipAt);
+  float fromTip = abs(partWay - LIP_TIP);
 
   // Foam. The lip whitens as it falls, from its tip back towards the crest: its edge breaks up, while by the crest it
   // is a clear sheet until it lands. Once it has landed the white spreads from where it landed: the front of the mass
@@ -212,7 +204,7 @@ void main() {
   float lipWhitens = onLip * smoothstep(0.32, 0.92, lipFall * (0.62 + 0.56 * outAlongLip + blownDown));
   float edgeWhitens = LIP_EDGE_WHITE * onLip * smoothstep(0.02, 0.22, lipFall) * smoothstep(0.55, 0.9, outAlongLip);
   lipWhitens = max(lipWhitens, edgeWhitens);
-  float behindTheTip = clamp((partWay - tipAt) / (FRONT_LIES.y - tipAt), 0.0, 1.0);
+  float behindTheTip = clamp((partWay - LIP_TIP) / (FRONT_LIES.y - LIP_TIP), 0.0, 1.0);
   float massWhitens = smoothstep(1.0 + 0.2 * behindTheTip, SHAPE_BURST_FORMED_BY + 0.35 * behindTheTip, crestStage);
   float foam = max(max(lipWhitens, massWhitens) * ofFront, sea.y);
   vWaveState = vec3(foam, offBeachOf(shoreH(atRest.x, atRest.y)), height);

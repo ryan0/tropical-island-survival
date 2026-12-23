@@ -74,6 +74,33 @@ float towerOfMass(float alongCrest, float partWay, float landed) {
   return mix(1.0, mix(TOWERS_STAND.x, TOWERS_STAND.y, towerHere), mayTower);
 }
 
+// And its foot runs out further here than there, in lobes this many metres across, by so much less or more than the
+// cross-section has it, in wave heights: even, it was the edge of a ribbon.
+const vec2 LOBES_REACH = vec2(-0.35, 0.95);
+// They come as the heap runs on, at these stages of the wave's breaking: as soon as the lip lands they were a flat tongue.
+const vec2 LOBES_COME = vec2(1.3, 2.3);
+const float LOBES_ACROSS = 2.6;
+const float LOBES_CHANGE = 0.55;
+float lobeOfMass(float alongCrest, float partWay, float crestStage) {
+  float lobeHere = 0.7 * noise(vec2(alongCrest / LOBES_ACROSS, uTime * LOBES_CHANGE + 17.0))
+    + 0.3 * noise(vec2(alongCrest * 2.3 / LOBES_ACROSS, uTime * 1.7 * LOBES_CHANGE + 5.0));
+  float isLow = 1.0 - smoothstep(FRONT_LIES.x + 0.10, FRONT_LIES.x + 0.34, partWay);
+  return mix(LOBES_REACH.x, LOBES_REACH.y, smoothstep(0.2, 0.8, lobeHere)) * isLow
+    * smoothstep(LOBES_COME.x, LOBES_COME.y, crestStage);
+}
+
+// The lip is not thrown all along at once: here a stretch of it is a little ahead and there one hangs back, and its edge
+// comes down as a ragged fringe. By up to half this much of its fall, in stretches this many metres long. (Not in shorter
+// ones: the mesh's columns draw those as stairs.) The stage of the wave's breaking, as the lip has it here:
+const float LIP_UNEVEN = 0.26;
+const float LIP_UNEVEN_ACROSS = 3.4;
+float stageOfLip(float crestStage, float alongCrest) {
+  float lipInTheAir = smoothstep(0.0, 0.35, crestStage) * (1.0 - smoothstep(0.8, 1.0, crestStage));
+  return crestStage + LIP_UNEVEN * lipInTheAir * (noise(vec2(alongCrest / LIP_UNEVEN_ACROSS, 3.1)) - 0.5);
+}
+// The place on the front that is the lip's tip.
+const float LIP_TIP = 0.14 + (0.80 - 0.14) * 0.5 * (SHAPE_UNDERSIDE_ENDS + SHAPE_TIP_ENDS);
+
 // How far white water stands out of its cross-section here, in wave heights.
 float billowsStandOut(float direction, float alongTheSection) {
   return BILLOWS_STAND * (texture2D(uBillows, billowsPlace(direction, alongTheSection)).b - BILLOWS_USUAL);

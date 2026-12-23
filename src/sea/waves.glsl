@@ -100,6 +100,10 @@ const float ROUND_THE_CREST = 24.0;
 // crest the point lies, negative ahead). It is white within so many metres of its crest only: between two crests the
 // metres leap from one's to the other's, and a triangle that spans the leap passes nought on the way.
 const vec2 BORE_TOLD_WITHIN = vec2(2.8, 4.5);
+// It is this white as it breaks, and goes on to its full white between these (seconds since it broke): its white water
+// spreads by it.
+const float BORE_WHITE_AT_FIRST = 0.12;
+const vec2 BORE_WHITENS_IN = vec2(0.0, 2.8);
 // Of two bores a point goes with the whiter, and of two alike with the one whose crest is nearer. (By their white alone
 // the change from one to the other fell in the midst of both, now at this corner of the mesh and now at the next, and the
 // white there had stairs in it.)
@@ -236,6 +240,7 @@ vec4 waveOfTrain(
     * smoothstep(0.05, 0.30, height) * foamAtWaterline * beatsIn;
 
   float boreIsWhite = whiteWater * smoothstep(0.05, 0.30, height) * foamAtWaterline
+    * mix(BORE_WHITE_AT_FIRST, 1.0, smoothstep(BORE_WHITENS_IN.x, BORE_WHITENS_IN.y, brokeAgo))
     * (1.0 - smoothstep(BORE_TOLD_WITHIN.x, BORE_TOLD_WITHIN.y, abs(fromCrest)));
   vec4 theSurface = vec4(surface, shareWithMetres(foam, height, NO_WAVE_SO_HIGH), stands,
     shareWithMetres(boreIsWhite, fromCrest + 0.5 * ROUND_THE_CREST, ROUND_THE_CREST));
