@@ -51,6 +51,11 @@ const float INLAND_RELIEF = 0.7;
 // The lowest sun it is lit by, as the upward part of the unit vector towards it: lower, every grain would be black on
 // one side.
 const float LOWEST_SUN_ON_SAND = 0.26;
+// Between these heights of the sun (as above) its relief is softened by so much, and no slope loses more of the sun's
+// light than this.
+const vec2 LOW_SUN = vec2(0.28, 0.5);
+const float LOW_SUN_SOFTENS = 0.2;
+const float DARKEST_PIT_IN_LOW_SUN = -0.55;
 // What the sky's light alone shows of it, sun or no sun: the sky is lighter on the sun's side, and a hollow sees less of
 // it than the level sand does.
 const float SKY_FROM_SUNS_SIDE = 0.16;
@@ -504,7 +509,11 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     // (the lamp in the sky: the moon's, once the sun is down)
     vec3 lamp = uSunDirection.y > 0.0 ? uSunDirection : uMoonDirection;
     // (The page's colours are as a screen shows them, where half the light is seven tenths of the number: hence the root.)
-    sunOnSlopes = loose * (sqrt(max(1.0 - dot(slope, lamp.xz) / max(lamp.y, LOWEST_SUN_ON_SAND), 0.0)) - 1.0);
+    sunOnSlopes = sqrt(max(1.0 - dot(slope, lamp.xz) / max(lamp.y, LOWEST_SUN_ON_SAND), 0.0)) - 1.0;
+    // (With the sun low the lit sand all round throws its light into every hollow: less relief than the slopes alone would
+    // give, and no pit with none of the sun's light in it. With none, sand at the feet at sundown was moon dust.)
+    float lowSun = 1.0 - smoothstep(LOW_SUN.x, LOW_SUN.y, lamp.y);
+    sunOnSlopes = loose * max(sunOnSlopes * (1.0 - LOW_SUN_SOFTENS * lowSun), mix(-1.0, DARKEST_PIT_IN_LOW_SUN, lowSun));
     float hollow = 2.0 * scuffed * (looseSandHere.b - 0.5) + (looseSandRolls.b - 0.5);
     sand *= mix(1.0, LOOSE_SAND_PALENESS, loose);
     sand *= 1.0 + loose * (HOLLOW_SEES_LESS_SKY * min(hollow, 0.3) - SKY_FROM_SUNS_SIDE * dot(slope, towardsSun));
@@ -681,6 +690,8 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     vec4 treeCover = texture2D(uTreeCover, xz / TREE_COVER_SPAN + 0.5);
     sand *= mix(vec3(1.0), UNDER_A_SHRUB, treeCover.a * (1.0 - smoothstep(0.0, 0.3, backOfBeach)));
     diffuseColor.rgb = sand;
+    // (and so has little of the relief the sun gives sand in the open: the map darkens the ground where no shadow falls)
+    sunOnSlopes *= mix(1.0, RELIEF_IN_SHADE, treeCover.a);
 
     if (backOfBeach > 0.0) {
       float lushness = turfPatterns.r;
