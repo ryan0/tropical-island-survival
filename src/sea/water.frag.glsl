@@ -285,8 +285,13 @@ const vec3 FLAT_FOAM = vec3(0.84, 0.96, 0.96);
 // in a high wind (the mean square of their slope: some two thirds of what is measured at sea, Cox and Munk's
 // figures, since the ripples that are drawn carry the rest); how many dots of the picture a sparkle's cell is
 // across; and how bright one is.
+// No ripple is seen more nearly edge on than this (the cosine of its angle to the eye).
+const float EDGE_ON = 0.03;
+// A ripple's far side is seen no more nearly edge on than this share of how squarely the level sea is: less, and more of the
+// sky lies in the water.
+const float FAR_SIDES_EDGE_ON = 0.45;
 const float SPARKLE_IN_A_CALM = 0.004;
-const float SPARKLE_BY_WIND = 0.02;
+const float SPARKLE_BY_WIND = 0.009;
 const float SPARKLE_DOTS_ACROSS = 2.4;
 // Sparkles are drawn within the first of these distances of the eye (metres), and none beyond the second.
 const vec2 SPARKLES_SEEN_WITHIN = vec2(90.0, 200.0);
@@ -352,6 +357,8 @@ const vec3 RIPPLES_A_METRE = vec3(0.0245, 0.079, 0.251);
 // The shortest in the picture, at its smallest reading, is so long (m), and there are so many doublings from it to the
 // longest. And so much of the sea's roughness is in ripples that are shorter still, and never drawn.
 const float RIPPLES_FINEST = 0.055;
+// How steep each of the three is.
+const vec3 RIPPLES_STEEP = vec3(0.45, 0.85, 2.3);
 // A fourth reading, for the longest waves of the wind and for its gusts, which run as fast as they do.
 const float LONG_RIPPLES_A_METRE = 0.004;
 const float LONG_RIPPLES_A_SECOND = 0.018;
@@ -388,18 +395,18 @@ const float FACE_LINES_BETWEEN = 0.15;
 const float CALMER_ON_FACES = 0.6;
 const float FACE_RIPPLES_SHADE = 0.65;
 // And it has ripples of its own. (Without them a face was a smooth sheet of coloured glass between a rippled sea before
-// it and a rippled sea behind.) The detail texture read twice more, the second time finer and the other way about, laid
-// out along the shore. How many metres of shore go to a radian; how high a ripple is, as a share of its length (a wave
+// it and a rippled sea behind.) The picture of ripples read twice more, the second time finer and the other way about, laid
+// out along the shore, its waves running up the face. How many metres of shore go to a radian; how high a ripple is, as a share of its length (a wave
 // presses the ripples together up its face: as long one way as the other, they were scratches); how far they lean over
 // to one side; how many times to a metre up the face, broad and fine; how steep they are, and by how much more or less
 // in patches; how much steeper than flat water the face must be for them to begin, and to be all there; and how little
 // of them is left in a calm.
 const float FACE_RIPPLES_ROUND = 300.0;
-const float FACE_RIPPLES_LONG = 0.28;
+const float FACE_RIPPLES_LONG = 0.45;
 const float FACE_RIPPLES_LEAN = 0.14;
-const float FACE_RIPPLES_BROAD = 1.25;
-const float FACE_RIPPLES_FINE = 3.7;
-const vec2 FACE_RIPPLES_STEEP = vec2(1.1, 1.0);
+const float FACE_RIPPLES_BROAD = 0.13;
+const float FACE_RIPPLES_FINE = 0.41;
+const vec2 FACE_RIPPLES_STEEP = vec2(1.2, 1.4);
 const vec2 FACE_RIPPLES_PATCHY = vec2(0.5, 1.4);
 const vec2 FACE_RIPPLES_FROM = vec2(0.02, 0.12);
 // What is drawn on steep water alone (these ripples, the lines up a face, foam that runs down) comes in as it is so steep:
@@ -1336,13 +1343,13 @@ void main() {
     fallingStreak = mix(0.5, faceLines.a * 0.6 + faceLines.b * 0.4, standsUp);
     vec2 broadly = vec2(FACE_RIPPLES_LONG, 1.0) * FACE_RIPPLES_BROAD;
     vec2 finely = vec2(-FACE_RIPPLES_LONG, 1.0) * FACE_RIPPLES_FINE;
-    vec4 faceRipplesBroad = detailAt(onFace * broadly + rippleTime * vec2(0.013, 0.021),
-      onFaceStepX * broadly, onFaceStepY * broadly);
-    vec4 faceRipplesFine = detailAt(onFace * finely + rippleTime * vec2(0.047, 0.031),
-      onFaceStepX * finely, onFaceStepY * finely);
+    vec4 faceRipplesBroad = texture2DGradEXT(uRipples, (onFace * broadly).yx + rippleTime * vec2(0.021, 0.013),
+      (onFaceStepX * broadly).yx, (onFaceStepY * broadly).yx);
+    vec4 faceRipplesFine = texture2DGradEXT(uRipples, (onFace * finely).yx + rippleTime * vec2(0.031, 0.047),
+      (onFaceStepX * finely).yx, (onFaceStepY * finely).yx);
     vec2 outwards = xz / max(distanceFromCentre, 1e-3);
-    vec2 creased = (faceRipplesBroad.rg - 0.5) * FACE_RIPPLES_STEEP.x
-      + (faceRipplesFine.rg - 0.5) * vec2(-1.0, 1.0) * FACE_RIPPLES_STEEP.y;
+    vec2 creased = (faceRipplesBroad.gr - 0.5) * FACE_RIPPLES_STEEP.x
+      + (faceRipplesFine.gr - 0.5) * vec2(-1.0, 1.0) * FACE_RIPPLES_STEEP.y;
     // (their slope along x and z)
     faceRipplesSlope = (outwards * creased.y
       + vec2(-outwards.y, outwards.x) * (FACE_RIPPLES_LONG * creased.x + FACE_RIPPLES_LEAN * creased.y)) * awayFromSeam
@@ -1533,9 +1540,9 @@ void main() {
   // those that show a few metres out and beyond, each drawn out level by the view into a streak of sky or a
   // window to the floor. The small ones are too fine to be made out there, and without the middling ones
   // sheltered water was a smooth sheet from ten metres out.)
-  vec2 largeRipples = (largeSlope * 0.40 + longSlope * LONG_RIPPLES_STEEP * openToWind) * rippleExposure;
-  vec2 mediumRipples = mediumSlope * 0.50 * mix(MIDDLING_RIPPLES_IN_SHELTER, 1.0, rippleExposure);
-  vec2 smallRipples = smallSlope * (0.70 + 0.30 * rippleExposure) * gust;
+  vec2 largeRipples = (largeSlope * RIPPLES_STEEP.x + longSlope * LONG_RIPPLES_STEEP * openToWind) * rippleExposure;
+  vec2 mediumRipples = mediumSlope * RIPPLES_STEEP.y * mix(MIDDLING_RIPPLES_IN_SHELTER, 1.0, rippleExposure);
+  vec2 smallRipples = smallSlope * RIPPLES_STEEP.z * (0.70 + 0.30 * rippleExposure) * gust;
   // The wind ruffles the surface (windOverUsual = 1 in the island's usual breeze): none of it in a calm - the water
   // is glass - and more than usual when it blows fresh. The swell below is not the wind's and stays.
   // (A light air ruffles it nearly as steeply as a breeze does, only in smaller ripples: the steepness of a real
@@ -1633,7 +1640,13 @@ void main() {
   shadedByRipples = ripplesUpFace * smoothstep(0.1, 0.5, steep);
   #endif
   vec3 normal = normalize(shownNormal + rippleTiltsBy);
-  if (dot(normal, towardsCamera) < 0.0) normal = -normal;
+  // (A ripple whose far side is out of the eye's sight is not seen: what is seen there is the next one's brow, all but edge on.
+  // Turned round to face the eye, as the underside of a lip is, such dots mirrored anything: dark specks in rows.)
+  if (dot(shownNormal, towardsCamera) < 0.0) {
+    if (dot(normal, towardsCamera) < 0.0) normal = -normal;
+  } else {
+    normal = normalize(normal + towardsCamera * max(EDGE_ON - dot(normal, towardsCamera), 0.0));
+  }
   // The mirror goes by every ripple: its near side, turned to the eye, is a window into the water, and its far
   // side, turned away, a streak of sky. So clear water does not end at a line where the mirror begins: the streaks
   // of sky start a few metres out, few and far between, and crowd together with distance, as in the photos. (Far
@@ -1641,11 +1654,11 @@ void main() {
   float lookedAlong = 1.0 - clamp(abs(dot(shownNormal, towardsCamera)), 0.0, 1.0);
   // How much sky the surface mirrors. A real sea is too rough to be a perfect mirror even at the horizon.
   // (A ripple's far side takes up less of the eye's view than its near side does, the less the nearer it is to
-  // edge on: it counts for that much less. Without this, water looked along from the beach was all far sides,
-  // and all mirror.)
+  // edge on: so it counts as no more edge on than FAR_SIDES_EDGE_ON has it. Without this, water looked along from the
+  // beach was all far sides, and all mirror.)
   float flatFacesEye = 1.0 - lookedAlong;
   float rippleFacesEye = clamp(dot(normal, towardsCamera), 0.0, 1.0);
-  float facesEye = mix(flatFacesEye, rippleFacesEye, clamp(rippleFacesEye / max(flatFacesEye, 1e-3), 0.0, 1.0));
+  float facesEye = max(rippleFacesEye, flatFacesEye * FAR_SIDES_EDGE_ON);
   // (RIPPLES_SLOPES_SQUARED, above: rougher in a gust's patch, smoother in a slick; in broad patches the size
   // of the gusts themselves, the 37 m reading and the slow one together, so that neither's repeat shows)
   float ruffled = (1.0 - slick) * (0.2 + 1.5 * ripplesLarge.b * (0.5 + windPatches.b));
@@ -1660,7 +1673,9 @@ void main() {
   // (A ray mirrored a little way down into the water, off a ripple, is turned back up to the sky. One mirrored well
   // down - under a lip, or off a face seen from above - meets the sea: there the surface mirrors water like itself.)
   vec3 mirrored = reflect(-towardsCamera, normal);
-  float mirrorsTheSea = smoothstep(0.15, 0.5, -mirrored.y);
+  // (Not off a ripple on level water, however low its far side sends the eye's line: that meets the next ripple, and most of
+  // it goes up to the sky from there. Taken for the sea's own colour, such dots were dark specks over the pale reef flat.)
+  float mirrorsTheSea = smoothstep(0.15, 0.5, -mirrored.y) * smoothstep(0.04, 0.20, steep);
   // (Nor does the underside of a lip have any sky before it.)
   mirrorsTheSea = max(mirrorsTheSea, smoothstep(0.0, 0.2, -waveNormal.y));
   mirrored.y = abs(mirrored.y) + 0.02;
@@ -1712,7 +1727,8 @@ void main() {
 
   #ifdef WATER_STANDS_STEEP
   if (vWaveAhead.x > 0.0 && vWaveAhead.x < MIRRORS_WAVE_WITHIN.y && vWaveAhead.w > 0.0 && isFace < 1.0) {
-    vec4 waveMirrored = waveInTheMirror(mirrored, xz / max(distanceFromCentre, 1e-3));
+    // (by the broad ripples alone, as the clouds are: each small one that met the wave's dark face was a dark speck)
+    vec4 waveMirrored = waveInTheMirror(cloudsMirrored, xz / max(distanceFromCentre, 1e-3));
     skyMirrored = mix(skyMirrored, waveMirrored.rgb, waveMirrored.a * awayFromSeam * (1.0 - isFace));
   }
   #endif
@@ -1750,8 +1766,8 @@ void main() {
       float sparkle = mix(noise(xz * finerSize + sparkleDrift), noise(xz * finerSize * 0.5 + sparkleDrift),
         ceil(sizeWanted) - sizeWanted);
       // (the noise is mostly near a half: above 0.58 lies a quarter of it, above 0.82 a few points in a thousand)
-      float sparkleFrom = 0.85 - 0.24 * sqrt(sparkleChance);
-      glints += uSunColour * SPARKLE_BRIGHT * smoothstep(sparkleFrom, sparkleFrom + 0.04, sparkle) * sunShows;
+      float sparkleFrom = 0.88 - 0.36 * sqrt(sparkleChance);
+      glints += uSunColour * SPARKLE_BRIGHT * smoothstep(sparkleFrom, sparkleFrom + 0.16, sparkle) * sunShows;
     }
     // (On glassy water the sun is mirrored whole, not scattered into glitter. Its image is small: drawn several
     // times the sun's own width, it lay on clear water near the eye as white blots a pace across.)
