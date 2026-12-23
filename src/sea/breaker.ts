@@ -47,6 +47,8 @@ export interface BreakerDependencies {
 export interface Breaker {
   readonly isShown: boolean;
   show: (isShown: boolean) => void;
+  /** A debug switch: the cloud of puffs over its white water, by itself. */
+  showCloud: (isShown: boolean) => void;
   /** Shows each piece at the level of detail its distance from the eye calls for. */
   chooseDetail(eye: Vector3): void;
   /** Its size, for the debug panel. */
@@ -212,6 +214,8 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     fragmentShader: cloudFragmentShader,
   });
   const group = new Group();
+  const clouds = new Group();
+  group.add(clouds);
   scene.add(group);
   const pieces: Piece[] = [];
   for (const ofPiece of stretches.flatMap(piecesOf)) {
@@ -231,7 +235,8 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     const cloud = new Mesh(cloudShapes[0], cloudMaterial);
     // After the sea and before the spray's own sprites, which are drawn at 7.
     cloud.renderOrder = 6.5;
-    group.add(mesh, cloud);
+    group.add(mesh);
+    clouds.add(cloud);
     pieces.push({ mesh, cloud, shapes, cloudShapes, probes: [ends[0], middle, ends[1]] });
   }
 
@@ -243,6 +248,10 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     show(isShown) {
       group.visible = isShown;
       uBreakerShown.value = isShown ? 1 : 0;
+    },
+
+    showCloud(isShown) {
+      clouds.visible = isShown;
     },
 
     chooseDetail(eye) {

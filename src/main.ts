@@ -11,6 +11,7 @@ import {
   frameCostSwitches,
   shadersBuiltSoFar,
   shadowCostsInTurn,
+  waterPartsInTurn,
   waterStagesInTurn,
   placesToFlyTo,
   SEEN_THROUGH_WATER_HEADING,
@@ -483,6 +484,15 @@ function shutPanelUntilFramesAreFound(): (found: string[]) => void {
     if (!debugPanel.isOpen) debugPanel.toggle();
   };
 }
+/** Draws more dots until the frames are found: the screen's own 60 a second hides whatever is quicker. */
+function withMoreDots(whenFound: (found: string[]) => void): (found: string[]) => void {
+  const wereMore = quality.isDrawingMoreDots;
+  quality.drawMoreDots(true);
+  return (found) => {
+    quality.drawMoreDots(wereMore);
+    whenFound(found);
+  };
+}
 const debugPanel = createDebugPanel(
   document.body,
   () => [
@@ -531,8 +541,17 @@ const debugPanel = createDebugPanel(
           label: "record the water's stages in turn",
           run() {
             frameRecording.beginUnderEach(
-              waterStagesInTurn(water, breaker),
-              shutPanelUntilFramesAreFound(),
+              waterStagesInTurn(water),
+              withMoreDots(shutPanelUntilFramesAreFound()),
+            );
+          },
+        },
+        {
+          label: "record the water's parts in turn",
+          run() {
+            frameRecording.beginUnderEach(
+              waterPartsInTurn(water, breaker, foamPicture),
+              withMoreDots(shutPanelUntilFramesAreFound()),
             );
           },
         },

@@ -458,15 +458,6 @@ export function frameCostSwitches(
       },
     },
     {
-      // The sea's colours worked out in numbers of the full length, as they were until 23 December 2026, where a
-      // half does (water.frag.glsl's IN_HALVES): a desktop's card draws both alike and as fast.
-      label: 'sea in full precision',
-      set(on) {
-        defineOnTheSea(water, 'WATER_IN_FULL', on);
-      },
-      isOn: () => water.waveMaterial.defines.WATER_IN_FULL === '',
-    },
-    {
       // The sea and the lagoon working the island's formula out for every dot, as they did until 19 November
       // 2026, where they now read the ground's height from a picture made from it (water.frag.glsl's
       // WATER_FLOOR_FROM_PICTURE; sea/floor-height-picture.ts): to compare the look and the frame rate. (The
@@ -572,27 +563,59 @@ export function shadowCostsInTurn(
 }
 
 /**
- * What each stage of the water's colouring costs: the frames recorded with the colouring ended
- * after each stage in turn (`waterStageSwitches`), from one spot. The screen shows no more than
- * its own 60 frames a second, which hides what the later stages cost where the frame is quick:
- * switch `more dots` on before asking. And with them what the two meshes cost whole, and what
- * colouring in halves saves (water.frag.glsl's WATER_IN_FULL).
+ * What each step of the sea's colouring costs: the frames as they are, and with the colouring
+ * ended after each stage in turn (`waterStageSwitches`), from one spot. To be recorded with
+ * `more dots`: the screen shows no more than its own 60 frames a second, and hides what is
+ * quicker. (Not after the white horses: in most winds there are none.)
  */
-export function waterStagesInTurn(water: Water, breaker: Pick<Breaker, 'show'>): RecordedUnder[] {
+export function waterStagesInTurn(water: Water): RecordedUnder[] {
   const asItIs = (): void => undefined;
   return [
     { name: 'as it is', set: asItIs },
     {
-      name: 'in full precision',
+      name: 'bare wave mesh',
       set: (on) => {
-        defineOnTheSea(water, 'WATER_IN_FULL', on);
+        drawWaveMeshBare(water, on);
       },
     },
+    ...waterStageSwitches(water)
+      .filter(({ label }) => label !== 'the white horses')
+      .map((stage) => ({
+        name: `after ${stage.label}`,
+        set(on: boolean) {
+          stage.set(on);
+        },
+      })),
+    { name: 'as it is, again', set: asItIs },
+  ];
+}
+
+/**
+ * What each part of what the sea draws costs: the frames as they are, and with one part left out
+ * in turn, from one spot, with `more dots`. (`no spares` leaves out of the sea's shader what it
+ * holds for an eye under water, for a high wind and for the debug modes, none of which runs: it
+ * asks whether the phone pays for a long shader's length.)
+ */
+export function waterPartsInTurn(
+  water: Water,
+  breaker: Pick<Breaker, 'show' | 'showCloud'>,
+  foamPicture: Pick<FoamPicture, 'standStill'> | null,
+): RecordedUnder[] {
+  const asItIs = (): void => undefined;
+  const without = (name: string, define: string): RecordedUnder => ({
+    name,
+    set: (on) => {
+      defineOnTheSea(water, define, on);
+    },
+  });
+  return [
+    { name: 'as it is', set: asItIs },
+    without('no spares', 'WATER_WITHOUT_SPARES'),
+    without('no floor seen', 'WATER_WITHOUT_FLOOR'),
+    without('no foam on the sea', 'WATER_WITHOUT_FOAM'),
     {
-      name: 'no wave mesh',
-      set(on) {
-        water.waveMesh.visible = !on;
-      },
+      name: 'foam stands still',
+      set: (on) => foamPicture?.standStill(on),
     },
     {
       name: "no breaker's mesh",
@@ -601,17 +624,11 @@ export function waterStagesInTurn(water: Water, breaker: Pick<Breaker, 'show'>):
       },
     },
     {
-      name: 'bare wave mesh',
+      name: 'no cloud over surf',
       set: (on) => {
-        drawWaveMeshBare(water, on);
+        breaker.showCloud(!on);
       },
     },
-    ...waterStageSwitches(water).map((stage) => ({
-      name: `after ${stage.label}`,
-      set(on: boolean) {
-        stage.set(on);
-      },
-    })),
     { name: 'as it is, again', set: asItIs },
   ];
 }
