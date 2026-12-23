@@ -658,6 +658,9 @@ the git tag `build-78`.
     as each other were chips of paper (`SPARKLE_FROM_FAINT_TO_FULL`), and the ruffle ended at a line some 200 m out. Far
     off a long wave carries the short ones that are too fine to draw there, steeper on its front than on its back, and the
     eye takes them for the long one's own steepness: so it is drawn steeper with distance (`LONG_RIPPLES_SHOW`).
+    From the air the glitter then lay as evenly as stars, for it went by ripples finer than a dot; beyond some twenty
+    metres it goes by the waves those ride on, and gathers in drifts on the sides that lean to the sun
+    (`GLITTER_GATHERS`; near the eye it still goes by each ripple that is drawn, or a wader has no glitter at all).
 97. **Seen from above the reef is one cover, and its corals afar are few shapes shared** (23 December 2026;
     `coral-cover.ts`, `coral-from-afar.ts`). Corals stood in discs, each of one kind and one size: from the air, heaps of
     round pebbles on bare floor. Three patterns now say how thickly coral grows, which kinds do best where and which tint

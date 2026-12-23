@@ -300,7 +300,11 @@ const float SPARKLE_DOTS_ACROSS = 2.4;
 const vec2 SPARKLES_SEEN_WITHIN = vec2(90.0, 200.0);
 const float SPARKLE_BRIGHT = 2.5;
 // (how far above the least height that shines a ripple's own must be to shine in full)
-const float SPARKLE_FROM_FAINT_TO_FULL = 0.34;
+const float SPARKLE_FROM_FAINT_TO_FULL = 0.28;
+// What the sun's glitter goes by further off: so much of the longest waves' slope and of the large ripples', in full
+// from the second of these distances of the eye (m).
+const vec2 GLITTER_GATHERS = vec2(0.3, 1.0);
+const vec2 GLITTER_GATHERS_FROM = vec2(6.0, 26.0);
 // The sun's whole image on glassy water: the power its mirrored direction's closeness to the sun is raised to
 // (12000 is an image some two sun's widths across).
 const float SUNS_IMAGE_SHARP = 12000.0;
@@ -1756,7 +1760,12 @@ void main() {
   // while it is in the sky: the tests are on uniforms, which cost nothing to skip by.)
   vec3 glints = vec3(0.0);
   if (uNight < 1.0) {
-    float towardsSun = max(dot(mirrored, uSunDirection), 0.0);
+    // (Near the eye it goes by each ripple that is drawn. Further off those are finer than a dot, and by them it lay as
+    // evenly as stars: the sun's glitter gathers in drifts, on the sides of the waves that lean towards it.)
+    vec2 wavesLean = GLITTER_GATHERS.x * longSlope + GLITTER_GATHERS.y * largeRipples;
+    vec3 leansToTheSun = normalize(mix(normal, normalize(waveNormal - vec3(wavesLean.x, 0.0, wavesLean.y)),
+      smoothstep(GLITTER_GATHERS_FROM.x, GLITTER_GATHERS_FROM.y, cameraDistance)));
+    float towardsSun = max(dot(reflect(-towardsCamera, leansToTheSun), uSunDirection), 0.0);
     glints = uSunColour * pow(towardsSun, 60.0) * 0.06 * sunShows;
     if (towardsSun > 0.985) {
       float glitter = smoothstep(0.56, 0.86, noise(xz * 17.0 + vec2(uTime * 3.0, -uTime * 2.4)));
@@ -1768,7 +1777,7 @@ void main() {
     // is thick under the sun and thins out to a few points far to either side, and those few are what show that
     // clear water has a surface. (The gate is on arithmetic, not on a texture.)
     vec3 halfway = normalize(towardsCamera + uSunDirection);
-    float facetFaces = max(dot(halfway, normal), 0.05);
+    float facetFaces = max(dot(halfway, leansToTheSun), 0.05);
     float tiltNeeded = 1.0 / (facetFaces * facetFaces) - 1.0;
     // (Not far off, where the glitter above is all that could be told apart: the open sea is spared the work.)
     float sparkleChance = exp(-tiltNeeded / (SPARKLE_IN_A_CALM + SPARKLE_BY_WIND * uWind))
