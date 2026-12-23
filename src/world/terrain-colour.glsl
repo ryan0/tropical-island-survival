@@ -55,11 +55,12 @@ const float INLAND_RELIEF = 0.7;
 // The lowest sun it is lit by, as the upward part of the unit vector towards it: lower, every grain would be black on
 // one side.
 const float LOWEST_SUN_ON_SAND = 0.26;
-// Between these heights of the sun (as above) its relief is softened by so much, and no slope loses more of the sun's
-// light than this.
+// Between these heights of the sun (as above) its relief is softened by so much, and no slope loses or gains more of
+// the sun's light than this.
 const vec2 LOW_SUN = vec2(0.28, 0.5);
 const float LOW_SUN_SOFTENS = 0.2;
-const float DARKEST_PIT_IN_LOW_SUN = -0.55;
+const float DARKEST_PIT_IN_LOW_SUN = -0.42;
+const float BRIGHTEST_IN_LOW_SUN = 0.3;
 // What the sky's light alone shows of it, sun or no sun: the sky is lighter on the sun's side, and a hollow sees less of
 // it than the level sand does.
 const float SKY_FROM_SUNS_SIDE = 0.16;
@@ -529,7 +530,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     // (With the sun low the lit sand all round throws its light into every hollow: less relief than the slopes alone would
     // give, and no pit with none of the sun's light in it. With none, sand at the feet at sundown was moon dust.)
     float lowSun = 1.0 - smoothstep(LOW_SUN.x, LOW_SUN.y, lamp.y);
-    sunOnSlopes = loose * max(sunOnSlopes * (1.0 - LOW_SUN_SOFTENS * lowSun), mix(-1.0, DARKEST_PIT_IN_LOW_SUN, lowSun));
+    sunOnSlopes = loose * clamp(sunOnSlopes * (1.0 - LOW_SUN_SOFTENS * lowSun),
+      mix(-1.0, DARKEST_PIT_IN_LOW_SUN, lowSun),
+      mix(1.0, BRIGHTEST_IN_LOW_SUN, lowSun));
     float hollow = 2.0 * scuffed * (looseSandHere.b - 0.5) + (looseSandRolls.b - 0.5);
     sand *= 1.0 + loose * (HOLLOW_SEES_LESS_SKY * min(hollow, 0.3) - SKY_FROM_SUNS_SIDE * dot(slope, towardsSun));
   }
