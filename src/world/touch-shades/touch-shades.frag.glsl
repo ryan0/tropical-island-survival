@@ -4,9 +4,9 @@ uniform sampler2D uShades;
 uniform float uDaylight;
 
 varying vec2 vOnSheet;
-varying float vSeen;
+varying float vStrength;
 
 void main() {
-  float shade = texture2D(uShades, vOnSheet).r * vSeen * mix(SHARE_BY_NIGHT, 1.0, uDaylight);
+  float shade = texture2D(uShades, vOnSheet).r * vStrength * mix(SHARE_BY_NIGHT, 1.0, uDaylight);
   gl_FragColor = vec4(mix(vec3(1.0), IN_FULL_SHADE, shade), 1.0);
 }

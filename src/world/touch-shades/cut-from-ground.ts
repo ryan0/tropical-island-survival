@@ -15,18 +15,19 @@ export type CardPiece = readonly Readonly<CardCorner>[];
 
 /**
  * The pieces of ground under a card, given one corner of it and its two sides. Where the ground
- * under it is so nearly flat that a single piece may be raised clear of it, it is one piece.
+ * under it is so nearly flat that a single piece lies clear of it and close to it, it is one piece.
  */
 export type CutFromGround = (corner: Level, long: Level, wide: Level) => CardPiece[];
 
 /** The land's triangles are found by squares of this side (m): none of them is longer. */
 const SQUARE = 2;
 /**
- * A card in one piece may be raised to lie clear of the ground under it by this share of its
- * longer side, and by so much at most (m): it takes a quarter of the triangles.
+ * A card in one piece may lie over the ground under it by this share of its longer side, and by so
+ * much at most (m): it takes a quarter of the triangles. Any higher over a hollow, and the shade of
+ * the tree that stands in it is a black band on the bark.
  */
-const RAISED_BY = 0.02;
-const RAISED_AT_MOST = 0.05;
+const CLEAR_BY = 0.02;
+const CLEAR_AT_MOST = 0.02;
 /** A piece smaller than this share of its card is left out. */
 const LEAST_PIECE = 0.0005;
 
@@ -81,12 +82,15 @@ function asOnePiece(pieces: readonly CardPiece[], longerSide: number): CardPiece
   const alongRises = Math.max(end[2] - start[2], across[2] - side[2]);
   const asideRises = side[2] - start[2];
   let raised = 0;
+  let hollow = 0;
   for (const piece of pieces) {
     for (const [along, aside, height] of piece) {
-      raised = Math.max(raised, height - start[2] - alongRises * along - asideRises * aside);
+      const overCard = height - start[2] - alongRises * along - asideRises * aside;
+      raised = Math.max(raised, overCard);
+      hollow = Math.max(hollow, -overCard);
     }
   }
-  if (raised > Math.min(RAISED_BY * longerSide, RAISED_AT_MOST)) return null;
+  if (raised + hollow > Math.min(CLEAR_BY * longerSide, CLEAR_AT_MOST)) return null;
   const from = start[2] + raised;
   return [
     [0, 0, from],

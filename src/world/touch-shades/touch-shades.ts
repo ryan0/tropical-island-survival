@@ -16,6 +16,7 @@ import {
 } from 'three';
 import type { SeaReach } from '../../sea/sea-reach';
 import { glslFloat, glslVec2, glslVec3 } from '../../shaders/defines';
+import { worldConfig } from '../world-config';
 import { cutterOfGround, type Level } from './cut-from-ground';
 import { shadeUnder, type ShadeExtent } from './shade-under-model';
 import { touchShadesConfig as config } from './touch-shades-config';
@@ -181,11 +182,14 @@ export function createTouchShades(dependencies: TouchShadesDependencies): void {
         uShades: { value: picture },
         uDaylight: uniforms.uDaylight,
         uCameraPosition: uniforms.uCameraPosition,
+        uTreeCover: uniforms.uTreeCover,
       },
       defines: {
         SEEN_WITHIN: glslVec2(...config.seenWithin),
         IN_FULL_SHADE: glslVec3(...config.inFullShade),
         SHARE_BY_NIGHT: glslFloat(config.shareByNight),
+        SHARE_IN_DEEP_SHADE: glslFloat(config.shareInDeepShade),
+        TREE_COVER_SPAN: glslFloat(worldConfig.treeCoverMap.span),
       },
       blending: MultiplyBlending,
       transparent: true,

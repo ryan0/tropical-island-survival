@@ -23,6 +23,8 @@ export const touchShadesConfig = {
   inFullShade: IN_FULL_SHADE,
   /** By night there is this share of it left: the moon is up, and little else lights the ground. */
   shareByNight: 0.4,
+  /** And this share where the trees' crowns meet overhead, by the tree-cover map. */
+  shareInDeepShade: 0.5,
   /** It goes by degrees between these distances from the eye (m). */
   seenWithin: [22, 34],
   /** So far above the ground it is cut from (m). */
