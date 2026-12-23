@@ -695,3 +695,12 @@ the git tag `build-78`.
     2.8 s longer on this machine; with the parts skipped where they count for nothing, and a coral's or a leaf's own
     pattern asked before the ground's height, it is half a second, and every one of 180,300 placed things stands where it
     stood. *A new kind that is scattered asks its cheapest question first.*
+103. **Each swell tells of its own broken wave, and a dot of the sea chooses between the two** (23 December 2026;
+    `vMainBore` and `vOtherBore`). Ryan's screenshot had sharp white shards between two rollers. A corner of the mesh was
+    told of one broken wave alone, whichever was the whiter there, and how many metres behind its crest it lay; a triangle
+    between two waves had one's metres at this corner and the other's at that, passed on the way through a crest that was
+    not there, and was white. A guard had caught the triangles whose metres changed fastest (1a02487), and let the slower
+    ones by. *What a triangle spreads between its corners must be the same thing at each corner.* With both told of,
+    nothing leaps, the guard is gone, and where two rollers cross each runs on whole. It was found by painting every white
+    dot whose metres ran backwards and counting them over thirty moments at three winds: at the usual wind, from the poses
+    tried first, there was nothing to see.

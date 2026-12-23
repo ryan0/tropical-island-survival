@@ -37,8 +37,10 @@ centroid varying vec3 vWhiteMass;      // the piled white water: (how far this i
                               // its front, 0 at its foot to 1 at its top)
 centroid varying vec4 vWaveAhead;    // the big wave coming in on this water: (metres from here to its crest; its height in
                        // metres; how far it has turned white, 0..1; how well its crest is followed, 0..1)
-centroid varying vec4 vBore;    // a broken wave: (how white it is here, 0..1; metres behind its crest; its height in metres;
-                       // metres along the reef to where its crest is)
+// A broken wave of each swell: (how white it is here, 0..1; metres behind its crest; its height in metres; metres along the
+// reef to where its crest is).
+centroid varying vec4 vMainBore;
+centroid varying vec4 vOtherBore;
 centroid varying vec4 vLip;    // the lip while it falls: (how far out along it, 0 at the crest to 1 at its tip; metres from its
                       // tip; how far this is it, 0 to 1, or below 0 how far this is the face in its shade; how far its edge is
                       // torn, 0 to 1)
@@ -189,7 +191,8 @@ void main() {
   // (As far as it has sunk back to the sea's own surface its rows lie as they do there, and so are its metres: or they
   // drew the froth out down its front as it sank, into icicles.)
   float alongHeap = -(partWay < FRONT_LIES.y ? mix(ahead, onFront.w * waveHeight, stoodUp) : ahead);
-  vec2 byCrest = squareToCrest(sea.z, vec2(seaOutwards.z, seaAlong.z), SLOPE_STEP, vec2(0.0, 1.0));
+  vec2 byCrest = squareToCrest(behindBoresCrest(sea.z),
+    vec2(behindBoresCrest(seaOutwards.z), behindBoresCrest(seaAlong.z)), SLOPE_STEP, vec2(0.0, 1.0));
   float alongTheSection = mix(boreAlongSection(byCrest.x), alongHeap, byHeap);
   // (Near its foot a billow only stands out: where one drew the front in, the foot was left before it as a ledge.)
   float standOut = billowsStandOut(th, alongTheSection);
@@ -212,7 +215,7 @@ void main() {
   vWaterAtRest = atRest;
   vWaterCarried = onFront.z * waveHeight * ofFront;
   vStrip = crestPlace.w * isWithinLimit;
-  vWaveAhead = vec4(ahead, waveHeight, turnedIn(sea.y, NO_WAVE_SO_HIGH), vStrip);
+  vWaveAhead = vec4(ahead, waveHeight, mainTurnedWhite(sea.y), vStrip);
 
   // (The normal is the smooth cross-section's: the shader that lights the billows tilts it by their picture.)
   // (On the sea's own surface it is the sea's own normal, with its slope along the crest too: without that the strip
@@ -246,17 +249,21 @@ void main() {
   lipWhitens = max(lipWhitens, edgeWhitens);
   float behindTheTip = clamp((partWay - LIP_TIP) / (FRONT_LIES.y - LIP_TIP), 0.0, 1.0);
   float massWhitens = smoothstep(1.0 + 0.2 * behindTheTip, SHAPE_BURST_FORMED_BY + 0.35 * behindTheTip, crestStage);
-  float foam = max(max(lipWhitens, massWhitens * ofSplash) * ofFront, shareOfThreeIn(sea.y, NO_WAVE_SO_HIGH));
+  float foam = max(max(lipWhitens, massWhitens * ofSplash) * ofFront, foamBeingMade(sea.y));
   vWaveState = vec3(foam, shore.y, height);
 
   float upTheSea = partWay < FRONT_LIES.y ? clamp(1.0 - (crestLevel - sea.x) / waveHeight, 0.0, 1.0) : 1.0;
   // (the rows of the heap go out from the crest the way the wave heads, and are one with it in direction)
   float heapAlongReef = dot(rest.xz - placed.xz, along);
-  // (While its heap stands this wave is no bore as well: it had a second foot, a white blade ahead of the first. The
-  // other swell's may be, that runs in before it or behind.)
-  float isThisWave = 1.0 - smoothstep(1.0, 2.0, abs(sea.z + ahead));
-  vBore = vec4(shareIn(sea.w, NO_WAVE_SO_HIGH) * (1.0 - heapStands * isThisWave), byCrest.x,
-    metresIn(sea.w, NO_WAVE_SO_HIGH), mix(byCrest.y, heapAlongReef, byHeap));
+  // (While its heap stands this wave is no bore as well: it had a second foot, a white blade ahead of the first. The wave
+  // before it may be one, and the other swell's.)
+  float isThisWave = 1.0 - smoothstep(1.0, 2.0, abs(behindBoresCrest(sea.z) + ahead));
+  vec2 heights = heightsOfBoth(sea.y);
+  vMainBore = vec4(boreIsWhite(sea.z) * (1.0 - heapStands * isThisWave), byCrest.x, heights.x,
+    mix(byCrest.y, heapAlongReef, byHeap));
+  vec2 byOtherCrest = squareToCrest(behindBoresCrest(sea.w),
+    vec2(behindBoresCrest(seaOutwards.w), behindBoresCrest(seaAlong.w)), SLOPE_STEP, vec2(0.0, 1.0));
+  vOtherBore = vec4(boreIsWhite(sea.w), byOtherCrest.x, heights.y, byOtherCrest.y);
   vWhiteMass = vec3(billowing, alongTheSection, mix(upTheSea, upTheFront, ofFront));
 
   float lipLong = mix(LIP_LONG.x, LIP_LONG.y, lipFall) * waveHeight;

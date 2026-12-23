@@ -21,8 +21,10 @@ centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea
 centroid varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
 centroid varying vec4 vWaveAhead;    // the big wave coming in on this water: (metres from here to its crest; its height in
                        // metres; how far it has turned white, 0..1; how well its crest is followed, 0..1)
-centroid varying vec4 vBore;    // a broken wave: (how white it is here, 0..1; metres behind its crest; its height in metres;
-                       // metres along the reef to where its crest is)
+// A broken wave of each swell: (how white it is here, 0..1; metres behind its crest; its height in metres; metres along the
+// reef to where its crest is).
+centroid varying vec4 vMainBore;
+centroid varying vec4 vOtherBore;
 #endif
 
 #include "waves"
@@ -63,7 +65,8 @@ void main() {
   float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
   float insideStrip = min(behindCrest + STRIP_AHEAD, STRIP_BEHIND - behindCrest);
   vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
-  vBore = vec4(0.0);
+  vMainBore = vec4(0.0);
+  vOtherBore = vec4(0.0);
   vWaveAhead = vec4(0.0);
   #endif
   if (uIsFlatSheet < 0.5) {
@@ -86,13 +89,17 @@ void main() {
       ? normalize(vec3(wave.x - alongX.x, SLOPE_STEP, wave.x - alongZ.x)) : vec3(0.0, 1.0, 0.0);
     vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(wave.x) : 100.0;
     // (a vertex left at rest is drawn as plain water, out past the surf)
-    vWaveState = isWithinLimit > 0.5 ? vec3(shareOfThreeIn(wave.y, NO_WAVE_SO_HIGH), shore.y, wave.x) : vec3(0.0, 60.0, 0.0);
+    vWaveState = isWithinLimit > 0.5 ? vec3(foamBeingMade(wave.y), shore.y, wave.x) : vec3(0.0, 60.0, 0.0);
     #ifdef WATER_STANDS_STEEP
-    vec2 byCrest = squareToCrest(wave.z, vec2(alongX.z, alongZ.z), SLOPE_STEP, vec2(-outwards.y, outwards.x));
-    vBore = vec4(shareIn(wave.w, NO_WAVE_SO_HIGH) * isWithinLimit, byCrest.x, metresIn(wave.w, NO_WAVE_SO_HIGH),
-      byCrest.y);
-    vWaveAhead = vec4(-behindCrest, metresIn(wave.y, NO_WAVE_SO_HIGH), turnedIn(wave.y, NO_WAVE_SO_HIGH),
-      crestPlace.w * isWithinLimit);
+    vec2 alongReef = vec2(-outwards.y, outwards.x);
+    vec2 heights = heightsOfBoth(wave.y);
+    vec2 byMainCrest = squareToCrest(behindBoresCrest(wave.z),
+      vec2(behindBoresCrest(alongX.z), behindBoresCrest(alongZ.z)), SLOPE_STEP, alongReef);
+    vec2 byOtherCrest = squareToCrest(behindBoresCrest(wave.w),
+      vec2(behindBoresCrest(alongX.w), behindBoresCrest(alongZ.w)), SLOPE_STEP, alongReef);
+    vMainBore = vec4(boreIsWhite(wave.z) * isWithinLimit, byMainCrest.x, heights.x, byMainCrest.y);
+    vOtherBore = vec4(boreIsWhite(wave.w) * isWithinLimit, byOtherCrest.x, heights.y, byOtherCrest.y);
+    vWaveAhead = vec4(-behindCrest, heights.x, mainTurnedWhite(wave.y), crestPlace.w * isWithinLimit);
     #endif
   }
   vWaterPosition = wp.xyz;

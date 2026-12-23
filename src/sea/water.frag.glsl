@@ -150,9 +150,10 @@ const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 // The big wave coming in on this water: how many metres from here to its crest; its height, in metres; how far it has
 // turned white, 0 to 1; and how well its crest is followed, 0 to 1.
 centroid varying vec4 vWaveAhead;
-// A broken wave run on as a bore: how white the wave is here, 0 to 1; how many metres behind its crest this point lies;
-// how high it stands there, in metres; how many metres along the reef from here its crest is, square to it.
-centroid varying vec4 vBore;
+// A broken wave of each swell, run on as a bore: how white the wave is here, 0 to 1; how many metres behind its crest this
+// point lies; how high it stands there, in metres; how many metres along the reef from here its crest is, square to it.
+centroid varying vec4 vMainBore;
+centroid varying vec4 vOtherBore;
 #endif
 #ifdef WATER_IS_BREAKER
 // The heap of white water that a landed lip throws up: how far this point is part of it, 0 to 1; how far along the
@@ -545,13 +546,6 @@ const vec2 BORE_WHITE_FROM = vec2(0.20, 0.42);
 const vec2 BORE_SPREADS = vec2(0.30, 0.95);
 const float BORE_STARTS_NARROW = 0.28;
 const vec2 BORE_ENDS_OFF_BEACH = vec2(4.0, 9.0);
-// From one bore to the next the metres behind the crest change by so many for each metre, or more.
-const vec2 BORE_LEAPS = vec2(1.6, 2.2);
-const vec2 WHITE_ACROSS_LEAP = vec2(0.50, 0.75);
-// (and only where the crests lie near each other: further apart, by how fast the metres change, there is water between)
-const vec2 LEAP_TOO_WIDE = vec2(2.6, 3.6);
-// (and only this near a crest, in metres: further off the leap was a white slash on the clear back of the wave)
-const vec2 LEAP_NEAR_CREST = vec2(1.6, 2.6);
 // It is thick here and thin some metres on: by so much, in stretches so many to the full turn.
 const float BORE_UNEVEN = 1.7;
 const float BORE_UNEVEN_ROUND = 330.0 / FULL_TURN;
@@ -730,7 +724,41 @@ const float LIGHT_THROUGH_GLOW = 1.06;
 // the second: through more than that the wave is a wall, as deep in colour as the sea behind it.
 const vec2 LIGHT_COMES_THROUGH = vec2(0.9, 3.4);
 
+const float BORE_EDGES_MOVE = 1.2;
+
 // ---- Functions ----
+
+#ifdef WATER_STANDS_STEEP
+// How far ahead of its crest a bore's foot lies, and how far behind it is heaped, in metres. (It starts as a line along the
+// crest and spreads from there, down the front and back.)
+float boreHasSpread(vec4 bore) {
+  return mix(BORE_STARTS_NARROW, 1.0, smoothstep(BORE_SPREADS.x, BORE_SPREADS.y, bore.x));
+}
+float boreFootAhead(vec4 bore) {
+  return clamp(BORE_FOOT * bore.z, BORE_FOOT_WITHIN.x, BORE_FOOT_WITHIN.y) * boreHasSpread(bore);
+}
+float boreHeapedBehind(vec4 bore) {
+  float whole = mix(BORE_HEAPED_BY.x, BORE_HEAPED_BY.y, smoothstep(0.3, 1.0, bore.z));
+  return mix(BORE_STARTS_NARROW, whole, smoothstep(BORE_SPREADS.x, BORE_SPREADS.y, bore.x));
+}
+// How white a bore is at this point, 0 to 1. bulge, thick: how far the lumps in its edges move them, in metres, and how
+// thick it is here for a bore of its size. (As it spreads, so do the lumps in its edges.)
+float whiteOfBore(vec4 bore, float bulge, float thick) {
+  float spread = boreHasSpread(bore);
+  float bulged = bulge * spread;
+  float uneven = thick * spread;
+  return smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, bore.x + 0.4 * bulged + 0.6 * uneven)
+    * smoothstep(0.16, 0.34, bore.x)
+    * smoothstep(-0.05, 0.10, bore.y + boreFootAhead(bore) + bulged + BORE_UNEVEN * uneven)
+    * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, (bore.y - bulged - 2.0 * uneven) / boreHeapedBehind(bore)));
+}
+// About how white it is, not knowing its lumps, which move its edges by up to so much.
+float mayBeWhite(vec4 bore) {
+  float within = min(bore.y + boreFootAhead(bore), BORE_HEAPED_TO.y * boreHeapedBehind(bore) - bore.y);
+  return smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, bore.x)
+    * smoothstep(-BORE_EDGES_MOVE, BORE_EDGES_MOVE, within);
+}
+#endif
 
 // One swell train's tilt of the surface across its lines, for the shading of the open sea (see "Swell lines" in
 // main). WATER_SWELL, a define written by water-materials.ts from the sea's config, adds up one SWELL_LINE(...) for
@@ -1284,7 +1312,7 @@ void main() {
   bool nearWhiteWater = false;
   bool isLip = false;
   #ifdef WATER_STANDS_STEEP
-  nearWhiteWater = vBore.x > 0.02;
+  nearWhiteWater = max(vMainBore.x, vOtherBore.x) > 0.02;
   #endif
   #ifdef WATER_IS_BREAKER
   nearWhiteWater = nearWhiteWater || vWhiteMass.x > 0.0;
@@ -1449,21 +1477,26 @@ void main() {
   #ifdef WATER_STANDS_STEEP
   #ifdef WATER_IS_BREAKER
   float heapHeightsUp = vWhiteMass.z;
-  float alongSection = vWhiteMass.y;
+  float alongMain = vWhiteMass.y;
+  bool goesWithMain = vWhiteMass.x > 0.0 || mayBeWhite(vMainBore) >= mayBeWhite(vOtherBore);
   #else
   float heapHeightsUp = 1.0;
-  float alongSection = boreAlongSection(vBore.y);
+  float alongMain = boreAlongSection(vMainBore.y);
+  bool goesWithMain = mayBeWhite(vMainBore) >= mayBeWhite(vOtherBore);
   #endif
-  float directionOfCrest = directionFromCentre + vBore.w / distanceFromCentre;
-  // (the puffs of the white mass, which stands out by the same picture on the breaker's mesh)
-  vec2 onBillows = billowsPlace(directionOfCrest, alongSection);
-  vec2 onBillowsStepX = dFdx(onBillows);
-  vec2 onBillowsStepY = dFdy(onBillows);
-  // (Between two bores the metres behind the crest leap from one's to the other's, and a triangle that spans the leap
-  // passes a crest that is not there: a line of white across bare water. In truth they run a metre for each metre. So in
-  // such a triangle the metres are not gone by: where both crests are close by it is white, else it is not.)
-  float metresRun = max(abs(dFdx(vBore.y)) / max(length(dFdx(vWaterAtRest)), 1e-5),
-    abs(dFdy(vBore.y)) / max(length(dFdy(vWaterAtRest)), 1e-5));
+  // (Of the two swells' bores this point goes with the whiter, dot by dot: where the one gives way to the other they are
+  // as white as each other.)
+  vec4 bore = goesWithMain ? vMainBore : vOtherBore;
+  float alongOther = boreAlongSection(vOtherBore.y);
+  float alongSection = goesWithMain ? alongMain : alongOther;
+  float directionOfCrest = directionFromCentre + bore.w / distanceFromCentre;
+  // (the puffs of the white mass, which stands out by the same picture on the breaker's mesh. How fast its place changes
+  // from dot to dot is each bore's own: across the change from one to the other, it is neither's.)
+  vec2 onMain = billowsPlace(directionFromCentre + vMainBore.w / distanceFromCentre, alongMain);
+  vec2 onOther = billowsPlace(directionFromCentre + vOtherBore.w / distanceFromCentre, alongOther);
+  vec2 onBillows = goesWithMain ? onMain : onOther;
+  vec2 onBillowsStepX = goesWithMain ? dFdx(onMain) : dFdx(onOther);
+  vec2 onBillowsStepY = goesWithMain ? dFdy(onMain) : dFdy(onOther);
   if (nearWhiteWater) {
     #ifdef WATER_IS_BREAKER
     float heaped = clamp(vWhiteMass.x, 0.0, 1.0) * awayFromSeam;
@@ -1482,7 +1515,7 @@ void main() {
       onBillowsStepX * MASS_FROTH_FINER, onBillowsStepY * MASS_FROTH_FINER);
     vec4 massGrain = texture2DGradEXT(uBillows, onBillows * MASS_GRAIN_FINER + vec2(uTime * 0.05, 0.61),
       onBillowsStepX * MASS_GRAIN_FINER, onBillowsStepY * MASS_GRAIN_FINER);
-    float hasBillows = max(heaped, smoothstep(BORE_HAS_BILLOWS.x, BORE_HAS_BILLOWS.y, vBore.z));
+    float hasBillows = max(heaped, smoothstep(BORE_HAS_BILLOWS.x, BORE_HAS_BILLOWS.y, bore.z));
     // (the slope of the heap: along the shore, and along the cross-section)
     massSlope = ((massPuffs.rg - 0.5) * hasBillows * MASS_BILLOWS_TILT + (massFroth.rg - 0.5) * mix(1.0, MASS_FROTH_TILT, hasBillows)
       + (massGrain.rg - 0.5) * mix(BORE_GRAIN_TILT, MASS_GRAIN_TILT, hasBillows))
@@ -1491,32 +1524,22 @@ void main() {
       0.45 * massPuffs.a + 0.30 * massFroth.a + 0.25 * massGrain.a, hasBillows);
     float boreBulge = mix(BORE_BULGES.x, BORE_BULGES.y, hasBillows) * (massPuffs.a - 0.5)
       + mix(BORE_FROTH_BULGES.x, BORE_FROTH_BULGES.y, hasBillows) * (massFroth.a - 0.5);
-    float boreThick = noise(vec2(directionOfCrest * BORE_UNEVEN_ROUND, 0.31 * vBore.y + 7.3)) - 0.5;
-    float boreLeaps = smoothstep(BORE_LEAPS.x, BORE_LEAPS.y, metresRun);
+    float boreThick = noise(vec2(directionOfCrest * BORE_UNEVEN_ROUND, 0.31 * bore.y + 7.3)) - 0.5;
     float boreHere = awayFromSeam * smoothstep(BORE_ENDS_OFF_BEACH.x, BORE_ENDS_OFF_BEACH.y, metresOffBeach);
-    // (It starts as a line along the crest and spreads from there, down the front and back: the lumps in its edges with it.)
-    float boreSpread = smoothstep(BORE_SPREADS.x, BORE_SPREADS.y, vBore.x);
-    boreBulge *= mix(BORE_STARTS_NARROW, 1.0, boreSpread);
-    boreThick *= mix(BORE_STARTS_NARROW, 1.0, boreSpread);
-    float boreFoot = clamp(BORE_FOOT * vBore.z, BORE_FOOT_WITHIN.x, BORE_FOOT_WITHIN.y)
-      * mix(BORE_STARTS_NARROW, 1.0, boreSpread);
-    float boreHeapedBy = mix(BORE_STARTS_NARROW, mix(BORE_HEAPED_BY.x, BORE_HEAPED_BY.y, smoothstep(0.3, 1.0, vBore.z)),
-      boreSpread);
-    float behindFoot = vBore.y + boreFoot + boreBulge + BORE_UNEVEN * boreThick;
-    float boreWhite = smoothstep(BORE_WHITE_FROM.x, BORE_WHITE_FROM.y, vBore.x + 0.4 * boreBulge + 0.6 * boreThick)
-      * smoothstep(0.16, 0.34, vBore.x)
-      * smoothstep(-0.05, 0.10, behindFoot)
-      * (1.0 - smoothstep(BORE_HEAPED_TO.x, BORE_HEAPED_TO.y, (vBore.y - boreBulge - 2.0 * boreThick) / boreHeapedBy));
-    boreWhite = boreHere * mix(boreWhite, smoothstep(WHITE_ACROSS_LEAP.x, WHITE_ACROSS_LEAP.y, vBore.x)
-      * (1.0 - smoothstep(LEAP_TOO_WIDE.x, LEAP_TOO_WIDE.y, metresRun))
-      * (1.0 - smoothstep(LEAP_NEAR_CREST.x, LEAP_NEAR_CREST.y, abs(vBore.y))), boreLeaps);
+    // (Both bores are asked, with the lumps of the one this point goes with: by that one alone, the other's edge was cut off
+    // in a line where the point went over to it.)
+    float boreWhite = boreHere * max(whiteOfBore(vMainBore, boreBulge, boreThick),
+      whiteOfBore(vOtherBore, boreBulge, boreThick));
+    boreBulge *= boreHasSpread(bore);
+    boreThick *= boreHasSpread(bore);
+    float boreFoot = boreFootAhead(bore);
+    float behindFoot = bore.y + boreFoot + boreBulge + BORE_UNEVEN * boreThick;
     whiteMass = max(heaped, boreWhite);
     heapGrain = HEAP_GRAIN_SHADES * (0.6 * massGrain.a + 0.4 * massFroth.a - 0.5) * heaped;
     massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
     // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
     // now taking along, its foot was drawn out into teeth.)
-    float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, vBore.y)) * boreHere * smoothstep(0.02, 0.22, vBore.x) * ofBore
-      * (1.0 - boreLeaps);
+    float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, bore.y)) * boreHere * smoothstep(0.02, 0.22, bore.x) * ofBore;
     waveFoam = mix(waveFoam, max(whiteMass, foamLyingHere), aheadOfCrest);
   }
   #endif
