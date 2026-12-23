@@ -17,8 +17,11 @@ export interface GrassBeds {
   side: number;
   /** How thick a bed is at a place, 0 to 1, as the reef's map has it. */
   thickness: (x: number, z: number) => number;
-  /** How thickly leaves stand there, 0 to 1: as the ground is drawn, which parts a bed into clumps and hollows. */
-  leaves: (x: number, z: number) => number;
+  /**
+   * How thickly leaves stand there, 0 to 1: as the ground is drawn, which parts a bed into clumps and hollows. Where it
+   * cannot be over `least` it is 0, and not worked out.
+   */
+  leaves: (x: number, z: number, least: number) => number;
 }
 
 export interface GrassBedsDependencies {
@@ -88,15 +91,17 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
   }
 
   // (terrain-colour.glsl's lines for turtle grass, but for the finest fray of its edge)
-  function leaves(x: number, z: number): number {
+  function leaves(x: number, z: number, least: number): number {
     const stretches = noise(x * 0.37 + 14, z * 0.37 + 14) - 0.5;
     const clumps = noise(x * 1.1 + 77, z * 1.1 + 77) - 0.5;
     const tufts = noise(x * 3.1 + 31, z * 3.1 + 31) - 0.5;
+    const parted = 1.8 * stretches + 1.5 * clumps + tufts - 0.5;
+    if (smoothstep(0.05, 0.4, 0.9 + parted) <= least) return 0;
     const strayX = 4 * stretches + 1.6 * clumps;
     const strayZ = 4 * (noise(z * 0.37 + 52, x * 0.37 + 52) - 0.5) + 1.6 * tufts;
     const bedHere = thickness(x + strayX, z + strayZ);
     if (bedHere === 0 || heads.some((head) => isByHead(head, x, z))) return 0;
-    return smoothstep(0.05, 0.4, 0.9 * bedHere - 0.5 + 1.8 * stretches + 1.5 * clumps + tufts);
+    return smoothstep(0.05, 0.4, 0.9 * bedHere + parted);
   }
 
   const squares: Point[] = [];

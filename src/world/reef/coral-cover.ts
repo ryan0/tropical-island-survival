@@ -36,6 +36,9 @@ function richness(x: number, z: number, [from, to]: Range = cover.grows): number
   return smoothstep(from, to, pattern);
 }
 
+/** On the ocean's reef coral this thin (0 to 1) is none. */
+const GROWS_FROM = 0.02;
+
 /** Below these depths the swell is felt less, and then not at all, and the kinds of the lee grow. */
 const SWELL_FELT_TO = { fades: -4, gone: -9 };
 
@@ -173,15 +176,14 @@ export function layCover(placer: CoralPlacer, zones: ReefZones): CoverPattern {
   const room = createRoom();
 
   /** How thickly coral grows at a place, 0 to 1: nothing on sand, too shallow or too deep. */
-  function growsAt(place: Point, floor: number, isLagoon: boolean): number {
+  function growsAt(place: Point, pattern: number, floor: number, isLagoon: boolean): number {
     if (floor > shallowest || floor < deepest) return 0;
     const inDepth =
       smoothstep(shallowest, shallowest - 0.8, floor) * smoothstep(deepest, deepest + 5, floor);
+    const rich = pattern * inDepth;
     // (In the lagoon it stands in patches of its own on the sand, which take rock with them.)
-    if (isLagoon) return richness(place.x, place.z, cover.growsInLagoon) * inDepth;
-
-    const rich = richness(place.x, place.z) * inDepth;
-    if (rich <= 0.02) return 0;
+    if (isLagoon) return rich;
+    if (rich <= GROWS_FROM) return 0;
     // (and out over the edge of the high ground, here further and there less)
     const onRock = zones.reefHighGround(place.x, place.z);
     return rich * smoothstep(cover.rockFrom[0], cover.rockFrom[1], onRock + 0.3 * (random() - 0.5));
@@ -194,8 +196,12 @@ export function layCover(placer: CoralPlacer, zones: ReefZones): CoverPattern {
       for (let tried = 0; tried < count; tried++) {
         const place = { x: x + random() * square, z: z + random() * square };
         const wanted = random();
+        // (the pattern first: where it says nothing grows, the floor's height need not be worked out)
+        const pattern = richness(place.x, place.z, isLagoon ? cover.growsInLagoon : cover.grows);
+        if (pattern <= (isLagoon ? 0 : GROWS_FROM)) continue;
         const floor = groundHeight(place.x, place.z);
-        if (wanted < thickly(growsAt(place, floor, isLagoon))) layOne(place, floor, exposure);
+        if (wanted < thickly(growsAt(place, pattern, floor, isLagoon)))
+          layOne(place, floor, exposure);
       }
     }
   }

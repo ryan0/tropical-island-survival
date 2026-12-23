@@ -70,7 +70,7 @@ export function addSeaPlants(dependencies: SeaPlantsDependencies): void {
             thickest,
             isUnderCoral,
             random,
-            ({ x, z }) => beds.leaves(x, z),
+            ({ x, z }, _, least) => beds.leaves(x, z, least),
           )
         : scatter(
             dependencies,
@@ -161,14 +161,17 @@ function createUnderCoral(corals: SeaPlantsDependencies['corals']): IsUnderCoral
     );
 }
 
-/** How thickly a kind that grows by the corals stands at a place, 0 to 1: in patches by a pattern of its own. */
+/** How thickly a kind stands at a place, 0 to 1. Where it cannot be over `least` it is 0, and not worked out. */
+type Thickness<Square> = (place: Point, square: Square, least: number) => number;
+
+/** A kind that grows by the corals: in patches by a pattern of its own. */
 function byCorals(
   { groundHeight, zones, cover }: SeaPlantsDependencies,
   { depths, across, grows }: Patches,
   which: number,
-): (place: Point, square: Square) => number {
+): Thickness<Square> {
   const { clearOfHeads, byAHead } = seaPlantsConfig;
-  return (place, { isLagoon, heads }) => {
+  return (place, { isLagoon, heads }, least) => {
     const { x, z } = place;
     const pattern = smoothstep(
       grows[0],
@@ -176,7 +179,7 @@ function byCorals(
       0.66 * valueNoise(x / across + 7.3, which + 0.5, z / across - 3.1, 50 + which) +
         0.34 * valueNoise(x / 2.3, which + 0.5, z / 2.3, 60 + which),
     );
-    if (pattern === 0) return 0;
+    if (pattern <= least) return 0;
     const floor = groundHeight(x, z);
     if (floor < depths[0] || floor > depths[1]) return 0;
     const outFrom = heads.map((head) => Math.hypot(x - head.x, z - head.z) / head.radius);
@@ -198,14 +201,15 @@ function scatter<Square extends Point>(
   tries: number,
   isUnderCoral: IsUnderCoral,
   random: Random,
-  thickness: (place: Point, square: Square) => number,
+  thickness: Thickness<Square>,
 ): Spot[] {
   const spots: Spot[] = [];
   for (const square of squares) {
     const count = Math.floor(tries * side * side + random());
     for (let tried = 0; tried < count; tried++) {
       const place = { x: square.x + random() * side, z: square.z + random() * side };
-      if (random() >= thickness(place, square)) continue;
+      const wanted = random();
+      if (wanted >= thickness(place, square, wanted)) continue;
       const drawn = floorAsDrawn(place.x, place.z);
       const floor = Number.isFinite(drawn) ? drawn : groundHeight(place.x, place.z);
       // (all of it always under water: what is not is drawn twice while the eye is above)
