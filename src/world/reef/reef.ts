@@ -26,6 +26,8 @@ import { layOutReef, type CoralHead, type ReefLayout, type ReefZones } from './r
 import { createReefMap } from './reef-map';
 import { createCoralSurfacePicture } from './coral-surface-picture';
 import { createCoralMaterial } from './reef-material';
+import { addSeaPlants } from '../sea-plants/sea-plants';
+import { seaPlantsConfig } from '../sea-plants/sea-plants-config';
 
 // The coral reef: coral heads (great boulder corals, "bommies") scattered over the sandy floor
 // in 1.3 to 7 m of water, each packed with corals of five kinds, and smaller corals on the sand
@@ -81,10 +83,8 @@ function feetOf(shapes: Record<CoralKind, CoralShapes>): Record<CoralKind, Foot[
 export function createReef(dependencies: ReefDependencies): Reef {
   const { randomStream, groundHeight, groundAsDrawn, landmarks } = dependencies;
   const { isInRock, uniforms, instanceCells } = dependencies;
-  const coralMaterial = createCoralMaterial(
-    uniforms,
-    createCoralSurfacePicture(randomStream('coral surface')),
-  );
+  const surfacePicture = createCoralSurfacePicture(randomStream('coral surface'));
+  const coralMaterial = createCoralMaterial(uniforms, surfacePicture);
 
   const shapes = createCoralShapes(randomStream);
   const fromAfar = createCoralsFromAfar(randomStream);
@@ -222,6 +222,20 @@ export function createReef(dependencies: ReefDependencies): Reef {
       instanceCells.split(mesh, { ...near, shownWithin: within, shownBeyond: nearWithin });
     }
   }
+
+  addSeaPlants({
+    randomStream,
+    corals: others,
+    groundHeight,
+    floorAsDrawn,
+    zones: dependencies.island,
+    cover: layout.cover,
+    heads: layout.heads,
+    isInRock,
+    seaReach: dependencies.seaReach,
+    instanceCells,
+    material: createCoralMaterial(uniforms, surfacePicture, seaPlantsConfig.sway),
+  });
 
   return { map, heads: layout.heads };
 }
