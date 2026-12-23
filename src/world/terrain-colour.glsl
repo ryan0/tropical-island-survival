@@ -120,6 +120,19 @@ const vec3 OLIVE_CORAL = vec3(0.27, 0.27, 0.15);
 const vec3 OLD_REEF_ROCK = vec3(0.49, 0.435, 0.36);
 const vec3 PINK_CRUST = vec3(0.71, 0.54, 0.555);
 const vec3 CLEAN_AND_PALE = vec3(0.76, 0.73, 0.68);
+// Living coral's cover, painted on the rock by the reef's map: from this much of it to this much the paint comes in;
+// what the rock's colour is multiplied by under dark cover, under pale cover and where it is bare; and it is let go
+// between these distances from the eye (m).
+const vec2 CORAL_COVERS = vec2(0.16, 0.46);
+const vec3 DARK_COVER = vec3(0.38, 0.41, 0.34);
+const vec3 PALE_COVER = vec3(1.0, 0.92, 0.66);
+const vec3 BARE_ROCK = vec3(1.22, 1.19, 1.15);
+const vec2 MOTTLED_WITHIN = vec2(160.0, 420.0);
+// And the rock coral brings with it where it grows out over sand: from this much cover to this much, and how much of
+// the floor is then rock.
+const vec3 CORALS_ROCK = vec3(0.3, 0.6, 0.8);
+// A groove's sand is choked where the pattern is over the first of these, wholly at the second.
+const vec2 GROOVES_CHOKED = vec2(0.5, 0.66);
 // The old reef round a coral head begins where the water is this deep, and is all there by the second depth (m).
 const vec2 OLD_REEF_BELOW = vec2(0.45, 1.3);
 
@@ -870,7 +883,8 @@ if (waterDepth > 0.0) {
   // Round the coral heads (reef-map.ts: its map's green channel) the floor is not sand but old reef, solid at a
   // head's foot and breaking up into the sand further out. (none beyond the edge of the map)
   vec2 reefUv = xz / REEF_MAP_SPAN + 0.5;
-  float apron = texture2D(uReefMap, reefUv).g * step(abs(reefUv.x - 0.5), 0.49) * step(abs(reefUv.y - 0.5), 0.49);
+  vec4 reefHere = texture2D(uReefMap, reefUv) * step(abs(reefUv.x - 0.5), 0.49) * step(abs(reefUv.y - 0.5), 0.49);
+  float apron = reefHere.g;
   if (apron > 0.01) {
     float apronEdge = apron + (groundFbm(xz * 0.9 + 5.0) - 0.5) * 0.8;
     // (None in the shallows by a beach, where the swash keeps the sand moving: a head that stands near the shore
@@ -888,6 +902,17 @@ if (waterDepth > 0.0) {
   vec2 sandLiesTo = mix(SAND_LIES_ON_SLOPES, SAND_LIES_ON_FORE_REEF, onForeReef);
   float tooSteepForSand = 1.0 - smoothstep(sandLiesTo.x, sandLiesTo.y, reefCover.a + 0.08 * (coralPattern - 0.5));
   hard = max(hard, tooSteepForSand * smoothstep(0.3, 0.9, waterDepth));
+  // Where coral grows there is rock for it to grow on: it runs out over the edges of the high ground (the map's blue
+  // channel says how much of the floor it covers, coral-cover.ts), so that a sand groove's edge is no straight line.
+  // (And on the outer slope the grooves' sand is choked in places by what has slid down into it, blocks and rubble with
+  // coral on them: between those stretches it lies open, wider and narrower.)
+  float coralEdge = (reefHere.b + 0.35 * (coralPattern - 0.5))
+    * max(1.0 - onTheReef, smoothstep(0.02, 0.3, reefCover.r));
+  float choked = groundNoise(xz * 0.115 + 37.0) + 0.55 * (groundNoise(xz * 0.41 + 8.0) - 0.5);
+  float coralsRock = max(smoothstep(CORALS_ROCK.x, CORALS_ROCK.y, coralEdge),
+    onForeReef * smoothstep(GROOVES_CHOKED.x, GROOVES_CHOKED.y, choked + 0.3 * reefCover.r));
+  hard = max(hard, CORALS_ROCK.z * coralsRock);
+  nearReef = max(nearReef, coralsRock);
   // (even solid reef keeps sand in its deepest holes)
   hard *= MOST_OF_A_REEF_IS_ROCK;
 
@@ -951,15 +976,26 @@ if (waterDepth > 0.0) {
     // next paler with crust: solid reef seen from above was a lattice of the picture's own dark patches)
     float kind = seaBed.g + KIND_ON_CREST * crusted + KIND_VARIES * (stretch - 0.5) - KIND_IN_LAGOON * lagoonSide
       + KIND_WANDERS * levelWanders;
-    vec3 living = mix(BROWN_CORAL, OLIVE_CORAL, groundNoise(xz * 0.45 + 3.0));
+    vec3 livesThere = mix(BROWN_CORAL, OLIVE_CORAL, groundNoise(xz * 0.45 + 3.0));
     // (its cover's colour, along the ramp the picture is painted in: turf, what lives, old rock, crust, pale)
     float along = clamp(kind, 0.0, 1.0) * 4.0;
-    vec3 rock = mix(THICK_TURF, living, min(along, 1.0));
+    vec3 rock = mix(THICK_TURF, livesThere, min(along, 1.0));
     rock = mix(rock, OLD_REEF_ROCK, clamp(along - 1.0, 0.0, 1.0));
     rock = mix(rock, PINK_CRUST, clamp(along - 2.0, 0.0, 1.0));
     rock = mix(rock, CLEAN_AND_PALE, clamp(along - 3.0, 0.0, 1.0));
     rock *= ROCK_SHADE.x + ROCK_SHADE.y * seaBed.r + ROCK_GRAIN * rockGrain;
     rock *= clamp(1.0 + ROCK_RELIEF * (seaBed.a - seaBedSunward.a) * uDaylight, 0.55, 1.35);
+    // What coral covers is as dark or as pale as the coral is (the reef's map), and the rock between is barer for
+    // it: so that the reef from the air is mottled over a stride or six, whether or not the corals themselves are
+    // drawn. (Past where a patch of it is a dot or two there is only how much of it there is.)
+    // (its edge is lace, cut by the noise at a stride and at a foot: colonies stand out from it, and bare rock runs in)
+    float strides = groundNoise(xz * 0.92 + 14.0) - 0.5;
+    float feet = groundNoise(xz * 2.7 + 77.0) - 0.5;
+    float living = smoothstep(CORAL_COVERS.x, CORAL_COVERS.y,
+      reefHere.b + 0.9 * strides + 0.8 * feet + 0.25 * (seaBed.a - SEA_BED_AVERAGES.a));
+    float coversTone = clamp(reefHere.a + 0.9 * feet + 0.5 * strides, 0.0, 1.0);
+    float mottled = (1.0 - smoothstep(MOTTLED_WITHIN.x, MOTTLED_WITHIN.y, cameraDistance));
+    rock *= mix(vec3(1.0), mix(BARE_ROCK, mix(DARK_COVER, PALE_COVER, coversTone), living), mottled);
     // (From far off the picture's knobs and gutters are too small to see, and the reef's edge would be the soft
     // outline of its broad pattern: a blot. A real reef's edge seen from the air is lace, with islands of rock
     // off it and bays of sand in it, so there the edge is cut by the ground's noise at a few metres.)
