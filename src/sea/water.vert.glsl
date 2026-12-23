@@ -43,6 +43,7 @@ const float FAR_OUTSIDE_STRIP = -1000.0;
 const float OVERLAP_COUNTS_LOWER = 0.25;
 const float OVERLAP_LOWER_WITH_DISTANCE = 0.0006;
 const float OVERLAP_FLATTEST_SIGHT = 0.08;
+const float OVERLAP_LOWER_OF_DEPTH = 0.5;
 #endif
 
 void main() {
@@ -112,7 +113,11 @@ void main() {
   // (wherever the breaker's is drawn, and so also where a wave is being let go and both are, whole)
   float liesUnderBreaker = clamp(insideStrip + 1.0, 0.0, 1.0) * uBreakerShown
     * smoothstep(0.5 * HELD_TO_BE_DRAWN, HELD_TO_BE_DRAWN, crestPlace.w);
-  float countsLower = (OVERLAP_COUNTS_LOWER + OVERLAP_LOWER_WITH_DISTANCE * away) * liesUnderBreaker;
+  // (But no lower than a share of the way to the floor: over a hand's depth of water it lay behind the reef just outside
+  // the breaker's edge, and a wedge of bare reef flashed there for a thirtieth of a second as each wave ran in.)
+  float deepHere = max(texture2D(uSeaFloor, wp.xz / SEA_PICTURE_SPAN + 0.5).z + wp.y - uSeaLevel, 0.0);
+  float countsLower = min(OVERLAP_COUNTS_LOWER + OVERLAP_LOWER_WITH_DISTANCE * away, OVERLAP_LOWER_OF_DEPTH * deepHere)
+    * liesUnderBreaker;
   float countsFurther = countsLower / max(abs(fromEye.y) / away, OVERLAP_FLATTEST_SIGHT);
   vec4 tested = projectionMatrix * viewMatrix * vec4(wp.xyz + fromEye / away * countsFurther, 1.0);
   // (not for a corner beside the eye or behind it, whose depth is nobody's)
