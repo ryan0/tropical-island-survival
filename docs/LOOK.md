@@ -164,6 +164,13 @@ being seen through. What they show:
 - **A reef flat and its drop-off from above** (`reef-flat-to-drop-off-from-above`): pale over the flat, a
   glowing turquoise where it deepens, deep blue beyond, the one running into the next over some metres.
 
+- **Ruffled water, against photographs and footage** (23 December 2026; `water-weather/heron-island-ruffled-turquoise-glint`,
+  `rangiroa-lagoon-glinting-shallows`, `lagoon-ruffled-blue-motu`, and the wave videos): wavelets have crisp crests, short
+  and crossing, with sky on their far sides and the water's own colour on the near ones; glitter runs from faint to white
+  and is never all one brightness; out at sea the ruffle goes on to the horizon as dark dashes, level and thinner and
+  thinner, and does not end anywhere. Ours has the last two; close to, its ripples are still softer than theirs, and
+  combed one way.
+
 *Rejected:* a coral head showing through the water beside where it stands; the sky showing through clear water;
 a sheet of foam with pools of blue-grey in it, which reads as snow.
 

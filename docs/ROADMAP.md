@@ -5,16 +5,16 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
 
 ## Next
 
-**In hand (22 December 2026): the sea, in three sittings, his notes between.** Ryan: "lets focus on the breaking
+**In hand (23 December 2026): the sea, in three sittings, his notes between.** Ryan: "lets focus on the breaking
 wave as well as the smaller waves, lapping on shore, and ocean/water rendering in general next". The work is on
-`look-8-waves`; `main` is at `f6db760`, and nothing is merged before he has looked. (1) *The reef's wave*: done,
-his notes on it answered, then a long evening's refining at his word, and waiting for his look ("The sea: the first
-sitting" and the two sections after it, at the end of "The breaking wave, rebuilt"). (2) *The
-shores*: thin clear sheets that run up and slide back, wet sand that shines, foam left as lace, small lapping
-waves on the lagoon in every wind. (3) *The open water*: relief near the eye, whitecaps (flat ribbons with dark
-outlines in a strong wind now) and reflections (mirrored clouds are hard squiggles), then dusk, night and a pass
-for speed. **What to do first:** have him read the phone's frame rate on the reef and at sea, with the panel's
-`foam stands still` on and off, before anything more is built on the foam's picture.
+`look-8-waves`; `main` is at `f6db760`, and nothing is merged before he has looked. (1) *The reef's wave*: done, and
+"significantly better". (2) *The water's surface*, which he asked for next, and speed: done in a first pass and waiting
+for his look, with three agents' work on the land's plants, the life under water and the ground joined to it ("The sea's
+surface, and speed", at the end of "The breaking wave, rebuilt"). (3) *The shores*: thin clear sheets that run up and
+slide back, wet sand that shines, foam left as lace, small lapping waves on the lagoon in every wind, and a shape of its
+own for the shore break on the sheltered side. **What to do first:** have him read the phone's frame rate where it was
+about 40, looking out at the breaking wave, with each of these changed by itself: `foam stands still` on, `crest spray`
+off, `no softer copies` on, `hide wave mesh` on. Which of them gives the most back says what to work on.
 
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
 the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
@@ -1485,6 +1485,43 @@ smooth sheet and then scraps, where the drone's footage has a wide net of thread
 white is too even in width along the reef, and the face has none of the sharp sun-glints that run in slanting grooves.
 For the open water's sitting: a whitecap's front edge is a blade, because the crest band is a noise cut at a level; it
 might be made by the foam's picture instead.
+
+### The sea's surface, and speed (23 December 2026)
+
+Ryan: "now we could get closer to passing as footage by next focusing on the water surfaces itself colouring, texturing,
+shading, detail"; "occasional stretched white faces/clipping in the whitewater when viewed from above"; on the phone 55 to
+60 frames a second on the island, "closer to 40fps" looking out at the breaking waves; and agents "to improve on and
+optimize" the vegetation, the life under water and the ground. Three hours while he was away. `DECISIONS.md`, 89 to 102.
+
+*The surface.* The stretched white faces were puffs drawn out level across the screen whichever way their crest ran (94).
+The ripples are now one picture made at start-up of the waves a real wind raises, read at four sizes (89 to 93, 96), on the
+open sea and on the wave's face alike; white horses break from their own crests; and three faults of the horizon are gone,
+a ring of dashes, a hatching and a thin broken line (95). A helper shown eight pairs without being told which was which
+picked the new water in all eight, four of them "far"; the two looks are easily told apart, so it was blind only in name.
+*What it still found, worst first:* close to, the ripples are soft and combed one way, where photographs have short crisp
+crests that cross; over the shallows the surface's pattern and the floor's run together; there are pale cloudy patches in
+the lagoon. (The chips of white and the ruffle that ended at a line, also on its list, were mended after it.)
+
+*Speed.* With everything joined, this machine's card draws the views out at the breaking wave in the time it took before
+(0, 2 and 1 in a hundred more, three views): what the new surface costs, the lighter reef gives back. There are about two
+fifths fewer triangles in them, nearly all corals under water that nobody saw one by one, and a phone's card finds
+triangles dearer than this one does. What that is worth there only the phone can say. The page starts half a second later
+here than it did (7.5 s of the program's time, from 7.1; it was 9.9 before `DECISIONS.md`, 102).
+
+*The three agents* worked each in a copy of its own from `15b3af7`; every sheet and commit was looked at before it was
+joined, and each is a commit of its own on the branch, so that any one can be undone. What each tried and dropped:
+
+- *The land's plants* (the pale rim round leaves, the uneven shore with tall and young palms, far trees, palm crowns, the
+  greens). Dropped: dark balls inside a far crown (holes, then eggs, then stripes); larger sprigs from afar (blotches).
+  Left: two palms side by side droop alike, for the wind does not sweep a crown to one side; the shaded hedge's darkest
+  parts are a pure green where photographs show brown stems.
+- *Under water* (the reef's cover, staghorn from afar, turtle grass, Halimeda, sea grapes and brown weed; no coral hangs,
+  where 11 did). Dropped: mounds with few corners (pyramids), cover cut by one smooth noise (camouflage), sea grapes on
+  runners (starfish), weed as loose blades (confetti). Left: boulder corals 4 to 12 m off have flatter lobes than before;
+  two more cuts bring them back, for 73 thousand triangles in the lagoon.
+- *The ground* (relief on loose sand, a dark line at the foot of whatever touches it, gravel and litter that thin out).
+  Left: a footprint is a flat dark oval, now the flattest thing on the beach; a palm's foot has a many-sided outline; the
+  wrack is thin and even. Not begun: the sand and rubble under water, seen from above.
 
 ## Groundwork for more life (19 November 2026)
 

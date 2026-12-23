@@ -658,3 +658,33 @@ the git tag `build-78`.
     as each other were chips of paper (`SPARKLE_FROM_FAINT_TO_FULL`), and the ruffle ended at a line some 200 m out. Far
     off a long wave carries the short ones that are too fine to draw there, steeper on its front than on its back, and the
     eye takes them for the long one's own steepness: so it is drawn steeper with distance (`LONG_RIPPLES_SHOW`).
+97. **Seen from above the reef is one cover, and its corals afar are few shapes shared** (23 December 2026;
+    `coral-cover.ts`, `coral-from-afar.ts`). Corals stood in discs, each of one kind and one size: from the air, heaps of
+    round pebbles on bare floor. Three patterns now say how thickly coral grows, which kinds do best where and which tint
+    of each; the largest are laid first, then the small ones between. Far off, all mounds are one clump of three domes: a
+    square of twelve metres is four draws and not fifteen. Most of what was drawn looking out at the wave was coral in the
+    under-water picture, and that view now has about two fifths fewer triangles.
+98. **A bed of turtle grass is one function, and its leaves stand where the ground shows it** (23 December 2026;
+    `grass-beds.ts`). How thick a bed is goes into the reef map's alpha below its middle (above it, the coral's tone). The
+    map's dots are 0.6 m across, and a bed drawn straight from them had ruled sides: both the ground and the leaves read it
+    astray by the noise. *Those lines stand twice*, in `terrain-colour.glsl` and in `grass-beds.ts`: change them together.
+99. **A tree across the water is made of its own leaves** (23 December 2026; `fromAfar` in `leaf-masses.ts`). From 62 m a
+    crown is pairs of its own sprigs at nearly life size, where it was blotches; it costs less than what it replaces,
+    because a trunk that far has five sides. Balls in place of the crown's inner shell, and sprigs drawn larger, were tried
+    and dropped. A palm's leaves are each a golden angle round from the next older, as a coconut's are: wound evenly, all
+    six of a tier stood in two opposite directions, a pair of wings.
+100. **The dark where a thing touches the ground is its own mesh of cards** (23 December 2026;
+    `src/world/touch-shades/`). Each model is asked how much of the sky it hides from the ground round it, once, at
+    start-up; every nut, log, stump and trunk has a card of that cut from the ground's own triangles, and all of them are
+    one draw. The tree-cover map's dots, two fifths of a metre across, are too coarse for it and no longer try. *A card in
+    one flat piece must lie close to a hollow as well as clear of a ridge* (`CLEAR_AT_MOST`): over a dip it floated a hand
+    above the ground and was a black band on the bark. Under the trees it has half its strength.
+101. **What dry land alone needs is not worked out for the sea's picture** (23 December 2026; `INTO_SEA_PICTURE`). The
+    floor's tiles have a second material without it: 3 to 5 in a hundred of a frame where the floor fills the view, and
+    nothing to be seen.
+102. **A formula both the shader and the program need may skip what is multiplied by nought** (23 December 2026; `hgt` in
+    `island.glsl`). The program asks for the ground's height some two million times as the page starts, and at every spot
+    it worked out the lagoon under the ocean and the reef under the woods. The new corals and sea plants had made the start
+    2.8 s longer on this machine; with the parts skipped where they count for nothing, and a coral's or a leaf's own
+    pattern asked before the ground's height, it is half a second, and every one of 180,300 placed things stands where it
+    stood. *A new kind that is scattered asks its cheapest question first.*
