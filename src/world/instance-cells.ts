@@ -16,6 +16,7 @@ import {
   GOES_ATTRIBUTE,
   setGoes,
 } from './dissolving';
+import { mix, smoothstep } from '../core/maths';
 import { withCornersShared } from './shared-corners';
 import { cutHardForNow } from './plants/smooth-edges';
 
@@ -41,6 +42,16 @@ export interface SimplerShape {
   cellSize?: number;
 }
 
+/**
+ * Squares that several kinds have in common, so that one shape drawn far off for all of them
+ * (`shownBeyond`) comes in through the stipple exactly as each kind's own near shape goes out.
+ */
+export interface SharedSquares {
+  side: number;
+  /** The middle of all that stands in the square a place lies in, and how far from it any of that stands. */
+  at: (x: number, z: number) => { middle: Vector3; radius: number };
+}
+
 /** What a square's things are: the debug panel can leave a whole kind out, to read what it costs. */
 export type InstanceKind = 'plants' | 'rocks' | 'coral';
 
@@ -57,6 +68,17 @@ export interface SplitOptions {
    */
   cellSize?: number;
   simpler?: SimplerShape | null;
+  /** A third shape, for the furthest: it takes over from the simpler one from its distance on. */
+  farther?: { shape: BufferGeometry; beyond: number } | null;
+  /** The squares to sort into, where other kinds are sorted into the same ones. */
+  sharedSquares?: SharedSquares | null;
+  /** A square nearer than this is not drawn: another shape stands for it there, and goes out as this one comes in. */
+  shownBeyond?: number;
+  /**
+   * For what lies under the sea: seen from well above the water, `shownWithin` or `shownBeyond`
+   * (whichever is where the near shape and the far one change places) is this share of itself.
+   */
+  shareFromAboveSea?: number;
   /** For a kind seen at arm's length: the shape its squares within so many metres are drawn with. */
   closeUp?: {
     shape: BufferGeometry;
@@ -111,13 +133,21 @@ interface Cell {
   full: InstancedMesh;
   simpler: InstancedMesh | null;
   closeUp: InstancedMesh | null;
-  /** How far gone the full shape and the simpler one are drawn (dissolving.ts). */
-  goes: { full: InstancedBufferAttribute; simpler: InstancedBufferAttribute | null };
+  farther: InstancedMesh | null;
+  /** How far gone the full shape, the simpler one and the furthest are drawn (dissolving.ts). */
+  goes: {
+    full: InstancedBufferAttribute;
+    simpler: InstancedBufferAttribute | null;
+    farther: InstancedBufferAttribute | null;
+  };
   closeUpWithin: number;
   middle: Vector3;
   radius: number;
   simplerBeyond: number;
+  fartherBeyond: number;
   shownWithin: number;
+  shownBeyond: number;
+  shareFromAboveSea: number;
   /**
    * For a square whose simpler shape casts its shadows: whether that shape is there for the
    * shadows alone, and draws nothing on the screen (the full shape is on it).
@@ -145,6 +175,8 @@ const USUAL_CELL_SIZE = 64;
 // A layer the camera does not draw: a kind that is left out is put on it. (Not `visible`, which says
 // which of a square's two shapes is drawn.)
 const NOT_DRAWN_LAYER = 31;
+// `shareFromAboveSea` comes in between these heights of the eye (m above the still sea).
+const WELL_ABOVE_SEA = { from: 0.4, to: 3 };
 const NUMBERS_IN_A_MATRIX = 16;
 // Where in an instance's matrix its position is.
 const X = 12;
@@ -250,15 +282,37 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     return mesh;
   }
 
+  /** Shows a square that is drawn only from a distance on, where another shape gives way to it. */
+  function updateFarCell(cell: Cell, distance: number, shownBeyond: number): void {
+    const cameIn = Math.min(1, Math.max(0, 1 + (distance - shownBeyond) / DISSOLVES_OVER));
+    const gone = Math.min(1, Math.max(0, 1 + (distance - cell.shownWithin) / DISSOLVES_OVER));
+    cell.full.visible = cameIn > 0 && gone < 1;
+    if (gone > 0) setGoes(cell.goes.full, gone, false);
+    else setGoes(cell.goes.full, 1 - cameIn, true);
+  }
+
   /** Shows the shape of one square that belongs at the eye's distance from it. */
   function updateCell(cell: Cell, cameraPosition: Vector3, areShadowsDue: boolean): void {
     const distance = cameraPosition.distanceTo(cell.middle) - cell.radius;
+    const share =
+      cell.shareFromAboveSea === 1
+        ? 1
+        : mix(
+            1,
+            cell.shareFromAboveSea,
+            smoothstep(WELL_ABOVE_SEA.from, WELL_ABOVE_SEA.to, cameraPosition.y),
+          );
+    if (cell.shownBeyond > 0) {
+      updateFarCell(cell, distance, cell.shownBeyond * share);
+      return;
+    }
+    const shownWithin = cell.shownWithin * share;
     // How far it has gone from sight altogether, over the last of the way to where it is
     // shown no more; and how far its full shape has given way to its simpler one.
     const goneFromSight =
-      cell.shownWithin === 0
+      shownWithin === 0
         ? 0
-        : Math.min(1, Math.max(0, 1 + (distance - cell.shownWithin) / DISSOLVES_OVER));
+        : Math.min(1, Math.max(0, 1 + (distance - shownWithin) / DISSOLVES_OVER));
     const fullGone =
       cell.simpler === null
         ? 0
@@ -274,17 +328,33 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     setGoes(cell.goes.full, fullGone, false);
     // (the simpler shape takes the dots the full one leaves; and it is the one that goes
     // from sight, far beyond where the two change places)
-    if (goneFromSight > 0) setGoes(cell.goes.simpler, goneFromSight, false);
+    // (and where there is a third shape, it is that one, and the simpler one gives way to it
+    // as the full one did to the simpler)
+    const simplerGone =
+      cell.farther === null
+        ? 0
+        : Math.min(1, Math.max(0, 1 + (distance - cell.fartherBeyond) / DISSOLVES_OVER));
+    if (cell.farther !== null && cell.goes.farther !== null) {
+      cell.farther.visible = isShown && simplerGone > 0;
+      if (goneFromSight > 0) setGoes(cell.goes.farther, goneFromSight, false);
+      else setGoes(cell.goes.farther, 1 - simplerGone, true);
+    }
+    if (simplerGone > 0) setGoes(cell.goes.simpler, simplerGone, false);
+    else if (goneFromSight > 0) setGoes(cell.goes.simpler, goneFromSight, false);
     else setGoes(cell.goes.simpler, 1 - fullGone, true);
 
+    const isOnScreen = fullGone > 0 && simplerGone < 1;
     const casts = areShadowsDue && cell.simplerOnlyCasts !== null;
-    cell.simpler.visible = isShown && (fullGone > 0 || casts);
-    if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = fullGone === 0;
+    cell.simpler.visible = isShown && (isOnScreen || casts);
+    if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = !isOnScreen;
   }
 
   return {
-    split(whole, { kind, reach, shownWithin = 0, cellSize: side, simpler = null, closeUp = null }) {
-      const cellSize = simpler?.cellSize ?? side ?? USUAL_CELL_SIZE;
+    split(whole, options) {
+      const { kind, reach, shownWithin = 0, cellSize: side, simpler = null } = options;
+      const { closeUp = null, farther = null, sharedSquares = null } = options;
+      const { shownBeyond = 0, shareFromAboveSea = 1 } = options;
+      const cellSize = sharedSquares?.side ?? simpler?.cellSize ?? side ?? USUAL_CELL_SIZE;
       const matrices = whole.instanceMatrix.array as Float32Array;
       const colours =
         whole.instanceColor === null ? null : (whole.instanceColor.array as Float32Array);
@@ -301,6 +371,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       const fullShape = withCornersShared(whole.geometry);
       const simplerShape = simpler === null ? null : withCornersShared(simpler.shape);
       const closeUpShape = closeUp === null ? null : withCornersShared(closeUp.shape);
+      const fartherShape = farther === null ? null : withCornersShared(farther.shape);
       const made: InstancedMesh[] = [];
       const comesAndGoes = simpler !== null || closeUp !== null || shownWithin !== 0;
       for (const instances of instancesByCell.values()) {
@@ -312,7 +383,9 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           middle.z += matrices[at + Z];
         }
         middle.multiplyScalar(1 / instances.length);
-        let radius = 0;
+        const shared = sharedSquares?.at(middle.x, middle.z);
+        if (shared !== undefined) middle.copy(shared.middle);
+        let radius = shared?.radius ?? 0;
         for (const instance of instances) {
           const at = instance * NUMBERS_IN_A_MATRIX;
           radius = Math.max(
@@ -375,6 +448,22 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           closeUpMesh.visible = false;
           made.push(closeUpMesh);
         }
+        let fartherMesh: InstancedMesh | null = null;
+        if (fartherShape !== null && simplerMesh !== null) {
+          fartherMesh = addCellMesh(
+            whole,
+            fartherShape,
+            count,
+            middle,
+            radius + reach,
+            parent,
+            full,
+          );
+          fartherMesh.visible = false;
+          // (the simpler one goes on casting its shadows)
+          fartherMesh.castShadow = false;
+          made.push(fartherMesh);
+        }
         // The simpler shape casts the square's shadows, whichever shape is on the screen. Where
         // that is another, the simpler one is brought out for the shadows' drawing alone: on
         // the screen it is told it has no instances, and three.js draws nothing of it. (three.js
@@ -396,7 +485,11 @@ export function createInstanceCells(scene: Scene): InstanceCells {
         if (block !== null) {
           // Each of the square's shapes that comes and goes by degrees carries how far gone it
           // is: in a list of attributes of its own, the shape's own being every square's.
-          const goes = { full: createGoes(), simpler: simplerMesh === null ? null : createGoes() };
+          const goes = {
+            full: createGoes(),
+            simpler: simplerMesh === null ? null : createGoes(),
+            farther: fartherMesh === null ? null : createGoes(),
+          };
           full.geometry.attributes = { ...full.geometry.attributes, [GOES_ATTRIBUTE]: goes.full };
           dissolvingByStipple(full.material);
           for (const each of [full.material].flat()) stippled.add(each);
@@ -408,18 +501,28 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             dissolvingByStipple(simplerMesh.material);
             for (const each of [simplerMesh.material].flat()) stippled.add(each);
           }
+          if (fartherMesh !== null && goes.farther !== null) {
+            fartherMesh.geometry.attributes = {
+              ...fartherMesh.geometry.attributes,
+              [GOES_ATTRIBUTE]: goes.farther,
+            };
+          }
           const shownTo = shownWithin === 0 ? Infinity : shownWithin;
           block.reach = Math.max(block.reach, block.middle.distanceTo(middle) + radius + shownTo);
           block.cells.push({
             full,
             simpler: simplerMesh,
             closeUp: closeUpMesh,
+            farther: fartherMesh,
             goes,
             closeUpWithin: closeUp?.within ?? 0,
             middle,
             radius,
             simplerBeyond: simpler?.beyond ?? 0,
+            fartherBeyond: farther?.beyond ?? 0,
             shownWithin,
+            shownBeyond,
+            shareFromAboveSea,
             simplerOnlyCasts,
           });
         }
