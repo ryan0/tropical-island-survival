@@ -68,9 +68,13 @@ void main() {
   #endif
   if (uIsFlatSheet < 0.5) {
     vec2 p = wp.xz;
-    vec4 wave = waveF(p, uTime);
-    vec4 alongX = waveF(p + vec2(SLOPE_STEP, 0.0), uTime);
-    vec4 alongZ = waveF(p + vec2(0.0, SLOPE_STEP), uTime);
+    float th = atan(p.y, p.x);
+    vec4 shore = shoreRoundAbout(p, th);
+    vec4 atWaterline = waterlineAt(th);
+    vec2 stepOut = p / max(length(p), 1e-3) * SLOPE_STEP;
+    vec4 wave = waveByShore(p, uTime, th, shore, atWaterline);
+    vec4 alongX = waveByShore(p + vec2(SLOPE_STEP, 0.0), uTime, th, shoreFurtherOut(shore, stepOut.x), atWaterline);
+    vec4 alongZ = waveByShore(p + vec2(0.0, SLOPE_STEP), uTime, th, shoreFurtherOut(shore, stepOut.y), atWaterline);
 
     // The hard limit: the water stays within a few metres of its still level. If the GPU returns anything outside
     // that (huge, infinite or not-a-number), the vertex is simply left at rest, so no triangle can ever be stretched
@@ -82,7 +86,7 @@ void main() {
       ? normalize(vec3(wave.x - alongX.x, SLOPE_STEP, wave.x - alongZ.x)) : vec3(0.0, 1.0, 0.0);
     vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(wave.x) : 100.0;
     // (a vertex left at rest is drawn as plain water, out past the surf)
-    vWaveState = isWithinLimit > 0.5 ? vec3(shareOfThreeIn(wave.y, NO_WAVE_SO_HIGH), offBeachOf(shoreH(p.x, p.y)), wave.x) : vec3(0.0, 60.0, 0.0);
+    vWaveState = isWithinLimit > 0.5 ? vec3(shareOfThreeIn(wave.y, NO_WAVE_SO_HIGH), shore.y, wave.x) : vec3(0.0, 60.0, 0.0);
     #ifdef WATER_STANDS_STEEP
     vec2 byCrest = squareToCrest(wave.z, vec2(alongX.z, alongZ.z), SLOPE_STEP, vec2(-outwards.y, outwards.x));
     vBore = vec4(shareIn(wave.w, NO_WAVE_SO_HIGH) * isWithinLimit, byCrest.x, metresIn(wave.w, NO_WAVE_SO_HIGH),

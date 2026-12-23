@@ -135,16 +135,18 @@ void main() {
   float leavesOver = mix(LEAVES_OVER, WHITE_LEAVES_OVER, landed);
   float ahead = liesAhead(partWay, waveHeight, foot);
   vec2 atRest = crestPoint - outwards * ahead;
-  vec4 sea = waveF(atRest, uTime);
-  vec4 seaOutwards = waveF(atRest + outwards * SLOPE_STEP, uTime);
+  vec4 shore = shoreRoundAbout(atRest, th);
+  vec4 atWaterline = waterlineAt(th);
+  vec4 sea = waveByShore(atRest, uTime, th, shore, atWaterline);
+  vec4 seaOutwards = waveByShore(atRest + outwards * SLOPE_STEP, uTime, th, shoreFurtherOut(shore, SLOPE_STEP), atWaterline);
   float seaRisesOutwards = (seaOutwards.x - sea.x) / SLOPE_STEP;
   vec2 along = vec2(-outwards.y, outwards.x);
-  vec4 seaAlong = waveF(atRest + along * SLOPE_STEP, uTime);
+  vec4 seaAlong = waveByShore(atRest + along * SLOPE_STEP, uTime, th, shore, atWaterline);
   float seaRisesAlong = (seaAlong.x - sea.x) / SLOPE_STEP;
 
   // And on the front of a wave that has stood up. How far it is there rather than on the surface: by how far the wave
   // has stood up, and less near its foot, where the front leaves the surface.
-  float crestLevel = waveF(crestPoint, uTime).x;
+  float crestLevel = waveByShore(crestPoint, uTime, th, shoreRoundAbout(crestPoint, th), atWaterline).x;
   vec4 onFront = frontPoint(partWay, crestStage, hollowness);
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   float frontAhead = onFront.x;
@@ -245,7 +247,7 @@ void main() {
   float behindTheTip = clamp((partWay - LIP_TIP) / (FRONT_LIES.y - LIP_TIP), 0.0, 1.0);
   float massWhitens = smoothstep(1.0 + 0.2 * behindTheTip, SHAPE_BURST_FORMED_BY + 0.35 * behindTheTip, crestStage);
   float foam = max(max(lipWhitens, massWhitens * ofSplash) * ofFront, shareOfThreeIn(sea.y, NO_WAVE_SO_HIGH));
-  vWaveState = vec3(foam, offBeachOf(shoreH(atRest.x, atRest.y)), height);
+  vWaveState = vec3(foam, shore.y, height);
 
   float upTheSea = partWay < FRONT_LIES.y ? clamp(1.0 - (crestLevel - sea.x) / waveHeight, 0.0, 1.0) : 1.0;
   // (the rows of the heap go out from the crest the way the wave heads, and are one with it in direction)
