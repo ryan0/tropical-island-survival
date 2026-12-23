@@ -98,7 +98,7 @@ function shapeOf(
 /** The breaker's strip along the crest, its rows evenly from 0 to 1 across it. */
 function strip(
   directions: readonly number[],
-  { everyColumn, everyRow }: { everyColumn: number; everyRow: number },
+  { everyColumn, everyRow }: { everyColumn: number; everyRow: number | readonly number[] },
 ): BufferGeometry {
   const down = config.rows;
   const grid = gridWithWholeEdges({ across: directions.length, down, everyColumn, everyRow });
@@ -110,7 +110,7 @@ function strip(
 }
 
 /** The puffs of the cloud over a stretch of the crest: some for the roller and some for the burst at every step. */
-function cloudOf(directions: readonly number[], everyColumn: number): BufferGeometry {
+function cloudOf(directions: readonly number[], everyCluster: number): BufferGeometry {
   const { everyColumns, rollers, bursts } = config.cloud;
   const places: number[] = [];
   const puffs: number[] = [];
@@ -124,7 +124,7 @@ function cloudOf(directions: readonly number[], everyColumn: number): BufferGeom
     triangleCorners.push(...PUFF_TRIANGLES.map((corner) => corner + 4 * puff));
     puff++;
   };
-  const stride = everyColumns * everyColumn;
+  const stride = everyColumns * everyCluster;
   for (let column = 0; column < directions.length - 1; column += stride) {
     const direction = directions[column];
     const reach = directions[Math.min(column + stride, directions.length - 1)] - direction;
@@ -149,8 +149,8 @@ function cloudOf(directions: readonly number[], everyColumn: number): BufferGeom
   return shape;
 }
 
-function detailLevel(distance: number): number {
-  return config.levels.findIndex(({ within }) => distance < within);
+function levelAt(distance: number, levels: readonly { within: number }[]): number {
+  return levels.findIndex(({ within }) => distance < within);
 }
 
 /**
@@ -221,7 +221,9 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     // waves break on: the piece is in view if a ball round its stretch of that line is.
     const bounds = new Sphere(middle, middle.distanceTo(ends[0]) + config.reachFromLine);
     const shapes = config.levels.map((level) => strip(ofPiece, level));
-    const cloudShapes = config.levels.map(({ everyColumn }) => cloudOf(ofPiece, everyColumn));
+    const cloudShapes = config.cloud.levels.map(({ everyCluster }) =>
+      cloudOf(ofPiece, everyCluster),
+    );
     for (const shape of [...shapes, ...cloudShapes]) shape.boundingSphere = bounds;
     const mesh = new Mesh(shapes[0], material);
     // Before the sea's own meshes, which are drawn at 5: a wave hides much of the sea behind it.
@@ -247,9 +249,8 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
       for (const { mesh, cloud, shapes, cloudShapes, probes } of pieces) {
         let nearest = Infinity;
         for (const probe of probes) nearest = Math.min(nearest, eye.distanceTo(probe));
-        const level = detailLevel(nearest);
-        mesh.geometry = shapes[level];
-        cloud.geometry = cloudShapes[level];
+        mesh.geometry = shapes[levelAt(nearest, config.levels)];
+        cloud.geometry = cloudShapes[levelAt(nearest, config.cloud.levels)];
       }
     },
   };

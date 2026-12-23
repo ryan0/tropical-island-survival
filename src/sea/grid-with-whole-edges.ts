@@ -8,9 +8,9 @@ export interface GridSize {
   /** Points in each row, and rows. */
   across: number;
   down: number;
-  /** Inside the grid only every so many of its columns and rows are kept. */
+  /** Inside the grid only every so many of its columns are kept, and of its rows every so many or those named. */
   everyColumn: number;
-  everyRow: number;
+  everyRow: number | readonly number[];
 }
 
 export interface GridWithWholeEdges {
@@ -22,13 +22,21 @@ export interface GridWithWholeEdges {
 
 export function gridWithWholeEdges(size: GridSize): GridWithWholeEdges {
   const { across, down, everyColumn, everyRow } = size;
+  // The rows kept, from the first to the last.
+  const rows =
+    typeof everyRow === 'number'
+      ? Array.from({ length: down }, (_, row) => row).filter((row) => row % everyRow === 0)
+      : [...everyRow];
+  if (rows.at(-1) !== down - 1) rows.push(down - 1);
+  const keptRows = new Set(rows);
+  const isCoarseDown = rows.length < down;
   const corners: { column: number; row: number }[] = [];
   /** Which of the corners stands at a point of the grid, for the points that have one. */
   const cornerAt = new Map<number, number>();
   for (let row = 0; row < down; row++) {
     for (let column = 0; column < across; column++) {
       const isOnEdge = column === 0 || column === across - 1 || row === 0 || row === down - 1;
-      if (!isOnEdge && (column % everyColumn > 0 || row % everyRow > 0)) continue;
+      if (!isOnEdge && (column % everyColumn > 0 || !keptRows.has(row))) continue;
       cornerAt.set(row * across + column, corners.length);
       corners.push({ column, row });
     }
@@ -49,16 +57,16 @@ export function gridWithWholeEdges(size: GridSize): GridWithWholeEdges {
   }
 
   const triangleCorners: number[] = [];
-  for (let row = 0; row < down - 1; row += everyRow) {
+  for (const [index, row] of rows.slice(0, -1).entries()) {
+    const nextRow = rows[index + 1];
     for (let column = 0; column < across - 1; column += everyColumn) {
-      const nextRow = Math.min(row + everyRow, down - 1);
       const nextColumn = Math.min(column + everyColumn, across - 1);
       const outline = outlineOfSquare(column, row, nextColumn, nextRow);
       // Each square is split along the diagonal that runs the way the big swell's crests cross
       // the wave mesh, so that a crest is drawn as a clean ridge and not as a row of teeth. (One
       // with more corners, along the grid's edge, is a fan from a corner that is not on that edge.)
       const fanRow = row === 0 && everyColumn > 1 ? nextRow : row;
-      const fanColumn = column === 0 && everyRow > 1 ? nextColumn : column;
+      const fanColumn = column === 0 && isCoarseDown ? nextColumn : column;
       const fansFrom = cornerAt.get(fanRow * across + fanColumn) ?? 0;
       const start = outline.indexOf(fansFrom);
       for (let i = 1; i < outline.length - 1; i++) {

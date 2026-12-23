@@ -724,3 +724,25 @@ the git tag `build-78`.
     a chroma of 0.094 and has 0.077, where footage has 0.03 to 0.05 and photographs of clearer water 0.08 to 0.09; the
     churned shallows behind it went from hue 190, a green, to 202, where photographs of shallows have 210. The lagoon and
     the open sea, which the photographs had already set, are nearly as they were.
+106. **The breaking wave's strip is thinned in its middle, and never at its two ends** (23 December 2026; `ROWS_ENDS_WHOLE`
+    in `sea-config.ts`). A card colours at least four dots for each triangle, and the strip had 46 thousand near the break, most
+    under a dot across: it covered a twenty-fifth of the picture and cost half as much as all the rest of the sea. Beyond 20 m two rows
+    in three are gone from the face and the lip, and nobody sees it. *Two coarser cuts were picked out by fresh helpers.* Thinned evenly,
+    a roller far off lost its lobes; with the rows named by where the wave's shape turns, white dashes stood before its foot. Thinning
+    one part of the strip at a time showed which rows count, and it was not the lip's but those ahead of the foot and behind the top.
+    The spray's cloud was cut by the same levels and now has its own.
+107. **What is hidden is not worked out, but only where it is sure to be hidden** (23 December 2026; `isAllWhite` in
+    `water.frag.glsl`). Where white water is solid, the mirror, the glints and the picture of the floor are skipped. Asked first
+    of the white mass alone, it skipped them at dots on the mass's edge that no foam covered yet, and a flat teal fringe
+    stood between the white and the reef: a fresh helper shown eight pairs found it in five. It is asked now of the foam that is
+    laid there. Every step of the foam's patterns, the white mass's light and the swell lines is likewise left out where it counts for nothing.
+108. **The sea's colours are worked out in halves, and its places in full** (23 December 2026; `IN_HALVES` and `IN_FULL` in
+    `water.frag.glsl`). The phone's card can do two sums of sixteen bits in the time of one of thirty-two; a desktop's works everything
+    out in full whatever it is told, so what this gives only the phone can say (`DEVICE_NOTES.md`). A place, a time or a step from dot
+    to dot does not fit in sixteen bits, and each has `highp` before its name. The panel's `sea in full precision` turns it off.
+109. **The sea beside the breaker counts as lower by no more than half its depth** (23 December 2026;
+    `OVERLAP_LOWER_OF_DEPTH` in `water.vert.glsl`). It counts as a quarter of a metre lower along the strip's edge, so that
+    the breaker is the one seen where the two overlap. Over a hand's depth of water that put it behind the reef, and a wedge
+    of bare reef flashed beside the strip for a thirtieth of a second as a wave ran in. A cause named from the code was wrong
+    here too; painting the two meshes in two colours showed it at once. At a fifth of the depth the two fought along the edge
+    from the air, at four fifths the wedge was back; at half there is neither.

@@ -530,7 +530,10 @@ const debugPanel = createDebugPanel(
         {
           label: "record the water's stages in turn",
           run() {
-            frameRecording.beginUnderEach(waterStagesInTurn(water), shutPanelUntilFramesAreFound());
+            frameRecording.beginUnderEach(
+              waterStagesInTurn(water, breaker),
+              shutPanelUntilFramesAreFound(),
+            );
           },
         },
       ],
@@ -779,7 +782,6 @@ function frame(now: number): void {
   waterFrame.wind = uniforms.uWind.value;
   waterFrame.isCameraUnderWater = underWater.isCameraUnder;
   water.update(waterFrame);
-  breaker.chooseDetail(camera.position);
   if (isClockStopped) seaState.set(testHooks.groundswell(), weather.wind.now);
   else seaState.update(dt, weather.wind.now);
   foamPicture?.update(Math.atan2(camera.position.z, camera.position.x));
@@ -788,6 +790,7 @@ function frame(now: number): void {
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
+  breaker.chooseDetail(shapesChosenFrom);
   instanceCells.update(shapesChosenFrom, renderer.shadowMap.needsUpdate);
   nearInstances.update(shapesChosenFrom.x, shapesChosenFrom.z, camera);
 

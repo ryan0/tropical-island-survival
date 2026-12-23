@@ -62,8 +62,9 @@ function createFarSea(createMaterial: WaterDependencies['createMaterial']): Mesh
   );
   // It is always in view.
   farSea.frustumCulled = false;
-  // With the wave mesh: before the lagoon shore band, what hangs in the water under it and the spray.
-  farSea.renderOrder = 5;
+  // After the wave mesh, which is drawn at 5: where that covers it the card need not colour it, only to
+  // cut its hole there. Before the lagoon shore band, what hangs in the water under it and the spray.
+  farSea.renderOrder = 5.5;
   return farSea;
 }
 

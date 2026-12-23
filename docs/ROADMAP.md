@@ -7,14 +7,15 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
 
 **In hand (23 December 2026): the sea, in three sittings, his notes between.** Ryan: "lets focus on the breaking
 wave as well as the smaller waves, lapping on shore, and ocean/water rendering in general next". The work is on
-`look-8-waves`; `main` is at `f6db760`, and nothing is merged before he has looked. (1) *The reef's wave*: done, and
-"significantly better". (2) *The water's surface*, which he asked for next, and speed: done in a first pass and waiting
-for his look, with three agents' work on the land's plants, the life under water and the ground joined to it ("The sea's
-surface, and speed", at the end of "The breaking wave, rebuilt"). (3) *The shores*: thin clear sheets that run up and
-slide back, wet sand that shines, foam left as lace, small lapping waves on the lagoon in every wind, and a shape of its
-own for the shore break on the sheltered side. **What to do first:** have him read the phone's frame rate where it was
-about 40, looking out at the breaking wave, with each of these changed by itself: `foam stands still` on, `crest spray`
-off, `no softer copies` on, `hide wave mesh` on. Which of them gives the most back says what to work on.
+`look-8-waves`; `main` is at `f6db760`, and nothing is merged before he says so. (1) *The reef's wave*: done. (2) *The
+water's surface*: done, "looking great both on phone and browser". Then speed, which he asked for next, for the phone was
+at about 40 looking out to sea: a first pass is in ("The sea's surface, and speed", at the end of "The breaking wave, rebuilt").
+(3) *The details of the water*, in his words "where the water meets the shore, water behind the reef, details of the
+foam/mist etc": thin clear sheets that run up and slide back, wet sand that shines, foam left as lace, small lapping waves on
+the lagoon in every wind, a shape of its own for the shore break on the sheltered side, and the strong cyan behind the reef.
+**What to do first:** have him read the phone from the same spot near the break (`DEVICE_NOTES.md`, "What the sea costs the
+Pixel 10", says which three things). If it still falls short of 60, the foam's picture and the spray are next, about 2 ms each,
+and the corners of the sea's mesh if `bare wave mesh` says so. Then a brief plan with him for (3).
 
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
 the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
@@ -1529,6 +1530,19 @@ way" above.
 The water looked painted or dyed, a breaking wave most of all: 105. *Left as it is:* over sand and
 coral behind the reef the water is still a strong cyan (chroma 0.10; photographs of shallows have 0.07 from standing
 height and 0.10 from the air), and the clear gaps in a falling lip are a pale teal. The next to try if he still sees dye.
+
+*Speed, near the break (23 December 2026, afternoon).* His next: "phone is getting ~40fps when looking out to sea or near
+crashing waves so that will be next"; his readings are in `DEVICE_NOTES.md`. Everything the sea draws had come to cost this machine's card
+twice what it did on 20 November, when the phone held 60. The whole sea now costs it 10, 10, 8 and 15 in the hundred less
+(near the break, over foam, over a flat sea, level with the water), by coarser cuts of the breaker, by not working out what is
+hidden, and by drawing the far sea after the mesh (`DECISIONS.md`, 106 and 107). Halves (108) come on top of that on the phone alone. Tried
+and dropped: columns twice as wide in the sea's mesh (2 to 3 in the hundred). Found on the way: a flash of bare reef beside the breaker,
+older than this work, which may be some of the flicker he had seen (109).
+Three fresh helpers were shown eight shuffled pairs each. The first picked the new build in five by a teal fringe (107), the second
+called five and was right in all by the breaker's coarser shape (106), and the third, shown the final cut, could not tell. *What the
+third found in both builds alike, for the details of the water:* a hard, nearly straight line between blue water and bare reef
+(eye at (-20, 1.7, 296), 58.4 s); blue pinholes in level rows through far white water; a lone white dash on clear water; round
+grey puffs that read as discs.
 
 ## Groundwork for more life (19 November 2026)
 

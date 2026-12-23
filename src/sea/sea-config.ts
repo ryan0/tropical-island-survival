@@ -35,6 +35,16 @@ export interface Swell {
   canPlunge: 0 | 1;
 }
 
+// The rows of the breaker's strip that its coarser cuts keep. Its two ends are kept whole, the water ahead of the
+// foot (up to 10) and that behind the top (from 48): thinned there, a roller lost its lobes and white dashes
+// stood before its foot. Between them, on the face and the lip, two rows in three can go and nobody sees it.
+const ROWS_ENDS_WHOLE = [
+  ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  ...[14, 19, 24, 29, 33, 35, 37, 42],
+  ...[48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60],
+];
+const ROWS_FAR_OFF = [0, 2, 4, 6, 8, 9, 10, 17, 24, 33, 35, 38, 48, 50, 52, 54, 56, 58, 60];
+
 export const seaConfig = {
   /** Height of the still sea surface. */
   level: 0,
@@ -248,22 +258,35 @@ export const seaConfig = {
     /** Rows across the strip, from ahead of the wave to behind it. */
     rows: 61,
     /**
-     * Each piece exists at several levels of detail, the finest first: every so many of its
-     * columns and rows, shown while the eye is within so many metres of it. (The finest follows
-     * puffs of white water a stride across; with columns twice as far apart they were peaks with
-     * straight sides.)
+     * Each piece exists at several levels of detail, the finest first, shown while the eye is
+     * within so many metres of it: every so many of its columns, and every so many of its rows or
+     * those named. (The finest follows puffs of white water a stride across; with columns twice as
+     * far apart they were peaks with straight sides. But no triangle should be smaller than a few
+     * dots of the screen, for the card colours at least four dots for each.)
      */
     levels: [
-      { everyColumn: 1, everyRow: 1, within: 45 },
-      { everyColumn: 2, everyRow: 1, within: 80 },
-      { everyColumn: 4, everyRow: 2, within: 200 },
-      { everyColumn: 8, everyRow: 3, within: Infinity },
+      { everyColumn: 1, everyRow: 1, within: 20 },
+      { everyColumn: 1, everyRow: ROWS_ENDS_WHOLE, within: 45 },
+      { everyColumn: 2, everyRow: ROWS_ENDS_WHOLE, within: 80 },
+      { everyColumn: 4, everyRow: ROWS_FAR_OFF, within: 200 },
+      { everyColumn: 8, everyRow: ROWS_FAR_OFF, within: Infinity },
     ],
     /**
      * The cloud over its white water (surf-cloud.vert.glsl): a cluster of puffs at every so many of
-     * its columns, so many that lie on the roller and so many that the landing lip throws up.
+     * its columns, so many that lie on the roller and so many that the landing lip throws up; and
+     * further off at every so many of those.
      */
-    cloud: { everyColumns: 3, rollers: 7, bursts: 7 },
+    cloud: {
+      everyColumns: 3,
+      rollers: 7,
+      bursts: 7,
+      levels: [
+        { everyCluster: 1, within: 45 },
+        { everyCluster: 2, within: 80 },
+        { everyCluster: 4, within: 200 },
+        { everyCluster: 8, within: Infinity },
+      ],
+    },
     /** The crest it draws is never further than this from the line the waves break on (metres). */
     reachFromLine: 75,
   },

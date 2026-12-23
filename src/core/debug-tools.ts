@@ -170,6 +170,12 @@ function defineOnTheSea(water: Water, define: string, isDefined: boolean): void 
   }
 }
 
+/** The wave mesh in one flat colour (water.frag.glsl's WATER_BARE), or as it is. */
+function drawWaveMeshBare({ waveMaterial }: Water, isBare: boolean): void {
+  waveMaterial.defines.WATER_BARE = isBare ? '' : false;
+  waveMaterial.needsUpdate = true;
+}
+
 /** What the cost switches can leave out, or draw plainly, besides the water. */
 export interface LandToLeaveOut {
   instanceCells: Pick<
@@ -448,9 +454,17 @@ export function frameCostSwitches(
       // WATER_BARE). What is left is its points and the filling of its triangles.
       label: 'bare wave mesh',
       set(on) {
-        water.waveMaterial.defines.WATER_BARE = on ? '' : false;
-        water.waveMaterial.needsUpdate = true;
+        drawWaveMeshBare(water, on);
       },
+    },
+    {
+      // The sea's colours worked out in numbers of the full length, as they were until 23 December 2026, where a
+      // half does (water.frag.glsl's IN_HALVES): a desktop's card draws both alike and as fast.
+      label: 'sea in full precision',
+      set(on) {
+        defineOnTheSea(water, 'WATER_IN_FULL', on);
+      },
+      isOn: () => water.waveMaterial.defines.WATER_IN_FULL === '',
     },
     {
       // The sea and the lagoon working the island's formula out for every dot, as they did until 19 November
@@ -561,12 +575,37 @@ export function shadowCostsInTurn(
  * What each stage of the water's colouring costs: the frames recorded with the colouring ended
  * after each stage in turn (`waterStageSwitches`), from one spot. The screen shows no more than
  * its own 60 frames a second, which hides what the later stages cost where the frame is quick:
- * switch `more dots` on before asking.
+ * switch `more dots` on before asking. And with them what the two meshes cost whole, and what
+ * colouring in halves saves (water.frag.glsl's WATER_IN_FULL).
  */
-export function waterStagesInTurn(water: Water): RecordedUnder[] {
+export function waterStagesInTurn(water: Water, breaker: Pick<Breaker, 'show'>): RecordedUnder[] {
   const asItIs = (): void => undefined;
   return [
     { name: 'as it is', set: asItIs },
+    {
+      name: 'in full precision',
+      set: (on) => {
+        defineOnTheSea(water, 'WATER_IN_FULL', on);
+      },
+    },
+    {
+      name: 'no wave mesh',
+      set(on) {
+        water.waveMesh.visible = !on;
+      },
+    },
+    {
+      name: "no breaker's mesh",
+      set: (on) => {
+        breaker.show(!on);
+      },
+    },
+    {
+      name: 'bare wave mesh',
+      set: (on) => {
+        drawWaveMeshBare(water, on);
+      },
+    },
     ...waterStageSwitches(water).map((stage) => ({
       name: `after ${stage.label}`,
       set(on: boolean) {
