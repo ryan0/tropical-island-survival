@@ -649,3 +649,7 @@ the git tag `build-78`.
 94. **A puff of white water is wide along its crest, not across the screen** (23 December 2026; `surf-cloud.vert.glsl`).
     It was drawn out level whichever way the crest ran: a low bore that came towards the eye, or was seen from above, was
     combed across with long white strokes, the "stretched white faces" Ryan saw.
+95. **The far sea's edge lies under the wave mesh by dots, not only by metres** (23 December 2026; `LAST_ROWS_COVERED`).
+    A dot whose neighbour is thrown away cannot tell how fast anything changes from dot to dot, so the far sea's last row
+    before the hole cut for the wave mesh read every picture wrongly: a broken dark and white line under the horizon, all
+    round the island. Four metres of overlap cover that row from high up, but from the beach one dot is a hundred metres.

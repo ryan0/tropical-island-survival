@@ -223,6 +223,9 @@ const float RIPPLES_TYPICAL_HEIGHT = 0.167;
 // outer edge, a little inside the mesh's own edges (waterConfig.waveMesh.rows: change them together).
 const float FAR_SEA_HOLE_UP_BEACH = 8.6;
 const float FAR_SEA_HOLE_SHORT_OF_EDGE = 4.0;
+// The wave mesh covers so many more of the far sea's rows of dots at the hole's edge, though never more metres than this.
+const float LAST_ROWS_COVERED = 3.0;
+const float LAST_ROWS_COVERED_AT_MOST = 200.0;
 // The lagoon's shore band reaches this far out into the lagoon, a little short of its mesh's last row
 // (waterConfig.lagoonShoreBand.rows: change them together).
 const float BAND_OUT_INTO_LAGOON = 13.0;
@@ -1109,8 +1112,13 @@ void main() {
   // (The two meshes the waves move are neither: they are compiled without this.)
   #ifndef WATER_STANDS_STEEP
   if (uIsFlatSheet > 0.5) {
+    // (A dot beside a discarded one has no neighbour to tell by how much anything changes from dot to dot, and every picture
+    // it reads is read wrongly: the far sea's last row was dots of dark and pale, a broken line all round the island. So
+    // that row lies where the wave mesh covers it: some dots further in, however many metres those are.)
+    float dotsBreadth = max(length(pixelStepX), length(pixelStepY));
     float holeOutside = oceanShoreRadius
-      + offshoreOfReefBy(WAVE_MESH_ENDS - FAR_SEA_HOLE_SHORT_OF_EDGE, reefsShare);
+      + offshoreOfReefBy(WAVE_MESH_ENDS - FAR_SEA_HOLE_SHORT_OF_EDGE, reefsShare)
+      - min(LAST_ROWS_COVERED * dotsBreadth, LAST_ROWS_COVERED_AT_MOST);
     float holeInside = oceanShoreRadius - FAR_SEA_HOLE_UP_BEACH;
     if (distanceFromCentre < holeOutside && distanceFromCentre > holeInside) discard;
     inLagoon = step(distanceFromCentre, oceanShoreRadius);
