@@ -704,3 +704,14 @@ the git tag `build-78`.
     nothing leaps, the guard is gone, and where two rollers cross each runs on whole. It was found by painting every white
     dot whose metres ran backwards and counting them over thirty moments at three winds: at the usual wind, from the poses
     tried first, there was nothing to see.
+104. **The ripples change as they go, and do not slide** (23 December 2026; `ripples-picture.ts`, `ripplesAt`). Ryan: the
+    surface looked as if it flowed "in one direction, more like a river". Each of the four readings of the ripples' picture
+    was slid along whole, at up to two metres a second, and all four within thirty degrees of the wind. The picture now
+    holds the sea twice, as it is and a quarter of a wave later, and any moment is so much of each: every train of waves in
+    it runs its own way at the pace of its length, and nothing slides but by a few centimetres a second, the wind's drag.
+    The four readings point up to sixty degrees to either side of the wind, and over the reef the ripples ride on the water
+    that each swell carries in and lets back, by the foam's picture. *A slice through time shows a river*: one row of a
+    film's picture, frame under frame, was all parallel slants, and now they cross and fade. The picture lost its blotches
+    and heights to make room; the detail texture gives the first, and the second is the slope a quarter of a wave on.
+    The blotches that put the ripples out of step must be far wider than the ripples, or they run along the blotches' edges
+    in dark squiggles.

@@ -1523,6 +1523,10 @@ joined, and each is a commit of its own on the branch, so that any one can be un
   Left: a footprint is a flat dark oval, now the flattest thing on the beach; a palm's foot has a many-sided outline; the
   wrack is thin and even. Not begun: the sand and rubble under water, seen from above.
 
+*Ryan's notes on it (23 December 2026):* "looking much better overall", and three faults. Sharp white shards between two
+rollers: `DECISIONS.md`, 103. The surface flowed one way "like a river": 104, which also answers the ripples "combed one
+way" above.
+
 ## Groundwork for more life (19 November 2026)
 
 Ryan, after merging the frame-rate work: the next main effort is to "refine, improve and simplify as a whole in

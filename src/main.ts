@@ -210,12 +210,7 @@ const crests = createCrestPicture(seaFloor, breakLineFromCentre);
 uniforms.uCrests.value = crests.texture;
 uniforms.uBreakerShapes.value = createBreakerShapes().texture;
 uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
-uniforms.uRipples.value = createRipplesPicture(
-  randomStream('ripples'),
-  detailTexture.image.data,
-  detailTexture.image.width,
-  maxAnisotropy,
-);
+uniforms.uRipples.value = createRipplesPicture(randomStream('ripples'), maxAnisotropy);
 uniforms.uSurfPuffs.value = createSurfPuffsPicture(surfPuffs);
 const seaState = createSeaState(uniforms.uSwellStrengths.value);
 const waves = createWaveModel(island, seaFloor, uniforms.uSwellStrengths.value);

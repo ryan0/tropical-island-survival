@@ -212,13 +212,13 @@ const vec2 WHITECAPS_ARE_FAR = vec2(60.0, 160.0);
 // A crest breaks where it stands so many typical heights over the sea, as the first of them do and in a high wind; what
 // share the long and the middling ripples have in how it stands; how far behind it the foam it leaves is looked for, and
 // how thick that is.
-const vec2 WHITECAPS_BREAK_AT = vec2(3.0, 2.1);
-const float WHITECAPS_BY_LONG = 0.7;
+const vec2 WHITECAPS_BREAK_AT = vec2(4.4, 3.5);
+const float WHITECAPS_BY_LONG = 1.1;
 const float WHITECAPS_BY_MEDIUM = 0.35;
 const float WHITECAPS_TRAIL = 1.1;
 const float WHITECAPS_LEAVE = 0.46;
 // (the picture of ripples holds three typical heights to either side: ripples-picture.ts)
-const float RIPPLES_TYPICAL_HEIGHT = 0.167;
+const float RIPPLES_TYPICAL_HEIGHT = 0.136;
 
 // The hole cut in the far sea for the wave mesh: from this far up the ocean beach to this far short of the mesh's
 // outer edge, a little inside the mesh's own edges (waterConfig.waveMesh.rows: change them together).
@@ -360,18 +360,15 @@ const vec3 THICK_FOAM_FROM_BELOW = vec3(0.66, 0.82, 0.86);
 // Debug switch 3.
 const vec3 PLAIN_WATER = vec3(0.03, 0.25, 0.50);
 
-// The picture of ripples is read at three sizes, so many times a metre, and each runs its own way, a little to one side
-// of the wind, by so much of itself a second: as fast as real waves of the length that shows most in it, two metres a
-// second for the large and less than one for the small.
+// The picture of ripples is read at three sizes, so many times a metre.
 const vec3 RIPPLES_A_METRE = vec3(0.0245, 0.079, 0.251);
 // The shortest in the picture, at its smallest reading, is so long (m), and there are so many doublings from it to the
 // longest. And so much of the sea's roughness is in ripples that are shorter still, and never drawn.
 const float RIPPLES_FINEST = 0.055;
 // How steep each of the three is.
 const vec3 RIPPLES_STEEP = vec3(0.45, 0.85, 2.3);
-// A fourth reading, for the longest waves of the wind and for its gusts, which run as fast as they do.
+// A fourth reading, for the longest waves of the wind and for its gusts.
 const float LONG_RIPPLES_A_METRE = 0.004;
-const float LONG_RIPPLES_A_SECOND = 0.018;
 const vec2 LONG_RIPPLES_WAY = vec2(WIND_DIR.x * 0.982 + WIND_DIR.y * 0.187, -WIND_DIR.x * 0.187 + WIND_DIR.y * 0.982);
 const float LONG_RIPPLES_STEEP = 0.34;
 // Far off they are drawn so many times steeper again, from the first of these distances and in full from the second.
@@ -382,13 +379,25 @@ const float RIPPLES_READ_ALONG = 4.0;
 const float NEVER_DRAWN = 0.2;
 // A ripple's crest is a thin wedge of water with the sun in it, and its trough looks down into the deep: so much lighter
 // and darker than the sea's own colour from the one to the other, and so much greener at the crest.
-const float RIPPLES_SHADE = 0.55;
+const float RIPPLES_SHADE = 0.68;
 const vec3 LIGHT_IN_CRESTS = vec3(0.02, 0.12, 0.08);
-const vec3 RIPPLES_A_SECOND = vec3(0.050, 0.098, 0.182);
-// (10 degrees to one side of the wind, 26 to the other and 30 to the first)
-const vec2 LARGE_RIPPLES_WAY = vec2(WIND_DIR.x * 0.985 - WIND_DIR.y * 0.174, WIND_DIR.x * 0.174 + WIND_DIR.y * 0.985);
-const vec2 MEDIUM_RIPPLES_WAY = vec2(WIND_DIR.x * 0.899 + WIND_DIR.y * 0.438, -WIND_DIR.x * 0.438 + WIND_DIR.y * 0.899);
-const vec2 SMALL_RIPPLES_WAY = vec2(WIND_DIR.x * 0.866 - WIND_DIR.y * 0.500, WIND_DIR.x * 0.500 + WIND_DIR.y * 0.866);
+// Each wave in a reading runs its own way, and rises and falls by so many radians a second, as real waves of the length
+// that shows most in it do (large, medium, small, and the longest). Each reading as a whole goes with the wind by so much
+// of itself a second, a few centimetres, as the wind drags the top of the water along. (That drift was once all they had,
+// and twenty-five times as fast: the whole sea slid one way, like a river.)
+const vec4 RIPPLES_TURN = FULL_TURN * vec4(0.350, 0.716, 1.273, 0.159);
+const vec4 RIPPLES_A_SECOND = vec4(0.002, 0.004, 0.008, 0.001);
+// They do not all rise and fall together: it is so many radians further on here than there, in soft blotches far wider
+// than the ripples. (By blotches of their own size, the ripples ran along the blotches' edges in dark squiggles.)
+const float RIPPLES_OUT_OF_STEP = 4.0;
+// The higher the water stands the steeper it is, and the lower the flatter: crests are narrow and troughs broad.
+const float RIPPLES_CRESTS_SHARP = 3.0;
+const float RIPPLES_TROUGHS_FLAT = 0.2;
+// (The large go 15 degrees to one side of the wind. The shorter a sea's waves, the more of them run well to either side
+// of it: the medium 60 to the other, the small 50 to the first.)
+const vec2 LARGE_RIPPLES_WAY = vec2(WIND_DIR.x * 0.966 - WIND_DIR.y * 0.259, WIND_DIR.x * 0.259 + WIND_DIR.y * 0.966);
+const vec2 MEDIUM_RIPPLES_WAY = vec2(WIND_DIR.x * 0.500 + WIND_DIR.y * 0.866, -WIND_DIR.x * 0.866 + WIND_DIR.y * 0.500);
+const vec2 SMALL_RIPPLES_WAY = vec2(WIND_DIR.x * 0.643 - WIND_DIR.y * 0.766, WIND_DIR.x * 0.766 + WIND_DIR.y * 0.643);
 // (To the nearest thousandth, so that after so many seconds each has run a whole number of rounds, and the clock may be
 // wrapped there.)
 const float RIPPLES_REPEAT = 1000.0;
@@ -728,6 +737,15 @@ const float BORE_EDGES_MOVE = 1.2;
 
 // ---- Functions ----
 
+// The ripples as they are at a moment, from a reading of their picture (ripples-picture.ts), `turned` radians on: (the
+// slope, along the way of the reading and to its left; how high the water stands).
+vec3 ripplesAt(vec4 heldTwice, float turned) {
+  vec4 waves = heldTwice - 0.5;
+  vec2 slope = cos(turned) * waves.rg + sin(turned) * waves.ba;
+  float stands = cos(turned) * waves.b - sin(turned) * waves.r;
+  return vec3(slope * max(1.0 + RIPPLES_CRESTS_SHARP * stands, RIPPLES_TROUGHS_FLAT), stands);
+}
+
 #ifdef WATER_STANDS_STEEP
 // How far ahead of its crest a bore's foot lies, and how far behind it is heaped, in metres. (It starts as a line along the
 // crest and spreads from there, down the front and back.)
@@ -962,6 +980,10 @@ vec4 billowsOnLip(vec3 onLip, vec3 stepX, vec3 stepY, vec3 across, vec3 down, fl
 vec2 alongAndLeft(vec2 place, vec2 way) {
   return vec2(dot(place, way), dot(place, vec2(-way.y, way.x)));
 }
+// Where a reading is made: on its own way over the sea, and gone along with the wind.
+vec2 onRipples(vec2 xz, vec2 way, float aMetre, float aSecond, float time) {
+  return alongAndLeft(xz, way) * aMetre - vec2(time * aSecond, 0.0);
+}
 vec2 backFromAlongAndLeft(vec2 onPicture, vec2 way) {
   return onPicture.x * way + onPicture.y * vec2(-way.y, way.x);
 }
@@ -1193,41 +1215,45 @@ void main() {
   foamLyingHere = lyingFoam.r;
   waveFoam = max(waveFoam, foamLyingHere);
   bubblesInWater = max(bubblesInWater, lyingFoam.g);
-  laceFrom -= lyingFoam.b * vec2(-outOverSea.y, outOverSea.x) + lyingFoam.a * outOverSea;
+  vec2 carriedBy = lyingFoam.b * vec2(-outOverSea.y, outOverSea.x) + lyingFoam.a * outOverSea;
+  laceFrom -= carriedBy;
   #endif
 
   // ---- The ripples ----
 
-  // Ripples: the detail texture read three times, 37 m, 14 m and 4.3 m across, each copy turned and running its
-  // own way, so the eye finds no repeat. Far away the GPU blends each copy smooth by itself. (There was a fourth,
-  // 1.3 m across: it could hardly be told in the picture, and it made the water busy close to.)
-  // (The clock is wrapped, so that the readings stay
+  // Ripples: their picture read three times, 41 m, 13 m and 4 m across, each copy turned its own way, so the eye finds
+  // no repeat. Far away the GPU blends each copy smooth by itself. (The clock is wrapped, so that the readings stay
   // exact however long the game has run: after RIPPLES_REPEAT seconds each is back where it began.)
   // (They are read here, before the branch below: the underside is bent by them as the top is.)
   // (They belong to the water and not to the wave, which passes under them and lifts them; and on a wave they are read
   // a little further out for each metre the water stands higher. By their place on the sea alone they were smeared down
   // an upright face. By where the water lay at rest, they were drawn out sixfold on a face about to break, until the
   // texture's own dots showed. But a wave that breaks takes the water of its face and its lip along with it, and the
-  // ripples with the water: breaker-shapes.ts.)
+  // ripples with the water: breaker-shapes.ts. And over the reef each wave carries the water in and lets it back, and
+  // all that floats on it: the foam's picture says how far.)
   #ifdef WATER_STANDS_STEEP
   float ripplesFurtherOut = (vWaterPosition.y - uSeaLevel) * RIPPLES_CLIMB;
   #ifdef WATER_IS_BREAKER
   ripplesFurtherOut += vWaterCarried;
   #endif
-  vec2 ripplesFrom = xz + xz / max(distanceFromCentre, 1e-3) * ripplesFurtherOut;
+  vec2 ripplesFrom = xz + xz / max(distanceFromCentre, 1e-3) * ripplesFurtherOut - carriedBy;
   #else
   vec2 ripplesFrom = xz;
   #endif
   float rippleTime = mod(uTime, RIPPLES_REPEAT);
-  vec4 ripplesLarge = texture2D(uRipples, alongAndLeft(ripplesFrom, LARGE_RIPPLES_WAY) * RIPPLES_A_METRE.x
-    - vec2(rippleTime * RIPPLES_A_SECOND.x, 0.0));
-  vec4 ripplesMedium = texture2D(uRipples, alongAndLeft(ripplesFrom, MEDIUM_RIPPLES_WAY) * RIPPLES_A_METRE.y
-    - vec2(rippleTime * RIPPLES_A_SECOND.y, 0.0));
-  vec4 ripplesSmall = texture2D(uRipples, alongAndLeft(ripplesFrom, SMALL_RIPPLES_WAY) * RIPPLES_A_METRE.z
-    - vec2(rippleTime * RIPPLES_A_SECOND.z, 0.0));
-  vec2 largeSlope = backFromAlongAndLeft(ripplesLarge.rg - 0.5, LARGE_RIPPLES_WAY);
-  vec2 mediumSlope = backFromAlongAndLeft(ripplesMedium.rg - 0.5, MEDIUM_RIPPLES_WAY);
-  vec2 smallSlope = backFromAlongAndLeft(ripplesSmall.rg - 0.5, SMALL_RIPPLES_WAY);
+  vec2 onLarge = onRipples(ripplesFrom, LARGE_RIPPLES_WAY, RIPPLES_A_METRE.x, RIPPLES_A_SECOND.x, rippleTime);
+  vec2 onMedium = onRipples(ripplesFrom, MEDIUM_RIPPLES_WAY, RIPPLES_A_METRE.y, RIPPLES_A_SECOND.y, rippleTime);
+  vec2 onSmall = onRipples(ripplesFrom, SMALL_RIPPLES_WAY, RIPPLES_A_METRE.z, RIPPLES_A_SECOND.z, rippleTime);
+  // (soft blotches of the same two sizes, for the lumps of foam, the gusts and the slicks as well)
+  float blotchesLarge = texture2D(uDetail, onLarge).b;
+  float blotchesMedium = texture2D(uDetail, onMedium).b;
+  vec3 ripplesTurned = rippleTime * RIPPLES_TURN.xyz + RIPPLES_OUT_OF_STEP * blotchesLarge;
+  vec3 ripplesLarge = ripplesAt(texture2D(uRipples, onLarge), ripplesTurned.x);
+  vec3 ripplesMedium = ripplesAt(texture2D(uRipples, onMedium), ripplesTurned.y);
+  vec3 ripplesSmall = ripplesAt(texture2D(uRipples, onSmall), ripplesTurned.z);
+  vec2 largeSlope = backFromAlongAndLeft(ripplesLarge.xy, LARGE_RIPPLES_WAY);
+  vec2 mediumSlope = backFromAlongAndLeft(ripplesMedium.xy, MEDIUM_RIPPLES_WAY);
+  vec2 smallSlope = backFromAlongAndLeft(ripplesSmall.xy, SMALL_RIPPLES_WAY);
   // (How the place the foam's readings are made at changes from one dot of the screen to the next: they are made inside
   // branches, where the card cannot work it out for itself.)
   vec2 laceStepX = dFdx(laceFrom);
@@ -1247,13 +1273,13 @@ void main() {
     // and the glints go by coarser ripples, so that the far surface still glitters.)
     // (Three sizes of ripple together, so that the glints are of all sizes and lie in drifts, not in rows: by
     // the finest alone they were polka dots.)
-    float nearFacets = foamFine.b * 0.44 + ripplesSmall.b * 0.33 + ripplesMedium.b * 0.23;
-    float farFacets = ripplesSmall.b * 0.45 + ripplesMedium.b * 0.55;
+    float nearFacets = foamFine.b * 0.44 + blotchesMedium * 0.56;
+    float farFacets = blotchesMedium;
     float fineFacets = mix(nearFacets, farFacets, smoothstep(6.0, 22.0, cameraDistance));
-    vec2 gathered = vec2(ripplesMedium.b * 0.6 + ripplesSmall.b * 0.4, fineFacets);
+    vec2 gathered = vec2(blotchesMedium, fineFacets);
     // (and the foam the waves have left here: its lumps, in the ripples' own readings, and its bubbles, which
     // are the foam's lace seen from the other side)
-    vec2 foamLumps = vec2(ripplesMedium.b * 0.6 + ripplesLarge.b * 0.25 + foamFine.a * 0.15, foamFine.a);
+    vec2 foamLumps = vec2(blotchesMedium * 0.6 + blotchesLarge * 0.25 + foamFine.a * 0.15, foamFine.a);
     vec3 underside = seenFromUnderWater(towardsCamera, cameraDistance, surfaceUp, xz, depthBelow, gathered,
       waveFoam, foamLumps);
     gl_FragColor = vec4(underside + (hash(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0), 1.0);
@@ -1388,7 +1414,7 @@ void main() {
     // (two of the reading's patterns together, so that no one spacing shows; and in stretches, by the broad
     // ripples' own pattern: FACE_LINES_BETWEEN)
     faceLine = (0.6 * faceLines.r + 0.4 * faceLines.g - 0.5) * awayFromSeam * standsUp
-      * mix(FACE_LINES_BETWEEN, 1.0, smoothstep(0.38, 0.66, ripplesLarge.b));
+      * mix(FACE_LINES_BETWEEN, 1.0, smoothstep(0.38, 0.66, blotchesLarge));
     fallingStreak = mix(0.5, faceLines.a * 0.6 + faceLines.b * 0.4, standsUp);
     vec2 broadly = vec2(FACE_RIPPLES_LONG, 1.0) * FACE_RIPPLES_BROAD;
     vec2 finely = vec2(-FACE_RIPPLES_LONG, 1.0) * FACE_RIPPLES_FINE;
@@ -1397,12 +1423,13 @@ void main() {
     vec4 faceRipplesFine = texture2DGradEXT(uRipples, (onFace * finely).yx + rippleTime * vec2(0.031, 0.047),
       (onFaceStepX * finely).yx, (onFaceStepY * finely).yx);
     vec2 outwards = xz / max(distanceFromCentre, 1e-3);
-    vec2 creased = (faceRipplesBroad.gr - 0.5) * FACE_RIPPLES_STEEP.x
-      + (faceRipplesFine.gr - 0.5) * vec2(-1.0, 1.0) * FACE_RIPPLES_STEEP.y;
+    vec2 creased = ripplesAt(faceRipplesBroad, ripplesTurned.x).yx * FACE_RIPPLES_STEEP.x
+      + ripplesAt(faceRipplesFine, ripplesTurned.y).yx * vec2(-1.0, 1.0) * FACE_RIPPLES_STEEP.y;
     // (their slope along x and z)
     faceRipplesSlope = (outwards * creased.y
       + vec2(-outwards.y, outwards.x) * (FACE_RIPPLES_LONG * creased.x + FACE_RIPPLES_LEAN * creased.y)) * awayFromSeam
-      * mix(FACE_RIPPLES_PATCHY.x, FACE_RIPPLES_PATCHY.y, smoothstep(0.35, 0.65, 0.5 * (ripplesLarge.b + ripplesMedium.b)));
+      * mix(FACE_RIPPLES_PATCHY.x, FACE_RIPPLES_PATCHY.y,
+        smoothstep(0.35, 0.65, 0.5 * (blotchesLarge + blotchesMedium)));
   }
   // Along the shore and up the water's height alike, for foam on steep water - the front of white water, the mass
   // a landed lip throws up - where the readings laid on from above would be smeared down it.
@@ -1547,9 +1574,11 @@ void main() {
   // One slow reading, 250 m across and drifting, for the wind's gusts and slicks (below).
   // (In it, too, are the longest waves the wind has raised, five to fifty metres long: far off, where the shorter are finer
   // than a dot, they are what shows.)
-  vec4 windPatches = texture2D(uRipples, alongAndLeft(xz, LONG_RIPPLES_WAY) * LONG_RIPPLES_A_METRE
-    - vec2(rippleTime * LONG_RIPPLES_A_SECOND, 0.0));
-  vec2 longSlope = backFromAlongAndLeft(windPatches.rg - 0.5, LONG_RIPPLES_WAY);
+  vec2 onLong = onRipples(xz, LONG_RIPPLES_WAY, LONG_RIPPLES_A_METRE, RIPPLES_A_SECOND.w, rippleTime);
+  float windPatches = texture2D(uDetail, onLong).b;
+  vec3 ripplesLong = ripplesAt(texture2D(uRipples, onLong),
+    rippleTime * RIPPLES_TURN.w + RIPPLES_OUT_OF_STEP * windPatches);
+  vec2 longSlope = backFromAlongAndLeft(ripplesLong.xy, LONG_RIPPLES_WAY);
 
   // ---- The wind on the water ----
 
@@ -1572,13 +1601,13 @@ void main() {
   // The wind does not ruffle the water evenly: gusts roughen and darken it in patches, and between them lie slicks,
   // glassy and paler, that mirror the sky - most of all on sheltered water. The slow reading, mixed with the 37 m
   // one.
-  float slick = smoothstep(0.42, 0.62, windPatches.b * 0.65 + ripplesLarge.b * 0.35) * (0.55 + 0.3 * inLagoon);
+  float slick = smoothstep(0.42, 0.62, windPatches * 0.65 + blotchesLarge * 0.35) * (0.55 + 0.3 * inLagoon);
   // (a light air leaves wide slicks, a calm is one great slick, a fresh breeze leaves few)
   float windOverUsual = uWind / USUAL_WIND;
   float lightAir = smoothstep(0.0, 0.5, windOverUsual);
   slick = clamp(slick * (1.6 - 0.6 * uWind / USUAL_WIND) + 1.0 - lightAir, 0.0, 1.0);
   // (gusts come and go in patches)
-  float gust = (0.6 + 0.8 * ripplesLarge.b) * (1.0 - 0.65 * slick);
+  float gust = (0.6 + 0.8 * blotchesLarge) * (1.0 - 0.65 * slick);
 
   // (Sheltered water has none of the long ripples, but most of the middling ones, a stride or two long: it is
   // those that show a few metres out and beyond, each drawn out level by the view into a streak of sky or a
@@ -1632,7 +1661,7 @@ void main() {
   // +1 on a line's face, -1 on its back
   float swellLineSide = 0.0;
   if (swellLines > 0.003) {
-    float swellWobble = (ripplesLarge.b - 0.5) * 1.6 * smoothstep(WAVE_MESH_ENDS, WAVE_MESH_ENDS + 55.0, swellAlongReef);
+    float swellWobble = (blotchesLarge - 0.5) * 1.6 * smoothstep(WAVE_MESH_ENDS, WAVE_MESH_ENDS + 55.0, swellAlongReef);
     // (the picture has no mipmaps, so it may be read inside this branch)
     vec4 seaFloorHere = texture2D(uSeaFloor, xz / SEA_PICTURE_SPAN + 0.5);
     vec2 modelledTilt = MODELLED_SWELL;
@@ -1645,7 +1674,7 @@ void main() {
     float longSwellSlope = LONG_SWELL_SLOPE * longSwellGrows * longSwellHeight
       * cos(0.70 * swellTime + 4.0 * directionFromCentre + 1.3 + swellWobble);
     // (uneven along each line: higher here, lower there)
-    float unevenAlongLine = swellLines * (0.8 + 0.6 * ripplesLarge.b);
+    float unevenAlongLine = swellLines * (0.8 + 0.6 * blotchesLarge);
     vec2 swellTilt = (normalize(xz) * (trainSlopes + longSwellSlope) + modelledTilt) * unevenAlongLine;
     surfaceSlope += swellTilt * 1.4;
     swellLineSide = clamp(dot(swellTilt, normalize(xz)) * 4.5, -1.0, 1.0);
@@ -1709,7 +1738,7 @@ void main() {
   float facesEye = max(rippleFacesEye, flatFacesEye * FAR_SIDES_EDGE_ON);
   // (RIPPLES_SLOPES_SQUARED, above: rougher in a gust's patch, smoother in a slick; in broad patches the size
   // of the gusts themselves, the 37 m reading and the slow one together, so that neither's repeat shows)
-  float ruffled = (1.0 - slick) * (0.2 + 1.5 * ripplesLarge.b * (0.5 + windPatches.b));
+  float ruffled = (1.0 - slick) * (0.2 + 1.5 * blotchesLarge * (0.5 + windPatches));
   // (and only as rough as what is not drawn: the rest is in the normal)
   float slopesSquared = (RIPPLES_SLOPES_SQUARED.x
     + RIPPLES_SLOPES_SQUARED.y * uWind * min(ROUGH_IN_GUSTS.x + ROUGH_IN_GUSTS.y * ruffled, 2.0))
@@ -1893,8 +1922,8 @@ void main() {
   vec3 waterColour = waterBodyColour(seenDepth);
   // (the light behind a wave, seen through it: pale through a sheet, cyan through a metre of water)
   // (No wave is one thickness along its length: its glow comes and goes in patches. Even, it was a painted band.)
-  float thicknessHere = pathInLift * (1.0 + LIGHT_THROUGH_PATCHY * (ripplesLarge.b + ripplesMedium.b - 1.0))
-    + LIGHT_THROUGH_PATCHY * 0.25 * ripplesLarge.b;
+  float thicknessHere = pathInLift * (1.0 + LIGHT_THROUGH_PATCHY * (blotchesLarge + blotchesMedium - 1.0))
+    + LIGHT_THROUGH_PATCHY * 0.25 * blotchesLarge;
   vec3 throughWave = mix(LIGHT_THROUGH_THIN, LIGHT_THROUGH_THICK, smoothstep(0.1, 1.3, thicknessHere));
   // (It is the sun's light: looked at towards the sun the wave glows with it, and with the sun behind the eye it
   // is dimmer.)
@@ -1912,8 +1941,8 @@ void main() {
   // (the lines up a face are ridges of water: a little thicker and thinner, so a little darker and lighter)
   waterColour *= 1.0 + FACE_LINES_SHADE * faceLine * steep;
   waterColour *= 0.96 + 0.09 * slick;
-  float crestHere = (((windPatches.a - 0.5) * openToWind + (ripplesLarge.a - 0.5)) * 0.8 * openWater
-    + (ripplesMedium.a - 0.5) * 1.2 + (ripplesSmall.a - 0.5) * 0.8)
+  float crestHere = ((ripplesLong.z * openToWind + ripplesLarge.z) * 0.8 * openWater
+    + ripplesMedium.z * 1.2 + ripplesSmall.z * 0.8)
     * min(ruffling, SMALL_RIPPLES_STEEPEST) * (1.0 - steep);
   waterColour *= 1.0 + RIPPLES_SHADE * crestHere;
   waterColour += LIGHT_IN_CRESTS * max(crestHere, 0.0) * uDaylight;
@@ -2121,7 +2150,7 @@ void main() {
     if (whitecaps > 0.003) {
       // (in sheltered water everything is measured three times larger, so the crests come out a third the size)
       float scale = 1.0 + 2.0 * sheltered;
-      float crestBend = ((ripplesMedium.b - 0.5) * 2.5 + (ripplesLarge.b - 0.5) * 5.0 + (windPatches.b - 0.5) * 30.0)
+      float crestBend = ((blotchesMedium - 0.5) * 2.5 + (blotchesLarge - 0.5) * 5.0 + (windPatches - 0.5) * 30.0)
         * scale;
       vec2 scaledXz = xz * scale;
       vec2 fromCamera = xz - cameraPosition.xz;
@@ -2146,10 +2175,10 @@ void main() {
       whiteCrests = farCrests * smoothstep(WHITECAPS_ARE_FAR.x, WHITECAPS_ARE_FAR.y, levelDistance);
       // Nearer, it is the ripples' own crests that break, where a large one stands on a long one's back: how high the water
       // stands, in typical heights. The two run at their own paces, so a crest is that high for a second or two.
-      float stands = ((ripplesLarge.a - 0.5) + WHITECAPS_BY_LONG * (windPatches.a - 0.5)
-        + WHITECAPS_BY_MEDIUM * (ripplesMedium.a - 0.5)) / RIPPLES_TYPICAL_HEIGHT;
+      float stands = (ripplesLarge.z + WHITECAPS_BY_LONG * ripplesLong.z
+        + WHITECAPS_BY_MEDIUM * ripplesMedium.z) / RIPPLES_TYPICAL_HEIGHT;
       // (what it leaves lies behind it, where the water still falls away from the crest)
-      float behindIt = stands + WHITECAPS_TRAIL * (ripplesLarge.r - 0.5) / RIPPLES_TYPICAL_HEIGHT;
+      float behindIt = stands + WHITECAPS_TRAIL * ripplesLarge.x / RIPPLES_TYPICAL_HEIGHT;
       float breaksAt = mix(WHITECAPS_BREAK_AT.x, WHITECAPS_BREAK_AT.y, whitecaps) + 0.5 * sheltered
         + 1.1 * (0.5 - foamSmall.b) + 0.8 * (0.5 - foamFine.a);
       float freshWhite = smoothstep(breaksAt, breaksAt + 0.35, stands);
@@ -2212,7 +2241,7 @@ void main() {
     // The pattern drifts slowly with the ripples instead of racing ashore.
     // (the finest net only here and there: everywhere alike, it was a mesh stocking)
     float laceNear = max(foamSmall.a, foamFine.a * (0.35 + 0.95 * smoothstep(0.38, 0.62, foamSmall.b)));
-    float laceFar = 0.22 + ripplesMedium.b * 0.36 + ripplesLarge.b * 0.30;
+    float laceFar = 0.22 + blotchesMedium * 0.36 + blotchesLarge * 0.30;
     #ifdef WATER_STANDS_STEEP
     // (Foam the waves leave is torn into holes of every size, from a finger's width to a stride and more. So the
     // small net fills the meshes of the broad one here, and there leaves them open. With the small one alone a
@@ -2256,7 +2285,7 @@ void main() {
           foamOfWaves *= smoothstep(-0.4, 0.8, metresOffBeach - SCALLOPS_REACH * betweenTongues);
         }
         // only foam the waves made; no standing lace along the beach
-        float foamAmount = clamp(foamOfWaves * (0.75 + 0.5 * ripplesMedium.b), 0.0, 1.0);
+        float foamAmount = clamp(foamOfWaves * (0.75 + 0.5 * blotchesMedium), 0.0, 1.0);
         #ifdef WATER_STANDS_STEEP
         // (Lying foam is thick here and thin a stride away: thick everywhere, it was a sheet of paper. Not the white
         // mass nor what the lip has just made, which is white all through.)
