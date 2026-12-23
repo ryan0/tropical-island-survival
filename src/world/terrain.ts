@@ -8,6 +8,7 @@ import {
   type BufferGeometry,
   type IUniform,
   type Scene,
+  type Shader,
   type WebGLRenderer,
 } from 'three';
 import type { Random } from '../core/random';
@@ -189,6 +190,12 @@ export interface Terrain {
    * out: the ground is drawn in the plain colour of its corners, to read what the colouring costs.
    */
   material: MeshLambertMaterial;
+  /**
+   * The same ground's material in the picture of what is under the sea: the colouring without all
+   * that lies on dry land alone. (Most of that picture is sea floor, and every dot of it read the
+   * litter, the plants and the stones of the land to throw them away.)
+   */
+  materialInSeaPicture: MeshLambertMaterial;
 }
 
 /** The ground and how it is coloured: sand, grass, rock, wet sand, the net of light on the sea floor. */
@@ -208,7 +215,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
   const reefCover = createReefCoverPicture(renderer);
   const turfPatterns = createTurfPicture(renderer);
   const material = new MeshLambertMaterial({ vertexColors: true, map: grit.texture });
-  material.defines = {
+  const defines = {
     TERRAIN_FOOTPATHS: footpathStatements(landmarks),
 
     REEF_MAP_SPAN: glslFloat(reefConfig.mapSpan),
@@ -251,7 +258,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     ? createGroundTileLayers(bigTiles)
     : null;
   // The colouring runs inside three.js's own Lambert shader, so its lighting and shadows still apply.
-  material.onBeforeCompile = (shader, renderer) => {
+  const colourTheGround = (shader: Shader, renderer: WebGLRenderer): void => {
     for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
     shader.uniforms.uGritAverage = { value: grit.mean };
     shader.uniforms.uGroundNoise = { value: groundNoise };
@@ -289,6 +296,12 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
       );
   };
 
+  material.defines = defines;
+  material.onBeforeCompile = colourTheGround;
+  const materialInSeaPicture = new MeshLambertMaterial({ vertexColors: true, map: grit.texture });
+  materialInSeaPicture.defines = { ...defines, INTO_SEA_PICTURE: '' };
+  materialInSeaPicture.onBeforeCompile = colourTheGround;
+
   const tiles = new Group();
   tiles.name = 'ground tiles';
   const seaLevel = uniforms.uSeaLevel.value as number;
@@ -311,7 +324,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     // (the tile from afar, shown only while the picture of what is under the sea is drawn)
     let tileFromAfar: Mesh | null = null;
     if (fromAfar !== null) {
-      tileFromAfar = new Mesh(fromAfar, material);
+      tileFromAfar = new Mesh(fromAfar, materialInSeaPicture);
       tileFromAfar.name = 'ground from afar';
       tileFromAfar.matrixAutoUpdate = false;
       tileFromAfar.renderOrder = 1;
@@ -326,8 +339,10 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     shape,
     tiles,
     material,
+    materialInSeaPicture,
     drawWhatSeaCovers(isDrawn) {
       for (const { tile, cornersNotCovered, tileFromAfar } of tilesOfGround) {
+        tile.material = material;
         tile.geometry.setDrawRange(0, isDrawn ? Infinity : cornersNotCovered);
         // (a tile with nothing to draw is not handed to the graphics card at all)
         tile.visible = isDrawn || cornersNotCovered > 0;
@@ -340,6 +355,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
         const { tile, cornersClear, corners, tileFromAfar } = each;
         const isFar =
           tileFromAfar !== null && eye.distanceTo(each.center) - each.radius > coarserBeyond;
+        tile.material = materialInSeaPicture;
         tile.geometry.setDrawRange(cornersClear, Infinity);
         tile.visible = !isFar && corners > cornersClear;
         if (tileFromAfar !== null) tileFromAfar.visible = isFar;

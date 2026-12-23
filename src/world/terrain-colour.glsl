@@ -5,6 +5,10 @@
 // terrain.ts puts this block, in braces, inside three.js's Lambert fragment shader just after <color_fragment>. It
 // replaces diffuseColor.rgb outright, so three.js's lighting and shadows still apply to it; and it sets netOfLight
 // and shadowFilledIn, which say what the water does to the sun's light (shaders/sunlight-under-water.ts).
+// The ground is coloured by one of two programs (terrain.ts). With INTO_SEA_PICTURE it is drawn for the picture of
+// what is under the sea: there it finds which point the eye sees through the surface, and leaves out all that lies on
+// dry land and nowhere else (loose sand's relief, stones, litter, plants, soil, paths), which the sea never stands
+// over. Without it, it is drawn onto the screen.
 // Needs from three.js: diffuseColor, and the ground's grit picture: the material's map, vUv, and texelColor (the map
 //   already read at vUv). Only the map's green is grit: its red and blue are the slopes of the sea floor's sand
 //   ripples (ground-grit.ts).
@@ -324,7 +328,8 @@ pieceFaces *= (pieceFaces.y < 0.0 ? -1.0 : 1.0) * inversesqrt(max(dot(pieceFaces
 #else
 vec3 pieceFaces = vec3(0.0, 1.0, 0.0);
 #endif
-if (intoSeaPicture.y * uGroundSeenDotByDot > 0.5) {
+#ifdef INTO_SEA_PICTURE
+if (uGroundSeenDotByDot > 0.5) {
   float raisingLevel = uCameraPosition.y - intoSeaPicture.w;
   float under = raisingLevel - vGroundPosition.y;
   // (by as much of the moving as the corners were given: none out of the sea, less and less in the deep)
@@ -339,6 +344,7 @@ if (intoSeaPicture.y * uGroundSeenDotByDot > 0.5) {
   groundShadowShift = directionalShadowMatrix[ 0 ] * vec4(groundPoint - vGroundPosition, 0.0);
   #endif
 }
+#endif
 outOfShadow = getShadowMask();
 // How much sun there is here to light one side of a thing and leave the other dark.
 float sunOnRelief = uDaylight * mix(RELIEF_IN_SHADE, 1.0, outOfShadow);
@@ -393,10 +399,12 @@ vec2 onGround = xz;
 // neither shows.)
 float asRubble = mix(1.0, RUBBLE_SCALE, step(RUBBLE_BELOW, waterDepth));
 vec4 gravelTile = gravelTileAt(onGround / (GRAVEL_TILE_SPAN * asRubble));
+#ifndef INTO_SEA_PICTURE
 vec4 litterTile = litterTileAt(
   vec2(onGround.x * 0.8 - onGround.y * 0.6, onGround.x * 0.6 + onGround.y * 0.8) / LITTER_TILE_SPAN);
 vec4 lowPlantsTile = lowPlantsTileAt(
   vec2(onGround.x * 0.6 + onGround.y * 0.8, onGround.y * 0.6 - onGround.x * 0.8) / LOW_PLANTS_TILE_SPAN + 0.37);
+#endif
 // (The stones and the litter are read once more, a shadow's length towards the sun: a thing that stands a
 // finger's breadth off the ground throws a shadow behind it and catches the light on its sunward edge, and
 // without that a painted stone is a stain. The shadow is longer the lower the sun.)
@@ -408,7 +416,11 @@ vec4 gravelTileSunward = gravelTileAt(stonesSunward / (GRAVEL_TILE_SPAN * asRubb
 // towards the sun, for the slope of each: what faces the sun is lit and what faces away is shaded.
 // (Above the water's edge the three readings are of loose sand's relief instead, bedAt: at the same place, for its
 // scuffs; laid far larger, for the rolls of the whole beach; and finer, for its grains.)
+#ifdef INTO_SEA_PICTURE
+const bool isSeaFloor = true;
+#else
 bool isSeaFloor = waterDepth > 0.0;
+#endif
 vec2 onSeaBed = laidTurned(onGround) / SEA_BED_SPAN;
 vec4 seaBed = bedAt(onSeaBed, isSeaFloor, 0.0);
 vec4 seaBedSunward = bedAt(isSeaFloor
@@ -458,9 +470,11 @@ vec2 sandRipples = mix(
   texture2D(map, vec2(directionFromCentre / FULL_TURN * ripplesGoRound, ripplesOut)).rb,
   ripplesReadWest,
   smoothstep(0.7, 0.9, abs(directionFromCentre) / HALF_TURN)) - 0.5;
+#ifndef INTO_SEA_PICTURE
 vec2 litterSunward = onGround + shadowOfACentimetre * LITTER_STANDS;
 vec4 litterTileSunward = litterTileAt(
   vec2(litterSunward.x * 0.8 - litterSunward.y * 0.6, litterSunward.x * 0.6 + litterSunward.y * 0.8) / LITTER_TILE_SPAN);
+#endif
 
 // the net itself, read twice - the second time turned and finer - so that no repeat shows
 vec4 lightNetRead = texture2D(uCaustics, lightNetUv + lightNetWobble);
@@ -495,9 +509,11 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
   // light they take (netOfLight, below: so that there is none of it in a shadow), and a little less of the sky's.
   // (It was soft ovals worked out one by one, shaded into the sand's colour: from standing height the beach was
   // plaster, and with the sun low, when a real one is all light and shade, it was the same plaster.)
-  if (!isSeaFloor) {
-    float loose = smoothstep(0.30, 0.62, height + zoneWander * 0.2)
-      * mix(1.0, INLAND_RELIEF, smoothstep(1.75, LOOSE_SAND_TO, height));
+  float loose = smoothstep(0.30, 0.62, height + zoneWander * 0.2)
+    * mix(1.0, INLAND_RELIEF, smoothstep(1.75, LOOSE_SAND_TO, height));
+  sand *= mix(1.0, LOOSE_SAND_PALENESS, loose);
+#ifndef INTO_SEA_PICTURE
+  if (loose > 0.0) {
     float trodden = smoothstep(0.35, 0.6, groundNoise(xz * 0.17 + 50.0));
     float scuffed = mix(SCUFFS.x, SCUFFS.y, trodden);
     // (how the sand rises to the world's east and south, from each picture as it is laid)
@@ -515,9 +531,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     float lowSun = 1.0 - smoothstep(LOW_SUN.x, LOW_SUN.y, lamp.y);
     sunOnSlopes = loose * max(sunOnSlopes * (1.0 - LOW_SUN_SOFTENS * lowSun), mix(-1.0, DARKEST_PIT_IN_LOW_SUN, lowSun));
     float hollow = 2.0 * scuffed * (looseSandHere.b - 0.5) + (looseSandRolls.b - 0.5);
-    sand *= mix(1.0, LOOSE_SAND_PALENESS, loose);
     sand *= 1.0 + loose * (HOLLOW_SEES_LESS_SKY * min(hollow, 0.3) - SKY_FROM_SUNS_SIDE * dot(slope, towardsSun));
   }
+#endif
 
   // ---- Wet sand towards the water ----
 
@@ -640,6 +656,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     sand *= 1.0 + 0.3 * waveLight * uDaylight;   // (the light the lagoon's shore waves throw on the sand under them)
   }
 
+#ifndef INTO_SEA_PICTURE
   // ---- Shells, coral chips and pebbles ----
 
   // Bits of coral and shell lie over the whole of the dry beach, thickest on the line where the last high tide left its
@@ -668,11 +685,17 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     sand = mix(sand, litterTile.rgb * WRACK_DARKER, wrackCover)
       * litAgainstSun(wrackCover - wrackTowardsSun, (1.0 - farOff) * sunOnRelief);
   }
+#endif
   diffuseColor.rgb = sand;
 
   if (height > -0.1) {
     // ---- Dry land, and the beach above the waterline ----
 
+    vec4 treeCover = texture2D(uTreeCover, xz / TREE_COVER_SPAN + 0.5);
+#ifdef INTO_SEA_PICTURE
+    sand *= mix(vec3(1.0), UNDER_A_SHRUB, treeCover.a);
+    diffuseColor.rgb = sand;
+#else
     // The ground of an atoll's islet is coral sand and gravel from shore to shore: there is no lawn, and of soil
     // only patches where the trees' litter has rotted longest. What changes, going in from the beach, is what
     // lies on it: stones thrown up by storms, the litter of the trees, and the low plants that creep over it. Each is a picture of the real thing (ground-tiles.ts),
@@ -687,7 +710,6 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     float inland = smoothstep(INLAND_BETWEEN.x, INLAND_BETWEEN.y, plantsEdge);
     float backOfBeach = smoothstep(1.15, 1.65, layerHeight);
     // (What lies or stands on the open beach, a boulder or a log, shades the sand at its foot whatever the sun does.)
-    vec4 treeCover = texture2D(uTreeCover, xz / TREE_COVER_SPAN + 0.5);
     sand *= mix(vec3(1.0), UNDER_A_SHRUB, treeCover.a * (1.0 - smoothstep(0.0, 0.3, backOfBeach)));
     diffuseColor.rgb = sand;
     // (and so has little of the relief the sun gives sand in the open: the map darkens the ground where no shadow falls)
@@ -792,6 +814,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       ground *= mix(vec3(1.0), UNDER_A_SHRUB, treeCover.a * smoothstep(0.0, 0.3, backOfBeach));
       diffuseColor.rgb = ground;
     }
+#endif
   }
 }
 
@@ -806,7 +829,7 @@ diffuseColor.rgb *= lightHere / lightAtCamera;
 diffuseColor.rgb *= 1.0 + grit * 0.55;
 
 netOfLight = sunOnSlopes;
-if (isSeaFloor) {
+if (waterDepth > 0.0) {
   // ---- The sea floor ----
 
   // A reef's floor is sand, rubble and rock, and which lies where is what makes a lagoon look like one from above:
@@ -1094,6 +1117,7 @@ shadowFilledIn = max(shadowFilledIn, GROUND_FILLS_SHADOWS * groundsBrightness);
 
 // ---- The sea drained (uDebugMode 5) ----
 
+#ifndef INTO_SEA_PICTURE
 // Lines of equal depth, a metre apart and every fifth bolder, to read the floor's shape by.
 if (uDebugMode > 4.5 && waterDepth > 0.0) {
 #ifdef CAN_MEASURE_ACROSS_A_PIXEL
@@ -1104,3 +1128,4 @@ if (uDebugMode > 4.5 && waterDepth > 0.0) {
   diffuseColor.rgb *= 1.0 - line;
 #endif
 }
+#endif
