@@ -87,6 +87,11 @@ export interface LeafMass {
    */
   outlines?: readonly SprigOutline[];
   /**
+   * For a mass that is another's dark inside: from afar it is seen only between the outer one's
+   * leaves, and has fewer sprigs than the outer, larger.
+   */
+  isInside?: boolean;
+  /**
    * Whether its cups are cut to the outline of eight corners and not of four: two fifths of
    * the square where the other is three, for twice a cup's few triangles. For a plant that fills
    * the view, cup over cup.
@@ -360,6 +365,8 @@ const SIMPLER = { every: 3, larger: 1.6, folds: 0.25 };
 // (And since the simpler shape takes over from 22 m: every second cup, folded so that it is
 // never seen edge on, less enlarged and less darkened.)
 const SIMPLER_CUPS = { every: 2, larger: 1.3, shade: 0.9, folds: 0.4 };
+/** The cups of a mass that is another's inside: fewer, and larger to cover as much. */
+const SIMPLER_CUPS_INSIDE = { ...SIMPLER_CUPS, every: 4, larger: 1.75 };
 // (the inner sprigs are placed by a stream of their own, so that the shapes made before there
 // were any, and after them in the same stream, stay as they were)
 const innerStreams = createRandomStreams(564738291);
@@ -512,6 +519,7 @@ export function addLeafMass(
   region: AtlasRegion | undefined,
 ): SprigPlace[] {
   const places: SprigPlace[] = [];
+  const simplerCups = mass.isInside === true ? SIMPLER_CUPS_INSIDE : SIMPLER_CUPS;
   const cupOutline = ({ outline }: Sprig) =>
     mass.cupsCutClosely === true ? outline.eight : outline.four;
   for (let i = 0; i < mass.sprigs; i++) {
@@ -537,9 +545,10 @@ export function addLeafMass(
     if (cupped === undefined) {
       if (i % SIMPLER.every === 0)
         addFoldedCard(simpler, sprig, sprig.size * SIMPLER.larger, SIMPLER.folds, region);
-    } else if (i % SIMPLER_CUPS.every === 0) {
-      const shaded = { ...sprig, shade: darkened(sprig.shade, SIMPLER_CUPS.shade) };
-      addFoldedCard(simpler, shaded, sprig.size * SIMPLER_CUPS.larger, SIMPLER_CUPS.folds, region);
+    } else if (i % simplerCups.every === 0) {
+      const { shade, larger, folds } = simplerCups;
+      const shaded = { ...sprig, shade: darkened(sprig.shade, shade) };
+      addFoldedCard(simpler, shaded, sprig.size * larger, folds, region);
     }
     if (closeUp !== null) {
       // (a standing cup is the same close up; a card that is no cup, carried by its own wood,

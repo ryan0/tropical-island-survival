@@ -107,6 +107,7 @@ function treeCrown(
       sprigSize: crown.size,
       reachBelowMiddle: crown.inner.reachBelowMiddle,
       tint: crown.inner.tint,
+      isInside: true,
       outlines,
       ...crown.rosettes,
     });

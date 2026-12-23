@@ -78,6 +78,12 @@ export interface ShapeLevels {
   closeUp: Triangles | null;
 }
 
+/** Whether two of a triangle's corners are in one place, so that it has nothing to draw. */
+function isALine(a: Corner, b: Corner, c: Corner): boolean {
+  const areOne = (p: Corner, q: Corner) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6;
+  return areOne(a, b) || areOne(b, c) || areOne(c, a);
+}
+
 export function createTriangles(): Triangles {
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -119,6 +125,12 @@ export function createTriangles(): Triangles {
 
   return {
     add(a, b, c, region) {
+      // (a leaf's last length and a ball's end rows close to a point, and half their triangles
+      // are lines: they count in the shape's reach, and are not drawn)
+      if (isALine(a, b, c)) {
+        [a, b, c].forEach(reachTo);
+        return;
+      }
       addCorner(a, region);
       addCorner(b, region);
       addCorner(c, region);

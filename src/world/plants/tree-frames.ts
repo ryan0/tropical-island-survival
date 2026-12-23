@@ -130,6 +130,8 @@ const CORNERS_TO_A_RIDGE = { atArmsLength: 13, afar: 5 };
 
 const A_LENGTH_IS_SO_MANY_THICKNESSES = 0.9;
 const LENGTHS_TO_A_STRETCH_AT_MOST = 3;
+/** In the simpler shape, for twenty paces off and more, a run of wood has this share of its sides, and never fewer than so many. */
+const SIDES_FROM_AFAR = { share: 0.55, atLeast: 4 };
 
 const unitOf = ([x, y, z]: Triple): Triple => {
   const length = Math.hypot(x, y, z) || 1;
@@ -336,10 +338,9 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
         thin?.lengthsAtMost ?? LENGTHS_TO_A_STRETCH_AT_MOST,
         flutes?.by ?? [],
       );
-      // (the simpler shape, thirty paces off and more, has the trunk's own sides: a corner on
-      // every root's crest there was six thousand triangles a frame for what is four dots
-      // wide. Nor has it every ring of a foot that is roots: only those more than half the
-      // trunk's thickness from the last.)
+      // (the simpler shape, for twenty paces off and more, has no corner on every root's crest:
+      // that was six thousand triangles a frame for what is four dots wide. Nor has it every ring
+      // of a foot that is roots: only those more than half the trunk's thickness from the last.)
       if (thin === undefined) {
         const kept =
           flutes?.narrows === undefined ? points.map((_, at) => at) : fewerRings(points, radii);
@@ -347,7 +348,10 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
           kept.map((at) => points[at]),
           // (a run has one thickness more than its points: its last, where it closes)
           [...kept.map((at) => radii[at]), ...radii.slice(points.length)],
-          sides,
+          Math.min(
+            sides,
+            Math.max(SIDES_FROM_AFAR.atLeast, Math.round(sides * SIDES_FROM_AFAR.share)),
+          ),
           round,
           leaves,
           'the simpler shape',
