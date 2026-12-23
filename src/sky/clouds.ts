@@ -2,6 +2,7 @@ import {
   Color,
   HalfFloatType,
   LinearFilter,
+  LinearMipmapLinearFilter,
   Mesh,
   OrthographicCamera,
   PlaneGeometry,
@@ -192,6 +193,9 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
   const skyPictures = Array.from({ length: PICTURES }, () => {
     const picture = createPicture(pictureWidth, pictureHeight);
     picture.texture.wrapS = RepeatWrapping;
+    // (with softer copies of itself, for water that mirrors it blurred: made once it is whole, in drawStrips)
+    picture.texture.minFilter = LinearMipmapLinearFilter;
+    picture.texture.generateMipmaps = true;
     return picture;
   });
   const bakeUniforms = createFieldUniforms(
@@ -337,6 +341,7 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
     const picture = skyPictures[beingDrawn];
     for (let i = 0; i < count && stripsDrawn < config.pictureStrips; i++) {
       picture.scissor.set(stripsDrawn * stripWidth, 0, stripWidth, pictureHeight);
+      picture.texture.generateMipmaps = stripsDrawn === config.pictureStrips - 1;
       renderer.setRenderTarget(picture);
       renderer.render(bakeScene, wholePictureCamera);
       stripsDrawn++;
