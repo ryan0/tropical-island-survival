@@ -185,7 +185,7 @@ export const seaConfig = {
     runWithWind: 3,
     drawnTogether: 0.3,
     slopesHeld: 2.8,
-    mostAnisotropy: 8,
+    mostAnisotropy: 4,
   },
 
   /** On a wave all ripples are read so much further out for each metre the water stands higher. */

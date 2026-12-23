@@ -365,7 +365,7 @@ const float LONG_RIPPLES_A_SECOND = 0.018;
 const vec2 LONG_RIPPLES_WAY = vec2(WIND_DIR.x * 0.982 + WIND_DIR.y * 0.187, -WIND_DIR.x * 0.187 + WIND_DIR.y * 0.982);
 const float LONG_RIPPLES_STEEP = 0.34;
 const float RIPPLES_OCTAVES = 7.0;
-const float RIPPLES_READ_ALONG = 8.0;
+const float RIPPLES_READ_ALONG = 4.0;
 const float NEVER_DRAWN = 0.2;
 // A ripple's crest is a thin wedge of water with the sun in it, and its trough looks down into the deep: so much lighter
 // and darker than the sea's own colour from the one to the other, and so much greener at the crest.
@@ -656,6 +656,8 @@ const float BENDS_NO_DEEPER_THAN = 5.0;
 // water at first, being sharper: but it is drawn by straight lines, and looking along a shore a straight line
 // through even a film of water runs on over the falling floor to something else. A dark line lay along the
 // beach's edge, with whatever stood off the shore showing in it a second time, where it truly stands.)
+// Water so many metres deep hides all that is under it, to the last shade a screen has (hiddenByWater, water-veil.glsl).
+const float NOTHING_SHOWS_FROM = 25.0;
 // The picture is half as fine as the screen, and along the outline of a thing that stands out of the sea its
 // dots are part that thing and part the sea floor beyond: their depth reads as next to nothing, and their colour
 // is the thing's, smeared a dot or two over the water. So where the picture says the thing behind lies in less
@@ -1873,7 +1875,8 @@ void main() {
   // it may be made inside this branch.)
   vec4 straightBehind = vec4(0.0, 0.0, 0.0, 1.0);
   vec4 behind = straightBehind;
-  if (uPictureDrawn > 0.5) {
+  // (Nor over water so deep that nothing in it shows.)
+  if (uPictureDrawn > 0.5 && waterDepth < NOTHING_SHOWS_FROM) {
     vec2 onPicture = gl_FragCoord.xy * uDotOfPicture;
     // (the sand under a sheet of water that lies above or below the still sea: A_SHEET_ON_THE_SAND, above)
     // (measured from the level the raising takes the sea to lie at: the still sea's, but for a swimmer on a wave)
