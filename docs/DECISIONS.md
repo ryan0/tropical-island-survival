@@ -614,3 +614,8 @@ the git tag `build-78`.
     nothing; in the footage the hollow is the darkest water there is. *Tried and taken out, the same hour:* keeping the
     crest's back clear until the white had climbed to it. In a still it was better than a white band over a green front;
     moving, the white swept in from behind over a muddy patch.
+87. **White water is pale all through, and its large forms are whole bursts in light and shade** (22 December 2026;
+    `BURSTS_*` in `surf-cloud.vert.glsl`, `white-water-light.glsl`). It was one even mottling of blue-grey, like wool. In a
+    photograph of near white water its middle tone is (211, 221, 230) and the lightest tenth only ten steps lighter; ours
+    is (209, 225, 238) and eleven, from fifteen. *Tried:* turquoise in the shade, which looked right to the eye and
+    measured wrong; and fainter clots alone, which were fog.

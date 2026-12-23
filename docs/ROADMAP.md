@@ -1437,7 +1437,7 @@ six views. Single runs read up to eleven apart both ways, and none of those came
 Ryan, going out: "spend 6 or so hours continuing to refine this ... be sure to test both stills and video ... make sure
 it looks perfect in motion ... our solution for crashing waves must be adaptable to later account for different swell
 directions, surface chop, wave height, wave size". Milestones were pushed to `look-8-waves` as each passed every check
-(`2add867` on). What was decided and what was tried is in `DECISIONS.md`, 74 to 86.
+(`2add867` on). What was decided and what was tried is in `DECISIONS.md`, 74 to 87.
 
 *How it was judged.* In films beside the footage, a frame every thirtieth of a second where something looked sudden, and
 in stills at full size. A count of frames that change more than their neighbours (`jumps`), one of gaps in the sea, one
@@ -1445,8 +1445,8 @@ of stray dots, and the card's time were run on every build that was kept. Near t
 strips of film from the build Ryan last saw and from ours: ours "far" nearer to real water from the front, "clearly" from
 the air. After the strands down the lip, the clots in the cloud, the milky foam and the shade under the lip, a second
 helper said "far" from the front and "slightly" from the air, and to leave alone the dark hollow, the peel along the crest
-and the broken top of the white water. It still would not pass as footage. The lip's bright edge and the finer loose drops
-answer that second list, and nobody else has judged those.
+and the broken top of the white water. It still would not pass as footage. The lip's bright edge, the finer loose drops and
+the bursts of light and shade in the white water answer that second list, and nobody else has judged those.
 
 *Two mistakes worth not repeating.* With the clock stopped, 5 to 8 frames in the hundred still flip a few dots,
 which is this card's edge smoothing: a count of flicker means nothing without the same count of a frozen moment. And the
@@ -1473,9 +1473,8 @@ in ragged white slabs. `main` has them too. It belongs to the shores' sitting, w
 (ours, tried there, made icicles).
 
 *Left, worst first, by the second helper's list:* the falling sheet is flat mint with dark dabs, where the footage has fine
-streaks unbroken from over the crest, glitter at the top and turquoise where it is thin; the white water has fine mottling
-and no large forms, where a real one has billows lit on top over broad soft shade; from the air its front edge is cut out,
-with no thickness and no shadow; small bores beside the big one start and end as tapered slugs and cross it; and the foam
+streaks unbroken from over the crest, glitter at the top and turquoise where it is thin; from the air the white water's
+front edge is cut out, with no thickness and no shadow; small bores beside the big one start and end as tapered slugs and cross it; and the foam
 left behind is a smooth sheet and then scraps, where the drone's footage has a wide net of threads. Of the first list: the
 band of white is too even in width along the reef, and the face has none of the sharp sun-glints that run in slanting
 grooves. For the open water's sitting: a whitecap's front edge is a blade,

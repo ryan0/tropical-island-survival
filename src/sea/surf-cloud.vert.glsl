@@ -53,6 +53,11 @@ const vec2 ROLLER_RADIUS = vec2(0.38, 0.85);
 // (thinner than a burst's: it blurs the water it lies on)
 const float ROLLER_THICK = 0.8;
 const float ROLLER_STANDS_OUT = 0.22;
+// The cloud stands in bursts, so many metres along the crest and so many wave heights up, that change so many times a
+// second: in their shade and in their light a puff has so much of its own light.
+const vec2 BURSTS_ACROSS = vec2(2.6, 0.6);
+const float BURSTS_CHANGE = 0.5;
+const vec2 BURSTS_LIT = vec2(0.50, 1.42);
 // The froth on the lip's edge: how large, in wave heights, from one puff to the next, and no less than this (metres); how
 // thick; so far back along the lip at most; how far it hangs under it, in wave heights; between which moments it comes,
 // and goes (the lip lands at 1).
@@ -239,4 +244,8 @@ void main() {
   vLitFrom = litFrom / dot(litFrom, vec4(1.0));
   float cornerHeight = height + corner.y * size * viewMatrix[1][1];
   vHeightsUp = (cornerHeight - footLevel) / waveHeight;
+  // (Over many puffs together there is light here and shade there, as one burst stands before another: with the puffs'
+  // own light alone it was one even mottling. Not the froth on the lip.)
+  float burstHere = noise(vec2(alongCrest / BURSTS_ACROSS.x, vHeightsUp / BURSTS_ACROSS.y - uTime * BURSTS_CHANGE));
+  vLitFrom *= mix(mix(BURSTS_LIT.x, BURSTS_LIT.y, smoothstep(0.25, 0.75, burstHere)), 1.0, isFroth);
 }

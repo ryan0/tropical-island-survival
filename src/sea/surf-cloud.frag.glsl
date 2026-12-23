@@ -43,11 +43,11 @@ const float FOOT_DROPS_LIT = 0.45;
 // The pattern is seldom near nought or one: above the first of these lies hardly any of it, above the second nearly all.
 const vec2 SPECKS_PATTERN = vec2(0.88, 0.22);
 // They are in its light as well, by so much: white water is grainy all through.
-const float GRAIN = 0.42;
+const float GRAIN = 0.38;
 // Between the size of a puff and of a drop it is clots, with hollows between them: the billows' picture (billows-picture.ts),
 // so many times across a puff, in its light by so much; and about how open that picture is.
 const float CLOTS_ACROSS = 1.6;
-const float CLOTS = 0.52;
+const float CLOTS = 0.44;
 const float CLOTS_USUAL = 0.62;
 // How much less light comes back to the eye from the middle of a puff than from its edge.
 const float MIDDLE_DARKER = 0.30;
