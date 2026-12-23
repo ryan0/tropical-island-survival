@@ -140,7 +140,7 @@ void main() {
   vec4 onFront = frontPoint(partWay, stageHere, hollownessOf(breaking.w, heading));
   float frontHeight = onFront.y;
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
-  onFront.x += lobeOfMass(alongCrest, partWay, crestStage);
+  onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
   float depthThere = texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z;
   float ofWhiteWater = whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere)
     * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;

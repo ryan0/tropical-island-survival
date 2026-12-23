@@ -147,6 +147,9 @@ const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
 const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
 #ifdef WATER_STANDS_STEEP
+// The big wave coming in on this water: how many metres from here to its crest; its height, in metres; how far it has
+// turned white, 0 to 1; and how well its crest is followed, 0 to 1.
+centroid varying vec4 vWaveAhead;
 // A broken wave run on as a bore: how white the wave is here, 0 to 1; how many metres behind its crest this point lies;
 // how high it stands there, in metres; how many metres along the reef from here its crest is, square to it.
 centroid varying vec4 vBore;
@@ -421,6 +424,21 @@ const float SMALL_RIPPLES_STEEPEST = 1.5;
 // light air on.
 const vec2 MIRRORS_FROM_HIGHER = vec2(0.1, 0.3);
 
+// The big wave that comes in is mirrored in the water before it: its face dark, its white water in pale streaks. The
+// mirrored ray meets its front, which stands so many of its heights ahead of its crest, clear and white, and so many
+// heights up at most; above that it meets the sky.
+const vec2 MIRRORED_FRONT_AHEAD = vec2(0.7, 1.3);
+const vec2 MIRRORED_WAVE_TOP = vec2(0.8, 1.05);
+// The ripples too fine to draw smear its top over this share of its height, and so much more for each metre before it.
+const vec2 MIRRORED_WAVE_SMEARS = vec2(0.3, 0.06);
+// It is mirrored whole within so many metres of its crest, and not at all beyond (there the next wave's water begins);
+// and a wave this high in metres, and wholly at the second.
+const vec2 MIRRORS_WAVE_WITHIN = vec2(13.0, 22.0);
+const vec2 MIRRORS_WAVE_OF = vec2(0.3, 0.8);
+// Its face is coloured as so many metres of water are, at its foot and at its crest; and its white is lit by so much.
+const vec2 MIRRORED_FACE_DEPTH = vec2(9.0, 3.0);
+const float MIRRORED_WHITE_LIT = 0.7;
+
 // Piled white water, lit by the picture of its billows (billows.glsl), read three times: for its billows, for the
 // froth on them, so many times as fine, and for the grain of the froth, finer still. How far they tilt it, and how much
 // each of the three counts on the big wave (its mesh stands out by the billows as it is: lit by them in full as well, it
@@ -435,7 +453,11 @@ const float MASS_FROTH_TILT = 0.75;
 const float MASS_GRAIN_FINER = 13.0;
 const float MASS_GRAIN_TILT = 0.7;
 const vec2 MASS_LIT = vec2(0.62, 0.30);
-const vec2 HEAP_SHOWS_FROM = vec2(0.0, 0.8);
+// The heap's lumps show more the higher up it, between these of the wave's heights; and it stands in its own shade at its
+// foot, by so much, up to so high.
+const vec2 HEAP_SHOWS_FROM = vec2(-0.25, 0.6);
+const float HEAP_FOOT_SHADE = 0.16;
+const float HEAP_FOOT_SHADE_TO = 0.4;
 // Its front is white from where it is so much of a heap, and all white at the second; and its foot is broken up by so much.
 const vec2 HEAP_WHITE_FROM = vec2(0.03, 0.30);
 const float HEAP_FOOT_BROKEN = 0.7;
@@ -915,6 +937,28 @@ vec3 seenFromUnderWater(vec3 towardsCamera, float cameraDistance, vec3 surfaceUp
 
   return seenThroughWater(colour, uUnderWaterColour, cameraDistance, sight.y);
 }
+
+#ifdef WATER_STANDS_STEEP
+// What the water before the big wave mirrors of it, along a ray (`mirrored`, of unit length): its colour, and how much of
+// what the ray meets it is. `outwards` is the way from the atoll's centre, whence the wave comes.
+vec4 waveInTheMirror(vec3 mirrored, vec2 outwards) {
+  float height = vWaveAhead.y;
+  float white = vWaveAhead.z;
+  float toItsFront = vWaveAhead.x - mix(MIRRORED_FRONT_AHEAD.x, MIRRORED_FRONT_AHEAD.y, white) * height;
+  float towardsIt = dot(mirrored.xz, outwards);
+  float meetsAt = mirrored.y * max(toItsFront, 0.0) / max(towardsIt, 0.05);
+  float top = max(mix(MIRRORED_WAVE_TOP.x, MIRRORED_WAVE_TOP.y, white) * height, 0.1);
+  float smears = MIRRORED_WAVE_SMEARS.x * top + MIRRORED_WAVE_SMEARS.y * max(toItsFront, 0.0);
+  float meetsIt = (1.0 - smoothstep(top - smears, top + smears, meetsAt))
+    * smoothstep(0.05, 0.3, towardsIt) * smoothstep(-0.3, 1.0, toItsFront)
+    * (1.0 - smoothstep(MIRRORS_WAVE_WITHIN.x, MIRRORS_WAVE_WITHIN.y, vWaveAhead.x))
+    * smoothstep(MIRRORS_WAVE_OF.x, MIRRORS_WAVE_OF.y, height) * smoothstep(0.0, 0.8, vWaveAhead.w);
+  float upIt = clamp(meetsAt / top, 0.0, 1.0);
+  vec3 face = waterBodyColour(mix(MIRRORED_FACE_DEPTH.x, MIRRORED_FACE_DEPTH.y, upIt)) * waterInThisLight(uDaylight, uNight);
+  vec3 whiteWater = foamInThisLight(uDaylight, uNight) * whiteWaterLight(MIRRORED_WHITE_LIT, upIt);
+  return vec4(mix(face, whiteWater, white), meetsIt);
+}
+#endif
 
 void main() {
   // (Where the breaker's strip ends and the sea's own mesh takes over.)
@@ -1498,6 +1542,13 @@ void main() {
     skyMirrored = skyMirrored * skyShows + sunlitCloud + shadedCloud;
   }
 
+  #ifdef WATER_STANDS_STEEP
+  if (vWaveAhead.x > 0.0 && vWaveAhead.x < MIRRORS_WAVE_WITHIN.y && vWaveAhead.w > 0.0 && isFace < 1.0) {
+    vec4 waveMirrored = waveInTheMirror(mirrored, xz / max(distanceFromCentre, 1e-3));
+    skyMirrored = mix(skyMirrored, waveMirrored.rgb, waveMirrored.a * awayFromSeam * (1.0 - isFace));
+  }
+  #endif
+
   // The sun and the moon mirrored: a broad sheen, and the sun's glitter on the ripples. (Each is worked out only
   // while it is in the sky: the tests are on uniforms, which cost nothing to skip by.)
   vec3 glints = vec3(0.0);
@@ -2053,6 +2104,7 @@ void main() {
       vec3 foamShade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
       foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
       float massLit = MASS_LIT.x + MASS_LIT.y * facesSun;
+      massLit -= HEAP_FOOT_SHADE * (1.0 - smoothstep(0.0, HEAP_FOOT_SHADE_TO, massHeightsUp)) * (1.0 - ofBore);
       massLit -= BORE_HOLLOWS * (1.0 - smoothstep(0.25, 0.75, massOpenness)) * ofBore;
       foamShade = mix(foamShade, whiteWaterLight(massLit, massHeightsUp), whiteMass);
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);

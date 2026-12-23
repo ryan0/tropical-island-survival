@@ -13,19 +13,53 @@ varying float vHeightsUp;
 
 #include "foam-in-this-light"
 #include "white-water-light"
+#include "../shaders/shared/noise"
 
+// The picture holds so many puffs side by side (surf-cloud.vert.glsl).
+const float PUFFS_IN_PICTURE = 8.0;
 // How dense a puff is when it is thrown and when it is gone, against the picture's own.
 const vec2 PUFF_DENSITY = vec2(1.9, 0.35);
 // How far above the water a puff comes in, in the wave's heights, or the sea would cut it along a line.
 const float CLEAR_OF_WATER = 0.16;
+// Spray has no soft edge: where a puff is thin it is drops, that hide as much together as the soft edge would. They are
+// lumps of a pattern, so many dots of the screen wide, near the eye and far off, but no more and no fewer than so many
+// across a puff; and each comes in over so much of the pattern.
+const float SPECK_DOTS = 1.9;
+const vec2 SPECKS_ACROSS = vec2(14.0, 80.0);
+const float SPECKS_CRISP = 0.13;
+// They are only where a puff hides less than between these; over the cloud's top, between these of the wave's heights;
+// and on a puff's upper side. (All round every puff, they drew its outline within the cloud.) And so much of the haze
+// among them is left.
+const vec2 SPECKS_WHERE_THIN = vec2(0.45, 0.85);
+const vec2 SPECKS_AT_HEIGHT = vec2(0.62, 1.10);
+const vec2 SPECKS_ON_UPPER_SIDE = vec2(0.40, 0.70);
+const float SPECKS_LEAVE_HAZE = 0.35;
+// The pattern is seldom near nought or one: above the first of these lies hardly any of it, above the second nearly all.
+const vec2 SPECKS_PATTERN = vec2(0.88, 0.22);
 // How much less light comes back to the eye from the middle of a puff than from its edge.
 const float MIDDLE_DARKER = 0.30;
+
+// How much a puff hides where it is told to hide so much, as the drops it is there. `onPuff` is the place on it, 0 to 1.
+float asSpecks(vec2 onPuff, float hides) {
+  // (The pattern is laid at the two sizes, each twice the other, that the size wanted falls between, and the two are
+  // blended: so it does not swim as the eye comes nearer.)
+  float across = clamp(1.0 / max(SPECK_DOTS * fwidth(onPuff.y), 1e-4), SPECKS_ACROSS.x, SPECKS_ACROSS.y);
+  float finer = ceil(log2(across));
+  float pattern = mix(noise(onPuff * exp2(finer)), noise(onPuff * exp2(finer - 1.0)), finer - log2(across));
+  float over = mix(SPECKS_PATTERN.x, SPECKS_PATTERN.y, sqrt(clamp(hides, 0.0, 1.0)));
+  return smoothstep(over - SPECKS_CRISP, over + SPECKS_CRISP, pattern);
+}
 
 void main() {
   vec4 puff = texture2D(uSurfPuffs, vOnPicture);
   float density = mix(PUFF_DENSITY.x, PUFF_DENSITY.y, vPuff.y) * vPuff.x;
   float covers = 1.0 - pow(max(1.0 - puff.r, 0.002), density);
   float alpha = covers * smoothstep(0.0, CLEAR_OF_WATER, vHeightsUp) * (1.0 - uUnderWater);
+  vec2 onPuff = vec2(vOnPicture.x * PUFFS_IN_PICTURE, vOnPicture.y);
+  float ofSpecks = (1.0 - SPECKS_LEAVE_HAZE) * (1.0 - smoothstep(SPECKS_WHERE_THIN.x, SPECKS_WHERE_THIN.y, alpha))
+    * smoothstep(0.0, 0.03, alpha) * smoothstep(SPECKS_AT_HEIGHT.x, SPECKS_AT_HEIGHT.y, vHeightsUp)
+    * smoothstep(SPECKS_ON_UPPER_SIDE.x, SPECKS_ON_UPPER_SIDE.y, onPuff.y);
+  alpha = mix(alpha, asSpecks(onPuff, alpha), ofSpecks);
   // (0.004 is about one step of 8-bit colour: nothing that could be seen is dropped)
   if (alpha < 0.004) discard;
   float lit = dot(vec4(puff.gba, 1.0 - MIDDLE_DARKER * puff.r), vLitFrom);

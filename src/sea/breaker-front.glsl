@@ -79,12 +79,14 @@ float towerOfMass(float alongCrest, float partWay, float landed) {
 const vec2 LOBES_REACH = vec2(-0.35, 0.95);
 // They come as the heap runs on, at these stages of the wave's breaking: as soon as the lip lands they were a flat tongue.
 const vec2 LOBES_COME = vec2(1.3, 2.3);
+// (what is drawn on the front goes out with them: the way along it is so much longer for each metre)
+const float LOBES_LENGTHEN = 0.7;
 const float LOBES_ACROSS = 2.6;
 const float LOBES_CHANGE = 0.55;
 float lobeOfMass(float alongCrest, float partWay, float crestStage) {
-  float lobeHere = 0.7 * noise(vec2(alongCrest / LOBES_ACROSS, uTime * LOBES_CHANGE + 17.0))
-    + 0.3 * noise(vec2(alongCrest * 2.3 / LOBES_ACROSS, uTime * 1.7 * LOBES_CHANGE + 5.0));
-  float isLow = 1.0 - smoothstep(FRONT_LIES.x + 0.10, FRONT_LIES.x + 0.34, partWay);
+  float lobeHere = 0.60 * noise(vec2(alongCrest / LOBES_ACROSS, uTime * LOBES_CHANGE + 17.0))
+    + 0.40 * noise(vec2(alongCrest * 2.7 / LOBES_ACROSS, uTime * 1.7 * LOBES_CHANGE + 5.0));
+  float isLow = 1.0 - smoothstep(FRONT_LIES.x + 0.16, FRONT_LIES.x + 0.46, partWay);
   return mix(LOBES_REACH.x, LOBES_REACH.y, smoothstep(0.2, 0.8, lobeHere)) * isLow
     * smoothstep(LOBES_COME.x, LOBES_COME.y, crestStage);
 }

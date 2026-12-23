@@ -72,7 +72,7 @@ void main() {
 
   vec4 seaFloor = texture2D(uSeaFloor, p / SEA_PICTURE_SPAN + 0.5);
   vec4 sea = waveF(p, uTime);
-  float made = sea.y;
+  float made = shareOfThreeIn(sea.y, NO_WAVE_SO_HIGH);
 
   // Was this spot in the stretch held before?
   float cameFrom = fract((th - uFoamCentreBefore) / FULL_TURN + 0.5) - 0.5;

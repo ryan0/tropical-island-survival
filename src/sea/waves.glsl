@@ -91,6 +91,18 @@ float shareIn(float both, float span) {
 float metresIn(float both, float span) {
   return mod(both, span);
 }
+// And a third with them, a share in fewer steps: how far a wave has turned to white water.
+const float TURNED_STEPS = 15.0;
+const float TURNED_COUNTS = SHARE_STEPS + 1.0;
+float withTurned(float both, float turnedWhite, float span) {
+  return both + floor(clamp(turnedWhite, 0.0, 1.0) * TURNED_STEPS + 0.5) * TURNED_COUNTS * span;
+}
+float turnedIn(float three, float span) {
+  return floor(three / (TURNED_COUNTS * span)) / TURNED_STEPS;
+}
+float shareOfThreeIn(float three, float span) {
+  return mod(floor(three / span), TURNED_COUNTS) / SHARE_STEPS;
+}
 // No wave stands as high as this, in metres; and a point is told how far behind a wave's crest it lies up to half of
 // this, and up to half ahead.
 const float NO_WAVE_SO_HIGH = 4.0;
@@ -133,8 +145,11 @@ vec2 squareToCrest(float behindCrest, vec2 behindAtThose, float apart, vec2 alon
   return vec2(1.0, -alongReef) * behindCrest / steepness;
 }
 
+// As one sees it from before it, a wave has turned to white water between these stages of its breaking.
+const vec2 TURNS_WHITE_IN = vec2(1.0, 1.5);
+
 // One swell at one spot. Returns, as `part` asks:
-//   THE_SURFACE     (height; foam being made, 0..1, with the wave's height; how high the wave itself stands here over
+//   THE_SURFACE     (height; foam being made, 0..1, with the wave's height and how far it has turned white; how high the wave itself stands here over
 //                   its trough; how white its bore is, with the metres behind its crest and half ROUND_THE_CREST more)
 //   THE_BREAKING    (the stage of its breaking at its crest; how much of a lip it throws, 0 to 1; the wave's height,
 //                   from trough to crest; the height it breaks at)
@@ -242,7 +257,8 @@ vec4 waveOfTrain(
   float boreIsWhite = whiteWater * smoothstep(0.05, 0.30, height) * foamAtWaterline
     * mix(BORE_WHITE_AT_FIRST, 1.0, smoothstep(BORE_WHITENS_IN.x, BORE_WHITENS_IN.y, brokeAgo))
     * (1.0 - smoothstep(BORE_TOLD_WITHIN.x, BORE_TOLD_WITHIN.y, abs(fromCrest)));
-  vec4 theSurface = vec4(surface, shareWithMetres(foam, height, NO_WAVE_SO_HIGH), stands,
+  float turnedWhite = smoothstep(TURNS_WHITE_IN.x, TURNS_WHITE_IN.y, crestStage);
+  vec4 theSurface = vec4(surface, withTurned(shareWithMetres(foam, height, NO_WAVE_SO_HIGH), turnedWhite, NO_WAVE_SO_HIGH), stands,
     shareWithMetres(boreIsWhite, fromCrest + 0.5 * ROUND_THE_CREST, ROUND_THE_CREST));
   vec4 theBreaking = vec4(crestStage, plunging, height, breakerHeight);
   // (chosen by arithmetic, not by branching: docs/DEVICE_NOTES.md)
@@ -283,7 +299,8 @@ vec3 boreIn(vec4 surface) {
     metresIn(surface.w, ROUND_THE_CREST) - 0.5 * ROUND_THE_CREST);
 }
 
-// The whole sea surface at p (x, z) at time t: (height above still water; foam being made, 0..1; and of the bore this
+// The whole sea surface at p (x, z) at time t: (height above still water; foam being made, 0..1, with the height of the
+// main swell's wave here and how far that has turned white (shareOfThreeIn, metresIn, turnedIn); and of the bore this
 // point goes with, how many metres behind its crest it lies; how white it is, with its height, shareWithMetres).
 vec4 waveF(vec2 p, float t) {
   // Where p lies on the beach as the swash feels it (shore.glsl), and so how far off the beach it is.
@@ -307,7 +324,7 @@ vec4 waveF(vec2 p, float t) {
   SWELLS
 
   float height = swell0.x + swell1.x + CROSSING_STANDS * swell0.z * swell1.z;
-  float foam = max(shareIn(swell0.y, NO_WAVE_SO_HIGH), shareIn(swell1.y, NO_WAVE_SO_HIGH));
+  float foam = max(shareOfThreeIn(swell0.y, NO_WAVE_SO_HIGH), shareOfThreeIn(swell1.y, NO_WAVE_SO_HIGH));
   vec3 bore = boreOfTwo(boreIn(swell0), boreIn(swell1));
 
   // The swash lifts the water near the beach, and leaves a sheet of water on the sand where it has run up. (The sheet
@@ -316,5 +333,7 @@ vec4 waveF(vec2 p, float t) {
   height += 0.2 * runUp * (1.0 - smoothstep(0.0, 7.0, offBeach));
   float film = clamp((runUp - ground) * 0.3, -0.2, 0.10);
   height += max(ground + film - height, 0.0) * step(-0.5, ground);
-  return vec4(height, foam, bore.z, shareWithMetres(bore.x, bore.y, NO_WAVE_SO_HIGH));
+  float ofMainWave = withTurned(shareWithMetres(foam, metresIn(swell0.y, NO_WAVE_SO_HIGH), NO_WAVE_SO_HIGH),
+    turnedIn(swell0.y, NO_WAVE_SO_HIGH), NO_WAVE_SO_HIGH);
+  return vec4(height, ofMainWave, bore.z, shareWithMetres(bore.x, bore.y, NO_WAVE_SO_HIGH));
 }

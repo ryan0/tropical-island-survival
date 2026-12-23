@@ -16,6 +16,9 @@ varying float vDotsAcross;
 // (Spray is drops of a millimetre or so, seen together as a fine haze: with four cells to a side each was a white
 // disc, and a wave threw up snow.)
 const float DROPLET_CELLS = 11.0;
+// (and fewer the smaller it is on the screen, so that each cell is so many dots wide at the least: where a drop filled
+// its cell there was no room for it to lie to one side, and a far handful was a grid)
+const float DROPLET_CELL_DOTS = 5.0;
 const float DROPLET_WIDEST = 0.34;
 // One that would be narrower on the screen than this many dots is drawn that wide, and the fainter for it: drawn as it
 // was, a far handful was a square of single hard dots.
@@ -26,13 +29,14 @@ const float MIST_LUMPS = 4.5;
 const vec2 MIST_TORN = vec2(0.25, 0.75);
 
 float dropletsHere(vec2 place) {
-  vec2 cell = floor(place * DROPLET_CELLS);
+  float cells = clamp(floor(vDotsAcross / DROPLET_CELL_DOTS), 2.0, DROPLET_CELLS);
+  vec2 cell = floor(place * cells);
   vec2 own = cell + vOwnNumber * vec2(37.0, 91.0);
   vec2 lies = vec2(hash(own), hash(own + 13.7));
   // (one cell in two is empty, and they thin out towards the edge, so that no handful is a square of dots)
   float wide = DROPLET_WIDEST * max(1.6 * hash(own + 5.1) - 0.6, 0.02);
-  float drawnWide = clamp(DROPLET_DOTS_AT_LEAST * DROPLET_CELLS / max(vDotsAcross, 1.0), wide, 0.5);
-  vec2 inCell = fract(place * DROPLET_CELLS) - mix(vec2(drawnWide), vec2(1.0 - drawnWide), lies);
+  float drawnWide = clamp(DROPLET_DOTS_AT_LEAST * cells / max(vDotsAcross, 1.0), wide, 0.5);
+  vec2 inCell = fract(place * cells) - mix(vec2(drawnWide), vec2(1.0 - drawnWide), lies);
   float thinned = wide * wide / (drawnWide * drawnWide);
   return thinned * (1.0 - smoothstep(0.4 * drawnWide, drawnWide, length(inCell))) * (1.0 - smoothstep(0.15, 0.5, length(place - 0.5)));
 }
