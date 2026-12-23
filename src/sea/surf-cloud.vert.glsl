@@ -29,8 +29,8 @@ uniform sampler2D uBillows;
 uniform vec3 uSunDirection;
 
 varying vec2 vOnPicture;    // where in the picture of puffs
-varying vec3 vPuff;    // (how thick it is, 0 to 1; how far it has come apart, 0 to 1; how little the wave shades itself, 0
-                       // to 1)
+varying vec4 vPuff;    // (how thick it is, 0 to 1; how far it has come apart, 0 to 1; how little the wave shades itself, 0
+                       // to 1; whether it is the froth on a falling lip's edge, 0 or 1)
 varying vec4 vLitFrom;    // the shares of its light that come from above, the right, the left and the eye's side
 varying float vHeightsUp;    // how far over the water at its foot, in the wave's heights
 
@@ -47,7 +47,7 @@ const float EARLIER_WAVES_FROM = 3.5;
 // places on the path where one starts (FRONT_LIES has where the front begins and ends).
 const float ROLLER_SECONDS = 1.5;
 const float ROLLER_TUMBLES = 0.16;
-const vec2 ROLLERS_START = vec2(0.24, 1.06);
+const vec2 ROLLERS_START = vec2(0.13, 1.06);
 // Its radius, in wave heights, from one puff to the next; and how far it stands out of the front, in radii.
 const vec2 ROLLER_RADIUS = vec2(0.38, 0.85);
 // (thinner than a burst's: it blurs the water it lies on)
@@ -63,7 +63,7 @@ const float FROTH_BACK = 0.05;
 const float FROTH_HANGS = 0.02;
 // (and so many times as wide as high)
 const float FROTH_WIDE = 2.6;
-const vec4 FROTH_COMES = vec4(0.18, 0.55, 0.94, 1.0);
+const vec4 FROTH_COMES = vec4(0.04, 0.34, 0.94, 1.0);
 // A bore this high, in metres, begins to have them, and one this high has them all.
 const vec2 ROLLERS_FROM = vec2(0.10, 0.30);
 // On a low bore they are no narrower than this many metres either side, or there would be gaps between them.
@@ -83,6 +83,8 @@ const float BURST_FALLS = 0.62;
 const vec2 BURST_CLUMPS = vec2(0.55, 1.25);
 const float CLUMPS_ACROSS = 5.0;
 const vec2 BURST_RADIUS = vec2(0.30, 0.74);
+// It swells to that from this share of it, over so much of a stage: whole at once, the first of it was a ball.
+const vec2 BURST_SWELLS = vec2(0.6, 0.20);
 // It starts so far ahead of the crest and drifts back over it, in wave heights.
 const vec2 BURST_AHEAD = vec2(1.05, 0.45);
 const float BURST_SCATTERS = 0.35;
@@ -130,8 +132,8 @@ void main() {
   float lifeNow = uTime / ROLLER_SECONDS + own;
   float ofLife = fract(lifeNow);
   float ownNow = fract(own + 0.618 * floor(lifeNow));
-  // (more of them start high than low: along its top the solid water's edge has to be hidden)
-  float startsAt = mix(ROLLERS_START.x, ROLLERS_START.y, pow(max(number, 1e-3), 0.75) + 0.12 * (ownNumber(ownNow, 1.0) - 0.5));
+  // (as many low as high: at its top they hide the solid water's edge, at its foot the line where it meets the sea)
+  float startsAt = mix(ROLLERS_START.x, ROLLERS_START.y, max(number, 1e-3) + 0.12 * (ownNumber(ownNow, 1.0) - 0.5));
   float partWay = clamp(startsAt - ROLLER_TUMBLES * ofLife, FRONT_LIES.x + 0.03, FRONT_LIES.y - 0.01);
   float isFroth = (1.0 - wavesAgo) * (1.0 - isBurst) * (1.0 - step(1.0, crestStage));
   float ownBack = ownNumber(own, 1.0);
@@ -172,7 +174,8 @@ void main() {
   float upBy = clump * mix(BURST_RISES.x, BURST_RISES.y, higher) * since - BURST_FALLS * since * since;
   float ageOfBurst = clamp(since / BURST_LASTS, 0.0, 1.0);
   float ownSize = ownNumber(own, 5.0);
-  float burstRadius = mix(BURST_RADIUS.x, BURST_RADIUS.y, sqrt(ageOfBurst)) * (0.55 + 0.75 * ownSize * ownSize);
+  float burstRadius = mix(BURST_RADIUS.x, BURST_RADIUS.y, sqrt(ageOfBurst)) * (0.55 + 0.75 * ownSize * ownSize)
+    * mix(BURST_SWELLS.x, 1.0, smoothstep(0.0, BURST_SWELLS.y, since));
   float burstAhead = mix(BURST_AHEAD.x, BURST_AHEAD.y, ageOfBurst) + BURST_SCATTERS * (ownNumber(own, 6.0) - 0.5);
   vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight + WIND_BLOWS * uWind * BURST_BLOWN * since * since;
   float footLevel = waveF(crestPoint + heading * BURST_AHEAD.x * waveHeight, uTime).x;
@@ -220,8 +223,8 @@ void main() {
     ? BILLOWS_IN_PICTURE + floor(ofKind * (PUFFS_IN_PICTURE - BILLOWS_IN_PICTURE))
     : floor(ofKind * BILLOWS_IN_PICTURE);
   vOnPicture = vec2((inPicture + 0.5 + 0.49 * mirrored * aPuff.x) / PUFFS_IN_PICTURE, 0.5 + 0.5 * aPuff.y);
-  vPuff = vec3(thick, mix(ofLife, ageOfBurst, isBurst),
-    max(1.0 - smoothstep(SHADES_ITSELF_FROM.x, SHADES_ITSELF_FROM.y, waveHeight), isFroth));
+  vPuff = vec4(thick, mix(ofLife, ageOfBurst, isBurst),
+    max(1.0 - smoothstep(SHADES_ITSELF_FROM.x, SHADES_ITSELF_FROM.y, waveHeight), isFroth), isFroth);
   // The sun as this puff has it, turned and mirrored as it is.
   vec3 sunInView = (viewMatrix * vec4(uSunDirection, 0.0)).xyz;
   vec2 sunOnPuff = vec2((sunInView.x * turnedBy.x + sunInView.y * turnedBy.y) * mirrored,

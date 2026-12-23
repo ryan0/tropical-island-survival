@@ -453,11 +453,13 @@ const float MASS_FROTH_TILT = 0.75;
 const float MASS_GRAIN_FINER = 13.0;
 const float MASS_GRAIN_TILT = 0.7;
 const vec2 MASS_LIT = vec2(0.62, 0.30);
-// The heap's lumps show more the higher up it, between these of the wave's heights; and it stands in its own shade at its
-// foot, by so much, up to so high.
-const vec2 HEAP_SHOWS_FROM = vec2(-0.9, 0.25);
-const float HEAP_FOOT_SHADE = 0.13;
-const float HEAP_FOOT_SHADE_TO = 0.4;
+// The heap's lumps show more the higher up it, between these of the wave's heights. Its foot is the lighter, by so much, up
+// to so high: it is splash there, with light all through it. (In its own shade, it was a smooth blue belt.) And its grain
+// is in its light as well as its tilt: by tilt alone the lumps low on it were fish scales.
+const vec2 HEAP_SHOWS_FROM = vec2(-0.25, 0.45);
+const float HEAP_FOOT_LIGHT = 0.12;
+const float HEAP_GRAIN_SHADES = 0.4;
+const float HEAP_FOOT_LIGHT_TO = 0.4;
 // Its front is white from where it is so much of a heap, and all white at the second; and its foot is broken up by so much.
 const vec2 HEAP_WHITE_FROM = vec2(0.03, 0.30);
 const float HEAP_FOOT_BROKEN = 0.7;
@@ -512,6 +514,9 @@ const float LIP_LUMPS_TILT = 1.7;
 // The white begins this much of the way out along the lip.
 const vec2 LIP_TOP = vec2(0.12, 0.34);
 const vec2 LIP_WHITENS = vec2(0.35, 0.80);
+// (in tatters: by so much sooner and later with its lumps, and with the fine threads that are drawn out down it. By the
+// lumps alone the first of the white was a ring.)
+const vec2 LIP_TATTERS = vec2(0.6, 0.9);
 // On the bend are the grooves it is drawn into, fine. They do not run straight down: they lean a little, and are drawn
 // out unevenly, or they were a fence.
 const vec2 LIP_THREADS_ROUND = vec2(14700.0, 5230.0) / FULL_TURN;
@@ -1250,7 +1255,8 @@ void main() {
   float lipOpenness = 0.55 * lipLumps.a + 0.45 * lipFroth.a;
   float underTheBend = smoothstep(LIP_TOP.x, LIP_TOP.y, vLip.x + 0.25 * (lipLumps.b - 0.5));
   // (and it whitens as it falls, from its edge back, in tatters: the wave model says how far, waveFoam)
-  float lipWhitens = smoothstep(LIP_WHITENS.x, LIP_WHITENS.y, waveFoam + 1.2 * (lipOpenness - 0.6));
+  float lipWhitens = smoothstep(LIP_WHITENS.x, LIP_WHITENS.y,
+    waveFoam + LIP_TATTERS.x * (lipOpenness - 0.6) + LIP_TATTERS.y * (0.5 * lipBroad.b + 0.5 * lipFine.b - 0.5));
   float lipWhite = underTheBend * lipWhitens * mix(0.25, 1.0, smoothstep(LIP_GASHES.x, LIP_GASHES.y, lipOpenness));
   float lipLit = clamp(0.6 + LIP_LUMPS_TILT * ((lipLumps.g - 0.5) + 0.8 * (lipFroth.g - 0.5))
     + 0.5 * (lipOpenness - 0.6), 0.0, 1.0);
@@ -1321,6 +1327,7 @@ void main() {
   boreWhite = boreHere * mix(boreWhite, smoothstep(WHITE_ACROSS_LEAP.x, WHITE_ACROSS_LEAP.y, vBore.x)
     * (1.0 - smoothstep(LEAP_TOO_WIDE.x, LEAP_TOO_WIDE.y, metresRun)), boreLeaps);
   float whiteMass = max(heaped, boreWhite);
+  float heapGrain = HEAP_GRAIN_SHADES * (0.6 * massGrain.a + 0.4 * massFroth.a - 0.5) * heaped;
   float massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
   // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
   // now taking along, its foot was drawn out into teeth.)
@@ -1331,6 +1338,7 @@ void main() {
   vec2 massSlope = vec2(0.0);
   float massOpenness = 1.0;
   float whiteMass = 0.0;
+  float heapGrain = 0.0;
   float massHeightsUp = 1.0;
   float ofBore = 0.0;
   #endif
@@ -2107,7 +2115,8 @@ void main() {
       vec3 foamShade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
       foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
       float massLit = MASS_LIT.x + MASS_LIT.y * facesSun;
-      massLit -= HEAP_FOOT_SHADE * (1.0 - smoothstep(0.0, HEAP_FOOT_SHADE_TO, massHeightsUp)) * (1.0 - ofBore);
+      massLit += HEAP_FOOT_LIGHT * (1.0 - smoothstep(0.0, HEAP_FOOT_LIGHT_TO, massHeightsUp)) * (1.0 - ofBore);
+      massLit += heapGrain;
       massLit -= BORE_HOLLOWS * (1.0 - smoothstep(0.25, 0.75, massOpenness)) * ofBore;
       foamShade = mix(foamShade, whiteWaterLight(massLit, massHeightsUp), whiteMass);
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
