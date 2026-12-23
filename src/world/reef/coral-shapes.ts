@@ -185,7 +185,7 @@ function boulderCoral(random: Random, boulder: Boulder, cuts: number): BufferGeo
 
 /** How finely each is cut: near the eye, some way off and, for a head, far off. */
 const HEAD_CUTS = { closeUp: 22, usual: 12, fromAfar: 5 };
-const BOULDER_CUTS = { closeUp: 15, usual: 6 };
+const BOULDER_CUTS = { closeUp: 15, usual: 8 };
 const CLAM_CUTS = 7;
 /** And the many small mounds, cushions and lumps of rubble. */
 const SMALL_CUTS = 3;

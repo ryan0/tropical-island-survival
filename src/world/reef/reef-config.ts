@@ -127,6 +127,8 @@ export const reefConfig = {
         [0.54, 0.47, 0.35],
         [0.6, 0.58, 0.44],
         [0.5, 0.4, 0.3],
+        // (one in five or so an accent: the reef's orange)
+        [0.68, 0.45, 0.25],
       ],
     },
     /** Cauliflower coral: a tight bunch of knobs. */
@@ -205,7 +207,7 @@ export const reefConfig = {
     /** Near the eye each square is drawn in parts this wide, so that only what is really close has the finest shapes. */
     nearSide: 6,
     nearWithin: 12,
-    shareFromAboveSea: 0.6,
+    shareFromAboveSea: 1,
     shownWithin: 65,
     smallUnder: 0.75,
     smallShownWithin: 34,
