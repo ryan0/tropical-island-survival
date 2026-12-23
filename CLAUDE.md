@@ -24,9 +24,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   water and hangs along the lip's edge (`src/sea/surf-cloud.vert.glsl`), and both are lit by one picture of billows
   (`src/sea/billows.glsl`; 74 to 88, and `docs/ROADMAP.md` has what ties the wave to one swell); and the foam lying on the sea is a picture made each frame from the last one
   (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). All water is coloured by one rule, how much of it the eye looks through
-  (`src/sea/water.frag.glsl`; the colour is light the water has let by, and not a paint: 105; its
-  colours are worked out in half precision and every place, time and step in full, and a new number there must be one or the
-  other: 108, and what the sea costs the phone is in `docs/DEVICE_NOTES.md`). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
+  (`src/sea/water.frag.glsl`; the colour is light the water has let by, and not a paint: 105;
+  what the sea costs the phone is in `docs/DEVICE_NOTES.md`). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
   the waves a real wind raises, read at four sizes and changing as it goes (89 to 96, 104).
 - For an eye above the sea, everything the water does to the look of what is under it is the sea's surface's to
   draw, and nothing else's: what is under the sea is drawn first into a picture, each thing with its depth
@@ -35,7 +34,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   corners are far apart, finds dot by dot the point it shows, `seen-through-surface.glsl`; what the surface
   always covers is drawn into that picture alone, `src/sea/sea-reach.ts`), and the surface reads it
   bent by its ripples, and greys and hides each thing by that thing's own depth
-  (`src/shaders/shared/water-veil.glsl`). A thing's own shader
+  (`src/shaders/shared/water-veil.glsl`). That picture's dots are large, a stride of the floor from a beach: whatever is
+  finer than a dot goes by degrees, or it crawls (`docs/DECISIONS.md`, 110). A thing's own shader
   draws only the light that reaches it (`src/shaders/shared/light-under-sea.glsl`).
 - The ground is drawn in tiles, and its colouring reads pictures made at start-up wherever it once worked a
   formula out for every dot: its noise and random numbers, the shore, the reef's cover, the turf's patterns

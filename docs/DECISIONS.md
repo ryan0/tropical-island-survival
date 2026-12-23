@@ -736,13 +736,25 @@ the git tag `build-78`.
     of the white mass alone, it skipped them at dots on the mass's edge that no foam covered yet, and a flat teal fringe
     stood between the white and the reef: a fresh helper shown eight pairs found it in five. It is asked now of the foam that is
     laid there. Every step of the foam's patterns, the white mass's light and the swell lines is likewise left out where it counts for nothing.
-108. **The sea's colours are worked out in halves, and its places in full** (23 December 2026; `IN_HALVES` and `IN_FULL` in
-    `water.frag.glsl`). The phone's card can do two sums of sixteen bits in the time of one of thirty-two; a desktop's works everything
-    out in full whatever it is told, so what this gives only the phone can say (`DEVICE_NOTES.md`). A place, a time or a step from dot
-    to dot does not fit in sixteen bits, and each has `highp` before its name. The panel's `sea in full precision` turns it off.
+108. **The sea's shader is worked out in full precision** (23 December 2026). For half a day its colours were worked out in
+    half precision (`mediump`) and its places in full, since the phone's card can do two such sums in the time of one. Ryan's phone:
+    41.1 frames a second with it, 41.6 without. It bought nothing, and every new number had to be one or the other: it is gone.
 109. **The sea beside the breaker counts as lower by no more than half its depth** (23 December 2026;
     `OVERLAP_LOWER_OF_DEPTH` in `water.vert.glsl`). It counts as a quarter of a metre lower along the strip's edge, so that
     the breaker is the one seen where the two overlap. Over a hand's depth of water that put it behind the reef, and a wedge
     of bare reef flashed beside the strip for a thirtieth of a second as a wave ran in. A cause named from the code was wrong
     here too; painting the two meshes in two colours showed it at once. At a fifth of the depth the two fought along the edge
     from the air, at four fifths the wedge was back; at half there is neither.
+110. **What is finer than a dot goes by degrees, in the picture of what is under the sea** (23 December 2026; `patternShown` in
+    `terrain-declarations.glsl`, `samples` in `sea-config.ts`, `colourInsideEdges` in `under-water-picture.ts`). Ryan, walking the beach
+    with the phone: things under water "look very pixelated and flicker a bit". That picture is half the canvas each way, 309 by
+    585 dots on his phone, and seen from a beach one of its dots is up to a stride of the floor long. Drawn by itself, and beside one four
+    times finer averaged down, it had three faults. *The ground's noise has no smaller copies of itself* (so that it may be read inside a
+    branch): turtle grass and the reef's edges, cut out by patterns as fine as a hand, were blocks that changed at each step. Each
+    pattern now goes as a dot outgrows its cells, and the cut it had a say in is softened by as much. *Nothing smoothed the edges of
+    shapes*: a coral smaller than a dot was full white in one frame and gone in the next. The picture now gathers four samples to a dot.
+    *And that alone did no good*: a dot that a triangle only touches is coloured as the triangle would be at the dot's middle, off its
+    edge, and slivers of coral sparkled with whatever that came to. What lives under the sea is coloured inside its edges (`centroid`). Not the
+    ground or the water, which tell their facing from dot to dot. Flicker, as how far a dot is from halfway between the frames before and
+    after: 1.6 to 0.8 off the south beach, 6.2 to 4.8 in the lagoon, where the net of light is most of what is left; the shapes alone, 6.0 to
+    3.1, where the finer picture has 2.2. *Two guesses were wrong*, that samples alone would do it and that the coral's relief sparkled.

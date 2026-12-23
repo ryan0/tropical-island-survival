@@ -364,9 +364,11 @@ float sunOnRelief = uDaylight * mix(RELIEF_IN_SHADE, 1.0, outOfShadow);
 float height = groundPoint.y;
 vec2 xz = groundPoint.xz;
 float waterDepth = max(uSeaLevel - height, 0.0);
-// (how much the depth changes across a pixel, for the lines of equal depth: worked out here, before any branch)
+// (how much the depth changes across a pixel, for the lines of equal depth, and how much of the ground a dot shows:
+// worked out here, before any branch)
 #ifdef CAN_MEASURE_ACROSS_A_PIXEL
 float depthAcrossPixel = max(fwidth(waterDepth), 1e-5);
+groundInADot = max(length(dFdx(xz)), length(dFdy(xz)));
 #endif
 
 // (uCameraPosition, not three.js's cameraPosition: three.js does not fill that in for this kind of material, and for a long time
@@ -436,6 +438,13 @@ bool isSeaFloor = waterDepth > 0.0;
 #endif
 vec2 onSeaBed = laidTurned(onGround) / SEA_BED_SPAN;
 vec4 seaBed = bedAt(onSeaBed, isSeaFloor, 0.0);
+// (how much its height changes over a dot, by which whatever is cut out at a level of it is softened: rock standing
+// out of sand had an edge of blocks, that crawled as the eye went by)
+#ifdef CAN_MEASURE_ACROSS_A_PIXEL
+float bedInADot = 0.7 * fwidth(seaBed.a);
+#else
+float bedInADot = 0.0;
+#endif
 vec4 seaBedSunward = bedAt(isSeaFloor
     ? onSeaBed + laidTurned(towardsSun) * (SLOPE_READ_OVER / SEA_BED_SPAN)
     : onGround / SAND_ROLLS_SPAN,
@@ -967,20 +976,24 @@ if (waterDepth > 0.0) {
   // Turtle grass (grass-beds.ts): the map's alpha says from its middle down how thick a bed of it is. The map is read
   // astray by the noise, for its own dots are 0.6 m across and a bed's edge drawn by them ran straight; and the same
   // noise parts the bed into clumps, thin places and hollows blown bare. (The leaves are placed by these same lines,
-  // written once more in grass-beds.ts: what is changed here is changed there.) Rock gives way to just what is dark with
+  // written once more in grass-beds.ts: what is changed here is changed there, but for how each pattern goes far off.) Rock gives way to just what is dark with
   // leaves, so that no line of clean sand is left between the two; in the middle of a bed the hollows are sand.
   float grassBed = 0.0;
   vec3 grassCanopy = GREEN_CANOPY;
   if (waterDepth > GRASS_DEPTHS.x && waterDepth < GRASS_DEPTHS.y) {
     float stretches = groundNoise(xz * 0.37 + 14.0) - 0.5;
-    float clumps = groundNoise(xz * 1.1 + 77.0) - 0.5;
-    float tufts = groundNoise(xz * 3.1 + 31.0) - 0.5;
+    float clumpsShown = patternShown(1.1);
+    float tuftsShown = patternShown(3.1);
+    float clumps = (groundNoise(xz * 1.1 + 77.0) - 0.5) * clumpsShown;
+    float tufts = (groundNoise(xz * 3.1 + 31.0) - 0.5) * tuftsShown;
     vec2 strays = GRASS_STRAYS.x * vec2(stretches, groundNoise(xz.yx * 0.37 + 52.0) - 0.5) + GRASS_STRAYS.y * vec2(clumps, tufts);
     float bedHere = clamp(1.0 - texture2D(uReefMap, reefUv + strays / REEF_MAP_SPAN).a * 255.0 / 128.0, 0.0, 1.0);
     float density = 0.9 * bedHere - 0.5 + 1.8 * stretches + 1.5 * clumps + tufts;
     // (its edge is frayed finer than its clumps are: the last few leaves and the runners between them)
-    density += 0.8 * (groundNoise(xz * 7.3 + 5.0) - 0.5);
-    grassBed = smoothstep(0.0, 0.5, density) * smoothstep(0.0, 0.15, bedHere);
+    float fraysShown = patternShown(7.3);
+    density += 0.8 * (groundNoise(xz * 7.3 + 5.0) - 0.5) * fraysShown;
+    float softer = softerCut(1.5, clumpsShown) + softerCut(1.0, tuftsShown) + softerCut(0.8, fraysShown);
+    grassBed = smoothstep(-softer, 0.5 + softer, density) * smoothstep(0.0, 0.15, bedHere);
     grassCanopy = mix(BROWN_CANOPY, GREEN_CANOPY, smoothstep(-0.16, 0.12, clumps + 0.6 * stretches)) * (1.0 + 2.2 * tufts);
     hard *= 1.0 - max(smoothstep(0.0, 0.3, grassBed), smoothstep(0.9, 1.0, bedHere));
   }
@@ -1048,7 +1061,10 @@ if (waterDepth > 0.0) {
   // then gutters of sand running into rock, as the real edge is, and never a line.
   if (hard > 0.004) {
     // (the ground's noise at a few metres, which further down moves the level the sand lies at)
-    float levelWanders = 0.5 * (groundNoise(xz * 0.6 + 9.0) - 0.5) + 0.25 * (groundNoise(xz * 2.1 + 2.0) - 0.5);
+    float widelyShown = patternShown(0.6);
+    float closelyShown = patternShown(2.1);
+    float levelWanders = 0.5 * (groundNoise(xz * 0.6 + 9.0) - 0.5) * widelyShown
+      + 0.25 * (groundNoise(xz * 2.1 + 2.0) - 0.5) * closelyShown;
     // (and here moves the cover along its ramp, so that one repeat of the picture is darker with turf and the
     // next paler with crust: solid reef seen from above was a lattice of the picture's own dark patches)
     float kind = seaBed.g + KIND_ON_CREST * crusted + KIND_VARIES * (stretch - 0.5) - KIND_IN_LAGOON * lagoonSide
@@ -1066,9 +1082,12 @@ if (waterDepth > 0.0) {
     // it: so that the reef from the air is mottled over a stride or six, whether or not the corals themselves are
     // drawn. (Past where a patch of it is a dot or two there is only how much of it there is.)
     // (its edge is lace, cut by the noise at a stride and at a foot: colonies stand out from it, and bare rock runs in)
-    float strides = groundNoise(xz * 0.92 + 14.0) - 0.5;
-    float feet = groundNoise(xz * 2.7 + 77.0) - 0.5;
-    float living = smoothstep(CORAL_COVERS.x, CORAL_COVERS.y,
+    float stridesShown = patternShown(0.92);
+    float feetShown = patternShown(2.7);
+    float strides = (groundNoise(xz * 0.92 + 14.0) - 0.5) * stridesShown;
+    float feet = (groundNoise(xz * 2.7 + 77.0) - 0.5) * feetShown;
+    float laceSofter = softerCut(0.9, stridesShown) + softerCut(0.8, feetShown);
+    float living = smoothstep(CORAL_COVERS.x - laceSofter, CORAL_COVERS.y + laceSofter,
       reefHere.b + 0.9 * strides + 0.8 * feet + 0.25 * (seaBed.a - SEA_BED_AVERAGES.a));
     float coversTone = clamp(mix(0.5, reefHere.a * 2.0 - 1.0, smoothstep(0.0, 0.1, reefHere.b)) + 0.9 * feet + 0.5 * strides, 0.0, 1.0);
     float mottled = (1.0 - smoothstep(MOTTLED_WITHIN.x, MOTTLED_WITHIN.y, cameraDistance));
@@ -1076,13 +1095,14 @@ if (waterDepth > 0.0) {
     // (From far off the picture's knobs and gutters are too small to see, and the reef's edge would be the soft
     // outline of its broad pattern: a blot. A real reef's edge seen from the air is lace, with islands of rock
     // off it and bays of sand in it, so there the edge is cut by the ground's noise at a few metres.)
+    float edgeSofter = softerCut(0.5, widelyShown) + softerCut(0.25, closelyShown);
     float rockFromAfar = ROCK_FROM_AFAR
-      * smoothstep(REEFS_EDGE_FROM_AFAR.x, REEFS_EDGE_FROM_AFAR.y, hard + levelWanders);
+      * smoothstep(REEFS_EDGE_FROM_AFAR.x - edgeSofter, REEFS_EDGE_FROM_AFAR.y + edgeSofter, hard + levelWanders);
     // (Near to, the same noise moves the level the sand lies at, most where the floor is half rock: so that each
     // repeat of the picture bares different knobs of it. With one level over a stretch of reef, the same knobs
     // stood out of the sand every 4 m, and from a few metres up the reef flat was a lattice of them.)
     float levelHere = clamp(hard + LEVEL_WANDERS * levelWanders * 4.0 * hard * (1.0 - hard), 0.0, 1.0);
-    float rockCover = mix(coverOf(seaBed, levelHere, 1.0, 0.0), rockFromAfar, farOff);
+    float rockCover = mix(coverOf(seaBed, levelHere, 1.0, 0.0, bedInADot), rockFromAfar, farOff);
     float sandLevel = 1.0 - levelHere;
     // At the rock's foot lies an apron of rubble: the floor a little under the sand's level, by the picture's own
     // heights, so that the apron has the rock's painted outline and ends as crisply. (As an amount that fell away
@@ -1091,12 +1111,13 @@ if (waterDepth > 0.0) {
     // (The more rock, the wider its apron: round a lone knob in open sand there is next to none. At one width
     // everywhere, a knob the size of a fist lay in a grey slab of rubble a stride across.)
     float apronWide = RUBBLE_APRON * smoothstep(0.0, 0.35, hard);
-    float apron = mix(smoothstep(sandLevel - apronWide - 0.015, sandLevel - apronWide, seaBed.a), apronWide, farOff)
+    float apronFrom = sandLevel - apronWide;
+    float apron = mix(smoothstep(apronFrom - 0.015 - bedInADot, apronFrom + bedInADot, seaBed.a), apronWide, farOff)
       * smoothstep(0.3, 0.9, waterDepth);
     sand = mix(sand, rubblePieces * OVERGROWN_RUBBLE, apron)
       * litAgainstSun(apron * BED_RELIEF * (gravelTile.a - gravelTileSunward.a), sunOnRubble);
     // (the apron lies in shade against the rock)
-    sand *= 1.0 - SAND_SHADED_AT_ROCK * smoothstep(sandLevel - 0.05, sandLevel, seaBed.a) * (1.0 - farOff);
+    sand *= 1.0 - SAND_SHADED_AT_ROCK * smoothstep(sandLevel - 0.05 - bedInADot, sandLevel + bedInADot, seaBed.a) * (1.0 - farOff);
     sand = mix(sand, rock, rockCover);
   }
   diffuseColor.rgb = sand;

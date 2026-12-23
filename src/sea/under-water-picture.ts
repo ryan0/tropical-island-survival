@@ -9,6 +9,7 @@ import {
   RGBAFormat,
   ShaderMaterial,
   Vector2,
+  WebGLMultisampleRenderTarget,
   WebGLRenderTarget,
   type Material,
   type Object3D,
@@ -111,6 +112,9 @@ export interface UnderWaterPicture {
    */
   readonly hasSofterCopies: boolean;
   keepSofterCopies(areKept: boolean): void;
+  /** A cost switch: whether the edges of what is drawn into the picture are smoothed. */
+  readonly hasSmoothEdges: boolean;
+  smoothEdges(areSmooth: boolean): void;
   /**
    * A cost switch: whether what the sea's surface always covers is drawn onto the screen as well
    * as into the picture, as everything under the sea once was.
@@ -126,6 +130,22 @@ export interface UnderWaterPicture {
  */
 export function staysUnderTheSea(thing: Object3D): void {
   thing.userData.staysUnderTheSea = true;
+}
+
+/**
+ * Has what a material draws coloured at a point inside each of its triangles, and never past their
+ * edges. (A dot that a triangle only touches is otherwise coloured as the triangle would be at the
+ * dot's middle, were it so large. The picture's dots are larger than many a coral's branch, and what
+ * was worked out far off such a branch's end sparkled: with its edges smoothed, the picture flickered
+ * as much as without. tools/three-patches-plugin.ts does what is asked for here. Not for the
+ * ground or the water, which tell which way they face from one dot to the next.)
+ */
+function colourInsideEdges(material: Material | Material[]): void {
+  for (const each of Array.isArray(material) ? material : [material]) {
+    if (each.defines?.COLOURED_INSIDE_EDGES !== undefined) continue;
+    each.defines = { ...each.defines, COLOURED_INSIDE_EDGES: '' };
+    each.needsUpdate = true;
+  }
 }
 
 function takesNoFog(material: Material | Material[]): boolean {
@@ -232,20 +252,28 @@ export function createUnderWaterPicture(
   // made every frame, whether or not any is read: a picture that is to have copies and has none
   // reads as nothing at all, and the sea lost its floor.
   const hasSofterCopies = canPictureBeSoftened(renderer);
-  const picture = new WebGLRenderTarget(1, 1, {
-    format: RGBAFormat,
-    minFilter: hasSofterCopies ? LinearMipmapLinearFilter : LinearFilter,
-    magFilter: LinearFilter,
-    generateMipmaps: hasSofterCopies,
-    depthBuffer: true,
-    // (Asked for only for what comes with it: a depth of 24 bits. A picture with no stencil gets
-    // a depth of 16, which from 40 m up cannot tell a coral head's top from the floor a metre
-    // under it: from the air the heads were drawn in stripes of themselves and the floor.)
-    stencilBuffer: true,
-  });
-  // (Drawn as the screen is, so that every material is compiled once for both.)
-  picture.texture.encoding = renderer.outputEncoding;
-  uniforms.uUnderWaterPicture.value = picture.texture;
+  function makePicture(hasSmoothEdges: boolean): WebGLRenderTarget {
+    const Picture = hasSmoothEdges ? WebGLMultisampleRenderTarget : WebGLRenderTarget;
+    const made = new Picture(1, 1, {
+      format: RGBAFormat,
+      minFilter: areSofterCopiesKept ? LinearMipmapLinearFilter : LinearFilter,
+      magFilter: LinearFilter,
+      generateMipmaps: areSofterCopiesKept,
+      depthBuffer: true,
+      // (Asked for only for what comes with it: a depth of 24 bits. A picture with no stencil gets
+      // a depth of 16, which from 40 m up cannot tell a coral head's top from the floor a metre
+      // under it: from the air the heads were drawn in stripes of themselves and the floor.)
+      stencilBuffer: true,
+    });
+    if (made instanceof WebGLMultisampleRenderTarget) made.samples = config.samples;
+    // (Drawn as the screen is, so that every material is compiled once for both.)
+    made.texture.encoding = renderer.outputEncoding;
+    uniforms.uUnderWaterPicture.value = made.texture;
+    return made;
+  }
+  let areSofterCopiesKept = hasSofterCopies;
+  let areEdgesSmooth = renderer.capabilities.isWebGL2;
+  let picture = makePicture(areEdgesSmooth);
   camera.layers.enable(NOT_IN_PICTURE);
   camera.layers.enable(CLEAR_OF_SEA);
 
@@ -261,7 +289,6 @@ export function createUnderWaterPicture(
   };
 
   const screen = new Vector2();
-  let areSofterCopiesKept = hasSofterCopies;
   let smearingWithCopies = uniforms.uSmearingShare.value;
   let isCoveredDrawnTwice = false;
 
@@ -326,6 +353,15 @@ export function createUnderWaterPicture(
       }
     },
 
+    get hasSmoothEdges() {
+      return areEdgesSmooth;
+    },
+    smoothEdges(areSmooth) {
+      areEdgesSmooth = areSmooth && renderer.capabilities.isWebGL2;
+      picture.dispose();
+      picture = makePicture(areEdgesSmooth);
+    },
+
     get isCoveredDrawnTwice() {
       return isCoveredDrawnTwice;
     },
@@ -358,6 +394,7 @@ export function createUnderWaterPicture(
             areAllAlwaysUnderSea(thing, seaLevel, seaReach))
         ) {
           thing.layers.set(ONLY_IN_PICTURE);
+          colourInsideEdges(thing.material);
         }
       });
     },

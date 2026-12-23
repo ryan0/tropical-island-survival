@@ -13,9 +13,12 @@ at about 40 looking out to sea: a first pass is in ("The sea's surface, and spee
 (3) *The details of the water*, in his words "where the water meets the shore, water behind the reef, details of the
 foam/mist etc": thin clear sheets that run up and slide back, wet sand that shines, foam left as lace, small lapping waves on
 the lagoon in every wind, a shape of its own for the shore break on the sheltered side, and the strong cyan behind the reef.
-**What to do first:** have him read the phone from the same spot near the break (`DEVICE_NOTES.md`, "What the sea costs the
-Pixel 10", says which three things). If it still falls short of 60, the foam's picture and the spray are next, about 2 ms each,
-and the corners of the sea's mesh if `bare wave mesh` says so. Then a brief plan with him for (3).
+**What to do first:** speed is still the task. He read the phone after the first pass: about 42 on the shore looking out, and as low as 30
+looking back at the shore from the water (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", has the readings, what they
+rule out, and the three recordings he is to make next). They will say which part of the sea's shader after the mirror costs at least 8 ms;
+mend that. Beside it: the draws looking back at the shore, the breaker's 3 ms from a shore where it is a few dots tall, and the
+program's own 9.5 ms a frame. Then a brief plan with him for (3). What crawled under water, seen from the beach, is mended
+(`DECISIONS.md`, 110) and waits for his eye.
 
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
 the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
@@ -1535,8 +1538,8 @@ height and 0.10 from the air), and the clear gaps in a falling lip are a pale te
 crashing waves so that will be next"; his readings are in `DEVICE_NOTES.md`. Everything the sea draws had come to cost this machine's card
 twice what it did on 20 November, when the phone held 60. The whole sea now costs it 10, 10, 8 and 15 in the hundred less
 (near the break, over foam, over a flat sea, level with the water), by coarser cuts of the breaker, by not working out what is
-hidden, and by drawing the far sea after the mesh (`DECISIONS.md`, 106 and 107). Halves (108) come on top of that on the phone alone. Tried
-and dropped: columns twice as wide in the sea's mesh (2 to 3 in the hundred). Found on the way: a flash of bare reef beside the breaker,
+hidden, and by drawing the far sea after the mesh (`DECISIONS.md`, 106 and 107). Tried
+and dropped: half precision for the sea's colours, which gave the phone nothing (108), and columns twice as wide in the sea's mesh (2 to 3 in the hundred). Found on the way: a flash of bare reef beside the breaker,
 older than this work, which may be some of the flicker he had seen (109).
 Three fresh helpers were shown eight shuffled pairs each. The first picked the new build in five by a teal fringe (107), the second
 called five and was right in all by the breaker's coarser shape (106), and the third, shown the final cut, could not tell. *What the

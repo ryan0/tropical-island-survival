@@ -104,6 +104,28 @@ float groundNoise(vec2 p) {
   return texture2D(uGroundNoise, p * (1.0 / GROUND_NOISE_PERIOD)).r;
 }
 
+// A pattern begins to go where a dot takes in the first of these of its cells, and is gone at the second; and how far the
+// noise mostly strays from its middle.
+const vec2 PATTERN_GOES = vec2(0.6, 1.8);
+const float NOISE_STRAYS = 0.2;
+
+// How much of the ground a dot shows, along its longer way (m): terrain-colour.glsl measures it before it draws anything.
+float groundInADot = 0.0;
+
+// How much of a pattern of so many cells a metre a dot can still show: 1, all of it, to 0 where one dot takes in cells of
+// it. (The noise has no smaller copies of itself to be read far off. Seen from a beach at a slant, in the half-sized
+// picture of what is under the sea, a dot is a stride of the floor long: it caught one point of a pattern as fine as a
+// hand and another at the next step, and the edges of the turtle grass and the reef were blocks that crawled.)
+float patternShown(float cellsAMetre) {
+  return 1.0 - smoothstep(PATTERN_GOES.x, PATTERN_GOES.y, groundInADot * cellsAMetre);
+}
+
+// Where a pattern is cut at a level, how much softer the cut is for the part of it that no longer shows: a dot then takes
+// in both sides of many small edges. strength: how strongly the pattern has a say in what is cut.
+float softerCut(float strength, float shown) {
+  return NOISE_STRAYS * strength * (1.0 - shown);
+}
+
 // Three octaves of it, as fbm() is of noise(): each at twice the frequency and half the strength of the last,
 // turned so that the octaves' grids never line up.
 float groundFbm(vec2 p) {
@@ -119,10 +141,13 @@ float groundFbm(vec2 p) {
 // near the eye, where single things show, to 1 where the picture has blurred to its average and only how much
 // there is of it can be told. (A thing shows whole or not at all, but for those whose rank lies within a
 // thirtieth of the threshold: with a fourteenth, one leaf in a dozen lay on the sand as a grey ghost of itself.)
-float coverOf(vec4 tile, float amount, float fullCover, float farOff) {
+float coverOf(vec4 tile, float amount, float fullCover, float farOff, float softer) {
   float threshold = 1.0 - amount;
-  float things = smoothstep(threshold, threshold + 0.03, tile.a);
+  float things = smoothstep(threshold - softer, threshold + 0.03 + softer, tile.a);
   return mix(things, amount * fullCover, farOff) * step(0.004, amount);
+}
+float coverOf(vec4 tile, float amount, float fullCover, float farOff) {
+  return coverOf(tile, amount, fullCover, farOff, 0.0);
 }
 
 // How a thing lying on the ground is lit against the sun. relief: how much more of this spot its picture covers

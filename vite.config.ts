@@ -27,7 +27,7 @@ export default defineConfig({
     'import.meta.env.BUILD_COMMIT': JSON.stringify(commitOfThisBuild()),
   },
   // three.js is served as its own file while developing, and not bundled beforehand with the other
-  // packages: so that the one line of it that is changed (tools/three-patches-plugin.ts) is changed
+  // packages: so that the few lines of it that are changed (tools/three-patches-plugin.ts) are changed
   // for the dev server as for the built page.
   optimizeDeps: { exclude: ['three'] },
   plugins: [

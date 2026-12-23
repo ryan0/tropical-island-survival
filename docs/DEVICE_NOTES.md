@@ -343,16 +343,42 @@ at least. (`hide wave mesh` leaves the breaker's mesh and the far sea in.) On th
 its cost is spread over the mirror, the colour, the foam and the picture of the floor. Two guesses were measured and were
 wrong: few dots are coloured twice (1.00 to 1.03 times), and reading the ripples with fewer samples saves 3 in a hundred.
 
-What was done (`DECISIONS.md`, 106 to 108) takes about a tenth off what the whole sea costs this card. **To be read on the phone, from
-the same spot:** the rate with nothing switched; the rate with `sea in full precision` on, which says what the halves give; and
-one press of `record the water's stages in turn`, which now goes on for about 54 s. It has three new conditions, `no wave mesh`,
-`no breaker's mesh` and `bare wave mesh`: the last draws the mesh in one plain colour, and so says how much of its cost is its corners (44
-thousand triangles, each corner asking the wave model three times) and how much its colouring.
+What was done (`DECISIONS.md`, 106 and 107) takes about a tenth off what the whole sea costs this card. **Read on the phone the
+same day, with that in (93f622c):**
 
-**Halves are not seen here.** A desktop's card works out `mediump` in full, and Chrome no longer has the switch that imitated it
-(`--emulate-shader-precision`, gone by version 159). They were imitated by rounding every value held in halves to sixteen
-bits, in a copy of the shader: calm, gale, dusk, night, lagoon and air differed in eleven dots at most. A
-fault that only the phone shows would be bands, blocks or crawling specks in the sea's colour, gone with `sea in full precision` on.
+| Where | Frames a second |
+|---|---|
+| on the shore, looking out | 37 to 44 |
+| swimming in deeper water, towards the waves | 50 to 60 |
+| where the waves break | about 45 |
+| there, looking back at the shore | about 35 |
+| swimming back to the shore in deeper water | about 30 |
+| in the forest, mid-island | 40 to 60 |
+
+And a recording on the shore looking out (x 54, z 137), as frames a second, frames late in a hundred, and milliseconds:
+
+| Condition | Rate | Late | ms |
+|---|---|---|---|
+| as it is | 41.1 | 44 | 24.3 |
+| in full precision | 41.6 | 41 | 24.1 |
+| no wave mesh | 59.9 | 0 | 16.7 |
+| no breaker's mesh | 47.6 | 26 | 21.0 |
+| bare wave mesh; after the depth, the ripples, the mirror | 59.7 to 59.9 | | 16.7 |
+
+- Half precision gives nothing, and is gone (`DECISIONS.md`, 108).
+- The mesh's corners are not the cost: drawn in one plain colour it keeps the screen's rate.
+- At least 8 ms lie in what the sea's shader does *after the mirror*: the water's colour, the picture of the floor read bent, the foam,
+  the glints. That is more than the sums there can need by themselves, so one of them is suspected of something particular.
+- The breaker with its cloud costs 3.3 ms from a shore where it is a few dots tall.
+- Looking back at the shore is dear in draws as well: 340 to 422 for the screen, where looking out has 70 to 94.
+
+The recorder kept eight conditions and dropped the rest without a word, so the last stages and the second `as it is` were missing; it
+now refuses more than eight. And nothing quicker than the screen's 16.7 ms can be told apart: both recordings of the sea now draw
+half as many dots again each way, so what they say is to be compared within one recording and not with the rates above. **To be read, about
+50 s each, holding still:** on the shore looking out, `record the water's stages in turn` and `record the water's parts in turn`; and in
+deeper water facing the shore, `record the water's parts in turn`. **And since the picture under the sea has smooth edges** (110): the rate with
+`hard edges under the sea` on and off. It is a tenth to a sixth dearer to this card, 0.09 ms, most of it the copying out of the samples, which a
+phone's card may do for less or for more.
 
 ## New on 22 December 2026 and not yet on the phone
 

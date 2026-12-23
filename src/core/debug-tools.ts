@@ -224,7 +224,12 @@ export function frameCostSwitches(
   land: LandToLeaveOut,
   underWaterPicture: Pick<
     UnderWaterPicture,
-    'hasSofterCopies' | 'keepSofterCopies' | 'isCoveredDrawnTwice' | 'drawCoveredTwice'
+    | 'hasSofterCopies'
+    | 'keepSofterCopies'
+    | 'hasSmoothEdges'
+    | 'smoothEdges'
+    | 'isCoveredDrawnTwice'
+    | 'drawCoveredTwice'
   >,
   ownMarks: {
     wake: Pick<Wake, 'isMade' | 'make'>;
@@ -273,6 +278,15 @@ export function frameCostSwitches(
         underWaterPicture.keepSofterCopies(!on);
       },
       isOn: () => !underWaterPicture.hasSofterCopies,
+    },
+    {
+      // What it costs that the edges of what is under the sea are smoothed: with this on, coral and
+      // fish smaller than a dot of the under-water picture come and go as the eye walks.
+      label: 'hard edges under the sea',
+      set(on) {
+        underWaterPicture.smoothEdges(!on);
+      },
+      isOn: () => !underWaterPicture.hasSmoothEdges,
     },
     {
       // What the wader's own wake costs: the sea's surface, the ground, the rocks and the coral each

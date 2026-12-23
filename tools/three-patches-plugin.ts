@@ -1,6 +1,6 @@
-// Changes two lines of three.js as it is built into the page.
+// Changes a few lines of three.js as it is built into the page.
 //
-// If a three.js is ever loaded in which either line is not found, the build fails here, and says
+// If a three.js is ever loaded in which one of them is not found, the build fails here, and says
 // so: nothing is changed silently, and nothing silently left unchanged.
 
 import type { Plugin } from 'vite';
@@ -41,6 +41,39 @@ const PATCHES: Patch[] = [
     lost: 'three.js no longer hands a shader a picture named by itself',
     from: /textures\.safeSetTexture2D\(\s*v\s*\|\|\s*emptyTexture\s*,\s*unit\s*\)/,
     to: 'textures.safeSetTexture2D( ( Array.isArray( v ) ? v[ 0 ] : v ) || emptyTexture, unit )',
+  },
+  // The picture of what is under the sea (src/sea/under-water-picture.ts) gathers several samples to
+  // a dot and keeps smaller copies of itself. three.js 0.128 makes the copies first, from the frame
+  // before, and then gathers the samples: so the two change places.
+  {
+    lost: 'three.js no longer makes the smaller copies of a picture before it gathers its samples',
+    from: /textures\.updateRenderTargetMipmap\(\s*_currentRenderTarget\s*\);([^{}]*?)textures\.updateMultisampleRenderTarget\(\s*_currentRenderTarget\s*\);/,
+    to: 'textures.updateMultisampleRenderTarget( _currentRenderTarget ); textures.updateRenderTargetMipmap( _currentRenderTarget );',
+  },
+  // And with the samples it copies out their depths, which nothing here reads: a phone's graphics
+  // card, which draws a tile at a time in memory of its own, would have to write them all out. So
+  // the colours alone are copied, and the card is told that the samples are done with.
+  {
+    lost: "three.js no longer copies out the depth of a picture's samples",
+    from: /if\s*\(\s*renderTarget\.depthBuffer\s*\)\s*mask\s*\|=\s*256;\s*if\s*\(\s*renderTarget\.stencilBuffer\s*\)\s*mask\s*\|=\s*1024;/,
+    to: '',
+  },
+  {
+    lost: "three.js no longer gathers a picture's samples",
+    from: /(_gl\.blitFramebuffer\([^)]*\);)/,
+    to: '$1 _gl.invalidateFramebuffer( _gl.READ_FRAMEBUFFER, [ _gl.COLOR_ATTACHMENT0, _gl.DEPTH_STENCIL_ATTACHMENT ] );',
+  },
+  // A material that asks for it (under-water-picture.ts, colourInsideEdges) has its varyings worked
+  // out inside the triangle where a dot's middle lies off it. Both its shaders must say so.
+  {
+    lost: "three.js no longer says how a vertex shader's varyings are written",
+    from: /(['"`])#define varying out\1/,
+    to: "( parameters.defines?.COLOURED_INSIDE_EDGES === undefined ? '#define varying out' : '#define varying centroid out' )",
+  },
+  {
+    lost: "three.js no longer says how a fragment shader's varyings are read",
+    from: /(['"`])#define varying in\1/,
+    to: "( parameters.defines?.COLOURED_INSIDE_EDGES === undefined ? '#define varying in' : '#define varying centroid in' )",
   },
 ];
 

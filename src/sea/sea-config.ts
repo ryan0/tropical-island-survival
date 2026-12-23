@@ -341,6 +341,11 @@ export const seaConfig = {
      */
     shareOfScreen: 0.5,
     /**
+     * How many samples each of its dots gathers, for the edges of what is drawn into it. With one,
+     * a coral or a fish smaller than a dot was there in one frame and gone in the next.
+     */
+    samples: 4,
+    /**
      * A thing whose lowest point is this far above the still sea (m) is never drawn into it: no
      * wave stands so high where anything stands. Within the island's outer shore, where the land
      * and the lagoon lie, it is the second, for a thing that stands on the ground (a palm, a
