@@ -1550,7 +1550,7 @@ grey puffs that read as discs.
 ### The waves on the shore (23 December 2026)
 
 Ryan, stepping away for two hours: "I recommend refining the waves crashing on shore but it is up to you". `DECISIONS.md`, 111 to
-115. Before, a wave ran in as a pale blue-green roll and faded into the sand. Now it is white and torn to the beach, and hands
+117. Before, a wave ran in as a pale blue-green roll and faded into the sand. Now it is white and torn to the beach, and hands
 over to a clear sheet that runs up with froth at its front, lace behind it and a net of light under it, slides back, and leaves the sand
 wet as high as the largest waves of late have come. The next wave's front runs up over the last one's sheet. It was looked at
 in stills and films, at noon, with the sun low, at midnight, in four winds (none, 0.4, 0.66, 0.9) and on five beaches, and held to
@@ -1561,10 +1561,13 @@ beach 4 less). A saving of a third at one's feet, read on the way, was not real:
 the wave. Views are compared within one run, and a surprising figure is read twice.
 
 *A fresh critic, shown an earlier state of it beside the photographs,* passed none of six pictures. Mended since: the solid white roll, squiggles for lace, a sheet
-with no water in it, the wave's toe cut out in teal, white water gone too soon. *Left:* the froth at the front is a smooth ribbon where the
-photograph has lumps of bubbles; turquoise turns to tan through a soft band, where it should pass through pale green with
-ripples all the way; the wave throws up no drops; close to, its grain is a little combed; and a lens of flat white foam forms off the west
-beach, which was there before.
+with no water in it, the wave's toe cut out in teal, white water gone too soon; and in a second round the froth, which was a smooth ribbon and
+is lumps of bubbles, and the strokes in the white seen close to. *Left:* turquoise turns to tan through a soft band, where it should pass through
+pale green with ripples all the way; the wave throws up no drops; a lens of flat white foam forms off the west beach, which was there before; and
+*the sea takes no shade*: with the sun low, the white by the east beach is bright where the trees' shadow lies on the sand beside it. That is
+old (the sea's surface has never read the shadows, and reads its 13 pictures already), but white water shows it where blue did not. A way to try, with Ryan
+there to read the phone: the shade worked out at the mesh's corners near the shore. It reads the shadows' picture in one more shader, and that is what
+cost the phone its graphics in November (`DEVICE_NOTES.md`, "Shadows on the Pixel 10").
 
 ## Groundwork for more life (19 November 2026)
 

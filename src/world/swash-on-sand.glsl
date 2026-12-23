@@ -32,7 +32,9 @@ const float LACE_BENDS_BY = 1.9;
 const mat2 BROAD_LACE = mat2(0.27, 0.0, 0.0, 0.27);
 const mat2 SMALL_LACE = mat2(0.0, -0.62, 0.62, 0.0);
 const mat2 LUMPS = mat2(0.62, 0.0, 0.0, 0.62);
-const mat2 BUBBLES = mat2(0.0, 1.9, -1.9, 0.0);
+const mat2 BUBBLES = mat2(0.0, 2.3, -2.3, 0.0);
+// A lump of froth, and a bubble on it, is a cell of that picture's net, and the net is the dark between them.
+const vec2 FROTH_CREVICES = vec2(0.30, 0.95);
 // It is drawn out down the sand, so many times as long as it is wide, and by so much more by the time it has slid back.
 const vec2 DRAWN_OUT = vec2(1.9, 1.3);
 // The net of light its ripples throw on the sand under it: the caustics' picture, laid far finer than on the sea's floor,
@@ -168,7 +170,9 @@ vec3 sandWithSwash(vec3 sand, vec2 xz, float height, float roundTheShore, vec2 o
   vec2 trace = max(traceOfSheet(alongTheEdge, height, reach, on < 1.0 ? -1.0 : agoHighest, number, soft),
     traceOfSheet(alongTheEdge, height, before.x, before.y, before.z, soft));
 
-  float lobes = FROTH_LOBES * fresh * (lumps.b - 0.5);
+  float heaped = 1.0 - 0.55 * smoothstep(FROTH_CREVICES.x, FROTH_CREVICES.y, lumps.a)
+    - 0.45 * smoothstep(FROTH_CREVICES.x, FROTH_CREVICES.y, bubbles.a);
+  float lobes = FROTH_LOBES * fresh * (0.75 * (lumps.b - 0.5) + 0.35 * (heaped - 0.6));
   float inSheet = smoothstep(-soft, soft, behindEdge + lobes);
   float shines = max(trace.x * wet, inSheet);
   sand *= mix(vec3(1.0), SHINING_SAND, shines);
@@ -194,7 +198,7 @@ vec3 sandWithSwash(vec3 sand, vec2 xz, float height, float roundTheShore, vec2 o
   float threads = smoothstep(THREADS_CUT.x, THREADS_CUT.y, broadLace.a) * mix(0.62, 1.0, smoothstep(0.35, 0.60, bends.b));
   float smallHere = 0.35 + 0.6 * smoothstep(0.40, 0.60, broadLace.b);
   float net = max(0.92 * threads, smallLace.a * smallHere) * 0.8 + 0.4 * (broadLace.b - 0.4);
-  float pattern = mix(net, 0.45 + 2.2 * (0.55 * lumps.b + 0.45 * bubbles.b - 0.5) + 0.25 * (smallLace.a - 0.5), froth);
+  float pattern = mix(net, 0.52 + 1.1 * (lumps.b - 0.5) + 0.9 * (heaped - 0.6), froth);
   // (Thin foam fades, and its threads draw in only so far: narrower than the picture's own dots, one was a row of beads.)
   float cut = 1.0 - 1.15 * max(thick, THREADS_THINNEST);
   float foam = smoothstep(0.0, THREADS_THINNEST, thick) * smoothstep(cut, cut + mix(0.42, 0.24, froth) + 0.3 * soft, pattern) * inSheet;
@@ -202,7 +206,7 @@ vec3 sandWithSwash(vec3 sand, vec2 xz, float height, float roundTheShore, vec2 o
   sand *= 1.0 - 0.22 * shade * daylight;
   // (the froth is lit as a heap of lumps, bright towards the sun and in shade away from it and at its foot)
   vec2 tilt = (lumps.rg - 0.5) + 0.7 * vec2(bubbles.g - 0.5, 0.5 - bubbles.r);
-  float lit = 0.66 - 1.9 * dot(tilt, towardsSun) + 1.8 * (0.6 * lumps.b + 0.4 * bubbles.b - 0.5) - 0.35 * exp(-behindFront / 0.05);
+  float lit = 0.60 - 1.5 * dot(tilt, towardsSun) + 0.7 * (lumps.b - 0.5) + 1.1 * (heaped - 0.6) - 0.35 * exp(-behindFront / 0.05);
   vec3 white = mix(FROTH_SHADED, FROTH, clamp(mix(0.85, lit, froth), 0.0, 1.0));
   float covers = max(foam * mix(0.72, 0.97, froth), 0.75 * trace.y * (1.0 - inSheet * fresh));
   // (The lamp that lights the sand is ruddier with the sun low than the light the sea's foam is given: in it alone the

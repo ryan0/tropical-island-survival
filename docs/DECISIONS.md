@@ -781,3 +781,13 @@ the git tag `build-78`.
     ran up. This is every foam's rule, and the spray's.
 115. **The very top of a crest is level** (23 December 2026; `CREST_LEVEL_WITHIN` in `wave-shape.glsl`). It came to a point, which the mesh's rows
     met or missed, and the crest line had teeth.
+116. **On the shore a bore's lumps are laid by their place, not by how far they are behind the crest** (23 December 2026; `laidByPlace`,
+    `SHORE_LUMPS_*` in `water.frag.glsl`). Close to, the white was rows of upright strokes, like a bar code. How far a dot is behind the crest is told
+    by the seconds since the crest times the wave's speed here, and close to the beach the speed falls as the seconds grow, so that
+    the number stood still over a stride of water. Now the lumps go by half the metres off the beach (which the water carries with it) and half
+    the distance from the atoll's centre (which it does not), and run in at 1.9 m/s. Either alone left strokes, the first where the
+    water surges in, the second down the face. *And the scale is one number for the whole beach*: it used to fall a little with every metre
+    out, which was harmless to a number of a few metres, but this one holds the time and is hundreds of metres, and the two cancelled again.
+    Beyond about 26 m off the beach the old rule stands, and the change from one to the other wanders so that no line shows.
+117. **Froth on the sand is a heap of bubbles** (23 December 2026; `FROTH_CREVICES` in `swash-on-sand.glsl`). It was a smooth ribbon. The
+    foam picture's net, read at two sizes, is now the dark between lumps and between the bubbles on them, and cuts the froth's edge as well as shading it.

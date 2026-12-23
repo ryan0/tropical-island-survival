@@ -569,6 +569,12 @@ const vec2 BORE_ENDS_OFF_BEACH = vec2(-2.6, -1.0);
 // at its foot and tail, and by so much more of it as the last of the white goes. (Told by its large lumps, which are a
 // metre across, the gaps were bare blue windows in its front.)
 const vec2 ON_THE_SHORE = vec2(16.0, 40.0);
+// Within so many metres of the beach (and so much less or more from place to place) a bore's lumps are laid by how far off
+// the beach they are, and run in at so many metres a second, a little slower than the wave, which leaves its foam behind.
+const float SHORE_LUMPS_WITHIN = 26.0;
+const float SHORE_LUMPS_STRAY = 5.0;
+const float SHORE_LUMPS_RUN_IN = 1.9;
+const float SHORE_LIES_AT = 168.0;   // (about how far the ocean's beaches are from the atoll's centre)
 const vec2 SHORE_WAVE_TORN = vec2(0.35, 0.80);
 const vec2 SHORE_WAVE_GAPS = vec2(0.42, 0.62);
 const float SHORE_WAVE_GAPS_AT_LAST = 0.22;
@@ -1566,7 +1572,7 @@ void main() {
   #ifdef WATER_IS_BREAKER
   vec2 alongMassSteps = vec2(dFdx(vWhiteMass.y), dFdy(vWhiteMass.y));
   #endif
-  vec2 surfaceHeightSteps = vec2(dFdx(vWaterPosition.y), dFdy(vWaterPosition.y));
+  vec2 outwardsSteps = vec2(dFdx(distanceFromCentre), dFdy(distanceFromCentre));
   if (nearWhiteWater) {
     // (Of the two swells' bores this point goes with the whiter, dot by dot: where the one gives way to the other they are
     // as white as each other.)
@@ -1598,15 +1604,28 @@ void main() {
       isHeaped = 1.0;
     }
     #endif
+    // (By how far they are behind the crest, the lumps on the shore were smeared into rows of strokes: that is told by the
+    // seconds since the crest and the wave's speed here, and close to the beach the one falls as the other grows. By
+    // the metres off the beach alone, which the water carries with it, they are drawn out where it surges in; and by their
+    // place alone, down the face where it leans over its foot. So they go by half of each.)
+    bool laidByPlace = isHeaped < 0.5
+      && metresOffBeach + SHORE_LUMPS_STRAY * (foamBroad.b - 0.5) < SHORE_LUMPS_WITHIN;
+    if (laidByPlace) {
+      alongSection = 0.5 * (metresOffBeach + distanceFromCentre) + SHORE_LUMPS_RUN_IN * uTime;
+      alongSectionSteps = 0.5 * (offBeachSteps + outwardsSteps);
+    }
     // (A small wave's front falls as far as it runs, and by its run alone the billows were drawn out down it into strokes:
     // there they are told by its height as well.)
     float downItsFront = ofShore(metresOffBeach) * (1.0 - isHeaped) * (1.0 - smoothstep(-SHORE_CREST_ROUND, SHORE_CREST_ROUND, bore.y));
     alongSection += downItsFront * (vWaterPosition.y - SHORE_CREST_STANDS * bore.z);
-    alongSectionSteps += downItsFront * surfaceHeightSteps;
+    alongSectionSteps += downItsFront * heightSteps;
     // (The billows go a whole number of times round the atoll, and so are drawn together along the shore, nearer to
     // its centre than where the waves break: drawn together as much the other way, a small wave there has small lumps.
     // They were strokes down its front.)
-    float drawnTogether = ofShore(metresOffBeach) * (1.0 - isHeaped) * (BILLOWS_TRUE_AT / distanceFromCentre - 1.0) + 1.0;
+    // (Where they are laid by their place, by one number for all: that place has the time in it, and is hundreds of
+    // metres. Times a number that falls a little with every metre out, it stood still.)
+    float drawnTogether = laidByPlace ? BILLOWS_TRUE_AT / SHORE_LIES_AT
+      : ofShore(metresOffBeach) * (1.0 - isHeaped) * (BILLOWS_TRUE_AT / distanceFromCentre - 1.0) + 1.0;
     alongSection *= drawnTogether;
     alongSectionSteps *= drawnTogether;
     // (nor by its nearest place on its crest: those on the shore come in square to it, and where two cross that leaps)
