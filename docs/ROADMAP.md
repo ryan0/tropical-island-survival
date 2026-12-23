@@ -1493,7 +1493,7 @@ shading, detail"; "occasional stretched white faces/clipping in the whitewater w
 60 frames a second on the island, "closer to 40fps" looking out at the breaking waves; and agents "to improve on and
 optimize" the vegetation, the life under water and the ground. Three hours while he was away. `DECISIONS.md`, 89 to 102.
 
-*The surface.* The stretched white faces were puffs drawn out level across the screen whichever way their crest ran (94).
+*The surface.* The stretched white faces were puffs: drawn out level across the screen whichever way their crest ran, and left hanging where their roller had died (94).
 The ripples are now one picture made at start-up of the waves a real wind raises, read at four sizes (89 to 93, 96), on the
 open sea and on the wave's face alike; white horses break from their own crests; and three faults of the horizon are gone,
 a ring of dashes, a hatching and a thin broken line (95). A helper shown eight pairs without being told which was which

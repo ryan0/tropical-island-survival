@@ -529,11 +529,13 @@ const float HEAP_FOOT_BROKEN = 0.7;
 const vec2 BORE_HAS_BILLOWS = vec2(0.35, 0.85);
 const float BORE_GRAIN_TILT = 0.45;
 // Its foot lies so many times its height ahead of its crest, but within these (metres); the billows bulge it out and in
-// by so many metres, on a low one and on a high; and it is heaped as far behind the crest as between these, or so many
-// times as far, on a low one and on one a metre high; from there the foam lies on the water.
+// by so many metres, on a low one and on a high, and its froth by so many (a lump of froth is under a metre wide: bulged
+// out by as much as a billow is, from above the edge was a row of teeth); and it is heaped as far behind the crest as
+// between these, or so many times as far, on a low one and on one a metre high; from there the foam lies on the water.
 const float BORE_FOOT = 2.1;
 const vec2 BORE_FOOT_WITHIN = vec2(0.6, 1.9);
-const vec2 BORE_BULGES = vec2(1.3, 1.9);
+const vec2 BORE_BULGES = vec2(0.4, 1.1);
+const vec2 BORE_FROTH_BULGES = vec2(0.4, 0.3);
 const vec2 BORE_HEAPED_TO = vec2(0.2, 1.8);
 const vec2 BORE_HEAPED_BY = vec2(0.8, 2.0);
 // It is white where the wave model says the wave is so much so, a line this much as wide as it will be, and is at its
@@ -1487,8 +1489,8 @@ void main() {
       * (2.0 * BILLOWS_STEEPEST * MASS_PUFFS_TILT / BILLOWS_SPAN) * mix(BORE_TILT, 1.0, hasBillows);
     massOpenness = mix(0.6 * massFroth.a + 0.4 * massGrain.a,
       0.45 * massPuffs.a + 0.30 * massFroth.a + 0.25 * massGrain.a, hasBillows);
-    float boreBulge = mix(BORE_BULGES.x * (0.8 * massFroth.a + 0.2 * massGrain.a - 0.5),
-      BORE_BULGES.y * (0.6 * massPuffs.a + 0.3 * massFroth.a + 0.1 * massGrain.a - 0.5), hasBillows);
+    float boreBulge = mix(BORE_BULGES.x, BORE_BULGES.y, hasBillows) * (massPuffs.a - 0.5)
+      + mix(BORE_FROTH_BULGES.x, BORE_FROTH_BULGES.y, hasBillows) * (massFroth.a - 0.5);
     float boreThick = noise(vec2(directionOfCrest * BORE_UNEVEN_ROUND, 0.31 * vBore.y + 7.3)) - 0.5;
     float boreLeaps = smoothstep(BORE_LEAPS.x, BORE_LEAPS.y, metresRun);
     float boreHere = awayFromSeam * smoothstep(BORE_ENDS_OFF_BEACH.x, BORE_ENDS_OFF_BEACH.y, metresOffBeach);

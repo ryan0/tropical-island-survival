@@ -648,7 +648,11 @@ the git tag `build-78`.
     (`NOTHING_SHOWS_FROM`). And a corner of the sea looks the shore up once and not three times (`shoreFurtherOut`).
 94. **A puff of white water is wide along its crest, not across the screen** (23 December 2026; `surf-cloud.vert.glsl`).
     It was drawn out level whichever way the crest ran: a low bore that came towards the eye, or was seen from above, was
-    combed across with long white strokes, the "stretched white faces" Ryan saw.
+    combed across with long white strokes, the "stretched white faces" Ryan saw. Two more causes of the same complaint
+    were found by filming a roller from above until it died. The water's shader draws a dying bore in to a line and then
+    not at all, while the puffs only thinned: rows of pale bars were left hanging over clear water. They now stand on white
+    water alone (`ROLLERS_STAND_ON_WHITE`). And the roller's edge was a row of teeth, for froth under a metre wide pushed
+    it in and out by up to two metres: a lump now bulges by its own size (`BORE_FROTH_BULGES`).
 95. **The far sea's edge lies under the wave mesh by dots, not only by metres** (23 December 2026; `LAST_ROWS_COVERED`).
     A dot whose neighbour is thrown away cannot tell how fast anything changes from dot to dot, so the far sea's last row
     before the hole cut for the wave mesh read every picture wrongly: a broken dark and white line under the horizon, all

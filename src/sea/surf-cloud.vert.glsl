@@ -73,6 +73,10 @@ const vec2 FROTH_THINS = vec2(0.35, 0.75);
 const vec4 FROTH_COMES = vec4(0.04, 0.34, 0.94, 1.0);
 // A bore this high, in metres, begins to have them, and one this high has them all.
 const vec2 ROLLERS_FROM = vec2(0.10, 0.30);
+// And they stand on white water alone: from where the wave is this white to where it is so much so. (As a bore dies the
+// water's shader draws it in to a line and then not at all, BORE_WHITE_FROM and BORE_SPREADS in water.frag.glsl: puffs
+// that only thinned with it were left hanging before it, a ladder of white bars on clear water.)
+const vec2 ROLLERS_STAND_ON_WHITE = vec2(0.50, 0.95);
 // On a low bore they are no narrower than this many metres either side, or there would be gaps between them.
 const float ROLLER_WIDE_AT_LEAST = 0.75;
 // (nor lower than so many)
@@ -153,7 +157,8 @@ void main() {
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
   float depthThere = depthForWhiteAt(crestPoint, texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z);
-  float ofWhiteWater = whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere)
+  float howWhite = whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere);
+  float ofWhiteWater = howWhite * smoothstep(ROLLERS_STAND_ON_WHITE.x, ROLLERS_STAND_ON_WHITE.y, howWhite)
     * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;
   float rollerRadius = mix(ROLLER_RADIUS.x, ROLLER_RADIUS.y, ownNumber(ownNow, 2.0) * ownNumber(ownNow, 2.0)) * (0.75 + 0.5 * ofLife);
   rollerRadius = mix(rollerRadius, mix(FROTH_RADIUS.x, FROTH_RADIUS.y, ownNumber(own, 2.0)), isFroth);
