@@ -626,3 +626,26 @@ the git tag `build-78`.
     row of blunt teeth at one height; now each thread begins at its own height and curls over the bend in one piece
     (`LIP_LONG_*`, `LIP_TOP_*`). *Tried:* the fine threads there, which the bend foreshortens to grains of rice; the broad
     strands, which were even fingers; and one set of long threads, which was a comb. It is two that do not keep step.
+89. **The sea is ruffled by a picture of the waves a wind raises** (23 December 2026; `ripples-picture.ts`). The ripples
+    were the detail texture's: a few round humps, soft, all of a size. They are now several hundred trains of waves of
+    every length, running within a fan about the wind, their crests drawn together and their troughs broad, read at four
+    sizes from a hand's breadth to fifty metres, each running at about its own pace. It takes the place of the picture of
+    when each wave breaks among the 13 the shader may read. The breaking wave's face has its ripples from it too.
+90. **The floor is bent by the broad ripples and hardly by the fine** (23 December 2026; `BROAD_RIPPLES_BEND`,
+    `FINE_RIPPLES_BEND`). With real ripples bending it in full, the lagoon's floor shook. How much a picture stirs from
+    frame to frame was then measured in real footage as well: water over a reef changes twice as much as ours does now.
+91. **Near white horses break on the ripples' own crests** (23 December 2026; `WHITECAPS_*`). They were a pattern laid on
+    the sea, flat ribbons with dark edges. One now stands where the long and the middling ripples are high together, and
+    leaves its foam behind it. Beyond 60 to 160 m they are still the crests that stand up (13).
+92. **What is mirrored whole is mirrored by the broad ripples alone** (23 December 2026): the clouds (83), and now the
+    breaking wave (82). Each small ripple that met the wave's dark face was one dark dot, and the pale reef before a wave
+    was peppered. *Two causes were named first from reading, and were wrong there* (ripples turned away from the eye;
+    ripples on level water that mirror the sea itself): drawing the mirror's colour by itself showed the wave in it at
+    once. Both mends are kept, for out at sea they are what makes the far ripples lines and not dots (`EDGE_ON`).
+93. **The water's shader reads a pattern only where it shows** (23 December 2026). About a dozen of its 26 readings are of
+    foam, a steep face or the lip, and are made in a branch, each told how fast its place changes from dot to dot
+    (`detailAt`: a reading in a branch cannot work that out by itself). Water deeper than 25 m does not look at the floor
+    (`NOTHING_SHOWS_FROM`). And a corner of the sea looks the shore up once and not three times (`shoreFurtherOut`).
+94. **A puff of white water is wide along its crest, not across the screen** (23 December 2026; `surf-cloud.vert.glsl`).
+    It was drawn out level whichever way the crest ran: a low bore that came towards the eye, or was seen from above, was
+    combed across with long white strokes, the "stretched white faces" Ryan saw.
