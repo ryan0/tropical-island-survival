@@ -49,84 +49,112 @@ const shaded = (paint: Triple, shade: number): Triple => [
 
 interface Leaf {
   foot: readonly [x: number, z: number];
-  /** Which way it leans, and how far out its tip is for each metre of it: it arches over that way. */
-  angle: number;
-  lean: number;
+  /** The way it leans, how far from upright its foot does (radians), and how much further it has bent by its tip. */
+  way: number;
+  leans: number;
+  bends: number;
   length: number;
   width: number;
-  /** How wide it is at each of its rings, from its foot to its tip, as a share of `width`. */
-  rings: readonly number[];
-  footPaint: Triple;
-  tipPaint: Triple;
+  /** Its rings, from its foot to its tip: how far along, how wide there as a share of `width`, and its paint. */
+  rings: readonly { along: number; wide: number; paint: Triple }[];
 }
 
-/** A strap that rises from its foot and arches over. */
+/** A strap that rises from its foot and arches over in one smooth curve. A last ring of no width is a point. */
 function addLeaf(mesh: PlantMesh, leaf: Leaf): void {
-  const { foot, angle, lean, length, width, rings, footPaint, tipPaint } = leaf;
-  const [outX, outZ] = [Math.cos(angle), Math.sin(angle)];
-  let before = -1;
-  rings.forEach((share, ring) => {
-    const along = ring / (rings.length - 1);
-    const out = length * lean * along ** 1.7;
-    const up = length * (along - 0.42 * lean * along ** 2.4);
-    const half = (width * share) / 2;
-    const paint: Triple = [
-      mix(footPaint[0], tipPaint[0], along),
-      mix(footPaint[1], tipPaint[1], along),
-      mix(footPaint[2], tipPaint[2], along),
-    ];
+  const { foot, way, leans, bends, length, width, rings } = leaf;
+  const [outX, outZ] = [Math.cos(way), Math.sin(way)];
+  let [out, up, along, before] = [0, -0.01, 0, -1];
+  for (const ring of rings) {
+    const middle = leans + (bends * (along + ring.along)) / 2;
+    out += Math.sin(middle) * length * (ring.along - along);
+    up += Math.cos(middle) * length * (ring.along - along);
+    along = ring.along;
+    const half = (width * ring.wide) / 2;
     const [x, z] = [foot[0] + outX * out, foot[1] + outZ * out];
     const facing: Triple = [-outX, 0, -outZ];
-    const left = addCorner(mesh, [x - outZ * half, up - 0.01, z + outX * half], facing, paint);
-    addCorner(mesh, [x + outZ * half, up - 0.01, z - outX * half], facing, paint);
-    if (before >= 0) {
-      mesh.triangles.push(before, before + 1, left, left, before + 1, left + 1);
-    }
+    const left = addCorner(mesh, [x - outZ * half, up, z + outX * half], facing, ring.paint);
+    if (half > 0) {
+      addCorner(mesh, [x + outZ * half, up, z - outX * half], facing, ring.paint);
+      if (before >= 0) mesh.triangles.push(before, before + 1, left, left, before + 1, left + 1);
+    } else mesh.triangles.push(before, before + 1, left);
     before = left;
-  });
+  }
 }
 
 const SEAGRASS = {
-  /** Shoots in a tuft this far across (m), and leaves to a shoot. */
-  shoots: 10,
-  across: 0.62,
-  leaves: [2, 4] as Range,
-  lengths: [0.09, 0.21] as Range,
-  width: 0.013,
-  leans: [0.15, 0.95] as Range,
-  living: [0.3, 0.44, 0.13] as Triple,
-  /** An old leaf browns from its tip down, and is furred over with pale crust. */
-  old: [0.47, 0.42, 0.29] as Triple,
-  oldShare: 0.3,
-};
+  /** Shoots in a tuft this far across (m), and leaves to a shoot, all from one foot. */
+  shoots: 5,
+  across: 0.34,
+  leaves: [3, 6] as Range,
+  lengths: [0.1, 0.23] as Range,
+  width: 0.0115,
+  leans: [0.05, 0.4] as Range,
+  bends: [0.25, 1.35] as Range,
+  /** How far along each of a leaf's rings is, and how wide it is there: a strap with a rounded end. */
+  rings: [
+    [0, 0.8],
+    [0.34, 1],
+    [0.68, 0.98],
+    [0.93, 0.7],
+    [1, 0],
+  ],
+  simplerRings: [
+    [0, 0.8],
+    [0.6, 1.1],
+    [1, 0],
+  ],
+  // (as the photographs measure them beside their sand: half to two thirds of its red, two thirds
+  // to nine tenths of its green, about half of its blue)
+  living: [0.31, 0.385, 0.2] as Triple,
+  /** An old leaf is olive to brown, and furred over at its end with a pale crust. */
+  old: [0.33, 0.31, 0.19] as Triple,
+  crust: [0.52, 0.5, 0.42] as Triple,
+  oldShare: 0.35,
+} as const;
 
-/** A tuft of turtle grass. The simpler one is of the same shoots, with a leaf or so of each, as much wider. */
+/** A tuft of turtle grass. The simpler one has the same shoots, with half as many leaves, wider and of fewer pieces. */
 function seagrass(random: Random, isSimpler: boolean): BufferGeometry {
   const mesh: PlantMesh = { places: [], facings: [], paint: [], triangles: [] };
   for (let shoot = 0; shoot < SEAGRASS.shoots; shoot++) {
     const around = shoot * FULL_TURN * 0.382 + random();
-    const out = Math.sqrt((shoot + 0.5) / SEAGRASS.shoots) * (SEAGRASS.across / 2);
+    const out = Math.sqrt((shoot + 0.3) / SEAGRASS.shoots) * (SEAGRASS.across / 2);
     const foot = [Math.cos(around) * out, Math.sin(around) * out] as const;
     const leaves = Math.round(within(random, SEAGRASS.leaves));
     const turned = random() * FULL_TURN;
     for (let leaf = 0; leaf < leaves; leaf++) {
-      const angle = turned + (leaf * FULL_TURN) / leaves + 0.7 * random();
-      const length = within(random, SEAGRASS.lengths);
-      const lean = within(random, SEAGRASS.leans);
-      const isOld = random() < SEAGRASS.oldShare;
-      const shade = 0.8 + 0.4 * random();
-      if (isSimpler && leaf > 0) continue;
+      // (a shoot's leaves stand in two ranks, one to each side by turns, the oldest outermost)
+      const outermost = (leaf + 0.5) / leaves;
+      const way = turned + (leaf % 2) * (FULL_TURN / 2) + 0.9 * (random() - 0.5);
+      const length = within(random, SEAGRASS.lengths) * (1.15 - 0.35 * outermost);
+      const leans = mix(SEAGRASS.leans[0], SEAGRASS.leans[1], outermost) + 0.12 * random();
+      const bends = within(random, SEAGRASS.bends) * (0.6 + 0.5 * outermost);
+      const isOld = outermost > 1 - 1.4 * SEAGRASS.oldShare && random() < 0.75;
+      const shade = 0.86 + 0.28 * random();
+      const width = SEAGRASS.width * (0.85 + 0.3 * random());
+      if (isSimpler && leaf % 2 === 1) continue;
+      const paintAt = (along: number): Triple => {
+        const lit = shade * mix(0.72, 1.12, along);
+        if (!isOld) return shaded(SEAGRASS.living, lit);
+        const crusted = Math.max(0, (along - 0.45) / 0.55);
+        return shaded(
+          [0, 1, 2].map((i) =>
+            mix(SEAGRASS.old[i], SEAGRASS.crust[i], crusted),
+          ) as unknown as Triple,
+          lit,
+        );
+      };
       addLeaf(mesh, {
         foot,
-        angle,
-        lean,
+        way,
+        leans,
+        bends,
         length,
-        width: SEAGRASS.width * (isSimpler ? 2.4 : 0.85 + 0.4 * random()),
-        rings: isSimpler ? [0.8, 0.8] : [0.75, 1, 0.55],
-        // (far off, and from above, a leaf is a stroke of its middle shade on pale sand: the dark
-        // of its foot among its neighbours is not seen by then, and drawn there it was pepper)
-        footPaint: shaded(SEAGRASS.living, (isSimpler ? 1 : 0.62) * shade),
-        tipPaint: shaded(isOld ? SEAGRASS.old : SEAGRASS.living, (isSimpler ? 1.35 : 1.12) * shade),
+        width: width * (isSimpler ? 1.7 : 1),
+        rings: (isSimpler ? SEAGRASS.simplerRings : SEAGRASS.rings).map(([along, wide]) => ({
+          along,
+          wide,
+          paint: paintAt(along),
+        })),
       });
     }
   }
@@ -208,8 +236,8 @@ function halimeda(random: Random): BufferGeometry {
 }
 
 const SEA_GRAPES = {
-  bunches: 24,
-  across: 0.21,
+  bunches: 17,
+  across: 0.18,
   heights: [0.02, 0.05] as Range,
   thick: 0.0125,
   paint: [0.33, 0.45, 0.12] as Triple,
@@ -288,13 +316,15 @@ function brownWeed(random: Random): BufferGeometry {
     };
     addLeaf(mesh, {
       foot: [Math.cos(angle) * foot, Math.sin(angle) * foot],
-      angle,
-      lean: 0,
-      length: height * 0.9,
+      way: angle,
+      leans: Math.atan(lean),
+      bends: 0,
+      length: height * 0.95,
       width: 0.009,
-      rings: [1, 0.5],
-      footPaint: shaded(BROWN_WEED.paint, 0.5),
-      tipPaint: BROWN_WEED.paint,
+      rings: [
+        { along: 0, wide: 1, paint: shaded(BROWN_WEED.paint, 0.5) },
+        { along: 1, wide: 0.5, paint: BROWN_WEED.paint },
+      ],
     });
     for (let whorl = 0; whorl < BROWN_WEED.whorls; whorl++) {
       const along = (whorl + 0.7) / BROWN_WEED.whorls;

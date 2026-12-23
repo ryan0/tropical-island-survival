@@ -1,6 +1,7 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
 import { clamp, smoothstep } from '../../core/maths';
 import type { CoverPattern } from './coral-cover';
+import type { GrassBeds } from '../sea-plants/grass-beds';
 import { CORAL_KINDS, reefConfig } from './reef-config';
 import {
   bottomOfHead,
@@ -115,6 +116,24 @@ function paintBetweenCorals(
   }
 }
 
+/** Alpha where there is neither coral nor turtle grass. */
+const NEITHER = 128;
+
+/** Alpha, where no coral covers the ground: how thickly turtle grass grows. */
+function paintBeds(pixels: Uint8Array, { squares, side, thickness }: GrassBeds): void {
+  for (const { x, z } of squares) {
+    for (let row = Math.round(dotsAcross(z)); row < Math.round(dotsAcross(z + side)); row++) {
+      for (let column = Math.round(dotsAcross(x)); column < dotsAcross(x + side); column++) {
+        const blue = (row * mapSize + column) * 4 + 2;
+        if (pixels[blue] > 0) continue;
+        const atX = (column + 0.5 - mapSize / 2) / DOTS_A_METRE;
+        const atZ = (row + 0.5 - mapSize / 2) / DOTS_A_METRE;
+        pixels[blue + 1] = Math.round(NEITHER * (1 - thickness(atX, atZ)));
+      }
+    }
+  }
+}
+
 function paintCoral(covered: Covered, { x, z, size }: PlacedCoral, tone: number): void {
   const radius = size * 0.5 * DOTS_A_METRE;
   // (one narrower than a dot covers only its share of it)
@@ -140,9 +159,10 @@ function toneOf(kind: (typeof CORAL_KINDS)[number], coral: PlacedCoral): number 
 /**
  * A map of the reef, `mapSpan` metres square about the atoll's centre: red is the height of a coral
  * head's top, green how near a head is, blue how much of the ground living coral covers, and alpha
- * how pale that is.
+ * from its middle up how pale that is, and from its middle down how thickly turtle grass grows.
+ * (Its middle is neither, so that between two dots the one never passes for the other.)
  */
-export function createReefMap({ heads, corals, cover }: ReefLayout): DataTexture {
+export function createReefMap({ heads, corals, cover }: ReefLayout, beds: GrassBeds): DataTexture {
   const pixels = new Uint8Array(mapSize * mapSize * 4);
   for (const head of heads) drawHead(pixels, head);
   const dots = mapSize * mapSize;
@@ -159,8 +179,10 @@ export function createReefMap({ heads, corals, cover }: ReefLayout): DataTexture
   for (let dot = 0; dot < dots; dot++) {
     pixels[dot * 4 + 2] = Math.round(255 * covered.share[dot]);
     const weight = covered.weights[dot];
-    pixels[dot * 4 + 3] = weight > 0 ? Math.round((255 * covered.tones[dot]) / weight) : 128;
+    pixels[dot * 4 + 3] =
+      weight > 0 ? Math.round(NEITHER + ((255 - NEITHER) * covered.tones[dot]) / weight) : NEITHER;
   }
+  paintBeds(pixels, beds);
   const map = new DataTexture(pixels, mapSize, mapSize, RGBAFormat);
   map.magFilter = LinearFilter;
   map.minFilter = LinearFilter;

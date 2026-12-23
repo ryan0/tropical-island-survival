@@ -26,6 +26,7 @@ import { layOutReef, type CoralHead, type ReefLayout, type ReefZones } from './r
 import { createReefMap } from './reef-map';
 import { createCoralSurfacePicture } from './coral-surface-picture';
 import { createCoralMaterial } from './reef-material';
+import { createGrassBeds } from '../sea-plants/grass-beds';
 import { addSeaPlants } from '../sea-plants/sea-plants';
 import { seaPlantsConfig } from '../sea-plants/sea-plants-config';
 
@@ -101,7 +102,13 @@ export function createReef(dependencies: ReefDependencies): Reef {
     landmarks,
     zones: dependencies.island,
   });
-  const map = createReefMap(layout);
+  const beds = createGrassBeds({
+    groundHeight,
+    zones: dependencies.island,
+    cover: layout.cover,
+    heads: layout.heads,
+  });
+  const map = createReefMap(layout, beds);
   const randomOffHome = randomStream('coral turns and tints');
   const randomRoundAtoll = randomStream('turns and tints round the atoll');
   const randomOfCover = randomStream('turns and tints of the cover');
@@ -231,6 +238,7 @@ export function createReef(dependencies: ReefDependencies): Reef {
     zones: dependencies.island,
     cover: layout.cover,
     heads: layout.heads,
+    beds,
     isInRock,
     seaReach: dependencies.seaReach,
     instanceCells,

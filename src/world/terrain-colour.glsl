@@ -133,6 +133,14 @@ const vec2 MOTTLED_WITHIN = vec2(160.0, 420.0);
 const vec3 CORALS_ROCK = vec3(0.3, 0.6, 0.8);
 // A groove's sand is choked where the pattern is over the first of these, wholly at the second.
 const vec2 GROOVES_CHOKED = vec2(0.5, 0.66);
+// Turtle grass: a bed this thick (0 to 1) begins to keep its floor sand, and this thick has no rock in it; what a bed
+// takes of its sand's colour seen from off it; how much of that there is among the leaves; and from how far (m).
+const vec2 GRASS_KEEPS_SAND = vec2(0.05, 0.3);
+const vec3 GRASS_BED = vec3(0.47, 0.62, 0.45);
+const float BED_AMONG_LEAVES = 0.3;
+const vec2 BED_FROM_AFAR = vec2(5.0, 14.0);
+// (for an eye above the sea the leaves are gone sooner, so all of it is that much nearer: sea-plants-config.ts)
+const float BED_FROM_ABOVE_SEA = 0.5;
 // The old reef round a coral head begins where the water is this deep, and is all there by the second depth (m).
 const vec2 OLD_REEF_BELOW = vec2(0.45, 1.3);
 
@@ -913,6 +921,15 @@ if (waterDepth > 0.0) {
     onForeReef * smoothstep(GROOVES_CHOKED.x, GROOVES_CHOKED.y, choked + 0.3 * reefCover.r));
   hard = max(hard, CORALS_ROCK.z * coralsRock);
   nearReef = max(nearReef, coralsRock);
+  // (The map's alpha says from its middle up how pale the coral's cover is, and from its middle down how thick a bed
+  // of turtle grass: grass roots in sand, so a bed has no rock in it, and rock comes back where the bed thins out, by
+  // the noise that cuts the coral's edge and not by the map's own dots: grass-beds.ts.)
+  float grassBed = clamp(1.0 - reefHere.a * 255.0 / 128.0, 0.0, 1.0);
+  if (grassBed > 0.004) {
+    grassBed = clamp(grassBed + 0.7 * (groundNoise(xz * 0.92 + 14.0) - 0.5) + 0.7 * (groundNoise(xz * 2.7 + 77.0) - 0.5), 0.0, 1.0)
+      * smoothstep(0.0, 0.2, grassBed);
+  }
+  hard *= 1.0 - smoothstep(GRASS_KEEPS_SAND.x, GRASS_KEEPS_SAND.y, grassBed);
   // (even solid reef keeps sand in its deepest holes)
   hard *= MOST_OF_A_REEF_IS_ROCK;
 
@@ -966,6 +983,15 @@ if (waterDepth > 0.0) {
   sand = mix(sand, rubblePieces * mix(DEAD_CORAL_TINT, OVERGROWN_RUBBLE, smoothstep(0.25, 0.8, rubble)), rubbleCover)
     * litAgainstSun(rubbleRelief, sunOnRubble);
 
+  // A bed of turtle grass, from where its leaves are too fine to be seen one by one: a darker, greener patch of the
+  // sand, its edge cut by the same noise as the coral's. (Among the leaves there is only a little of it: the litter
+  // and the shade of a bed's floor.)
+  if (grassBed > 0.004) {
+    float bedShows = smoothstep(0.08, 0.6, grassBed) * mix(BED_AMONG_LEAVES, 1.0,
+      smoothstep(BED_FROM_AFAR.x, BED_FROM_AFAR.y, cameraDistance / (uCameraPosition.y > 0.0 ? BED_FROM_ABOVE_SEA : 1.0)));
+    sand *= mix(vec3(1.0), GRASS_BED, bedShows);
+  }
+
   // Rock: the reef's hard floor (the sea bed's picture). The sand floods it to a level: the more of the floor
   // is rock, the lower the sand lies in it, so that the edge of a reef is knobs of rock standing out of sand and
   // then gutters of sand running into rock, as the real edge is, and never a line.
@@ -993,7 +1019,7 @@ if (waterDepth > 0.0) {
     float feet = groundNoise(xz * 2.7 + 77.0) - 0.5;
     float living = smoothstep(CORAL_COVERS.x, CORAL_COVERS.y,
       reefHere.b + 0.9 * strides + 0.8 * feet + 0.25 * (seaBed.a - SEA_BED_AVERAGES.a));
-    float coversTone = clamp(reefHere.a + 0.9 * feet + 0.5 * strides, 0.0, 1.0);
+    float coversTone = clamp(mix(0.5, reefHere.a * 2.0 - 1.0, smoothstep(0.0, 0.1, reefHere.b)) + 0.9 * feet + 0.5 * strides, 0.0, 1.0);
     float mottled = (1.0 - smoothstep(MOTTLED_WITHIN.x, MOTTLED_WITHIN.y, cameraDistance));
     rock *= mix(vec3(1.0), mix(BARE_ROCK, mix(DARK_COVER, PALE_COVER, coversTone), living), mottled);
     // (From far off the picture's knobs and gutters are too small to see, and the reef's edge would be the soft
