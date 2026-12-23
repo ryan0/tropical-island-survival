@@ -1472,13 +1472,19 @@ random, in `main` as well and with the clock stopped, and then it ends for good 
 in ragged white slabs. `main` has them too. It belongs to the shores' sitting, with a shape of its own for the shore break
 (ours, tried there, made icicles).
 
-*Left, worst first, by the second helper's list:* the falling sheet's streaks start below the crest, where the footage's run
-unbroken from over it with glitter at the top (its flat mint and dark dabs are answered: `DECISIONS.md`, 88); from the air the white water's
-front edge is cut out, with no thickness and no shadow; small bores beside the big one start and end as tapered slugs and cross it; and the foam
-left behind is a smooth sheet and then scraps, where the drone's footage has a wide net of threads. Of the first list: the
-band of white is too even in width along the reef, and the face has none of the sharp sun-glints that run in slanting
-grooves. For the open water's sitting: a whitecap's front edge is a blade,
-because the crest band is a noise cut at a level; it might be made by the foam's picture instead.
+*A third helper*, shown the build the second one saw and one with its list worked through, picked the new one in six pairs
+of six without knowing which was which; a fourth, shown only the threads that curl over the crest, picked them in five
+of five, and found them too evenly spaced where the sheet is thin, "a picket fence".
+
+*Left, worst first, by the second and third helpers' lists:* the white water is one marbling at one scale, where the
+footage has a few great heaps, bright on top over broad shade; the lip's edge is froth in patches of one size; the
+threads over the bend are in two flat tones and too even, with no glitter among them; the spray above the white water
+is hard specks with no mist behind them; from the air the white water's front edge is cut out, with no thickness and
+no shadow; small bores beside the big one start and end as tapered slugs and cross it; and the foam left behind is a
+smooth sheet and then scraps, where the drone's footage has a wide net of threads. Of the first list: the band of
+white is too even in width along the reef, and the face has none of the sharp sun-glints that run in slanting grooves.
+For the open water's sitting: a whitecap's front edge is a blade, because the crest band is a noise cut at a level; it
+might be made by the foam's picture instead.
 
 ## Groundwork for more life (19 November 2026)
 

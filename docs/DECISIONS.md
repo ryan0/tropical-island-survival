@@ -622,4 +622,7 @@ the git tag `build-78`.
 88. **The falling sheet is threads, pale where it is thick** (22 December 2026; `LIP_FINE_LIT`, `LIP_SHEET_PALE` in
     `water.frag.glsl`). It was a flat mint with dark dabs, by a fresh helper's word. The fine threads were already read
     for its grooves and its tears; now they are its light and shade too, and its white is nearly as opaque as white
-    water's, with the sea's turquoise only between the threads. No single frame jumps for it.
+    water's, with the sea's turquoise only between the threads. No single frame jumps for it. Its white then began as a
+    row of blunt teeth at one height; now each thread begins at its own height and curls over the bend in one piece
+    (`LIP_LONG_*`, `LIP_TOP_*`). *Tried:* the fine threads there, which the bend foreshortens to grains of rice; the broad
+    strands, which were even fingers; and one set of long threads, which was a comb. It is two that do not keep step.

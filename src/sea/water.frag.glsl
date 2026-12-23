@@ -523,8 +523,15 @@ const float LIP_STRANDS_DOWN = 0.10;
 const float LIP_STRANDS_LEAN = 0.05;
 const float LIP_IS_STRANDS = 0.6;
 const float LIP_STRANDS_LIT = 1.4;
-// The white begins this much of the way out along the lip.
-const vec2 LIP_TOP = vec2(0.12, 0.34);
+// The white begins this much of the way out along the lip, and is whole by there: thread by thread, each from its own
+// height, and by so much sooner in some places than in others.
+const vec2 LIP_TOP = vec2(0.02, 0.42);
+const float LIP_TOP_THREADS = 0.8;
+const float LIP_TOP_PATCHY = 0.8;
+// (Threads long enough to run over the bend in one piece: the fine ones are foreshortened there to grains of rice. Two
+// sets that do not keep step, so many times round the atoll and so many for each metre down: one alone was a comb.)
+const vec2 LIP_LONG_ROUND = vec2(11900.0, 19300.0) / FULL_TURN;
+const vec2 LIP_LONG_DOWN = vec2(0.16, 0.27);
 const vec2 LIP_WHITENS = vec2(0.35, 0.80);
 // (in tatters: by so much sooner and later with its lumps, and with the fine threads that are drawn out down it. By the
 // lumps alone the first of the white was a ring.)
@@ -1280,10 +1287,16 @@ void main() {
     + vLip.y * LIP_STRANDS_LEAN, 0.13 + vLip.y * LIP_STRANDS_DOWN));
   float lipStrand = 0.55 * lipStrands.b + 0.25 * lipBroad.b + 0.20 * lipFine.b;
   float lipOpenness = mix(0.55 * lipLumps.a + 0.45 * lipFroth.a, 1.7 * lipStrand - 0.25, LIP_IS_STRANDS);
-  float underTheBend = smoothstep(LIP_TOP.x, LIP_TOP.y, vLip.x + 0.25 * (lipLumps.b - 0.5));
+  float lipLongest = 0.55 * texture2D(uDetail, vec2(directionFromCentre * LIP_LONG_ROUND.x + 1.7 * lipDrawnOut
+    + vLip.y * LIP_STRANDS_LEAN, 0.61 + vLip.y * LIP_LONG_DOWN.x)).b
+    + 0.45 * texture2D(uDetail, vec2(directionFromCentre * LIP_LONG_ROUND.y - 1.1 * lipDrawnOut
+    - vLip.y * LIP_STRANDS_LEAN, 0.27 + vLip.y * LIP_LONG_DOWN.y)).b;
+  float underTheBend = smoothstep(LIP_TOP.x, LIP_TOP.y, vLip.x + LIP_TOP_THREADS * (lipLongest - 0.5)
+    + LIP_TOP_PATCHY * (0.5 * lipStrands.b + 0.5 * lipLumps.b - 0.5));
   // (and it whitens as it falls, from its edge back, in tatters: the wave model says how far, waveFoam)
+  float lipTattered = mix(lipLongest, 0.5 * lipBroad.b + 0.5 * lipFine.b, smoothstep(0.1, 0.5, vLip.x));
   float lipWhitens = smoothstep(LIP_WHITENS.x, LIP_WHITENS.y,
-    waveFoam + LIP_TATTERS.x * (lipOpenness - 0.6) + LIP_TATTERS.y * (0.5 * lipBroad.b + 0.5 * lipFine.b - 0.5));
+    waveFoam + LIP_TATTERS.x * (lipOpenness - 0.6) + LIP_TATTERS.y * (lipTattered - 0.5));
   float lipWhite = underTheBend * lipWhitens * mix(0.25, 1.0, smoothstep(LIP_GASHES.x, LIP_GASHES.y, lipOpenness));
   float lipLit = clamp(0.6 + LIP_LUMPS_TILT * ((lipLumps.g - 0.5) + 0.8 * (lipFroth.g - 0.5))
     + LIP_FINE_LIT * (lipFine.r - 0.5) + 0.5 * (lipOpenness - 0.6) + LIP_STRANDS_LIT * (lipStrand - 0.5), 0.0, 1.0);
