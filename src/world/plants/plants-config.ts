@@ -41,10 +41,10 @@ export interface PlantKindConfig {
    */
   keepsItsLengthClear?: boolean;
   /**
-   * For wood that lies on the ground: half its thickness at size 1 (m). The ground is then in
-   * its shade beside and under it (tree-cover-map.ts).
+   * Whether the ground is dark where it touches (touch-shades/): for the hard things that stand or
+   * lie on it.
    */
-  shadesTheGround?: number;
+  touchesTheGround?: boolean;
   /**
    * How much one of the kind differs from the next in its form, over and above its size: how
    * far it may lean from upright (radians), and between what shares of its size it is across,
@@ -75,6 +75,7 @@ export interface PlantKindConfig {
 const STICK_OF_DRIFTWOOD: PlantKindConfig = {
   liesOnTheGround: true,
   keepsItsLengthClear: true,
+  touchesTheGround: true,
   count: 22,
   // (thin as it is, the grass keeps off it)
   stands: { storey: 'ground', wood: 0.06, leaves: [0, 0.1] },
@@ -443,6 +444,7 @@ export const plantsConfig = {
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
+      touchesTheGround: true,
       count: 96,
       stands: { storey: 'tree', wood: 0.3, leaves: [2.3, 5.6] },
       tries: 40000,
@@ -472,6 +474,7 @@ export const plantsConfig = {
     },
     /** Pandanus: a forking stem on stilt roots, every branch ending in a mop of long drooping blades. */
     screwPine: {
+      touchesTheGround: true,
       count: 64,
       stands: { storey: 'tree', wood: 0.75, leaves: [1.9, 4.6] },
       tries: 40000,
@@ -587,7 +590,7 @@ export const plantsConfig = {
     driftwood: {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
-      shadesTheGround: 0.12,
+      touchesTheGround: true,
       count: 22,
       // (the room a forked limb takes: with a thin stick's, a tuft of grass grew through its fork)
       stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.3] },
@@ -601,7 +604,7 @@ export const plantsConfig = {
     driftwoodLog: {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
-      shadesTheGround: 0.12,
+      touchesTheGround: true,
       count: 14,
       stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.3] },
       tries: 30000,
@@ -615,6 +618,7 @@ export const plantsConfig = {
     driftwoodStickCrooked: STICK_OF_DRIFTWOOD,
     driftwoodStickForked: STICK_OF_DRIFTWOOD,
     coralLump: {
+      touchesTheGround: true,
       count: 520,
       tries: 80000,
       ground: [0.35, 1.9],
@@ -626,6 +630,7 @@ export const plantsConfig = {
     coconut: {
       // (460 of them were "probably too many fallen coconuts in general": a nut or two under a
       // palm in three now)
+      touchesTheGround: true,
       count: 140,
       tries: 40000,
       ground: [1.2, 9],
@@ -636,6 +641,7 @@ export const plantsConfig = {
     },
     /** The snapped-off foot of a palm. */
     stump: {
+      touchesTheGround: true,
       count: 26,
       stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.6] },
       tries: 20000,
@@ -661,6 +667,7 @@ export const plantsConfig = {
     },
     /** A nut that has sprouted where it fell: its first undivided leaves, knee to waist high. */
     sproutedNut: {
+      touchesTheGround: true,
       count: 170,
       stands: { storey: 'ground', wood: 0.08, leaves: [0, 1] },
       tries: 40000,
@@ -674,7 +681,7 @@ export const plantsConfig = {
     fallenTrunk: {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
-      shadesTheGround: 0.17,
+      touchesTheGround: true,
       count: 46,
       stands: { storey: 'ground', wood: 0.2, leaves: [0, 0.4] },
       tries: 20000,
@@ -690,6 +697,7 @@ export const plantsConfig = {
      * creepers.
      */
     treeHeliotrope: {
+      touchesTheGround: true,
       count: 108,
       stands: { storey: 'tree', wood: 0.3, leaves: [0.9, 4.2] },
       tries: 60000,
@@ -707,6 +715,7 @@ export const plantsConfig = {
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
     groveTree: {
       // (enough that their roofs close over the grove's floor)
+      touchesTheGround: true,
       count: 31,
       stands: { storey: 'tree', wood: 0.7, leaves: [4.5, 12], crownsMeet: true },
       tries: 60000,

@@ -24,18 +24,13 @@ export interface Crown {
 }
 
 /**
- * How a trunk marks the ground at its foot: the ground is in the trunk's own shade there
- * whatever the sky (`shade`, as a share of a shrub's low roof's, from so far out from the bark
- * to so far), and what the tree drops lies thickest against it (`litter`, likewise). A trunk met
- * litter that ran flat and unchanged to its bark: "the ground at base of tree... should more
- * visually match the fact there is a tree sprouting from it" (Ryan, 7 December 2026).
+ * How a trunk marks the ground at its foot: what the tree drops lies thickest against it, from so
+ * far out from the bark to so far. A trunk met litter that ran flat and unchanged to its bark:
+ * "the ground at base of tree... should more visually match the fact there is a tree sprouting
+ * from it" (Ryan, 7 December 2026). The dark at its foot is no longer drawn here but by
+ * touch-shades/, to the shape of the trunk itself: a dot of this map is two fifths of a metre.
  */
-// (four fifths as dark at the bark as under a shrub, out to a step: at three fifths, a fresh
-// judge shown the feet with it and without "could not see any difference in the ground round
-// the feet"; as dark as a shrub's and wider, the grove's great trunks stood in black pits)
 const AT_A_TRUNKS_FOOT = {
-  shade: 0.8,
-  shadeBetween: [0.15, 1.05],
   litter: 1,
   litterBetween: [0.4, 1.7],
 } as const;
@@ -109,7 +104,7 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
   }
 }
 
-/** A length of wood lying on the ground, from end to end, and half its thickness (m). */
+/** A thing lying on the ground, from end to end, and half its thickness (m): the rocks are told so. */
 export interface LyingThing {
   from: readonly [x: number, z: number];
   to: readonly [x: number, z: number];
@@ -126,7 +121,8 @@ export interface LyingThing {
 // in that distance was not to be seen at all. Gone by four fifths of a metre it was taken in
 // five blind pairs of five, and was still "soft, wide and on both sides of the wood, where the
 // photographs have it crisp, narrow and on one side... a painted grey pool on open sand":
-// so darker at the wood and gone sooner, which is as narrow as the map can draw.)
+// so darker at the wood and gone sooner, which is as narrow as the map can draw. That is why
+// wood now has its shade from touch-shades/, and this is left to the rocks, which are large.)
 const BESIDE_LYING_WOOD = { shade: 1, goneBy: 0.55 } as const;
 
 function drawLyingThing(pixels: Uint8Array, { from, to, halfThick }: LyingThing): void {
@@ -187,10 +183,10 @@ function drawTussock(pixels: Uint8Array, { x, z, reach }: TussockStands): void {
 }
 
 function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot']>): void {
-  const { shade, shadeBetween, litter, litterBetween } = AT_A_TRUNKS_FOOT;
+  const { litter, litterBetween } = AT_A_TRUNKS_FOOT;
   const middleColumn = dotsAcross(x);
   const middleRow = dotsAcross(z);
-  const reach = ((radius + Math.max(shadeBetween[1], litterBetween[1])) / span) * size + 1;
+  const reach = ((radius + litterBetween[1]) / span) * size + 1;
   const firstRow = Math.max(0, Math.floor(middleRow - reach));
   const lastRow = Math.min(size - 1, Math.ceil(middleRow + reach));
   const firstColumn = Math.max(0, Math.floor(middleColumn - reach));
@@ -203,8 +199,6 @@ function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot'
       const red = (row * size + column) * 4;
       const lies = litter * (1 - smoothstep(litterBetween[0], litterBetween[1], fromBark));
       pixels[red] = Math.max(pixels[red], Math.round(255 * lies));
-      const shaded = shade * (1 - smoothstep(shadeBetween[0], shadeBetween[1], fromBark));
-      pixels[red + 3] = Math.max(pixels[red + 3], Math.round(255 * shaded));
     }
   }
 }
@@ -246,7 +240,7 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
  * The map, `span` metres square about the atoll's centre. Red: how much litter lies here, under
  * a crown. Green: how near the foot of a shrub this is, where creepers gather. Blue: how deep the
  * shade is, by how many crowns stand over the spot. Alpha: how far under a shrub's low roof it
- * is, or in the shade at a trunk's foot, beside lying wood or under a tussock. Smoothly filtered and without
+ * is, or in the shade round a rock or under a tussock. Smoothly filtered and without
  * mipmaps, so
  * that it may be read inside a branch (docs/DEVICE_NOTES.md).
  */

@@ -29,7 +29,8 @@ import type { StandingRoom } from '../standing-room';
 import type { SeaReach } from '../../sea/sea-reach';
 import { createRockMaterial } from '../rocks/rock-material';
 import type { IsInRock } from '../rocks/rocks';
-import { crownsOver, type Crown, type CrownKind, type LyingThing } from '../tree-cover-map';
+import type { TouchingThing } from '../touch-shades/touch-shades';
+import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
@@ -160,8 +161,8 @@ interface PlantKind {
 export interface Plants {
   /** The crown of every shrub and tree as it lies over the ground, for the litter under it. */
   crowns: Crown[];
-  /** Every length of wood that lies on the ground, for its shade on the ground beside it. */
-  lyingWood: LyingThing[];
+  /** Every hard thing that lies or stands on the ground, for its shade where it touches it. */
+  touching: TouchingThing[];
 }
 
 const PLANTED_IN_ORDER = [
@@ -1620,7 +1621,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const tinted = new Color();
 
   const crowns: Crown[] = [];
-  const lyingWood: LyingThing[] = [];
+  const touching: TouchingThing[] = [];
   const farShapes = createFarShapes();
 
   const spot: Spot = {
@@ -1790,14 +1791,14 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         });
         if (liesThroughSomething) continue;
       }
-      if (lies !== null && config.shadesTheGround !== undefined) {
-        // (its length runs as `laidOnTheGround` has it: along its own x, turned by its yaw)
-        const cos = Math.cos(tilt.y);
-        const sin = Math.sin(tilt.y);
-        lyingWood.push({
-          from: [x + lies.from * scale.x * cos, z - lies.from * scale.x * sin],
-          to: [x + lies.to * scale.x * cos, z - lies.to * scale.x * sin],
-          halfThick: config.shadesTheGround * size,
+      // (its last part is what is at the ground: its first is its leaves)
+      const atTheGround = meshes.filter((drawn) => drawn.takes(size)).pop();
+      if (config.touchesTheGround === true && atTheGround !== undefined) {
+        scaleOfModel.copy(scale).divideScalar(atTheGround.grown);
+        touching.push({
+          shape: atTheGround.model.full,
+          matrix: new Matrix4().compose(position, turn, scaleOfModel),
+          groundAt: FOOT_IN_THE_GROUND * atTheGround.grown,
         });
       }
       if (colourFromAfar !== undefined) {
@@ -1916,5 +1917,5 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     dependencies.scene.add(square);
     instanceCells.adopt('plants', square);
   }
-  return { crowns, lyingWood };
+  return { crowns, touching };
 }

@@ -105,6 +105,7 @@ import { createRocks } from './world/rocks/rocks';
 import { createGroundTiles } from './world/ground-tiles/ground-tiles';
 import { createSeaBedPicture } from './world/sea-bed/sea-bed-picture';
 import { createTerrain } from './world/terrain';
+import { createTouchShades } from './world/touch-shades/touch-shades';
 import { createTreeCoverMap } from './world/tree-cover-map';
 import { worldConfig } from './world/world-config';
 
@@ -317,9 +318,17 @@ const tussocks = createGrass({
 });
 uniforms.uTreeCover.value = createTreeCoverMap(
   [...palms.crowns, ...plants.crowns],
-  [...plants.lyingWood, ...rocks.shades],
+  rocks.shades,
   tussocks,
 );
+createTouchShades({
+  scene,
+  things: plants.touching,
+  palmFeet: palms.crowns.flatMap(({ foot }) => foot ?? []),
+  groundAsDrawn: terrain.shape,
+  seaReach,
+  uniforms,
+});
 createBeachFinds({
   scene,
   randomStream,
