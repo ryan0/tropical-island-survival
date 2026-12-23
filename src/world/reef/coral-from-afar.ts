@@ -137,30 +137,65 @@ function table(random: Random): BufferGeometry {
   return finishedCoral(mesh, [0, 0, 2]);
 }
 
-const THICKET = { spikes: 26, reach: 0.44, height: 0.72, thick: 0.07 };
+const THICKET = {
+  stems: 14,
+  lengths: [0.52, 0.8] as const,
+  leans: [0.1, 1.15] as const,
+  /** Side branches spring from so far up a stem, and are so long. */
+  sideBranches: [0.4, 0.62, 0.82],
+  sideLengths: [0.15, 0.27] as const,
+  /** (thicker than the near model's, or they are thinner than a dot) */
+  thick: { stem: 0.042, side: 0.032 },
+};
 
-/** Staghorn: a thicket of pale-tipped spikes, leaning out, over the dark of its own middle. */
+/**
+ * Staghorn: the stems and side branches of the near model (branching-coral-shapes.ts), each one
+ * pale-tipped spike of three sides. (As 26 fat spikes from one foot it was an agave, and turned
+ * into a coral at ten paces.)
+ */
 function thicket(random: Random): BufferGeometry {
   const mesh = createMouldedMesh();
-  for (let spike = 0; spike < THICKET.spikes; spike++) {
-    const angle = spike * FULL_TURN * 0.382 + random() * 0.6;
-    const out = Math.sqrt((spike + 0.5) / THICKET.spikes);
-    const height = THICKET.height * mix(1, 0.55, out) * within(random, [0.8, 1.1]);
-    const foot = THICKET.reach * out * 0.42;
-    const tip = THICKET.reach * out * within(random, [0.9, 1.2]);
+  const addSpike = (foot: Triple, tip: Triple, thick: number, light: number): void => {
     const first = mesh.places.length / 3;
+    const turned = random() * FULL_TURN;
     for (let side = 0; side < 3; side++) {
-      const round = angle + (side * FULL_TURN) / 3;
+      const round = turned + (side * FULL_TURN) / 3;
       mesh.places.push(
-        Math.cos(angle) * foot + Math.cos(round) * THICKET.thick,
-        -0.04,
-        Math.sin(angle) * foot + Math.sin(round) * THICKET.thick,
+        foot[0] + Math.cos(round) * thick,
+        foot[1],
+        foot[2] + Math.sin(round) * thick,
       );
-      mesh.paint.push(0.5, 0.48, 0.45);
+      mesh.paint.push(...times([1, 0.96, 0.92], light));
       mesh.triangles.push(first + 3, first + ((side + 1) % 3), first + side);
     }
-    mesh.places.push(Math.cos(angle) * tip, height, Math.sin(angle) * tip);
-    mesh.paint.push(1.3, 1.24, 1.3);
+    mesh.places.push(...tip);
+    mesh.paint.push(1.25, 1.2, 1.24);
+  };
+  for (let stem = 0; stem < THICKET.stems; stem++) {
+    const angle = stem * FULL_TURN * 0.382 + random() * 0.7;
+    const outwards = Math.sqrt((stem + 0.5) / THICKET.stems);
+    const lean = mix(THICKET.leans[0], THICKET.leans[1], outwards) * 0.8;
+    const length = within(random, THICKET.lengths);
+    const upright = length / Math.hypot(1, lean);
+    const root = 0.09 * outwards;
+    const at = (share: number): Triple => {
+      const out = root + upright * lean * share;
+      return [Math.cos(angle) * out, upright * share - 0.05, Math.sin(angle) * out];
+    };
+    addSpike(at(0), at(1), THICKET.thick.stem, 0.5);
+    for (const share of THICKET.sideBranches) {
+      const from = at(share);
+      const around = random() * FULL_TURN;
+      const reach = within(random, THICKET.sideLengths) * (1.15 - 0.5 * share);
+      const [outX, outZ] = [
+        Math.cos(around) + Math.cos(angle) * lean * 0.4,
+        Math.sin(around) + Math.sin(angle) * lean * 0.4,
+      ];
+      const up = 0.62 + 0.3 * share;
+      const size = reach / Math.hypot(outX, up, outZ);
+      const tip: Triple = [from[0] + outX * size, from[1] + up * size, from[2] + outZ * size];
+      addSpike(from, tip, THICKET.thick.side, 0.55 + 0.3 * share);
+    }
   }
   return finishedCoral(mesh, [0, 0, 1]);
 }
