@@ -187,7 +187,9 @@ export const plantsConfig = {
    * sun (tools/look/).
    */
   tones: {
-    naupakaLeaf: [0.55, 0.6, 0.28],
+    // (against eight photographs of the bush, 1.17 to 1.57 of green to red and 0.21 to 0.63 of blue
+    // to green, middle 1.37 and 0.36: with less blue ours measured 1.44 and 0.28)
+    naupakaLeaf: [0.57, 0.59, 0.36],
     // (its photograph is of a leaf with the sun behind it, a bright yellow-green)
     crinum: [0.79, 0.77, 1],
     // (its photograph is in hard sun, its fibres near white)
@@ -206,8 +208,10 @@ export const plantsConfig = {
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
     // (measured from above in the sun against a photograph of a Pisonia forest's sunlit edge,
-    // 124 129 70: toned greener it was a pale mint beside the palms, 124 182 95)
-    pisoniaLeaf: [0.88, 0.63, 0.52],
+    // 124 129 70: toned greener it was a pale mint beside the palms, 124 182 95. Toned as light as
+    // that edge, the grove was one lime patch in the islet from the air and the sea, 100 114 56;
+    // the photographs of whole islets have 1.2 to 1.3 of green to red, and it now 84 103 50)
+    pisoniaLeaf: [0.76, 0.59, 0.47],
     // (measured against two photographs of the tree in sun: toned darker, its crown was half
     // as light as theirs and too green)
     // (and with less blue than that: from above in the sun its crowns were a pale, greyish mint
