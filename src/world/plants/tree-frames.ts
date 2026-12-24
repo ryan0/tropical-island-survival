@@ -133,7 +133,7 @@ const LENGTHS_TO_A_STRETCH_AT_MOST = 3;
 // (And where it bends, one for so much of its turning (radians), up to so many: with three to a
 // stretch, a trunk that leans one way and then the other did so at three corners, which show as
 // corners against the sky.)
-const A_LENGTH_TURNS_BY = 0.055;
+const A_LENGTH_TURNS_BY = { atArmsLength: 0.055, afar: 0.11 };
 const LENGTHS_TO_A_BEND_AT_MOST = 8;
 /** A trunk that `isKnotty` swells and thins along its length by so much of its thickness, once in about so many of its thicknesses. */
 const KNOTS = { by: 0.05, apart: 7 } as const;
@@ -168,6 +168,7 @@ function alongACurve(
   radii: readonly number[],
   leaves: Triple | undefined,
   lengthsAtMost: number,
+  aLengthTurnsBy: number,
   flutedBy: readonly number[],
   isKnotty: boolean,
 ): { points: Triple[]; radii: number[]; flutedBy: number[] } {
@@ -197,7 +198,7 @@ function alongACurve(
       ),
       lengthsAtMost < LENGTHS_TO_A_STRETCH_AT_MOST || chord < thick
         ? 0
-        : Math.min(LENGTHS_TO_A_BEND_AT_MOST, Math.ceil(turns / A_LENGTH_TURNS_BY)),
+        : Math.min(LENGTHS_TO_A_BEND_AT_MOST, Math.ceil(turns / aLengthTurnsBy)),
     );
     for (let piece = 1; piece <= lengths; piece++) {
       const t = piece / lengths;
@@ -371,14 +372,25 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
   return {
     wood,
     run(points, radii, sides, round, leaves, thin, flutes) {
-      const curve = alongACurve(
-        points,
-        radii,
-        leaves,
-        thin?.lengthsAtMost ?? LENGTHS_TO_A_STRETCH_AT_MOST,
-        flutes?.by ?? [],
-        flutes?.narrows !== undefined,
-      );
+      // (a tree with a shape for arm's length has its bends in fewer lengths a few steps off: in as
+      // many, the rounder trunks were 28 thousand triangles more to a frame looking inland)
+      const curveSeen = (aLengthTurnsBy: number) => {
+        const curve = alongACurve(
+          points,
+          radii,
+          leaves,
+          thin?.lengthsAtMost ?? LENGTHS_TO_A_STRETCH_AT_MOST,
+          aLengthTurnsBy,
+          flutes?.by ?? [],
+          flutes?.narrows !== undefined,
+        );
+        return {
+          points: curve.points,
+          radii: curve.radii,
+          flutes: flutes === undefined ? undefined : { ...flutes, by: curve.flutedBy },
+        };
+      };
+      const near = curveSeen(A_LENGTH_TURNS_BY.atArmsLength);
       // (the simpler shape, for twenty paces off and more, has no corner on every root's crest:
       // that was six thousand triangles a frame for what is four dots wide. Nor has it every ring
       // of a foot that is roots: only those more than half the trunk's thickness from the last.)
@@ -405,31 +417,40 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
         const { trunk, limb } = SIDES_FURTHEST_OFF;
         layFromAfar(flutes === undefined ? limb : trunk, 'the furthest shape');
       }
-      const ridged = flutes === undefined ? undefined : { ...flutes, by: curve.flutedBy };
-      if (flutes?.narrows === undefined || !hasFinerFoot) {
-        along += lay(curve.points, curve.radii, sides, round, leaves, 'the nearer shapes', ridged);
+      if (!hasFinerFoot) {
+        along += lay(
+          near.points,
+          near.radii,
+          sides,
+          round,
+          leaves,
+          'the nearer shapes',
+          near.flutes,
+        );
         return;
       }
       // (beyond arm's length a root has a few corners, and its crest still one of them: with
       // the trunk's own sides, which are no whole number to a ridge, some roots were cut short
       // and the foot was another foot ten paces on)
+      const roots = flutes?.narrows === undefined ? 0 : flutes.count;
+      const further = curveSeen(A_LENGTH_TURNS_BY.afar);
       lay(
-        curve.points,
-        curve.radii,
-        Math.max(sides, flutes.count * CORNERS_TO_A_RIDGE.afar),
+        further.points,
+        further.radii,
+        Math.max(sides, roots * CORNERS_TO_A_RIDGE.afar),
         round,
         leaves,
         'the full shape',
-        ridged,
+        further.flutes,
       );
       along += lay(
-        curve.points,
-        curve.radii,
-        Math.max(sides, flutes.count * CORNERS_TO_A_RIDGE.atArmsLength),
+        near.points,
+        near.radii,
+        Math.max(sides, roots * CORNERS_TO_A_RIDGE.atArmsLength),
         round,
         leaves,
         'the close-up',
-        ridged,
+        near.flutes,
       );
     },
   };

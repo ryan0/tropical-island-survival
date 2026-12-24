@@ -1,4 +1,5 @@
 import { FULL_TURN, type Triple } from '../../core/maths';
+import { BARK_STRIP_IS_LONG } from './leaf-atlas';
 import type { SprigPlace } from './leaf-masses';
 import type { PlantShape } from './plant-shape';
 
@@ -26,6 +27,8 @@ export interface Wood {
   thick: { stem: number; branch: number; twig: number; tip: number };
   /** Its colour, as a multiple of the atlas's bark, which is a tan. */
   shade: Triple;
+  /** And that of the last stretch of a twig, still green under the leaves it carries. As the rest if left out. */
+  youngShade?: Triple;
   /** A stem enters the ground this far below it, and this share of the way in towards the mound's foot. */
   rootedBelow: number;
   footInwards: number;
@@ -59,6 +62,13 @@ export interface Wood {
 function ofItsOwn([x, y, z]: Triple, which: number): number {
   const mixed = Math.sin(x * 12.9898 + y * 51.431 + z * 78.233 + which * 37.719) * 43758.5453;
   return mixed - Math.floor(mixed);
+}
+
+/** Which stretch of the strip of bark a length of wood shows: as much of it as it is long, from a place of its own. */
+function barkOf(from: Triple, to: Triple): { barkStart: number; barkSpan: number } {
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+  const barkSpan = Math.min(0.95, long / BARK_STRIP_IS_LONG);
+  return { barkStart: ofItsOwn(from, 12) * (1 - barkSpan), barkSpan };
 }
 
 const midway = (a: Triple, b: Triple, share: number): Triple => [
@@ -120,8 +130,7 @@ export function growWoodUnder(
       to,
       fromRadius,
       toRadius,
-      barkStart: 0,
-      barkSpan: 0.05,
+      ...barkOf(from, to),
       shade: wood.shade,
       sides: 3,
       runs: { atFoot: runs, atTop: runs },
@@ -149,6 +158,7 @@ export function growWoodUnder(
     toRadius: number,
     pieces: number,
     also: Partial<Parameters<PlantShape['addStem']>[0]>,
+    endsShaded: Triple = wood.shade,
   ) => {
     const at = (share: number): Triple => {
       const a = (1 - share) * (1 - share);
@@ -173,9 +183,8 @@ export function growWoodUnder(
         to: at(ends),
         fromRadius: fromRadius + (toRadius - fromRadius) * begins,
         toRadius: fromRadius + (toRadius - fromRadius) * ends,
-        barkStart: 0,
-        barkSpan: 0.05,
-        shade: wood.shade,
+        ...barkOf(at(begins), at(ends)),
+        shade: ends === 1 ? endsShaded : wood.shade,
         sides: 3,
         runs: { atFoot: runsAt(begins), atTop: runsAt(ends) },
         darkTowards: { way: inAndDown(at((begins + ends) / 2)), by: DARK_UNDERNEATH.by },
@@ -264,9 +273,16 @@ export function growWoodUnder(
         // more of a bush's triangles near the eye, for a curve that could not be told from this;
         // and in one where the roof of leaves is over it, seen through a gap if at all)
         const isUnderTheRoof = upFromTheFoot(centre) > UNDER_THE_ROOF_ABOVE;
-        bowed(fork, knee, tip, wood.thick.twig, wood.thick.tip, isUnderTheRoof ? 1 : 2, {
-          opensFrom: tip,
-        });
+        bowed(
+          fork,
+          knee,
+          tip,
+          wood.thick.twig,
+          wood.thick.tip,
+          isUnderTheRoof ? 1 : 2,
+          { opensFrom: tip },
+          isUnderTheRoof ? midway(wood.shade, wood.youngShade ?? wood.shade, 0.6) : wood.youngShade,
+        );
         continue;
       }
       shrub.addStem({ ...stem(fork, knee, wood.thick.twig, atKnee), opensFrom: tip });

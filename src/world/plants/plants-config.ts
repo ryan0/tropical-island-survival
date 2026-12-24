@@ -219,11 +219,15 @@ export const plantsConfig = {
     // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
     // (a grey, bluish green)
     pandanusLeaf: [0.46, 0.6, 0.63],
-    // (a tone goes no higher than 1: its blue is all the photograph's)
-    beachCreeper: [0.79, 0.745, 1],
+    // (a tone goes no higher than 1: its blue is `blueOfGreen`'s, below. Its photograph is of
+    // leaves that were yellowing: twelve others have a fifth more green than red.)
+    beachCreeper: [0.7, 0.735, 1],
     // (its photograph is under cloud, a deep even green)
-    beachPea: [1.0, 0.94, 0.9],
-    beachSunflower: [0.86, 1, 1],
+    // (and in the sun half as much green again as red, and near white, where two photographs have a
+    // quarter to a third: "neon". `tools/look/leaf-colour.ts --fifths`)
+    beachPea: [1.0, 0.8, 0.88],
+    // (likewise: 111 171 41 in the sun, where five photographs' lit leaves are 134 172 78)
+    beachSunflower: [0.92, 1, 1],
   },
   /**
    * And for a photograph with none of a colour to multiply, the least share of a dot's green that
@@ -233,6 +237,10 @@ export const plantsConfig = {
    */
   blueOfGreen: {
     crinum: 0.5,
+    // (a seventh as much blue as green where the photographs of its mats have about two fifths,
+    // it lay on the beach "acid yellow")
+    beachCreeper: 0.42,
+    beachSunflower: 0.42,
   },
   /**
    * And for a photograph whose lights and darks are the camera's day and not the leaf's own: how
@@ -505,7 +513,7 @@ export const plantsConfig = {
       ground: [1.8, 10],
       reach: 2,
       shownWithin: 70,
-      simplerBeyond: 17,
+      simplerBeyond: 12,
       castsShadow: true,
     },
     /** A dried palm frond lying under the trees. */
@@ -653,7 +661,8 @@ export const plantsConfig = {
     stump: {
       touchesTheGround: true,
       count: 26,
-      stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.6] },
+      // (its foot is 0.45 m across at most; the rest is so that none stands against a living trunk)
+      stands: { storey: 'ground', wood: 0.95, leaves: [0, 0.6] },
       tries: 20000,
       ground: [2, 8],
       reach: 2,

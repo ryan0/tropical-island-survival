@@ -45,7 +45,7 @@ const NAUPAKA_LEAF: RosetteLeaf = {
   facesAcross: { atMidrib: -0.06, atEdge: 0.42 },
   // (a clear yellow going brown, on one rosette in three: a pale yellow-green on every rosette
   // was "one glowing leaf each", and none at all is not the plant either)
-  yellowed: { share: 0.05, tint: [1.34, 1.02, 0.56] },
+  yellowed: { share: 0.05, tint: [1.22, 0.98, 0.6] },
 };
 
 // What marks the plant: white half-flowers, a fan of five petals to one side as if the other half

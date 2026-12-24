@@ -434,7 +434,7 @@ export const sheets: Sheet[] = [
     ],
   },
   {
-    // Beach morning glory: three of its leaves from above, each folded along its midrib as they
+    // Beach morning glory: two of its leaves from above, each folded along its midrib as they
     // lie in the sun, and one of its flowers face on. Each leaf is turned so that its midrib
     // runs across its cell's middle: the model folds a leaf there (beach-creeper.ts).
     name: 'beach-creeper',
@@ -449,18 +449,6 @@ export const sheets: Sheet[] = [
         smoothed: 3,
         withoutGlints: true,
         into: cell(0),
-      },
-      {
-        // (a broad leaf lying flat under the others: the one it replaced was seen edge on, and
-        // cut ragged; and the broadest in the photograph is white with the sun's glare)
-        from: 'morningGloryLeaves',
-        middle: [945, 880],
-        side: 262,
-        kept: 'green-leaf',
-        within: [0.92, 0.7],
-        smoothed: 3,
-        withoutGlints: true,
-        into: cell(1),
       },
       {
         from: 'morningGloryLeaves',

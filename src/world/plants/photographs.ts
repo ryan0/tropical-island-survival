@@ -48,7 +48,7 @@ export interface PlantPhotographs {
   pisoniaLeaf: HTMLImageElement;
   /** Two fifths of a metre of a Pisonia's pale trunk, upright, lapped into itself both ways. */
   pisoniaBark: HTMLImageElement;
-  /** Three leaves of beach morning glory from above, and one of its flowers face on. */
+  /** Two leaves of beach morning glory from above, and one of its flowers face on. */
   beachCreeper: HTMLImageElement;
   /** Three leaflets of the beach pea from above, and one of its yellow flowers. */
   beachPea: HTMLImageElement;

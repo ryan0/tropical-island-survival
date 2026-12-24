@@ -178,13 +178,18 @@ const STUMP_RINGS = [
 const BROKEN_WOOD: Triple = [0.94, 0.86, 0.74];
 const ROTTED_HEART: Triple = [0.4, 0.35, 0.3];
 // (a little below: a hand below, a stump was "a sack with a cup for a top")
-const HEART_BELOW_RIM = 0.07;
+const HEART_BELOW_RIM = 0.05;
+// Round it stands the trunk's hard outer wood, this share of its thickness deep, and lower on its inner side by
+// this much (m): a palm rots from the middle, and leaves a shell.
+const SHELL = { inner: 0.8, lower: 0.012 } as const;
 // The foot a fallen palm was torn out by: a blunt mass of dead roots, dark with the soil in it.
 const TORN_ROOTS: readonly [rim: Triple, middle: Triple] = [
   [0.4, 0.36, 0.32],
   [0.25, 0.23, 0.21],
 ];
 const ROOTS_STAND_OUT = 0.36;
+// (a blunt mass, and not a cone: most of its width stands nearly as far out as its middle)
+const ROOT_BALL = { inner: 0.68, lower: 0.26 } as const;
 // The bark's picture is laid along a palm's trunk so many times a metre, and round a stump so
 // many times, as shares of how often the palms' material repeats it (palms-config.ts).
 const STUMP_BARK = {
@@ -194,9 +199,15 @@ const STUMP_BARK = {
 
 /** How far a trunk's broken rim stands above or below its ring, at an angle round it. */
 function splintered(th: number): number {
-  // (a slanting break with a ragged edge: two great teeth were "a V-shaped notch", and many
-  // even ones a crown)
-  return 0.17 * Math.sin(th + 1) + 0.03 * Math.sin(th * 5) + 0.025 * Math.sin(th * 7 + 2);
+  // (a slanting break with a ragged edge: two great teeth were "a V-shaped notch", many even
+  // ones a crown, and a few straight-sided ones a polygon. Its fibres part one by one: waves
+  // too short for the sides to follow come out as splinters of every length.)
+  return (
+    0.13 * Math.sin(th + 1) +
+    0.022 * Math.sin(th * 5) +
+    0.018 * Math.sin(th * 11 + 2) +
+    0.016 * Math.sin(th * 17 + 4)
+  );
 }
 
 /**
@@ -209,6 +220,7 @@ function addEnd(
   middle: Triple,
   facing: Triple,
   [atRim, atMiddle]: readonly [Triple, Triple] = [BROKEN_WOOD, ROTTED_HEART],
+  shell: { inner: number; lower: number } = SHELL,
 ): void {
   // (It reads the bark's picture across itself, for the grain of torn wood: one plain spot of
   // it, an end was a sheet of paper.)
@@ -216,15 +228,45 @@ function addEnd(
     (x + y) * STUMP_BARK.alongAMetre * 2,
     (z * 3) / palmsConfig.bark.timesRound,
   ];
+  // (the shell's inner edge: in towards the middle, and down into the trunk)
+  const down = unitTowards(rim, middle);
+  const inside = rim.map(([x, y, z]): Triple => [
+    middle[0] + (x - middle[0]) * shell.inner + down[0] * shell.lower,
+    middle[1] + (y - middle[1]) * shell.inner + down[1] * shell.lower,
+    middle[2] + (z - middle[2]) * shell.inner + down[2] * shell.lower,
+  ]);
+  const between: Triple = [0, 1, 2].map((part) => 0.4 * atRim[part] + 0.6 * atMiddle[part]) as [
+    number,
+    number,
+    number,
+  ];
+  const corner = (at: Triple, colour: Triple): Corner => [
+    ...at,
+    ...grain(...at),
+    ...facing,
+    colour,
+  ];
   for (let a = 0; a < rim.length - 1; a++) {
     const [x0, y0, z0] = rim[a];
     const [x1, y1, z1] = rim[a + 1];
-    triangles.add(
-      [...middle, ...grain(...middle), ...facing, atMiddle],
-      [x1, y1, z1, ...grain(x1, y1, z1), ...facing, atRim],
-      [x0, y0, z0, ...grain(x0, y0, z0), ...facing, atRim],
-    );
+    const [outer, nextOuter] = [corner([x0, y0, z0], atRim), corner([x1, y1, z1], atRim)];
+    const [inner, nextInner] = [corner(inside[a], between), corner(inside[a + 1], between)];
+    triangles.add(inner, nextOuter, outer);
+    triangles.add(inner, nextInner, nextOuter);
+    triangles.add(corner(middle, atMiddle), nextInner, inner);
   }
+}
+
+/** The way from the middle of a trunk's rim down to the middle of its broken heart, one long (none if they are one). */
+function unitTowards(rim: readonly Corner[], middle: Triple): Triple {
+  const sides = rim.length - 1;
+  const centre = [0, 1, 2].map(
+    (axis) =>
+      rim.slice(0, sides).reduce((sum, corner) => sum + (corner[axis] as number), 0) / sides,
+  );
+  const [x, y, z] = [middle[0] - centre[0], middle[1] - centre[1], middle[2] - centre[2]];
+  const length = Math.hypot(x, y, z) || 1;
+  return [x / length, y / length, z / length];
 }
 
 /**
@@ -232,7 +274,7 @@ function addEnd(
  * unevenly at hip height, broken wood showing in the break.
  */
 export function stump(): BufferGeometry {
-  const SIDES = 14;
+  const SIDES = 30;
   const TOP = STUMP_RINGS.length - 1;
   const triangles = createTriangles();
   const rings = STUMP_RINGS.map(({ height, radius, roots }, j) => {
@@ -271,7 +313,7 @@ export function stump(): BufferGeometry {
 // A palm's trunk where it fell: a length of it lying along the ground, sunk a little into the
 // sand, the foot it stood on swollen and torn out at one end and a break at the other.
 const FALLEN_TRUNK = {
-  sides: 12,
+  sides: 24,
   /** Along it from its foot: how far (m), its radius there (m), and how far its middle lies off a straight line. */
   rings: [
     { along: -2.3, radius: 0.3, aside: 0 },
@@ -337,6 +379,7 @@ export function fallenTrunk(): BufferGeometry {
     [footX - ROOTS_STAND_OUT, footY, footZ],
     [-0.8, 0.6, 0],
     TORN_ROOTS,
+    ROOT_BALL,
   );
   const [endX, endY, endZ] = endOf(LAST);
   addEnd(triangles, rings[LAST], [endX - HEART_BELOW_RIM * 1.3, endY, endZ], [0.8, 0.6, 0]);

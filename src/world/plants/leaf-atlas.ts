@@ -1,6 +1,6 @@
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, type Rgb } from '../../core/maths';
-import type { Random } from '../../core/random';
+import { createRandomStreams, type Random } from '../../core/random';
 import { tonedPicture } from './photographs';
 
 // The leafy plants share one picture, the leaf atlas, so that their leaves, bark and dark insides
@@ -40,6 +40,18 @@ const SPRIGS: readonly Sprig[] = [
   { x: 128, y: 384, hue: 0.2 },
   { x: 384, y: 384, hue: 0.9 },
 ];
+/** Where in the atlas the strip of bark is. Each side of a stem shows the middle of it (`ATLAS_REGIONS`). */
+const BARK_STRIP = { left: 800, top: 0, width: 224, height: 512 };
+/** So much of a stem's length is the strip's whole height (m). */
+export const BARK_STRIP_IS_LONG = 0.5;
+// The shoots of a plant whose leaves stand in rosettes are ringed by the pale scars of the leaves
+// they have shed, one every few of a centimetre: so far apart, so wide and so high, in the
+// strip's dots (three and a half to the centimetre round the stem's thickest, ten along it).
+// (Thin, and nearly right round the stem: short and as high as they were wide, they were thorns.)
+const LEAF_SCARS = { apart: [9, 24], wide: [110, 220], high: [1.2, 2.4] } as const;
+// (the strip's mean stays the plain bark's: the shrubs' wood is shaded by it)
+const SCARRED_BARK = [136, 117, 95] as const;
+const scarStream = createRandomStreams(570131942);
 const SPRIG_RADIUS = 120;
 /** The four sprigs fill a square of this many dots at the atlas's left. */
 const SPRIGS_SIDE = 512;
@@ -152,18 +164,60 @@ function drawBark(random: Random): HTMLCanvasElement {
   return canvas;
 }
 
+/** The strip of bark with the scars of shed leaves across it: a pale crescent each, with a dark lip under it. */
+function drawScarredBark(context: CanvasRenderingContext2D): void {
+  const random = scarStream('leaf scars');
+  const { left, top, width, height } = BARK_STRIP;
+  const between = ([low, high]: readonly [number, number]) => low + random() * (high - low);
+  context.save();
+  context.beginPath();
+  context.rect(left, top, width, height);
+  context.clip();
+  context.fillStyle = `rgb(${SCARRED_BARK.join(',')})`;
+  context.fillRect(left, top, width, height);
+  // Its skin: fine streaks along the stem, lighter and darker.
+  for (let streak = 0; streak < 900; streak++) {
+    context.fillStyle = random() < 0.5 ? 'rgba(60,44,30,0.13)' : 'rgba(206,190,160,0.13)';
+    const long = 12 + random() * 60;
+    context.fillRect(
+      left + random() * width,
+      top + random() * (height + long) - long,
+      1 + random() * 3,
+      long,
+    );
+  }
+  for (let down = top; down < top + height; down += between(LEAF_SCARS.apart)) {
+    const middle = left + random() * width;
+    const wide = between(LEAF_SCARS.wide) / 2;
+    const high = between(LEAF_SCARS.high);
+    const crescent = (from: number, thick: number, colour: string) => {
+      context.fillStyle = colour;
+      context.beginPath();
+      context.moveTo(middle - wide, from);
+      context.quadraticCurveTo(middle, from + thick * 3, middle + wide, from);
+      context.quadraticCurveTo(middle, from + thick, middle - wide, from);
+      context.fill();
+    };
+    crescent(down + high * 0.9, high, 'rgba(58,44,32,0.4)');
+    crescent(down, high, 'rgba(206,194,168,0.6)');
+  }
+  context.restore();
+}
+
 /**
  * A kind's own leaf atlas: the one the leafy plants share, with its four sprigs replaced by a
  * picture of that kind's own, laid out as they are. `tone` multiplies the picture's colours: a
  * photograph is as bright as its camera made it, and a leaf's own colour, which the sun then
- * lights, is darker.
+ * lights, is darker. `shedsLeaves` rings its bark with the scars of them, for a kind whose leaves
+ * stand in rosettes at its shoots' ends.
  */
 export function leafAtlasWith(
   shared: HTMLCanvasElement,
   sprigs: CanvasImageSource,
   tone: Rgb,
+  { shedsLeaves = false, blueOfGreen = 0 } = {},
 ): HTMLCanvasElement {
-  const toned = tonedPicture(sprigs, SPRIGS_SIDE, SPRIGS_SIDE, tone);
+  const toned = tonedPicture(sprigs, SPRIGS_SIDE, SPRIGS_SIDE, tone, blueOfGreen);
   const { canvas, context } = createCanvas(shared.width, shared.height, "a kind's own leaves");
   context.drawImage(shared, 0, 0);
   context.clearRect(0, 0, SPRIGS_SIDE, SPRIGS_SIDE);
@@ -180,6 +234,7 @@ export function leafAtlasWith(
   context.fillStyle = INSIDE_DARKENED;
   context.fillRect(left, top, width, height);
   context.globalCompositeOperation = 'source-over';
+  if (shedsLeaves) drawScarredBark(context);
   return canvas;
 }
 
@@ -191,6 +246,6 @@ export function drawLeafPictures(random: Random): LeafPictures {
   atlas.imageSmoothingEnabled = false;
   atlas.drawImage(darkCore, 544, 0, 256, 512);
   const bark = drawBark(random);
-  atlas.drawImage(bark, 800, 0, 224, 512);
+  atlas.drawImage(bark, BARK_STRIP.left, BARK_STRIP.top, BARK_STRIP.width, BARK_STRIP.height);
   return { leafAtlas, bark };
 }

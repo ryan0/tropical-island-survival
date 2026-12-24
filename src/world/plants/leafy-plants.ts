@@ -45,6 +45,7 @@ const NAUPAKA_WOOD: Wood = {
   // (a grey-brown, dark on its underside: one pale tan all round, it was "flat, pale yellow stakes",
   // and all of it darker, "chocolate rods")
   shade: [0.8, 0.78, 0.8],
+  youngShade: [0.86, 1.1, 0.62],
   // (deep, for a bush on the lagoon's slope: its stems' cut ends showed on the lower side)
   rootedBelow: 0.4,
   footInwards: 0.3,
@@ -196,7 +197,7 @@ const SUNFLOWER_CLUMP = 0.115;
 const SUNFLOWER_YELLOW: Triple = [1.7, 1.6, 1.3];
 // A sprawl of mounds: each one's middle, its reach and its share of the leaves.
 const SUNFLOWER_MOUNDS: readonly { centre: Triple; radii: Triple; share: number }[] = [
-  { centre: [0, 0.5, 0], radii: [1.3, 0.72, 1.3], share: 0.46 },
+  { centre: [0, 0.46, 0], radii: [1.15, 0.72, 1.3], share: 0.46 },
   { centre: [0.95, 0.32, 0.5], radii: [0.8, 0.46, 0.8], share: 0.2 },
   { centre: [-0.85, 0.3, -0.7], radii: [0.85, 0.42, 0.85], share: 0.2 },
   { centre: [0.2, 0.25, -1.05], radii: [0.7, 0.36, 0.7], share: 0.14 },
@@ -226,7 +227,8 @@ const SUNFLOWER_WOOD: Wood = {
 };
 /** How steeply a clump's leaves stand round their stem's end. */
 const SUNFLOWER_CUPPED = 0.5;
-const SUNFLOWER_SHELL: readonly [number, number] = [0.88, 1.04];
+// (some stems stand well out of the rest: its leaves all within a hand of one surface, the thicket was a dome)
+const SUNFLOWER_SHELL: readonly [number, number] = [0.72, 1.2];
 
 export function beachSunflower(random: Random): PlantModel {
   const thicket = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
@@ -280,6 +282,7 @@ const SCRUB_WOOD: Wood = {
   forksAt: { branch: 0.5, twig: 0.76 },
   thick: { stem: 0.06, branch: 0.03, twig: 0.014, tip: 0.008 },
   shade: NAUPAKA_WOOD.shade,
+  youngShade: NAUPAKA_WOOD.youngShade,
   rootedBelow: 0.4,
   footInwards: 0.5,
   twigsTurnUp: true,

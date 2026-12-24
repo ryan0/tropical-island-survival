@@ -301,6 +301,8 @@ const float EDGE_ON = 0.03;
 // A ripple's far side is seen no more nearly edge on than this share of how squarely the level sea is: less, and more of the
 // sky lies in the water.
 const float FAR_SIDES_EDGE_ON = 0.45;
+// Nor a slope than this share of how squarely the eye meets level water there.
+const float SLOPES_EDGE_ON = 0.5;
 const float SPARKLE_IN_A_CALM = 0.004;
 const float SPARKLE_BY_WIND = 0.009;
 const float SPARKLE_DOTS_ACROSS = 2.4;
@@ -1981,7 +1983,9 @@ void main() {
   // beach was all far sides, and all mirror.)
   float flatFacesEye = 1.0 - lookedAlong;
   float rippleFacesEye = clamp(dot(normal, towardsCamera), 0.0, 1.0);
-  float facesEye = max(rippleFacesEye, flatFacesEye * FAR_SIDES_EDGE_ON);
+  // (And the front of a small swell, looked down on from behind it: most of it is hidden by its own crest. Mirroring as
+  // the sliver that was drawn of it did, edge on, it was a thin violet line along every swell over the shallows.)
+  float facesEye = max(max(rippleFacesEye, flatFacesEye * FAR_SIDES_EDGE_ON), towardsCamera.y * SLOPES_EDGE_ON);
   // (RIPPLES_SLOPES_SQUARED, above: rougher in a gust's patch, smoother in a slick; in broad patches the size
   // of the gusts themselves, the 37 m reading and the slow one together, so that neither's repeat shows)
   float ruffled = (1.0 - slick) * (0.2 + 1.5 * blotchesLarge * (0.5 + windPatches));

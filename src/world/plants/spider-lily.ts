@@ -134,8 +134,8 @@ const LILY = {
     bud: { length: 0.09, radius: 0.008 },
     petals: 6,
     petal: { length: 0.1, halfWide: 0.0085 },
-    /** From further off a petal is one triangle, so many times as wide. */
-    widerFromAfar: 1.7,
+    /** From further off a flower has every other petal, each one triangle and so many times as wide. */
+    widerFromAfar: 2.4,
     // (a white the sun does not push past what a screen shows: brighter, the head was "a
     // glowing fuzzy tuft")
     white: [0.96, 0.98, 0.93] as Triple,
@@ -449,9 +449,18 @@ function addFlowerHead(triangles: Triangles, random: Random, head: Triple, isNea
     const axis: Triple = [Math.cos(way) * level, Math.sin(rises), Math.sin(way) * level];
     const isShut = flower < shut;
     const throat = on(head, axis, tube.length * (0.85 + 0.3 * random()));
-    addStrapStem(triangles, head, throat, [tube.radius, tube.radius], 3, tube.tint);
+    if (!isNear) {
+      // (its tube, and a shut flower's bud on it, one flat-sided length)
+      const [end, thick] = isShut
+        ? [on(throat, axis, bud.length), bud.radius]
+        : [throat, tube.radius];
+      addStrapStem(triangles, head, end, [tube.radius, thick], 2, tube.tint);
+    } else {
+      addStrapStem(triangles, head, throat, [tube.radius, tube.radius], 3, tube.tint);
+    }
     const turned = random() * FULL_TURN;
     if (isShut) {
+      if (!isNear) continue;
       const middle = on(throat, axis, bud.length * 0.4);
       addStrapStem(triangles, throat, middle, [tube.radius, bud.radius], 3, tube.tint);
       addStrapStem(triangles, middle, on(throat, axis, bud.length), [bud.radius, 0], 3, tube.tint);
@@ -460,7 +469,7 @@ function addFlowerHead(triangles: Triangles, random: Random, head: Triple, isNea
     // (two ways square to the flower's axis and to each other, to lay its petals round)
     const across: Triple = [-Math.sin(way), 0, Math.cos(way)];
     const up: Triple = [-Math.cos(way) * Math.sin(rises), level, -Math.sin(way) * Math.sin(rises)];
-    for (let petal = 0; petal < petals; petal++) {
+    for (let petal = 0; petal < petals; petal += isNear ? 1 : 2) {
       const round = turned + (petal / petals) * FULL_TURN + (random() - 0.5) * 0.25;
       const [cos, sin] = [Math.cos(round), Math.sin(round)];
       const aside: Triple = [

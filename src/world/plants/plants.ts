@@ -39,7 +39,7 @@ import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { createCordiaSpray } from './cordia-leaves';
 import { bearingFruitOnSome } from './pandanus';
 import { createHeliotropeRosette } from './heliotrope-leaves';
-import { ROSETTE_SHAPES, withPlainPatch } from './leaf-rosettes';
+import { ROSETTE_SHAPES, readsPlainPatch, withPlainPatch } from './leaf-rosettes';
 import { createNaupakaRosette } from './naupaka-leaves';
 import { createPisoniaSpray } from './pisonia-leaves';
 import {
@@ -47,6 +47,7 @@ import {
   lightLeavesInTheOpen,
   lightLeavesFromBothSides,
   neverBlackInShade,
+  petalsKeepTheirOwnColour,
   shiningAsWaxDoes,
   type Gloss,
 } from './leaf-light';
@@ -524,14 +525,19 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     lookInTheOpen: () => LeafyLook;
     asLeaves: NonNullable<PlantPart['sprigAsLeaves']>;
   } {
-    const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
+    const leafPicture = withPlainPatch(tonedPicture(leaf, 512, 256, tone));
+    const picture = new CanvasTexture(leafPicture);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     const shapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) => createShape(which, false));
     const litFromBothSides = neverBlackInShade(
-      lightLeavesFromBothSides(
-        new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
-        name,
+      petalsKeepTheirOwnColour(
+        lightLeavesFromBothSides(
+          new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
+          name,
+          through,
+        ),
         through,
+        readsPlainPatch(leafPicture),
       ),
       plantsConfig.leastLightOnALeaf.ofABush,
     );
@@ -554,6 +560,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         models.leafAtlas,
         drawSprigPictures(dependencies.renderer, laidOpen, picture),
         [1, 1, 1],
+        { shedsLeaves: true },
       ),
     );
     const cupsSinkBy = opens === plantsConfig.closeUpOpens ? reachShare : NO_POOL_TO_FILL;
@@ -708,7 +715,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     lightInItsShade: plantsConfig.lightInARoofsShade,
   });
   const creeper = leafyLook(
-    leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
+    leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper, {
+      blueOfGreen: plantsConfig.blueOfGreen.beachCreeper,
+    }),
   );
   const pea = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachPea, plantsConfig.tones.beachPea),
@@ -718,7 +727,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     vertexColors: true,
   });
   const sunflower = leafyLook(
-    leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower),
+    leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower, {
+      blueOfGreen: plantsConfig.blueOfGreen.beachSunflower,
+    }),
   );
   // A fallen nut's husk: bare fibres from a photograph, laid round the nut and running on into
   // themselves there (things-on-the-ground.ts). (It wore the palms' bark, and was "a cracked

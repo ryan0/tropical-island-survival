@@ -14,22 +14,28 @@ export const FROND_CUTOFF = 0.4;
 // wears one of them (`oneFrondOfThePicture`): no two neighbours in a crown need be alike.
 const FROND_WIDTH = 1024;
 const FROND_HEIGHT = 256;
+/**
+ * It is painted so many times finer than it is measured here: a young palm's fronds hang before
+ * the eye, and at a centimetre to a dot a leaflet's edge was a saw there.
+ */
+const PAINTED_FINER = 2;
 const METRES_A_DOT = { along: 4.6 / FROND_WIDTH, across: 2.6 / FROND_HEIGHT };
 /** What a frond can be: in its prime, torn by wind, old and yellowing from its leaflets' tips, young. */
 interface FrondState {
-  /** The shares of its leaflets that are gone, that are broken short, and that have yellowed at the tip. */
+  /** The shares of its leaflets that are gone, that are broken short, that have yellowed towards the tip, and whose very tip is dry. */
   missing: number;
   broken: number;
   yellowed: number;
+  dried: number;
   brightness: number;
   /** Its leaflets' length beside a frond's in its prime. */
   lengths: number;
 }
 const FROND_STATES: readonly FrondState[] = [
-  { missing: 0.03, broken: 0.04, yellowed: 0, brightness: 1, lengths: 1 },
-  { missing: 0.16, broken: 0.24, yellowed: 0.1, brightness: 0.96, lengths: 1 },
-  { missing: 0.09, broken: 0.12, yellowed: 0.6, brightness: 0.93, lengths: 0.97 },
-  { missing: 0, broken: 0.02, yellowed: 0, brightness: 1.08, lengths: 0.9 },
+  { missing: 0.03, broken: 0.04, yellowed: 0, dried: 0.35, brightness: 1, lengths: 1 },
+  { missing: 0.16, broken: 0.24, yellowed: 0.1, dried: 0.6, brightness: 0.96, lengths: 1 },
+  { missing: 0.09, broken: 0.12, yellowed: 0.6, dried: 0.9, brightness: 0.93, lengths: 0.97 },
+  { missing: 0, broken: 0.02, yellowed: 0, dried: 0.08, brightness: 1.08, lengths: 0.9 },
 ];
 // The midrib runs from so far along the picture to so far, so thick at its foot and at its tip
 // (in dots); it bears so many leaflets a side.
@@ -47,6 +53,23 @@ const LEAFLET = {
   sweptBy: 4.5,
 };
 const YELLOWED_TIP = [196, 172, 84] as const;
+// How wide a leaflet is along its length, as a share of `LEAFLET.width`: gathered in where it
+// joins the midrib, widest a third of the way out, and drawn out to a long point.
+const WIDE_ALONG = [
+  [0, 0.55],
+  [0.08, 0.85],
+  [0.3, 1.08],
+  [0.55, 1],
+  [0.8, 0.66],
+  [0.93, 0.3],
+  [1, 0],
+] as const;
+// It is folded along its middle, so that one half is turned from the light: so much darker. Its
+// own rib is a pale thread, and it joins the frond's midrib by a yellow foot, so long a share of it.
+const FOLDED_HALF_IS_DARKER = 0.2;
+const YELLOW_FOOT = { colour: [186, 158, 78], ends: 0.035 } as const;
+// And a dry tip begins somewhere in this last part of it.
+const DRY_TIP = { colour: [138, 116, 86], begins: [0.86, 0.97] } as const;
 const frondStreams = createRandomStreams(482159637);
 /**
  * The numbers the frond's picture drew from the palms' stream when it was one frond of triangles
@@ -123,7 +146,8 @@ function paintLeaflet(
   const isBroken = random() < state.broken;
   const brokenAt = 0.3 + 0.45 * random();
   const isYellowed = random() < state.yellowed;
-  const green = (70 + random() * 45) * state.brightness;
+  const isDry = (brokenAt * 3.7) % 1 < state.dried;
+  const green = (74 + random() * 47) * state.brightness;
   const longer = 1 + LEAFLET.longerBy * (2 * random() - 1);
   const swept = (2 * random() - 1) * LEAFLET.sweptBy;
   if (isMissing) return;
@@ -135,40 +159,51 @@ function paintLeaflet(
   );
   const tipX = x + reaches.along;
   const tipY = midribY + side * reaches.across;
-  const half = LEAFLET.width / 2;
   const at = (share: number): [number, number] => [
     x + (tipX - x) * share,
     midribY + (tipY - midribY) * share,
   ];
-  const [shoulderX, shoulderY] = at(0.72);
+  // (a broken leaflet ends square)
+  const wide = WIDE_ALONG.map(
+    ([share, width]) =>
+      [share, (LEAFLET.width / 2) * (isBroken ? Math.max(width, 0.7) : width)] as const,
+  );
+  /** Its outline to one side of its middle, or with its other side too. */
+  const outline = (hasBothSides: boolean) => {
+    context.beginPath();
+    context.moveTo(...at(0));
+    for (const [share, half] of wide) context.lineTo(at(share)[0] + half, at(share)[1]);
+    context.lineTo(...at(1));
+    if (hasBothSides) {
+      for (const [share, half] of [...wide].reverse()) {
+        context.lineTo(at(share)[0] - half, at(share)[1]);
+      }
+    }
+    context.closePath();
+  };
   // Paler at the midrib, darker towards its point. (A grey-green, as fronds measure in
   // photographs: they are glossy, and half of what they show is the sky.)
   const shade = context.createLinearGradient(x, midribY, tipX, tipY);
-  shade.addColorStop(0, rgb(green * 0.96, green * 1.17, green * 0.92));
+  shade.addColorStop(0, rgb(...YELLOW_FOOT.colour));
+  shade.addColorStop(YELLOW_FOOT.ends, rgb(green * 0.96, green * 1.17, green * 0.92));
+  const [driesFrom, driesTo] = DRY_TIP.begins;
+  const dryFrom = driesFrom + (driesTo - driesFrom) * brokenAt;
   if (isYellowed) {
     shade.addColorStop(0.5, rgb(green * 0.8, green * 1.0, green * 0.72));
-    shade.addColorStop(1, rgb(...YELLOWED_TIP));
+    shade.addColorStop(dryFrom - 0.04, rgb(...YELLOWED_TIP));
   } else {
-    shade.addColorStop(1, rgb(green * 0.64, green * 0.85, green * 0.67));
+    shade.addColorStop(dryFrom - 0.04, rgb(green * 0.68, green * 0.89, green * 0.71));
   }
+  if (isDry) shade.addColorStop(dryFrom, rgb(...DRY_TIP.colour));
   context.fillStyle = shade;
-  context.beginPath();
-  context.moveTo(x - half, midribY);
-  context.lineTo(x + half, midribY);
-  context.lineTo(shoulderX + half * 0.8, shoulderY);
-  // (a broken leaflet ends square)
-  if (isBroken) {
-    context.lineTo(tipX + half * 0.7, tipY);
-    context.lineTo(tipX - half * 0.7, tipY);
-  } else {
-    context.lineTo(tipX, tipY);
-  }
-  context.lineTo(shoulderX - half * 0.8, shoulderY);
-  context.closePath();
+  outline(true);
   context.fill();
-  // Its fold: a lighter line down its middle.
-  context.strokeStyle = `rgba(${Math.floor(green * 1.2)},${Math.floor(green * 1.42)},${Math.floor(green * 1.02)},0.4)`;
-  context.lineWidth = 1;
+  // (the half that is turned away: what is lost by it the whole has been given back)
+  context.fillStyle = `rgba(12,22,10,${FOLDED_HALF_IS_DARKER})`;
+  outline(false);
+  context.fill();
+  context.strokeStyle = `rgba(${Math.floor(green * 1.45)},${Math.floor(green * 1.6)},${Math.floor(green * 1.05)},0.6)`;
+  context.lineWidth = 0.8;
   context.beginPath();
   context.moveTo(x, midribY);
   context.lineTo(...at(0.9));
@@ -182,10 +217,11 @@ function paintLeaflet(
  */
 export function paintFrondPicture(random: Random, maxAnisotropy: number): CanvasTexture {
   const { canvas, context } = createCanvas(
-    FROND_WIDTH,
-    FROND_HEIGHT * FROND_STATES.length,
+    FROND_WIDTH * PAINTED_FINER,
+    FROND_HEIGHT * FROND_STATES.length * PAINTED_FINER,
     'palm fronds',
   );
+  context.scale(PAINTED_FINER, PAINTED_FINER);
   FROND_STATES.forEach((state, which) => {
     const paintedBy = frondStreams(`frond ${which}`);
     const midribY = FROND_HEIGHT * (which + 0.5);
@@ -199,8 +235,8 @@ export function paintFrondPicture(random: Random, maxAnisotropy: number): Canvas
     // The midrib over them: thick and pale at its foot, a thread at its tip.
     const [thickAtFoot, thickAtTip] = MIDRIB.thick;
     const pale = context.createLinearGradient(MIDRIB.from, 0, MIDRIB.to, 0);
-    pale.addColorStop(0, rgb(148 * state.brightness, 158 * state.brightness, 88));
-    pale.addColorStop(1, rgb(112 * state.brightness, 134 * state.brightness, 66));
+    pale.addColorStop(0, rgb(172 * state.brightness, 147 * state.brightness, 96));
+    pale.addColorStop(1, rgb(130 * state.brightness, 130 * state.brightness, 74));
     context.fillStyle = pale;
     context.beginPath();
     context.moveTo(0, midribY - thickAtFoot / 2);

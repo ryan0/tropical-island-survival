@@ -139,6 +139,54 @@ export function neverBlackInShade(
   return material;
 }
 
+/** Of the light on a petal's far side, so much shows through it. */
+const THROUGH_A_PETAL = 0.7;
+
+/**
+ * Has what a rosette bears beside its leaves, its flowers and its fruit, take the light as it is:
+ * it comes through a white petal white, and a petal has none of its plant's own cast of green.
+ * (Lit as the leaves are, a flower that faced away from the sun was a brown hand on the leaf
+ * behind it.) `isAPetal` asks it of a corner, in the vertex shader's words. `through` is what the
+ * material's leaves let by (`lightLeavesFromBothSides`), which its fragment shader adds for every
+ * dot and is taken off a petal's here.
+ */
+export function petalsKeepTheirOwnColour(
+  material: MeshLambertMaterial,
+  through: Rgb,
+  isAPetal: string,
+): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  const keyBefore = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${keyBefore()}, with petals`;
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <color_vertex>',
+        [
+          '#include <color_vertex>',
+          '#ifdef USE_INSTANCING_COLOR',
+          ` if ( ${isAPetal} ) vColor.xyz = color.xyz;`,
+          '#endif',
+        ].join('\n'),
+      )
+      .replace(
+        '#include <lights_lambert_vertex>',
+        [
+          '#include <lights_lambert_vertex>',
+          `if ( ${isAPetal} ) {`,
+          ` vec3 onItsFace = vLightFront + vLightBack * ${THROUGH_A_PETAL.toFixed(2)};`,
+          ` vec3 onItsBack = vLightBack + vLightFront * ${THROUGH_A_PETAL.toFixed(2)};`,
+          ` vec3 throughALeaf = vec3( ${through.join(', ')} );`,
+          ' vLightFront = ( onItsFace - throughALeaf * onItsBack ) / ( 1.0 - throughALeaf * throughALeaf );',
+          ' vLightBack = ( onItsBack - throughALeaf * onItsFace ) / ( 1.0 - throughALeaf * throughALeaf );',
+          '}',
+        ].join('\n'),
+      );
+  };
+  return material;
+}
+
 /** How a waxed leaf shines (`shiningAsWaxDoes`). */
 export interface Gloss {
   /** How much of the sun's light its upper side shines back where it faces half way between sun and eye. */

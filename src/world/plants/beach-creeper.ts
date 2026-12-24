@@ -42,6 +42,8 @@ interface Creeper {
   /** A leaf's stalk, from the runner up to the leaf: half its width (m) and its colour, as the runner's is given. */
   stalkWidth: number;
   stalkShade: Triple;
+  /** Which cells of its picture hold a leaf. */
+  leafCells: readonly number[];
   flowers: number;
   flowerSize: number;
   flowerHeight: number;
@@ -75,6 +77,9 @@ const MORNING_GLORY: Creeper = {
   leafFolds: 0.36,
   stalkWidth: 0.003,
   stalkShade: [0.62, 0.62, 0.36],
+  // (its picture has two leaves, and the third cell is empty: read as a leaf too, it left a
+  // third of the mat's stalks bare)
+  leafCells: [0, 2],
   flowers: 5,
   flowerSize: 0.036,
   flowerHeight: 0.09,
@@ -98,14 +103,15 @@ const BEACH_PEA: Creeper = {
   middleReach: 0.6,
   leafletsToALeaf: 3,
   // (its photograph is under cloud: toned as high as a tone goes, its leaflets were "single
-  // dark ovals")
-  leafShade: 1.35,
+  // dark ovals". But the sun shines through them now, and at 1.35 they glowed.)
+  leafShade: 1.12,
   leafSize: [0.055, 0.08],
   leafHeight: [0.05, 0.16],
   leafLeans: 0.7,
   leafFolds: 0,
   stalkWidth: 0.002,
   stalkShade: [0.62, 0.8, 0.45],
+  leafCells: [0, 1, 2],
   flowers: 9,
   flowerSize: 0.03,
   flowerHeight: 0.17,
@@ -119,7 +125,6 @@ const BEACH_PEA: Creeper = {
 const GROUND = 0.09;
 /** A flower is as bright as its photograph, which the leaves' tone would dim. */
 const FLOWER_SHADE = 1.5;
-const LEAF_CELLS = 3;
 /** A leaf's leaflets are this far apart round its stalk's end (radians). */
 const LEAFLETS_APART = 1.3;
 const FLOWER_CELL = 3;
@@ -267,7 +272,7 @@ function creeperMat(random: Random, creeper: Creeper): PlantModel {
       const size = leafSize[0] + random() * (leafSize[1] - leafSize[0]);
       const facing = leaning(random, creeper.leafLeans);
       const anyTurn = random() * FULL_TURN;
-      const cell = Math.floor(random() * LEAF_CELLS);
+      const cell = creeper.leafCells[Math.floor(random() * creeper.leafCells.length)];
       // (a leaf's leaflets stand at its stalk's end: one straight on, one to each side, each
       // most of its own width out and its tip outwards)
       const way = firstWay + (leaflet - (leafletsToALeaf - 1) / 2) * LEAFLETS_APART;

@@ -724,7 +724,8 @@ than green, no less green than red), their mean, and that as a share of the same
   darkest third is 0.30 to 0.48 as light as the lightest (0.36 on the average). Ours was 0.39 to 0.50, and is 0.34 to
   0.43 (`docs/DECISIONS.md`, 65). A critic's "too olive" was this: a crown lit alike all through.
 - **Kind by kind, close:** naupaka 1.14 to 1.55 (its own green is right, and vivid); beach sunflower 1.5 to 1.56;
-  morning glory 1.04 to 1.13 (a yellow olive); bunchgrass 1.10 to 1.18 with three fifths as much blue as green
+  morning glory 1.04 to 1.13 in four (a yellow olive), but 1.05 to 1.43 in twelve, the middle 1.18, with 0.27 to 0.60 of blue
+  to green, the middle 0.38 (24 December 2026: ours was 1.07 and 0.15, and is 1.21 and 0.34); bunchgrass 1.10 to 1.18 with three fifths as much blue as green
   (grey); the fern 1.26; the pea 1.28 to 1.38; young palms about 1.17; the spider lily 1.18 to 1.30.
 - **A hedge of naupaka at midday beside its sand** (Midway, `midway-beach-top-plant-edge-midday`), its dots
   sorted from dark to light and averaged in fifths: 22 46 3, 46 74 15, 62 91 29, 80 109 46, 128 153 105, with
@@ -747,6 +748,8 @@ than green, no less green than red), their mean, and that as a share of the same
 - **The beach sunflower** matches on the whole (78 123 32 for 81 127 45 and 77 115 33) and not in its lightest
   fifth (148 224 60 for 128 171 75 and 137 172 69): in the sun every leaf of ours is a purer, lighter green
   than a photograph's, which is the light on leaves and no kind's own tone.
+  (24 December 2026: in a patch of sun in the wood it was 111 171 41; it has red and blue of its own now,
+  `docs/DECISIONS.md`, 189.)
 - **Shade on white sand** (Rangiroa, `rangiroa-motu-palm-shade-on-white-sand`, dark fifth to light): 38 46 34,
   67 76 74, 86 103 113, 130 153 169, 225 226 226. Ours under the lagoon's palms: 103 114 123, 131 141 147,
   160 168 168, 171 179 178, 183 191 190. The shade's blue-grey is right; what is missing is full sun between

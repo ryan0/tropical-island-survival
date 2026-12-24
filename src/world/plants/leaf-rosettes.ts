@@ -87,6 +87,11 @@ export interface RosetteLeaf {
 /** How many shapes of rosette a kind has: one for each of a leaf atlas's four sprigs. */
 export const ROSETTE_SHAPES = 4;
 const GREEN: Triple = [1, 1, 1];
+/**
+ * An old leaf hangs so much lower than its fellows (radians), under the whorl, as it does the week
+ * before it falls. (Held up among them it was a yellow tongue out of every fourth rosette alike.)
+ */
+const AN_OLD_LEAF_HANGS = 1.15;
 /** A leaf this far round from the last (the golden angle), the first innermost. */
 const TURN_BETWEEN_LEAVES = 2.39996;
 const rosetteStreams = createRandomStreams(192837465);
@@ -117,6 +122,11 @@ export function withPlainPatch(picture: HTMLCanvasElement): HTMLCanvasElement {
 /** Where in a leaf's picture the plain patch's middle is, as texture coordinates. */
 export function plainSpotOf({ width, height }: RosetteLeaf['picture']): readonly [number, number] {
   return [PLAIN_PATCH / 2 / width, 1 - PLAIN_PATCH / 2 / height];
+}
+
+/** Whether a corner reads that patch, asked in a vertex shader: a flower's or a fruit's does. */
+export function readsPlainPatch({ width, height }: { width: number; height: number }): string {
+  return `uv.x < ${(PLAIN_PATCH / width).toFixed(4)} && uv.y > ${(1 - PLAIN_PATCH / height).toFixed(4)}`;
 }
 
 /** A triangle that reads one spot of the picture, coloured at each corner and facing `normal`. */
@@ -315,20 +325,27 @@ export function createRosette(
     const outward = leaf / (kind.leaves - 1);
     const mixed = ([inner, outer]: readonly [number, number]) => inner + (outer - inner) * outward;
     const toOneSide = leaf % 2 === 0 ? 1 : -1;
+    // (the leaf's own numbers, drawn in the order they always were)
+    const round = random();
+    const rise = mixed(rises) + (random() - 0.5) * 0.4;
+    const length = mixed(kind.lengths) * (0.8 + random() * 0.4);
+    const bendsBack = mixed(kind.bendsBack) * (0.5 + random()) * bends;
+    const shade = mixed(shades) + (random() - 0.5) * 0.08;
+    const isOld = outward > 0.6 && random() < kind.yellowed.share;
     addLeaf(
       drawnKind,
       gathered,
       // (along a shoot, each to a side of its own and any way from nearly along it to as far
       // round as the splay: evenly fanned, a spray was "a hand", a schefflera's leaf)
       shoot === undefined
-        ? leaf * TURN_BETWEEN_LEAVES + (random() - 0.5) * 0.55
-        : toOneSide * shoot.splay * (0.18 + 0.82 * random()),
-      mixed(rises) + (random() - 0.5) * 0.4,
-      mixed(kind.lengths) * (0.8 + random() * 0.4),
-      mixed(kind.bendsBack) * (0.5 + random()) * bends,
+        ? leaf * TURN_BETWEEN_LEAVES + (round - 0.5) * 0.55
+        : toOneSide * shoot.splay * (0.18 + 0.82 * round),
+      isOld && !isLaidOpen ? rise - AN_OLD_LEAF_HANGS : rise,
+      length,
+      bendsBack,
       // (the young leaves in the middle are the lightest: pale, tight, standing up)
-      mixed(shades) + (random() - 0.5) * 0.08,
-      outward > 0.6 && random() < kind.yellowed.share ? kind.yellowed.tint : GREEN,
+      shade,
+      isOld ? kind.yellowed.tint : GREEN,
       shoot === undefined ? undefined : [shoot.to + (shoot.from - shoot.to) * outward, 0, 0],
     );
   }
