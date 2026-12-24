@@ -1,8 +1,8 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import type { Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import {
-  addBead,
+  addBerry,
   createRosette,
   plainSpotOf,
   type Gathered,
@@ -51,23 +51,24 @@ const IN_BUD: readonly number[] = [0, 2];
 // (lengths as shares of the longest leaf's: so many buds, each so large, on a ball so large,
 // standing so far up out of the rosette's middle)
 const BUDS = {
-  count: 12,
-  radius: 0.05,
-  ball: 0.11,
+  count: 14,
+  radius: 0.042,
+  ball: 0.1,
   // (clear of the young leaves that stand up round it: lower, it was hidden among them)
   up: 0.46,
   // (a pale green: nearer white, each bud was a white square in its rosette's picture)
-  colour: [0.66, 0.8, 0.52] as Triple,
+  colour: [0.8, 0.88, 0.55] as Triple,
 };
 
 /** What a rosette of tree heliotrope bears beside its leaves: on some, a ball of buds. */
 function adorn(gathered: Gathered, which: number, random: Random): void {
   if (!IN_BUD.includes(which)) return;
   for (let bud = 0; bud < BUDS.count; bud++) {
-    const round = random() * FULL_TURN;
-    const height = random() * 2 - 1;
+    const round = bud * 2.39996 + random() * 0.5;
+    // (evenly from the ball's top to a little under its middle: the rest is hidden by them)
+    const height = 1 - (1.4 * (bud + 0.5)) / BUDS.count;
     const level = Math.sqrt(1 - height * height);
-    addBead(
+    addBerry(
       gathered,
       [
         Math.cos(round) * level * BUDS.ball,
@@ -77,6 +78,7 @@ function adorn(gathered: Gathered, which: number, random: Random): void {
       BUDS.radius,
       BUDS.colour,
       PLAIN,
+      true,
     );
   }
 }

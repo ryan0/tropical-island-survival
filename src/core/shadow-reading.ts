@@ -15,16 +15,26 @@ export const SHADOW_READING_CHUNKS = [
 
 // 1. Smoother edges. three.js softens a shadow's edge by reading the shadows' picture 17 times
 // for every dot it lights. These lines read it 9 times, weighted by where the dot falls between
-// the picture's own dots, which gives an edge just as soft and smoother (no steps).
+// the picture's own dots, which gives an edge just as soft and smoother (no steps). And a leaf
+// reads it 4 times, for an edge two dots wide and not three: on sand or a trunk the harder edge
+// shows, but among leaves no judge could tell which was which, and they are most of what is
+// coloured on the island.
+/** The define a leaf's material has (leaf-light.ts). */
+export const SHADOW_ON_A_LEAF = 'SHADOW_ON_A_LEAF';
 // prettier-ignore
-const NINE_READS = [
+const NINE_READS_OR_FOUR = [
   '#if defined( SHADOWMAP_TYPE_PCF )',
+  `#ifdef ${SHADOW_ON_A_LEAF}`,
+  'vec2 smT = 1.0 / shadowMapSize; vec2 smP = shadowCoord.xy * shadowMapSize - 0.5; vec2 smF = fract( smP ); vec2 smC = ( floor( smP ) + 0.5 ) * smT;',
+  'shadow = mix( mix( texture2DCompare( shadowMap, smC, shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, 0.0 ), shadowCoord.z ), smF.x ), mix( texture2DCompare( shadowMap, smC + vec2( 0.0, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + smT, shadowCoord.z ), smF.x ), smF.y );',
+  '#else',
   'vec2 smT = 1.0 / shadowMapSize; vec2 smP = shadowCoord.xy * shadowMapSize; vec2 smF = fract( smP ); vec2 smC = ( floor( smP ) + 0.5 ) * smT;',
   'vec3 smW = vec3( 1.0 - smF.x, 1.0, smF.x );',
   'float smA = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, - smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( 0.0, - smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, - smT.y ), shadowCoord.z ) ) );',
   'float smB = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, 0.0 ), shadowCoord.z ), texture2DCompare( shadowMap, smC, shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, 0.0 ), shadowCoord.z ) ) );',
   'float smD = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( 0.0, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, smT.y ), shadowCoord.z ) ) );',
   'shadow = dot( vec3( 1.0 - smF.y, 1.0, smF.y ), vec3( smA, smB, smD ) ) * 0.25;',
+  '#endif',
   '',
 ].join('\n');
 const SEVENTEEN_READS =
@@ -89,7 +99,7 @@ function changeKeeping(piece: string, from: RegExp, to: string): string {
  */
 export function readShadowsAsTheIslandDoes(): void {
   let reading = ShaderChunk.shadowmap_pars_fragment;
-  reading = change(reading, SEVENTEEN_READS, NINE_READS);
+  reading = change(reading, SEVENTEEN_READS, NINE_READS_OR_FOUR);
   reading = change(reading, INSIDE_BY_VECTORS, INSIDE_PLAINLY);
   reading = change(reading, A_LIST_OF_PICTURES, ONE_PICTURE);
   ShaderChunk.shadowmap_pars_fragment = reading;

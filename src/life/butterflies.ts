@@ -1,19 +1,22 @@
 import {
-  Color,
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
   DoubleSide,
-  Euler,
-  Matrix4,
-  Quaternion,
-  Vector3,
-  type BufferGeometry,
+  DynamicDrawUsage,
+  Mesh,
+  MeshLambertMaterial,
   type Scene,
 } from 'three';
 import { within, type Random } from '../core/random';
-import { addInstances, coloursAreSet, whiteMaterial } from '../world/instances';
 import type { GroundHeight, Point } from '../world/landmarks';
 import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';
-import { shapeFrom } from '../world/simple-shapes';
+import { lightLeavesFromBothSides } from '../world/plants/leaf-light';
+import { paintButterflies, whereAButterflyIs } from './butterfly-picture';
 import { lifeConfig } from './life-config';
+
+// The butterflies about the home islet. They are one mesh, whose corners are worked out afresh
+// each frame: two wings to each, hinged along its body.
 
 export interface ButterfliesDependencies {
   scene: Scene;
@@ -37,29 +40,68 @@ interface Butterfly {
   paceVariation: number;
   climb: number;
   wingPace: number;
+  /** How far one wing reaches (m). */
+  wing: number;
 }
 
 const config = lifeConfig.butterflies;
 // A butterfly is drawn pointing at where it will be this much later.
 const SECONDS_AHEAD = 0.1;
+const WINGS = 2;
+const CORNERS_OF_A_WING = 4;
 
-function wingShape(side: 1 | -1): BufferGeometry {
-  const corners = [
-    [0.03, 0, 0.005 * side],
-    [-0.025, 0, 0.005 * side],
-    [0, 0, 0.09 * side],
-    [-0.04, 0, 0.07 * side],
-  ];
-  return shapeFrom(corners.flat(), side > 0 ? [0, 2, 1, 1, 2, 3] : [0, 1, 2, 1, 3, 2]);
+/** The mesh all the butterflies are: its corners' places in the picture are set, and where they are is not yet. */
+function createWings(kinds: readonly number[]): BufferGeometry {
+  const corners = kinds.length * WINGS * CORNERS_OF_A_WING;
+  const inThePicture: number[] = [];
+  const order: number[] = [];
+  for (const [butterfly, kind] of kinds.entries()) {
+    const { left, right, foot, top } = whereAButterflyIs(kind);
+    for (let wing = 0; wing < WINGS; wing++) {
+      // (by the body behind and before, then at the wing's end behind and before)
+      inThePicture.push(left, foot, left, top, right, foot, right, top);
+      const first = (butterfly * WINGS + wing) * CORNERS_OF_A_WING;
+      order.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
+    }
+  }
+  const shape = new BufferGeometry();
+  for (const name of ['position', 'normal']) {
+    const attribute = new BufferAttribute(new Float32Array(corners * 3), 3);
+    attribute.setUsage(DynamicDrawUsage);
+    shape.setAttribute(name, attribute);
+  }
+  shape.setAttribute('uv', new BufferAttribute(new Float32Array(inThePicture), 2));
+  shape.setIndex(order);
+  return shape;
 }
 
 export function createButterflies(dependencies: ButterfliesDependencies): Butterflies {
   const { scene, random, groundHeight, home } = dependencies;
-  const rightWings = addInstances(scene, wingShape(1), whiteMaterial(DoubleSide), config.count);
-  const leftWings = addInstances(scene, wingShape(-1), whiteMaterial(DoubleSide), config.count);
+  const kinds = Array.from(
+    { length: config.count },
+    (_, i) => config.kinds[i % config.kinds.length],
+  );
+  const shape = createWings(kinds);
+  const mesh = new Mesh(
+    shape,
+    lightLeavesFromBothSides(
+      new MeshLambertMaterial({
+        map: new CanvasTexture(paintButterflies()),
+        alphaTest: 0.5,
+        side: DoubleSide,
+      }),
+      'butterflies',
+    ),
+  );
+  mesh.name = 'butterflies';
+  mesh.receiveShadow = true;
+  // (its corners move: three.js would hide it by where they were first)
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  const positions = shape.getAttribute('position') as BufferAttribute;
+  const normals = shape.getAttribute('normal') as BufferAttribute;
 
   const butterflies: Butterfly[] = [];
-  const colour = new Color();
   for (let i = 0; i < config.count; i++) {
     const place = mustFindPlace(
       'a butterfly',
@@ -76,21 +118,10 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
       paceVariation: within(random, config.paceVariation),
       climb: within(random, config.climb),
       wingPace: within(random, config.wingPace),
+      wing: config.wing[kinds[i]],
     });
-    colour.setHex(config.colours[i % config.colours.length]);
-    rightWings.setColorAt(i, colour);
-    leftWings.setColorAt(i, colour);
   }
-  coloursAreSet(rightWings);
-  coloursAreSet(leftWings);
 
-  const heading = new Euler();
-  const facing = new Quaternion();
-  const position = new Vector3();
-  const fullSize = new Vector3(1, 1, 1);
-  const bodyMatrix = new Matrix4();
-  const wingBeat = new Matrix4();
-  const wingMatrix = new Matrix4();
   const spot = { x: 0, z: 0 };
 
   function findSpot(butterfly: Butterfly, time: number): void {
@@ -105,34 +136,46 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
 
   return {
     update(time, daylight) {
+      mesh.visible = daylight >= config.outAboveDaylight;
+      if (!mesh.visible) return;
       for (let i = 0; i < butterflies.length; i++) {
         const butterfly = butterflies[i];
-        const { phase } = butterfly;
+        const { phase, wing } = butterfly;
         findSpot(butterfly, time);
-        const x = spot.x;
-        const z = spot.z;
+        const { x, z } = spot;
         findSpot(butterfly, time + SECONDS_AHEAD);
-        const yaw = Math.atan2(-(spot.z - z), spot.x - x);
+        const [aheadX, aheadZ] = [spot.x - x, spot.z - z];
+        const goes = Math.sqrt(aheadX * aheadX + aheadZ * aheadZ) || 1;
+        const [headX, headZ] = [aheadX / goes, aheadZ / goes];
         const y =
           groundHeight(x, z) +
           config.lowestFlight +
           butterfly.climb * (0.5 + 0.5 * Math.sin(0.4 * time + phase)) +
           0.15 * Math.sin(5 * time + phase);
-
-        facing.setFromEuler(heading.set(0, yaw, 0));
-        bodyMatrix.compose(position.set(x, y, z), facing, fullSize);
-        const wingAngle = 0.4 + 0.9 * Math.sin(time * butterfly.wingPace + phase);
-        wingMatrix.multiplyMatrices(bodyMatrix, wingBeat.makeRotationX(-wingAngle));
-        rightWings.setMatrixAt(i, wingMatrix);
-        wingMatrix.multiplyMatrices(bodyMatrix, wingBeat.makeRotationX(wingAngle));
-        leftWings.setMatrixAt(i, wingMatrix);
+        // It beats its wings in bursts, and between them glides with them half raised.
+        const beats = 0.55 + 0.45 * Math.sin(1.3 * time + 2 * phase);
+        const raised = 0.4 + 0.95 * beats * Math.sin(time * butterfly.wingPace + phase);
+        const [out, up] = [Math.cos(raised), Math.sin(raised)];
+        for (let each = 0; each < WINGS; each++) {
+          const side = each === 0 ? 1 : -1;
+          // (level and to its right, or its left)
+          const [asideX, asideZ] = [-headZ * side, headX * side];
+          for (let corner = 0; corner < CORNERS_OF_A_WING; corner++) {
+            const reaches = corner < 2 ? 0 : wing;
+            const ahead = (corner % 2 === 0 ? -0.5 : 0.5) * wing;
+            const at = (i * WINGS + each) * CORNERS_OF_A_WING + corner;
+            positions.setXYZ(
+              at,
+              x + headX * ahead + asideX * out * reaches,
+              y + up * reaches,
+              z + headZ * ahead + asideZ * out * reaches,
+            );
+            normals.setXYZ(at, -asideX * up, out, -asideZ * up);
+          }
+        }
       }
-      rightWings.instanceMatrix.needsUpdate = true;
-      leftWings.instanceMatrix.needsUpdate = true;
-
-      const areOut = daylight >= config.outAboveDaylight;
-      rightWings.visible = areOut;
-      leftWings.visible = areOut;
+      positions.needsUpdate = true;
+      normals.needsUpdate = true;
     },
   };
 }

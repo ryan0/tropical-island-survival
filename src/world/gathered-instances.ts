@@ -9,6 +9,7 @@ import {
   type Material,
 } from 'three';
 import { DISSOLVES_OVER, dissolvingByStipple, GOES_ATTRIBUTE } from './dissolving';
+import { drawnInTurn } from './nearest-first';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
 
@@ -167,7 +168,6 @@ export function gatherInstances(
     // (its instances are wherever the eye looks: three.js cannot know its bounds)
     mesh.frustumCulled = false;
     mesh.receiveShadow = whole.receiveShadow;
-    mesh.renderOrder = whole.renderOrder;
     // (its shape object is its own: tools/three-patches-plugin.ts)
     mesh.userData.keepsItsBindings = true;
     // (for whoever asks where the kind stands: what the mesh holds is what is in view)
@@ -184,6 +184,11 @@ export function gatherInstances(
       ? null
       : show(shapes.closeUp.shape, shapes.closeUp.material ?? whole.material, false);
   const onScreen = [full, simpler, farther, closeUp].filter((shown): shown is Shown => !!shown);
+
+  // The plants, nearest first, and how far off each is. The order is kept from one gathering to the
+  // next, when it is nearly right already.
+  const order = Uint16Array.from({ length: count }, (_, plant) => plant);
+  const distances = new Float32Array(count);
 
   // The simpler shape casts every plant's shadow: a shadow's dot on the ground is a hand across.
   // It is a mesh of its own, for a plant behind the eye casts one too, and is there only for the
@@ -208,6 +213,8 @@ export function gatherInstances(
 
   function put(shown: Shown, plant: number, gone: number, takesWhatIsLeft: boolean): void {
     const { mesh, goes, held } = shown;
+    // (the first put in a mesh is the nearest of those it holds)
+    if (held === 0) mesh.renderOrder = drawnInTurn(distances[plant]);
     const first = firstOf[plant];
     const own = firstOf[plant + 1] - first;
     copy(
@@ -240,10 +247,6 @@ export function gatherInstances(
     if (goes !== null) sendFirst(goes, held);
   }
 
-  // The plants, nearest first, and how far off each is. The order is kept from one gathering to the
-  // next, when it is nearly right already.
-  const order = Uint16Array.from({ length: count }, (_, plant) => plant);
-  const distances = new Float32Array(count);
   function sortByDistance(eye: Vector3): void {
     for (let plant = 0; plant < count; plant++) {
       const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;

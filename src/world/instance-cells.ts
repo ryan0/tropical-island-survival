@@ -18,6 +18,7 @@ import {
 } from './dissolving';
 import { mix, smoothstep } from '../core/maths';
 import { gatherInstances, type GatheredInstances, type ShadowsBox } from './gathered-instances';
+import { drawnInTurn } from './nearest-first';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
 import { cutHardForNow } from './plants/smooth-edges';
@@ -315,6 +316,14 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     return mesh;
   }
 
+  function putInTurn(cell: Cell, distance: number): void {
+    const turn = drawnInTurn(distance);
+    cell.full.renderOrder = turn;
+    if (cell.simpler !== null) cell.simpler.renderOrder = turn;
+    if (cell.farther !== null) cell.farther.renderOrder = turn;
+    if (cell.closeUp !== null) cell.closeUp.renderOrder = turn;
+  }
+
   /** Shows a square that is drawn only from a distance on, where another shape gives way to it. */
   function updateFarCell(cell: Cell, distance: number, shownBeyond: number): void {
     const cameIn = Math.min(1, Math.max(0, 1 + (distance - shownBeyond) / DISSOLVES_OVER));
@@ -327,6 +336,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   /** Shows the shape of one square that belongs at the eye's distance from it. */
   function updateCell(cell: Cell, cameraPosition: Vector3, areShadowsDue: boolean): void {
     const distance = cameraPosition.distanceTo(cell.middle) - cell.radius;
+    putInTurn(cell, distance);
     const goesByDistance =
       cell.goesBy.middle === cell.middle
         ? distance

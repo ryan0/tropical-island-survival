@@ -1,5 +1,6 @@
 import type { MeshLambertMaterial } from 'three';
 import type { Rgb } from '../../core/maths';
+import { SHADOW_ON_A_LEAF } from '../../core/shadow-reading';
 
 /**
  * How leaves take the light. three.js lights the back of a two-sided surface as if it faced the
@@ -24,6 +25,7 @@ export function lightLeavesFromBothSides(
 ): MeshLambertMaterial {
   const patchBefore = material.onBeforeCompile.bind(material);
   material.customProgramCacheKey = () => name;
+  material.defines = { ...material.defines, [SHADOW_ON_A_LEAF]: '' };
   material.onBeforeCompile = (shader, renderer) => {
     patchBefore(shader, renderer);
     if (through === null) {
@@ -67,6 +69,7 @@ export function lightLeavesInTheOpen(
 ): MeshLambertMaterial {
   const patchBefore = material.onBeforeCompile.bind(material);
   material.customProgramCacheKey = () => name;
+  material.defines = { ...material.defines, [SHADOW_ON_A_LEAF]: '' };
   material.onBeforeCompile = (shader, renderer) => {
     patchBefore(shader, renderer);
     const tint = `vec3(${through.join(',')})`;

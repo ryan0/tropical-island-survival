@@ -237,6 +237,7 @@ const waterMaterials = createWaterMaterials({
 const foamPicture = createFoamPicture({
   renderer,
   uniforms,
+  islandRadius: island.radius,
   waveDefines: waterMaterials.waveDefines,
 });
 const drawSwash = createSwashPicture({
@@ -844,13 +845,13 @@ function frame(now: number): void {
   seaAsSeen.hasNight = uniforms.uNight.value > 0;
   seaAsSeen.hasWake = wake.isSeenAt(time);
   waterMaterials.suit(seaAsSeen);
-  foamPicture?.update(Math.atan2(camera.position.z, camera.position.x));
   drawSwash?.();
 
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
   breaker.chooseDetail(shapesChosenFrom);
+  foamPicture?.update(camera);
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
   instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);

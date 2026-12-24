@@ -1,4 +1,4 @@
-import type { Triple } from '../../core/maths';
+import { FULL_TURN, type Triple } from '../../core/maths';
 import { createPlantShape, type DrawnIn, type PlantModel, type PlantShape } from './plant-shape';
 
 // A tree's frame of trunk and limbs, and the runs of wood it is laid in: curved tubes that wear a
@@ -130,6 +130,19 @@ const CORNERS_TO_A_RIDGE = { atArmsLength: 13, afar: 5 };
 
 const A_LENGTH_IS_SO_MANY_THICKNESSES = 0.9;
 const LENGTHS_TO_A_STRETCH_AT_MOST = 3;
+// (And where it bends, one for so much of its turning (radians), up to so many: with three to a
+// stretch, a trunk that leans one way and then the other did so at three corners, which show as
+// corners against the sky.)
+const A_LENGTH_TURNS_BY = 0.055;
+const LENGTHS_TO_A_BEND_AT_MOST = 8;
+/** A trunk that `isKnotty` swells and thins along its length by so much of its thickness, once in about so many of its thicknesses. */
+const KNOTS = { by: 0.05, apart: 7 } as const;
+/**
+ * A limb is so thick where it begins inside the wood it leaves, as a share of that wood's
+ * thickness, and thins to its own once it is out: begun at its own thickness, it stood out of
+ * the end of a pipe, "a visible collar".
+ */
+export const AS_THICK_AS_WHAT_IT_LEAVES = 0.96;
 /** In the simpler shape, for twenty paces off and more, a run of wood has this share of its sides, and never fewer than so many. */
 const SIDES_FROM_AFAR = { share: 0.55, atLeast: 4 };
 /** And in the shape for the furthest, seen from across the water, so many whatever it has. */
@@ -139,6 +152,10 @@ const unitOf = ([x, y, z]: Triple): Triple => {
   const length = Math.hypot(x, y, z) || 1;
   return [x / length, y / length, z / length];
 };
+
+/** The angle between two ways, each one long. */
+const between = (a: Triple, b: Triple): number =>
+  Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
 
 /**
  * The points of a curve through `points`, and how thick the wood is at each: it passes each
@@ -152,6 +169,7 @@ function alongACurve(
   leaves: Triple | undefined,
   lengthsAtMost: number,
   flutedBy: readonly number[],
+  isKnotty: boolean,
 ): { points: Triple[]; radii: number[]; flutedBy: number[] } {
   const last = points.length - 1;
   const heading = (at: number): Triple =>
@@ -159,6 +177,7 @@ function alongACurve(
       ? unitOf(leaves)
       : unitOf(way(points[Math.max(at - 1, 0)], points[Math.min(at + 1, last)]));
   const curve = { points: [points[0]], radii: [radii[0]], flutedBy: [flutedBy[0] ?? 0] };
+  let gone = 0;
   for (let at = 0; at < last; at++) {
     const from = points[at];
     const to = points[at + 1];
@@ -167,12 +186,19 @@ function alongACurve(
     // (a stretch longer than half its own thickness is in two lengths at least: a stout trunk's
     // stretches are short for their thickness, and in one length each its outline had corners)
     const atLeast = chord > 0.5 * thick ? 2 : 1;
-    const lengths = Math.min(
-      lengthsAtMost,
-      Math.max(atLeast, Math.round(chord / (A_LENGTH_IS_SO_MANY_THICKNESSES * thick))),
-    );
     const sets = heading(at);
     const arrives = heading(at + 1);
+    const straight = unitOf(way(from, to));
+    const turns = between(sets, straight) + between(straight, arrives);
+    const lengths = Math.max(
+      Math.min(
+        lengthsAtMost,
+        Math.max(atLeast, Math.round(chord / (A_LENGTH_IS_SO_MANY_THICKNESSES * thick))),
+      ),
+      lengthsAtMost < LENGTHS_TO_A_STRETCH_AT_MOST || chord < thick
+        ? 0
+        : Math.min(LENGTHS_TO_A_BEND_AT_MOST, Math.ceil(turns / A_LENGTH_TURNS_BY)),
+    );
     for (let piece = 1; piece <= lengths; piece++) {
       const t = piece / lengths;
       // (Hermite's curve, its ends' speeds the chord's length: it rounds a bend and overshoots none)
@@ -185,7 +211,15 @@ function alongACurve(
         h00 * from[1] + h10 * chord * sets[1] + h01 * to[1] + h11 * chord * arrives[1],
         h00 * from[2] + h10 * chord * sets[2] + h01 * to[2] + h11 * chord * arrives[2],
       ]);
-      curve.radii.push(radii[at] + (radii[at + 1] - radii[at]) * t);
+      const thinned = at === 0 && leaves !== undefined ? t * t * (3 - 2 * t) : t;
+      const radius = radii[at] + (radii[at + 1] - radii[at]) * thinned;
+      gone += chord / lengths;
+      // (not at its foot, whose rings say themselves how it swells, nor where it closes)
+      const isKnottyHere = isKnotty && chord > thick && at + 1 < last;
+      const swells = isKnottyHere
+        ? Math.sin((gone * FULL_TURN) / (KNOTS.apart * thick)) * Math.sin(Math.PI * t)
+        : 0;
+      curve.radii.push(radius * (1 + KNOTS.by * swells));
       const fluted = flutedBy[at] ?? 0;
       curve.flutedBy.push(fluted + ((flutedBy[at + 1] ?? 0) - fluted) * t);
     }
@@ -343,6 +377,7 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
         leaves,
         thin?.lengthsAtMost ?? LENGTHS_TO_A_STRETCH_AT_MOST,
         flutes?.by ?? [],
+        flutes?.narrows !== undefined,
       );
       // (the simpler shape, for twenty paces off and more, has no corner on every root's crest:
       // that was six thousand triangles a frame for what is four dots wide. Nor has it every ring
@@ -517,14 +552,18 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
         fork,
         closedBetween(firstBend, fork, secondBends, limbAtFork * forks.runsOn),
       ],
-      [...frame.radii.first, limbAtFork * forks.closesTo],
+      [
+        trunkAtFork * AS_THICK_AS_WHAT_IT_LEAVES,
+        ...frame.radii.first.slice(1),
+        limbAtFork * forks.closesTo,
+      ],
       true,
       setsOut(trunksWay, frame.fork, firstBend),
     );
     ends.forEach((end, which) => {
       run(
         [pastIt(firstBend, fork, -limbAtFork * forks.beginsInside), secondBends[which], end],
-        frame.radii.second,
+        [limbAtFork * AS_THICK_AS_WHAT_IT_LEAVES, ...frame.radii.second.slice(1)],
         true,
         setsOut(way(firstBend, fork), fork, secondBends[which]),
       );

@@ -1,7 +1,6 @@
 import { createCanvas } from '../../core/canvas';
 import type { Rgb } from '../../core/maths';
 import { readPicture } from '../../core/read-picture';
-import atollFern from './pictures/atoll-fern.webp';
 import coconutHusk from './pictures/coconut-husk.webp';
 import beachCreeper from './pictures/beach-creeper.webp';
 import beachPea from './pictures/beach-pea.webp';
@@ -59,11 +58,9 @@ export interface PlantPhotographs {
   coconutBark: HTMLImageElement;
   /** The band of root stubs at a palm's foot (root-stubs.ts). */
   coconutRoots: HTMLImageElement;
-  /** One whole frond of the atoll's fern flat on, its stalk at the left and its tip at the right, cut out (atoll-fern.ts reads it). */
-  atollFern: HTMLImageElement;
   /** A stretch of a weathered coconut's husk, its fibres upright; it runs on into itself across its width (things-on-the-ground.ts lays it round a nut). */
   coconutHusk: HTMLImageElement;
-  /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower (spider-lily.ts reads it). */
+  /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower, which is not read (spider-lily.ts). */
   crinum: HTMLImageElement;
   /** A stretch of a branch the sea and the sun have bleached, its grain and cracks upright; it runs on into itself both ways (things-on-the-ground.ts lays it round a limb and along it). */
   driftwood: HTMLImageElement;
@@ -95,7 +92,6 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     coconutBark,
     coconutRoots,
     crinum,
-    atollFern,
     coconutHusk,
     beachPea,
     driftwood,

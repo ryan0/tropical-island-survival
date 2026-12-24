@@ -203,9 +203,6 @@ export const plantsConfig = {
     // dead leaf's olive, and no lighter. At 0.7 1.0 0.82, and lighter, it was a parrot's green
     // among the browns; at 0.8 0.98 0.74 still "one saturated green", bright in deep shade)
     fallenLeafStillGreen: [0.86, 0.96, 0.72],
-    // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
-    // (measured in the grove it was half as green again beside its red as the plant's photograph, with a third of its blue)
-    atollFern: [0.68, 0.6, 0.44],
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
@@ -308,7 +305,7 @@ export const plantsConfig = {
         down: 0.19,
         share: 0.7,
         deepened: 7,
-        stain: [0.86, 0.94, 0.8],
+        stain: [0.7, 0.7, 0.63],
       },
       evened: 0,
     },

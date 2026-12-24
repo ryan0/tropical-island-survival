@@ -92,7 +92,7 @@ export function barkLaidWithoutRepeating(
           ...(broad.stain === undefined
             ? []
             : [
-                `texelColor.rgb *= mix( vec3( 1.0 ), vec3( ${broad.stain.join(', ')} ), smoothstep( 0.95, 0.6, broadBark ) );`,
+                `texelColor.rgb *= mix( vec3( 1.0 ), vec3( ${broad.stain.join(', ')} ), smoothstep( 0.85, 0.6, broadBark + 1.6 * ( dot( texelColor.rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)} - 1.0 ) ) );`,
               ]),
           `texelColor.rgb *= mix( 1.0, broadBark, ${broad.share.toFixed(2)} );`,
           ...(hasNuts

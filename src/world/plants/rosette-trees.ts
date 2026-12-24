@@ -5,6 +5,7 @@ import { createPlantShape, type PlantModel } from './plant-shape';
 import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
 import type { SprigOutline } from './sprig-outlines';
 import {
+  AS_THICK_AS_WHAT_IT_LEAVES,
   closedBetween,
   createWoodRuns,
   frameWood,
@@ -197,10 +198,9 @@ const HELIOTROPE: RosetteTree = {
       branchGroups: 3,
       forksAt: { branch: 0.4, twig: 0.72 },
       thick: { stem: 0.035, branch: 0.02, twig: 0.009, tip: 0.006 },
-      // (the grey of its limbs' bark: a warm brown, its twigs were another tree's; and with
-      // less blue than a grey, for the blue its leaves' tint gives the whole crown, under which
-      // they were "navy wires")
-      shade: [0.67, 0.77, 0.8],
+      // (its limbs' bark: a weathered grey buff. The blue its leaves' tint gives the whole crown, and
+      // the blue of the light in its shade, make grey wood "navy wires", "smooth grey pipes".)
+      shade: [0.92, 0.95, 0.84],
       rootedBelow: 0,
       footInwards: 0,
       // (they do not turn up into their rosettes, as a shrub's do at arm's length; but
@@ -534,8 +534,8 @@ const GROVE_WOOD = {
   },
   // A limb goes out and up in three reaches, bowing a little to one side on the way (a straight
   // one is a candlestick's): so thick at each, as shares of its stem's thickness, and at its end.
-  limb: { thick: [0.6, 0.42, 0.27], atEnd: 0.07, sides: 6, round: 2, bows: 0.6 },
-  forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
+  limb: { thick: [0.42, 0.27], atEnd: 0.07, sides: 6, round: 2, bows: 0.6 },
+  forks: { runsOn: 0.9, closesTo: 0.15, beginsInside: 1.1 },
   metresAlong: 0.42,
 };
 
@@ -708,7 +708,11 @@ function groveWood(shape: GroveShape): PlantModel {
     const atFork = stem.radius * stems.thick[3];
     run(
       [pastIt(stem.knee, stem.fork, -atFork * forks.beginsInside), ...points],
-      [...limbs.thick.map((share) => stem.radius * share), limbs.atEnd],
+      [
+        atFork * AS_THICK_AS_WHAT_IT_LEAVES,
+        ...limbs.thick.map((share) => stem.radius * share),
+        limbs.atEnd,
+      ],
       limbs.sides,
       limbs.round,
       way(stem.knee, stem.fork),

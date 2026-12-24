@@ -285,6 +285,11 @@ export const seaConfig = {
     upBeach: 6,
     /** The longest a step may be, in seconds: after longer than that the foam starts afresh. */
     longestStep: 0.5,
+    /**
+     * It is a third as many dots as a phone's screen, each of them asked for the waves: so while none of it is in view it is
+     * drawn again only after so many seconds, and where the nearest in view lies `beyond` so many metres, after so many.
+     */
+    drawnAgainAfter: { unseen: 0.1, farOff: { beyond: 42, seconds: 0.03 } },
   },
 
   /** The breaker's own mesh (breaker.ts). */

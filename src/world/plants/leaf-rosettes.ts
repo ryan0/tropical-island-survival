@@ -365,7 +365,8 @@ export function createFallenLeaf(kind: RosetteLeaf, curls: number): BufferGeomet
 
 /**
  * A berry as it is seen from a step away: five sides, a top and a bottom, lit as a ball is and
- * darker underneath. (Of eight flat faces, as a bead is, a white one was a square in the air.)
+ * darker underneath. (Of eight flat faces, a white one was a square in the air.) `isOpenBelow`
+ * leaves out its bottom, for a bud among others.
  */
 export function addBerry(
   gathered: Gathered,
@@ -373,6 +374,7 @@ export function addBerry(
   radius: number,
   colour: Triple,
   readAt: readonly [u: number, v: number],
+  isOpenBelow = false,
 ): void {
   const RINGS = [
     [1, 0],
@@ -400,48 +402,7 @@ export function addBerry(
     face(corner(0, 0), corner(1, side + 1), corner(1, side));
     face(corner(1, side), corner(1, side + 1), corner(2, side));
     face(corner(1, side + 1), corner(2, side + 1), corner(2, side));
-    face(corner(2, side), corner(2, side + 1), corner(3, 0));
-  }
-}
-
-/** A bead or a bud: eight faces of one colour, each lit as it faces. */
-export function addBead(
-  gathered: Gathered,
-  [x, y, z]: Triple,
-  radius: number,
-  colour: Triple,
-  readAt: readonly [u: number, v: number],
-): void {
-  const ends: readonly Triple[] = [
-    [x, y + radius, z],
-    [x, y - radius, z],
-  ];
-  const round: readonly Triple[] = [
-    [x + radius, y, z],
-    [x, y, z + radius],
-    [x - radius, y, z],
-    [x, y, z - radius],
-  ];
-  for (const end of ends) {
-    for (let side = 0; side < 4; side++) {
-      const a = round[side];
-      const b = round[(side + 1) % 4];
-      const normal: Triple = [
-        (a[0] + b[0] + end[0]) / 3 - x,
-        (a[1] + b[1] + end[1]) / 3 - y,
-        (a[2] + b[2] + end[2]) / 3 - z,
-      ];
-      addPlain(
-        gathered,
-        [
-          [end, colour],
-          [a, colour],
-          [b, colour],
-        ],
-        normal,
-        readAt,
-      );
-    }
+    if (!isOpenBelow) face(corner(2, side), corner(2, side + 1), corner(3, 0));
   }
 }
 

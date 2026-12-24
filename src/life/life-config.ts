@@ -156,7 +156,10 @@ export const lifeConfig = {
     lowestGround: 1.9,
     reachFromHome: 50,
     tries: 3000,
-    colours: [0xff8c1a, 0xffe14a, 0x4aa3ff, 0xffffff, 0xff5fa0],
+    /** Which kinds, by number (butterfly-picture.ts): the blue moon most often, as on most atolls. */
+    kinds: [0, 1, 2, 0, 3],
+    /** How far one wing of each kind reaches (m). */
+    wing: [0.048, 0.056, 0.032, 0.021],
     /** Each one's own multiple of the pace it wanders at. */
     paceVariation: [0.6, 1.2],
     /** It flies between this far above the ground and that much higher again. */

@@ -1,3 +1,5 @@
+import { paintFernFronds } from './atoll-fern-picture';
+import { withItsPetals } from './spider-lily';
 import {
   CanvasTexture,
   Color,
@@ -796,23 +798,11 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const driftwoodSticks = scannedWood(photographs.driftwoodSticks, 'the sticks of driftwood');
   /** What a plant built of its own cut-out photograph is drawn with, and its shadow. */
   function cutOutLook(
-    photograph: HTMLImageElement,
-    tone: Rgb,
+    cutOut: HTMLCanvasElement,
     name: string,
     leastLight: number,
-    blueOfGreen = 0,
-    softened: { by: number; rows: readonly [number, number] } | null = null,
   ): Pick<PlantPart, 'material' | 'shadowMaterial'> {
-    const toned = tonedPicture(
-      photograph,
-      photograph.naturalWidth,
-      photograph.naturalHeight,
-      tone,
-      blueOfGreen,
-    );
-    const picture = new CanvasTexture(
-      softened === null ? toned : softenedPicture(toned, softened.by, softened.rows),
-    );
+    const picture = new CanvasTexture(cutOut);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return {
@@ -837,22 +827,25 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       }),
     };
   }
-  // The spider lily's own picture: a stretch of its leaf, and a head of its flowers cut out.
+  // The spider lily's own picture: a stretch of its leaf, and the white of its petals.
   const lily = cutOutLook(
-    photographs.crinum,
-    plantsConfig.tones.crinum,
+    withItsPetals(
+      softenedPicture(
+        tonedPicture(
+          photographs.crinum,
+          photographs.crinum.naturalWidth,
+          photographs.crinum.naturalHeight,
+          plantsConfig.tones.crinum,
+          plantsConfig.blueOfGreen.crinum,
+        ),
+        plantsConfig.softened.crinum.by,
+        plantsConfig.softened.crinum.rows,
+      ),
+    ),
     'spider lily',
     plantsConfig.leastLightOnALeaf.pale,
-    plantsConfig.blueOfGreen.crinum,
-    plantsConfig.softened.crinum,
   );
-  // The atoll fern's: one whole frond.
-  const fern = cutOutLook(
-    photographs.atollFern,
-    plantsConfig.tones.atollFern,
-    'atoll fern',
-    plantsConfig.leastLightOnALeaf.fern,
-  );
+  const fern = cutOutLook(paintFernFronds(), 'atoll fern', plantsConfig.leastLightOnALeaf.fern);
   // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.
   const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, dependencies.uniforms);
   // A frond on the ground is dead, and wears a dead frond's own picture.
