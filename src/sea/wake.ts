@@ -1,5 +1,5 @@
 import { Vector4 } from 'three';
-import { clamp, smoothstep } from '../core/maths';
+import { clamp, lengthOfSides, smoothstep } from '../core/maths';
 import type { SharedUniforms } from '../core/shared-uniforms';
 import { seaConfig } from './sea-config';
 
@@ -86,7 +86,7 @@ export function createWake({ uniforms, player }: WakeDependencies): Wake {
 
       const sinceStepX = position.x - lastStep.x;
       const sinceStepZ = position.z - lastStep.z;
-      const sinceStep = Math.hypot(sinceStepX, sinceStepZ);
+      const sinceStep = lengthOfSides(sinceStepX, sinceStepZ);
       if (sinceStep < nextStride) return;
 
       lastStep.x = position.x;
@@ -99,7 +99,7 @@ export function createWake({ uniforms, player }: WakeDependencies): Wake {
       // (Not flying over the water, nor with the eye under it: a diver cuts no surface.)
       const isInWater = !player.isFlying && !player.isIntroRunning && position.y > seaLevel;
       const [from, fullFrom] = config.fromDepth;
-      const speed = dt > 0 ? Math.hypot(movedX, movedZ) / dt : 0;
+      const speed = dt > 0 ? lengthOfSides(movedX, movedZ) / dt : 0;
       const strength =
         (isInWater ? smoothstep(from, fullFrom, depth) : 0) *
         clamp(speed / config.fullAtSpeed, 0, 1);

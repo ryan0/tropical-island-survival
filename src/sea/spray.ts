@@ -1,5 +1,5 @@
 import { Vector3, type PerspectiveCamera, type Scene } from 'three';
-import { pixelsPerMetreAtAMetre } from '../core/maths';
+import { lengthOfSides, pixelsPerMetreAtAMetre } from '../core/maths';
 import type { Random } from '../core/random';
 import {
   createBubblePlumes,
@@ -223,7 +223,7 @@ export function createSpray(dependencies: SprayDependencies): Spray {
     for (let i = 0; i < obstacles.length; i++) {
       const obstacle = obstacles[i];
       const { x, z } = camera.position;
-      if (Math.hypot(obstacle.x - x, obstacle.z - z) > hitting.lookedAtWithin) {
+      if (lengthOfSides(obstacle.x - x, obstacle.z - z) > hitting.lookedAtWithin) {
         surfaceBefore[i] = undefined;
         continue;
       }
@@ -249,7 +249,7 @@ export function createSpray(dependencies: SprayDependencies): Spray {
       const { time, dt } = frame;
       const cameraX = camera.position.x;
       const cameraZ = camera.position.z;
-      const cameraDistance = Math.hypot(cameraX, cameraZ);
+      const cameraDistance = lengthOfSides(cameraX, cameraZ);
       const cameraDirection = Math.atan2(cameraZ, cameraX);
       // Breaking water is looked for round the stretch of reef the camera faces, not only
       // beside it.

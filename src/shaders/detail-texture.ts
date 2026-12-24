@@ -5,7 +5,7 @@ import {
   RGBAFormat,
   RepeatWrapping,
 } from 'three';
-import { FULL_TURN, wrap } from '../core/maths';
+import { FULL_TURN, lengthOfSides, wrap } from '../core/maths';
 
 const SIZE = 256;
 const DOTS = SIZE * SIZE;
@@ -53,7 +53,7 @@ function createSmallWaves(random: Random): SmallWaves {
     let countAcross = Math.round(crestsPerTile * Math.cos(direction));
     const countDown = Math.round(crestsPerTile * Math.sin(direction));
     if (!countAcross && !countDown) countAcross = 2;
-    const amplitude = Math.pow(Math.hypot(countAcross, countDown), -1.7);
+    const amplitude = Math.pow(lengthOfSides(countAcross, countDown), -1.7);
     const phase = random() * FULL_TURN;
 
     for (let x = 0; x < SIZE; x++) {

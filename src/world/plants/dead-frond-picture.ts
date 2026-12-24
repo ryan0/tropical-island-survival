@@ -3,6 +3,7 @@ import { createCanvas } from '../../core/canvas';
 import { createRandomStreams, type Random } from '../../core/random';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { FROND_CUTOFF } from './palm-pictures';
+import { lengthOfSides } from '../../core/maths';
 
 // The picture a palm's frond wears once it has fallen (things-on-the-ground.ts): one frond, its
 // foot on the left. A living frond's leaflets are an even comb, and a dead frond that wore the
@@ -173,7 +174,7 @@ function paintLeaflet(
   const tipX = x + (length * Math.cos(angle)) / METRES_A_DOT.along;
   const tipY = ribY + (side * length * Math.sin(angle)) / METRES_A_DOT.across;
   // Its middle line, bowed to one side; and half its width, which tapers to its point.
-  const reach = Math.hypot(tipX - x, tipY - ribY);
+  const reach = lengthOfSides(tipX - x, tipY - ribY);
   const bowX = (-(tipY - ribY) / reach) * bend * reach;
   const bowY = ((tipX - x) / reach) * bend * reach;
   const STEPS = 6;

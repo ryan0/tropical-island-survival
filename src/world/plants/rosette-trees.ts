@@ -12,6 +12,7 @@ import {
   way,
   type TreeFrame,
 } from './tree-frames';
+import { lengthOfSides } from '../../core/maths';
 
 // The trees whose leaves stand in rosettes at their twigs' ends. Each is two models: its frame
 // of trunk and limbs, drawn with bark of its own cut from a photograph (plants.ts draws it as a
@@ -666,7 +667,7 @@ function groveWood(shape: GroveShape): PlantModel {
       foot[1] + up,
       foot[2] + ((shin[2] - foot[2]) * up) / (shin[1] - foot[1]),
     ];
-    const fromTheClumpsMiddle = Math.hypot(foot[0], foot[2]);
+    const fromTheClumpsMiddle = lengthOfSides(foot[0], foot[2]);
     run(
       [
         [foot[0], foot[1] - stems.underGround, foot[2]],

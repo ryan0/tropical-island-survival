@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
 
 // A rosette of a plant's own leaves round a twig's end, for the rosettes within a few metres of
@@ -163,7 +163,7 @@ function addLeaf(
   // (the half of the picture's leaf that is read for both of ours: the one to the left of the
   // way it grows, or the other)
   const half = picture.readsOtherHalf === true ? -1 : 1;
-  const pictureLength = Math.hypot(alongX, alongY);
+  const pictureLength = lengthOfSides(alongX, alongY);
   const cosOut = Math.cos(out);
   const sinOut = Math.sin(out);
   // The rows across the leaf, stalk to tip: its midrib and its two edges.

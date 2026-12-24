@@ -1,4 +1,4 @@
-import { FULL_TURN, smoothstep } from '../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import type { GroundHeight, IslandRadius } from './landmarks';
 import { worldConfig } from './world-config';
 
@@ -82,9 +82,9 @@ export function createIsletZones(
     return Math.floor((turns - Math.floor(turns)) * DIRECTIONS) % DIRECTIONS;
   };
   const behindOceanBeach = (x: number, z: number): number =>
-    oceanBeachBack[indexOf(x, z)] - Math.hypot(x, z);
+    oceanBeachBack[indexOf(x, z)] - lengthOfSides(x, z);
   const behindLagoonBeach = (x: number, z: number): number =>
-    Math.hypot(x, z) - lagoonBeachBack[indexOf(x, z)];
+    lengthOfSides(x, z) - lagoonBeachBack[indexOf(x, z)];
 
   const { grove } = config;
   return {
@@ -104,7 +104,7 @@ export function createIsletZones(
       );
     },
     grove(x, z) {
-      const fromCentre = Math.hypot(x, z);
+      const fromCentre = lengthOfSides(x, z);
       const direction = Math.atan2(z, x);
       // Its edge wanders in and out by a few metres, so that it is no arc of a ring.
       const wander = grove.edgeWanders * Math.sin(x * 0.19 + 1.3 * Math.sin(z * 0.23));
@@ -121,7 +121,7 @@ export function createIsletZones(
     },
     palmStand(x, z) {
       const { alongAStand, alongAPatch, turned, gapBelow, standAbove } = config.palmStands;
-      const fromCentre = Math.hypot(x, z);
+      const fromCentre = lengthOfSides(x, z);
       const along = Math.atan2(z, x) * fromCentre;
       const broad = Math.sin((along / alongAStand) * FULL_TURN + turned + 0.9 * Math.sin(z * 0.07));
       const fine = Math.sin((along / alongAPatch) * FULL_TURN + 1.3 * Math.sin(fromCentre * 0.11));

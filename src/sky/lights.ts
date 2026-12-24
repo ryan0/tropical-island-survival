@@ -6,7 +6,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
-import { mix, smoothstep } from '../core/maths';
+import { lengthOfSides, mix, smoothstep } from '../core/maths';
 import type { ShadowsBox } from '../world/gathered-instances';
 import { lightsConfig } from './lights-config';
 
@@ -134,7 +134,7 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
   function placeBoxAhead(half: number): void {
     const position = camera.position;
     camera.getWorldDirection(cameraLook);
-    const alongGround = Math.hypot(cameraLook.x, cameraLook.z);
+    const alongGround = lengthOfSides(cameraLook.x, cameraLook.z);
     const ahead = Math.min(
       half * shadows.furthestAheadShare,
       cameraLook.y < shadows.lookDownLimit

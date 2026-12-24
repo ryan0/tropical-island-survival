@@ -1,6 +1,7 @@
 import { createSpells, type Spells } from '../core/spells';
 import { cloudsConfig } from './clouds-config';
 import { skyConfig } from './sky-config';
+import { lengthOfSides } from '../core/maths';
 
 export interface Weather {
   /** 0 a clear sky to 1 the full field of cloud. */
@@ -15,7 +16,7 @@ export interface Weather {
 /** The way the wind blows, level and of unit length (x, z): the way the clouds drift. */
 export function windDirection(): [number, number] {
   const [x, z] = cloudsConfig.drift;
-  return [x / Math.hypot(x, z), z / Math.hypot(x, z)];
+  return [x / lengthOfSides(x, z), z / lengthOfSides(x, z)];
 }
 
 export function createWeather(): Weather {

@@ -12,7 +12,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { SharedUniforms } from '../core/shared-uniforms';
-import { FULL_TURN } from '../core/maths';
+import { FULL_TURN, lengthOfSides } from '../core/maths';
 import { waterConfig } from './water-config';
 
 // Which part of the view, from its left to its right, any of the sea shows in past the land and its
@@ -217,7 +217,7 @@ export function createSeaInView(dependencies: SeaInViewDependencies): SeaInView 
     const slopeAcross = slopeUp * camera.aspect;
     // How far a line of sight a metre long along the way the eye looks goes over the ground, in the
     // view's top row and in its bottom one: a way over the ground crosses the two in different places.
-    const level = Math.hypot(looks.x, looks.z);
+    const level = lengthOfSides(looks.x, looks.z);
     const inTopRow = level - slopeUp * looks.y;
     const inBottomRow = level + slopeUp * looks.y;
     if (Math.min(inTopRow, inBottomRow) < config.steepest) return false;

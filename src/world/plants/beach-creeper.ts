@@ -1,4 +1,4 @@
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
@@ -138,7 +138,7 @@ const cellCorner = (cell: number): readonly [number, number] => [
 /** Two level directions square to a way of facing that is mostly up, turned by `turn`. */
 function planeOf([nx, ny, nz]: Triple, turn: number): { across: Triple; along: Triple } {
   // (x made square to the normal, then z as the normal crossed with it)
-  const tl = Math.hypot(ny, nx) || 1;
+  const tl = lengthOfSides(ny, nx) || 1;
   const tx = ny / tl;
   const ty = -nx / tl;
   const bx = -nz * ty;
@@ -207,7 +207,7 @@ function addStalk(
   [x, y, z]: Triple,
 ): void {
   // (its width lies across the way it leans, or any level way if it stands straight up)
-  const leans = Math.hypot(x - fromX, z - fromZ);
+  const leans = lengthOfSides(x - fromX, z - fromZ);
   const sideX = leans < 1e-4 ? stalkWidth : (-(z - fromZ) / leans) * stalkWidth;
   const sideZ = leans < 1e-4 ? 0 : ((x - fromX) / leans) * stalkWidth;
   const a: Corner = [fromX - sideX, fromY, fromZ - sideZ, 0.1, 0, 0, 1, 0, stalkShade];
@@ -253,7 +253,7 @@ function leaning(random: Random, leans: number): Triple {
   const slope = random() * leans;
   const x = Math.cos(way) * slope;
   const z = Math.sin(way) * slope;
-  const length = Math.hypot(x, 1, z);
+  const length = lengthOfSides(x, 1, z);
   return [x / length, 1 / length, z / length];
 }
 

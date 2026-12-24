@@ -1,4 +1,4 @@
-import { mix, smoothstep } from '../../core/maths';
+import { lengthOfSides, mix, smoothstep } from '../../core/maths';
 import { createGroundNoise } from '../ground-noise';
 import type { GroundHeight, Point } from '../landmarks';
 import type { CoverPattern } from '../reef/coral-cover';
@@ -36,7 +36,7 @@ const { beds, square: side, reach, clearOfHeads } = seaPlantsConfig;
 const DEPTH_EDGE = 0.35;
 
 const isByHead = (head: CoralHead, x: number, z: number) =>
-  Math.hypot(x - head.x, z - head.z) < head.radius * clearOfHeads;
+  lengthOfSides(x - head.x, z - head.z) < head.radius * clearOfHeads;
 
 /** The beds' own pattern: broad patches with ragged edges, and holes and tongues in those. */
 function pattern(x: number, z: number): number {
@@ -82,7 +82,7 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
     const onRock = isLagoon ? 0 : smoothstep(0.05, 0.3, zones.reefHighGround(x, z));
     let clear = 1;
     for (const head of heads) {
-      const out = Math.hypot(x - head.x, z - head.z) / head.radius;
+      const out = lengthOfSides(x - head.x, z - head.z) / head.radius;
       if (out < clearOfHeads + 0.3) {
         clear = Math.min(clear, smoothstep(clearOfHeads, clearOfHeads + 0.3, out));
       }

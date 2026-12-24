@@ -1,5 +1,5 @@
 import { Color, Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import { FULL_TURN, smoothstep, type Rgb } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Rgb, smoothstep } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { IslandShape } from '../island-shape';
 import type { Landmarks } from '../landmarks';
@@ -267,9 +267,9 @@ function isOutOfTheWay(landmarks: Landmarks, x: number, z: number, size: number)
   ) {
     return false;
   }
-  if (Math.hypot(x - hut.x, z - hut.z) < CLEARANCE.hut + size) return false;
+  if (lengthOfSides(x - hut.x, z - hut.z) < CLEARANCE.hut + size) return false;
   if (landmarks.pathDistance(x, z) < CLEARANCE.path + size) return false;
-  if (Math.hypot(x - fire.x, z - fire.z) < CLEARANCE.fire + size) return false;
+  if (lengthOfSides(x - fire.x, z - fire.z) < CLEARANCE.fire + size) return false;
   return !(
     x > home.x - HOME_BEACH.west - size &&
     x < home.x + HOME_BEACH.east + size &&
@@ -333,7 +333,7 @@ export function createRockPlacer(
       size > SURF.smallestSize &&
       ground > SURF.deepestGround &&
       ground < SURF.highestGround &&
-      Math.hypot(x, z) > island.radius(Math.atan2(z, x)) - SURF.furthestInsideShore
+      lengthOfSides(x, z) > island.radius(Math.atan2(z, x)) - SURF.furthestInsideShore
     );
   }
 

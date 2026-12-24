@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { ROSETTE_SHAPES } from './leaf-rosettes';
 import { SPRIG_CELL_SHOWS } from './rosette-pictures';
+import { lengthOfSides } from '../../core/maths';
 
 // How far the leaves in a sprig's picture reach, for its card to be cut to.
 //
@@ -86,7 +87,7 @@ function outlineOf(places: readonly Reached[], count: number): OutlinePoint[] {
     const fromY = ways[side][1] * outBy[side];
     const alongX = ways[next][0] * outBy[next] - fromX;
     const alongY = ways[next][1] * outBy[next] - fromY;
-    const length = Math.hypot(alongX, alongY);
+    const length = lengthOfSides(alongX, alongY);
     return beside[side].reduce(
       (nearest, { x, y }) =>
         Math.min(nearest, (alongX * (y - fromY) - alongY * (x - fromX)) / length),

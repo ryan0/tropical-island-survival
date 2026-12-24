@@ -3,7 +3,7 @@
 // camera, which dims the sun's lamp and its glare. The two must change together.
 // Distances are kilometres.
 
-import { mix, smoothstep, wrap } from '../core/maths';
+import { lengthOfSides, mix, smoothstep, wrap } from '../core/maths';
 import { NOISE_PICTURE_WIDTH, NOISE_TILE } from './cloud-noise';
 import { cloudsConfig } from './clouds-config';
 
@@ -179,7 +179,7 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
     const cumulusMap = readWeatherMap(u, v, WEATHER_CHANNEL.cumulus);
     const towerMap = readWeatherMap(u, v, WEATHER_CHANNEL.towers);
     const heightMap = readWeatherMap(u, v, WEATHER_CHANNEL.height);
-    const far = Math.hypot(x, z);
+    const far = lengthOfSides(x, z);
     const cover = moment.cloudCover;
 
     // Cloud that drifts into the lane the sun sets down, or the one it rises up, thins away, so

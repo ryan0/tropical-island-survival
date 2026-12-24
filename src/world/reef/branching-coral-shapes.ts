@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, mix, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
 import {
   addBall,
@@ -23,7 +23,7 @@ const GROWING_TIP: Triple = [1.5, 1.42, 1.56];
 const DEEP_INSIDE = 0.4;
 
 function towards(from: Triple, way: Triple, length: number): Triple {
-  const size = Math.hypot(...way);
+  const size = lengthOfSides(...way);
   return [
     from[0] + (way[0] / size) * length,
     from[1] + (way[1] / size) * length,

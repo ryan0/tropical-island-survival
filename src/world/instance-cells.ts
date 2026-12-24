@@ -16,7 +16,7 @@ import {
   GOES_ATTRIBUTE,
   setGoes,
 } from './dissolving';
-import { mix, smoothstep } from '../core/maths';
+import { lengthOfSides, mix, smoothstep } from '../core/maths';
 import { gatherInstances, type GatheredInstances, type ShadowsBox } from './gathered-instances';
 import { drawnInTurn } from './nearest-first';
 import { withCornersShared } from './shared-corners';
@@ -473,7 +473,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
           const at = instance * NUMBERS_IN_A_MATRIX;
           radius = Math.max(
             radius,
-            Math.hypot(
+            lengthOfSides(
               matrices[at + X] - middle.x,
               matrices[at + Y] - middle.y,
               matrices[at + Z] - middle.z,

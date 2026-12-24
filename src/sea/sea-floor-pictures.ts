@@ -13,7 +13,7 @@ import {
   breakDepth3,
   swellSpeed,
 } from 'virtual:wave-timing';
-import { FULL_TURN, smoothstep, wrap } from '../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep, wrap } from '../core/maths';
 import type { GroundHeight } from '../world/landmarks';
 import { howWellFollowed, type ArrivalAt } from './crest-rays';
 import { seaConfig } from './sea-config';
@@ -195,7 +195,7 @@ function arrivalTimes(
       const x = metresAt(column);
       const z = metresAt(row);
       const direction = Math.atan2(z, x);
-      const outsideLine = Math.hypot(x, z) - breakLineFromCentre(direction);
+      const outsideLine = lengthOfSides(x, z) - breakLineFromCentre(direction);
       arrival[row * size + column] += latenessInBays(outsideLine, direction);
     }
   }
@@ -220,7 +220,7 @@ function timesSinceCrossing(depth: Float32Array, arrival: Float32Array): Float32
       const alongRow = arrival[at + (column < last ? 1 : 0)] - arrival[at - (column > 0 ? 1 : 0)];
       const alongColumn =
         arrival[at + (row < last ? size : 0)] - arrival[at - (row > 0 ? size : 0)];
-      const length = Math.hypot(alongRow, alongColumn);
+      const length = lengthOfSides(alongRow, alongColumn);
       if (length < 1e-9) continue;
       stepColumns[at] = (alongRow / length) * DOTS_A_STEP;
       stepRows[at] = (alongColumn / length) * DOTS_A_STEP;

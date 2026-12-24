@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, mix, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type RandomStreams } from '../../core/random';
 import { createMouldedMesh, times, type MouldedMesh } from '../moulded-mesh';
 import { finishedCoral, type Surface } from './coral-mesh';
@@ -176,7 +176,7 @@ function thicket(random: Random): BufferGeometry {
     const outwards = Math.sqrt((stem + 0.5) / THICKET.stems);
     const lean = mix(THICKET.leans[0], THICKET.leans[1], outwards) * 0.8;
     const length = within(random, THICKET.lengths);
-    const upright = length / Math.hypot(1, lean);
+    const upright = length / lengthOfSides(1, lean);
     const root = 0.09 * outwards;
     const at = (share: number): Triple => {
       const out = root + upright * lean * share;
@@ -192,7 +192,7 @@ function thicket(random: Random): BufferGeometry {
         Math.sin(around) + Math.sin(angle) * lean * 0.4,
       ];
       const up = 0.62 + 0.3 * share;
-      const size = reach / Math.hypot(outX, up, outZ);
+      const size = reach / lengthOfSides(outX, up, outZ);
       const tip: Triple = [from[0] + outX * size, from[1] + up * size, from[2] + outZ * size];
       addSpike(from, tip, THICKET.thick.side, 0.55 + 0.3 * share);
     }

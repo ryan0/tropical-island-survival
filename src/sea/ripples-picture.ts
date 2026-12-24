@@ -5,7 +5,7 @@ import {
   RGBAFormat,
   RepeatWrapping,
 } from 'three';
-import { FULL_TURN, wrap } from '../core/maths';
+import { FULL_TURN, lengthOfSides, wrap } from '../core/maths';
 import type { Random } from '../core/random';
 import { seaConfig } from './sea-config';
 
@@ -104,7 +104,7 @@ function raiseWaves(random: Random): Sea {
   const slopesLater = emptyField();
   for (let down = -MOST_CRESTS; down <= MOST_CRESTS; down++) {
     for (let across = -MOST_CRESTS; across <= MOST_CRESTS; across++) {
-      const crests = Math.hypot(across, down);
+      const crests = lengthOfSides(across, down);
       if (crests < FEWEST_CRESTS || crests > MOST_CRESTS) continue;
       const withWind = Math.max(0.5 + (0.5 * across) / crests, 0) ** RUN_WITH_WIND;
       const comesIn = Math.min((crests / FEWEST_CRESTS - 1) / LONGEST_COME_IN, 1);
@@ -150,7 +150,8 @@ const toByte = (value: number) => Math.round(255 * Math.max(0, Math.min(1, value
 
 export function createRipplesPicture(random: Random, maxAnisotropy: number): DataTexture {
   const { slopes, slopesLater } = raiseWaves(random);
-  const slopeHeld = SLOPES_HELD * Math.hypot(typicalOf(slopes.real), typicalOf(slopes.imaginary));
+  const slopeHeld =
+    SLOPES_HELD * lengthOfSides(typicalOf(slopes.real), typicalOf(slopes.imaginary));
   const pixels = new Uint8Array(DOTS * 4);
   for (let dot = 0; dot < DOTS; dot++) {
     pixels[dot * 4] = toByte(0.5 + (0.5 * slopes.real[dot]) / slopeHeld);

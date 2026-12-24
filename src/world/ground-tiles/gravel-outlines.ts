@@ -1,4 +1,5 @@
 import { within, type Random, type Range } from '../../core/random';
+import { lengthOfSides } from '../../core/maths';
 
 /** The shape of one piece of gravel seen from above, measured in dots from its middle. */
 export interface Outline {
@@ -241,7 +242,7 @@ export function createFinger(random: Random, shape: FingerShape): Outline {
   let reach = 0;
   const widest = Math.max(...radii);
   for (let point = 0; point < spineX.length; point++) {
-    reach = Math.max(reach, Math.hypot(spineX[point], spineY[point]) + radii[point]);
+    reach = Math.max(reach, lengthOfSides(spineX[point], spineY[point]) + radii[point]);
   }
   const leftmost = Math.min(...spineX) - widest;
   const rightmost = Math.max(...spineX) + widest;

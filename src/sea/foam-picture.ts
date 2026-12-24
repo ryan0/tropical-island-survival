@@ -11,7 +11,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { FULL_TURN } from '../core/maths';
+import { FULL_TURN, lengthOfSides } from '../core/maths';
 import type { IslandRadius } from '../world/landmarks';
 import { glslFloat, glslVec2 } from '../shaders/defines';
 import { canDrawHalfFloats, createPicturePainter } from '../shaders/picture-drawn-once';
@@ -125,7 +125,8 @@ export function createFoamPicture(dependencies: FoamPictureDependencies): FoamPi
         if (offshore < -config.upBeach || offshore > config.across - config.upBeach) continue;
         const turned = Math.abs(direction - centre) % FULL_TURN;
         const fromCentre = Math.min(turned, FULL_TURN - turned);
-        if (fromCentre < FULL_TURN / config.timesRound / 2) return Math.hypot(away, eye.position.y);
+        if (fromCentre < FULL_TURN / config.timesRound / 2)
+          return lengthOfSides(away, eye.position.y);
       }
     }
     return Infinity;

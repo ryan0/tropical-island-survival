@@ -28,6 +28,10 @@ crest; the foot of the reef's wave is a straight line in its last second, and ha
 stains and not the shadows of lumps. (4) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held horizontally as well possibly"): the
 controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 times on this card.
 
+*The start, measured for the first time (24 December 2026, by night):* the program works 8.2 seconds on this desktop before the island stands (8.7 before the night), and a phone will take several times that. A quarter of it is the
+ground's formula (`hgt`), asked two million times: 660 thousand by the plants looking for places, of which 72 in a hundred fall on ground too low for any plant; 350 thousand by the coral cover; 260 thousand by the sea floor's pictures; 230 thousand by the terrain. About a second is waiting for the shaders
+to be built. *To agree first:* the ground's shape might say cheaply where it is surely too low, before the whole formula is worked out (some 0.3 s here); and the plants' and corals' places might be worked out when the page is built and shipped in it, which would take most of the rest away.
+
 *What is left of speed, in order:* the hedge and the broadleaf trees (123 and 152 thousand triangles looking inland); the palms' fronds (95 thousand); the turf far off (36 thousand);
 the foam's picture made every other frame, which wants a film before it is believed; the ground's shader under the sea, three times the dry land's (164). To agree with him first, for only the
 phone can judge them: leaves drawn for their depth first; corners packed into fewer bytes; and the plants and ground that the hedge hides asked after and left out, as the sea now is (210): looking
@@ -1625,6 +1629,7 @@ are a clear asthetics gain or clear performance gain and negligible effect on as
 - *Speed:* what stands near is drawn first and leaves read their shade four times and not nine (174 to 181 have the measurements); spray and the surf's sound ask first whether water breaks at a
   spot (206), a tenth to a fifth of the program's own time; and the sea and the picture of what is under it are drawn only where any of the sea shows past the plants (210): looking inland from the
   beach, where the phone is slowest, a quarter less for this machine's card where the hedge hides the sea, and up to a third fewer draws. Everywhere else the frame costs what it did before the night, within 3% (219).
+- *The start:* 0.4 of a second quicker here than before the night, for all that was added (223).
 - *The sea:* ripples in patches, the water's edge on the sand an edge and not a fade (192), the surface from below rippled, heavy waves peeling more slowly (166), a lagoon floor of sand
   and tufts (201), the lagoon's small waves without steps in their front (215).
 - *Under it:* turtle grass in swards, real giant clams (200), cauliflower corals with blades (202), reef edges that crumble (205), boulder corals packed with knobs (207), dead coral

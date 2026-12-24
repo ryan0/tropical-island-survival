@@ -1,4 +1,4 @@
-import { clamp, mix, smoothstep, type Rgb } from '../core/maths';
+import { clamp, lengthOfSides, mix, type Rgb, smoothstep } from '../core/maths';
 
 // The three kinds of fish, each as seen from its side: its outline, its fins and how it is marked. All is
 // in lengths of the fish, nose towards +x at 0.5 and the ends of its tail at -0.5, belly down; taken from
@@ -31,7 +31,7 @@ const darkened = ([red, green, blue]: Rgb, by: number): Rgb => [red * by, green 
 
 /** 1 inside an ellipse round a point and 0 outside, over a soft edge. */
 function spot(x: number, y: number, middle: readonly [number, number], reach: number, tall = 1) {
-  return smoothstep(1.15, 0.85, Math.hypot(x - middle[0], (y - middle[1]) / tall) / reach);
+  return smoothstep(1.15, 0.85, lengthOfSides(x - middle[0], (y - middle[1]) / tall) / reach);
 }
 
 /** How far up the side a point is: 0 at the belly's line and 1 at the back's; beyond them it is on a fin. */
@@ -53,7 +53,7 @@ function scaleRim(x: number, y: number, size: number): number {
   const alongRow = x / size + (row % 2 === 0 ? 0 : 0.5);
   const across = alongRow - Math.floor(alongRow) - 0.5;
   const down = y / (0.8 * size) - row - 0.5;
-  return smoothstep(0.32, 0.56, Math.hypot(across, down));
+  return smoothstep(0.32, 0.56, lengthOfSides(across, down));
 }
 
 const BLACK: Rgb = [0.03, 0.03, 0.04];
@@ -195,7 +195,7 @@ function paintChromis(x: number, y: number): Rgb {
   colour = mixed(colour, CHROMIS_BACK, smoothstep(0.55, 1, up));
   colour = darkened(colour, 1 - 0.26 * scaleRim(x, y, 0.036) * smoothstep(0.36, 0.28, x));
   // (the gill's edge)
-  const fromGill = Math.abs(Math.hypot(x - 0.42, y + 0.01) - 0.17);
+  const fromGill = Math.abs(lengthOfSides(x - 0.42, y + 0.01) - 0.17);
   colour = darkened(colour, 1 - 0.3 * smoothstep(0.012, 0, fromGill) * smoothstep(0.3, 0.24, x));
   const onFin = Math.max(
     smoothstep(1, 1.12, up),

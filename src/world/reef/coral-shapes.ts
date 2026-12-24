@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { mix, smoothstep, type Triple } from '../../core/maths';
+import { lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
 import type { Random, RandomStreams } from '../../core/random';
 import {
   BUSH_FURTHER,
@@ -79,12 +79,12 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
   const outlinePhase = lumps(1, 2, 3) * 9;
   const lobeAt = lobesOver(random, HEAD_LOBES.count);
   const livingAt = (x: number, y: number, z: number) =>
-    smoothstep(0.62, 0.84, Math.hypot(x, z) + 0.12 * otherLumps(x * 4, y * 4, z * 4));
+    smoothstep(0.62, 0.84, lengthOfSides(x, z) + 0.12 * otherLumps(x * 4, y * 4, z * 4));
 
   const moulded: Moulded = (x, y, z) => {
     const isSkirt = y < 0;
     // (a corner of the skirt stands under the ball's rim)
-    const out = Math.hypot(x, z);
+    const out = lengthOfSides(x, z);
     const across = isSkirt ? 1 : out;
     const rimX = isSkirt ? x / out : x;
     const rimZ = isSkirt ? z / out : z;
@@ -125,7 +125,7 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
   const mesh = createMouldedMesh();
   addBall(mesh, cuts, HEAD_SKIRT.downTo, moulded);
   return finishedCoral(mesh, (x, _y, z) => {
-    const isLiving = smoothstep(0.66, 0.9, Math.hypot(x, z));
+    const isLiving = smoothstep(0.66, 0.9, lengthOfSides(x, z));
     return [
       mix(WEATHERED[0], KNOBBED[0], isLiving),
       mix(WEATHERED[1], KNOBBED[1], isLiving),

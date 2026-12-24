@@ -11,6 +11,7 @@ import {
 import type { InstanceCells, InstanceKind } from './instance-cells';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
+import { lengthOfSides } from '../core/maths';
 
 // A shape too fine to be drawn for every one of a kind (a tussock's every blade) is drawn for
 // the few of them nearest the eye, from a pool of that many: as the eye moves, the pool is
@@ -134,9 +135,6 @@ const POOLS_FILLED_A_FRAME = 3;
 // Squares are numbered across by so many to a row: far more than an island is squares wide.
 const SQUARES_IN_A_ROW = 4096;
 
-/** (Math.hypot guards against numbers no island has, and takes several times as long: a filling asks some thousands of times.) */
-const lengthOf = (x: number, z: number) => Math.sqrt(x * x + z * z);
-
 export function createNearInstances(scene: Scene, instanceCells: InstanceCells): NearInstances {
   const pools: Pool[] = [];
   const placesOfEach = new Map<InstancedMesh, Float32Array>();
@@ -186,7 +184,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
         if (square === undefined) continue;
         for (const instance of square) {
           const at = instance * NUMBERS_IN_A_MATRIX;
-          const distance = lengthOf(matrices[at + X] - eyeX, matrices[at + Z] - eyeZ);
+          const distance = lengthOfSides(matrices[at + X] - eyeX, matrices[at + Z] - eyeZ);
           if (parts === null) {
             offer(instance, distance);
             continue;
@@ -202,7 +200,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
               matrices[at + 6] * y +
               matrices[at + 10] * z +
               matrices[at + Z];
-            offer(instance * PARTS_AT_MOST + part, lengthOf(partX - eyeX, partZ - eyeZ));
+            offer(instance * PARTS_AT_MOST + part, lengthOfSides(partX - eyeX, partZ - eyeZ));
           }
         }
       }
@@ -259,7 +257,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
         const from = at + axis * 4;
         largest = Math.max(
           largest,
-          Math.hypot(heldMatrices[from], heldMatrices[from + 1], heldMatrices[from + 2]),
+          lengthOfSides(heldMatrices[from], heldMatrices[from + 1], heldMatrices[from + 2]),
         );
       }
       if (!view.maySee(x, y, z, pool.shapeReaches * largest)) continue;
@@ -358,7 +356,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       let hasLeapt = false;
       for (let tried = 0; tried < pools.length; tried++) {
         const pool = pools[(firstTried + tried) % pools.length];
-        const moved = Math.hypot(eyeX - pool.filledAtX, eyeZ - pool.filledAtZ);
+        const moved = lengthOfSides(eyeX - pool.filledAtX, eyeZ - pool.filledAtZ);
         if (moved < FILLED_AGAIN_AFTER) continue;
         if (moved < FILLED_AT_ONCE_BEYOND && filled >= POOLS_FILLED_A_FRAME) continue;
         if (moved >= FILLED_AT_ONCE_BEYOND) hasLeapt = true;

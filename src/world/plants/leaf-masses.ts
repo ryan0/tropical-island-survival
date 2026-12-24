@@ -1,4 +1,4 @@
-import { FULL_TURN, smoothstep, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
 import type { AtlasRegion } from './leaf-atlas';
 import type { Corner, Shade, ShapeLevels, Shut, Triangles } from './plant-triangles';
@@ -181,7 +181,7 @@ function laidRoundTheMass(sprig: Sprig, { centre, radii }: LeafMass): Sprig {
     (axis) => (sprig.centre[axis] - centre[axis]) / radii[axis] ** 2,
   ) as [number, number, number];
   const round = cross(faces, outOfTheMass);
-  const length = Math.hypot(...round);
+  const length = lengthOfSides(...round);
   if (length < 0.05) return sprig;
   const across: Triple = [round[0] / length, round[1] / length, round[2] / length];
   return { ...sprig, across, along: cross(faces, across) };
@@ -227,12 +227,12 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   let nx = dx + (random() - 0.5) * 0.9;
   let ny = y + (random() - 0.5) * 0.9 + 0.25;
   let nz = dz + (random() - 0.5) * 0.9;
-  const nl = Math.hypot(nx, ny, nz) || 1;
+  const nl = lengthOfSides(nx, ny, nz) || 1;
   const towardsSky = mass.facesSky ?? 0;
   nx = (nx / nl) * (1 - towardsSky);
   ny = (ny / nl) * (1 - towardsSky) + towardsSky;
   nz = (nz / nl) * (1 - towardsSky);
-  const turned = Math.hypot(nx, ny, nz) || 1;
+  const turned = lengthOfSides(nx, ny, nz) || 1;
   nx /= turned;
   ny /= turned;
   nz /= turned;
@@ -240,7 +240,7 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   let tx = nz;
   const ty = 0;
   let tz = -nx;
-  let tl = Math.hypot(tx, tz);
+  let tl = lengthOfSides(tx, tz);
   if (tl < 0.05) {
     tx = 1;
     tz = 0;

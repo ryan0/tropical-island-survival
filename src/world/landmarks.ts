@@ -1,4 +1,4 @@
-import { FULL_TURN, smoothstep } from '../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
 import { worldConfig } from './world-config';
 
@@ -80,7 +80,11 @@ export function createLandmarks(groundHeight: GroundHeight, islandRadius: Island
   ] as const;
 
   const farFromHome = (x: number, z: number): number =>
-    smoothstep(config.nearHomeWithin, config.farFromHomeBeyond, Math.hypot(x - home.x, z - home.z));
+    smoothstep(
+      config.nearHomeWithin,
+      config.farFromHomeBeyond,
+      lengthOfSides(x - home.x, z - home.z),
+    );
 
   return {
     home,
@@ -109,7 +113,7 @@ export function createLandmarks(groundHeight: GroundHeight, islandRadius: Island
           0,
           Math.min(1, (fromX * alongX + fromZ * alongZ) / (alongX * alongX + alongZ * alongZ)),
         );
-        const distance = Math.hypot(fromX - alongX * share, fromZ - alongZ * share);
+        const distance = lengthOfSides(fromX - alongX * share, fromZ - alongZ * share);
         if (distance < nearest) nearest = distance;
       }
       return nearest;

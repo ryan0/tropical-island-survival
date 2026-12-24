@@ -1,4 +1,5 @@
 import { uiConfig } from './ui-config';
+import { lengthOfSides } from '../core/maths';
 
 export interface Joystick {
   /** How far the stick is pushed to the right, from -1 to 1. */
@@ -17,7 +18,7 @@ export function createJoystick(pad: HTMLElement, knob: HTMLElement, onPress: () 
     const bounds = pad.getBoundingClientRect();
     let dx = event.clientX - (bounds.left + bounds.width / 2);
     let dy = event.clientY - (bounds.top + bounds.height / 2);
-    const distance = Math.hypot(dx, dy);
+    const distance = lengthOfSides(dx, dy);
     if (distance > travel) {
       dx *= travel / distance;
       dy *= travel / distance;

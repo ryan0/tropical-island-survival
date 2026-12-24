@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry } from 'three';
-import { FULL_TURN, mix, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type RandomStreams, type Range } from '../../core/random';
 import type { SeaPlantKind } from './sea-plants-config';
 
@@ -22,7 +22,7 @@ const UPWARDS: Triple = [0, 0, 0];
 
 function addCorner(mesh: PlantMesh, place: Triple, facing: Triple, paint: Triple): number {
   const [x, y, z] = [facing[0] * (1 - LOOKS_UP), LOOKS_UP, facing[2] * (1 - LOOKS_UP)];
-  const length = Math.hypot(x, y, z);
+  const length = lengthOfSides(x, y, z);
   mesh.places.push(...place);
   mesh.facings.push(x / length, y / length, z / length);
   mesh.paint.push(...paint);

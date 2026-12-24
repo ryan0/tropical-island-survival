@@ -1,4 +1,4 @@
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { BARK_STRIP_IS_LONG } from './leaf-atlas';
 import type { SprigPlace } from './leaf-masses';
 import type { PlantShape } from './plant-shape';
@@ -66,7 +66,7 @@ function ofItsOwn([x, y, z]: Triple, which: number): number {
 
 /** Which stretch of the strip of bark a length of wood shows: as much of it as it is long, from a place of its own. */
 function barkOf(from: Triple, to: Triple): { barkStart: number; barkSpan: number } {
-  const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+  const long = lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
   const barkSpan = Math.min(0.95, long / BARK_STRIP_IS_LONG);
   return { barkStart: ofItsOwn(from, 12) * (1 - barkSpan), barkSpan };
 }
@@ -121,7 +121,7 @@ export function growWoodUnder(
   const up = Math.round(wood.twigGroups.up * Math.sqrt(grown));
   const roundTheFoot = ([x, , z]: Triple) => Math.atan2(z - foot[2], x - foot[0]) / FULL_TURN + 0.5;
   const upFromTheFoot = ([x, y, z]: Triple) =>
-    Math.atan2(y - foot[1], Math.hypot(x - foot[0], z - foot[2])) / (FULL_TURN / 4);
+    Math.atan2(y - foot[1], lengthOfSides(x - foot[0], z - foot[2])) / (FULL_TURN / 4);
   const stem = (from: Triple, to: Triple, fromRadius: number, toRadius: number) => {
     // (its rings square to its own way: level, a branch that ran nearly level was a flat ribbon)
     const runs: Triple = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
@@ -139,8 +139,8 @@ export function growWoodUnder(
 
   /** The way from a point of the bush's wood in to its middle, and down. */
   const inAndDown = ([x, , z]: Triple): Triple => {
-    const inwards = Math.hypot(foot[0] - x, foot[2] - z) || 1;
-    const length = Math.hypot(1, DARK_UNDERNEATH.down);
+    const inwards = lengthOfSides(foot[0] - x, foot[2] - z) || 1;
+    const length = lengthOfSides(1, DARK_UNDERNEATH.down);
     return [
       (foot[0] - x) / inwards / length,
       -DARK_UNDERNEATH.down / length,
@@ -194,7 +194,7 @@ export function growWoodUnder(
   };
   /** A point for a curve from `from` to `to` to be drawn towards: off their middle by the wood's bow, each its own way, and a little up. */
   const bowsTowards = (from: Triple, to: Triple, bows: number): Triple => {
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const length = lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     const [x, y, z] = midway(from, to, 0.5);
     return [
       x + (ofItsOwn(to, 9) - 0.5) * 2 * bows * length,
@@ -247,7 +247,7 @@ export function growWoodUnder(
           crook.leaveOver * ofItsOwn(tip, 0),
         );
         const aside =
-          Math.hypot(tip[0] - leavesAt[0], tip[1] - leavesAt[1], tip[2] - leavesAt[2]) *
+          lengthOfSides(tip[0] - leavesAt[0], tip[1] - leavesAt[1], tip[2] - leavesAt[2]) *
           crook.by *
           2;
         const straight = midway(leavesAt, tip, 0.35 + 0.3 * ofItsOwn(tip, 1));
@@ -262,7 +262,7 @@ export function growWoodUnder(
       }
       // It comes up into its rosette along the rosette's own stalk: straight from the fork, a
       // bush's twigs were "a bundle of skewers".
-      const length = Math.hypot(tip[0] - fork[0], tip[1] - fork[1], tip[2] - fork[2]);
+      const length = lengthOfSides(tip[0] - fork[0], tip[1] - fork[1], tip[2] - fork[2]);
       const knee: Triple = [
         tip[0] - faces[0] * length * TWIG_TURNS_UP_OVER,
         tip[1] - faces[1] * length * TWIG_TURNS_UP_OVER,
@@ -297,7 +297,7 @@ export function growWoodUnder(
       shrub.addStem({ ...stem(from, to, fromRadius, toRadius), drawnIn: 'the nearer shapes' });
       return;
     }
-    const aside = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) * crook.by * 2;
+    const aside = lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]) * crook.by * 2;
     const straight = midway(from, to, 0.4 + 0.25 * ofItsOwn(to, 5));
     const knee: Triple = [
       straight[0] + (ofItsOwn(to, 6) - 0.5) * aside,

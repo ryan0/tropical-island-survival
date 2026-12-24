@@ -1,3 +1,5 @@
+import { lengthOfSides } from '../core/maths';
+
 // What stands where on the land, and the one rule for what may stand beside what. Every kind of
 // plant once chose its spots alone, knowing no other kind's, and so a lily stood inside a shrub, a
 // shrub's leaves came through a pandanus's, and two palms leaned through each other (Ryan, 6
@@ -76,7 +78,7 @@ const SQUARES_IN_A_ROW = 4096;
 
 /** Whether two things, standing as they do, break the rule of space. */
 function clash(a: Standing, b: Standing): boolean {
-  const apart = Math.hypot(a.x - b.x, a.z - b.z);
+  const apart = lengthOfSides(a.x - b.x, a.z - b.z);
   if (a.wood > 0 && b.wood > 0 && apart < a.wood + b.wood + RULE.woodClear) return true;
   if (a.storey === 'shrub' && b.storey === 'shrub') {
     return apart < RULE.shrubsMerge * (a.crown + b.crown);
@@ -140,7 +142,7 @@ export function createStandingRoom(): StandingRoom {
 
     isTakenAt: (x, z, reach = 0) =>
       anyNear(x, z, (other) => {
-        const apart = Math.hypot(other.x - x, other.z - z);
+        const apart = lengthOfSides(other.x - x, other.z - z);
         if (other.wood > 0 && apart < other.wood + RULE.smallThingAtWood + reach) return true;
         return other.storey === 'shrub' && apart < RULE.smallThingInAShrub * other.crown;
       }),

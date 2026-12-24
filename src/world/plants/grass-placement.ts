@@ -1,4 +1,4 @@
-import { FULL_TURN, mix, type Rgb } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Rgb } from '../../core/maths';
 import type { Random } from '../../core/random';
 import {
   layerEdgeWander,
@@ -158,7 +158,7 @@ function offer(placer: TuftPlacer, x: number, z: number): void {
   const ground = placer.groundHeight(x, z);
   if (ground < land.lowestGround || ground > land.highestGround) return;
   const { hut } = placer.landmarks;
-  if (Math.hypot(x - hut.x, z - hut.z) < land.clearOfHut) return;
+  if (lengthOfSides(x - hut.x, z - hut.z) < land.clearOfHut) return;
 
   const spot = { x, z, ground };
   const edge = ground + layerEdgeWander(x, z);

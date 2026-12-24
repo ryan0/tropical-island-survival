@@ -5,7 +5,7 @@ import {
   RGBAFormat,
   RepeatWrapping,
 } from 'three';
-import { FULL_TURN, mix, smoothstep, wrap } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, smoothstep, wrap } from '../../core/maths';
 import { within, type Random } from '../../core/random';
 import { coralSurfaceConfig } from './coral-surface-config';
 
@@ -73,7 +73,7 @@ function randomWaves(random: Random, count: number, lengths: readonly [number, n
   // Half the waves: a wave and its reverse are the same wave.
   for (let down = 0; down <= reach; down++) {
     for (let across = down === 0 ? 1 : -reach; across <= reach; across++) {
-      const wavesPerTile = Math.hypot(across, down);
+      const wavesPerTile = lengthOfSides(across, down);
       if (wavesPerTile < fewestPerTile || wavesPerTile > mostPerTile) continue;
 
       fitting.push({ across, down, shift: 0 });
@@ -171,11 +171,11 @@ function paintBrainRidges(random: Random, table: WaveTable): Float32Array {
   const stepAcross = Int32Array.from(waves, (wave) => wave.across);
   const pointingAcross = Float32Array.from(
     waves,
-    (wave) => wave.across / Math.hypot(wave.across, wave.down),
+    (wave) => wave.across / lengthOfSides(wave.across, wave.down),
   );
   const pointingDown = Float32Array.from(
     waves,
-    (wave) => wave.down / Math.hypot(wave.across, wave.down),
+    (wave) => wave.down / lengthOfSides(wave.across, wave.down),
   );
   const rowStart = new Int32Array(waveCount);
   const { cosine, sine } = table;

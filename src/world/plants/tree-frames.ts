@@ -1,4 +1,4 @@
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { createPlantShape, type DrawnIn, type PlantModel, type PlantShape } from './plant-shape';
 
 // A tree's frame of trunk and limbs, and the runs of wood it is laid in: curved tubes that wear a
@@ -39,7 +39,7 @@ export interface TreeFrame {
 }
 
 const lengthOf = (from: Triple, to: Triple) =>
-  Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+  lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
 
 export const way = (from: Triple, to: Triple): Triple => [
   to[0] - from[0],
@@ -148,7 +148,7 @@ const SIDES_FROM_AFAR = { share: 0.55, atLeast: 4 };
 const SIDES_FURTHEST_OFF = { trunk: 5, limb: 3 };
 
 const unitOf = ([x, y, z]: Triple): Triple => {
-  const length = Math.hypot(x, y, z) || 1;
+  const length = lengthOfSides(x, y, z) || 1;
   return [x / length, y / length, z / length];
 };
 
@@ -473,7 +473,7 @@ export function closedBetween(
     between[1] += heads[1];
     between[2] += heads[2];
   }
-  if (Math.hypot(...between) < 0.3 * towards.length) return pastIt(before, fork, distance);
+  if (lengthOfSides(...between) < 0.3 * towards.length) return pastIt(before, fork, distance);
   const heads = unitOf(between);
   return [
     fork[0] + heads[0] * distance,
@@ -549,7 +549,7 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
   // leg, "a square, box-like corner").
   const bend = (from: Triple, to: Triple, partWay: number, turn: number): Triple => {
     const [dx, , dz] = way(from, to);
-    const level = Math.hypot(dx, dz) || 1;
+    const level = lengthOfSides(dx, dz) || 1;
     const wanders = frame.wanders * Math.min(1, lengthOf(from, to) / A_LIMB_WANDERS_IN_FULL_FROM);
     const aside = Math.sin(turn) * wanders;
     return [

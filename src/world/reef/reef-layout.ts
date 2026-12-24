@@ -1,4 +1,4 @@
-import { FULL_TURN, mix, smoothstep } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
 import type { HeightOverTriangles } from '../height-over-triangles';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
@@ -313,7 +313,7 @@ function findHeads(placer: CoralPlacer, landmarks: Landmarks): CoralHead[] {
     const height = Math.min(-floor - 0.72 - 0.3 * random(), 1.2 + radius * 0.6);
     if (height <= LOWEST_HEAD) continue;
     const crowds = (other: CoralHead) =>
-      Math.hypot(x - other.x, z - other.z) < (radius + other.radius) * CROWDING;
+      lengthOfSides(x - other.x, z - other.z) < (radius + other.radius) * CROWDING;
     if (heads.some(crowds)) continue;
 
     const head: CoralHead = { x, z, floor, radius, height };
@@ -495,7 +495,7 @@ function findBasinHeads(placer: CoralPlacer, zones: ReefZones, home: Point): Cor
     const height = Math.min(-floor - 0.72 - 0.3 * random(), 1.2 + radius * 0.6);
     if (height <= LOWEST_HEAD) continue;
     const crowds = (other: CoralHead) =>
-      Math.hypot(x - other.x, z - other.z) < (radius + other.radius) * CROWDING;
+      lengthOfSides(x - other.x, z - other.z) < (radius + other.radius) * CROWDING;
     if (heads.some(crowds)) continue;
 
     const head: CoralHead = { x, z, floor, radius, height };

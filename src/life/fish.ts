@@ -13,6 +13,7 @@ import {
 import { fishKinds } from './fish-kinds';
 import { createFishModel } from './fish-model';
 import { lifeConfig } from './life-config';
+import { lengthOfSides } from '../core/maths';
 
 export interface FishDependencies {
   scene: Scene;
@@ -202,7 +203,7 @@ export function createFish(dependencies: FishDependencies): Fish {
         findSpot(one, time);
         let x = spot.x;
         let z = spot.z;
-        if (Math.hypot(x - viewer.x, z - viewer.z) > drawnWithin) continue;
+        if (lengthOfSides(x - viewer.x, z - viewer.z) > drawnWithin) continue;
         findSpot(one, time + SECONDS_AHEAD);
         let aheadX = spot.x;
         let aheadZ = spot.z;

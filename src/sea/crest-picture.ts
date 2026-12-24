@@ -7,7 +7,7 @@ import {
   RepeatWrapping,
   RGBAFormat,
 } from 'three';
-import { FULL_TURN, wrap } from '../core/maths';
+import { FULL_TURN, lengthOfSides, wrap } from '../core/maths';
 import {
   directionOfRay,
   followAlongRay,
@@ -101,7 +101,7 @@ function crestsAbout(
       const half = HEADING_MEASURED_OVER / 2;
       const upX = arrivalAt(x + half, z) - arrivalAt(x - half, z);
       const upZ = arrivalAt(x, z + half) - arrivalAt(x, z - half);
-      const steepness = Math.hypot(upX, upZ);
+      const steepness = lengthOfSides(upX, upZ);
 
       const dot = (row * directions + column) * CHANNELS;
       values[dot] = outsideLine;

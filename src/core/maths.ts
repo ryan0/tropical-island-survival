@@ -17,6 +17,15 @@ export function smoothstep(from: number, to: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * The length of a line whose sides are these: two of them on the flat, three in space. In place of
+ * Math.hypot, which guards against numbers no island has and takes twice as long or more: the start
+ * asks some millions of times, and was a fourteenth part longer by it; and so do the frame's own loops.
+ */
+export function lengthOfSides(x: number, y: number, z = 0): number {
+  return Math.sqrt(x * x + y * y + z * z);
+}
+
 /** `share` of the way from `from` to `to`, as GLSL's mix. */
 export function mix(from: number, to: number, share: number): number {
   return from + (to - from) * share;

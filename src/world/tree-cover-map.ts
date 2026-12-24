@@ -1,5 +1,5 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
-import { smoothstep } from '../core/maths';
+import { lengthOfSides, smoothstep } from '../core/maths';
 import { worldConfig } from './world-config';
 
 // A map of what stands over the ground, for the ground's colouring: under a palm's crown lie its
@@ -89,7 +89,7 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
     for (let column = firstColumn; column <= lastColumn; column++) {
       const metresAcross = ((column + 0.5 - middleColumn) / size) * span;
       const metresDown = ((row + 0.5 - middleRow) / size) * span;
-      const reachesOut = Math.hypot(metresAcross, metresDown) / crown.reach;
+      const reachesOut = lengthOfSides(metresAcross, metresDown) / crown.reach;
       const red = (row * size + column) * 4;
       const litter = mark.litterMost * (1 - smoothstep(mark.litter[0], mark.litter[1], reachesOut));
       pixels[red] = Math.max(pixels[red], Math.round(255 * litter));
@@ -152,7 +152,7 @@ function drawLyingThing(pixels: Uint8Array, { from, to, halfThick }: LyingThing)
         1,
         Math.max(0, ((x - from[0]) * alongX + (z - from[1]) * alongZ) / lengthSquared),
       );
-      const fromWood = Math.hypot(x - from[0] - alongX * along, z - from[1] - alongZ * along);
+      const fromWood = lengthOfSides(x - from[0] - alongX * along, z - from[1] - alongZ * along);
       const shaded = shade * (1 - smoothstep(halfThick, reach, fromWood));
       const alpha = (row * size + column) * 4 + 3;
       pixels[alpha] = Math.max(pixels[alpha], Math.round(255 * shaded));
@@ -182,7 +182,7 @@ function drawTussock(pixels: Uint8Array, { x, z, reach }: TussockStands): void {
   for (let row = Math.floor(middleRow) - dots; row <= middleRow + dots; row++) {
     for (let column = Math.floor(middleColumn) - dots; column <= middleColumn + dots; column++) {
       if (row < 0 || row >= size || column < 0 || column >= size) continue;
-      const out = (Math.hypot(column + 0.5 - middleColumn, row + 0.5 - middleRow) / size) * span;
+      const out = (lengthOfSides(column + 0.5 - middleColumn, row + 0.5 - middleRow) / size) * span;
       const shaded = UNDER_A_TUSSOCK.shade * (1 - smoothstep(0, goneBy, out));
       const alpha = (row * size + column) * 4 + 3;
       pixels[alpha] = Math.max(pixels[alpha], Math.round(255 * shaded));
@@ -203,7 +203,7 @@ function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot'
     for (let column = firstColumn; column <= lastColumn; column++) {
       const metresAcross = ((column + 0.5 - middleColumn) / size) * span;
       const metresDown = ((row + 0.5 - middleRow) / size) * span;
-      const fromBark = Math.hypot(metresAcross, metresDown) - radius;
+      const fromBark = lengthOfSides(metresAcross, metresDown) - radius;
       const red = (row * size + column) * 4;
       const lies = litter * (1 - smoothstep(litterBetween[0], litterBetween[1], fromBark));
       pixels[red] = Math.max(pixels[red], Math.round(255 * lies));
@@ -231,7 +231,7 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
       for (let column = firstColumn; column <= lastColumn; column++) {
         const x = (column + 0.5) * GRID_SQUARE - span / 2;
         const z = (row + 0.5) * GRID_SQUARE - span / 2;
-        if (Math.hypot(x - crown.x, z - crown.z) <= crown.reach)
+        if (lengthOfSides(x - crown.x, z - crown.z) <= crown.reach)
           isUnder[row * squares + column] = 1;
       }
     }

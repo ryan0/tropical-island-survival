@@ -2,6 +2,7 @@ import type { Camera } from 'three';
 import { seaConfig } from './sea-config';
 import { surfHeardConfig } from './surf-heard-config';
 import type { WaveModel } from './wave-model';
+import { lengthOfSides } from '../core/maths';
 
 /** What is heard of the breaking waves where the player is, each part from 0 to 1. */
 export interface SurfHeard {
@@ -67,7 +68,7 @@ export function createSurfHeard(dependencies: SurfHeardDependencies): SurfHeardS
       if (!waves.breaksAt(spotX, spotZ, time)) continue;
 
       const { landingLip, bore, breakerHeight } = waves.spot;
-      const away = Math.hypot(spotX - x, y, spotZ - z);
+      const away = lengthOfSides(spotX - x, y, spotZ - z);
       const white = (bore * breakerHeight) / spots;
       now.thump += ((landingLip * breakerHeight) / spots) * carriedOver(away, config.carries.thump);
       now.roar += white * carriedOver(away, config.carries.roar);

@@ -1,6 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { Triple } from '../../core/maths';
 import { ATLAS_REGIONS, type AtlasRegion } from './leaf-atlas';
+import { lengthOfSides } from '../../core/maths';
 
 // The plants are made of loose triangles, every corner with its own texture coordinates, normal
 // and colour.
@@ -82,7 +83,8 @@ export interface ShapeLevels {
 
 /** Whether two of a triangle's corners are in one place, so that it has nothing to draw. */
 function isALine(a: Corner, b: Corner, c: Corner): boolean {
-  const areOne = (p: Corner, q: Corner) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6;
+  const areOne = (p: Corner, q: Corner) =>
+    lengthOfSides(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6;
   return areOne(a, b) || areOne(b, c) || areOne(c, a);
 }
 

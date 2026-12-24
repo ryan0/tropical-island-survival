@@ -1,5 +1,6 @@
 import type { BufferAttribute, BufferGeometry } from 'three';
 import { createCanvas } from '../../core/canvas';
+import { lengthOfSides } from '../../core/maths';
 
 // The pictures on the tufts' cards: a tuft's is drawn from its own tussock of blades. Colours here
 // are red, green, blue from 0 to 255.
@@ -31,7 +32,7 @@ export function roomOfTussock(tussock: BufferGeometry): TussocksRoom {
   const out: number[] = [];
   const up: number[] = [];
   for (let corner = 0; corner < positions.count; corner++) {
-    out.push(Math.hypot(positions.getX(corner), positions.getZ(corner)));
+    out.push(lengthOfSides(positions.getX(corner), positions.getZ(corner)));
     up.push(positions.getY(corner));
   }
   const reached = (amounts: number[], share: number) =>

@@ -1144,3 +1144,5 @@ the git tag `build-78`.
     ground's shader, 1 to 3% of a frame. (Asked for only under water and near the eye, in a branch, it cost more. By the blue of the reef's own picture it was soft blobs.) *And the lip at the edge of a running sheet comes and goes along it,* where it was "a cord under cloth".
 222. **Cordia's bark is a warm grey-brown** (24 December 2026; `barks.cordia` in `plants-config.ts`). Two judges running took the clearing's tree for clay: 136 140 85 in the sun, olive, where the trunks of two real trees measure 99 86 76 and 86 91 63. It is 119 115 81 there now, a little lighter than they are, for in a crown's
     shade as dark as theirs it was black.
+223. **Lengths are worked out by `lengthOfSides`, not `Math.hypot`** (24 December 2026; `core/maths.ts`). The start asks for some millions of them, and `Math.hypot`, which guards against numbers no island has, takes about twice as long: 0.6 of the 8.8 seconds the program works here before the island stands. The pictures are the same dot
+    for dot and nothing has moved. One file had found this before and kept a helper of its own; it uses this one now.

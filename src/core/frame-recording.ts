@@ -1,4 +1,5 @@
 import { A_PAUSE } from './frame-meter';
+import { lengthOfSides } from './maths';
 
 // The frames of some seconds kept one by one, and put into words: which came late, and what the
 // late ones kept time with. On Ryan's phone the frame rate "dips cyclically" chest deep near the
@@ -415,7 +416,7 @@ export function createFrameRecording(): FrameRecording {
       }
       furthestMoved = Math.max(
         furthestMoved,
-        Math.hypot(frame.eye.x - firstEye.x, frame.eye.y - firstEye.y, frame.eye.z - firstEye.z),
+        lengthOfSides(frame.eye.x - firstEye.x, frame.eye.y - firstEye.y, frame.eye.z - firstEye.z),
       );
       leastAlike = Math.min(
         leastAlike,

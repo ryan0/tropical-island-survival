@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
-import { FULL_TURN, smoothstep, type Triple } from '../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../core/maths';
 import type { Random } from '../core/random';
 
 // What the corals and the crabs are built with: a mesh added to corner by corner, whose triangles
@@ -162,10 +162,10 @@ export function addBall(mesh: MouldedMesh, cuts: number, downTo: number, moulded
   const cornerAt = new Map<string, number>();
   const heights = new Map<number, number>();
   const cornerFor = (x: number, y: number, z: number): number => {
-    const length = Math.hypot(x, y, z);
+    const length = lengthOfSides(x, y, z);
     // (what lies lower is brought up to the lowest it goes, so that its edge is even)
     const dy = Math.max(downTo, y / length);
-    const out = Math.sqrt(1 - dy * dy) / (Math.hypot(x, z) || 1);
+    const out = Math.sqrt(1 - dy * dy) / (lengthOfSides(x, z) || 1);
     const [dx, dz] = [x * out, z * out];
     const key = `${dx.toFixed(4)},${dy.toFixed(4)},${dz.toFixed(4)}`;
     const known = cornerAt.get(key);
@@ -213,7 +213,7 @@ export function waysAllRound(random: Random, count: number, knockedBy: number): 
       y + knock(),
       Math.sin(angle) * out + knock(),
     ];
-    const length = Math.hypot(x2, y2, z2);
+    const length = lengthOfSides(x2, y2, z2);
     return [x2 / length, y2 / length, z2 / length];
   });
 }

@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { palmsConfig } from './palms-config';
 import {
@@ -265,7 +265,7 @@ function unitTowards(rim: readonly Corner[], middle: Triple): Triple {
       rim.slice(0, sides).reduce((sum, corner) => sum + (corner[axis] as number), 0) / sides,
   );
   const [x, y, z] = [middle[0] - centre[0], middle[1] - centre[1], middle[2] - centre[2]];
-  const length = Math.hypot(x, y, z) || 1;
+  const length = lengthOfSides(x, y, z) || 1;
   return [x / length, y / length, z / length];
 }
 
@@ -457,17 +457,17 @@ function addRoundWood(
     const before = places[Math.max(0, j - 1)].at;
     const after = places[Math.min(places.length - 1, j + 1)].at;
     const runs: Triple = [after[0] - before[0], after[1] - before[1], after[2] - before[2]];
-    const length = Math.hypot(...runs) || 1;
+    const length = lengthOfSides(...runs) || 1;
     const [rx, ry, rz] = [runs[0] / length, runs[1] / length, runs[2] / length];
     // (two ways square to its run: one level, one as nearly up as may be)
-    const levelLength = Math.hypot(rz, rx) || 1;
+    const levelLength = lengthOfSides(rz, rx) || 1;
     const level: Triple = [rz / levelLength, 0, -rx / levelLength];
     const up: Triple = [
       ry * level[2] - rz * level[1],
       rz * level[0] - rx * level[2],
       rx * level[1] - ry * level[0],
     ];
-    if (j > 0) along += Math.hypot(at[0] - before[0], at[1] - before[1], at[2] - before[2]);
+    if (j > 0) along += lengthOfSides(at[0] - before[0], at[1] - before[1], at[2] - before[2]);
     const ring: Corner[] = [];
     for (let a = 0; a <= sides; a++) {
       const th = (a / sides) * FULL_TURN;
@@ -566,7 +566,7 @@ function deadBushOf(random: Random, isNear: boolean): BufferGeometry {
       const by = DEAD_BUSH.forkTurns * (0.5 + 0.7 * random());
       // (a way square to the wood, turned about it; then the wood's own way leant towards that, and a little up)
       const level: Triple = [way[2], 0, -way[0]];
-      const levelLength = Math.hypot(level[0], level[2]) || 1;
+      const levelLength = lengthOfSides(level[0], level[2]) || 1;
       const side: Triple = [level[0] / levelLength, 0, level[2] / levelLength];
       const other: Triple = [
         way[1] * side[2] - way[2] * side[1],
@@ -582,7 +582,7 @@ function deadBushOf(random: Random, isNear: boolean): BufferGeometry {
         way[2] * Math.cos(by) +
           (side[2] * Math.cos(turn) + other[2] * Math.sin(turn)) * Math.sin(by),
       ];
-      const outLength = Math.hypot(...out);
+      const outLength = lengthOfSides(...out);
       // (the same draws whether or not the branch is drawn, so that both shapes are the one bush)
       grow(
         to,

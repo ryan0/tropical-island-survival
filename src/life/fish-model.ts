@@ -9,7 +9,7 @@ import {
   RGBAFormat,
   type IUniform,
 } from 'three';
-import { FULL_TURN, type Triple } from '../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../core/maths';
 import { glslFloat } from '../shaders/defines';
 import type { FinStation, FishKind } from './fish-kinds';
 
@@ -48,7 +48,7 @@ const FIN_FACING: Triple = [0, 1, 0];
 /** The way a side that faces (x, y, z) is lit as though it faced. */
 function litFacing(x: number, y: number, z: number): Triple {
   const up = y + LEANS_TO_THE_SKY;
-  const long = Math.hypot(x, up, z);
+  const long = lengthOfSides(x, up, z);
   return [x / long, up / long, z / long];
 }
 
@@ -81,7 +81,7 @@ function createShape(
       const steepness = up > 0 ? behindBack - aheadBack : aheadBelly - behindBelly;
       const facingUp = up / Math.max(halfHeight, 1e-3);
       const facingOut = out / Math.max(halfWidth, 1e-3);
-      const square = Math.hypot(facingUp, facingOut);
+      const square = lengthOfSides(facingUp, facingOut);
       const lean = Math.abs(up) * (steepness / run) + Math.abs(out) * narrowing;
       facings.push(...litFacing(lean, facingUp / square, facingOut / square));
       if (station === 0) continue;

@@ -5,7 +5,7 @@ import {
   RepeatWrapping,
   RGBAFormat,
 } from 'three';
-import { FULL_TURN, smoothstep } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep } from '../../core/maths';
 import { within, type Random } from '../../core/random';
 import {
   addOctaves,
@@ -53,7 +53,7 @@ function pressDents(random: Random, height: Float32Array, ragged: Float32Array):
     const [cosine, sine] = [Math.cos(angle), Math.sin(angle)];
     forDotsNear(randomPlace(random), dots * 1.3, (dot, dx, dy) => {
       const [along, across] = turned(dx, dy, cosine, sine);
-      const out = (Math.hypot(along, across * oval) / dots) * (1 + 0.3 * ragged[dot]);
+      const out = (lengthOfSides(along, across * oval) / dots) * (1 + 0.3 * ragged[dot]);
       if (out < 1) height[dot] -= deep * (1 - out * out) ** 2;
     });
   }
@@ -66,7 +66,7 @@ function raiseLump(
   ragged: Float32Array,
 ): void {
   forDotsNear(middle, radius * 1.4, (dot, dx, dy) => {
-    const out = (Math.hypot(dx, dy) / radius) * (1 + 0.35 * ragged[dot]);
+    const out = (lengthOfSides(dx, dy) / radius) * (1 + 0.35 * ragged[dot]);
     if (out < 1) height[dot] += ((radius * 0.7) / DOTS_PER_METRE) * Math.sqrt(1 - out * out);
   });
 }
@@ -94,10 +94,10 @@ function leaveScuffs(
     forDotsNear(middle, farthest, (dot, dx, dy) => {
       const [along, across] = turned(dx, dy, cosine, sine);
       const crumbled = scuffs.ragged * (0.7 * ragged[dot] + 0.3 * fineRagged[dot]);
-      const out = Math.hypot(along / longer, across) / halfWidth + crumbled;
+      const out = lengthOfSides(along / longer, across) / halfWidth + crumbled;
       if (out > 1 + scuffs.rimReach) return;
 
-      const towardsPush = (dx * pushX + dy * pushY) / (Math.hypot(dx, dy) + 1);
+      const towardsPush = (dx * pushX + dy * pushY) / (lengthOfSides(dx, dy) + 1);
       const heaped = smoothstep(-0.5, 0.9, towardsPush);
       if (out < 1) {
         // (its floor is deeper on the side it was pushed towards)
@@ -155,7 +155,7 @@ function walkCrabs(random: Random, height: Float32Array): void {
         const foot = { x: x - out * Math.sin(heading), y: y + out * Math.cos(heading) };
         const deep = depth * within(random, [0.4, 1]);
         forDotsNear(foot, reach * 1.6, (dot, dx, dy) => {
-          const share = Math.hypot(dx, dy) / reach;
+          const share = lengthOfSides(dx, dy) / reach;
           if (share < 1.6) height[dot] -= deep * (share < 1 ? 1 - share * share : -0.12);
         });
       }
@@ -182,7 +182,7 @@ function strewBits(random: Random, height: Float32Array, fineRagged: Float32Arra
       random() < bits.shareLoose ? randomPlace(random) : placeNear(random, drift, driftReach);
     forDotsNear(place, radius * longer * 1.4, (dot, dx, dy) => {
       const [along, across] = turned(dx, dy, cosine, sine);
-      const out = Math.hypot(along / longer, across) / radius + bits.ragged * fineRagged[dot];
+      const out = lengthOfSides(along / longer, across) / radius + bits.ragged * fineRagged[dot];
       if (out >= 1) return;
 
       height[dot] += stands * Math.sqrt(1 - Math.max(0, out) ** 2);

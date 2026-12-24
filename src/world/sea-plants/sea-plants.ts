@@ -1,5 +1,5 @@
 import { Color, InstancedMesh, Matrix4, Quaternion, Vector3, type Material } from 'three';
-import { FULL_TURN, smoothstep } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep } from '../../core/maths';
 import { within, type Random, type RandomStreams } from '../../core/random';
 import type { SeaReach } from '../../sea/sea-reach';
 import type { InstanceCells } from '../instance-cells';
@@ -127,7 +127,7 @@ function findSquares({ groundHeight, zones, heads }: SeaPlantsDependencies): Squ
         isLagoon: zones.alongTheReef(middle.x, middle.z) < 0,
         heads: heads.filter(
           (head) =>
-            Math.hypot(head.x - middle.x, head.z - middle.z) < head.radius * byAHead + square,
+            lengthOfSides(head.x - middle.x, head.z - middle.z) < head.radius * byAHead + square,
         ),
       });
     }
@@ -157,7 +157,7 @@ function createUnderCoral(corals: SeaPlantsDependencies['corals']): IsUnderCoral
   }
   return ({ x, z }) =>
     (over.get(`${squareOf(x)},${squareOf(z)}`) ?? []).some(
-      (coral) => Math.hypot(coral.x - x, coral.z - z) < coral.size * REACHES,
+      (coral) => lengthOfSides(coral.x - x, coral.z - z) < coral.size * REACHES,
     );
 }
 
@@ -182,7 +182,7 @@ function byCorals(
     if (pattern <= least) return 0;
     const floor = groundHeight(x, z);
     if (floor < depths[0] || floor > depths[1]) return 0;
-    const outFrom = heads.map((head) => Math.hypot(x - head.x, z - head.z) / head.radius);
+    const outFrom = heads.map((head) => lengthOfSides(x - head.x, z - head.z) / head.radius);
     if (outFrom.some((out) => out < clearOfHeads)) return 0;
     if (outFrom.some((out) => out < byAHead)) return pattern;
     // (between the corals and at the edges of their patches, not under the thickest of them)

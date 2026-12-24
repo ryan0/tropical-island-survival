@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { addBladeCrown, type BladeCrown } from './blade-crowns';
 import type { AtlasRegion } from './leaf-atlas';
@@ -296,7 +296,7 @@ function ringPoint(
   across: Triple | undefined,
 ): { out: Triple; faces: Triple } {
   if (runs === undefined) return { out: [cos * radius, 0, sin * radius], faces: [cos, 0.2, sin] };
-  const length = Math.hypot(runs[0], runs[1], runs[2]) || 1;
+  const length = lengthOfSides(runs[0], runs[1], runs[2]) || 1;
   const [ax, ay, az] = [runs[0] / length, runs[1] / length, runs[2] / length];
   // Two ways square to the run and to each other, turning the same way round as a level ring's:
   // the first is the way given, squared to the run, or else one worked out from the run alone.
@@ -314,7 +314,7 @@ function ringPoint(
     uy = across[1] - alongTheRun * ay;
     uz = across[2] - alongTheRun * az;
   }
-  const ul = Math.hypot(ux, uy, uz) || 1;
+  const ul = lengthOfSides(ux, uy, uz) || 1;
   ux /= ul;
   uy /= ul;
   uz /= ul;
@@ -327,11 +327,11 @@ function ringPoint(
 
 /** The way a corner of a ridged stem faces: square to the stem by `turned`, and along it (the way it `runs`) by how fast it thins. */
 function facing(square: Triple, turned: number, runs: Triple, thins: number): Triple {
-  const length = Math.hypot(runs[0], runs[1], runs[2]) || 1;
+  const length = lengthOfSides(runs[0], runs[1], runs[2]) || 1;
   const x = square[0] * turned + (runs[0] / length) * thins;
   const y = square[1] * turned + (runs[1] / length) * thins;
   const z = square[2] * turned + (runs[2] / length) * thins;
-  const size = Math.hypot(x, y, z) || 1;
+  const size = lengthOfSides(x, y, z) || 1;
   return [x / size, y / size, z / size];
 }
 
@@ -383,7 +383,7 @@ function addStem(
     ): Corner => {
       const { out } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
       // (it faces straight out of a round stem; on a ridge's flank, as the flank does)
-      const turned = Math.hypot(1, turnedBy);
+      const turned = lengthOfSides(1, turnedBy);
       const { faces: square } = ringPoint(
         (cos + turnedBy * sin) / turned,
         (sin - turnedBy * cos) / turned,
@@ -496,7 +496,7 @@ function addStem(
     // How fast a ridged stem thins along its length at an angle round it, at its foot and at
     // its top: by the rings either side where the run gives them, so that two lengths of a
     // run face alike where they meet.
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const length = lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     const thinsAtFoot = (angle: number): number => {
       if (flutes === undefined) return 0;
       const { before } = flutes;

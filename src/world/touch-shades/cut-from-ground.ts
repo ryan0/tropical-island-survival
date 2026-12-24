@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import { lengthOfSides } from '../../core/maths';
 
 // Cuts a card out of the ground's own triangles, so that it lies in them exactly. A card laid by
 // the height under its corners dips below the ground wherever two of the ground's triangles meet
@@ -151,7 +152,7 @@ export function cutterOfGround(ground: BufferGeometry): CutFromGround {
     }
     const onePiece = asOnePiece(
       pieces,
-      Math.max(Math.hypot(longX, longZ), Math.hypot(wideX, wideZ)),
+      Math.max(lengthOfSides(longX, longZ), lengthOfSides(wideX, wideZ)),
     );
     return onePiece === null ? pieces : [onePiece];
   };

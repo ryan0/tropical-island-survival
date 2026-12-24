@@ -19,6 +19,7 @@ import {
   shoreH,
 } from 'virtual:island-shape';
 import type { GroundHeight, IslandRadius, Point } from './landmarks';
+import { lengthOfSides } from '../core/maths';
 
 /**
  * The shape of the island as the program sees it. It is written once, in island-shape/*.glsl,
@@ -66,7 +67,7 @@ export interface IslandShape {
 /** How far along the reef's zones a spot lies, as island.glsl reckons it. */
 function alongTheReef(x: number, z: number): number {
   const direction = Math.atan2(z, x);
-  return alongReefZones(x, z, alongReef(Math.hypot(x, z) - islandR(direction), direction));
+  return alongReefZones(x, z, alongReef(lengthOfSides(x, z) - islandR(direction), direction));
 }
 
 export function createIslandShape(): IslandShape {

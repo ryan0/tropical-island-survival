@@ -12,7 +12,7 @@ import {
   Vector3,
   type IUniform,
 } from 'three';
-import { FULL_TURN } from '../../core/maths';
+import { FULL_TURN, lengthOfSides } from '../../core/maths';
 import { comingInFromAfar, SHOWN_BEYOND_ATTRIBUTE } from '../dissolving';
 import { withCornersShared } from '../shared-corners';
 
@@ -43,7 +43,7 @@ function createMound(): BufferGeometry {
     const z = Math.sin(round) * out;
     places.push(x, up, z);
     // (rounded: it faces out and up as a ball's skin does there)
-    const length = Math.hypot(x, up * 0.8 + 0.2, z) || 1;
+    const length = lengthOfSides(x, up * 0.8 + 0.2, z) || 1;
     faces.push(x / length, (up * 0.8 + 0.2) / length, z / length);
     colours.push(lit, lit, lit);
   };

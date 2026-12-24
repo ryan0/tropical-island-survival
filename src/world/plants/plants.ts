@@ -20,7 +20,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { FULL_TURN, mix, smoothstep, type Rgb } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Rgb, smoothstep } from '../../core/maths';
 import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { NearInstances } from '../near-instances';
@@ -943,7 +943,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     let nearest = Infinity;
     for (const crown of crowns) {
       if (crown.kind !== 'shrub') continue;
-      const beyond = Math.hypot(crown.x - x, crown.z - z) - crown.reach / CROWN_SHARE_OF_REACH;
+      const beyond = lengthOfSides(crown.x - x, crown.z - z) - crown.reach / CROWN_SHARE_OF_REACH;
       if (beyond < nearest) nearest = beyond;
     }
     return nearest;
@@ -1760,7 +1760,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       const { x, z } = landmarks.ringPoint(random, triedBetween);
       const height = groundHeight(x, z);
       const isNearHut =
-        Math.hypot(x - landmarks.hut.x, z - landmarks.hut.z) < plantsConfig.clearOfHut;
+        lengthOfSides(x - landmarks.hut.x, z - landmarks.hut.z) < plantsConfig.clearOfHut;
       if (isNearHut || landmarks.pathDistance(x, z) < plantsConfig.clearOfPaths) continue;
       // (most tries land in the sea or on the beach: where one lies on the ring is worked out only
       // for those on ground the kind grows on, which every kind's own rule asks first too)
@@ -1795,7 +1795,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       if (
         apart !== undefined &&
         standing.some(
-          (other) => Math.hypot(other.x - x, other.z - z) < (apart * (other.size + size)) / 2,
+          (other) => lengthOfSides(other.x - x, other.z - z) < (apart * (other.size + size)) / 2,
         )
       )
         continue;

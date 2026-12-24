@@ -1,5 +1,5 @@
 import { BufferAttribute, IcosahedronGeometry, type BufferGeometry } from 'three';
-import { clamp, FULL_TURN, smoothstep } from '../../core/maths';
+import { clamp, FULL_TURN, lengthOfSides, smoothstep } from '../../core/maths';
 import {
   latticeRandom,
   layeredNoise,
@@ -52,7 +52,7 @@ function setCross(a: Readonly<Vector>, b: Readonly<Vector>, result: Vector): voi
 }
 
 function setUnit(x: number, y: number, z: number, result: Vector): void {
-  const length = Math.hypot(x, y, z);
+  const length = lengthOfSides(x, y, z);
   result.x = x / length;
   result.y = y / length;
   result.z = z / length;
@@ -126,7 +126,7 @@ function goingDownIntoTheSand(rock: Shape): Shape {
       rock(d, seed, point);
       return;
     }
-    const level = Math.hypot(d.x, d.z) || 1;
+    const level = lengthOfSides(d.x, d.z) || 1;
     setUnit(d.x / level, FOOT.from, d.z / level, widest);
     rock(widest, seed, point);
     const down = (FOOT.from - d.y) / (1 + FOOT.from);
@@ -200,7 +200,7 @@ function slab(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
  * nothing shows of an underside.
  */
 function karst(d: Readonly<Vector>, seed: number, point: ShapePoint): void {
-  const across = Math.hypot(d.x, d.z) || 1e-6;
+  const across = lengthOfSides(d.x, d.z) || 1e-6;
   const headingX = d.x / across;
   const headingZ = d.z / across;
   const shareOfOutline = d.y > 0 ? across : 1;
@@ -299,7 +299,7 @@ export function createRockShape(kind: RockKind, seed: number, detail: number): B
     edgeOnwards.y = besideOnwards.y - here.y;
     edgeOnwards.z = besideOnwards.z - here.z;
     setCross(edgeSideways, edgeOnwards, normal);
-    const length = Math.hypot(normal.x, normal.y, normal.z) || 1;
+    const length = lengthOfSides(normal.x, normal.y, normal.z) || 1;
     normal.x /= length;
     normal.y /= length;
     normal.z /= length;

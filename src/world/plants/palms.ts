@@ -16,7 +16,7 @@ import {
   type BufferGeometry,
   type IUniform,
 } from 'three';
-import { FULL_TURN } from '../../core/maths';
+import { FULL_TURN, lengthOfSides } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { IsletZones } from '../islet-zones';
@@ -180,13 +180,13 @@ function spotsOf(planting: Planting, dependencies: PalmsDependencies): PalmSpot[
   const { hut } = landmarks;
   const spots: PalmSpot[] = [];
   const isTooNear = (others: readonly PalmSpot[], x: number, z: number) =>
-    others.some((spot) => Math.hypot(spot.x - x, spot.z - z) < apart);
+    others.some((spot) => lengthOfSides(spot.x - x, spot.z - z) < apart);
   for (let attempt = 0; spots.length < count && attempt < tries; attempt++) {
     const { x, z } = landmarks.ringPoint(random);
     if (random() > planting.chanceAt(x, z)) continue;
     const height = groundHeight(x, z);
     if (height < ground[0] || height > ground[1]) continue;
-    if (Math.hypot(x - hut.x, z - hut.z) < clearOfHut) continue;
+    if (lengthOfSides(x - hut.x, z - hut.z) < clearOfHut) continue;
     if (landmarks.pathDistance(x, z) < clearOfPaths) continue;
     if (isTooNear(spots, x, z) || isTooNear(among, x, z)) continue;
     // No coconut comes up in the shade of the grove, and few stand in the salt at the hedge's front.
@@ -421,12 +421,12 @@ function findYoungSpots(
     const z = parent.z + Math.sin(way) * away;
     const height = groundHeight(x, z);
     if (height < young.ground[0] || height > young.ground[1]) continue;
-    if (Math.hypot(x - landmarks.hut.x, z - landmarks.hut.z) < young.clearOfHut) continue;
+    if (lengthOfSides(x - landmarks.hut.x, z - landmarks.hut.z) < young.clearOfHut) continue;
     if (landmarks.pathDistance(x, z) < young.clearOfPaths) continue;
     if (isletZones.grove(x, z) > palmsConfig.noneUnderGrove) continue;
     if (isInRock(x, z, young.clearOfRocks)) continue;
     const isClear = (others: readonly PalmSpot[], by: number) =>
-      others.every((other) => Math.hypot(other.x - x, other.z - z) >= by);
+      others.every((other) => lengthOfSides(other.x - x, other.z - z) >= by);
     if (!isClear(spots, young.apart) || !isClear(grown, young.fromAGrownPalm[0])) continue;
     // It asks for room as a shrub does: a fountain of fronds from the ground, twice a man's height.
     const asStanding = {
@@ -497,7 +497,7 @@ function comeTooNear(footA: Vector3, crownA: Vector3, footB: Vector3, crownB: Ve
     for (let b = 1; b <= SAMPLED_ALONG_A_TRUNK; b++) {
       const alongA = a / SAMPLED_ALONG_A_TRUNK;
       const alongB = b / SAMPLED_ALONG_A_TRUNK;
-      const apart = Math.hypot(
+      const apart = lengthOfSides(
         footA.x + (crownA.x - footA.x) * alongA - footB.x - (crownB.x - footB.x) * alongB,
         footA.y + (crownA.y - footA.y) * alongA - footB.y - (crownB.y - footB.y) * alongB,
         footA.z + (crownA.z - footA.z) * alongA - footB.z - (crownB.z - footB.z) * alongB,

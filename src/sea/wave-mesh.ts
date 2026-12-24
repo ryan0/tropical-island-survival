@@ -7,7 +7,7 @@ import {
   type Scene,
   type ShaderMaterial,
 } from 'three';
-import { FULL_TURN, smoothstep } from '../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import type { IslandShape } from '../world/island-shape';
 import { waterConfig } from './water-config';
 import type { WaterSheet } from './water-materials';
@@ -169,10 +169,10 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
   function distanceFromNearestProbe(tile: Tile, eye: Vector3): number {
     let nearest = Infinity;
     for (const probe of tile.probes) {
-      nearest = Math.min(nearest, Math.hypot(eye.x - probe.x, eye.z - probe.z));
+      nearest = Math.min(nearest, lengthOfSides(eye.x - probe.x, eye.z - probe.z));
     }
     // (the probes are at sea level, so the eye's height is its height above them)
-    return Math.hypot(nearest, eye.y);
+    return lengthOfSides(nearest, eye.y);
   }
 
   const distances = rowDistances();

@@ -54,7 +54,7 @@ import {
   whiteWaterAt,
   whiteWaterHeight,
 } from 'virtual:wave-timing';
-import { clamp, mix, smoothstep } from '../core/maths';
+import { clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
 import type { IslandShape } from '../world/island-shape';
 import { seaConfig, type Swell } from './sea-config';
 import type { SeaFloorPictures } from './sea-floor-pictures';
@@ -355,7 +355,7 @@ export function createWaveModel(
     site.since1 = read(breakValues, 1);
     site.since2 = read(breakValues, 2);
     site.since3 = read(breakValues, 3);
-    const furtherOut = 1 + whiteRunsOn() / Math.max(Math.hypot(x, z), 1e-3);
+    const furtherOut = 1 + whiteRunsOn() / Math.max(lengthOfSides(x, z), 1e-3);
     lookAt(x * furtherOut, z * furtherOut);
     site.depthForWhite = depthWhiteFeels(site.depth, read(floorValues, 2));
   }
@@ -387,7 +387,7 @@ export function createWaveModel(
       const th = Math.atan2(z, x);
       const shoreline = island.radius(th);
       forgetBreaking();
-      if (Math.hypot(x, z) < shoreline - WAVE_MESH_STARTS_UP_THE_BEACH) {
+      if (lengthOfSides(x, z) < shoreline - WAVE_MESH_STARTS_UP_THE_BEACH) {
         spot.runUp = 0;
         spot.groundHeight = island.groundHeight(x, z);
         return level;
@@ -445,7 +445,7 @@ export function createWaveModel(
     breaksAt(x, z, time) {
       forgetBreaking();
       const th = Math.atan2(z, x);
-      if (Math.hypot(x, z) < island.radius(th) - WAVE_MESH_STARTS_UP_THE_BEACH) return false;
+      if (lengthOfSides(x, z) < island.radius(th) - WAVE_MESH_STARTS_UP_THE_BEACH) return false;
       lookAt(x, z);
       site.th = th;
       site.depth = read(floorValues, 2);

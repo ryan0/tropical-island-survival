@@ -1,5 +1,5 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
-import { clamp, smoothstep } from '../../core/maths';
+import { clamp, lengthOfSides, smoothstep } from '../../core/maths';
 import type { CoverPattern } from './coral-cover';
 import type { GrassBeds } from '../sea-plants/grass-beds';
 import { CORAL_KINDS, reefConfig } from './reef-config';
@@ -66,7 +66,7 @@ function drawHead(pixels: Uint8Array, head: CoralHead): void {
     for (let column = firstColumn; column <= lastColumn; column++) {
       const metresAcross = ((column + 0.5 - middleColumn) / mapSize) * mapSpan;
       const metresDown = ((row + 0.5 - middleRow) / mapSize) * mapSpan;
-      const radiiOut = Math.hypot(metresAcross, metresDown) / head.radius;
+      const radiiOut = lengthOfSides(metresAcross, metresDown) / head.radius;
       const red = (row * mapSize + column) * 4;
       pixels[red] = Math.max(pixels[red], topOverDot(head, radiiOut));
       pixels[red + 1] = Math.max(pixels[red + 1], nearness(radiiOut));
@@ -142,7 +142,7 @@ function paintCoral(covered: Covered, { x, z, size }: PlacedCoral, tone: number)
   const reach = Math.ceil(radius + 1);
   for (let row = Math.floor(middleRow) - reach; row <= middleRow + reach; row++) {
     for (let column = Math.floor(middleColumn) - reach; column <= middleColumn + reach; column++) {
-      const away = Math.hypot(column + 0.5 - middleColumn, row + 0.5 - middleRow);
+      const away = lengthOfSides(column + 0.5 - middleColumn, row + 0.5 - middleRow);
       const share = most * clamp(radius + 0.5 - away, 0, 1);
       if (share > 0) addCover(covered, row * mapSize + column, share, tone);
     }

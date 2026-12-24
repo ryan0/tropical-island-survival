@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Mesh, Sphere, Vector3, type ShaderMate
 import type { Point } from '../world/landmarks';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
 import type { RowStretch } from './water-config';
+import { lengthOfSides } from '../core/maths';
 
 // A strip of water mesh: a grid of points on the still sea, joined into triangles. The wave mesh
 // and the lagoon shore band are made of these. Position is the only attribute
@@ -61,7 +62,7 @@ export function createWaterStrip(layout: WaterStripLayout, material: ShaderMater
   middleZ /= corners.length;
   let radius = 0;
   for (let at = 0; at < positions.length; at += 3) {
-    radius = Math.max(radius, Math.hypot(positions[at] - middleX, positions[at + 2] - middleZ));
+    radius = Math.max(radius, lengthOfSides(positions[at] - middleX, positions[at + 2] - middleZ));
   }
 
   const shape = new BufferGeometry();

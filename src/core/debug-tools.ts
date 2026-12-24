@@ -19,7 +19,7 @@ import type { SeaInView } from '../sea/sea-in-view';
 import type { UnderWaterPicture } from '../sea/under-water-picture';
 import type { Water } from '../sea/water';
 import type { Player } from '../player/player';
-import { FULL_TURN } from './maths';
+import { FULL_TURN, lengthOfSides } from './maths';
 import type { BuildInfo } from '../ui/build-label';
 import type { DebugAction, DebugSlider, DebugSwitch } from '../ui/debug-panel';
 import type { FrameRateLabel } from '../ui/frame-rate-label';
@@ -114,7 +114,7 @@ export const FLYING_KEYS =
  */
 export function describeEye(eye: { x: number; y: number; z: number }, island: IslandShape): string {
   const direction = Math.atan2(eye.z, eye.x);
-  const offshore = Math.hypot(eye.x, eye.z) - island.radius(direction);
+  const offshore = lengthOfSides(eye.x, eye.z) - island.radius(direction);
   const ground = island.groundHeight(eye.x, eye.z);
   const degrees = ((direction / FULL_TURN) * 360 + 360) % 360;
   return [

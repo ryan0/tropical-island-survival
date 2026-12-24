@@ -5,7 +5,7 @@ import {
   RGBAFormat,
   RepeatWrapping,
 } from 'three';
-import { FULL_TURN, wrap } from '../core/maths';
+import { FULL_TURN, lengthOfSides, wrap } from '../core/maths';
 
 const SIZE = 256;
 const DOTS = SIZE * SIZE;
@@ -62,7 +62,7 @@ function createSlopes(random: Random): { across: Float32Array; down: Float32Arra
     let countAcross = Math.round(crestsPerTile * Math.cos(direction));
     const countDown = Math.round(crestsPerTile * Math.sin(direction));
     if (!countAcross && !countDown) countAcross = FEWEST_CRESTS;
-    const amplitude = Math.pow(Math.hypot(countAcross, countDown), -HEIGHT_FALLS_OFF);
+    const amplitude = Math.pow(lengthOfSides(countAcross, countDown), -HEIGHT_FALLS_OFF);
     const phase = random() * FULL_TURN;
 
     for (let x = 0; x < SIZE; x++) {

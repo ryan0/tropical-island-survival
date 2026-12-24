@@ -6,7 +6,7 @@ import {
   LinearFilter,
   RGBAFormat,
 } from 'three';
-import { clamp, mix, smoothstep } from '../core/maths';
+import { clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
 import { seaConfig } from './sea-config';
 
 // The breaking wave's front in cross-section, made ahead of time for the breaker's own mesh to
@@ -213,7 +213,7 @@ function lipTop(outAlong: number, lipFall: number, { lip }: Shape): Point {
 function lipHeading(outAlong: number, lipFall: number, shape: Shape): Point {
   const [tipAhead] = lipTop(1, lipFall, shape);
   const falls = 2 * shape.lip.falls * lipFall * lipFall * outAlong;
-  const length = Math.hypot(tipAhead, falls);
+  const length = lengthOfSides(tipAhead, falls);
   return length < 1e-6 ? [1, 0] : [tipAhead / length, -falls / length];
 }
 
@@ -306,7 +306,7 @@ function rollingFront(partWay: number, toeDown: number, thickest: number, shape:
   const rises =
     (slopeHeight(Math.max(ahead - step, 0), shape) - slopeHeight(ahead + step, shape)) /
     (ahead + step - Math.max(ahead - step, 0));
-  const square = Math.hypot(rises, 1);
+  const square = lengthOfSides(rises, 1);
   const blunt = Math.sqrt(smoothstep(0, ROLLER.bluntOver, backOverIt));
   const thins = mix(1, ROLLER.atCrest, smoothstep(ROLLER.bluntOver, 1, backOverIt));
   const thick = thickest * mix(ROLLER.startsAs, 1, toeDown) * blunt * thins;
@@ -410,7 +410,7 @@ function lengthsAlong(front: readonly Point[]): number[] {
   for (let place = 1; place < front.length; place++) {
     const [x, y] = front[place];
     const [lastX, lastY] = front[place - 1];
-    lengthTo.push(lengthTo[place - 1] + Math.hypot(x - lastX, y - lastY));
+    lengthTo.push(lengthTo[place - 1] + lengthOfSides(x - lastX, y - lastY));
   }
   return lengthTo;
 }

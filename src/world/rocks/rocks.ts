@@ -9,6 +9,7 @@ import { createRockMaterial } from './rock-material';
 import { placeRocks, type RockPlacement } from './rock-placement';
 import { createRockShape } from './rock-shapes';
 import { rocksConfig, type RockKind } from './rocks-config';
+import { lengthOfSides } from '../../core/maths';
 
 // Rocks, of five kinds, each in two or three different shapes. They are placed in groups, the
 // way rock lies on a shore - a few big ones, smaller ones round them, cobbles spilling out -
@@ -100,7 +101,7 @@ export function createRocks(dependencies: RocksDependencies): Rocks {
 
     isInRock(x, z, margin) {
       for (const spot of placement.spots) {
-        if (Math.hypot(x - spot.x, z - spot.z) < spot.radius + margin) return true;
+        if (lengthOfSides(x - spot.x, z - spot.z) < spot.radius + margin) return true;
       }
       return false;
     },

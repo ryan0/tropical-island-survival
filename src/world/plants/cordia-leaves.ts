@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import {
   addPlain,
@@ -105,10 +105,14 @@ function addTrumpet(
     const [ux, uy, uz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
     const [vx, vy, vz] = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
     const own: Triple = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    const length = Math.hypot(...own) || 1;
+    const length = lengthOfSides(...own) || 1;
     const side = own[0] * facing[0] + own[1] * facing[1] + own[2] * facing[2] < 0 ? -1 : 1;
-    const normal = own.map((part, axis) => (part / length) * side + facing[axis]);
-    const all = Math.hypot(...normal) || 1;
+    const normal: Triple = [
+      (own[0] / length) * side + facing[0],
+      (own[1] / length) * side + facing[1],
+      (own[2] / length) * side + facing[2],
+    ];
+    const all = lengthOfSides(...normal) || 1;
     addPlain(gathered, corners, [normal[0] / all, normal[1] / all, normal[2] / all], PLAIN);
   };
   const sides = lobes * 4;

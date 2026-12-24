@@ -1,5 +1,5 @@
 import { Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Scene } from 'three';
-import { FULL_TURN } from '../core/maths';
+import { FULL_TURN, lengthOfSides } from '../core/maths';
 import type { Random } from '../core/random';
 import type { Point } from '../world/landmarks';
 import type { CoralHead } from '../world/reef/reef-layout';
@@ -117,7 +117,7 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
       large.geometry = isEyeAboveSea ? butterflyfish.shapeFromAbove : butterflyfish.shape;
       const within = Math.min(config.shownWithin, seenWithin);
       for (const one of fish) {
-        const fromViewer = Math.hypot(one.head.x - viewer.x, one.head.z - viewer.z);
+        const fromViewer = lengthOfSides(one.head.x - viewer.x, one.head.z - viewer.z);
         if (fromViewer > within) continue;
 
         findPlace(one, time, position);
@@ -125,7 +125,7 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
         const dx = ahead.x - position.x;
         const dy = ahead.y - position.y;
         const dz = ahead.z - position.z;
-        const alongTheFloor = Math.hypot(dx, dz);
+        const alongTheFloor = lengthOfSides(dx, dz);
         // Its nose along the way it is actually moving, its body wagging as it swims.
         // (A turn about the upright axis carries the nose, +x, to (cos, 0, -sin).)
         heading.set(
