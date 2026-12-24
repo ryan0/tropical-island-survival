@@ -28,8 +28,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   the wet sand are the sand's to draw, not the sea's, from a picture of the shore made each frame (`src/sea/swash-picture.ts`,
   `src/world/swash-on-sand.glsl`; 111 to 113). All water is coloured by one rule, how much of it the eye looks through
   (`src/sea/water.frag.glsl`; the colour is light the water has let by, and not a paint: 105;
-  what the sea costs the phone is in `docs/DEVICE_NOTES.md`). The sea is solid and drawn before the land, and its shader
-  holds only what the eye can meet now (`suit` in `src/sea/water-materials.ts`; 120, 121). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
+  what the sea costs the phone is in `docs/DEVICE_NOTES.md`). The sea is solid and drawn before the land, or after it where plants stand before the eye (`src/sea/sea-drawn-when.ts`; 162), and its shader
+  holds only what the eye can meet now (`suit` in `src/sea/water-materials.ts`; 120, 121, 164). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
   the waves a real wind raises, read at four sizes and changing as it goes (89 to 96, 104).
 - For an eye above the sea, everything the water does to the look of what is under it is the sea's surface's to
   draw, and nothing else's: what is under the sea is drawn first into a picture, each thing with its depth
@@ -95,8 +95,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
   photographs"). What is drawn by the hundred has its
   corners shared, its cards cut to their leaves, and stands in small squares, and of the nearest things only
-  those in view are drawn (`docs/DECISIONS.md`, 51); trees, shrubs and trunks, which stand further apart, are drawn plant
-  by plant, each in the shape for its own distance (`src/world/gathered-instances.ts`; 126, 127); squares out of reach are hidden by the block, for three.js
+  those in view are drawn (`docs/DECISIONS.md`, 51); trees, palms' crowns, shrubs, trunks and rocks, which stand further apart, are drawn one
+  by one, each in the shape for its own distance (`src/world/gathered-instances.ts`; 126, 127, 163); squares out of reach are hidden by the block, for three.js
   goes through every object in the scene at every drawing (58); a plant's room is still measured by its cards uncut, so
   that cutting them moves nothing. What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`),
   builds are timed against each other on this machine's own card (`tools/look/card-time.ts`), and a saving is

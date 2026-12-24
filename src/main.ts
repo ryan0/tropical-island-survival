@@ -62,6 +62,7 @@ import { createFoamPicture } from './sea/foam-picture';
 import { createFloorHeightPicture } from './sea/floor-height-picture';
 import { createSeaFloorPictures } from './sea/sea-floor-pictures';
 import { createShoreRoundPicture } from './sea/shore-round-picture';
+import { createSeaDrawnWhen } from './sea/sea-drawn-when';
 import { createSwashPicture } from './sea/swash-picture';
 import { writeSurfObstacles } from './sea/surf-obstacles';
 import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
@@ -270,6 +271,7 @@ const rocks = createRocks({
   hasCamp,
   uniforms,
   instanceCells,
+  seaReach,
 });
 const isletZones = createIsletZones(
   island.groundHeight,
@@ -717,7 +719,13 @@ const frameRecorded: FrameRecorded = {
 };
 const clearedTo = new Color();
 const BETWEEN_SKY_AND_SEA = 0.65;
-const seaAsSeen: SeaAsSeen = { isEyeUnderWater: false, wind: 0, showsDebugColours: false };
+const seaAsSeen: SeaAsSeen = {
+  isEyeUnderWater: false,
+  wind: 0,
+  showsDebugColours: false,
+  hasNight: false,
+  hasWake: false,
+};
 const underWaterPictureFrame: UnderWaterPictureFrame = {
   isCameraUnderWater: false,
   isSeaDrained: false,
@@ -833,6 +841,8 @@ function frame(now: number): void {
   seaAsSeen.isEyeUnderWater = underWater.isCameraUnder;
   seaAsSeen.wind = uniforms.uWind.value;
   seaAsSeen.showsDebugColours = DEBUG_COLOURS.includes(uniforms.uDebugMode.value);
+  seaAsSeen.hasNight = uniforms.uNight.value > 0;
+  seaAsSeen.hasWake = wake.isSeenAt(time);
   waterMaterials.suit(seaAsSeen);
   foamPicture?.update(Math.atan2(camera.position.z, camera.position.x));
   drawSwash?.();
@@ -854,6 +864,8 @@ function frame(now: number): void {
   // Where everything is, worked out once for the frame's two drawings (the scene is told not to
   // work it out again at each: `scene.autoUpdate`, below).
   if (!scene.autoUpdate) scene.updateMatrixWorld();
+  camera.getWorldDirection(eyeLooks);
+  seaDrawnWhen.choose(camera.position, eyeLooks);
   underWaterPicture.update(underWaterPictureFrame);
   // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
   // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a
@@ -879,11 +891,16 @@ function frame(now: number): void {
     frameRecorded.draws = renderer.info.render.calls;
     frameRecorded.triangles = renderer.info.render.triangles;
     frameRecorded.shadersBuilt = shadersBuiltSoFar(renderer);
-    camera.getWorldDirection(eyeLooks);
     frameRecording.record(frameRecorded);
   }
   requestAnimationFrame(frame);
 }
+const seaDrawnWhen = createSeaDrawnWhen({
+  scene,
+  camera,
+  isPlanted: (x, z) =>
+    isletZones.behindOceanBeach(x, z) > 0 && isletZones.behindLagoonBeach(x, z) > 0,
+});
 underWaterPicture.sortScene(
   new Map([...nearInstances.placesOfEach, ...instanceCells.placesOfEach]),
 );

@@ -21,6 +21,10 @@ export interface SeaAsSeen {
   wind: number;
   /** Whether a debug mode asks for colours of its own (`uDebugMode` 3 and 4). */
   showsDebugColours: boolean;
+  /** Whether any of the night is there: the moon, its light and the dark. */
+  hasNight: boolean;
+  /** Whether someone's wake is on the water. */
+  hasWake: boolean;
 }
 
 /**
@@ -206,6 +210,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     WATER_SEEN_FROM_BELOW: false,
     WATER_IN_HIGH_WIND: false,
     WATER_SHOWS_DEBUG_COLOURS: false,
+    WATER_ON_A_PLAIN_DAY: false,
   };
   function setMet(define: keyof typeof met, isMet: boolean): void {
     if (met[define] === isMet) return;
@@ -216,10 +221,15 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
       material.needsUpdate = true;
     }
   }
-  function suit({ isEyeUnderWater, wind, showsDebugColours }: SeaAsSeen): void {
+  function suit(seen: SeaAsSeen): void {
+    const { isEyeUnderWater, wind, showsDebugColours } = seen;
+    const isWindHigh = wind > waterConfig.highWindFrom;
+    const isPlainDay =
+      !seen.hasNight && !seen.hasWake && !isWindHigh && wind >= waterConfig.plainDayFromWind;
     setMet('WATER_SEEN_FROM_BELOW', isEyeUnderWater);
-    setMet('WATER_IN_HIGH_WIND', !isEyeUnderWater && wind > waterConfig.highWindFrom);
+    setMet('WATER_IN_HIGH_WIND', !isEyeUnderWater && isWindHigh);
     setMet('WATER_SHOWS_DEBUG_COLOURS', !isEyeUnderWater && showsDebugColours);
+    setMet('WATER_ON_A_PLAIN_DAY', !isEyeUnderWater && isPlainDay);
   }
 
   return {
@@ -234,10 +244,17 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
 
     buildForAll(build) {
       const isWaters = (material: Material) => made.some((ours) => ours === material);
-      const fromAbove = { isEyeUnderWater: false, wind: 0, showsDebugColours: false };
+      const fromAbove = {
+        isEyeUnderWater: false,
+        wind: 0,
+        showsDebugColours: false,
+        hasNight: true,
+        hasWake: true,
+      };
       for (const seen of [
         { ...fromAbove, isEyeUnderWater: true },
         { ...fromAbove, wind: 1 },
+        { ...fromAbove, wind: waterConfig.plainDayFromWind, hasNight: false, hasWake: false },
         fromAbove,
       ]) {
         suit(seen);

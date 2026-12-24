@@ -17,12 +17,31 @@ export const waterConfig = {
    * sea and the lagoon, and the breaker's the edge of the hole the wave mesh leaves for it.
    */
   drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoon: -2, lagoonShoreBand: -1 },
+  /**
+   * But where plants stand before the eye they hide the sea, and it comes after them all (sea-drawn-when.ts):
+   * so much later in that order, which is after the ground and before the sky. Plants are looked for so many metres
+   * ahead, along the middle of the view and out towards its edges (as shares of half its width); and so great a share
+   * of those spots is enough.
+   */
+  seaDrawnWhen: {
+    afterLandBy: 8,
+    plantsLookedFor: {
+      metresAhead: [4, 10, 25, 60, 100],
+      acrossTheView: [-0.7, 0, 0.7],
+      enough: 0.25,
+    },
+  },
 
   /**
    * From this wind (0 to 1) small waves stand up on the lagoon's beaches, in a mesh of their own
    * (`lagoonShoreBand`), and the sea's shader is built with what a high wind raises.
    */
   highWindFrom: 0.705,
+  /**
+   * On a plain day the sea's shader is built without the night, a calm and a wake: from this wind on. (No lower
+   * than GLASSY_BELOW_WIND in water.frag.glsl, or the sun's image on glassy water would go at once.)
+   */
+  plainDayFromWind: 0.4,
   /** White horses begin at this wind: no lower than `highWindFrom`. */
   whiteHorsesFromWind: 0.74,
 
@@ -130,8 +149,11 @@ export const waterConfig = {
       { columns: 4, rows: 1 },
       { columns: 4, rows: 2 },
     ],
-    /** A tile shows the finest while the nearest of its probe points is this near the camera... */
-    finestDetailWithin: 60,
+    /**
+     * A tile shows the finest while the nearest of its probe points is this near the camera (60 m until the breaking
+     * waves, on the reef and on the shore, had strips of their own)...
+     */
+    finestDetailWithin: 35,
     /** ...and the next this near. */
     middleDetailWithin: 220,
 

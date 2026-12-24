@@ -427,6 +427,21 @@ itself":
 **Whatever holds the island costs more than the sea.** What was done about it is in `DECISIONS.md`, 126 to 128. He also means
 the phone to be held sideways later: that view takes in more than twice as much of the island at once, and `card-time.ts --sideways` times it.
 
+**Read on the phone with 126 to 159 in (093b85d, 24 December 2026):** "getting an average of 40fps, slightly better in deeper water". The fourth
+pass followed (`DECISIONS.md`, 160 to 165). **To be read on the build with it in:** the five rough readings of the table above.
+On this machine's card, against 093b85d, at the phone's size and with three times its dots each way (where colouring counts for more):
+
+| Where | At the phone's size | Three times the dots | Draws |
+|---|---|---|---|
+| on the shore, looking out | -8% | -6% | 208 to 196 |
+| on the shore, along the beach | -18% | -17% | 295 to 255 |
+| deeper water, looking out | -8% | -9% | 139 to 140 |
+| deeper water, looking back | -11% | -4% | 746 to 392 |
+| where the waves break, looking out | -5% | -4% | 171 to 171 |
+| there, looking back | -17% | -7% | 820 to 446 |
+| on the beach, looking inland | -9% | -11% | 599 to 369 |
+| in the grove | -16% | -8% | 387 to 288 |
+
 ## New on 22 December 2026 and not yet on the phone
 
 - Every leaf's edge by `alphaToCoverage` (`src/world/plants/smooth-edges.ts`): each cut-out plant's shader takes one

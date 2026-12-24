@@ -11,6 +11,8 @@ export interface GridSize {
   /** Inside the grid only every so many of its columns are kept, and of its rows every so many or those named. */
   everyColumn: number;
   everyRow: number | readonly number[];
+  /** Only its first and last columns are whole: for a grid that meets others there and nowhere else. */
+  isWholeAtEndsOnly?: boolean;
 }
 
 export interface GridWithWholeEdges {
@@ -21,7 +23,7 @@ export interface GridWithWholeEdges {
 }
 
 export function gridWithWholeEdges(size: GridSize): GridWithWholeEdges {
-  const { across, down, everyColumn, everyRow } = size;
+  const { across, down, everyColumn, everyRow, isWholeAtEndsOnly = false } = size;
   // The rows kept, from the first to the last.
   const rows =
     typeof everyRow === 'number'
@@ -35,7 +37,8 @@ export function gridWithWholeEdges(size: GridSize): GridWithWholeEdges {
   const cornerAt = new Map<number, number>();
   for (let row = 0; row < down; row++) {
     for (let column = 0; column < across; column++) {
-      const isOnEdge = column === 0 || column === across - 1 || row === 0 || row === down - 1;
+      const isAtEnd = column === 0 || column === across - 1;
+      const isOnEdge = isAtEnd || (!isWholeAtEndsOnly && (row === 0 || row === down - 1));
       if (!isOnEdge && (column % everyColumn > 0 || !keptRows.has(row))) continue;
       cornerAt.set(row * across + column, corners.length);
       corners.push({ column, row });
@@ -65,7 +68,7 @@ export function gridWithWholeEdges(size: GridSize): GridWithWholeEdges {
       // Each square is split along the diagonal that runs the way the big swell's crests cross
       // the wave mesh, so that a crest is drawn as a clean ridge and not as a row of teeth. (One
       // with more corners, along the grid's edge, is a fan from a corner that is not on that edge.)
-      const fanRow = row === 0 && everyColumn > 1 ? nextRow : row;
+      const fanRow = row === 0 && everyColumn > 1 && !isWholeAtEndsOnly ? nextRow : row;
       const fanColumn = column === 0 && isCoarseDown ? nextColumn : column;
       const fansFrom = cornerAt.get(fanRow * across + fanColumn) ?? 0;
       const start = outline.indexOf(fansFrom);

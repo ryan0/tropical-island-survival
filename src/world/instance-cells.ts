@@ -57,6 +57,11 @@ export interface SharedSquares {
 /** What a square's things are: the debug panel can leave a whole kind out, to read what it costs. */
 export type InstanceKind = 'plants' | 'rocks' | 'coral';
 
+export interface PlantByPlant {
+  maySeaReach: (x: number, y: number, z: number) => boolean;
+  instancesOfEach?: readonly number[];
+}
+
 export interface SplitOptions {
   kind: InstanceKind;
   /** How far one instance can reach from its own origin. */
@@ -81,9 +86,10 @@ export interface SplitOptions {
   /**
    * For a kind that stands far apart and has a simpler shape: it is not cut into squares, but
    * drawn plant by plant (gathered-instances.ts), those the sea may reach apart from the rest,
-   * so that these are not drawn into the picture of what is under it.
+   * so that these are not drawn into the picture of what is under it. `instancesOfEach`: how many
+   * of the mesh's instances, in turn, make up each plant, where that is more than one (a palm's fronds).
    */
-  plantByPlant?: { maySeaReach: (x: number, y: number, z: number) => boolean } | null;
+  plantByPlant?: PlantByPlant | null;
   /** A square nearer than this is not drawn: another shape stands for it there, and goes out as this one comes in. */
   shownBeyond?: number;
   /**
@@ -385,15 +391,20 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     whole: InstancedMesh,
     { reach, shownWithin = 0, farther = null, closeUp = null }: SplitOptions,
     simpler: SimplerShape,
-    maySeaReach: (x: number, y: number, z: number) => boolean,
+    { maySeaReach, instancesOfEach }: PlantByPlant,
   ): InstancedMesh[] {
     const places = whole.instanceMatrix.array;
-    const inTheSea: number[] = [];
-    const onLand: number[] = [];
-    for (let i = 0; i < whole.count; i++) {
-      const at = i * NUMBERS_IN_A_MATRIX;
-      const isReached = maySeaReach(places[at + X], places[at + Y], places[at + Z]);
-      (isReached ? inTheSea : onLand).push(i);
+    const inTheSea: number[][] = [];
+    const onLand: number[][] = [];
+    for (let first = 0, plant = 0; first < whole.count; plant++) {
+      const own = Array.from({ length: instancesOfEach?.[plant] ?? 1 }, (_, i) => first + i);
+      first += own.length;
+      if (own.length === 0) continue;
+      const isReached = own.some((instance) => {
+        const at = instance * NUMBERS_IN_A_MATRIX;
+        return maySeaReach(places[at + X], places[at + Y], places[at + Z]);
+      });
+      (isReached ? inTheSea : onLand).push(own);
     }
     return [inTheSea, onLand].flatMap((plants) => {
       if (plants.length === 0) return [];
@@ -414,7 +425,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       const { closeUp = null, farther = null, sharedSquares = null } = options;
       const { shownBeyond = 0, shareFromAboveSea = 1, plantByPlant = null } = options;
       if (plantByPlant !== null && simpler !== null) {
-        const meshes = gather(whole, options, simpler, plantByPlant.maySeaReach);
+        const meshes = gather(whole, options, simpler, plantByPlant);
         meshesOfKind[kind].push(...meshes);
         return meshes;
       }

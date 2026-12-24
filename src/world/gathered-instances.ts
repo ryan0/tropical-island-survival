@@ -12,8 +12,8 @@ import { DISSOLVES_OVER, dissolvingByStipple, GOES_ATTRIBUTE } from './dissolvin
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
 
-// A kind of plant that stands far apart (trees, shrubs, palms' trunks: a few hundred on the whole
-// island) is drawn plant by plant. For each shape the kind has there is one mesh, and as the eye
+// A kind of thing that stands far apart (trees, shrubs, palms' trunks and crowns, rocks: a few hundred on
+// the whole island) is drawn plant by plant. For each shape the kind has there is one mesh, and as the eye
 // moves each is filled again with those of the plants in view that stand as far off as that shape
 // is for, the nearest first.
 //
@@ -36,10 +36,10 @@ export interface GatheredShapes {
 }
 
 export interface GatheredOptions {
-  /** Which of the mesh's instances: their numbers. */
-  plants: readonly number[];
+  /** Each plant's own instances of the mesh, by their numbers: one, or as many as a palm has fronds. */
+  plants: readonly (readonly number[])[];
   shapes: GatheredShapes;
-  /** How far a plant can reach from its own origin. */
+  /** How far a plant can reach from its first instance's origin. */
   reach: number;
   /** A plant further off than this is not drawn; 0 for no limit. */
   shownWithin: number;
@@ -54,7 +54,7 @@ export interface ShadowsBox {
 
 export interface GatheredInstances {
   meshes: InstancedMesh[];
-  /** Every place one of its plants stands at, as matrices. */
+  /** Every place one of its instances stands at, as matrices. */
   places: Float32Array;
   /**
    * Picks each plant's shape by how far it stands from `eye`. `shadowsDue`: the box, if this frame
@@ -63,7 +63,7 @@ export interface GatheredInstances {
   update(eye: Vector3, view: ViewToSpare, shadowsDue: ShadowsBox | null, seconds: number): void;
 }
 
-/** One shape's mesh, and how far gone each of the plants it now holds is (dissolving.ts). */
+/** One shape's mesh, how far gone each of the instances it now holds is (dissolving.ts), and how many those are. */
 interface Shown {
   mesh: InstancedMesh;
   goes: InstancedBufferAttribute | null;
@@ -105,6 +105,19 @@ function sendFirst(attribute: BufferAttribute, instances: number): void {
   attribute.needsUpdate = true;
 }
 
+/** Copies so many instances' numbers, `each` of them for one, from one list's place into another's. */
+function copy(
+  from: Float32Array,
+  first: number,
+  count: number,
+  into: Float32Array,
+  at: number,
+  each: number,
+): void {
+  const shift = (first - at) * each;
+  for (let i = at * each; i < (at + count) * each; i++) into[i] = from[i + shift];
+}
+
 /** Draws some of a finished mesh's instances plant by plant. Its meshes are added to `parent`. */
 export function gatherInstances(
   whole: InstancedMesh,
@@ -112,10 +125,14 @@ export function gatherInstances(
   parent: Group,
 ): GatheredInstances {
   const count = plants.length;
+  const instances = plants.flat();
+  // (a plant's instances follow one another: from its own first to the next one's)
+  const firstOf = new Uint32Array(count + 1);
+  plants.forEach((own, plant) => (firstOf[plant + 1] = firstOf[plant] + own.length));
   const ofThePlants = (all: ArrayLike<number>, each: number) =>
     Float32Array.from(
-      { length: count * each },
-      (_, i) => all[plants[Math.floor(i / each)] * each + (i % each)],
+      { length: instances.length * each },
+      (_, i) => all[instances[Math.floor(i / each)] * each + (i % each)],
     );
   const matrices = ofThePlants(whole.instanceMatrix.array, NUMBERS_IN_A_MATRIX);
   const colours = whole.instanceColor === null ? null : ofThePlants(whole.instanceColor.array, 3);
@@ -132,16 +149,16 @@ export function gatherInstances(
     own.groups = corners.groups;
     let goes: InstancedBufferAttribute | null = null;
     if (comesAndGoes) {
-      goes = new InstancedBufferAttribute(new Float32Array(count * 2), 2);
+      goes = new InstancedBufferAttribute(new Float32Array(instances.length * 2), 2);
       goes.setUsage(DynamicDrawUsage);
       own.setAttribute(GOES_ATTRIBUTE, goes);
       dissolvingByStipple(material);
     }
-    const mesh = new InstancedMesh(own, material, count);
+    const mesh = new InstancedMesh(own, material, instances.length);
     mesh.name = whole.name;
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     if (colours !== null) {
-      mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
+      mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(instances.length * 3), 3);
       mesh.instanceColor.setUsage(DynamicDrawUsage);
     }
     mesh.count = 0;
@@ -191,20 +208,27 @@ export function gatherInstances(
 
   function put(shown: Shown, plant: number, gone: number, takesWhatIsLeft: boolean): void {
     const { mesh, goes, held } = shown;
-    const from = plant * NUMBERS_IN_A_MATRIX;
-    const to = held * NUMBERS_IN_A_MATRIX;
-    const drawnMatrices = mesh.instanceMatrix.array as Float32Array;
-    for (let i = 0; i < NUMBERS_IN_A_MATRIX; i++) drawnMatrices[to + i] = matrices[from + i];
+    const first = firstOf[plant];
+    const own = firstOf[plant + 1] - first;
+    copy(
+      matrices,
+      first,
+      own,
+      mesh.instanceMatrix.array as Float32Array,
+      held,
+      NUMBERS_IN_A_MATRIX,
+    );
     if (colours !== null && mesh.instanceColor !== null) {
-      const drawnColours = mesh.instanceColor.array as Float32Array;
-      for (let i = 0; i < 3; i++) drawnColours[held * 3 + i] = colours[plant * 3 + i];
+      copy(colours, first, own, mesh.instanceColor.array as Float32Array, held, 3);
     }
     if (goes !== null) {
       const eachGoes = goes.array as Float32Array;
-      eachGoes[held * 2] = gone;
-      eachGoes[held * 2 + 1] = takesWhatIsLeft ? 1 : 0;
+      for (let at = held * 2; at < (held + own) * 2; at += 2) {
+        eachGoes[at] = gone;
+        eachGoes[at + 1] = takesWhatIsLeft ? 1 : 0;
+      }
     }
-    shown.held++;
+    shown.held += own;
   }
 
   function handOver({ mesh, goes, held }: Shown): void {
@@ -222,7 +246,7 @@ export function gatherInstances(
   const distances = new Float32Array(count);
   function sortByDistance(eye: Vector3): void {
     for (let plant = 0; plant < count; plant++) {
-      const at = plant * NUMBERS_IN_A_MATRIX;
+      const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;
       const [x, y, z] = [
         matrices[at + X] - eye.x,
         matrices[at + Y] - eye.y,
@@ -307,7 +331,7 @@ export function gatherInstances(
     let isAnyTurning = false;
     for (let i = 0; i < count; i++) {
       const plant = order[i];
-      const at = plant * NUMBERS_IN_A_MATRIX;
+      const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;
       const [x, y, z] = [matrices[at + X], matrices[at + Y], matrices[at + Z]];
       if (!view.maySee(x, y, z, reach)) continue;
       const wasInView = lastInView[plant] === gathering - 1;
@@ -331,7 +355,7 @@ export function gatherInstances(
     const upZ = -towardsLamp.y * rightX;
     const within = halfWidth + reach;
     for (let plant = 0; plant < count; plant++) {
-      const at = plant * NUMBERS_IN_A_MATRIX;
+      const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;
       const x = matrices[at + X] - middle.x;
       const y = matrices[at + Y] - middle.y;
       const z = matrices[at + Z] - middle.z;

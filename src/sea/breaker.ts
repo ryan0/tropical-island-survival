@@ -69,6 +69,14 @@ interface Piece {
   probes: readonly Vector3[];
 }
 
+/** Neighbouring pieces, and what is drawn for all of them where every one of them is far off. */
+interface JoinedPieces {
+  pieces: readonly Piece[];
+  farOff: Mesh;
+  /** None where the cloud is not drawn so far off. */
+  cloudFarOff: Mesh | null;
+}
+
 const config = seaConfig.breaker;
 
 // A puff's corners, across it and up, and the two triangles they make.
@@ -112,7 +120,13 @@ function strip(
   isOnShore: boolean,
 ): BufferGeometry {
   const down = config.rows;
-  const grid = gridWithWholeEdges({ across: directions.length, down, everyColumn, everyRow });
+  const grid = gridWithWholeEdges({
+    across: directions.length,
+    down,
+    everyColumn,
+    everyRow,
+    isWholeAtEndsOnly: true,
+  });
   const corners = grid.corners.map(({ column, row }) => ({
     direction: directions[column],
     row: row / (down - 1) + (isOnShore ? SHORE_ROWS_NUMBERED_FROM : 0),
@@ -167,6 +181,7 @@ function cloudOf(
   return shape;
 }
 
+/** The first of the levels that reaches so far; -1 if none does. */
 function levelAt(distance: number, levels: readonly { within: number }[]): number {
   return levels.findIndex(({ within }) => distance < within);
 }
@@ -201,11 +216,11 @@ function stretchesFollowed(
   return stretches;
 }
 
-/** A stretch cut into pieces: each shares its last column with the next one's first. */
-function piecesOf(stretch: readonly number[]): number[][] {
+/** A stretch cut into pieces of so many columns: each shares its last column with the next one's first. */
+function piecesOf(stretch: readonly number[], columnsInAPiece: number): number[][] {
   const pieces: number[][] = [];
-  for (let first = 0; first < stretch.length - 1; first += config.columnsInAPiece) {
-    pieces.push(stretch.slice(first, first + config.columnsInAPiece + 1));
+  for (let first = 0; first < stretch.length - 1; first += columnsInAPiece) {
+    pieces.push(stretch.slice(first, first + columnsInAPiece + 1));
   }
   return pieces;
 }
@@ -228,7 +243,7 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
   const clouds = new Group();
   group.add(clouds);
   scene.add(group);
-  const pieces: Piece[] = [];
+  const joined: JoinedPieces[] = [];
   let columns = 0;
   for (const where of ['reef', 'shore'] as const) {
     const ofStrip = config.strips[where];
@@ -244,34 +259,63 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
       ofStrip.columnsApart,
     );
     columns += stretches.flat().length;
-    for (const ofPiece of stretches.flatMap(piecesOf)) {
-      const ends = [ofPiece[0], ofPiece[ofPiece.length - 1]].map(onLine);
-      const middle = onLine(ofPiece[Math.floor(ofPiece.length / 2)]);
-      // The shader moves the piece's corners to the crest, which is never far from the line the
-      // waves break on: the piece is in view if a ball round its stretch of that line is.
-      const bounds = new Sphere(middle, middle.distanceTo(ends[0]) + ofStrip.reachFromLine);
+
+    const probesOf = (ofPiece: readonly number[]) =>
+      [ofPiece[0], ofPiece[Math.floor(ofPiece.length / 2)], ofPiece[ofPiece.length - 1]].map(
+        onLine,
+      );
+    // The shader moves a piece's corners to the crest, which is never far from the line the waves
+    // break on: the piece is in view if a ball round its stretch of that line is.
+    const boundsOf = ([start, middle, end]: readonly Vector3[]) =>
+      new Sphere(
+        middle,
+        Math.max(middle.distanceTo(start), middle.distanceTo(end)) + ofStrip.reachFromLine,
+      );
+    const addMesh = (shape: BufferGeometry) => {
+      const mesh = new Mesh(shape, material);
+      mesh.renderOrder = waterConfig.drawnBeforeLand.breaker;
+      group.add(mesh);
+      return mesh;
+    };
+    const addCloud = (shape: BufferGeometry) => {
+      const cloud = new Mesh(shape, cloudMaterial);
+      // After the sea and before the spray's own sprites, which are drawn at 7.
+      cloud.renderOrder = 6.5;
+      clouds.add(cloud);
+      return cloud;
+    };
+    const addPiece = (ofPiece: readonly number[]): Piece => {
+      const probes = probesOf(ofPiece);
       const shapes = ofStrip.levels.map((level) => strip(ofPiece, level, isOnShore));
       const cloudShapes = ofStrip.cloudLevels.map(({ everyCluster }) =>
         cloudOf(ofPiece, everyCluster, isOnShore),
       );
+      const bounds = boundsOf(probes);
       for (const shape of [...shapes, ...cloudShapes]) shape.boundingSphere = bounds;
-      const mesh = new Mesh(shapes[0], material);
-      mesh.renderOrder = waterConfig.drawnBeforeLand.breaker;
-      const cloud = new Mesh(cloudShapes[0], cloudMaterial);
-      // After the sea and before the spray's own sprites, which are drawn at 7.
-      cloud.renderOrder = 6.5;
-      group.add(mesh);
-      clouds.add(cloud);
-      pieces.push({
-        mesh,
-        cloud,
-        shapes,
-        cloudShapes,
-        ofStrip,
-        probes: [ends[0], middle, ends[1]],
+      const mesh = addMesh(shapes[0]);
+      const cloud = addCloud(cloudShapes[0]);
+      return { mesh, cloud, shapes, cloudShapes, ofStrip, probes };
+    };
+    const coarsest = ofStrip.levels[ofStrip.levels.length - 1];
+    const cloudsCoarsest = ofStrip.cloudLevels[ofStrip.cloudLevels.length - 1];
+    const columnsJoined = config.columnsInAPiece * config.piecesJoinedFarOff;
+    for (const together of stretches.flatMap((stretch) => piecesOf(stretch, columnsJoined))) {
+      const shape = strip(together, coarsest, isOnShore);
+      shape.boundingSphere = boundsOf(probesOf(together));
+      let cloudFarOff: Mesh | null = null;
+      if (cloudsCoarsest.within === Infinity) {
+        const cloudShape = cloudOf(together, cloudsCoarsest.everyCluster, isOnShore);
+        cloudShape.boundingSphere = shape.boundingSphere;
+        cloudFarOff = addCloud(cloudShape);
+      }
+      joined.push({
+        pieces: piecesOf(together, config.columnsInAPiece).map(addPiece),
+        farOff: addMesh(shape),
+        cloudFarOff,
       });
     }
   }
+  const pieces = joined.flatMap((together) => together.pieces);
 
   return {
     description: `${columns * config.rows} vertices in ${pieces.length} pieces`,
@@ -288,11 +332,24 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     },
 
     chooseDetail(eye) {
-      for (const { mesh, cloud, shapes, cloudShapes, ofStrip, probes } of pieces) {
-        let nearest = Infinity;
-        for (const probe of probes) nearest = Math.min(nearest, eye.distanceTo(probe));
-        mesh.geometry = shapes[levelAt(nearest, ofStrip.levels)];
-        cloud.geometry = cloudShapes[levelAt(nearest, ofStrip.cloudLevels)];
+      for (const { pieces: together, farOff, cloudFarOff } of joined) {
+        let areAllFarOff = true;
+        for (const { mesh, cloud, shapes, cloudShapes, ofStrip, probes } of together) {
+          let nearest = Infinity;
+          for (const probe of probes) nearest = Math.min(nearest, eye.distanceTo(probe));
+          const level = levelAt(nearest, ofStrip.levels);
+          const cloudLevel = levelAt(nearest, ofStrip.cloudLevels);
+          mesh.geometry = shapes[level];
+          cloud.visible = cloudLevel >= 0;
+          if (cloud.visible) cloud.geometry = cloudShapes[cloudLevel];
+          if (level < shapes.length - 1) areAllFarOff = false;
+        }
+        farOff.visible = areAllFarOff;
+        if (cloudFarOff !== null) cloudFarOff.visible = areAllFarOff;
+        for (const { mesh, cloud } of together) {
+          mesh.visible = !areAllFarOff;
+          if (areAllFarOff) cloud.visible = false;
+        }
       }
     },
   };

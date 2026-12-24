@@ -284,12 +284,14 @@ export function createTerrainShape(groundHeight: GroundHeight): TerrainShape {
 
 /**
  * A tile of the ground, and how many of its triangles' corners come before those the sea always
- * covers; and, of those, how many come first of all as triangles the sea never reaches.
+ * covers; of those, how many come first of all as triangles the sea never reaches; and of those, how
+ * many lie so high that no water does.
  */
 export interface GroundTile {
   shape: BufferGeometry;
   cornersNotCovered: number;
   cornersClear: number;
+  cornersDry: number;
   /**
    * The tile from afar: the same corners, and of its coarser triangles those that the sea can
    * reach. None for a tile the sea never reaches.
@@ -308,13 +310,15 @@ export interface GroundTile {
  * A tile's triangles are put in order: those with every corner so deep that the sea's surface
  * always covers it (`isAlwaysCovered`) come last, so that a drawing can leave them out by
  * stopping short; and those with every corner so high that the sea never reaches it
- * (`isAlwaysClear`) come first, so that a drawing can leave those out by starting late.
+ * (`isAlwaysClear`) come first, so that a drawing can leave those out by starting late: before the
+ * rest of them, those with every corner on dry land (`isDry`), which have a shader of their own.
  */
 export function cutIntoTiles(
   whole: BufferGeometry,
   orderFromAfar: readonly number[],
   isAlwaysCovered: (x: number, height: number, z: number) => boolean,
   isAlwaysClear: (x: number, height: number, z: number) => boolean,
+  isDry: (height: number) => boolean,
 ): GroundTile[] {
   const corners = whole.getAttribute('position');
   const order = whole.getIndex();
@@ -344,12 +348,12 @@ export function cutIntoTiles(
 
   const trianglesOfTile = new Map<
     string,
-    { clear: number[]; between: number[]; covered: number[]; fromAfar: number[] }
+    { dry: number[]; clear: number[]; between: number[]; covered: number[]; fromAfar: number[] }
   >();
   const trianglesOf = (tile: string) => {
     let triangles = trianglesOfTile.get(tile);
     if (triangles === undefined) {
-      triangles = { clear: [], between: [], covered: [], fromAfar: [] };
+      triangles = { dry: [], clear: [], between: [], covered: [], fromAfar: [] };
       trianglesOfTile.set(tile, triangles);
     }
     return triangles;
@@ -362,7 +366,9 @@ export function cutIntoTiles(
       isCovered(a) && isCovered(b) && isCovered(c)
         ? 'covered'
         : isClear(a) && isClear(b) && isClear(c)
-          ? 'clear'
+          ? [a, b, c].every((corner) => isDry(corners.getY(corner)))
+            ? 'dry'
+            : 'clear'
           : 'between';
     trianglesOf(tileOf(a, b, c))[ofKind].push(a, b, c);
   }
@@ -374,8 +380,8 @@ export function cutIntoTiles(
     trianglesOf(tileOf(a, b, c)).fromAfar.push(a, b, c);
   }
 
-  return [...trianglesOfTile.values()].map(({ clear, between, covered, fromAfar }) => {
-    const wholesCorners = [...clear, ...between, ...covered];
+  return [...trianglesOfTile.values()].map(({ dry, clear, between, covered, fromAfar }) => {
+    const wholesCorners = [...dry, ...clear, ...between, ...covered];
     // The tile's own corners, numbered as its triangles first name them.
     const ownNumber = new Map<number, number>();
     const tilesOrder = wholesCorners.map((corner) => {
@@ -418,8 +424,9 @@ export function cutIntoTiles(
     }
     return {
       shape,
-      cornersNotCovered: clear.length + between.length,
-      cornersClear: clear.length,
+      cornersNotCovered: dry.length + clear.length + between.length,
+      cornersClear: dry.length + clear.length,
+      cornersDry: dry.length,
       fromAfar: shapeFromAfar,
     };
   });

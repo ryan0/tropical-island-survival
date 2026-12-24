@@ -16,7 +16,8 @@ the shallows have the photographs' colour (`DECISIONS.md`, 124), and the shore b
 Speed's second pass is in (120 to 122), and the phone has read it: "much smoother", 45 to 60 looking out, 30 to 40 looking at the island. So a third
 pass went to the island (126 to 129; the evening of 23 December): this machine's card takes 23 in a hundred less looking inland from the beach, 32 less looking
 back from the water, 30 to 48 less with the screen held sideways, and the program a quarter to a third less.
-**The phone has not read that yet.** And the reef's waves now break in every shape from soft to heavy (130; "Breaking waves of every shape", at
+The phone then read "an average of 40fps, slightly better in deeper water", with the shore's strip added since. So a fourth pass went to both, sea and island (160 to 165), and
+**the phone has not read that yet**; `main` is to have it all once he has seen it ("first we will do another performance pass and then we will merge to main"). And the reef's waves now break in every shape from soft to heavy (130; "Breaking waves of every shape", at
 the end of "The breaking wave, rebuilt"), with two faults he saw on the way mended (131, 132).
 
 **What to do first:** (1) *his five rough readings on the phone again* (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", its last table), and how long the start
@@ -24,11 +25,11 @@ now takes there. (2) *Breaking waves of every shape*: his eye on them (the debug
 waves built after them (139 to 142), and both three times more by a fresh critic's list (143, 144, and 146 to 159). Left of those lists: the shore's landed white begins in patches with a clear edge, and grows from
 nothing to a third of the view in half a second; between waves the water ends on the sand by a fade of colour and not at an edge; the sky lies on the big wave's face in flat patches, and that face is murky, its ripples running several ways
 near the crest; the foot of the reef's wave is a straight line in its last second, and hardly any foam runs ahead of it over the flat; the light and shade in the white are soft stains and not the shadows of lumps; shapes 4 and 5 are alike from in
-front, and 5 is no round barrel (158: his choice). (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
+front (5 opens rounder since 166, at his word, and is still no round barrel). (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
 horizontally as well possibly"): the controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 times on this card.
 
-*What is left of speed on the island, in order:* the turf far off (33 thousand triangles looking inland, out to 192 m); the palms' fronds beyond 75 m (40 thousand); the wave
-mesh's finest tiles at the shore (half as many rows there since 139, for the strip has the wave's front); plants before the sea when the eye is among the trees (129); and leaves
+*What is left of speed on the island, in order:* the turf far off (33 thousand triangles looking inland, out to 192 m); the palms' fronds beyond 75 m (40 thousand); the
+foam's picture made every other frame, which wants a film before it is believed; the ground's shader under the sea, three times the dry land's (164); and leaves
 drawn for their depth first, which only the phone can judge.
 
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows

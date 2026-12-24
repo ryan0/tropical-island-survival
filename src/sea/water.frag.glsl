@@ -158,6 +158,14 @@ centroid varying float vWaterCarried;
 centroid varying vec4 vLip;
 #endif
 
+// On a plain day (WATER_ON_A_PLAIN_DAY, water-materials.ts) the sun is up, there is some wind, and nobody leaves a wake:
+// all that only the night, a calm or a wader shows is then left out of the shader.
+#ifdef WATER_ON_A_PLAIN_DAY
+#define NIGHT 0.0
+#else
+#define NIGHT uNight
+#endif
+
 #include "../shaders/shared/turns"
 #include "../shaders/shared/noise"
 
@@ -554,6 +562,10 @@ const vec2 BORE_BULGES = vec2(0.4, 1.1);
 const vec2 BORE_FROTH_BULGES = vec2(0.4, 0.3);
 const vec2 BORE_HEAPED_TO = vec2(0.2, 1.8);
 const vec2 BORE_HEAPED_BY = vec2(0.8, 2.0);
+// It is white nowhere further ahead of its crest than the first of these, nor further behind it than the second (m): its foot
+// (BORE_FOOT_WITHIN) or its heap (BORE_HEAPED_TO by BORE_HEAPED_BY), with the most that its lumps (half of BORE_BULGES and of
+// BORE_FROTH_BULGES) and its unevenness (half of BORE_UNEVEN before, 1 behind) can add.
+const vec2 BORE_REACHES = vec2(-3.6, 5.4);
 // (a small wave leaves little white behind its crest: so much of that)
 const float SMALL_BORE_THINNER = 0.35;
 // (and what makes a big one thick here and thin there is metres: a small one was a slug, two metres of white on a wave a
@@ -865,6 +877,15 @@ float thicknessOfBore(vec4 bore, float direction) {
   return (noise(vec2(direction * BORE_UNEVEN_ROUND, 0.31 * bore.y + 7.3)) - 0.5)
     * mix(SMALL_BORE_NARROWER, 1.0, boreIsLarge(bore));
 }
+// Whether any of its white can lie here, whatever its lumps: all that whiteOfBore multiplies is nought elsewhere. (It was once
+// asked only whether the wave had broken, and the whole stretch behind it was worked out for nothing: a tenth of a frame.)
+bool reachesBore(vec4 bore) {
+  return bore.x > 0.16 && bore.y > BORE_REACHES.x && bore.y < BORE_REACHES.y;
+}
+// How far this point counts as ahead of a bore's crest, 0 to 1. here: 0 where no bore runs, to 1.
+float aheadOfBore(vec4 bore, float here) {
+  return (1.0 - smoothstep(-0.6, 0.4, bore.y)) * here * smoothstep(0.02, 0.22, bore.x);
+}
 // About how white it is, not knowing its lumps, which move its edges by up to so much.
 float mayBeWhite(vec4 bore, float thick) {
   float uneven = thick * boreHasSpread(bore);
@@ -1128,11 +1149,11 @@ vec3 seenFromUnderWater(vec3 towardsCamera, float cameraDistance, vec3 surfaceUp
   float slanting2 = slanting * slanting;
   float mirrors = MIRRORED_SQUARE_ON + (1.0 - MIRRORED_SQUARE_ON) * slanting2 * slanting2 * slanting;
   vec3 intoAir = normalize(WATER_INDEX * sight + (squareInAir - WATER_INDEX * squareness) * up);
-  float daylight = (0.25 + 0.75 * uDaylight) * (1.0 - 0.8 * uNight);
+  float daylight = (0.25 + 0.75 * uDaylight) * (1.0 - 0.8 * NIGHT);
 
   // The sky through the window, as the sky dome draws it (sky/sky-gradient.glsl), with the sun and its glow. The
   // sun is no disc from here: the ripples smear it into a dazzle, and break that into pieces that dance.
-  float sunShows = 1.0 - uNight;
+  float sunShows = 1.0 - NIGHT;
   vec3 sky = skyGradient(normalize(intoAir.xz + 1e-5), clamp(intoAir.y, 0.0, 1.0));
   float fromSun = sqrt(max(0.0, 2.0 - 2.0 * dot(intoAir, uSunDirection)));
   float sunsDazzle = exp(-fromSun * fromSun / (SUNS_DAZZLE_ACROSS * SUNS_DAZZLE_ACROSS));
@@ -1146,7 +1167,7 @@ vec3 seenFromUnderWater(vec3 towardsCamera, float cameraDistance, vec3 surfaceUp
     + SUNS_DAZZLE * sunsDazzle + SUN_GLINTS * sunGlints);
   // (the moon, by night)
   float fromMoon = sqrt(max(0.0, 2.0 - 2.0 * dot(intoAir, uMoonDirection)));
-  sky += MOONLIGHT * uNight * (0.25 * exp(-fromMoon * 8.0)
+  sky += MOONLIGHT * NIGHT * (0.25 * exp(-fromMoon * 8.0)
     + exp(-fromMoon * fromMoon / (SUNS_DAZZLE_ACROSS * SUNS_DAZZLE_ACROSS)));
   // The clouds, from the sky's own pictures, as the top side mirrors them. (Only in the window: the pictures have
   // no mipmaps, and may be read inside a branch.)
@@ -1221,9 +1242,9 @@ vec4 waveInTheMirror(vec3 mirrored, vec2 outwards) {
     * smoothstep(MIRRORS_WAVE_OF.x, MIRRORS_WAVE_OF.y, height) * smoothstep(0.0, 0.8, vWaveAhead.w);
   float upIt = clamp(meetsAt / top, 0.0, 1.0);
   vec3 face = waterBodyColour(mix(MIRRORED_FACE_DEPTH.x, MIRRORED_FACE_DEPTH.y, upIt), FACE_LIT_OFF_FLOOR,
-    SCATTERED_IN_FACE) * waterInThisLight(uDaylight, uNight);
-  vec3 whiteWater = foamInThisLight(uDaylight, uNight) * whiteWaterLight(MIRRORED_WHITE_LIT, upIt,
-    sunIsBehind(mirrored.xz, uSunDirection, uNight));
+    SCATTERED_IN_FACE) * waterInThisLight(uDaylight, NIGHT);
+  vec3 whiteWater = foamInThisLight(uDaylight, NIGHT) * whiteWaterLight(MIRRORED_WHITE_LIT, upIt,
+    sunIsBehind(mirrored.xz, uSunDirection, NIGHT));
   return vec4(mix(face, whiteWater, white), meetsIt);
 }
 #endif
@@ -1422,7 +1443,7 @@ void main() {
   gl_FragColor = vec4(waterBodyColour(waterDepth * colouredAsDeep, 1.0, vec3(0.0)), 0.9);
   return;
   #endif
-  float sunShows = 1.0 - uNight;
+  float sunShows = 1.0 - NIGHT;
   float metresOffBeach = vWaveState.y;
   // (the same as a distance along the reef, whose zones lie at the same such distances all round: shore.glsl)
   float reefDistance = alongReefBy(metresOffBeach, reefsShare);
@@ -1439,7 +1460,7 @@ void main() {
   bool nearWhiteWater = false;
   bool isLip = false;
   #ifdef WATER_STANDS_STEEP
-  nearWhiteWater = max(vMainBore.x, vOtherBore.x) > 0.02;
+  nearWhiteWater = reachesBore(vMainBore) || reachesBore(vOtherBore);
   #endif
   #ifdef WATER_IS_BREAKER
   nearWhiteWater = nearWhiteWater || vWhiteMass.x > 0.0;
@@ -1624,6 +1645,7 @@ void main() {
   vec2 alongMassSteps = vec2(dFdx(vWhiteMass.y), dFdy(vWhiteMass.y));
   #endif
   vec2 outwardsSteps = vec2(dFdx(distanceFromCentre), dFdy(distanceFromCentre));
+  float boreHere = awayFromSeam * smoothstep(BORE_ENDS_OFF_BEACH.x, BORE_ENDS_OFF_BEACH.y, metresOffBeach);
   if (nearWhiteWater) {
     // (Of the two swells' bores this point goes with the whiter, dot by dot: where the one gives way to the other they are
     // as white as each other.)
@@ -1736,7 +1758,6 @@ void main() {
     float boreBulge = mix(BORE_BULGES.x, BORE_BULGES.y, hasBillows) * (massPuffs.a - 0.5)
       + mix(BORE_FROTH_BULGES.x, BORE_FROTH_BULGES.y, hasBillows) * (massFroth.a - 0.5);
     boreBulge *= mix(1.0, SHORE_WAVE_BULGES, torn);
-    float boreHere = awayFromSeam * smoothstep(BORE_ENDS_OFF_BEACH.x, BORE_ENDS_OFF_BEACH.y, metresOffBeach);
     // (Both bores are asked, with the lumps of the one this point goes with: by that one alone, the other's edge was cut off
     // in a line where the point went over to it.)
     float mainWhite = whiteOfBore(vMainBore, boreBulge, mainThick);
@@ -1773,11 +1794,13 @@ void main() {
     massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
     // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
     // now taking along, its foot was drawn out into teeth.)
-    float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, bore.y)) * boreHere * smoothstep(0.02, 0.22, bore.x) * ofBore;
-    waveFoam = mix(waveFoam, max(whiteMass, foamLyingHere), aheadOfCrest);
+    waveFoam = mix(waveFoam, max(whiteMass, foamLyingHere), aheadOfBore(bore, boreHere) * ofBore);
     // (And whatever is white is foam: where the wave model had none yet, it was bare dark water. On the shore a small wave ran up
     // the beach with a blue front, and at the foot of the reef's white water there was a row of black teeth.)
     waveFoam = max(waveFoam, whiteMass);
+  } else {
+    // (as above, where neither bore is the whiter)
+    waveFoam = mix(waveFoam, foamLyingHere, aheadOfBore(0.5 * (vMainBore + vOtherBore), boreHere));
   }
   #endif
 
@@ -1849,7 +1872,11 @@ void main() {
   // waves that grow, not the ripples on them.)
   // (With the wake of whoever is wading or swimming here: its crests mirror the sky and bend what is under them
   // as the broad ripples do, and between its two arms the small ripples are so much the steeper: crinkled.)
+  #ifdef WATER_ON_A_PLAIN_DAY
+  const vec4 wake = vec4(0.0);
+  #else
   vec4 wake = wakeAt(xz);
+  #endif
   vec2 broadRipplesSlope = (largeRipples + mediumRipples) * max(ruffling, NEVER_QUITE_STILL) + wake.xy;
   vec2 smallRipplesSlope = smallRipples * min(ruffling, SMALL_RIPPLES_STEEPEST) * (1.0 + WAKE_CRINKLES * wake.w);
   vec2 surfaceSlope = broadRipplesSlope + smallRipplesSlope;
@@ -2031,7 +2058,7 @@ void main() {
   // The sun and the moon mirrored: a broad sheen, and the sun's glitter on the ripples. (Each is worked out only
   // while it is in the sky: the tests are on uniforms, which cost nothing to skip by.)
   vec3 glints = vec3(0.0);
-  if (uNight < 1.0 && !isAllWhite) {
+  if (NIGHT < 1.0 && !isAllWhite) {
     // (Near the eye it goes by each ripple that is drawn. Further off those are finer than a dot, and by them it lay as
     // evenly as stars: the sun's glitter gathers in drifts, on the sides of the waves that lean towards it.)
     vec2 wavesLean = GLITTER_GATHERS.x * longSlope + GLITTER_GATHERS.y * largeRipples;
@@ -2073,22 +2100,24 @@ void main() {
     }
     // (On glassy water the sun is mirrored whole, not scattered into glitter. Its image is small: drawn several
     // times the sun's own width, it lay on clear water near the eye as white blots a pace across.)
+    #ifndef WATER_ON_A_PLAIN_DAY
     if (uWind < GLASSY_BELOW_WIND) {
       glints += uSunColour * pow(towardsSun, SUNS_IMAGE_SHARP) * 5.0 * (1.0 - smoothstep(0.0, GLASSY_BELOW_WIND, uWind))
         * sunShows;
     }
+    #endif
   }
   // (The moon's light on the water is glitter too, round the moon's own small image, with a faint sheen about
   // it: as one broad patch of white it was a floodlight on ice.)
-  if (uNight > 0.0 && !isAllWhite) {
+  if (NIGHT > 0.0 && !isAllWhite) {
     float towardsMoon = max(dot(mirrored, uMoonDirection), 0.0);
     vec3 moonGlints = MOONLIGHT * pow(towardsMoon, 20.0) * MOON_SHEEN;
-    if (towardsMoon > 0.97 && uNight > 0.01) {
+    if (towardsMoon > 0.97 && NIGHT > 0.01) {
       float glitter = smoothstep(0.5, 0.8, noise(xz * 11.0 + vec2(uTime * 2.0, -uTime * 1.6)));
       moonGlints += MOONLIGHT
         * (pow(towardsMoon, 200.0) * MOON_GLITTER * glitter + pow(towardsMoon, 1500.0) * MOON_GLITTER);
     }
-    glints += moonGlints * uNight;
+    glints += moonGlints * NIGHT;
   }
 
   #ifdef WATER_STOPS_AFTER_MIRROR
@@ -2170,7 +2199,7 @@ void main() {
   waterColour += LIGHT_IN_CRESTS * max(crestHere, 0.0) * uDaylight;
   // Aerated water: where waves have just broken the water is full of bubbles and turns pale and milky.
   waterColour = mix(waterColour, AERATED_WATER, clamp(bubblesInWater * 0.8, 0.0, 0.72));
-  waterColour *= waterInThisLight(uDaylight, uNight);
+  waterColour *= waterInThisLight(uDaylight, NIGHT);
 
   // ---- What is behind the surface, read bent from its picture ----
 
@@ -2554,7 +2583,7 @@ void main() {
     // bubbles for a while, and paler.
     if (windFoam + whiteCrests > 0.003) {
       float windLace = mix(lace, windStreaks.a * 0.65 + windStreaks.b * 0.35, 0.45);
-      colour = mix(colour, UNDER_WHITECAP * (0.45 + 0.55 * uDaylight) * (1.0 - 0.8 * uNight), 0.3 * windFoam);
+      colour = mix(colour, UNDER_WHITECAP * (0.45 + 0.55 * uDaylight) * (1.0 - 0.8 * NIGHT), 0.3 * windFoam);
       float whitecapFoam = foamAsLace(windFoam, laceThreshold(windFoam), windLace, cameraDistance);
       // (in streaks: a veil that covered all of a patch was a pale blob lying on the sea)
       float veil = smoothstep(0.1, 0.85, windFoam) * clamp(2.6 * windLace - 0.55, 0.0, 1.0);
@@ -2579,7 +2608,7 @@ void main() {
       // (Faintly: darker by more than this, foam in full sun had patches of a dirty cream in it.)
       float frothTilt = dot(foamSlope, uSunDirection.xz) * 0.5 * closeUp * laidFromAbove;
       float froth = clamp(0.98 + frothTilt, 0.93, 1.05);
-      vec3 foamColour = foamInThisLight(uDaylight, uNight) * froth;
+      vec3 foamColour = foamInThisLight(uDaylight, NIGHT) * froth;
       // close up, even thick foam is a mass of bubbles with water showing between them
       // (not the white mass: water showing through it in specks made it look like ice)
       float bubbles = mix(foamFine.a, steepFoam.a, steep);
@@ -2634,7 +2663,7 @@ void main() {
         massLit += HEAP_FOOT_LIGHT * (1.0 - smoothstep(0.0, HEAP_FOOT_LIGHT_TO, massHeightsUp)) * (1.0 - ofBore);
         massLit += heapGrain;
         massLit -= BORE_HOLLOWS * (1.0 - smoothstep(0.25, 0.75, massOpenness)) * ofBore;
-        foamShade = mix(foamShade, whiteWaterLight(massLit, massHeightsUp, sunIsBehind(-towardsCamera.xz, uSunDirection, uNight)), whiteMass);
+        foamShade = mix(foamShade, whiteWaterLight(massLit, massHeightsUp, sunIsBehind(-towardsCamera.xz, uSunDirection, NIGHT)), whiteMass);
       }
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
       foamShade = mix(foamShade, SHEET_LIT_THROUGH * (0.86 + 0.28 * fallingStreak), 0.75 * fallingSheet * uDaylight);
@@ -2694,7 +2723,7 @@ void main() {
     // The surface is drawn whole, over the picture's bent reading: what shows through the water is the thing the
     // picture holds, greyed and behind the water's glow by its own depth (water-veil.glsl), and not whatever the
     // frame has drawn straight behind this spot.
-    vec3 waterLight = uDaylight * waterInThisLight(uDaylight, uNight) * mix(0.62, 1.0, cloudLight);
+    vec3 waterLight = uDaylight * waterInThisLight(uDaylight, NIGHT) * mix(0.62, 1.0, cloudLight);
     vec3 seenBehind = seenDownThroughWater(behind.rgb, depthBehind,
       mix(GREYS_UNDER_WATER.x, GREYS_UNDER_WATER.y, inLagoon), waterLight);
     colour = colour * opacity + seenBehind * (1.0 - opacity);

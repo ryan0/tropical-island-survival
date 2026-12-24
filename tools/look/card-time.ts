@@ -1,7 +1,9 @@
 // Times whole frames on this machine's own graphics card, builds against each other.
 //
-//   node tools/look/card-time.ts '<views>' <name>=<index.html> <name>=<index.html> ... [--turns 8] [--sideways] [--at 20]
+//   node tools/look/card-time.ts '<views>' <name>=<index.html> <name>=<index.html> ... [--turns 8] [--sideways] [--larger 1] [--at 20]
 //
+// (--larger: so many times the phone's size each way. This card colours a phone's few dots in no time, and what
+// a change to a colouring is worth shows only in many more: at three times the size, 24 December 2026.)
 // (--at: the moment on the waves' clock. What a breaking wave costs is timed while one breaks: off home on
 // the reef at 59.6, on the beach there at 50.)
 // <views> is JSON, as frame-by-kind.ts takes it: [{ "name": "hedge",
@@ -55,6 +57,7 @@ const { values, positionals } = parseArgs({
   options: {
     turns: { type: 'string', default: '8' },
     sideways: { type: 'boolean', default: false },
+    larger: { type: 'string', default: '1' },
     at: { type: 'string', default: '20' },
   },
 });
@@ -63,6 +66,8 @@ if (named.length === 0) throw new Error('say which views, as JSON, and which bui
 const views = JSON.parse(viewsAsJson) as TimedView[];
 const turns = Number(values.turns);
 const PHONE = values.sideways ? SIDEWAYS : UPRIGHT;
+const larger = Number(values.larger);
+const PAGE = { width: Math.round(PHONE.width * larger), height: Math.round(PHONE.height * larger) };
 
 /** Runs in the page: draws frames for so long, one after another, and gives the card's time for each (ms). */
 async function drawAndTime([milliseconds, heldBack, { width, height }, sharpness]: readonly [
@@ -126,7 +131,7 @@ const browser = await chromium.launch({ args: ON_THE_CARD });
 const builds: { name: string; page: Page }[] = [];
 for (const each of named) {
   const [name, file] = each.split('=');
-  const context = await browser.newContext({ viewport: PHONE });
+  const context = await browser.newContext({ viewport: PAGE });
   const { page, problems } = await openScenePage(context, path.resolve(file));
   if (problems.length > 0) throw new Error(`${name}: ${problems[0]}`);
   builds.push({ name, page });
@@ -155,7 +160,7 @@ for (const { name, pose, aboveGround } of views) {
       const drawing = builds[which].page.evaluate(drawAndTime, [
         MILLISECONDS_A_TURN,
         HELD_BACK,
-        PHONE,
+        PAGE,
         PHONES_SHARPNESS,
       ] as const);
       await pause(MILLISECONDS_A_TURN / 2);

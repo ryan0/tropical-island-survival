@@ -7,6 +7,7 @@ import {
   Vector3,
   type BufferGeometry,
   type IUniform,
+  type Material,
   type Scene,
   type Shader,
   type WebGLRenderer,
@@ -193,6 +194,12 @@ export interface Terrain {
    */
   material: MeshLambertMaterial;
   /**
+   * The material of ground so high that no water ever reaches it: the colouring without all that only the
+   * sea's floor, the water's edge and wet sand need. (From among the trees all the ground in view is
+   * such, and every dot of it was coloured by a shader that is two thirds sea floor.)
+   */
+  materialOnDryLand: MeshLambertMaterial;
+  /**
    * The same ground's material in the picture of what is under the sea: the colouring without all
    * that lies on dry land alone. (Most of that picture is sea floor, and every dot of it read the
    * litter, the plants and the stones of the land to throw them away.)
@@ -303,6 +310,9 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
 
   material.defines = defines;
   material.onBeforeCompile = colourTheGround;
+  const materialOnDryLand = new MeshLambertMaterial({ vertexColors: true, map: grit.texture });
+  materialOnDryLand.defines = { ...defines, ON_DRY_LAND: '' };
+  materialOnDryLand.onBeforeCompile = colourTheGround;
   const materialInSeaPicture = new MeshLambertMaterial({ vertexColors: true, map: grit.texture });
   materialInSeaPicture.defines = { ...defines, INTO_SEA_PICTURE: '' };
   materialInSeaPicture.onBeforeCompile = colourTheGround;
@@ -316,8 +326,17 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     orderFromAfar,
     (x, height, z) => height < seaLevel - seaReach.alwaysUnder(x, z),
     (x, height, z) => height > seaLevel + seaReach.clearAbove(x, z),
-  ).map(({ shape: tileShape, cornersNotCovered, cornersClear, fromAfar }) => {
-    const tile = new Mesh(tileShape, material);
+    (height) => height > seaLevel + worldConfig.terrain.dryLandAbove,
+  ).map(({ shape: tileShape, cornersNotCovered, cornersClear, cornersDry, fromAfar }) => {
+    // (a tile with ground of both kinds is two draws)
+    const isAllDry = cornersDry === tileShape.getIndex()?.count;
+    const onScreen =
+      cornersDry === 0 ? material : isAllDry ? materialOnDryLand : [materialOnDryLand, material];
+    if (Array.isArray(onScreen)) {
+      tileShape.addGroup(0, cornersDry, 0);
+      tileShape.addGroup(cornersDry, Infinity, 1);
+    }
+    const tile = new Mesh<BufferGeometry, Material | Material[]>(tileShape, onScreen);
     tile.name = 'ground';
     tile.matrixAutoUpdate = false;
     tile.receiveShadow = true;
@@ -337,17 +356,27 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
       tiles.add(tileFromAfar);
     }
     const { center, radius } = tileShape.boundingSphere ?? { center: new Vector3(), radius: 0 };
-    return { tile, cornersNotCovered, cornersClear, corners, tileFromAfar, center, radius };
+    return {
+      tile,
+      onScreen,
+      cornersNotCovered,
+      cornersClear,
+      corners,
+      tileFromAfar,
+      center,
+      radius,
+    };
   });
   scene.add(tiles);
   return {
     shape,
     tiles,
     material,
+    materialOnDryLand,
     materialInSeaPicture,
     drawWhatSeaCovers(isDrawn) {
-      for (const { tile, cornersNotCovered, tileFromAfar } of tilesOfGround) {
-        tile.material = material;
+      for (const { tile, onScreen, cornersNotCovered, tileFromAfar } of tilesOfGround) {
+        tile.material = onScreen;
         tile.geometry.setDrawRange(0, isDrawn ? Infinity : cornersNotCovered);
         // (a tile with nothing to draw is not handed to the graphics card at all)
         tile.visible = isDrawn || cornersNotCovered > 0;

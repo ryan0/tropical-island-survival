@@ -61,6 +61,7 @@ const ROWS_ENDS_WHOLE = [
   ...[48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60],
 ];
 const ROWS_FAR_OFF = [0, 2, 4, 6, 8, 9, 10, 17, 24, 33, 35, 38, 48, 50, 52, 54, 56, 58, 60];
+const ROWS_OF_A_LOW_WAVE_FAR_OFF = [0, 5, 8, 10, 24, 35, 48, 51, 55, 60];
 
 export const seaConfig = {
   /** Height of the still sea surface. */
@@ -156,10 +157,11 @@ export const seaConfig = {
      * break on to `outside[1]`, and stays as late from there on in. There are about so many bays
      * round the atoll, and they are `uneven`: drawn out here and drawn together there. Where they lie
      * (`turned`, radians: the bays, and their unevenness) was searched for, so that of the reef off
-     * home the least comes down all at once.
+     * home the least comes down all at once. (How late says how slowly a break runs along its crest, and so how round
+     * a heavy wave's tube is from its open end: at 2.4 s that was a long flat slit. Beyond 3.4 it gained nothing.)
      */
     bays: {
-      secondsLate: 2.4,
+      secondsLate: 3.4,
       outside: [95, 15],
       roundTheAtoll: 15,
       uneven: 1.4,
@@ -289,6 +291,11 @@ export const seaConfig = {
   breaker: {
     /** It is cut into pieces of this many columns; a piece out of view is not drawn. */
     columnsInAPiece: 64,
+    /**
+     * Where so many neighbours in a row are all far enough off to be at their coarsest, they are drawn as one. (Looking back
+     * at the island a frame had a hundred draws more for them, most of them of the beach on its far side.)
+     */
+    piecesJoinedFarOff: 8,
     /** Rows across the strip, from ahead of the wave to behind it. */
     rows: 61,
     /**
@@ -306,17 +313,18 @@ export const seaConfig = {
      * within so many metres of it: every so many of its columns, and every so many of its rows or
      * those named. (The finest follows puffs of white water a stride across; with columns twice as
      * far apart they were peaks with straight sides. But no triangle should be smaller than a few
-     * dots of the screen, for the card colours at least four dots for each.)
+     * dots of the screen, for the card colours at least four dots for each.) Beyond the last of the
+     * `cloudLevels` there is no cloud: over a wave as high as a knee it is less than a dot tall there.
      */
     strips: {
       reef: {
         columnsApart: 0.4,
         reachFromLine: 75,
         levels: [
-          { everyColumn: 1, everyRow: 1, within: 20 },
-          { everyColumn: 1, everyRow: ROWS_ENDS_WHOLE, within: 45 },
-          { everyColumn: 2, everyRow: ROWS_ENDS_WHOLE, within: 80 },
-          { everyColumn: 4, everyRow: ROWS_FAR_OFF, within: 200 },
+          { everyColumn: 1, everyRow: 1, within: 12 },
+          { everyColumn: 1, everyRow: ROWS_ENDS_WHOLE, within: 25 },
+          { everyColumn: 2, everyRow: ROWS_ENDS_WHOLE, within: 55 },
+          { everyColumn: 4, everyRow: ROWS_FAR_OFF, within: 130 },
           { everyColumn: 8, everyRow: ROWS_FAR_OFF, within: Infinity },
         ],
         cloudLevels: [
@@ -330,17 +338,15 @@ export const seaConfig = {
         columnsApart: 0.2,
         reachFromLine: 30,
         levels: [
-          { everyColumn: 1, everyRow: 1, within: 9 },
-          { everyColumn: 1, everyRow: ROWS_ENDS_WHOLE, within: 20 },
-          { everyColumn: 2, everyRow: ROWS_ENDS_WHOLE, within: 40 },
-          { everyColumn: 4, everyRow: ROWS_FAR_OFF, within: 100 },
-          { everyColumn: 8, everyRow: ROWS_FAR_OFF, within: Infinity },
+          { everyColumn: 1, everyRow: ROWS_ENDS_WHOLE, within: 7 },
+          { everyColumn: 2, everyRow: ROWS_ENDS_WHOLE, within: 20 },
+          { everyColumn: 4, everyRow: ROWS_FAR_OFF, within: 60 },
+          { everyColumn: 16, everyRow: ROWS_OF_A_LOW_WAVE_FAR_OFF, within: Infinity },
         ],
         cloudLevels: [
           { everyCluster: 1, within: 20 },
           { everyCluster: 2, within: 40 },
           { everyCluster: 4, within: 100 },
-          { everyCluster: 8, within: Infinity },
         ],
       },
     } satisfies Record<string, BreakerStrip>,
@@ -387,6 +393,8 @@ export const seaConfig = {
     fromDepth: [0.05, 0.4],
     fullAtSpeed: 1.4,
     headingUneven: 0.05,
+    /** Nothing is left to be seen of a step after so many seconds: no less than WAKE_LASTS in wake-shape.glsl. */
+    goneAfter: 2,
   },
 
   /** How far the eye can see in air, as the fog's near and far distances. */

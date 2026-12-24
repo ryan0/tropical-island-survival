@@ -363,7 +363,13 @@ outOfShadow = getShadowMask();
 float sunOnRelief = uDaylight * mix(RELIEF_IN_SHADE, 1.0, outOfShadow);
 float height = groundPoint.y;
 vec2 xz = groundPoint.xz;
+#ifdef ON_DRY_LAND
+// (Ground that no water ever reaches, terrain.ts: all that only the sea's floor, the water's edge or the wet sand
+// needs is left out of its shader.)
+const float waterDepth = 0.0;
+#else
 float waterDepth = max(uSeaLevel - height, 0.0);
+#endif
 // (how much the depth changes across a pixel, for the lines of equal depth, and how much of the ground a dot shows:
 // worked out here, before any branch)
 #ifdef CAN_MEASURE_ACROSS_A_PIXEL
@@ -399,9 +405,11 @@ vec2 towardsSun = normalize(uSunDirection.xz + 1e-4);
 // The net of light that ripples throw on the sea floor (light-net.glsl, which the rocks and the coral share). The
 // same readings give the lace of the foam on the lagoon's sand. (Read here, before any branch:
 // docs/DEVICE_NOTES.md.)
+#ifndef ON_DRY_LAND
 vec2 lightNetUv = lightNetUvAt(xz, uTime);
 vec4 smallWaves = texture2D(uDetail, smallWavesUvAt(lightNetUv, uTime));
 vec2 lightNetWobble = netWobbleOf(smallWaves);
+#endif
 // Grit: the ground's speckle picture (the material's own map, which three.js has already read into texelColor).
 // Everything below replaces the colour outright, so the speckle is put back at the end; it fades out with distance.
 // It is read twice: grain close up (a dot is 1.4 cm), and the same picture four times larger for mottling further
@@ -434,8 +442,10 @@ vec4 gravelTileSunward = gravelTileAt(stonesSunward / (GRAVEL_TILE_SPAN * asRubb
 // towards the sun, for the slope of each: what faces the sun is lit and what faces away is shaded.
 // (Above the water's edge the three readings are of loose sand's relief instead, bedAt: at the same place, for its
 // scuffs; laid far larger, for the rolls of the whole beach; and finer, for its grains.)
-#ifdef INTO_SEA_PICTURE
+#if defined( INTO_SEA_PICTURE )
 const bool isSeaFloor = true;
+#elif defined( ON_DRY_LAND )
+const bool isSeaFloor = false;
 #else
 bool isSeaFloor = waterDepth > 0.0;
 #endif
@@ -491,10 +501,12 @@ vec2 windRipplesAt = vec2(dot(xz, vec2(-WIND_RIPPLES_MARCH.y, WIND_RIPPLES_MARCH
 vec2 ripplesReadWest = texture2D(map, isSeaFloor
   ? vec2((atan(-xz.y, -xz.x) / FULL_TURN + 0.5) * ripplesGoRound, ripplesOut)
   : windRipplesAt).rb;
+#ifndef ON_DRY_LAND
 vec2 sandRipples = mix(
   texture2D(map, vec2(directionFromCentre / FULL_TURN * ripplesGoRound, ripplesOut)).rb,
   ripplesReadWest,
   smoothstep(0.7, 0.9, abs(directionFromCentre) / HALF_TURN)) - 0.5;
+#endif
 #ifndef INTO_SEA_PICTURE
 vec2 litterSunward = onGround + shadowOfACentimetre * LITTER_STANDS;
 vec4 litterTileSunward = litterTileAt(
@@ -502,10 +514,12 @@ vec4 litterTileSunward = litterTileAt(
 #endif
 
 // the net itself, read twice - the second time turned and finer - so that no repeat shows
+#ifndef ON_DRY_LAND
 vec4 lightNetRead = texture2D(uCaustics, lightNetUv + lightNetWobble);
 vec4 turnedLightNetRead = texture2D(uCaustics, turnedNetUvAt(lightNetUv, lightNetWobble));
 float lightNet = lightNetRead.a;
 float turnedLightNet = turnedLightNetRead.a;
+#endif
 
 // How much more of the sun's light loose sand takes for the way it slopes, less 1.
 float sunOnSlopes = 0.0;
@@ -519,7 +533,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
   // from WETTED_FROM (lower where the lagoon's waves are up) to WETTED_TO and no further: outside that band every
   // part of it comes to exactly nothing, and none of it is worked out. (Most of the ground is outside it: the sea
   // floor and the land.)
+#ifndef ON_DRY_LAND
   bool isByWatersEdge = height > WETTED_FROM - lagHi() && height < WETTED_TO;
+#endif
   // The beach is in zones by height above the sea, each boundary wandering so that none is a contour line.
   // (The zones lie between the wetted band's foot and the top of the loose sand: nowhere else is the wander used.)
   float zoneWander = height > WETTED_FROM - lagHi() && height < LOOSE_SAND_TO ? groundNoise(xz * 0.23 + 7.0) - 0.5 : 0.0;
@@ -564,6 +580,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
 
   // ---- Wet sand towards the water ----
 
+#ifndef ON_DRY_LAND
   if (isByWatersEdge) {
     // soaked: where the swash runs, the sand is dark, tan and packed flat. damp: above it a band that is still drying,
     // in patches. Both fade out just below the waterline (under water, the sea's own colour takes over).
@@ -687,6 +704,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     }
     sand *= 1.0 + 0.3 * waveLight * uDaylight;   // (the light the lagoon's shore waves throw on the sand under them)
   }
+#endif
 
 #ifndef INTO_SEA_PICTURE
   // ---- Shells, coral chips and pebbles ----
@@ -865,6 +883,7 @@ diffuseColor.rgb *= lightHere / lightAtCamera;
 diffuseColor.rgb *= 1.0 + grit * 0.55;
 
 netOfLight = sunOnSlopes;
+#ifndef ON_DRY_LAND
 if (waterDepth > 0.0) {
   // ---- The sea floor ----
 
@@ -1162,6 +1181,7 @@ if (waterDepth > 0.0) {
   netOfLight = netLight * sunThroughCloudHere;
   shadowFilledIn = shadowFilledAt(standingDepth);
 }
+#endif
 // (the player's own shadow, on the land and on the sea floor: shaders/shared/own-shadow.glsl)
 sunPastBody = sunPastOwnBody(groundPoint);
 
@@ -1173,7 +1193,7 @@ shadowFilledIn = max(shadowFilledIn, GROUND_FILLS_SHADOWS * groundsBrightness);
 
 // ---- The sea drained (uDebugMode 5) ----
 
-#ifndef INTO_SEA_PICTURE
+#if !defined( INTO_SEA_PICTURE ) && !defined( ON_DRY_LAND )
 // Lines of equal depth, a metre apart and every fifth bolder, to read the floor's shape by.
 if (uDebugMode > 4.5 && waterDepth > 0.0) {
 #ifdef CAN_MEASURE_ACROSS_A_PIXEL

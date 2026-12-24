@@ -539,18 +539,8 @@ function barkTint(x: number, z: number): Color {
 
 export function createPalms(dependencies: PalmsDependencies): Palms {
   const { random, uniforms, instanceCells } = dependencies;
-  const {
-    fronds,
-    trunks,
-    reach,
-    trunksReach,
-    simplerBeyond,
-    acrossTheLagoonBeyond,
-    cellSize,
-    trunksCellSize,
-    young,
-    away,
-  } = palmsConfig;
+  const { fronds, trunks, reach, trunksReach, simplerBeyond, acrossTheLagoonBeyond, young, away } =
+    palmsConfig;
 
   const frondPicture = paintFrondPicture(random, dependencies.maxAnisotropy);
   const frondShape = createFrondShape(fronds.pieces);
@@ -605,6 +595,8 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
 
   const spots = findSpots(dependencies);
   // (room for every young palm there may be: how many there are is known once the grown stand)
+  /** How many fronds each palm has, in the order they are added to the mesh. */
+  const frondsOfEach: number[] = [];
   const frondMesh = createFrondMesh(
     simplerFrondShape,
     frondMaterial,
@@ -649,7 +641,9 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       kind: 'palm',
       foot: { x: spot.x, z: spot.z, radius: palmsConfig.footRadius * palm.size },
     });
+    const frondsBefore = frondMesh.count;
     growFronds(itsRandom, dependencies.addedFrondsRandom, palm, frondMesh);
+    frondsOfEach.push(frondMesh.count - frondsBefore);
   });
 
   const standing = spots.filter((spot) => !spot.isLeftOut);
@@ -669,9 +663,12 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   for (const planting of youngPlantings) {
     for (const spot of findYoungSpots(dependencies, standing, planting)) {
       growYoungFronds(planting.random, spot, planting.larger, frondMesh);
+      frondsOfEach.push(palmsConfig.young.fronds);
     }
   }
 
+  const maySeaReach = (x: number, y: number, z: number) =>
+    y <= dependencies.seaReach.clearAbove(x, z);
   for (const kind of TRUNK_KINDS) {
     const { closeUpShape, shape, simplerShape, palms, tints } = trunksByKind[kind];
     if (palms.length === 0) continue;
@@ -688,9 +685,9 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     mesh.receiveShadow = true;
     instanceCells.split(mesh, {
       kind: 'plants',
-      plantByPlant: { maySeaReach: (x, y, z) => y <= dependencies.seaReach.clearAbove(x, z) },
+      plantByPlant: { maySeaReach },
       reach: trunksReach,
-      simpler: { shape: simplerShape, beyond: simplerBeyond, cellSize: trunksCellSize },
+      simpler: { shape: simplerShape, beyond: simplerBeyond },
       closeUp: { shape: closeUpShape, within: palmsConfig.closeUpWithin },
     });
   }
@@ -699,8 +696,9 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   frondMesh.customDepthMaterial = frondShadowMaterial;
   instanceCells.split(frondMesh, {
     kind: 'plants',
+    plantByPlant: { maySeaReach, instancesOfEach: frondsOfEach },
     reach,
-    simpler: { shape: frondShapeAcrossTheLagoon, beyond: acrossTheLagoonBeyond, cellSize },
+    simpler: { shape: frondShapeAcrossTheLagoon, beyond: acrossTheLagoonBeyond },
     farther: { shape: farthestFrondShape, beyond: palmsConfig.onTheFarShoreBeyond },
     closeUp: { shape: frondShape, within: simplerBeyond },
   });

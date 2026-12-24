@@ -385,9 +385,10 @@ export function frameCostSwitches(
       // terrain-colour.glsl worked out (TERRAIN_BARE). What is left is its triangles.
       label: 'plain ground',
       set(on) {
-        const { material } = land.terrain;
-        material.defines = { ...material.defines, TERRAIN_BARE: on ? '' : false };
-        material.needsUpdate = true;
+        for (const material of [land.terrain.material, land.terrain.materialOnDryLand]) {
+          material.defines = { ...material.defines, TERRAIN_BARE: on ? '' : false };
+          material.needsUpdate = true;
+        }
       },
     },
     {

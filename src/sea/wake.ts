@@ -28,6 +28,8 @@ export interface WakeDependencies {
 export interface Wake {
   /** `time` is the clock the waves run by, `dt` the seconds since the last frame. */
   update(time: number, dt: number): void;
+  /** Whether any of the wake can still be seen, by the clock the waves run by. */
+  isSeenAt(time: number): boolean;
   /** A cost switch: with no wake, no shader looks for one. */
   readonly isMade: boolean;
   make(isMade: boolean): void;
@@ -70,6 +72,8 @@ export function createWake({ uniforms, player }: WakeDependencies): Wake {
       // (The shaders look for a wake only near the wader: he is put where nothing is near.)
       if (!made) wader.set(NOWHERE, NOWHERE, 0, 0);
     },
+
+    isSeenAt: (time) => isMade && steps[newest].w > 0 && time - steps[newest].z < config.goneAfter,
 
     update(time, dt) {
       if (!isMade) return;

@@ -968,3 +968,28 @@ the git tag `build-78`.
     foot. The lobes that make a landed splash's foot ragged come on within half a stage of the landing, and here one stretch lands well before the next: they were whole on the one and absent on its neighbour a metre away. *Two causes named
     from reading were wrong:* the bare toe was not the puffs' (brought in at once and low, they hung as smudges under the lip, and left the crest of the reef's ordinary wave a ruled line), and evening out when each stretch lets go left the steps.
     Each thing that varies along the crest, switched off by itself, showed it in one sheet.
+160. **The breaking waves' strips are thinner far off, and eight pieces are drawn as one there** (24 December 2026;
+    `strips` and `piecesJoinedFarOff` in `sea-config.ts`). Looking back from the deep, the two strips were 56 draws; they are 21, with
+    under half the corners. *A blind round of twelve pairs:* the cheaper was picked five times and the dearer twice.
+161. **The wave mesh draws its finest within 35 m, not 60** (24 December 2026; `finestDetailWithin`). Its rows were laid so close for the
+    breaking crests, and those have strips of their own now. *A blind round of ten pairs:* ten ties. 15 to 40 in a hundred
+    of its corners are saved in every view of the sea.
+162. **Among plants the sea is drawn after the land, and elsewhere before it** (24 December 2026; `sea-drawn-when.ts`). The sea is the dearest
+    thing to colour, and from behind the hedge or in the grove most of it lies behind leaves: drawn last, it is coloured only where it
+    shows. From the open beach the other way is cheaper by as much, so fifteen spots ahead of the eye are asked whether plants stand there. The
+    picture is the same either way.
+163. **A palm's crown and a rock are chosen one by one, as trees are** (24 December 2026; 126, 127). They stood in squares, each a draw for each shape. 498 draws are
+    352 looking inland from the beach, and 572 are 372 from the deep, and the program's own time falls by a seventh looking inland. A frond's sway now goes by where
+    it stands in the world, where it went by its place in its square.
+164. **Two shaders leave out what cannot be met** (24 December 2026), for the phone pays for code that never runs (121). *The sea on a plain day*
+    (`WATER_ON_A_PLAIN_DAY`): by day, in some wind and with nobody's wake on it, it is built without the moon, the wake and the sun's
+    image in a calm. *The ground above a metre* (`ON_DRY_LAND`), which is never wet: without the reef, the grass beds, the net of light, the wake and the swash. It is
+    a third of the whole ground's shader, 1,342 of the card's own instructions where that has 4,111. Both draw the same picture to a level in 255, held against builds without them over
+    three winds and eight times of day. (A tile with both kinds of ground is two draws.)
+165. **White water is worked out only within reach of a bore** (24 December 2026; `reachesBore`, `BORE_REACHES` in `water.frag.glsl`). It was worked out everywhere
+    behind a wave that had broken, and came to nothing there.
+166. **A break runs along its crest more slowly** (24 December 2026; `bays.secondsLate`, 3.4 where it was 2.4). Ryan, of the heaviest waves (158): "breaking a bit more
+    slowly sounds good if not a major change". It is one number and holds for every wave on the reef, heavy or soft: a typical break runs at 11.7 metres a second where it ran at 14, the
+    lip comes down along a steeper line, and a heavy wave's open end is rounder. At 4.2 s it gained little more.
+    *Measured and left alone:* the parts of the sea's mirror, each a hundredth of a frame or less; the picture under the sea; a far floor fitted to 0.6 m (0.3 is in). *A trap:* a wind below nought, which no weather
+    gives, blacks out the sea and the clouds.

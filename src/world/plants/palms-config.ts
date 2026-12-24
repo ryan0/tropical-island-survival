@@ -498,11 +498,4 @@ export const palmsConfig = {
   onTheFarShoreBeyond: 150,
   /** A trunk is drawn with its shape for close up within this far: far enough that the change of outline is small. */
   closeUpWithin: 9,
-  /**
-   * (Small squares, so that few crowns are drawn with their full shapes beyond the distance those
-   * are for. The trunks' are larger: each of their four kinds is a draw of its own in every square,
-   * and a trunk is a tenth of its crown's triangles.)
-   */
-  cellSize: 16,
-  trunksCellSize: 30,
 } as const;
