@@ -28,7 +28,9 @@ const NAUPAKA_ROSETTES_STAND = {
 } as const;
 const NAUPAKA = {
   ...NAUPAKA_ROSETTES_STAND,
-  darkInside: { share: 0.16, radii: 0.7, shade: 0.4, larger: 1.5 },
+  // (the brown of its twigs and its old leaves, in shade: a pure dark green, it was a black hole)
+  darkInside: { share: 0.22, radii: 0.7, shade: [0.56, 0.52, 0.48], larger: 1.25 },
+  fromAfar: 'pairs of sprigs furthest off',
 } as const;
 
 // Its wood: every rosette ends a twig, twigs gather into branches and branches into the stems
@@ -104,7 +106,11 @@ function naupakaMound(
   wood: Wood,
   hasDarkHeart: boolean,
 ): PlantModel {
-  const shrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
+  const shrub = createPlantShape(random, {
+    inLeafAtlas: true,
+    hasCloseUp: true,
+    hasFarther: hasDarkHeart,
+  });
   const everyRosette: SprigPlace[] = [];
   NAUPAKA_MASSES.forEach(({ centre, radii, reachBelowMiddle, share }, which) => {
     if (which === 0 && hasDarkHeart) {
@@ -295,7 +301,7 @@ const SCRUB_ROSETTES = { toAHead: 46, ofSize: 0.85 };
 const SCRUB_FOOT_OUT = 0.22;
 
 export function scrubBush(random: Random, outlines: readonly SprigOutline[]): PlantModel {
-  const scrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
+  const scrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true, hasFarther: true });
   const everyRosette: SprigPlace[] = [];
   for (const [x, y, z, size] of SCRUB_STEMS) {
     const rosettes = scrub.addLeafMass({

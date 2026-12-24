@@ -9,6 +9,7 @@ import {
 } from '../ground-patterns';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import { grassConfig, type RandomAmount, type TuftKind } from './grass-config';
+import { castAt } from './plant-health';
 
 // Where the grass grows. On land it is scattered over the whole ring, thickest round home, in
 // tufts on the sand and gravel (the ground itself is no lawn: terrain-colour.glsl), by the turf's
@@ -103,10 +104,11 @@ function addTuft(
   const { random, tufts } = placer;
   if (!hasRoom(tufts, kind)) return;
 
+  const [castRed, castGreen, castBlue] = castAt(land.healthDiffers, spot.x, spot.z);
   const colour: Rgb = [
-    red * drawAmount(random, land.tint),
-    green,
-    blue * drawAmount(random, land.tint),
+    red * drawAmount(random, land.tint) * castRed,
+    green * castGreen,
+    blue * drawAmount(random, land.tint) * castBlue,
   ];
   tufts[kind].push({ ...spot, size, colour });
 }

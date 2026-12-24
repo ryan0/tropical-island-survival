@@ -2,6 +2,8 @@ import { createCanvas } from '../../core/canvas';
 import type { Rgb } from '../../core/maths';
 import { readPicture } from '../../core/read-picture';
 import coconutHusk from './pictures/coconut-husk.webp';
+import arrowrootLeaf from './pictures/arrowroot-leaf.webp';
+import bayCedar from './pictures/bay-cedar.webp';
 import beachCreeper from './pictures/beach-creeper.webp';
 import beachPea from './pictures/beach-pea.webp';
 import beachSunflower from './pictures/beach-sunflower.webp';
@@ -19,10 +21,12 @@ import grassBlades from './pictures/grass-blades.webp';
 import heliotropeBark from './pictures/heliotrope-bark.webp';
 import heliotropeLeaf from './pictures/heliotrope-leaf.webp';
 import naupakaLeaf from './pictures/naupaka-leaf.webp';
+import noni from './pictures/noni.webp';
 import pandanusBark from './pictures/pandanus-bark.webp';
 import pandanusLeaf from './pictures/pandanus-leaf.webp';
 import pisoniaBark from './pictures/pisonia-bark.webp';
 import pisoniaLeaf from './pictures/pisonia-leaf.webp';
+import seaPurslane from './pictures/sea-purslane.webp';
 
 // Some plants' leaves are cut from photographs of the real plants, whose authors CREDITS.md names
 // (tools/plant-pictures/ does the cutting, and says what is cut from which). A browser reads a
@@ -30,6 +34,14 @@ import pisoniaLeaf from './pictures/pisonia-leaf.webp';
 // then made at once, as they are from pictures the program paints.
 
 export interface PlantPhotographs {
+  /** The three divisions of an arrowroot's leaf from above, each from its foot to its tip along the picture (arrowroot.ts reads it). */
+  arrowrootLeaf: HTMLImageElement;
+  /** Three tufts of a bay cedar's small narrow leaves, side by side (bay-cedar-picture.ts builds its shoots of them). */
+  bayCedar: HTMLImageElement;
+  /** Two stretches of a sea purslane's mat from above, and under them two of its sprigs from beside them (sea-purslane.ts reads it). */
+  seaPurslane: HTMLImageElement;
+  /** A noni's leaf, its stalk uppermost, and its ripe fruit (noni.ts reads it). */
+  noni: HTMLImageElement;
   /** One leaf of naupaka, its upper side, stalk to tip along the picture (naupaka-leaves.ts reads it). */
   naupakaLeaf: HTMLImageElement;
   /** The face of one leaf of tree heliotrope, its midrib along the picture (heliotrope-leaves.ts reads it). */
@@ -78,6 +90,10 @@ export interface PlantPhotographs {
 
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
   const files: Record<keyof PlantPhotographs, string> = {
+    arrowrootLeaf,
+    bayCedar,
+    seaPurslane,
+    noni,
     naupakaLeaf,
     heliotropeLeaf,
     heliotropeBark,
@@ -108,6 +124,9 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     HTMLImageElement
   >;
 }
+
+/** A vein is finer than this many dots of its leaf's picture (`withItsVeinsDeepened`). */
+const VEINS_FINER_THAN = 16;
 
 /**
  * A photograph at a size, its colours multiplied by `tone`: a photograph is as bright as its
@@ -170,5 +189,31 @@ export function softenedPicture(
     }
   }
   context.putImageData(dots, 0, top);
+  return canvas;
+}
+
+/**
+ * A picture of a leaf with what is fine in it, its veins and midrib, drawn `by` times as far again
+ * from what lies round it: a leaf photographed in soft light and drawn a hand high on a screen has
+ * veins nobody can see, and was "moulded plastic".
+ */
+export function withItsVeinsDeepened(picture: HTMLCanvasElement, by: number): HTMLCanvasElement {
+  const { width, height } = picture;
+  // (what lies round a dot: the picture made small, and large again)
+  const small = createCanvas(width / VEINS_FINER_THAN, height / VEINS_FINER_THAN, 'a leaf, small');
+  small.context.imageSmoothingQuality = 'high';
+  small.context.drawImage(picture, 0, 0, small.canvas.width, small.canvas.height);
+  const round = createCanvas(width, height, 'a leaf, softened');
+  round.context.drawImage(small.canvas, 0, 0, width, height);
+  const { canvas, context } = createCanvas(width, height, "a leaf's veins, deepened");
+  context.drawImage(picture, 0, 0);
+  const dots = context.getImageData(0, 0, width, height);
+  const lies = round.context.getImageData(0, 0, width, height).data;
+  for (let at = 0; at < dots.data.length; at += 4) {
+    for (let channel = 0; channel < 3; channel++) {
+      dots.data[at + channel] += (dots.data[at + channel] - lies[at + channel]) * by;
+    }
+  }
+  context.putImageData(dots, 0, 0);
   return canvas;
 }

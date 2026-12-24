@@ -197,6 +197,26 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
     return straight;
   }
 
+  /** Which of a cut's dots lie outside its outline; null for a cut that has none. */
+  function outsideTheOutline(cut: CutInPage, across: number, down: number): Uint8Array | null {
+    if (cut.outline === undefined) return null;
+    const mask = document.createElement('canvas');
+    mask.width = across;
+    mask.height = down;
+    const onMask = mask.getContext('2d');
+    if (onMask === null) throw new Error('no canvas');
+    onMask.translate(across / 2, down / 2);
+    onMask.rotate(((cut.turn ?? 0) * Math.PI) / 180);
+    onMask.scale(across / cut.side, across / cut.side);
+    onMask.translate(-cut.middle[0], -cut.middle[1]);
+    onMask.beginPath();
+    for (const [x, y] of cut.outline) onMask.lineTo(x, y);
+    onMask.closePath();
+    onMask.fill();
+    const { data } = onMask.getImageData(0, 0, across, down);
+    return Uint8Array.from({ length: across * down }, (_, i) => (data[i * 4 + 3] < 128 ? 1 : 0));
+  }
+
   const photographs = new Map<string, HTMLImageElement>();
   for (const cut of cuts) {
     if (photographs.has(cut.photograph)) continue;
@@ -301,6 +321,7 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
       // 1 where a dot is the thing's own colour.
       const isOwn = new Uint8Array(count);
       const [withinAcross, withinDown] = cut.within ?? [2, 2];
+      const isOutside = outsideTheOutline(cut, acrossFine, downFine);
       for (let i = 0; i < count; i++) {
         const red = data[i * 4];
         const green = data[i * 4 + 1];
@@ -337,15 +358,22 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
         // (a leaf cut from among others is no darker than this: what is, is the shade between them)
         const isLit = brightest > 60;
         const isItsColour =
-          cut.kept === 'pink'
-            ? lessGreen > 0.08
-            : cut.kept === 'yellow'
-              ? lessBlue > 0.35 && red >= green * 0.9 && brightest > 100
-              : cut.kept === 'white'
-                ? // (light, and nearly as much of its weakest colour as of its strongest)
-                  brightest > 150 && Math.min(red, green, blue) > brightest * 0.72
-                : lessBlue > 0.2 && (cut.kept === 'leaf-on-pale' || (green >= red * 0.97 && isLit));
-        isOwn[i] = isItsColour && isWithin ? 1 : 0;
+          cut.kept === 'outlined'
+            ? true
+            : cut.kept === 'leaf-and-stem'
+              ? lessBlue > 0.24 && brightest > 72
+              : cut.kept === 'pink'
+                ? lessGreen > 0.08
+                : cut.kept === 'yellow'
+                  ? lessBlue > 0.35 && red >= green * 0.9 && brightest > 100
+                  : cut.kept === 'white'
+                    ? // (light, and nearly as much of its weakest colour as of its strongest)
+                      brightest > 150 && Math.min(red, green, blue) > brightest * 0.72
+                    : lessBlue > 0.2 &&
+                      (cut.kept === 'leaf-on-pale' ||
+                        cut.kept === 'against-sky' ||
+                        (green >= red * 0.97 && isLit));
+        isOwn[i] = isItsColour && isWithin && !(isOutside?.[i] === 1) ? 1 : 0;
       }
       // What is behind it: every dot not its colour that can be reached from the square's edge.
       // (A white glint in the middle of a leaf cannot, and so stays part of the leaf.)
@@ -363,6 +391,9 @@ async function drawSheet([size, cuts, quality, joinedAtRows, lapsDown, lapsAcros
       for (let y = 0; y < downFine; y++) {
         reach(y * acrossFine);
         reach(y * acrossFine + acrossFine - 1);
+      }
+      if (cut.kept === 'against-sky') {
+        for (let i = 0; i < count; i++) if (data[i * 4 + 2] > data[i * 4 + 1] * 1.1) reach(i);
       }
       for (let i = reached.pop(); i !== undefined; i = reached.pop()) {
         const x = i % acrossFine;
@@ -587,7 +618,7 @@ async function cutSheet(page: Page, sheet: Sheet): Promise<void> {
   const drawn = await page.evaluate(drawSheet, [
     sheet.size,
     cuts,
-    WEBP_QUALITY,
+    sheet.quality ?? WEBP_QUALITY,
     sheet.joinedAtRows ?? [],
     sheet.lapsDown ?? 0,
     sheet.lapsAcross ?? 0,

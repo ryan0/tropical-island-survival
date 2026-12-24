@@ -16,8 +16,10 @@ const NAUPAKA_LEAF: RosetteLeaf = {
   name: 'a rosette of naupaka',
   // The leaf in the picture (pictures/naupaka-leaf.webp, 512 by 256), measured on the
   // photograph: a broad spoon, widest seven tenths of the way along. Its upper half is read for
-  // both halves of ours (the lower is turned from the camera, and narrow).
-  picture: { width: 512, height: 256, stalk: [46.7, 118.7], tip: [330, 141.3] },
+  // both halves of ours (the lower is turned from the camera, and narrow). The line from stalk to
+  // tip lies along its midrib, which is pale and thick: until 24 December 2026 it crossed it, and
+  // no leaf of the hedge had a midrib at all.
+  picture: { width: 512, height: 256, stalk: [66, 146], tip: [412, 143], midribBows: 9.5 },
   // (The photograph's leaf is a nursery plant's, broad for its length: a beach leaf is two and a
   // half times as long as it is wide, a spoon with a wedge for a handle, and ours was "short
   // round paddles" until its edge was drawn in to that. Eight points, the last four round the
@@ -40,13 +42,44 @@ const NAUPAKA_LEAF: RosetteLeaf = {
   lengths: [0.5, 1],
   bendsBack: [0.04, 0.62],
   shades: [1.16, 0.92],
-  laidOpen: { rises: [0.5, 0.1], bendsBack: 0.25 },
+  // (the lower ones in the upper ones' shade: all of one tone, a hedge from twenty paces was a haze
+  // with no leaf's edge in it)
+  laidOpen: { rises: [0.5, 0.1], bendsBack: 0.25, shades: [1.32, 0.68] },
   fold: 0.16,
   facesAcross: { atMidrib: -0.06, atEdge: 0.42 },
+  differs: { sways: 0.1, rolls: 0.34, waves: 0.14 },
   // (a clear yellow going brown, on one rosette in three: a pale yellow-green on every rosette
   // was "one glowing leaf each", and none at all is not the plant either)
   yellowed: { share: 0.05, tint: [1.22, 0.98, 0.6] },
 };
+
+/** Its midrib: so many dots wide at the stalk and at the tip, and so pale. */
+const MIDRIB = { wideAtStalk: 8, wideAtTip: 2, pieces: 12, colour: 'rgba(190, 210, 140, 0.34)' };
+
+/**
+ * The leaf's picture with its midrib drawn along the line it is read along: thick and near white
+ * on the plant, it is what tells the leaf's upper side from a smooth green paddle, and drawn at a
+ * leaf's size on the screen the photograph's own was gone.
+ */
+export function withNaupakasMidrib(picture: HTMLCanvasElement): HTMLCanvasElement {
+  const context = picture.getContext('2d');
+  if (context === null) throw new Error("the naupaka's leaf cannot be drawn on");
+  const { stalk, tip, midribBows = 0 } = NAUPAKA_LEAF.picture;
+  const at = (share: number): readonly [number, number] => [
+    stalk[0] + (tip[0] - stalk[0]) * share,
+    stalk[1] + (tip[1] - stalk[1]) * share - midribBows * 4 * share * (1 - share),
+  ];
+  context.strokeStyle = MIDRIB.colour;
+  for (let piece = 0; piece < MIDRIB.pieces; piece++) {
+    const share = piece / MIDRIB.pieces;
+    context.lineWidth = MIDRIB.wideAtStalk + (MIDRIB.wideAtTip - MIDRIB.wideAtStalk) * share;
+    context.beginPath();
+    context.moveTo(...at(share));
+    context.lineTo(...at((piece + 1) / MIDRIB.pieces));
+    context.stroke();
+  }
+  return picture;
+}
 
 // What marks the plant: white half-flowers, a fan of five petals to one side as if the other half
 // had been torn away, and white berries the size of a pea, in the joints of the leaves. One shape

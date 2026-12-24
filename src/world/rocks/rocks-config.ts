@@ -14,6 +14,8 @@ export interface RockSurface {
   bleach: number;
   /** How much white crust the tide leaves. */
   barnacle: number;
+  /** For rock that lies in beds: how thick each is (m), whose edges show where it is broken. */
+  beds?: number;
 }
 
 /**
@@ -26,11 +28,8 @@ export type RockTint =
   | { darkest: number; range: number; fixed: readonly [number, number, number] };
 
 export interface RockKindConfig {
-  /** One shape for each seed; a rock is one of them at random. */
+  /** One stone for each seed (tools/rocks/stone-recipes.ts, rock-shapes.ts); a rock is one of them at random. */
   seeds: readonly number[];
-  /** How finely the shape is divided, close up and from far off (0: only the one shape). */
-  detail: number;
-  detailFromAfar: number;
   /** How far its middle sits above the ground, as a share of its size. */
   sitsAbove: number;
   /** Slabs and karst lie level; the others are tipped any way. */
@@ -42,56 +41,55 @@ export interface RockKindConfig {
 
 export const rocksConfig = {
   kinds: {
-    /** Big rounded-angular blocks with flat fracture faces and a few cracks; brown to grey. */
+    /** Blocks of reef thrown up by storms: grey, scooped and pitted by the sea, worn in at the foot. */
     boulder: {
       seeds: [11, 23, 37],
-      detail: 9,
-      detailFromAfar: 2,
       // (its widest line under the sand, which laps up it: set higher, it perched)
       sitsAbove: -0.12,
       liesLevel: false,
-      surface: { scale: 0.8, relief: 1, pit: 0.6, bare: 0.55, bleach: 0.35, barnacle: 0.7 },
-      tint: { darkest: 0.25, range: 0.15, warmth: [0.13, 0.05, -0.1] },
+      surface: { scale: 0.8, relief: 0.55, pit: 0.42, bare: 0.35, bleach: 0.38, barnacle: 0.6 },
+      tint: { darkest: 0.34, range: 0.18, warmth: [0.04, 0.02, -0.03] },
     },
-    /** Dark, jagged rock with sharp ridges, standing in or at the water. */
+    /** Darker, jagged blocks of reef, undercut by the sea, standing in or at the water. */
     crag: {
       seeds: [5, 19],
-      detail: 8,
-      detailFromAfar: 3,
       sitsAbove: 0.04,
       liesLevel: false,
-      surface: { scale: 0.7, relief: 1.2, pit: 0.7, bare: 0.25, bleach: 0.2, barnacle: 0.5 },
-      tint: { darkest: 0.2, range: 0.09, warmth: [0.15, 0.08, -0.12] },
+      surface: { scale: 0.7, relief: 0.8, pit: 0.5, bare: 0.25, bleach: 0.35, barnacle: 0.5 },
+      tint: { darkest: 0.38, range: 0.12, warmth: [0.04, 0.02, -0.04] },
     },
     /** Low ledges of beachrock: flat-topped, stepped at the edges, half buried along the waterline. */
     slab: {
       seeds: [3, 29],
-      detail: 7,
-      detailFromAfar: 2,
       sitsAbove: 0.05,
       liesLevel: true,
-      surface: { scale: 0.6, relief: 1, pit: 0.6, bare: 0.7, bleach: 0.3, barnacle: 0.4 },
+      surface: {
+        scale: 0.9,
+        relief: 0.4,
+        pit: 0.36,
+        bare: 0.5,
+        bleach: 0.45,
+        barnacle: 0.3,
+        beds: 0.065,
+      },
       tint: null,
     },
     /** Old reef limestone: grey, pitted and spiky, at the back of the beach and on the horns. */
     karst: {
       seeds: [7, 31, 43],
-      detail: 15,
-      detailFromAfar: 5,
       sitsAbove: -0.1,
       liesLevel: true,
-      surface: { scale: 1.1, relief: 1.2, pit: 0.7, bare: 0.35, bleach: 0.3, barnacle: 0.2 },
-      tint: { darkest: 0.27, range: 0.1, fixed: [1.03, 1, 0.95] },
+      surface: { scale: 1.1, relief: 0.7, pit: 0.48, bare: 0.4, bleach: 0.45, barnacle: 0.2 },
+      tint: { darkest: 0.38, range: 0.14, fixed: [1.005, 1, 0.98] },
     },
     /** Small stones scattered round the others, and the ring round the campfire. */
     cobble: {
       seeds: [2, 13],
-      detail: 2,
-      detailFromAfar: 0,
-      sitsAbove: 0.2,
+      // (as far down as its widest line: higher, it lay on the sand as if set there)
+      sitsAbove: -0.16,
       liesLevel: false,
-      surface: { scale: 2.2, relief: 0.8, pit: 0.5, bare: 0.6, bleach: 0.4, barnacle: 0.4 },
-      tint: { darkest: 0.36, range: 0.3, warmth: [0.18, 0.06, -0.14] },
+      surface: { scale: 2.2, relief: 0.45, pit: 0.45, bare: 0.6, bleach: 0.4, barnacle: 0.4 },
+      tint: { darkest: 0.52, range: 0.38, warmth: [0.04, 0.02, -0.04] },
     },
   } satisfies Record<RockKind, RockKindConfig>,
 

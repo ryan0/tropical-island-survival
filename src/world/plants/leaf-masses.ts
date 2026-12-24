@@ -33,10 +33,11 @@ export interface LeafMass {
    * see, and the plant was seen through, its leaves a shell hung in the air against the sky
    * ("the floating leaves is still noticeable": Ryan, 7 December 2026). A layer of flat, darker
    * sprigs well inside the first, in the nearer shapes: so many for each outer one, at so much
-   * of the mass's reach, so much darker and so much larger. (From afar a bush has a dark heart
-   * in their place: plant-shape.ts.)
+   * of the mass's reach, coloured by so much and so much larger. (From afar a bush has a dark heart
+   * in their place: plant-shape.ts.) As the eye comes near they draw in to a sprig's own size: larger,
+   * the ones that showed between a bush's leaves were black leaves twice the size of any other.
    */
-  darkInside?: { share: number; radii: number; shade: number; larger: number };
+  darkInside?: { share: number; radii: number; shade: Triple; larger: number };
   /**
    * For a tree's crown, which is looked up into: its sprigs low down and deep inside are
    * darkened only this much of what a bush's are (0 to 1). A bush is seen from above, and its
@@ -91,9 +92,10 @@ export interface LeafMass {
    * one sprig enlarged, so that its leaves are seen at nearly their own size on fewer cards.
    * (Crowns of single sprigs drawn larger were blotches from the water, a tree of leaves a pace
    * long.) A kind that flowers has its flower in one of the lower two. A mass inside another,
-   * seen only between the outer one's leaves, has fewer. Single sprigs if left out.
+   * seen only between the outer one's leaves, has fewer. A shrub has them in its furthest shape
+   * alone, where a pair is a dozen dots wide. Single sprigs if left out.
    */
-  fromAfar?: 'pairs of sprigs' | 'fewer pairs of sprigs';
+  fromAfar?: 'pairs of sprigs' | 'fewer pairs of sprigs' | 'pairs of sprigs furthest off';
   /**
    * Whether its cups are cut to the outline of eight corners and not of four: two fifths of
    * the square where the other is three, for twice a cup's few triangles. For a plant that fills
@@ -422,13 +424,22 @@ const PAIRS = {
     simpler: { ...SIMPLER_CUPS, every: 5, larger: 1.08 },
     farther: { ...SIMPLER_CUPS, every: 10, larger: 1.45 },
   },
+  'pairs of sprigs furthest off': {
+    simpler: null,
+    // (as much leaf as the shape it takes over from: with a fifth less, a hedge seen from above
+    // showed its dark hearts in holes)
+    farther: { ...SIMPLER_CUPS, every: 4, larger: 1.48 },
+  },
 };
 // (the inner sprigs are placed by a stream of their own, so that the shapes made before there
 // were any, and after them in the same stream, stay as they were)
 const innerStreams = createRandomStreams(564738291);
 
-const darkened = (shade: Shade, by: number): Shade =>
-  typeof shade === 'number' ? shade * by : [shade[0] * by, shade[1] * by, shade[2] * by];
+const darkened = (shade: Shade, by: Shade): Shade => {
+  if (typeof shade === 'number' && typeof by === 'number') return shade * by;
+  const [a, b] = [shade, by].map((of): Triple => (typeof of === 'number' ? [of, of, of] : of));
+  return [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+};
 
 function addSprigCup(triangles: Triangles, sprig: Sprig, region: AtlasRegion | undefined): void {
   const { size } = sprig;
@@ -551,6 +562,26 @@ function addStandingCup(
   }
 }
 
+/** A sprig's flat card that is so many times as large when shut, and its own size open. */
+function addCardThatDrawsIn(
+  triangles: Triangles,
+  sprig: Sprig,
+  larger: number,
+  region: AtlasRegion | undefined,
+): void {
+  const open = createCardCorners(sprig, sprig.size);
+  const shut = createCardCorners(sprig, sprig.size * larger).map((at): Shut => [
+    at[0],
+    at[1],
+    at[2],
+    at[5],
+    at[6],
+    at[7],
+  ]);
+  triangles.addOpening(open[0], open[1], open[2], region, shut[0], shut[1], shut[2]);
+  triangles.addOpening(open[0], open[2], open[3], region, shut[0], shut[2], shut[3]);
+}
+
 /** A sprig's flat card that is there only close up: shut, it is a point at the sprig's middle. */
 function addCardThatOpens(
   triangles: Triangles,
@@ -605,18 +636,18 @@ export function addLeafMass(
       const drawIn = (
         into: Triangles | null,
         { every, larger, shade, folds }: typeof SIMPLER_CUPS,
+        bears: typeof pair,
       ) => {
         if (into === null || i % every !== 0) return;
-        const turned = pair === null ? sprig : { ...laidRoundTheMass(sprig, mass), ...pair };
+        const turned = bears === null ? sprig : { ...laidRoundTheMass(sprig, mass), ...bears };
         const shaded = { ...turned, shade: darkened(sprig.shade, shade) };
         addFoldedCard(into, shaded, sprig.size * larger, folds, region);
       };
-      if (mass.fromAfar === undefined) {
-        drawIn(simpler, SIMPLER_CUPS);
-      } else {
-        drawIn(simpler, PAIRS[mass.fromAfar].simpler);
-        drawIn(farther, PAIRS[mass.fromAfar].farther);
-      }
+      const pairs = mass.fromAfar === undefined ? null : PAIRS[mass.fromAfar];
+      const inPairs = pairs?.simpler ?? null;
+      if (inPairs === null) drawIn(simpler, SIMPLER_CUPS, null);
+      else drawIn(simpler, inPairs, pair);
+      if (pairs !== null) drawIn(farther, pairs.farther, pair);
     }
     if (closeUp !== null) {
       // (a standing cup is the same close up; a card that is no cup, carried by its own wood,
@@ -641,7 +672,7 @@ export function addLeafMass(
       const dark = { ...sprig, shade: darkened(sprig.shade, shade) };
       addSprigCard(full, dark, sprig.size * larger, region);
       countWhole(full, createCardCorners(asCounted(dark), sprig.size * larger));
-      if (closeUp !== null) addSprigCard(closeUp, dark, sprig.size * larger, region);
+      if (closeUp !== null) addCardThatDrawsIn(closeUp, dark, larger, region);
     }
   }
   if (closeUp === null || mass.hasNoSecondLayer === true) return places;

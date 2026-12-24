@@ -106,6 +106,17 @@ export interface LightInTheOpen {
 const THROUGH_LEAVES: Rgb = [0.88, 1, 0.72];
 /** And the share of it that wood has, through which none comes. */
 const WOOD_HAS = 0.35;
+/**
+ * A leaf deep in its plant is dark twice over: its corners' colours darken it, and it gets no more
+ * than the least light. (Found by drawing each term by itself, 24 December 2026: the leaves that
+ * were black had corners at a quarter, and no share of the lamp's light mended them that did not
+ * flatten the leaves in the open too: at 0.46 for 0.34 the bush went flat and they stayed black.)
+ * So the least light is more on a leaf by the square root of its corners' darkness, and by no more
+ * than this.
+ */
+const MORE_FOR_A_DARK_CORNER_AT_MOST = 2.2;
+/** But only where a leaf is seen as one: from the first of these distances (m) to the second it goes, for from there on a bush's dark is the hollows between its leaves, which are what gives it depth. */
+const MORE_NEAR_THE_EYE: readonly [all: number, none: number] = [7, 18];
 
 /**
  * Has no leaf of a material darker than one lit by `share` of the lamp's full light, wherever it
@@ -133,6 +144,10 @@ export function neverBlackInShade(
         '#if NUM_DIR_LIGHTS > 0',
         // (a leaf is told from the bush's wood, which wears the same picture, by how green it is)
         ` float isLeaf = mix( ${WOOD_HAS.toFixed(2)}, 1.0, smoothstep( 0.05, 0.3, 1.0 - diffuseColor.r / max( diffuseColor.g, 0.001 ) ) );`,
+        '#if defined( USE_COLOR ) && defined( USE_FOG )',
+        ` float forADarkCorner = clamp( inversesqrt( max( max( vColor.r, vColor.g ), 0.01 ) ), 1.0, ${MORE_FOR_A_DARK_CORNER_AT_MOST.toFixed(1)} );`,
+        ` isLeaf *= mix( forADarkCorner, 1.0, smoothstep( ${MORE_NEAR_THE_EYE.map((metres) => metres.toFixed(1)).join(', ')}, fogDepth ) );`,
+        '#endif',
         ` reflectedLight.directDiffuse = max( reflectedLight.directDiffuse, BRDF_Diffuse_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color * isLeaf * vec3( ${THROUGH_LEAVES.map((part) => (Math.PI * share * part).toFixed(3)).join(', ')} ) );`,
         '#endif',
       ].join('\n'),
@@ -272,6 +287,11 @@ export interface Gloss {
   sky: number;
   /** The share of both that its underside gives, which is matt. */
   underside: number;
+  /**
+   * How high its veins and its skin's unevenness stand (m), for all the lightness its picture has
+   * from black to white: the shine breaks on them. (On a smooth face it was one round spot.)
+   */
+  relief: number;
 }
 
 /**
@@ -316,6 +336,13 @@ export function shiningAsWaxDoes(material: MeshLambertMaterial, gloss: Gloss): M
             THE_LIGHTS_ADDED_UP,
             'vec3 sheenNormal = normalize( vSheenNormal ) * ( gl_FrontFacing ? 1.0 : -1.0 );',
             'vec3 sheenToEye = normalize( vSheenToEye );',
+            // (the leaf's skin tilted by the slope of its picture's lightness, from dot to dot)
+            ' float skin = dot( texelColor.rgb, vec3( 0.3333 ) );',
+            ' vec3 dotAcross = dFdx( - vSheenToEye ), dotUp = dFdy( - vSheenToEye );',
+            ' vec3 skinRight = cross( dotUp, sheenNormal ), skinUp = cross( sheenNormal, dotAcross );',
+            ' float dotsFace = dot( dotAcross, skinRight );',
+            ` vec3 skinClimbs = ( dFdx( skin ) * skinRight + dFdy( skin ) * skinUp ) * sign( dotsFace ) * ${gloss.relief.toFixed(4)};`,
+            ' sheenNormal = normalize( max( abs( dotsFace ), 1e-9 ) * sheenNormal - skinClimbs );',
             `float sheenSide = gl_FrontFacing ? 1.0 : ${gloss.underside.toFixed(2)};`,
             '#if NUM_DIR_LIGHTS > 0',
             ' vec3 halfWayToSun = normalize( directionalLights[ 0 ].direction + sheenToEye );',

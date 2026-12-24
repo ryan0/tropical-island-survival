@@ -771,7 +771,10 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     sand = mix(sand, bitColour, bitCover);
     // And along the same line the sea leaves its wrack: bits of weed, twig and husk, dark from the water, thinly
     // and in stretches, never a drawn line. (It is the litter's picture, darkened: ground-tiles.ts.)
-    float wrackStretches = smoothstep(0.4, 0.62, groundNoise(xz * 0.17 + 31.0));
+    // (stretches many steps long with short gaps between: a few steps long and far apart, they were "isolated brown
+    // patches, not a line following the shore". The lagoon's line is a hand wide, and as long as that it was a row of dots.)
+    float wrackGap = mix(0.27, 0.42, lagoonSide);
+    float wrackStretches = smoothstep(wrackGap, wrackGap + 0.24, groundNoise(xz * 0.17 + 31.0));
     float wrackHeaps = onDrift * wrackStretches * (0.55 + 0.9 * groundNoise(xz * 1.7 + 12.0));
     float wrack = WRACK * smoothstep(WRACK_HEAPS.x, WRACK_HEAPS.y, wrackHeaps) * (1.0 - smoothstep(0.6 * WRACK_WITHIN, WRACK_WITHIN, cameraDistance));
     float wrackCover = coverOfThings(litterTile, litterInADot, wrack, LITTER_FULL_COVER, farOff);
@@ -822,8 +825,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       // steps: with an edge a hand wide and a foot's wander it was a paved ribbon.)
       float fromPath = footpathDistance(xz) + (groundNoise(xz * 0.23 + 3.0) - 0.5) * 1.3
         + (groundNoise(xz * 0.9) - 0.5) * 0.8 + (groundNoise(xz * 4.0) - 0.5) * 0.25;
-      float onPath = smoothstep(1.25, 0.55, fromPath) * inland;
-      float offPath = 1.0 - smoothstep(2.5, 0.8, fromPath) * inland;
+      // (one pair of feet wide: twice as wide, and swept, it was "a made path on an uninhabited islet")
+      float onPath = smoothstep(0.8, 0.3, fromPath) * inland;
+      float offPath = 1.0 - smoothstep(1.7, 0.5, fromPath) * inland;
 
       // The sand itself, inland: a shade greyer for the dust of old leaves, and darker where the shade is deep
       // and what falls rots where it lies.

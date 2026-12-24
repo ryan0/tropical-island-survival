@@ -62,12 +62,8 @@ export function createRocks(dependencies: RocksDependencies): Rocks {
   const placement = placeRocks({ random, island, landmarks, hasCamp });
 
   for (const { kind, seed, rocks } of placement.shapes) {
-    const { detail, detailFromAfar } = kinds[kind];
-    const mesh = new InstancedMesh(
-      createRockShape(kind, seed, detail),
-      materials[kind],
-      rocks.length,
-    );
+    const { full, simpler } = createRockShape(kind, seed);
+    const mesh = new InstancedMesh(full, materials[kind], rocks.length);
     rocks.forEach((rock, index) => {
       mesh.setMatrixAt(index, rock.matrix);
       mesh.setColorAt(index, rock.colour);
@@ -81,13 +77,7 @@ export function createRocks(dependencies: RocksDependencies): Rocks {
       plantByPlant: {
         maySeaReach: (x, y, z) => y - FOOT_BELOW_MIDDLE <= dependencies.seaReach.clearAbove(x, z),
       },
-      simpler:
-        detailFromAfar === 0
-          ? null
-          : {
-              shape: createRockShape(kind, seed, detailFromAfar),
-              beyond: rocksConfig.simplerBeyond,
-            },
+      simpler: simpler === null ? null : { shape: simpler, beyond: rocksConfig.simplerBeyond },
     });
   }
 

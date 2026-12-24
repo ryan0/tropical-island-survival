@@ -31,6 +31,7 @@
     "@types/pngjs": "^6.0.5",
     "@types/three": "0.128.0",
     "eslint": "^10.14.0",
+    "meshoptimizer": "^1.2.0",
     "pngjs": "^7.0.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",

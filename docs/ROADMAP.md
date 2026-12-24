@@ -5,6 +5,13 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
 
 ## Next
 
+**Done (24 December 2026, afternoon): the rocks, the plants and the props, and where they all stand.** Ryan: "lets further refine our rocks, vegetation and other island
+props"; "make the vegeation more varied as is reasonable"; "do a long session to improve placement of our props on the island"; and "we must keep performance in mind". "This is definatly an improvment" (24 December), and `main` has it. Done in one sitting (`DECISIONS.md`, 226 to 236): everything stands in groups by one rule, palms in clumps that lean away from one another,
+small trees in thickets, the tide's line and its driftwood; every stone carved afresh; leaves, roots, trunks and greens of the plants we had; four new kinds (arrowroot, bay cedar, sea purslane, noni); broken wood, husks, dead bushes, and the
+beach's finds laid on the sand. A fresh judge took it over `main` in nine views of ten. It draws about 8% fewer triangles; this desktop's card takes 6% longer over the beach looking inland (most of it by where the palms now stand), 3 to 6% less over the beach westward and the clearing, and the same over the grove and from the water; the start is no slower.
+**What to do first there:** his eye, and the phone's frame rate (the rocks' vertex shader reads a picture now, the ground's height, which the phone has not seen). Left, worst first, by the judge and by those who did the work: palms of a group are one crown several times over; the wrack and the litter are flat cut-outs up close; the grove's trunks are smooth as clay; at a metre a faint trace of the ring where a trunk's limbs begin is left (234); the path from the
+air is long and pale; stones' outlines are straight in places at arm's length, and a slab's corner under the sand shows as a faint ghost; dry fronds close to are a sheet; a pebble is a smooth lump; noni's fruit has flat sides. And the player walks through every rock.
+
 **In hand (23 December 2026): the sea, in three sittings, his notes between.** Ryan: "lets focus on the breaking
 wave as well as the smaller waves, lapping on shore, and ocean/water rendering in general next". The work is on
 `look-8-waves`; `main` is at `f6db760`, and nothing is merged before he says so. (1) *The reef's wave*: done. (2) *The

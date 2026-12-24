@@ -16,9 +16,10 @@ export const touchShadesConfig = {
   waysToTheSky: 21,
   /**
    * The shade is the hidden share of the sky to this power: under 1, it is deeper near the thing
-   * than the sky alone would have it. (The light off the lit sand all round is hidden there too.)
+   * than the sky alone would have it. (The light off the lit sand all round is hidden there too. At
+   * half, a pale stone and a bleached limb each stood in an even dark ring on white sand.)
    */
-  deepened: 0.5,
+  deepened: 0.85,
   /** What the ground's colour is multiplied by where a thing hides the whole sky from it. */
   inFullShade: IN_FULL_SHADE,
   /** By night there is this share of it left: the moon is up, and little else lights the ground. */

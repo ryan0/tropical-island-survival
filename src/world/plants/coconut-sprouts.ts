@@ -38,7 +38,7 @@ const SPROUT = {
   foldDepth: 0.55,
   channel: 0.45,
   // (these multiply the lily's picture; the last leaf is green, the first yellow, and both go so at the tip)
-  green: [0.74, 0.68, 0.62] as Triple,
+  green: [1.12, 1.04, 0.86] as Triple,
   yellow: [1.22, 0.86, 0.5] as Triple,
   scorched: [0.62, 0.3, 0.2] as Triple,
   /** The first leaf is scorched from this share of its length. */
@@ -54,8 +54,8 @@ const SPROUT = {
   // (and it is slimmer than a nut lately fallen, its husk shrunk, and lies a third in the sand:
   // as round as the model and sitting on the sand it was "an upright egg" with the leaves out
   // of its top)
-  nutsGirth: 0.7,
-  nutLifted: 0.0,
+  nutsGirth: 0.8,
+  nutLifted: 0.03,
 } as const;
 /** The nut's model is this long from its middle to its stalk's end (things-on-the-ground.ts). */
 const NUTS_HALF_LENGTH = 0.95;
@@ -150,17 +150,17 @@ function addBlade(
         for (let fold = 0; fold < folds; fold++) {
           // (each face of a fold is lit by itself, or the folds do not show. It is lit as if it leant
           // further back than it does: a leaf lets the light through, and one that stood with its
-          // back to the sun was black)
-          const tilts = (fold % 2 === 0 ? 1 : -1) * (half === 0 ? -1 : 1) * (isNear ? 0.24 : 0);
+          // back to the sun was black, a dark blade on bright sand)
+          const tilts = (fold % 2 === 0 ? 1 : -1) * (half === 0 ? -1 : 1) * (isNear ? 0.19 : 0);
           const facing = (corner: Corner): Corner => [
             corner[0],
             corner[1],
             corner[2],
             corner[3],
             corner[4],
-            corner[5] * 0.5 + acrossX * tilts,
-            corner[6] * 0.5 + 0.45,
-            corner[7] * 0.5 + acrossZ * tilts,
+            corner[5] * 0.2 + acrossX * tilts,
+            corner[6] * 0.2 + 0.8,
+            corner[7] * 0.2 + acrossZ * tilts,
             corner[8],
           ];
           const nearIn = facing(previous[half][fold]);

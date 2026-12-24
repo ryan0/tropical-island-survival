@@ -11,6 +11,7 @@ import {
   pastIt,
   way,
   type TreeFrame,
+  type WoodItLeaves,
 } from './tree-frames';
 import { lengthOfSides } from '../../core/maths';
 
@@ -69,6 +70,9 @@ const A_FOOTS_RIDGES_ARE_UNEVEN_BY = 0.6;
 // lost five blind pairs of five to its longer and more even ones: "rounded knobs that stop
 // dead beside the trunk like a clubbed foot".)
 const ROOTS_RUN_OUT = { uneven: 0.85, narrows: 1.5, wanders: 0.1 };
+
+/** How much a Cordia's roots taper as they run out (plant-shape.ts, `tapers`). */
+const ROOTS_TAPER = 0.24;
 
 /** Where each limb ends, for a tree of one trunk: inside its mass, so far in towards the trunk (as a share) and so far under the mass's middle. */
 function endsOf(limbs: readonly Limb[], inwards: number, below: number): Triple[] {
@@ -144,7 +148,7 @@ const HELIOTROPE: RosetteTree = {
       // (its foot spreads in the last hand's height above the ground, in ridges where its roots
       // leave it: spread evenly up to its knee, it was a post stood on the litter)
       points: [
-        [0.1, -0.9, 0.04],
+        [0.1, -0.3, 0.04],
         [0.1, 0.08, 0.04],
         [0.115, 0.3, 0.05],
         [0.16, 0.52, 0.07],
@@ -152,12 +156,12 @@ const HELIOTROPE: RosetteTree = {
       // (Narrow ridges, and from a trunk hardly wider at the ground than at the shin: as four
       // broad lobes from one half as wide again, it was "a small rough-barked tree wearing a
       // skirt", "an upturned bowl"; with no ridges at all, "a post pushed into the sand".)
-      radii: [0.75, 0.42, 0.33, 0.3, 0.25],
+      radii: [0.48, 0.42, 0.33, 0.3, 0.25],
       sides: 14,
       flutes: {
         count: 4,
         turn: 0.9,
-        by: [1, 0.9, 0.3, 0.05],
+        by: [1.6, 1, 0.3, 0.05],
         uneven: A_FOOTS_RIDGES_ARE_UNEVEN_BY,
         narrows: 1.5,
       },
@@ -173,7 +177,7 @@ const HELIOTROPE: RosetteTree = {
     radii: { first: [0.2, 0.15, 0.11], second: [0.1, 0.07, 0.04] },
     wanders: 0.22,
     forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.7 },
-    bark: { roundTrunk: 4, roundLimb: 2, metresAlong: 0.42, limbSides: 6 },
+    bark: { round: 3, metresAlong: 0.42, limbSides: 6 },
   },
   crown: {
     below: 0.1,
@@ -183,6 +187,9 @@ const HELIOTROPE: RosetteTree = {
       hasNoSecondLayer: true,
       cupped: 0.62,
       shell: [0.88, 1.03],
+      // (its lowest whorls are at a man's head: darkened as a bush's skirts are, they were black
+      // cut-outs against the sky)
+      darkensBelow: 0.35,
       hollows: HOLLOWS,
     },
     // (enough to close the crown: with fewer, sky showed between them and each was a leaf afloat)
@@ -244,30 +251,35 @@ const CORDIA: RosetteTree = {
       // (it leans out of the ground one way and swings back: no trunk of it stands upright. And
       // it is nearly as thick at its fork as at a man's knee, its limbs nearly as thick as it.)
       points: [
-        [-0.14, -0.9, -0.02],
-        [-0.01, -0.03, 0],
-        [0, 0.08, 0],
-        [0.015, 0.14, 0.004],
+        [-0.05, -0.4, 0],
+        [-0.02, -0.12, 0],
+        [0, 0.03, 0],
+        [0.015, 0.12, 0.004],
         [0.05, 0.25, 0.015],
         [0.1, 0.38, 0.03],
         [0.3, 0.74, 0.1],
         [0.44, 1.3, 0.05],
       ],
-      radii: [0.5, 0.33, 0.3, 0.28, 0.255, 0.235, 0.22, 0.205, 0.2],
+      radii: [0.34, 0.33, 0.3, 0.28, 0.255, 0.235, 0.22, 0.205, 0.2],
       sides: 14,
       // (Its foot is a few roots of unequal reach, each leaving the trunk as a ridge at a
       // man's knee, running out over the ground and going under it a pace from the trunk, no
       // wider at its end than where it left: as five blunt lobes all round, "like an
       // elephant's foot", where a real one's roots "are few and unequal, several times longer
       // than wide, taper along their length, and run on over the ground before going under".
-      // Its two lowest rings are its roots' ends under the ground, so that a root still shows
-      // where the ground falls away.)
+      // Its two lowest rings are its roots' ends going under: a root's back rounds over and runs
+      // down, further out the deeper, so that where the ground falls away it goes on down it.
+      // With the lowest ring straight below them, a metre down, each ended there in a wall; run
+      // out level instead, twice as far, each was a plank with a sharp edge over the falling
+      // ground, "like a fin or a spear lying on the sand".)
       flutes: {
         count: 5,
         turn: 0.7,
-        by: [2.6, 3.2, 2.3, 1.3, 0.5, 0.15, 0.03],
+        by: [3.4, 3, 2.3, 1.4, 0.55, 0.15, 0.03],
         uneven: A_FOOTS_RIDGES_ARE_UNEVEN_BY,
         narrows: 1.5,
+        tapers: ROOTS_TAPER,
+        wanders: 0.04,
       },
     },
     fork: [0.42, 1.7, -0.1],
@@ -283,7 +295,7 @@ const CORDIA: RosetteTree = {
     radii: { first: [0.165, 0.135, 0.11], second: [0.095, 0.07, 0.048] },
     wanders: 0.42,
     forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.7 },
-    bark: { roundTrunk: 5, roundLimb: 3, metresAlong: 0.32, limbSides: 6 },
+    bark: { round: 4, metresAlong: 0.32, limbSides: 6 },
   },
   crown: {
     below: 0,
@@ -358,25 +370,26 @@ const CORDIA_OLD: RosetteTree = {
     ...CORDIA.frame,
     trunk: {
       points: [
-        [0.14, -0.9, 0.04],
-        [0.01, -0.03, 0],
-        [0, 0.08, 0],
-        [-0.01, 0.13, -0.003],
-        [-0.02, 0.16, -0.006],
+        [0.05, -0.42, 0],
+        [0.02, -0.12, 0],
+        [0, 0.03, 0],
+        [-0.01, 0.1, -0.003],
+        [-0.02, 0.15, -0.006],
         [-0.035, 0.2, -0.012],
         [-0.075, 0.29, -0.025],
         [-0.12, 0.36, -0.04],
         [-0.34, 0.7, -0.1],
         [-0.42, 1.12, 0.02],
       ],
-      radii: [0.56, 0.37, 0.34, 0.325, 0.315, 0.305, 0.285, 0.27, 0.25, 0.235, 0.23],
+      radii: [0.38, 0.37, 0.34, 0.325, 0.315, 0.305, 0.285, 0.27, 0.25, 0.235, 0.23],
       sides: 14,
       // (an old tree's roots run further than a young one's)
       flutes: {
-        count: 6,
+        count: 5,
         turn: 2.1,
-        by: [1.7, 2, 1.9, 1.75, 1.25, 0.6, 0.25, 0.08],
+        by: [3.3, 2.9, 2.3, 1.85, 1.3, 0.65, 0.25, 0.08],
         ...ROOTS_RUN_OUT,
+        tapers: ROOTS_TAPER,
       },
     },
     fork: [-0.32, 1.48, 0.14],
@@ -533,13 +546,12 @@ const GROVE_WOOD = {
     underGround: 1,
     // (enough sides that a ridge is rounded: with twelve, each was a spike of two faces)
     sides: 16,
-    round: 4,
   },
   // A limb goes out and up in three reaches, bowing a little to one side on the way (a straight
   // one is a candlestick's): so thick at each, as shares of its stem's thickness, and at its end.
-  limb: { thick: [0.42, 0.27], atEnd: 0.07, sides: 6, round: 2, bows: 0.6 },
+  limb: { thick: [0.42, 0.27], atEnd: 0.07, sides: 6, bows: 0.6 },
   forks: { runsOn: 0.9, closesTo: 0.15, beginsInside: 1.1 },
-  metresAlong: 0.42,
+  bark: { round: 4, metresAlong: 0.42 },
 };
 
 /** The stem that carries a limb, and where the limb's reaches and its end are. */
@@ -652,9 +664,11 @@ const AS_THICK_AS_WHAT_IT_LEAVES = 0.96;
 
 /** A grove tree's stems and limbs. */
 function groveWood(shape: GroveShape): PlantModel {
-  const { stem: stems, limb: limbs, forks } = GROVE_WOOD;
-  const { wood, run } = createWoodRuns(GROVE_WOOD.metresAlong, true);
-  for (const { foot, knee, fork, radius, ridges, limbs: carried } of shape.stems) {
+  const { stem: stems, limb: limbs, forks, bark } = GROVE_WOOD;
+  const { wood, run } = createWoodRuns(bark.metresAlong, true);
+  const barkOf = new Map<GroveStem, WoodItLeaves['bark']>();
+  for (const stem of shape.stems) {
+    const { foot, knee, fork, radius, ridges, limbs: carried } = stem;
     const atFork = radius * stems.thick[3];
     const shin: Triple = [
       foot[0] + (knee[0] - foot[0]) * stems.shinAt,
@@ -668,7 +682,7 @@ function groveWood(shape: GroveShape): PlantModel {
       foot[2] + ((shin[2] - foot[2]) * up) / (shin[1] - foot[1]),
     ];
     const fromTheClumpsMiddle = lengthOfSides(foot[0], foot[2]);
-    run(
+    const itsBark = run(
       [
         [foot[0], foot[1] - stems.underGround, foot[2]],
         ...stems.atItsFoot.map(({ up }) => overItsFoot(up)),
@@ -689,7 +703,7 @@ function groveWood(shape: GroveShape): PlantModel {
         atFork * forks.closesTo,
       ],
       stems.sides,
-      stems.round,
+      bark.round,
       undefined,
       undefined,
       {
@@ -712,20 +726,31 @@ function groveWood(shape: GroveShape): PlantModel {
               },
       },
     );
+    barkOf.set(stem, itsBark);
   }
+  // (the fork among a stem's points: after the one under the ground, its foot's, its shin and its knee)
+  const forkIsPoint = stems.atItsFoot.length + 3;
   for (const which of shape.limbs.keys()) {
     const { stem, points } = groveLimb(shape, which);
+    const itsBark = barkOf.get(stem);
+    if (itsBark === undefined) throw new Error('a stem of the grove tree has no bark');
     const atFork = stem.radius * stems.thick[3];
+    const inside = atFork * forks.beginsInside;
+    const kneeToFork = way(stem.knee, stem.fork);
     run(
-      [pastIt(stem.knee, stem.fork, -atFork * forks.beginsInside), ...points],
+      [pastIt(stem.knee, stem.fork, -inside), ...points],
       [
         atFork * AS_THICK_AS_WHAT_IT_LEAVES,
         ...limbs.thick.map((share) => stem.radius * share),
         limbs.atEnd,
       ],
       limbs.sides,
-      limbs.round,
-      way(stem.knee, stem.fork),
+      bark.round,
+      {
+        runs: kneeToFork,
+        bark: itsBark,
+        at: forkIsPoint - inside / lengthOfSides(...kneeToFork),
+      },
     );
   }
   return wood.model();

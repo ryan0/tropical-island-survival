@@ -2,6 +2,8 @@
 // on the ground under them. Sizes and distances are metres; a height is the ground's, above
 // still sea level. A plant's size is a multiple of its model's.
 
+import type { CrownsThatMeet } from '../standing-room';
+
 export interface PlantKindConfig {
   /** At most this many are planted, in at most this many tries. */
   count: number;
@@ -19,6 +21,18 @@ export interface PlantKindConfig {
   castsShadow: boolean;
   /** No two of the kind stand nearer than this, for each of their sizes; left out for no rule. */
   apart?: number;
+  /**
+   * For a kind that comes in groups: so many of it find a spot of their own, and every one after
+   * them comes up within so many metres of one of those, as a plant spreads by its roots and its
+   * seed and as the sea lays what it carries against what it left before. So the groups are of
+   * every size, a few large and many small, with open ground between them. (Each spot chosen
+   * alone, a kind was "dotted evenly", like a planted border; and each beside any there was, the
+   * first few groups took all of it.) `beside` names kinds planted before it that it gathers by
+   * as it does by its own.
+   */
+  gathers?: { groups: number; within: number; beside?: readonly string[] };
+  /** For a long thing the sea laid down: how far it lies at most off the line of the shore (radians). */
+  liesAlongTheShore?: number;
   /**
    * The side of the squares its meshes are cut into, where the usual would make more draws of a
    * kind that is few and large than the simpler shape drawn sooner saves.
@@ -67,7 +81,7 @@ export interface PlantKindConfig {
     wood: number;
     leaves: readonly [from: number, to: number];
     creeps?: boolean;
-    crownsMeet?: boolean;
+    crownsMeet?: CrownsThatMeet;
   };
 }
 
@@ -80,10 +94,14 @@ const STICK_OF_DRIFTWOOD: PlantKindConfig = {
   // (thin as it is, the grass keeps off it)
   stands: { storey: 'ground', wood: 0.06, leaves: [0, 0.1] },
   tries: 20000,
-  ground: [0.9, 2.6],
+  gathers: { groups: 8, within: 1.9, beside: ['driftwood', 'driftwoodLog'] },
+  // (each stick is one shape, and two of it a stride apart are seen to be copies: a heap is of different pieces)
+  apart: 3.2,
+  liesAlongTheShore: 0.9,
+  ground: [0.72, 2.6],
   reach: 1,
   shownWithin: 60,
-  simplerBeyond: 0,
+  simplerBeyond: 6,
   castsShadow: true,
 };
 
@@ -122,6 +140,7 @@ export const plantsConfig = {
     // Ryan, 7 December 2026. There are no heaps now: a player may come to make their own.)
     nuts: [0.01, 0.3],
     nutsUnderTheBunch: 0.5,
+    nutsOnTheTidesLine: 0.12,
     /** The middle of a crown, for that: within this share of its reach. */
     theBunchIsWithin: 0.4,
     shareOfNutsWeathered: 0.6,
@@ -141,30 +160,39 @@ export const plantsConfig = {
    */
   driftwoodsGrain: { round: 3, alongAMetre: 1.4, mean: 0.6, darkestCrack: 0.74 },
 
+  /** A fallen nut of this size and over is an old husk, open and empty (things-on-the-ground.ts): about one in four. */
+  emptyHusks: { fromSize: 0.155, grown: 1 },
+  /** A stump of this size and over is one snapped higher up (broken-palms.ts), of its own model's size. */
+  tallStumps: { fromSize: 1.12, grown: 1.2 },
+
   /** Nothing is planted this near the hut or the footpaths. */
   clearOfHut: 6.5,
-  clearOfPaths: 2.3,
+  clearOfPaths: { waistHighAndOver: 2.1, underfoot: 0.7 },
   /**
    * The kinds that stand as mounds beyond where they are shown as themselves (far-shapes.ts),
    * and each one's colour from afar: what its mound's is multiplied from. Measured against the
    * kind itself drawn that far off, in the sun at noon.
    */
   fromAfar: {
-    // (a lone naupaka at 240 m measures 63 95 27 as itself and 67 95 37 as its mound at these
-    // colours times 1.18; in a hedge the bushes shade each other, and the mounds are darker by
-    // that much)
+    // (set beside the plants drawn as themselves from as far, across the lagoon, 24 December 2026)
     colours: {
-      beachShrub: [0.195, 0.265, 0.145],
-      scrubBush: [0.195, 0.265, 0.145],
+      beachShrub: [0.2, 0.27, 0.145],
+      scrubBush: [0.19, 0.26, 0.14],
       beachSunflower: [0.23, 0.29, 0.145],
-      screwPine: [0.16, 0.205, 0.145],
+      screwPine: [0.24, 0.31, 0.21],
       treeHeliotrope: [0.255, 0.28, 0.23],
     },
     /**
      * A mound's reach and height as shares of its plant's own: a plant is not full to its
      * furthest leaf, and a mound as wide as a loose bush of scrub was a green hill.
      */
-    mound: { reach: 0.72, height: 0.9 },
+    mound: { reach: 0.84, height: 0.9 },
+    /**
+     * A plant whose leaves begin higher than this (m) stands on a trunk there: a narrow mound of
+     * its own, so wide at the foot for a plant of size one, and up into the leaves by so much.
+     * (Without one a pandanus across the lagoon was a dark ball in the air.)
+     */
+    trunk: { underLeavesFrom: 0.7, reach: 0.42, intoItsLeaves: 0.6, colour: [0.3, 0.24, 0.17] },
   },
   /**
    * A thing that lies along the ground is not set down where the ground under its middle or its
@@ -217,6 +245,14 @@ export const plantsConfig = {
     // (and with less blue than that: from above in the sun its crowns were a pale, greyish mint
     // beside the palms)
     cordiaLeaf: [0.92, 0.65, 0.52],
+    // (its photograph is of a leaf in full sun, half its light the camera's)
+    arrowrootLeaf: [0.5, 0.5, 0.62],
+    // (its photograph is of the shine on it: the leaf itself is a dark green)
+    noni: [0.5, 0.6, 0.38],
+    // (its photograph is in hard sun)
+    seaPurslane: [0.74, 0.7, 0.74],
+    // (a grey-green, its leaves downy: under cloud in its photograph)
+    bayCedar: [0.69, 0.68, 0.76],
     // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
     // (a grey, bluish green)
     pandanusLeaf: [0.46, 0.6, 0.63],
@@ -251,7 +287,9 @@ export const plantsConfig = {
    * leaf is an even green with fine veins. (The band is the leaf's; its flowers are below.)
    */
   softened: {
-    crinum: { by: 0.55, rows: [0, 0.5] },
+    // (and then its veins, which that softened too, brought out again and further: a leaf at
+    // arm's length was a smooth plastic strap, where the real one is ribbed along its length)
+    crinum: { by: 0.55, rows: [0, 0.5], veinsDeepened: 1.2 },
   },
   /**
    * The share of the sun's light that reaches a leaf of a tall tree's roof in the shade of the
@@ -264,6 +302,8 @@ export const plantsConfig = {
   /** And a broadleaf tree likewise: about half are. */
   broadleafTreeIsOldFromSize: 1.3,
   lightInARoofsShade: 0.5,
+  /** And that of a tree heliotrope, whose downy leaves let less through: with none, the whorls in its shade were black cut-outs. */
+  lightInAHeliotropesShade: 0.22,
   /**
    * A bush's leaf seen from underneath gives back this share of the light its upper side does
    * (leaf-light.ts). Lit alike from both sides, a hedge from the beach was half undersides as
@@ -286,6 +326,33 @@ export const plantsConfig = {
    * the pale ground. The lilies and the pandanus are `pale`: at a bush's share they glowed.
    */
   leastLightOnALeaf: { ofABush: 0.34, pale: 0.1, fern: 0.18 },
+  /**
+   * How far the plants of each kind differ in their greens (plant-health.ts), over what the kind's
+   * own colours do: a hedge is bushes, each of its own age, soil and luck.
+   */
+  healthDiffers: {
+    beachShrub: { warmth: 0.07, lightness: 0.1, ailing: { share: 0.12, tint: [1.1, 1, 0.87] } },
+    youngBeachShrub: {
+      warmth: 0.07,
+      lightness: 0.08,
+      ailing: { share: 0.12, tint: [1.1, 1, 0.87] },
+    },
+    scrubBush: { warmth: 0.07, lightness: 0.12, ailing: { share: 0.12, tint: [1.1, 1, 0.87] } },
+    rosette: { warmth: 0.05, lightness: 0.08, ailing: { share: 0.14, tint: [1.14, 1.02, 0.87] } },
+    beachSunflower: { warmth: 0.07, lightness: 0.1, ailing: { share: 0, tint: [1, 1, 1] } },
+    vineMat: { warmth: 0.08, lightness: 0.1, ailing: { share: 0.18, tint: [1.12, 1, 0.9] } },
+    peaMat: { warmth: 0.07, lightness: 0.1, ailing: { share: 0.15, tint: [1.1, 1, 0.9] } },
+    // (a tree ails by a light warm shift and no more: of the shrubs' cast twice over, one in
+    // seven was "the yellow tree", an autumn in an evergreen wood)
+    broadleafTree: { warmth: 0.05, lightness: 0.1, ailing: { share: 0.14, tint: [1.04, 1, 0.95] } },
+    treeHeliotrope: {
+      warmth: 0.05,
+      lightness: 0.09,
+      ailing: { share: 0.12, tint: [1.04, 1, 0.95] },
+    },
+    groveTree: { warmth: 0.05, lightness: 0.09, ailing: { share: 0.1, tint: [1.04, 1, 0.95] } },
+    screwPine: { warmth: 0.05, lightness: 0.1, ailing: { share: 0.2, tint: [1.06, 1, 0.93] } },
+  },
   /** How much of the sky a leaf's skin throws back, for every leaf there is (leaf-light.ts, `skyOnItsLeaves`). */
   skyOnALeaf: {
     inTheOpen: { squarely: 0.11, atAGlance: 0.35 },
@@ -361,7 +428,7 @@ export const plantsConfig = {
   // its leaves over the same steps as they grow)
   closeUpOpens: { from: 4.1, by: 3.0 },
   /** The same for a tree, whose crown is looked up into from further off than a shrub is looked down on. */
-  closeUpOpensOnATree: { from: 13, by: 8 },
+  closeUpOpensOnATree: { from: 10.5, by: 6.5 },
   /**
    * The naupaka rosettes nearest the eye are drawn as their own leaves (naupaka-leaves.ts): at
    * most so many, those within `within` metres, each grown to its full size by `grownWithin`;
@@ -375,7 +442,15 @@ export const plantsConfig = {
     atMostOfATree: 56,
     within: 4.6,
     grownWithin: 3.4,
+    /**
+     * The same on a tree. Its cups stay where they are under the leaves, so its leaves may take
+     * longer to grow; and they must, for in a thicket of heliotropes the few that are drawn are
+     * all within a stride or two, and grown over the last quarter of that they sprang open at once.
+     */
+    grownWithinOnATree: 1.6,
     through: [0.26, 0.34, 0.1],
+    /** A leaf's veins and midrib are drawn so much further again from the leaf round them than its photograph has them (photographs.ts). */
+    veinsDeepened: 0.9,
     /** The same for a leaf thick with down, which lets little through: lit from behind as a thin leaf is, a heliotrope's leaves near the eye were lime beside the dark ones further up its crown. */
     throughAFeltedLeaf: [0.1, 0.13, 0.05],
     /**
@@ -400,6 +475,7 @@ export const plantsConfig = {
       lampFor: [0.35, 1.0],
       sky: 0.07,
       underside: 0.2,
+      relief: 0.006,
     },
   },
   /** A spider lily this many times its model's size or more is in flower. */
@@ -436,10 +512,13 @@ export const plantsConfig = {
       count: 560,
       stands: { storey: 'shrub', wood: 0, leaves: [0, 1.3] },
       tries: 90000,
+      gathers: { groups: 330, within: 2.6 },
       ground: [1.25, 9],
       reach: 3.5,
       shownWithin: 170,
       simplerBeyond: 22,
+      // (half of its cards again from here, each bearing two rosettes)
+      fartherBeyond: 55,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the shrubs at hand)
       cellSize: 14,
@@ -480,18 +559,20 @@ export const plantsConfig = {
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
       touchesTheGround: true,
-      count: 96,
-      stands: { storey: 'tree', wood: 0.3, leaves: [2.3, 5.6] },
+      count: 74,
+      stands: { storey: 'tree', wood: 0.3, leaves: [2.3, 5.6], crownsMeet: 'cordia' },
       tries: 40000,
+      gathers: { groups: 32, within: 6.5 },
+      apart: 3.6,
       ground: [2.1, 9],
       reach: 7,
       shownWithin: 420,
       // (its crown of leaves along shoots is half as many triangles again as the one it replaced)
-      simplerBeyond: 38,
+      simplerBeyond: 33,
       fartherBeyond: 62,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
-      closeUpWithin: 14,
+      closeUpWithin: 11.5,
       cellSize: 24,
     },
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
@@ -499,10 +580,12 @@ export const plantsConfig = {
       count: 185,
       stands: { storey: 'shrub', wood: 0, leaves: [0, 1.7] },
       tries: 60000,
+      gathers: { groups: 58, within: 3.6 },
       ground: [1.5, 11],
       reach: 3.5,
       shownWithin: 170,
       simplerBeyond: 22,
+      fartherBeyond: 55,
       castsShadow: true,
       cellSize: 16,
       closeUpWithin: 7,
@@ -513,6 +596,7 @@ export const plantsConfig = {
       count: 64,
       stands: { storey: 'tree', wood: 0.75, leaves: [1.9, 4.6] },
       tries: 40000,
+      gathers: { groups: 26, within: 5 },
       ground: [1.4, 6],
       reach: 4,
       shownWithin: 200,
@@ -524,9 +608,10 @@ export const plantsConfig = {
     },
     /** Knee-high stars of strap leaves on the ground. */
     rosette: {
-      count: 360,
+      count: 120,
       stands: { storey: 'ground', wood: 0.1, leaves: [0, 1] },
       tries: 60000,
+      gathers: { groups: 30, within: 2.3 },
       ground: [1.8, 10],
       reach: 2,
       shownWithin: 70,
@@ -537,8 +622,9 @@ export const plantsConfig = {
     fallenFrond: {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
-      count: 800,
+      count: 700,
       tries: 40000,
+      gathers: { groups: 320, within: 1.7 },
       ground: [1.8, 9],
       reach: 3.5,
       shownWithin: 110,
@@ -563,9 +649,10 @@ export const plantsConfig = {
     /** A mat of creeping beach vine. */
     vineMat: {
       liesOnTheGround: true,
-      count: 230,
+      count: 250,
       stands: { storey: 'ground', wood: 0, leaves: [0, 0.15], creeps: true },
       tries: 60000,
+      gathers: { groups: 160, within: 3 },
       ground: [1.0, 8],
       reach: 2.5,
       shownWithin: 70,
@@ -580,6 +667,7 @@ export const plantsConfig = {
       count: 120,
       stands: { storey: 'ground', wood: 0, leaves: [0, 0.2], creeps: true },
       tries: 60000,
+      gathers: { groups: 36, within: 3 },
       ground: [1.5, 8],
       reach: 2.5,
       shownWithin: 70,
@@ -606,9 +694,10 @@ export const plantsConfig = {
     },
     /** A dead bush: a shrub's bare bleached frame, at the hedge's front and in the scrub. */
     deadBush: {
-      count: 54,
+      count: 44,
       stands: { storey: 'shrub', wood: 0, leaves: [0, 0.9] },
       tries: 30000,
+      gathers: { groups: 28, within: 2.4 },
       ground: [1.2, 9],
       reach: 1.6,
       shownWithin: 110,
@@ -630,6 +719,9 @@ export const plantsConfig = {
       // (the room a forked limb takes: with a thin stick's, a tuft of grass grew through its fork)
       stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.3] },
       tries: 30000,
+      gathers: { groups: 12, within: 4.8 },
+      apart: 3.4,
+      liesAlongTheShore: 0.6,
       ground: [0.9, 2.6],
       reach: 2,
       shownWithin: 140,
@@ -643,6 +735,9 @@ export const plantsConfig = {
       count: 14,
       stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.3] },
       tries: 30000,
+      gathers: { groups: 7, within: 2.6, beside: ['driftwood'] },
+      apart: 3.4,
+      liesAlongTheShore: 0.9,
       ground: [0.9, 2.6],
       reach: 2,
       shownWithin: 140,
@@ -656,6 +751,7 @@ export const plantsConfig = {
       touchesTheGround: true,
       count: 520,
       tries: 80000,
+      gathers: { groups: 130, within: 1.5, beside: ['driftwood', 'driftwoodLog'] },
       ground: [0.35, 1.9],
       reach: 1,
       shownWithin: 60,
@@ -668,7 +764,7 @@ export const plantsConfig = {
       touchesTheGround: true,
       count: 140,
       tries: 40000,
-      ground: [1.2, 9],
+      ground: [0.72, 9],
       reach: 1,
       shownWithin: 45,
       simplerBeyond: 7,
@@ -677,14 +773,14 @@ export const plantsConfig = {
     /** The snapped-off foot of a palm. */
     stump: {
       touchesTheGround: true,
-      count: 26,
+      count: 16,
       // (its foot is 0.45 m across at most; the rest is so that none stands against a living trunk)
       stands: { storey: 'ground', wood: 0.95, leaves: [0, 0.6] },
       tries: 20000,
       ground: [2, 8],
       reach: 2,
       shownWithin: 200,
-      simplerBeyond: 0,
+      simplerBeyond: 9,
       castsShadow: true,
     },
     /**
@@ -692,9 +788,10 @@ export const plantsConfig = {
      * the palms and the trees, a few together where one has crept.
      */
     fern: {
-      count: 260,
+      count: 200,
       stands: { storey: 'ground', wood: 0.04, leaves: [0, 0.6] },
       tries: 60000,
+      gathers: { groups: 44, within: 1.9 },
       ground: [1.9, 9],
       reach: 1,
       shownWithin: 60,
@@ -704,9 +801,10 @@ export const plantsConfig = {
     /** A nut that has sprouted where it fell: its first undivided leaves, knee to waist high. */
     sproutedNut: {
       touchesTheGround: true,
-      count: 170,
+      count: 120,
       stands: { storey: 'ground', wood: 0.08, leaves: [0, 1] },
       tries: 40000,
+      gathers: { groups: 60, within: 1.8 },
       ground: [1.3, 9],
       reach: 0.7,
       shownWithin: 70,
@@ -724,7 +822,7 @@ export const plantsConfig = {
       ground: [1.9, 8],
       reach: 3,
       shownWithin: 160,
-      simplerBeyond: 0,
+      simplerBeyond: 11,
       castsShadow: true,
     },
     /**
@@ -734,26 +832,27 @@ export const plantsConfig = {
      */
     treeHeliotrope: {
       touchesTheGround: true,
-      count: 108,
-      stands: { storey: 'tree', wood: 0.3, leaves: [0.9, 4.2] },
+      count: 100,
+      stands: { storey: 'tree', wood: 0.3, leaves: [0.9, 4.2], crownsMeet: 'heliotrope' },
       tries: 60000,
+      gathers: { groups: 46, within: 5.5 },
       ground: [1.1, 9],
       reach: 5,
       shownWithin: 320,
       simplerBeyond: 21.5,
       fartherBeyond: 62,
       castsShadow: true,
-      apart: 5.5,
+      apart: 3.4,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
       cellSize: 16,
-      closeUpWithin: 14,
+      closeUpWithin: 11.5,
     },
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
     groveTree: {
       // (enough that their roofs close over the grove's floor)
       touchesTheGround: true,
       count: 31,
-      stands: { storey: 'tree', wood: 0.7, leaves: [4.5, 12], crownsMeet: true },
+      stands: { storey: 'tree', wood: 0.7, leaves: [4.5, 12], crownsMeet: 'high roof' },
       tries: 60000,
       ground: [1.6, 9],
       reach: 8,
@@ -765,13 +864,14 @@ export const plantsConfig = {
       apart: 6.2,
       // (small squares, so that the stems' shape for close up is drawn for the trees at hand)
       cellSize: 20,
-      closeUpWithin: 14,
+      closeUpWithin: 11.5,
     },
     /** Beach sunflower: scrambling thickets at the wood's edge behind the hedge and at the lagoon's. */
     beachSunflower: {
       count: 44,
       stands: { storey: 'shrub', wood: 0, leaves: [0, 1.15] },
       tries: 40000,
+      gathers: { groups: 16, within: 3.6 },
       ground: [1.5, 9],
       reach: 2.4,
       shownWithin: 150,
@@ -780,6 +880,75 @@ export const plantsConfig = {
       apart: 2.2,
       cellSize: 16,
       closeUpWithin: 7,
+    },
+    /**
+     * Polynesian arrowroot: hip-high stalks, each holding out one wide leaf cut into long lobes, in
+     * half shade behind the hedge and under the palms.
+     */
+    arrowroot: {
+      count: 90,
+      stands: { storey: 'ground', wood: 0.06, leaves: [0.2, 1.1] },
+      tries: 14000,
+      gathers: { groups: 26, within: 1.7 },
+      ground: [1.7, 9],
+      reach: 1.6,
+      shownWithin: 60,
+      simplerBeyond: 8,
+      castsShadow: true,
+      variesInForm: { leans: 0.12, across: [0.75, 1.2], tall: [0.7, 1.15] },
+    },
+    /**
+     * Bay cedar: a dense grey-green bush of upright twigs and small narrow leaves, on the open sand
+     * at the hedge's front and at the lagoon's edge.
+     */
+    bayCedar: {
+      count: 95,
+      stands: { storey: 'shrub', wood: 0, leaves: [0, 1.2] },
+      tries: 60000,
+      gathers: { groups: 34, within: 2.5 },
+      ground: [1.05, 7],
+      reach: 1.8,
+      shownWithin: 150,
+      simplerBeyond: 15,
+      castsShadow: true,
+      apart: 1,
+      variesInForm: { leans: 0.1, across: [0.85, 1.3], tall: [0.7, 1.15] },
+    },
+    /**
+     * Sea purslane: a low mat of red runners and small fleshy leaves on the sand at the lagoon's edge
+     * and, less, at the top of the ocean's beach.
+     */
+    seaPurslane: {
+      count: 150,
+      stands: { storey: 'ground', wood: 0, leaves: [0, 0.14], creeps: true },
+      tries: 60000,
+      gathers: { groups: 36, within: 1.8 },
+      ground: [0.75, 3],
+      reach: 1.1,
+      shownWithin: 50,
+      simplerBeyond: 8,
+      castsShadow: false,
+      // (near enough to one another to close up into one mat)
+      apart: 0.42,
+      liesOnTheGround: true,
+      variesInForm: { leans: 0, across: [0.8, 1.25], tall: [1, 1] },
+    },
+    /**
+     * Noni: a shrub of the shade, chest to head high, with leaves as long as a forearm and pale
+     * lumpy fruit.
+     */
+    noni: {
+      count: 46,
+      stands: { storey: 'shrub', wood: 0.12, leaves: [0.15, 1.75] },
+      tries: 14000,
+      gathers: { groups: 18, within: 3 },
+      ground: [1.7, 10],
+      reach: 2,
+      shownWithin: 85,
+      simplerBeyond: 8,
+      castsShadow: true,
+      apart: 1.5,
+      variesInForm: { leans: 0.08, across: [0.8, 1.2], tall: [0.75, 1.2] },
     },
   } satisfies Record<string, PlantKindConfig>,
 } as const;

@@ -106,13 +106,15 @@ const COCKLE = {
   rows: [0.08, 0.3, 0.58, 0.84, 1],
   /** How far to either side of its middle the fan opens (radians). */
   opens: 1.32,
-  furrow: { light: 0.74, lower: 0.88 },
+  furrow: { light: 0.7, lower: 0.88 },
+  /** Its rings of growth, from hinge to margin: the last is where it meets the sand, and dark. */
+  rings: [0.78, 1.04, 0.84, 1.02, 0.62],
 };
 
 /** Half a cockle, dome up, its hinge towards -z. */
 export function createCockle(): BufferGeometry {
   const mesh = createMouldedMesh();
-  const { long, high, ribs, rows, opens, furrow } = COCKLE;
+  const { long, high, ribs, rows, opens, furrow, rings } = COCKLE;
   const across = ribs * 2;
   const laid = rows.map((share, row) =>
     Array.from({ length: across + 1 }, (_, k) => {
@@ -122,8 +124,7 @@ export function createCockle(): BufferGeometry {
       const out = share * long * (0.62 + 0.38 * Math.cos(angle));
       const domed = Math.pow(Math.sin(Math.PI * Math.pow(share, 0.62)), 0.7);
       const beside = 1 - Math.pow(Math.abs(k / across - 0.5) * 2, 3);
-      // (rings of growth: every other row a shade darker)
-      const light = (isFurrow ? furrow.light : 1) * (row % 2 === 0 ? 0.9 : 1.04);
+      const light = (isFurrow ? furrow.light : 1) * rings[row];
       return addCorner(
         mesh,
         [
@@ -166,14 +167,16 @@ export function createSpiredShell(): BufferGeometry {
       return addCorner(
         mesh,
         [along, Math.sin(angle) * radius, Math.cos(angle) * radius],
-        isSeam ? seam.light : 1,
+        // (dark underneath, where it lies on the sand)
+        (isSeam ? seam.light : 1) * (0.55 + 0.45 * (Math.sin(angle) * 0.5 + 0.5) ** 0.6),
       );
     });
   };
   const laid = Array.from({ length: rounds }, (_, round) => ring(round));
   for (let round = 1; round < laid.length; round++) joinRows(mesh, laid[round], laid[round - 1]);
   const point = addCorner(mesh, [long * 0.58, 0, 0], 0.85);
-  const mouth = addCorner(mesh, [-long * 0.5, 0, 0], 0.5);
+  // (dark: as light as its side, seen from its end it was a brown button. Deeper in, the sand showed in it.)
+  const mouth = addCorner(mesh, [-long * 0.41, 0, 0], 0.3);
   for (let k = 0; k < sides; k++) {
     mesh.triangles.push(laid[rounds - 1][k + 1], laid[rounds - 1][k], point);
     mesh.triangles.push(laid[0][k], laid[0][k + 1], mouth);
@@ -181,8 +184,19 @@ export function createSpiredShell(): BufferGeometry {
   return finishedMesh(mesh);
 }
 
-/** How far a worn lump's outline swells and shrinks, and the size of one before it is flattened (m). */
-const PEBBLE = { radius: 0.05, swells: 0.13, flattened: [1, 0.55, 0.8] as const };
+/**
+ * How far a worn lump's outline swells and shrinks, the size of one before it is flattened (m), how
+ * much of its light it loses in its hollows, and how dark it is at the sand. (Of one light, and no
+ * darker at its foot, it was an egg laid on a picture. Swelling half as much again, its few sides
+ * showed.)
+ */
+const PEBBLE = {
+  radius: 0.05,
+  swells: 0.13,
+  flattened: [1, 0.55, 0.8] as const,
+  hollows: 0.12,
+  atTheSand: 0.55,
+};
 
 /** A lump of coral worn round by the sea, half in the sand. */
 export function createPebble(random: Random): BufferGeometry {
@@ -192,7 +206,9 @@ export function createPebble(random: Random): BufferGeometry {
     const swell =
       Math.sin(2.3 * x + a) * Math.cos(1.9 * z + b) + 0.6 * Math.sin(3.1 * y + 2.2 * x + c);
     const radius = PEBBLE.radius * (1 + PEBBLE.swells * swell);
-    const light = 0.93 + 0.1 * swell;
+    const upwards = Math.min(1, Math.max(0, (y + 0.35) / 0.7));
+    const light =
+      (0.95 + PEBBLE.hollows * swell) * (PEBBLE.atTheSand + (1 - PEBBLE.atTheSand) * upwards);
     return {
       place: [
         x * radius * PEBBLE.flattened[0],

@@ -25,6 +25,8 @@ export interface RosetteLeaf {
     stalk: readonly [number, number];
     tip: readonly [number, number];
     readsOtherHalf?: boolean;
+    /** How far its midrib bows out of the straight line from stalk to tip half way along, towards the half that is read (dots). Not at all if left out. */
+    midribBows?: number;
   };
   /** How far its edge stands from its midrib at each share of the way along, as a share of its length. */
   outline: readonly (readonly [along: number, edge: number])[];
@@ -70,6 +72,13 @@ export interface RosetteLeaf {
    * all across, a whole half shone at once, a white tile, where a rounded leaf shines in a streak.
    */
   facesAcross: { atMidrib: number; atEdge: number };
+  /**
+   * How far one leaf differs from the next, at most: how far its tip lies to one side of the way
+   * it sets out (a share of its length), how far it is rolled about its midrib (radians), and how
+   * high its edges run in waves (a share of its half width). Alike and straight, the leaves of a
+   * rosette were "moulded plastic"; and it costs nothing, for no leaf has a corner more.
+   */
+  differs: { sways: number; rolls: number; waves: number };
   /** This share of a rosette's outer leaves are old and yellowed, to this colour beside the green. */
   yellowed: { share: number; tint: Triple };
   /**
@@ -87,11 +96,21 @@ export interface RosetteLeaf {
 /** How many shapes of rosette a kind has: one for each of a leaf atlas's four sprigs. */
 export const ROSETTE_SHAPES = 4;
 const GREEN: Triple = [1, 1, 1];
+/** A leaf's green, so much warmer than its kind's (cooler, below 0). */
+const ofItsOwnGreen = (warmer: number): Triple => [1 + warmer, 1 + warmer * 0.3, 1 - warmer];
 /**
  * An old leaf hangs so much lower than its fellows (radians), under the whorl, as it does the week
  * before it falls. (Held up among them it was a yellow tongue out of every fourth rosette alike.)
  */
 const AN_OLD_LEAF_HANGS = 1.15;
+/**
+ * One leaf's green against the next: warmer or cooler by up to this (red and blue the other way
+ * about), and lighter or darker. A photograph's leaves are of every age, from a young yellow-green
+ * to an old dark one, and ours were all one paint.
+ */
+const LEAVES_DIFFER = { warmth: 0.08, lightness: 0.12 };
+/** A leaf's edge goes so far round its wave from one row of its corners to the next (radians). */
+const A_WAVES_STEP = 1.4;
 /** A leaf this far round from the last (the golden angle), the first innermost. */
 const TURN_BETWEEN_LEAVES = 2.39996;
 const rosetteStreams = createRandomStreams(192837465);
@@ -144,6 +163,15 @@ export function addPlain(
   }
 }
 
+/** How one leaf differs from its fellows (`RosetteLeaf.differs`), each as it is for that leaf, and where its edge's waves begin. */
+interface LeafsOwnWay {
+  sways: number;
+  rolls: number;
+  waves: number;
+  wavesFrom: number;
+}
+const STRAIGHT_AND_FLAT: LeafsOwnWay = { sways: 0, rolls: 0, waves: 0, wavesFrom: 0 };
+
 /** One leaf from the rosette's middle: `out` is the level way it grows, `rise` how steeply. */
 function addLeaf(
   kind: RosetteLeaf,
@@ -155,6 +183,7 @@ function addLeaf(
   shade: number,
   tint: Triple,
   from: Triple = [0, 0, 0],
+  own: LeafsOwnWay = STRAIGHT_AND_FLAT,
 ): void {
   const { picture, readInside, facesAcross, stalk = 0 } = kind;
   const [stalkX, stalkY] = picture.stalk;
@@ -167,7 +196,16 @@ function addLeaf(
   const cosOut = Math.cos(out);
   const sinOut = Math.sin(out);
   // The rows across the leaf, stalk to tip: its midrib and its two edges.
-  const rows: { middle: Triple; left: Triple; right: Triple; normal: Triple; uv: number[] }[] = [];
+  const rows: {
+    middle: Triple;
+    left: Triple;
+    right: Triple;
+    across: Triple;
+    normal: Triple;
+    uv: number[];
+  }[] = [];
+  const cosRoll = Math.cos(own.rolls);
+  const sinRoll = Math.sin(own.rolls);
   let level = 0;
   let height = 0;
   let last = 0;
@@ -177,28 +215,52 @@ function addLeaf(
     height += Math.sin(slope) * (along - last) * length;
     last = along;
     const halfWidth = edge * length;
-    const middle: Triple = [from[0] + cosOut * level, from[1] + height, from[2] + sinOut * level];
-    // Across the leaf: level, square to the way it grows; its edges lifted by the fold.
-    const acrossX = -sinOut;
-    const acrossZ = cosOut;
-    const lift = halfWidth * kind.fold;
-    // The way the leaf's face looks at this row: up, leaned back along the leaf by its slope.
-    const normal: Triple = [-cosOut * Math.sin(slope), Math.cos(slope), -sinOut * Math.sin(slope)];
-    const edgeAt = (side: number): Triple => [
-      middle[0] + acrossX * halfWidth * side + normal[0] * lift,
-      middle[1] + normal[1] * lift,
-      middle[2] + acrossZ * halfWidth * side + normal[2] * lift,
+    // Across the leaf: level, square to the way it grows, before it is rolled about its midrib.
+    const aside = own.sways * along * along * length;
+    const middle: Triple = [
+      from[0] + cosOut * level - sinOut * aside,
+      from[1] + height,
+      from[2] + sinOut * level + cosOut * aside,
     ];
+    // The way the leaf's face looks at this row: up, leaned back along the leaf by its slope.
+    const up: Triple = [-cosOut * Math.sin(slope), Math.cos(slope), -sinOut * Math.sin(slope)];
+    const across: Triple = [
+      -sinOut * cosRoll + up[0] * sinRoll,
+      up[1] * sinRoll,
+      cosOut * cosRoll + up[2] * sinRoll,
+    ];
+    const normal: Triple = [
+      up[0] * cosRoll + sinOut * sinRoll,
+      up[1] * cosRoll,
+      up[2] * cosRoll - cosOut * sinRoll,
+    ];
+    // (its edges lifted by the fold, and by their waves, which run opposite ways on its two sides)
+    const wave = own.waves * Math.sin(own.wavesFrom + rows.length * A_WAVES_STEP);
+    const edgeAt = (side: number): Triple => {
+      const lift = halfWidth * (kind.fold + wave * side);
+      return [
+        middle[0] + across[0] * halfWidth * side + normal[0] * lift,
+        middle[1] + across[1] * halfWidth * side + normal[1] * lift,
+        middle[2] + across[2] * halfWidth * side + normal[2] * lift,
+      ];
+    };
     // Where the picture is read: along the midrib, and out to the leaf's upper edge for both sides.
     const onTheBlade = Math.max(0, (along - stalk) / (1 - stalk));
     const read = readInside.fromStalk + (1 - readInside.fromStalk) * onTheBlade * 0.97;
     const readEdge = edge * readInside.edge * pictureLength * half;
-    const midU = (stalkX + alongX * read) / picture.width;
-    const midV = 1 - (stalkY + alongY * read) / picture.height;
-    const outU = (stalkX + alongX * read + (alongY / pictureLength) * readEdge) / picture.width;
-    const outV =
-      1 - (stalkY + alongY * read - (alongX / pictureLength) * readEdge) / picture.height;
-    rows.push({ middle, left: edgeAt(-1), right: edgeAt(1), normal, uv: [midU, midV, outU, outV] });
+    const bows = (picture.midribBows ?? 0) * 4 * read * (1 - read) * half;
+    const readAt = (aside: number): [u: number, v: number] => [
+      (stalkX + alongX * read + (alongY / pictureLength) * aside) / picture.width,
+      1 - (stalkY + alongY * read - (alongX / pictureLength) * aside) / picture.height,
+    ];
+    rows.push({
+      middle,
+      left: edgeAt(-1),
+      right: edgeAt(1),
+      across,
+      normal,
+      uv: [...readAt(bows), ...readAt(bows + readEdge)],
+    });
   }
   const corner = (point: Triple, normal: Triple, u: number, v: number, lit: number): void => {
     positions.push(...point);
@@ -215,16 +277,16 @@ function addLeaf(
     const litB = shade * (atStalk + (1 - atStalk) * Math.min(1, (row + 1) / 3));
     for (const side of ['left', 'right'] as const) {
       // The way each corner faces: the row's, leaned across the leaf by where on the half it is.
-      const towardsItsEdge = side === 'left' ? 1 : -1;
-      const facing = (n: Triple, lean: number): Triple => [
-        n[0] + sinOut * lean * towardsItsEdge,
-        n[1],
-        n[2] - cosOut * lean * towardsItsEdge,
+      const towardsItsEdge = side === 'left' ? -1 : 1;
+      const facing = ({ normal, across }: typeof a, lean: number): Triple => [
+        normal[0] + across[0] * lean * towardsItsEdge,
+        normal[1] + across[1] * lean * towardsItsEdge,
+        normal[2] + across[2] * lean * towardsItsEdge,
       ];
-      const na = facing(a.normal, facesAcross.atMidrib);
-      const nb = facing(b.normal, facesAcross.atMidrib);
-      const ea = facing(a.normal, facesAcross.atEdge);
-      const eb = facing(b.normal, facesAcross.atEdge);
+      const na = facing(a, facesAcross.atMidrib);
+      const nb = facing(b, facesAcross.atMidrib);
+      const ea = facing(a, facesAcross.atEdge);
+      const eb = facing(b, facesAcross.atEdge);
       // (wound the same way seen from above on both halves: wound opposite ways, one half was
       // the leaf's upper side and the other its underside, a light half and a dark)
       const triangles: (readonly [Triple, Triple, number, number, number])[][] =
@@ -319,6 +381,9 @@ export function createRosette(
       ? kind
       : { ...kind, outline: kind.outline.map(([along, edge]) => [along, edge * wide] as const) };
   const random = rosetteStreams(`${kind.name}, ${which}`);
+  // (and how its leaves differ from another stream, so that they stand where they stood)
+  const differs = rosetteStreams(`${kind.name}, ${which}, how its leaves differ`);
+  const upTo = (most: number) => (differs() * 2 - 1) * most;
   const gathered: Gathered = { positions: [], uvs: [], normals: [], colours: [] };
   const shoot = kind.alongAShoot;
   for (let leaf = 0; leaf < kind.leaves; leaf++) {
@@ -344,9 +409,15 @@ export function createRosette(
       length,
       bendsBack,
       // (the young leaves in the middle are the lightest: pale, tight, standing up)
-      shade,
-      isOld ? kind.yellowed.tint : GREEN,
+      shade * (1 + upTo(LEAVES_DIFFER.lightness)),
+      isOld ? kind.yellowed.tint : ofItsOwnGreen(upTo(LEAVES_DIFFER.warmth)),
       shoot === undefined ? undefined : [shoot.to + (shoot.from - shoot.to) * outward, 0, 0],
+      {
+        sways: upTo(kind.differs.sways),
+        rolls: upTo(kind.differs.rolls),
+        waves: kind.differs.waves * (0.4 + 0.6 * differs()),
+        wavesFrom: differs() * FULL_TURN,
+      },
     );
   }
   if (shoot !== undefined) addShoot(gathered, shoot, plainSpotOf(kind.picture));

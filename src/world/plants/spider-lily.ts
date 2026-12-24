@@ -1,4 +1,4 @@
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
@@ -65,6 +65,11 @@ const LILY = {
   /** How far it has bent over by its tip (radians), the innermost and the outermost. */
   bendsOver: [0.85, 2.55],
   bendsLate: 1.9,
+  /**
+   * How far round it a lily asks for room (m): as far as its leaves reached when they all arched
+   * alike. Measured from leaves that wander, every lily's spot was another.
+   */
+  asksForRoom: 1.20623,
   /** So many lengths to a leaf near the eye, and to one further off. */
   // (of five even lengths, and then of eight, an arching leaf was "faceted", "strips with
   // visible polygon elbows"; of sixteen it was "one continuous curved strap" to a fresh judge
@@ -118,6 +123,18 @@ const LILY = {
    * measures 0.57 there and 0.43 in shade. `tools/look/leaf-colour.ts`.)
    */
   green: [1.28, 1.28, 1.28] as Triple,
+  /**
+   * How its leaves differ (`StrapLeaf.differs`). All of them arching alike in planes through its
+   * middle, the plant was turned on a lathe: "one moulded plastic fountain". In photographs a
+   * leaf wanders to one side, rolls over as it goes, and one in seven has folded over. (Folded at
+   * one crease, its end hung behind it, and it was a leaf cut off square.)
+   */
+  differs: {
+    sways: 0.5,
+    rolls: 0.75,
+    long: 0.16,
+    folded: { share: 0.14, from: 0.46, until: 0.74, by: 1.1 },
+  },
   /** The stalk of flowers: where its head is (m), and its thickness. */
   // (stout, and over the leaves: at their height its head was "a white puff" among them)
   stalk: { head: [0.14, 1.3, 0.07] as Triple, radius: 0.018 },
@@ -202,8 +219,26 @@ export interface StrapLeaf {
   green: Triple;
   /** How it narrows from its widest to its tip: the lower the number, the longer the point (2.4 if left out, a blunt strap). */
   tapers?: number;
+  /**
+   * How one leaf differs from the next, each by its own way out of the plant: it wanders to one
+   * side by its tip and rolls about its midrib by up to so much (radians), is longer or shorter by up
+   * to this share, and so many of them are folded over, between so far along and so far, by that
+   * much more (radians). All alike if left out.
+   */
+  differs?: {
+    sways: number;
+    rolls: number;
+    long: number;
+    folded: { share: number; from: number; until: number; by: number };
+  };
   /** What its colour is multiplied by where it springs, fading out a third of the way along: a seedling palm's orange stalk. None if left out. */
   footTint?: Triple;
+}
+
+/** A number from 0 to 1 that is a leaf's own, by the way it leaves its plant, and no stream's. */
+function ofItsOwn(way: number, which: number): number {
+  const mixed = Math.sin(way * 12.9898 + which * 37.719) * 43758.5453;
+  return mixed - Math.floor(mixed);
 }
 
 /**
@@ -220,8 +255,17 @@ export function addStrapLeaf(
   pieces: number,
   widthTimes: number,
 ): void {
+  const { differs } = strap;
+  const itsOwn = (which: number) => (differs === undefined ? 0 : ofItsOwn(way, which) * 2 - 1);
   const length =
-    mix(strap.length[0], strap.length[1], Math.sqrt(outwards)) * (0.88 + 0.24 * random());
+    mix(strap.length[0], strap.length[1], Math.sqrt(outwards)) *
+    (0.88 + 0.24 * random()) *
+    (1 + itsOwn(1) * (differs?.long ?? 0));
+  const sways = itsOwn(2) * (differs?.sways ?? 0);
+  const rolls = itsOwn(3) * (differs?.rolls ?? 0);
+  const isFolded = differs !== undefined && !isOld && ofItsOwn(way, 4) < differs.folded.share;
+  const foldedBy = (along: number) =>
+    isFolded ? differs.folded.by * smoothstep(differs.folded.from, differs.folded.until, along) : 0;
   const width = mix(strap.width[0], strap.width[1], outwards) * (0.9 + 0.2 * random()) * widthTimes;
   const rises = mix(strap.rises[0], strap.rises[1], outwards ** 0.8) + (random() - 0.5) * 0.24;
   const bendsOver =
@@ -230,32 +274,34 @@ export function addStrapLeaf(
   // (an old leaf dries from its edges and draws in on itself towards its tip; at its full width it
   // hung before the eye as "a carrot")
   const driesIn = (along: number) => (isOld ? 1 - 0.55 * Math.min(1, along * 1.4) : 1);
-  const outX = Math.cos(way);
-  const outZ = Math.sin(way);
-  const acrossX = -outZ;
-  const acrossZ = outX;
   const light = (0.9 + 0.2 * random()) * (isOld ? 1 : mix(1, strap.outermostLight ?? 1, outwards));
   const ribShows = strap.ribShows ?? 0;
   const [alongFrom, alongTo] = IN_THE_PICTURE.leafAlong;
   const [edge, otherEdge] = IN_THE_PICTURE.leafAcross;
 
   const springsOut = strap.springsOut ?? 0.03;
-  let x = outX * springsOut;
+  let x = Math.cos(way) * springsOut;
   let y = strap.springsFrom;
-  let z = outZ * springsOut;
+  let z = Math.sin(way) * springsOut;
   let previous: Corner[] | null = null;
   const gathers = strap.lengthsGather ?? 1;
   for (let piece = 0; piece <= pieces; piece++) {
     const along = (piece / pieces) ** gathers;
-    const slope = rises - bendsOver * along ** (strap.bendsLate ?? 1.4);
+    const slope = rises - bendsOver * along ** (strap.bendsLate ?? 1.4) - foldedBy(along);
+    const goes = way + sways * along * along;
+    const [outX, outZ] = [Math.cos(goes), Math.sin(goes)];
     const widens =
       along < strap.widestAt
         ? strap.footWidth +
           (1 - strap.footWidth) * Math.sin(((along / strap.widestAt) * Math.PI) / 2)
         : 1 - ((along - strap.widestAt) / (1 - strap.widestAt)) ** (strap.tapers ?? 2.4);
     const half = (width / 2) * Math.max(0.02, widens) * driesIn(along);
-    // The way its upper side faces: square to the way it runs, and up.
-    const faces: Triple = [-Math.sin(slope) * outX, Math.cos(slope), -Math.sin(slope) * outZ];
+    // The way its upper side faces: square to the way it runs, and up; and the way it is wide.
+    // Both are rolled about the way it runs, more towards its tip.
+    const [cos, sin] = [Math.cos(rolls * along), Math.sin(rolls * along)];
+    const [upX, upY, upZ] = [-Math.sin(slope) * outX, Math.cos(slope), -Math.sin(slope) * outZ];
+    const faces: Triple = [upX * cos + outZ * sin, upY * cos, upZ * cos - outX * sin];
+    const across: Triple = [-outZ * cos + upX * sin, upY * sin, outX * cos + upZ * sin];
     const lifts = (isOld ? 3 : 1) * strap.channel * half;
     const shade =
       light * mix(strap.shade[0], strap.shade[1], Math.min(1, along / (strap.lightBy ?? 1 / 3)));
@@ -284,16 +330,16 @@ export function addStrapLeaf(
     const row: Corner[] = [-1, 0, 1].map((side) => {
       const up = Math.abs(side) * lifts;
       return [
-        x + acrossX * half * side + faces[0] * up,
-        Math.max(0.012, y + faces[1] * up),
-        z + acrossZ * half * side + faces[2] * up,
+        x + across[0] * half * side + faces[0] * up,
+        Math.max(0.012, y + across[1] * half * side + faces[1] * up),
+        z + across[2] * half * side + faces[2] * up,
         u,
         mix(edge, otherEdge, (side + 1) / 2),
         // (lit as if it leant further back than it does: a leaf lets the light through, and one
         // that stood with its back to the sun was black)
-        faces[0] * 0.6 - acrossX * side * 0.35,
-        faces[1] * 0.6 + 0.4,
-        faces[2] * 0.6 - acrossZ * side * 0.35,
+        faces[0] * 0.6 - across[0] * side * 0.35,
+        faces[1] * 0.6 - across[1] * side * 0.35 + 0.4,
+        faces[2] * 0.6 - across[2] * side * 0.35,
         side === 0 ? ribs : blade,
       ];
     });
@@ -308,7 +354,8 @@ export function addStrapLeaf(
     // few lengths, or of a long first one, bent late and fell less far than the same leaf of
     // many ("shorter, stiffer" to a judge shown both).
     const alongNext = ((piece + 1) / pieces) ** gathers;
-    const runs = rises - bendsOver * ((along + alongNext) / 2) ** (strap.bendsLate ?? 1.4);
+    const halfWay = (along + alongNext) / 2;
+    const runs = rises - bendsOver * halfWay ** (strap.bendsLate ?? 1.4) - foldedBy(halfWay);
     const step = length * (alongNext - along);
     x += Math.cos(runs) * outX * step;
     z += Math.cos(runs) * outZ * step;
@@ -638,5 +685,6 @@ export function spiderLily(createRandom: () => Random, isInFlower: boolean): Pla
   return {
     full: lilyShape(createRandom(), isInFlower, true).geometry(),
     simpler: lilyShape(createRandom(), isInFlower, false).geometry(),
+    extent: { level: LILY.asksForRoom, highestFromAfar: LILY.stalk.head[1] },
   };
 }

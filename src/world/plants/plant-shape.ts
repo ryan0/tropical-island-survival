@@ -149,7 +149,13 @@ export interface Stem {
    * worked out could lie half a turn round from the last one, and the wood between them was
    * wrung flat like a ribbon. Whoever lays a run carries it along from ring to ring.
    */
-  runs?: { atFoot: Triple; atTop: Triple; across?: { atFoot: Triple; atTop: Triple } };
+  runs?: {
+    atFoot: Triple;
+    atTop: Triple;
+    across?: { atFoot: Triple; atTop: Triple };
+    /** Each ring is lit as if the run went this way there (as it does, if left out). */
+    litAs?: { atFoot: Triple; atTop: Triple };
+  };
   /**
    * For a trunk's foot, which is not round: it stands out in so many ridges, the first so far
    * round (radians), by this share of its thickness at each end, as a trunk does where its
@@ -170,6 +176,12 @@ export interface Stem {
     atTop: number;
     uneven?: number;
     narrows?: number;
+    /**
+     * And narrower again the further it has run, for a root that ends thin, by the cube of how far
+     * it stands out: narrowing by `narrows` alone, a root is one width from the trunk to where it
+     * goes under, and its end is a blunt one ("claws": two judges, 24 December 2026).
+     */
+    tapers?: number;
     wanders?: number;
     faces?: { round: number; least: number };
     /**
@@ -380,6 +392,7 @@ function addStem(
       lit: number,
       turnedBy: number,
       tiltedBy: number,
+      litAs = ringRuns,
     ): Corner => {
       const { out } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
       // (it faces straight out of a round stem; on a ridge's flank, as the flank does)
@@ -388,16 +401,14 @@ function addStem(
         (cos + turnedBy * sin) / turned,
         (sin - turnedBy * cos) / turned,
         1,
-        ringRuns,
+        litAs,
         ringAcross,
       );
       // (and along a ridged stem, as its skin slopes: a root's back faces the sky. Facing
       // square to the stem everywhere, a root lying on the ground was lit along its top as a
       // wall is, and its flank went black at a line: "a bit of a seam", Ryan, 8 December 2026.)
       const faces: Triple =
-        tiltedBy === 0 || ringRuns === undefined
-          ? square
-          : facing(square, turned, ringRuns, tiltedBy);
+        tiltedBy === 0 || litAs === undefined ? square : facing(square, turned, litAs, tiltedBy);
       const { darkTowards } = stem;
       const all =
         darkTowards === undefined
@@ -443,7 +454,8 @@ function addStem(
       // crest, and so ends rounded: narrowing to its crest alone, a root was "a straight cone
       // tapering evenly to a sharp point", "a claw", "with a knife-edged back")
       if (flutes.narrows === undefined) return rounded;
-      const raised = A_ROOTS_BACK_IS_FLAT_FROM * rounded ** (1 + flutes.narrows * by);
+      const thin = 1 + flutes.narrows * by + (flutes.tapers ?? 0) * by * by * by;
+      const raised = A_ROOTS_BACK_IS_FLAT_FROM * rounded ** thin;
       const over = raised - (1 - A_ROOTS_BACK_ROUNDS_OVER);
       return over <= 0 ? raised : raised - (over * over) / (4 * A_ROOTS_BACK_ROUNDS_OVER);
     };
@@ -525,6 +537,7 @@ function addStem(
       (stem.lit?.atFoot ?? 1) * inAHollow(a0, footBy),
       flankAt(a0, footBy),
       thinsAtFoot(a0),
+      runs?.litAs?.atFoot,
     );
     const foot1 = corner(
       from,
@@ -538,6 +551,7 @@ function addStem(
       (stem.lit?.atFoot ?? 1) * inAHollow(a1, footBy),
       flankAt(a1, footBy),
       thinsAtFoot(a1),
+      runs?.litAs?.atFoot,
     );
     const top1 = corner(
       to,
@@ -551,6 +565,7 @@ function addStem(
       (stem.lit?.atTop ?? 1) * inAHollow(a1, topBy),
       flankAt(a1, topBy),
       thinsAtTop(a1),
+      runs?.litAs?.atTop,
     );
     const top0 = corner(
       to,
@@ -564,6 +579,7 @@ function addStem(
       (stem.lit?.atTop ?? 1) * inAHollow(a0, topBy),
       flankAt(a0, topBy),
       thinsAtTop(a0),
+      runs?.litAs?.atTop,
     );
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];

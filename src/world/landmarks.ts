@@ -48,6 +48,21 @@ const WHOLE_RING = [0, FULL_TURN] as const;
 // The shorelines are searched for in steps this long.
 const STEP = 0.25;
 
+/** A stretch of path from one point to another that goes round by a point so far to its side (m), as feet do. */
+function bending(from: Point, to: Point, by: number): (readonly [from: Point, to: Point])[] {
+  const alongX = to.x - from.x;
+  const alongZ = to.z - from.z;
+  const aside = by / lengthOfSides(alongX, alongZ);
+  const bend: Point = {
+    x: from.x + alongX / 2 - alongZ * aside,
+    z: from.z + alongZ / 2 + alongX * aside,
+  };
+  return [
+    [from, bend],
+    [bend, to],
+  ];
+}
+
 export function createLandmarks(groundHeight: GroundHeight, islandRadius: IslandRadius): Landmarks {
   function shoreZ(x: number, height: number): number {
     for (let z = 330; z > 60; z -= STEP) if (groundHeight(x, z) >= height) return z;
@@ -73,10 +88,10 @@ export function createLandmarks(groundHeight: GroundHeight, islandRadius: Island
   const towardsLagoon: Point = { x: -2, z: hut.z - 6 };
   const lagoonBeach: Point = { x: 4, z: lagoonZ(4, config.lagoonPathEndsAt) };
   const paths = [
-    [beach, fork],
+    ...bending(beach, fork, config.pathsBendBy),
     [fork, hutDoor],
     [fork, towardsLagoon],
-    [towardsLagoon, lagoonBeach],
+    ...bending(towardsLagoon, lagoonBeach, -config.pathsBendBy),
   ] as const;
 
   const farFromHome = (x: number, z: number): number =>

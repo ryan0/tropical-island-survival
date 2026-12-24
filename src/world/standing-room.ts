@@ -16,6 +16,13 @@ import { lengthOfSides } from '../core/maths';
 /** Which of the land's three storeys a plant belongs to. */
 export type Storey = 'tree' | 'shrub' | 'ground';
 
+/**
+ * The companies of trees whose crowns run into one another: a palm's fronds among the next palm's
+ * and over a grove's closed roof; and the small broadleaved trees, each kind among its own, which
+ * grow into thickets with one dome of leaves on several trunks.
+ */
+export type CrownsThatMeet = 'high roof' | 'cordia' | 'heliotrope';
+
 export interface Standing {
   x: number;
   z: number;
@@ -29,8 +36,8 @@ export interface Standing {
   leavesTo: number;
   /** A mat of creepers, which may lie in under the edge of a shrub. */
   creeps?: boolean;
-  /** A tree whose crown runs into its neighbours' and looks right so: a palm's fronds among the next palm's, a grove's closed roof. */
-  crownsMeet?: boolean;
+  /** A tree whose crown runs into those of its own company and looks right so. */
+  crownsMeet?: CrownsThatMeet;
 }
 
 export interface StandingRoom {
@@ -86,7 +93,7 @@ function clash(a: Standing, b: Standing): boolean {
   const [lower, upper] = a.leavesTo <= b.leavesTo ? [a, b] : [b, a];
   const reachesIntoTheCrown = lower.leavesTo > upper.leavesFrom - RULE.underACrownBy;
   if (a.storey === 'tree' && b.storey === 'tree') {
-    if (a.crownsMeet === true && b.crownsMeet === true) return false;
+    if (a.crownsMeet !== undefined && a.crownsMeet === b.crownsMeet) return false;
     return reachesIntoTheCrown && apart < RULE.crownsMeet * (a.crown + b.crown);
   }
   if (a.storey === 'ground' && b.storey === 'ground') {

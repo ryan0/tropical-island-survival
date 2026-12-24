@@ -337,20 +337,21 @@ uniforms.uTreeCover.value = createTreeCoverMap(
   rocks.shades,
   tussocks,
 );
+const beachFinds = createBeachFinds({
+  instanceCells,
+  randomStream,
+  groundHeight: island.groundHeight,
+  groundAsDrawn: terrain.shape,
+  isInRock: rocks.isInRock,
+  home: landmarks.home,
+});
 createTouchShades({
   scene,
-  things: plants.touching,
+  things: [...plants.touching, ...beachFinds.touching],
   palmFeet: palms.crowns.flatMap(({ foot }) => foot ?? []),
   groundAsDrawn: terrain.shape,
   seaReach,
   uniforms,
-});
-createBeachFinds({
-  instanceCells,
-  randomStream,
-  groundHeight: island.groundHeight,
-  isInRock: rocks.isInRock,
-  home: landmarks.home,
 });
 const reef = createReef({
   randomStream,

@@ -26,6 +26,10 @@ licence and what it shows. `LOOK.md` says what was learned from them.
 | `islet-small-kinds-for-pictures.md` | `reference-photos/islet-plants/for-pictures/` and `reference-photos/islet-plants/` | The spider lily's leaf, a fallen coconut's husk, the atoll's fern and driftwood to cut pictures from (CC0 or CC BY), each with the rectangle to cut; and photographs to build by: a sprouted nut, Cassytha over a hedge, Guettarda's flowers, a drift line |
 | `islet-ground-and-feet.md` | `reference-photos/islet-plants/` | Driftwood on tropical beaches, the feet of coconut palms and of other strand trees, lately fallen fronds and leaves, bunchgrass by the field: gathered 8 December 2026 for the ground's own things (public domain, CC0 or CC BY), with what was not found |
 
+Seven more in `reference-photos/islet-plants/for-pictures/` since 24 December 2026, from Commons, CC0 or CC BY, for the four new kinds
+(`CREDITS.md` names each, `tools/plant-pictures/cut-recipes.ts` says what is cut from it): an arrowroot's leaf, a bay cedar's branch end,
+three of sea purslane, a noni's leaf and its fruit.
+
 Not from Commons, and so with no list here: `reference-photos/water-surface/` (seven pictures Ryan sent on 17
 November 2026: `LOOK.md`, "The water's surface", says what each shows) and `reference-photos/waves/` (videos
 of breaking waves, and stills cut from them). They exist only where he keeps them.
