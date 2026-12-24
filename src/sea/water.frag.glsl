@@ -523,13 +523,21 @@ const vec2 MASS_LIT = vec2(0.62, 0.30);
 // is in its light as well as its tilt: by tilt alone the lumps low on it were fish scales.
 const vec2 HEAP_SHOWS_FROM = vec2(-0.25, 0.45);
 const float HEAP_FOOT_LIGHT = 0.12;
-// Where the white is thin, light gets to it from all round: in the heap's own shade, the scraps at its foot were lilac.
-const float THIN_WHITE_LIT = 0.6;
 const float HEAP_GRAIN_SHADES = 0.4;
 const float HEAP_FOOT_LIGHT_TO = 0.4;
 // Its front is white from where it is so much of a heap, and all white at the second; and its foot is broken up by so much.
 const vec2 HEAP_WHITE_FROM = vec2(0.03, 0.30);
 const float HEAP_FOOT_BROKEN = 0.7;
+// And between its lumps the water comes so far up it, as a share of its height, over so much of its height by degrees. (Seen
+// from the reef its foot is edge-on, and broken up by how white it is, that was within one dot: a line metres long, cut with a knife.)
+const float HEAP_FOOT_GAPS = 0.18;
+const float HEAP_FOOT_GAPS_SOFT = 0.06;
+const vec2 HEAP_FOOT_LUMPS = vec2(0.25, 0.75);
+// The white mass stands in the way of half the sky for the water at its foot: how much light it takes there, how soon that is
+// over, in heights of the wave, and how far before the crest the foot lies.
+const float FOOT_SHADE = 0.45;
+const float FOOT_SHADE_ENDS = 1.6;
+const float FOOT_LIES_AHEAD = 0.9;
 // Run on in over the reef, that heap sinks to a bore, and a small wave is one from the start: the same white water, on a
 // front that the meshes are too coarse for. It is shaped dot by dot, by how far each lies behind the crest. The lower
 // it is the less there is of the great billows: a bore this high (metres) has froth and grain only, one this high all
@@ -553,6 +561,9 @@ const float SMALL_BORE_THINNER = 0.35;
 const float SMALL_BORE_NARROWER = 0.35;
 // (and its white reaches so much less far down its front: from above, a wave of the wind's was a bar two metres wide)
 const float SMALL_BORE_FOOT_NEARER = 0.7;
+// (and is no thicker than this, so that it shows the water and the sand through it: solid, it was flakes of white paint with no
+// wave under them)
+const float SMALL_BORE_IS_THIN = 0.88;
 // (and it whitens along its crest by degrees, in flecks before it is whole, from a thread: turned white as quickly as a
 // big one, it ended in a block)
 const float SMALL_BORE_WHITE_AT = 0.85;
@@ -601,6 +612,10 @@ const float SHORE_WAVE_HOLLOWS = 0.7;
 // And it gives back so much less of the sun's light, for it is half clear water. (Lit as a big wave is, it was white
 // all through: in a photograph of one its white runs from two thirds of the lightest up, and little of it is lightest.)
 const float SHORE_WAVE_DIMMER = 0.10;
+// But the foot of its heap is the lighter by so much, up to so high: a wave as high as a knee has no shade of its own to stand
+// in, and its front was a slate-blue slab.
+const float SHORE_HEAP_FOOT_LIT = 0.30;
+const float SHORE_HEAP_FOOT_TO = 0.7;
 // It is thick here and thin some metres on: by so much, in stretches so many to the full turn.
 const float BORE_UNEVEN = 1.7;
 const float BORE_UNEVEN_ROUND = 330.0 / FULL_TURN;
@@ -641,6 +656,9 @@ const float LIP_TOP_PATCHY = 0.8;
 const vec2 LIP_LONG_ROUND = vec2(11900.0, 19300.0) / FULL_TURN;
 const vec2 LIP_LONG_DOWN = vec2(0.16, 0.27);
 const vec2 LIP_WHITENS = vec2(0.35, 0.80);
+// The lip of a small wave on the shore is a sheet of clear water, with this share of that white, and all of it only at its edge.
+// (White all down, in water so clear, its threads were a comb.)
+const float SHORE_LIP_IS_GLASS = 0.85;
 // (in tatters: by so much sooner and later with its lumps, and with the fine threads that are drawn out down it. By the
 // lumps alone the first of the white was a ring.)
 const vec2 LIP_TATTERS = vec2(0.6, 0.9);
@@ -757,6 +775,10 @@ const float WAKE_CRINKLES = 0.9;
 const float SHEET_LET_GO_BY_SHIFT = 3.0;
 const float SHEET_LET_GO_OVER_AT_MOST = 1.0;
 const float SHEET_SHIFTED_AT_MOST = SHEET_LET_GO_OVER_AT_MOST / (SHEET_LET_GO_BY_SHIFT * GENTLE_FLOOR_FALLS);
+// Near the foot of the screen that reading would lie below the picture. It goes at most this share of the way there, which draws
+// the sand out a little. (Past the edge the picture is turned back, and the sand was a row of chevrons; at twice this share
+// and more, it was drawn out into upright strokes.)
+const float READS_TOWARDS_EDGE = 0.25;
 // Where the swell breaks the water is churned up and never quite clear: it is this much cloudier than clear
 // water (water-veil.glsl's hiddenByWater).
 const float CHURNED_CLOUDIER = 0.8;
@@ -1197,7 +1219,8 @@ vec4 waveInTheMirror(vec3 mirrored, vec2 outwards) {
   float upIt = clamp(meetsAt / top, 0.0, 1.0);
   vec3 face = waterBodyColour(mix(MIRRORED_FACE_DEPTH.x, MIRRORED_FACE_DEPTH.y, upIt), FACE_LIT_OFF_FLOOR,
     SCATTERED_IN_FACE) * waterInThisLight(uDaylight, uNight);
-  vec3 whiteWater = foamInThisLight(uDaylight, uNight) * whiteWaterLight(MIRRORED_WHITE_LIT, upIt);
+  vec3 whiteWater = foamInThisLight(uDaylight, uNight) * whiteWaterLight(MIRRORED_WHITE_LIT, upIt,
+    sunIsBehind(mirrored.xz, uSunDirection, uNight));
   return vec4(mix(face, whiteWater, white), meetsIt);
 }
 #endif
@@ -1562,6 +1585,7 @@ void main() {
     float lipWhitens = smoothstep(LIP_WHITENS.x, LIP_WHITENS.y,
       waveFoam + LIP_TATTERS.x * (lipOpenness - 0.6) + LIP_TATTERS.y * (lipTattered - 0.5));
     lipWhite = underTheBend * lipWhitens * mix(0.25, 1.0, smoothstep(LIP_GASHES.x, LIP_GASHES.y, lipOpenness));
+    lipWhite *= mix(1.0, mix(SHORE_LIP_IS_GLASS, 1.0, smoothstep(0.45, 1.0, vLip.x)), ofShore(metresOffBeach));
     lipLit = clamp(0.6 + LIP_LUMPS_TILT * ((lipLumps.g - 0.5) + 0.8 * (lipFroth.g - 0.5))
       + LIP_FINE_LIT * (lipFine.r - 0.5) + 0.5 * (lipOpenness - 0.6) + LIP_STRANDS_LIT * (lipStrand - 0.5), 0.0, 1.0);
     ofLip = max(vLip.z, 0.0) * awayFromSeam;
@@ -1583,7 +1607,6 @@ void main() {
   vec2 massSlope = vec2(0.0);
   float massOpenness = 1.0;
   float whiteMass = 0.0;
-  float thinWhite = 0.0;   // how thin the heap's white is where it is broken up, 0 to 1
   float heapGrain = 0.0;
   float massHeightsUp = 1.0;
   float ofBore = 0.0;
@@ -1688,10 +1711,11 @@ void main() {
     float footBroken = HEAP_FOOT_BROKEN * (0.6 * massFroth.a + 0.4 * massGrain.a - 0.55) * (1.0 - heaped)
       * smoothstep(0.0, 0.12, heaped);
     float upToTheCrest = 1.0 - smoothstep(0.2, 1.2, alongSection);
-    float unbroken = heaped;
     heaped = mix(heaped, smoothstep(HEAP_WHITE_FROM.x, HEAP_WHITE_FROM.y, heaped + footBroken),
       upToTheCrest * (1.0 - smoothstep(0.7, 1.0, heaped)));
-    thinWhite = heaped * (1.0 - smoothstep(0.2, 0.9, unbroken));
+    float footLumps = 0.5 * massPuffs.a + 0.3 * massFroth.a + 0.2 * massGrain.a;
+    float gapReaches = HEAP_FOOT_GAPS * (1.0 - smoothstep(HEAP_FOOT_LUMPS.x, HEAP_FOOT_LUMPS.y, footLumps));
+    heaped *= mix(1.0, smoothstep(0.0, HEAP_FOOT_GAPS_SOFT, heapHeightsUp - gapReaches), upToTheCrest);
     ofBore = 1.0 - heaped;
     // (and the last of any wave, as it runs out of water at the beach)
     float runsOut = 1.0 - smoothstep(SHORE_RUNS_OUT.x, SHORE_RUNS_OUT.y, metresOffBeach);
@@ -1732,6 +1756,7 @@ void main() {
     float gaps = smoothstep(-0.13, 0.11, 0.45 * massPuffs.a + 0.30 * massFroth.a + 0.25 * massGrain.a - gapsBelow
       - REEF_SMALL_BORE_GAPS * (1.0 - ofShore(metresOffBeach)));
     boreWhite = mix(boreWhite, boreHere * smoothstep(0.0, 0.35, whiteLeft) * gaps, torn);
+    boreWhite *= mix(SMALL_BORE_IS_THIN, 1.0, boreIsLarge(bore));
     // (And the heap of a shore wave is no deeper than a hand behind its crest, and opens into lace there: as solid as the
     // reef's, it was a white sheet to an eye behind it.)
     float behindCrest = ofShore(metresOffBeach) * smoothstep(SHORE_HEAP_OPENS.x, SHORE_HEAP_OPENS.y, alongSection);
@@ -1740,6 +1765,7 @@ void main() {
     whiteMass = max(heaped, boreWhite);
     heapGrain = HEAP_GRAIN_SHADES * (0.6 * massGrain.a + 0.4 * massFroth.a - 0.5) * (heaped * (1.0 + SHORE_HEAP_HOLLOWS * behindCrest) + SHORE_WAVE_HOLLOWS * torn)
       - SHORE_WAVE_DIMMER * max(torn, heaped * ofShore(metresOffBeach));
+    heapGrain += SHORE_HEAP_FOOT_LIT * heaped * ofShore(metresOffBeach) * (1.0 - smoothstep(0.0, SHORE_HEAP_FOOT_TO, heapHeightsUp));
     massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
     // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
     // now taking along, its foot was drawn out into teeth.)
@@ -2179,8 +2205,11 @@ void main() {
         * (1.0 - smoothstep(A_SHEET_ON_THE_SAND.x, A_SHEET_ON_THE_SAND.x + letGoOver, overGentleFloor));
       vec3 hereAsSeen = (viewMatrix * vec4(vWaterPosition, 1.0)).xyz;
       vec3 sandAsDrawn = hereAsSeen - viewMatrix[1].xyz * drawnLower;
-      onPicture += (sandAsDrawn.xy / max(-sandAsDrawn.z, 0.05) - hereAsSeen.xy / max(-hereAsSeen.z, 0.05))
+      vec2 shift = (sandAsDrawn.xy / max(-sandAsDrawn.z, 0.05) - hereAsSeen.xy / max(-hereAsSeen.z, 0.05))
         * uPictureScale;
+      // (and no further down than this share of the way to the picture's lower edge, where it is turned back on itself:
+      // READS_TOWARDS_EDGE, above)
+      onPicture += vec2(shift.x, max(shift.y, -READS_TOWARDS_EDGE * onPicture.y));
     }
     // (by the broad ripples, and by a share of the fine ones: BENDS, above)
     vec2 bendingSlope = largeRipples * max(ruffling, NEVER_QUITE_STILL) * BROAD_RIPPLES_BEND + wake.xy
@@ -2600,9 +2629,8 @@ void main() {
         float massLit = MASS_LIT.x + MASS_LIT.y * facesSun;
         massLit += HEAP_FOOT_LIGHT * (1.0 - smoothstep(0.0, HEAP_FOOT_LIGHT_TO, massHeightsUp)) * (1.0 - ofBore);
         massLit += heapGrain;
-        massLit += THIN_WHITE_LIT * thinWhite;
         massLit -= BORE_HOLLOWS * (1.0 - smoothstep(0.25, 0.75, massOpenness)) * ofBore;
-        foamShade = mix(foamShade, whiteWaterLight(massLit, massHeightsUp), whiteMass);
+        foamShade = mix(foamShade, whiteWaterLight(massLit, massHeightsUp, sunIsBehind(-towardsCamera.xz, uSunDirection, uNight)), whiteMass);
       }
       float fallingSheet = steep * (1.0 - whiteMass) * smoothstep(SHEET_THICKNESS.x, SHEET_THICKNESS.y, vWaterBehind);
       foamShade = mix(foamShade, SHEET_LIT_THROUGH * (0.86 + 0.28 * fallingStreak), 0.75 * fallingSheet * uDaylight);
@@ -2668,6 +2696,13 @@ void main() {
     colour = colour * opacity + seenBehind * (1.0 - opacity);
     opacity = 1.0;
   }
+  #ifdef WATER_STANDS_STEEP
+  float heightsToFoot = max(vWaveAhead.x - FOOT_LIES_AHEAD * vWaveAhead.y, 0.0) / max(vWaveAhead.y, 0.1);
+  // (Not the shore's: those are told to be white all along, broken or not, and a dark belt ran before them.)
+  float beforeWhite = smoothstep(0.6, 1.0, vWaveAhead.x / max(FOOT_LIES_AHEAD * vWaveAhead.y, 0.1)) * smoothstep(0.2, 0.8, vWaveAhead.z)
+    * smoothstep(0.0, 0.8, vWaveAhead.w) * (1.0 - ofShore(metresOffBeach));
+  colour *= 1.0 - FOOT_SHADE * exp(-FOOT_SHADE_ENDS * heightsToFoot) * beforeWhite * (1.0 - max(whiteMass, isFace));
+  #endif
   gl_FragColor = vec4(colour, opacity);
   #endif
 }

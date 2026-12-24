@@ -920,7 +920,7 @@ the git tag `build-78`.
     that is only half formed is torn (`BORE_IS_WHOLE`). The comb took three tries: the path was measured against the slope's true length, down a column of dots, only after two causes named from looking.
 147. **Lumps the size of the wave** (24 December 2026; `SHORE_LUMPS_FINER` in `billows.glsl`). The shore's waves had the reef's lumps on a heap a quarter as high, and so were smooth. Both the mesh and the shader read
     the picture of billows twice as small there. The heap has its lobes from the moment the lip lands (`LOBES_COME`): its foot was a straight low wall at first, and seen along the wave it was a cut.
-148. **Thin white has light from every side** (24 December 2026; `THIN_WHITE_LIT` in `water.frag.glsl`). The scraps and threads at a heap's foot were lit as if they lay deep in its shade, and were lilac. They
+148. **Thin white has light from every side** (24 December 2026; *its light taken out again the same night, 155*). The scraps and threads at a heap's foot were lit as if they lay deep in its shade, and were lilac. They
     are bright, and the foot is lace on clear water. And the puffs are lit by their own clots (`CLOTS` in `surf-cloud.frag.glsl`), which is what gives the big white water heaps and hollows. Baring
     the mass under them to show its lumps was tried first, and was worse: its top is a smooth line, and the puffs are what break it.
 149. **Over the crest, jets and not billows** (24 December 2026; `BURST_IS_THROWN`, `JETS_WIDE` in `surf-cloud.vert.glsl`). A billow with the sky or the sea behind it is a round dome. Nearly all of the burst is thrown up from a
@@ -931,3 +931,30 @@ the git tag `build-78`.
 151. **A small wave of the wind's is a broken line of white** (24 December 2026; `SHORE_WAVE_GAPS`, `SMALL_BORE_FOOT_NEARER`). From above, each was a solid bar two metres wide with a blunt end, on the reef flat and off the beach. Its gaps
     open sooner, and its white reaches less far down its front. Tried and left out: thin puffs lit from every side, as the scraps at a heap's foot are (148). It faded a lilac smudge that lasts a fifth of a second beside the
     shore's landed white, and washed out the heaps and hollows of all the rest.
+152. **White water with a low sun behind it is in shade, and its thin top edge alone shines** (24 December 2026; `sunIsBehind`, `GRAIN_FROM_BEHIND` in `white-water-light.glsl`). A third fresh critic saw the white glow at dusk as at noon, against the
+    light. The rule asks two things apart: how squarely the sun stands behind, on the level, and how low it is. Asked as one angle, it shaded the shore unevenly and the afternoon as well. What is lighter or darker than the usual keeps
+    its difference in the shade, and a hollow there may be darker than any white in the sun (`HOLLOWS_FROM_BEHIND`): cut off at the darkest of the sunlit white, the whole near side was one flat blue-grey. That dark end
+    has a colour of its own, near to grey (`WHITE_WATER_BELOW_FROM_BEHIND`). Got by running the noon's mix on past its blue end it was more blue and not more dark, "like paint or ice" to a blind judge, which is the fault Ryan
+    named in the sea's colours before (105).
+153. **The foot of the reef's wave has gaps, and the water before it is in its shade** (24 December 2026; `HEAP_FOOT_GAPS`, `FOOT_SHADE` in `water.frag.glsl`). From the reef flat the white ended in a clean line metres long, on what looked like dry
+    rock. It was broken up by how white it is, and seen edge-on that falls from all to nothing within one dot; it is broken up by its height above the foot now, between its lumps. The white stands in the way of half the sky, so the
+    water at its foot is darker. *Not on the shore:* there a wave is told to be white all along, broken or not, and the shade was a dark belt before it.
+154. **Spray keeps its fine drops, is bitten at its edge, and covers the crest** (24 December 2026; `CLOTS_BITE` in `surf-cloud.frag.glsl`, `ROLLERS_START` in `surf-cloud.vert.glsl`). Every puff ended in the same soft round edge, a pom-pom. The
+    clots that give a puff its light now bite into its thin edge; that picture was read already, so it costs nothing. *Gathering the drops in the clots as well was voted out:* a blind choice of twelve pairs called them "flat pale flakes" in each
+    pair that showed spray against the sky or the sea. And between the bursts the crest was a ruled line: more of the rolling puffs start at the very top, the same number in all. Lumps on the crest of the mesh itself were tried for that, and
+    close to they were straight facets, for its columns are 0.4 m apart.
+155. **A rule for scraps had blanked the whole of a sinking wave** (24 December 2026). The light for thin white (148) was added wherever the heap counts as thin, and as a big wave sinks to a bore all of it does: for the last two seconds it was a blank
+    white sheet, with a white rim along every foot. Two causes named from looking (too light a foot, light cut off at white) were each tried and changed nothing. The rule is gone: the foot's gaps (153) do what it was for.
+156. **The shore's small waves are clear and bright** (24 December 2026; `SHORE_LIP_IS_GLASS`, `SHORE_HEAP_FOOT_LIT`, `SMALL_BORE_IS_THIN` in `water.frag.glsl`, `SHORE_BURSTS_LIT` in `surf-cloud.vert.glsl`). A wave as high as a knee has no shade of
+    its own to stand in: its front was a slate-blue slab, and a puff in a big wave's shade a bruise on clear water. Its lip is a clearer sheet that whitens at its edge: white all down its threads were a comb, and with a third of that white it was
+    plain green glass, so it has most of it. The last of the wave is lace, thinner than a big wave's by a little: by a quarter, it was a grey film. Its rolling puffs start lower on the wave than the reef's
+    (`SHORE_ROLLERS_START_TO`), for one stands beside these waves and sees the near edge of the white, which was cut out as with a knife; lower still, and the top of the heap is a bare stripe. *Gaps in that edge, as the reef's
+    foot has (153), did nothing for it.*
+157. **A sheet of water reads the picture under it only a little towards the picture's edge** (24 December 2026; `READS_TOWARDS_EDGE` in `water.frag.glsl`). At the foot of the screen the wash bent its reading past the edge of the
+    under-water picture, which repeats its last row there: a line of chevrons mirrored along the bottom of the view.
+158. **Left out, or left alone** (24 December 2026). *A rounder tube for the heaviest waves:* thrown further and with a thinner lip, shape 5 hardly changed and its tip tore. How open a tube looks goes by how slowly the lip peels along the crest, which is
+    Ryan's to choose. *A dashed dark line, one dot wide,* where the breaker's strip and the sea's own mesh meet: the critic had it in one picture. It is a single frame, about one in six hundred with this card to itself and up to one in
+    twenty-five with several pages drawing at once, and it was there before that evening's work. Leaving dots out at the end of the shader and not at its start did not change that, and was taken back.
+    *Wider gaps at the foot of the reef's wave* (153), for its last second, when the foot is a straight line again: they opened brown holes in the middle of the white.
+    *What the blind rounds said* of 152 to 157 against the build before them, each round by a fresh helper: twelve pairs, seven for the new and four for the old, whose reasons were taken; twelve more, eight and three,
+    the three all of the shore; ten of the shore, five and four, which is no preference; and, the shade at dusk made grey, ten late in the day, all ten for the new.

@@ -10,6 +10,7 @@ uniform sampler2D uBillows;
 varying vec2 vOnPicture;
 varying vec4 vPuff;
 varying vec4 vLitFrom;
+varying float vSunBehind;
 varying float vHeightsUp;
 
 #include "foam-in-this-light"
@@ -51,8 +52,15 @@ const float GRAIN = 0.38;
 const float CLOTS_ACROSS = 1.15;
 const float CLOTS = 0.85;
 const float CLOTS_USUAL = 0.62;
+// The same hollows bite into a puff where it is thin, all but whole between these. (With a soft round edge each burst was a
+// pom-pom. Its drops stay as fine as they are: gathered in the clots, they were flat flakes.)
+const vec2 CLOTS_BITE = vec2(0.45, 0.80);
+const float THICK_HOLDS = 0.55;
 // How much less light comes back to the eye from the middle of a puff than from its edge.
 const float MIDDLE_DARKER = 0.08;
+
+// The cloud's edge lets the sun behind it through between these of the wave's heights.
+const vec2 SHINES_THROUGH_AT = vec2(0.70, 1.05);
 
 // The pattern of drops at a place on a puff, 0 to 1 across it.
 float specksAt(vec2 onPuff) {
@@ -76,7 +84,8 @@ void main() {
   vec2 onPuff = vec2(vOnPicture.x * PUFFS_IN_PICTURE, vOnPicture.y);
   float specks = specksAt(onPuff * vec2(1.0 + DRAWN_OUT * vPuff.w, 1.0));
   // (each puff in the picture has a place of its own in that one, or their clots would lie on each other)
-  float clots = CLOTS * (texture2D(uBillows, vec2(onPuff.x, onPuff.y + 0.23 * floor(onPuff.x)) * CLOTS_ACROSS).a - CLOTS_USUAL);
+  float clots = texture2D(uBillows, vec2(onPuff.x, onPuff.y + 0.23 * floor(onPuff.x)) * CLOTS_ACROSS).a - CLOTS_USUAL;
+  covers *= mix(smoothstep(CLOTS_BITE.x, CLOTS_BITE.y, clots + CLOTS_USUAL + THICK_HOLDS * covers), 1.0, vPuff.w);
   float overWater = vHeightsUp + FOOT_RAGGED.x * (specks - 0.5) + FOOT_RAGGED.y * (puff.b - 0.5);
   float alpha = covers * smoothstep(CLEAR_OF_WATER.x, CLEAR_OF_WATER.y, overWater) * (1.0 - uUnderWater);
   float atFoot = 1.0 - smoothstep(SPECKS_AT_FOOT.x, SPECKS_AT_FOOT.y, vHeightsUp);
@@ -87,6 +96,9 @@ void main() {
   alpha = mix(alpha, asSpecks(specks, alpha), ofSpecks);
   // (0.004 is about one step of 8-bit colour: nothing that could be seen is dropped)
   if (alpha < 0.004) discard;
-  float lit = dot(vec4(puff.gba, 1.0 - MIDDLE_DARKER * puff.r), vLitFrom) + GRAIN * (specks - 0.5) + clots + FOOT_DROPS_LIT * atFoot;
-  gl_FragColor = vec4(foamInThisLight(uDaylight, uNight) * whiteWaterLight(lit, max(vHeightsUp, 0.0) + vPuff.z), alpha);
+  float lit = dot(vec4(puff.gba, 1.0 - MIDDLE_DARKER * puff.r), vLitFrom) + GRAIN * (specks - 0.5) + CLOTS * clots + FOOT_DROPS_LIT * atFoot;
+  // (With the sun behind the wave its thin top edge has the light through it, and is all that shines.)
+  float throughEdge = (1.0 - covers) * smoothstep(SHINES_THROUGH_AT.x, SHINES_THROUGH_AT.y, vHeightsUp);
+  gl_FragColor = vec4(foamInThisLight(uDaylight, uNight)
+    * whiteWaterLight(lit, max(vHeightsUp, 0.0) + vPuff.z, vSunBehind * (1.0 - throughEdge)), alpha);
 }

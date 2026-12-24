@@ -29,18 +29,21 @@ uniform float uWind;    // the wind's strength, 0 (none) to 1 (high)
 uniform sampler2D uBreakerShapes;
 uniform sampler2D uBillows;
 uniform vec3 uSunDirection;
+uniform float uNight;
 
 varying vec2 vOnPicture;    // where in the picture of puffs
 varying vec4 vPuff;    // (how thick it is, 0 to 1; how far it has come apart, 0 to 1; how little the wave shades itself, 0
                        // to 1; how far it is drops alone, drawn out along the crest: the froth on a falling lip's edge and the
                        // mist off the crest, 0 to 1)
 varying vec4 vLitFrom;    // the shares of its light that come from above, the right, the left and the eye's side
+varying float vSunBehind;    // how far a low sun stands behind it, 0 to 1
 varying float vHeightsUp;    // how far over the water at its foot, in the wave's heights
 
 #include "waves"
 #include "crest-place"
 #include "breaker-state"
 #include "billows"
+#include "white-water-light"
 #include "../shaders/shared/noise"
 #include "breaker-front"
 
@@ -51,7 +54,10 @@ const float EARLIER_WAVES_FROM = 3.5;
 const float ROLLER_SECONDS = 1.5;
 const float ROLLER_TUMBLES = 0.16;
 // (Many of them at the very crest: it was a ruled line between the bursts.)
-const vec2 ROLLERS_START = vec2(0.13, 1.18);
+const vec2 ROLLERS_START = vec2(0.13, 1.60);
+// (Lower on the shore. One stands beside those waves and looks along them, and what shows is the near edge of the white: bare,
+// it was cut out with a knife.)
+const float SHORE_ROLLERS_START_TO = 0.90;
 // Its radius, in wave heights, from one puff to the next; and how far it stands out of the front, in radii.
 const vec2 ROLLER_RADIUS = vec2(0.38, 0.85);
 // (thinner than a burst's: it blurs the water it lies on)
@@ -64,6 +70,8 @@ const float BORE_REACHES = 2.3;
 const vec2 BURSTS_ACROSS = vec2(1.3, 0.34);
 const float BURSTS_CHANGE = 0.5;
 const vec2 BURSTS_LIT = vec2(0.22, 1.80);
+// (evener on the shore: a puff there in a big wave's shade was a bruise on clear water)
+const vec2 SHORE_BURSTS_LIT = vec2(0.75, 1.40);
 // The froth on the lip's edge: how large, in wave heights, from one puff to the next, and no less than this (metres); how
 // thick; so far back along the lip at most; how far it hangs under it, in wave heights; between which moments it comes,
 // and goes (the lip lands at 1).
@@ -200,7 +208,7 @@ void main() {
   float ofLife = fract(lifeNow);
   float ownNow = fract(own + 0.618 * floor(lifeNow));
   // (as many low as high: at its top they hide the solid water's edge, at its foot the line where it meets the sea)
-  float startsAt = mix(ROLLERS_START.x, ROLLERS_START.y, max(number, 1e-3) + 0.12 * (ownNumber(ownNow, 1.0) - 0.5));
+  float startsAt = mix(ROLLERS_START.x, mix(ROLLERS_START.y, SHORE_ROLLERS_START_TO, onShore), max(number, 1e-3) + 0.12 * (ownNumber(ownNow, 1.0) - 0.5));
   // (while a soft wave's white goes down its face they ride on it, and gather at its toe, where it boils)
   float onRoller = (1.0 - clear) * (1.0 - landed) * stoodUp;
   // (at first a small lip's hang along its edge: its hollow is still there behind that, and the toe is up in it)
@@ -341,10 +349,12 @@ void main() {
   // (the froth is thin, and has the light from every side)
   vec4 litFrom = SKY_LIGHTS_FROM + max(vec4(sunOnPuff.y, sunOnPuff.x, -sunOnPuff.x, sunInView.z), isFroth);
   vLitFrom = litFrom / dot(litFrom, vec4(1.0));
+  vSunBehind = sunIsBehind(middle.xz - cameraPosition.xz, uSunDirection, uNight);
   float cornerHeight = height + fromMiddle.y * viewMatrix[1][1];
   vHeightsUp = (cornerHeight - footLevel) / waveHeight;
   // (Over many puffs together there is light here and shade there, as one burst stands before another: with the puffs'
   // own light alone it was one even mottling. Not the froth on the lip.)
   float burstHere = noise(vec2(alongCrest / BURSTS_ACROSS.x, vHeightsUp / BURSTS_ACROSS.y - uTime * BURSTS_CHANGE));
-  vLitFrom *= mix(mix(BURSTS_LIT.x, BURSTS_LIT.y, smoothstep(0.25, 0.75, burstHere)), 1.0, isFroth);
+  vec2 burstsLit = mix(BURSTS_LIT, SHORE_BURSTS_LIT, onShore);
+  vLitFrom *= mix(mix(burstsLit.x, burstsLit.y, smoothstep(0.25, 0.75, burstHere)), 1.0, isFroth);
 }
