@@ -49,7 +49,9 @@ import {
   neverBlackInShade,
   petalsKeepTheirOwnColour,
   shiningAsWaxDoes,
+  skyOnItsLeaves,
   type Gloss,
+  type SkyOnALeaf,
 } from './leaf-light';
 import { paintDeadFrondPicture, paintFreshFrondPicture } from './dead-frond-picture';
 import { createFarShapes } from './far-shapes';
@@ -412,6 +414,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return picture;
   }
+  /** How much sky the leaves of a kind have to mirror: a tree's crown, whose shade is lit through its own leaves, is a roof. */
+  const skyOver = (lightInItsShade: number): SkyOnALeaf =>
+    lightInItsShade === 0 ? plantsConfig.skyOnALeaf.inTheOpen : plantsConfig.skyOnALeaf.inARoof;
   /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
   function leafyLook(
     atlas: HTMLCanvasElement,
@@ -462,9 +467,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
               undersideGives,
               fromTheSand: plantsConfig.sandsLightOnALeafInTheOpen,
             });
+      const underItsSky = skyOnItsLeaves(lit, skyOver(lightInItsShade));
       return lightInItsShade === 0
-        ? lit
-        : inShadeOfLeaves(lit, lightInItsShade, plantsConfig.sunComesRoundALeafInACrown);
+        ? underItsSky
+        : inShadeOfLeaves(underItsSky, lightInItsShade, plantsConfig.sunComesRoundALeafInACrown);
     };
     const shadowMaterial = () =>
       new MeshDepthMaterial({
@@ -529,17 +535,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const picture = new CanvasTexture(leafPicture);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     const shapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) => createShape(which, false));
-    const litFromBothSides = neverBlackInShade(
-      petalsKeepTheirOwnColour(
-        lightLeavesFromBothSides(
-          new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
-          name,
+    const litFromBothSides = skyOnItsLeaves(
+      neverBlackInShade(
+        petalsKeepTheirOwnColour(
+          lightLeavesFromBothSides(
+            new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
+            name,
+            through,
+          ),
           through,
+          readsPlainPatch(leafPicture),
         ),
-        through,
-        readsPlainPatch(leafPicture),
+        plantsConfig.leastLightOnALeaf.ofABush,
       ),
-      plantsConfig.leastLightOnALeaf.ofABush,
+      skyOver(lightInItsShade),
     );
     // (a crown's leaves near the eye are lit as the same crown's further off are)
     const lit =
@@ -682,13 +691,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   pandanusLeafPicture.wrapS = RepeatWrapping;
   pandanusLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
   const pandanusLeaves = bearingFruitOnSome(
-    neverBlackInShade(
-      lightLeavesFromBothSides(
-        new MeshLambertMaterial({ map: pandanusLeafPicture, side: DoubleSide, vertexColors: true }),
-        'pandanus leaves',
-        plantsConfig.pandanus.through,
+    skyOnItsLeaves(
+      neverBlackInShade(
+        lightLeavesFromBothSides(
+          new MeshLambertMaterial({
+            map: pandanusLeafPicture,
+            side: DoubleSide,
+            vertexColors: true,
+          }),
+          'pandanus leaves',
+          plantsConfig.pandanus.through,
+        ),
+        plantsConfig.leastLightOnALeaf.pale,
       ),
-      plantsConfig.leastLightOnALeaf.pale,
+      plantsConfig.skyOnALeaf.inTheOpen,
     ),
     plantsConfig.pandanus.bearFruit,
   );
@@ -817,19 +833,22 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return {
-      material: neverBlackInShade(
-        lightLeavesFromBothSides(
-          smoothEdged(
-            new MeshLambertMaterial({
-              map: picture,
-              alphaTest: LEAF_CUTOFF,
-              side: DoubleSide,
-              vertexColors: true,
-            }),
+      material: skyOnItsLeaves(
+        neverBlackInShade(
+          lightLeavesFromBothSides(
+            smoothEdged(
+              new MeshLambertMaterial({
+                map: picture,
+                alphaTest: LEAF_CUTOFF,
+                side: DoubleSide,
+                vertexColors: true,
+              }),
+            ),
+            name,
           ),
-          name,
+          leastLight,
         ),
-        leastLight,
+        plantsConfig.skyOnALeaf.inTheOpen,
       ),
       shadowMaterial: new MeshDepthMaterial({
         depthPacking: RGBADepthPacking,

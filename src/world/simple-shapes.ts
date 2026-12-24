@@ -104,20 +104,3 @@ export function spindle(
 export function triangle(a: Triple, b: Triple, c: Triple): BufferGeometry {
   return shapeFrom([...a, ...b, ...c], [0, 1, 2]);
 }
-
-/** A five-pointed star lying flat, raised to `height` at its middle. */
-export function star(outerRadius: number, innerRadius: number, height: number): BufferGeometry {
-  const POINTS_AND_NOTCHES = 10;
-  const positions = [0, height, 0];
-  const cornerOrder: number[] = [];
-
-  for (let k = 0; k < POINTS_AND_NOTCHES; k++) {
-    const radius = k % 2 === 0 ? outerRadius : innerRadius;
-    const angle = (k / POINTS_AND_NOTCHES) * FULL_TURN;
-    positions.push(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
-  }
-  for (let k = 0; k < POINTS_AND_NOTCHES; k++) {
-    cornerOrder.push(0, 1 + ((k + 1) % POINTS_AND_NOTCHES), 1 + k);
-  }
-  return shapeFrom(positions, cornerOrder);
-}

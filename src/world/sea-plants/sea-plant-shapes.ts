@@ -83,13 +83,15 @@ function addLeaf(mesh: PlantMesh, leaf: Leaf): void {
 
 const SEAGRASS = {
   /** Shoots in a tuft this far across (m), and leaves to a shoot, all from one foot. */
-  shoots: 5,
-  across: 0.34,
-  leaves: [3, 6] as Range,
-  lengths: [0.1, 0.23] as Range,
-  width: 0.0115,
+  // (a tuft is wider than its share of a bed, so that tufts run together, and its leaves long enough to
+  // arch over into the next: close, short and upright they were "planted seedlings", for as many triangles)
+  shoots: 7,
+  across: 0.62,
+  leaves: [2, 5] as Range,
+  lengths: [0.13, 0.33] as Range,
+  width: 0.0125,
   leans: [0.05, 0.4] as Range,
-  bends: [0.25, 1.35] as Range,
+  bends: [0.5, 2.1] as Range,
   /** How far along each of a leaf's rings is, and how wide it is there: a strap with a rounded end. */
   rings: [
     [0, 0.8],

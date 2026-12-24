@@ -285,6 +285,12 @@ export const plantsConfig = {
    * the pale ground. The lilies and the pandanus are `pale`: at a bush's share they glowed.
    */
   leastLightOnALeaf: { ofABush: 0.34, pale: 0.1, fern: 0.18 },
+  /** How much of the sky a leaf's skin throws back, for every leaf there is (leaf-light.ts, `skyOnItsLeaves`). */
+  skyOnALeaf: {
+    inTheOpen: { squarely: 0.11, atAGlance: 0.35 },
+    /** In a tree's crown, looked up into, most of the sky is hidden by the leaves above. */
+    inARoof: { squarely: 0.06, atAGlance: 0.22 },
+  },
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
   /**

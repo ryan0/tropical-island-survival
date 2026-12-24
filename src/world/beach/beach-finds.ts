@@ -1,19 +1,12 @@
-import {
-  Color,
-  Euler,
-  InstancedMesh,
-  Quaternion,
-  SphereGeometry,
-  type BufferGeometry,
-} from 'three';
+import { Color, Euler, InstancedMesh, Quaternion, type BufferGeometry } from 'three';
 import { within, type Random, type RandomStreams, type Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import { createInstancePlacer, whiteMaterial } from '../instances';
 import type { GroundHeight, Point } from '../landmarks';
 import { ANY_DIRECTION, findPlace, squareAround } from '../placing';
 import type { IsInRock } from '../rocks/rocks';
-import { placed, star } from '../simple-shapes';
 import { beachFindsConfig as config } from './beach-finds-config';
+import { createCockle, createPebble, createSeaStar, createSpiredShell } from './beach-find-shapes';
 
 export interface BeachFindsDependencies {
   /** Draws them square by square, and only near the eye. */
@@ -41,26 +34,6 @@ interface Find {
 
 const TILT: Range = [-0.3, 0.3];
 const STRETCH: Range = [0.8, 1.2];
-// How far each corner of a pebble's ball is pushed in or out, as a share of its distance from the
-// middle: a worn lump of coral, where a ball of seven sides was "a faceted white block".
-const LUMPY: Range = [0.72, 1.18];
-
-/** A ball with its corners pushed in and out: no two outlines of it the same, and none a wheel's. */
-function lump(radius: number, random: Random): BufferGeometry {
-  const ball = new SphereGeometry(radius, 7, 5);
-  const corners = ball.getAttribute('position');
-  // (a ball's seam and its poles have several corners at one place, which must move as one)
-  const pushedAt = new Map<string, number>();
-  for (let corner = 0; corner < corners.count; corner++) {
-    const [x, y, z] = [corners.getX(corner), corners.getY(corner), corners.getZ(corner)];
-    const place = `${x.toFixed(4)} ${y.toFixed(4)} ${z.toFixed(4)}`;
-    const pushed = pushedAt.get(place) ?? within(random, LUMPY);
-    pushedAt.set(place, pushed);
-    corners.setXYZ(corner, x * pushed, y * pushed, z * pushed);
-  }
-  return ball;
-}
-
 /** Starfish, shells and pebbles lying on the sand round home. They never move. */
 export function createBeachFinds(dependencies: BeachFindsDependencies): void {
   const { instanceCells, randomStream, groundHeight, isInRock, home } = dependencies;
@@ -74,7 +47,9 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): void {
   // As many as find a place: one whose every try lands off the sand, or by a rock, is left out.
   function scatter(find: Find): void {
     const { random } = find;
-    const mesh = new InstancedMesh(find.shape, whiteMaterial(), find.count);
+    const material = whiteMaterial();
+    material.vertexColors = find.shape.hasAttribute('color');
+    const mesh = new InstancedMesh(find.shape, material, find.count);
     mesh.name = find.name;
     // (in a palm's shade and lit as if in the sun, a pebble paler than the sand was a white light)
     mesh.receiveShadow = true;
@@ -120,36 +95,40 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): void {
   scatter({
     name: 'starfish',
     random: randomStream('starfish'),
-    shape: star(0.09, 0.03, 0.018),
+    shape: createSeaStar(randomStream('a starfish’s shape')),
     count: starfish.count,
     size: starfish.size,
     lift: 0.002,
     liesFlat: true,
     chooseColour(colour, random) {
       const hue = within(random, starfish.hue);
-      colour.setHSL(hue, starfish.saturation, within(random, starfish.lightness));
+      colour.setHSL(hue, within(random, starfish.saturation), within(random, starfish.lightness));
     },
   });
-  scatter({
-    name: 'shells',
-    random: randomStream('shells'),
-    shape: placed(new SphereGeometry(0.04, 7, 4), [0, 0, 0], [1.1, 0.45, 0.8]),
-    count: shells.count,
-    size: shells.size,
-    lift: 0.006,
-    liesFlat: false,
-    chooseColour(colour, random) {
-      const hue = within(random, shells.hue);
-      const saturation = within(random, shells.saturation);
-      colour.setHSL(hue, saturation, within(random, shells.lightness));
-    },
-  });
+  // (each kind of shell from a stream of its own)
+  for (const [name, shape, kind] of [
+    ['cockles', createCockle(), shells.cockles],
+    ['spired shells', createSpiredShell(), shells.spired],
+  ] as const) {
+    scatter({
+      name,
+      random: randomStream(name),
+      shape,
+      count: kind.count,
+      size: kind.size,
+      lift: kind.lift,
+      liesFlat: false,
+      chooseColour(colour, random) {
+        const hue = within(random, kind.hue);
+        const saturation = within(random, kind.saturation);
+        colour.setHSL(hue, saturation, within(random, kind.lightness));
+      },
+    });
+  }
   scatter({
     name: 'pebbles',
     random: randomStream('pebbles'),
-    // (of seven sides and half in the sand: of five and lying on it, a pebble at the feet was
-    // "a flat-shaded pentagon" that floated)
-    shape: placed(lump(0.05, randomStream('a pebble’s shape')), [0, 0, 0], [1, 0.5, 0.8]),
+    shape: createPebble(randomStream('a pebble’s shape')),
     count: pebbles.count,
     size: pebbles.size,
     lift: 0,

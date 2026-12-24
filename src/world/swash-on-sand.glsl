@@ -12,6 +12,9 @@
 
 // How wet the swash has made the sand here, 0 to 1: sandWithSwash says, for whoever draws the sand's relief.
 float wettedBySwash = 0.0;
+// And how much of the sky it mirrors, 0 to 1. (The sky's own light, which no lamp lights: it is added to the sand's when that
+// has been lit. Mixed into the sand's colour, it was dimmed as the evening dims the sand, and a wet beach at sundown was brown.)
+float skyInSwash = 0.0;
 
 // How far its edge strays from a level line, in shares of its height: in tongues some strides across, in lobes within
 // them, and in the finest a hand across. (Cells a metre.)
@@ -58,6 +61,19 @@ const float SMALL_NET_LEAVES = 0.75;
 // thin foam's threads draw in so far before they fade instead.
 const vec2 THREADS_CUT = vec2(0.25, 0.95);
 const float THREADS_THINNEST = 0.36;
+// The lip of a film of water, where no froth hides it: rounded, as a drop's edge is, it bends the sun's light in from the
+// sand just outside it, which is a thin dark line, to a thin bright one just within. So wide (metres), so much darker and
+// lighter. (Without it the sheet was told from the wet sand by a twentieth of its lightness, and "ended in an airbrushed
+// fade".)
+const float LIP_WIDE = 0.014;
+const vec2 LIP_SHOWS = vec2(0.24, 0.30);
+// Between waves the sea has an edge of its own at about its still level, which laps up and down the sand by so much
+// height (metres), a little out of step from one stretch to the next, and is as uneven as this, over a stride and over a
+// hand's breadth; and its lip shows here more and there less, between these shares of a running sheet's. (A sheet slides
+// back to below that level, and until the next wave there was no edge anywhere. Even all along, it was a drawn line.)
+const vec2 LAPS_BY = vec2(0.014, 0.007);
+const vec2 LAPS_UNEVENLY = vec2(0.045, 0.014);
+const vec2 STILL_LIP = vec2(0.12, 0.75);
 // A sheet with a reach of the first of these is only a film of water, one of the second has all of this.
 const vec2 SHEET_IS_BIG = vec2(0.05, 0.30);
 // The thread of foam left where it stopped is so wide (metres) and lasts so long (seconds).
@@ -66,7 +82,7 @@ const float THREAD_LASTS = 4.5;
 // The water sinks into the sand from the top down, by so much height a second, and the shine goes with it.
 const float SHINE_SINKS = 0.022;
 
-const vec3 SHEET_TINT = vec3(0.955, 0.965, 0.96);
+const vec3 SHEET_TINT = vec3(0.925, 0.948, 0.945);
 const vec3 SHINING_SAND = vec3(0.93, 0.92, 0.905);
 // (Measured: beside itself dry, a photograph's wet sand has so much of the red, the green and the blue: the same sand, darker.
 // With a quarter of the blue taken out it was another sand, tan beside white.)
@@ -192,7 +208,10 @@ vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float roundThe
   float inSheet = smoothstep(-soft, soft, behindEdge + lobes);
   // (There is water on it under a sheet and under the still sea alike: a sheet slides back to below that, and there its
   // edge was a line that stood on the floor until the next wave.)
-  float underWater = max(inSheet, smoothstep(0.0, 0.06, -height));
+  float lapping = LAPS_BY.x * sin(uTime * 1.15 + 9.0 * groundNoise(xz * 0.13)) + LAPS_BY.y * sin(uTime * 2.6 + xz.x * 0.8 + xz.y * 0.6)
+    + dot(LAPS_UNEVENLY, vec2(groundNoise(xz * 0.62 + 40.0), groundNoise(xz * 2.7 + uTime * 0.12)) - 0.5);
+  float behindStillEdge = (lapping - height) / BEACH_RISES;
+  float underWater = max(inSheet, smoothstep(-soft, soft, behindStillEdge));
   float shines = max(trace.x * wet, underWater);
   sand *= mix(vec3(1.0), SHINING_SAND, shines);
 
@@ -206,7 +225,16 @@ vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float roundThe
   float netShows = max(inSheet * smoothstep(0.0, comesInOver, behindEdge), smoothstep(SMALL_NET_UNDER.x, SMALL_NET_UNDER.y, -height));
   sand *= mix(vec3(1.0), SHEET_TINT, underWater) * (1.0 + SMALL_NET_LIGHTS * clamp(netLight, -1.0, 1.6) * daylight * netShows);
   float cosine = towardsEye.y + dot(ripples, towardsEye.xz) * mix(0.05, 0.5, underWater);
-  sand = mix(sand, uSkyHorizon * 0.92, shines * mirrors(cosine));
+  skyInSwash = shines * mirrors(cosine);
+  sand *= 1.0 - skyInSwash;
+
+  // (drawn wider where a dot takes in more than its width, and by so much fainter)
+  float lipWide = max(LIP_WIDE, 1.3 * soft);
+  float ofSheet = smoothstep(-lipWide, lipWide, behindEdge + lobes - behindStillEdge);
+  float withinLip = max(behindEdge + lobes, behindStillEdge) / lipWide;
+  float lip = LIP_SHOWS.y * exp(-(withinLip - 1.1) * (withinLip - 1.1)) - LIP_SHOWS.x * exp(-2.0 * (withinLip + 0.3) * (withinLip + 0.3));
+  lip *= mix(mix(STILL_LIP.x, STILL_LIP.y, smoothstep(0.3, 0.7, groundNoise(xz * 0.9 + uTime * 0.08))), 1.0, ofSheet);
+  sand *= 1.0 + lip * sqrt(LIP_WIDE / lipWide) * daylight * (1.0 - 0.8 * fresh * frontBig);
 
   // The foam: froth heaped at the front, with its shade on the sand before it; lace behind; a thread where it stopped. Both
   // are one pattern, that shows where it is higher than the foam is thin.
@@ -232,8 +260,10 @@ vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float roundThe
   float lit = 0.60 - 1.5 * dot(tilt, towardsSun) + 0.7 * (lumps.b - 0.5) + 1.1 * (heaped - 0.6) - 0.35 * exp(-behindFront / 0.05);
   vec3 white = mix(FROTH_SHADED, FROTH, clamp(mix(0.85, lit, froth), 0.0, 1.0));
   float covers = max(foam * mix(0.72, 0.97, froth), 0.75 * trace.y * (1.0 - inSheet * fresh));
+  covers *= 0.7 + 0.3 * daylight;
+  skyInSwash *= 1.0 - covers;
   // (The lamp that lights the sand is ruddier with the sun low than the light the sea's foam is given: in it alone the
   // froth was tan beside a white wave.)
-  return mix(sand, white * mix(vec3(1.0), FROTH_WITH_SUN_LOW, (1.0 - daylight) * smoothstep(-0.10, 0.04, uSunDirection.y)), covers * (0.7 + 0.3 * daylight));
+  return mix(sand, white * mix(vec3(1.0), FROTH_WITH_SUN_LOW, (1.0 - daylight) * smoothstep(-0.10, 0.04, uSunDirection.y)), covers);
 }
 #endif

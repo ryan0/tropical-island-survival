@@ -342,6 +342,9 @@ const float SUNS_DAZZLE = 3.0;
 // ripple bends the light that comes down through it far more than it tilts the light it mirrors); and how much
 // brighter and darker they make the window, gathering the light and spreading it.
 const vec2 RIPPLES_FROM_BELOW = vec2(1.0, 1.9);
+// Their finest reading is so many times as fine as the finest of the top side.
+const float FINER_FROM_BELOW = 3.3;
+const float FINEST_FROM_BELOW_A_SECOND = 0.014;
 const float WINDOW_LENSED = 0.7;
 // Outside the window the surface is a mirror, but never a clean one: its finest facets tip far enough, here and
 // there, to show the low sky, as crisp glints. They are thick just outside the window's edge and die away
@@ -353,6 +356,8 @@ const float SHEEN_AT_WINDOWS_EDGE = 0.1;
 const float GLINTS_DIE_OVER = 0.35;
 const vec2 GLINTS_FROM = vec2(0.66, 0.52);
 const float GLINT_EDGE = 0.035;
+// Far off, they go by the blotches so much and by the ripples' heights so much.
+const vec2 FAR_GLINTS_BY = vec2(0.6, 0.5);
 // The sun's glints in the window: how far from the sun they reach (radians, in air), and how bright they are.
 const float SUN_GLINTS_OVER = 0.55;
 const float SUN_GLINTS = 1.0;
@@ -1116,13 +1121,11 @@ vec2 backFromAlongAndLeft(vec2 onPicture, vec2 way) {
 }
 
 // The surface as the ripples tilt it, for an eye under it: the wave's own slope (waveUp, the mesh's), the three
-// ripple readings and the foam's finest one, turned back to the world's axes as the top side turns them. Less in
+// ripple readings and a finer one made for it alone, turned back to the world's axes as the top side turns them. Less in
 // a light air, and never quite flat.
-vec3 rippledFromBelow(vec3 waveUp, vec2 largeSlope, vec2 mediumSlope, vec2 smallSlope, vec4 finest) {
-  vec2 g4 = finest.rg - 0.5;
-  vec2 finestSlope = vec2(-g4.x - g4.y, g4.x - g4.y) * 0.71;
+vec3 rippledFromBelow(vec3 waveUp, vec2 largeSlope, vec2 mediumSlope, vec2 smallSlope, vec2 finestSlope) {
   float ruffling = mix(RIPPLES_FROM_BELOW.x, RIPPLES_FROM_BELOW.y, clamp(uWind / USUAL_WIND, 0.0, 1.0));
-  vec2 slope = (largeSlope * 0.4 + mediumSlope * 0.5 + smallSlope * 0.5 + finestSlope * 0.4) * ruffling;
+  vec2 slope = (largeSlope * 0.4 + mediumSlope * 0.6 + smallSlope * 0.8 + finestSlope * 0.7) * ruffling;
   return normalize(normalize(waveUp) + vec3(-slope.x, 0.0, -slope.y));
 }
 
@@ -1390,14 +1393,23 @@ void main() {
     float depthBelow = vWaterPosition.y + SEA_FLOOR_DEPTH;
     if (IS_FLAT_SHEET < 0.5 || inLagoon > 0.5) depthBelow = vWaterPosition.y - groundHeightAt(xz);
     vec4 foamFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
-    vec3 surfaceUp = rippledFromBelow(vWaterNormal, largeSlope, mediumSlope, smallSlope, foamFine);
+    // (The eye is seldom two metres under it, and the mirror doubles a ripple's slope: it needs them finer than the top
+    // does. With the foam's soft blotches for its finest it was a few smooth slabs, "oily", where every photograph has
+    // it streaked.)
+    // (It turns twice for the small ones' once: a whole number of rounds, where the clock is wrapped.)
+    vec2 onFinest = onRipples(ripplesFrom, MEDIUM_RIPPLES_WAY, RIPPLES_A_METRE.z * FINER_FROM_BELOW, FINEST_FROM_BELOW_A_SECOND,
+      rippleTime);
+    vec3 ripplesFinest = ripplesAt(texture2D(uRipples, onFinest), ripplesTurned.z * 2.0);
+    vec3 surfaceUp = rippledFromBelow(vWaterNormal, largeSlope, mediumSlope, smallSlope,
+      backFromAlongAndLeft(ripplesFinest.xy, MEDIUM_RIPPLES_WAY));
     // (Each ripple is a lens too: it gathers the light here and spreads it there. Broadly, by the ripples that
     // are drawn; and finely, by facets a hand across, which glint. Far off the fine ones cannot be told apart,
     // and the glints go by coarser ripples, so that the far surface still glitters.)
     // (Three sizes of ripple together, so that the glints are of all sizes and lie in drifts, not in rows: by
     // the finest alone they were polka dots.)
     float nearFacets = foamFine.b * 0.44 + blotchesMedium * 0.56;
-    float farFacets = blotchesMedium;
+    // (and by the ripples' own heights: by the blotches alone the far glints were pale ovals, lily pads on a ceiling)
+    float farFacets = 0.5 + (blotchesMedium - 0.5) * FAR_GLINTS_BY.x + (ripplesMedium.z + ripplesSmall.z) * FAR_GLINTS_BY.y;
     float fineFacets = mix(nearFacets, farFacets, smoothstep(6.0, 22.0, cameraDistance));
     vec2 gathered = vec2(blotchesMedium, fineFacets);
     // (and the foam the waves have left here: its lumps, in the ripples' own readings, and its bubbles, which

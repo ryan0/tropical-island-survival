@@ -733,7 +733,8 @@ than green, no less green than red), their mean, and that as a share of the same
   fifth is whitened by the sky on its wax. Ours, after the undersides and the dark hearts: 17 28 9, 40 58 20,
   64 90 32, 94 127 47, 134 179 93 with the sand at 216 (`tools/look/leaf-colour.ts --fifths`, the left 45
   hundredths of the belt seen from the beach, between 44 and 61 hundredths of the way down). What is left: the lightest fifth is still a purer green
-  than the photograph's (the far leaves have no shine of the sky; only those near the eye do).
+  than the photograph's (the far leaves had no shine of the sky; since 24 December 2026 every leaf has some,
+  `docs/DECISIONS.md`, 193, and a hedge's blue is to its green as 0.45, was 0.40).
 - The bench's light is mid-afternoon and warm: a kind measured there has less blue than the same kind at noon.
   Green to red is the number to go by there.
 - **The spider lily** in three photographs of the whole plant: 79 102 32, 95 117 29 and 107 140 55, which is 1.22

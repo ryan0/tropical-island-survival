@@ -330,6 +330,10 @@ const float MOST_FILM = 0.62;
 // blotches on pale sand: with the sand left only as holes in it, it was a soldier's camouflage.)
 const vec3 FILM_BLOTCHES = vec3(0.06, 0.22, 0.14);
 
+// A film of water is not as bright a mirror as still water: so much of the sky at its edge comes off it.
+const float SKY_IN_WET_SAND = 0.92;
+// Between these depths (metres) the sea's floor goes from the colour of wet sand to its own.
+const vec2 SOAKED_SAND = vec2(0.2, 1.3);
 // The ripples in the sand of a shallow floor: they come in between the first two depths and are gone between
 // the last two (metres of water); and how strongly a ripple is shaded by its slope towards the sun.
 const vec4 RIPPLES_BETWEEN = vec4(0.25, 0.7, 2.5, 4.5);
@@ -343,10 +347,10 @@ const float RIPPLE_SHADE = 0.45;
 // must come to whole numbers of times round the atoll); and they stand in patches, with sand between that has next to
 // none. (Every one straight and as strong as the next, from the beach to the reef, they were "even, fingerprint-like
 // stripes", "corduroy over everything".)
-const vec2 RIPPLES_WANDER_BY = vec2(0.2, 0.07);
+const vec2 RIPPLES_WANDER_BY = vec2(0.1, 0.045);
 const vec2 RIPPLES_WANDER = vec2(0.25, 0.625);
 const vec2 RIPPLES_PATCHY = vec2(0.38, 0.62);
-const vec2 RIPPLES_STRENGTH = vec2(0.2, 1.1);
+const vec2 RIPPLES_STRENGTH = vec2(0.15, 0.85);
 // The wind's, on dry sand, lie in patches too.
 const vec2 WIND_RIPPLES_PATCHY = vec2(0.4, 0.62);
 // What a lone piece of dead coral's colour is multiplied by on the sea floor.
@@ -702,7 +706,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float drawnBySwash = (1.0 - lagoonSide) * smoothstep(WETTED_FROM, WETTED_FROM + 0.2, height);
       sand = mix(sand, withSwash, drawnBySwash);
       // (what the swash has wetted it has washed flat)
-      sunOnSlopes *= 1.0 - drawnBySwash * wettedBySwash;
+      totalEmissiveRadiance += SKY_IN_WET_SAND * uSkyHorizon * skyInSwash * drawnBySwash;
+      wettedBySwash *= drawnBySwash;
+      sunOnSlopes *= 1.0 - wettedBySwash;
     }
     #endif
 
@@ -1071,6 +1077,11 @@ if (waterDepth > 0.0) {
   float sandsPatches = groundNoise(xz * 0.21 + 17.0);
   float filmsPatches = groundNoise(xz * 0.13 + 63.0);
   vec3 sand = diffuseColor.rgb * (1.0 + SAND_VARIES * (sandsPatches - 0.5));
+  #ifdef SWASH_KEPT
+  // (what is always under the sea is as wet as what the waves have just left, and looks it until there is water enough
+  // over it: at once as pale as dry sand, the first metre of the sea was a milky band beside a tan beach)
+  sand *= mix(vec3(1.0), WET_SAND, (1.0 - wettedBySwash) * (1.0 - lagoonSide) * (1.0 - smoothstep(SOAKED_SAND.x, SOAKED_SAND.y, waterDepth)));
+  #endif
   float livedIn = smoothstep(LIVED_IN_BELOW.x, LIVED_IN_BELOW.y, waterDepth)
     * mix(0.3, 1.0, smoothstep(0.3, 0.62, groundNoise(xz * 0.083 + 44.0))) * (1.0 - 0.85 * nearReef);
   // (where less lives, only the tallest humps stand, and no pits)
