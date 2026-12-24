@@ -925,3 +925,9 @@ the git tag `build-78`.
     the mass under them to show its lumps was tried first, and was worse: its top is a smooth line, and the puffs are what break it.
 149. **Over the crest, jets and not billows** (24 December 2026; `BURST_IS_THROWN`, `JETS_WIDE` in `surf-cloud.vert.glsl`). A billow with the sky or the sea behind it is a round dome. Nearly all of the burst is thrown up from a
     point now, taller than wide, and many of the rolling puffs start at the very crest, which was a ruled line. A soft wave's puffs come in by degrees (`PUFFS_COME_IN`): whole at once they were tufts of wool.
+150. **The foam a big wave leaves is an open net from the crest on** (24 December 2026; `LYING_FOAM_AT_MOST`, `MASS_IS_WHOLE` in `water.frag.glsl`). Right behind the crest lay a flat grey-green film, and lace only further off.
+    Less foam did not mend it: that shortened the trail and left the film. Drawn as numbers, the lace pattern was above the cut nearly everywhere there, and the thin tail of the white mass, which has no lace, was laid over it. So lying
+    foam is never thicker than its holes, and the mass counts as one only where it is nearly whole.
+151. **A small wave of the wind's is a broken line of white** (24 December 2026; `SHORE_WAVE_GAPS`, `SMALL_BORE_FOOT_NEARER`). From above, each was a solid bar two metres wide with a blunt end, on the reef flat and off the beach. Its gaps
+    open sooner, and its white reaches less far down its front. Tried and left out: thin puffs lit from every side, as the scraps at a heap's foot are (148). It faded a lilac smudge that lasts a fifth of a second beside the
+    shore's landed white, and washed out the heaps and hollows of all the rest.

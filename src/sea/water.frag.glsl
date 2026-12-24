@@ -249,8 +249,11 @@ const float SMALL_LACE_GIVES_WAY = 0.85;
 // Foam lying on the sea is this thin in the thinnest stretches of it, as a share of the thickest; but not what a wave has
 // just left, which is thicker than this and white all through.
 const float FOAM_THINS_TO = 0.80;
-const float LYING_FOAM_AT_MOST = 0.60;
+const float LYING_FOAM_AT_MOST = 0.53;
 const vec2 FOAM_IS_FRESH = vec2(0.62, 0.85);
+// How much of the white mass there must be before it counts as one, for its lace and for how thick its foam may be. (By any
+// trace of it, the mass's thin tail closed the holes of the lace behind the crest, and there lay a flat grey film.)
+const vec2 MASS_IS_WHOLE = vec2(0.40, 0.95);
 // The net is seen as threads from this near and as a veil from this far (metres); and its threads grow soft with
 // distance, this much as fast as the small lace does. (As a veil from nearer, the foam was pale blobs from above.)
 const vec2 LACE_SEEN_FROM = vec2(60.0, 220.0);
@@ -548,6 +551,8 @@ const float SMALL_BORE_THINNER = 0.35;
 // (and what makes a big one thick here and thin there is metres: a small one was a slug, two metres of white on a wave a
 // hand high)
 const float SMALL_BORE_NARROWER = 0.35;
+// (and its white reaches so much less far down its front: from above, a wave of the wind's was a bar two metres wide)
+const float SMALL_BORE_FOOT_NEARER = 0.7;
 // (and it whitens along its crest by degrees, in flecks before it is whole, from a thread: turned white as quickly as a
 // big one, it ended in a block)
 const float SMALL_BORE_WHITE_AT = 0.85;
@@ -571,7 +576,7 @@ const float SHORE_LUMPS_STRAY = 5.0;
 const float SHORE_LUMPS_RUN_IN = 1.9;
 const float SHORE_LIES_AT = 168.0;   // (about how far the ocean's beaches are from the atoll's centre)
 const vec2 SHORE_WAVE_TORN = vec2(0.35, 0.80);
-const vec2 SHORE_WAVE_GAPS = vec2(0.44, 0.68);
+const vec2 SHORE_WAVE_GAPS = vec2(0.50, 0.72);
 // (behind its crest its heap opens between these, in metres, by so much more)
 const vec2 SHORE_HEAP_OPENS = vec2(0.0, 2.0);
 const float SHORE_HEAP_OPENS_BY = 0.25;
@@ -811,7 +816,8 @@ float boreHasSpread(vec4 bore) {
   return mix(mix(SMALL_BORE_STARTS_NARROW, BORE_STARTS_NARROW, boreIsLarge(bore)), 1.0, smoothstep(BORE_SPREADS.x, BORE_SPREADS.y, bore.x));
 }
 float boreFootAhead(vec4 bore) {
-  return clamp(BORE_FOOT * bore.z, BORE_FOOT_WITHIN.x, BORE_FOOT_WITHIN.y) * boreHasSpread(bore);
+  return clamp(BORE_FOOT * bore.z, BORE_FOOT_WITHIN.x, BORE_FOOT_WITHIN.y) * boreHasSpread(bore)
+    * mix(SMALL_BORE_FOOT_NEARER, 1.0, boreIsLarge(bore));
 }
 float boreHeapedBehind(vec4 bore) {
   float whole = mix(BORE_HEAPED_BY.x, BORE_HEAPED_BY.y, smoothstep(0.3, 1.0, bore.z))
@@ -2456,7 +2462,8 @@ void main() {
       + 0.5 * (1.0 - awayFromSeam);
     lace = mix(lace, steepLace, steep);
     // (The white mass is no lace at all, nor a falling sheet: it is thick white water, in lumps.)
-    lace = mix(lace, 0.6 + 0.4 * massOpenness, whiteMass);
+    float wholeMass = smoothstep(MASS_IS_WHOLE.x, MASS_IS_WHOLE.y, whiteMass);
+    lace = mix(lace, 0.6 + 0.4 * massOpenness, wholeMass);
     // (Nor is the falling lip, which has lumps of its own: the lace on it was a skin of little cells.)
     lace = mix(lace, 0.46 + 0.36 * lipWhite, ofLip);
     // (where the lace pattern is above this the foam is white, below it blue-grey)
@@ -2488,7 +2495,7 @@ void main() {
           * (1.0 - smoothstep(FOAM_IS_FRESH.x, FOAM_IS_FRESH.y, waveFoam));
         // (And it is never so thick that it closes over the holes of its lace: behind each wave lay a sheet of white
         // paper, where the sea shows through in a hundred windows as soon as the crest has gone by.)
-        foamAmount = mix(foamAmount, min(foamAmount, LYING_FOAM_AT_MOST), (1.0 - whiteMass) * (1.0 - steep) * (1.0 - onSand));
+        foamAmount = mix(foamAmount, min(foamAmount, LYING_FOAM_AT_MOST), (1.0 - wholeMass) * (1.0 - steep) * (1.0 - onSand));
         foamAmount *= mix(1.0, mix(FOAM_THINS_TO, 1.0, smoothstep(0.40, 0.62, foamBroad.b)), lies);
         #endif
         // the sheet of water sliding up and down the sand carries a white edge and a little lace, not a grey veil
