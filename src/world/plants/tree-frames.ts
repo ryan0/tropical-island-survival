@@ -138,11 +138,10 @@ const LENGTHS_TO_A_BEND_AT_MOST = 8;
 /** A trunk that `isKnotty` swells and thins along its length by so much of its thickness, once in about so many of its thicknesses. */
 const KNOTS = { by: 0.05, apart: 7 } as const;
 /**
- * A limb is so thick where it begins inside the wood it leaves, as a share of that wood's
- * thickness, and thins to its own once it is out: begun at its own thickness, it stood out of
- * the end of a pipe, "a visible collar".
+ * And at arm's length, of a tree with a shape for that, so many at the least: a limb of six
+ * sides, begun inside a round trunk, left a ledge of the trunk over each of its flats.
  */
-export const AS_THICK_AS_WHAT_IT_LEAVES = 0.96;
+const SIDES_AT_ARMS_LENGTH = 12;
 /** In the simpler shape, for twenty paces off and more, a run of wood has this share of its sides, and never fewer than so many. */
 const SIDES_FROM_AFAR = { share: 0.55, atLeast: 4 };
 /** And in the shape for the furthest, seen from across the water, so many whatever it has. */
@@ -446,7 +445,7 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
       along += lay(
         near.points,
         near.radii,
-        Math.max(sides, roots * CORNERS_TO_A_RIDGE.atArmsLength),
+        Math.max(sides, SIDES_AT_ARMS_LENGTH, roots * CORNERS_TO_A_RIDGE.atArmsLength),
         round,
         leaves,
         'the close-up',
@@ -482,6 +481,40 @@ export function closedBetween(
     fork[2] + heads[2] * distance,
   ];
 }
+
+/**
+ * Wood that forks is whole where its limbs begin inside it, thinned to this share of itself at
+ * its fork, and so thick half way from there to its point. The limbs are what shows from where
+ * they begin: whole up to its fork, it stood out as a shoulder on the side no limb leaves, and
+ * under a limb that turns up as a square heel.
+ */
+const THINS_INSIDE_ITS_LIMBS = { atItsFork: 0.6, halfWay: 0.42 };
+
+/** The end of wood that forks: where its limbs begin, its fork, and the point it closes to, with how thick it is at each. */
+function insideItsLimbs(
+  before: Triple,
+  fork: Triple,
+  towards: readonly Triple[],
+  thick: number,
+  { runsOn, closesTo, beginsInside }: TreeFrame['forks'],
+): { limbsBegin: Triple; points: Triple[]; radii: number[] } {
+  const limbsBegin = pastIt(before, fork, -thick * beginsInside);
+  const point = closedBetween(before, fork, towards, thick * runsOn);
+  const halfWay: Triple = [
+    (fork[0] + point[0]) / 2,
+    (fork[1] + point[1]) / 2,
+    (fork[2] + point[2]) / 2,
+  ];
+  const { atItsFork, halfWay: thickHalfWay } = THINS_INSIDE_ITS_LIMBS;
+  return {
+    limbsBegin,
+    points: [limbsBegin, fork, halfWay, point],
+    radii: [thick, thick * atItsFork, thick * thickHalfWay, thick * closesTo],
+  };
+}
+
+/** How much of a limb's own way is in the way it sets out, beside that of the wood it leaves. */
+const SETS_OUT_ITS_OWN_WAY = 0.25;
 
 /** A limb of this length and over wanders by the whole of its frame's `wanders`, a shorter one by its share. */
 const A_LIMB_WANDERS_IN_FULL_FROM = 2;
@@ -525,12 +558,17 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
       from[2] + dz * partWay + (dx / level) * aside,
     ];
   };
-  // A limb sets out half the way the wood it leaves runs and half its own way: wholly the
-  // first, a limb that left its parent sideways turned a mitred corner as it came out of it.
+  // A limb sets out nearly the way the wood it leaves runs: wholly so, a limb that left its
+  // parent sideways turned a mitred corner as it came out of it; half its own way, its underside
+  // faced the ground from the first, and stood dark over the trunk's rim, "like a collar".
   const setsOut = (parentsWay: Triple, from: Triple, to: Triple): Triple => {
     const along = unitOf(parentsWay);
     const own = unitOf(way(from, to));
-    return [along[0] + own[0], along[1] + own[1], along[2] + own[2]];
+    return [
+      along[0] + own[0] * SETS_OUT_ITS_OWN_WAY,
+      along[1] + own[1] * SETS_OUT_ITS_OWN_WAY,
+      along[2] + own[2] * SETS_OUT_ITS_OWN_WAY,
+    ];
   };
   // Each limb from the trunk's fork: the ends it carries, its own fork, and its bend on the way.
   const limbs = frame.carries.map((carried, limb) => {
@@ -545,18 +583,16 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
     ];
     return { ends, fork, firstBend: bend(frame.fork, fork, 0.5, limb * 2.3 + 0.7) };
   });
+  const trunksEnd = insideItsLimbs(
+    belowFork,
+    frame.fork,
+    limbs.map(({ firstBend }) => firstBend),
+    trunkAtFork,
+    forks,
+  );
   run(
-    [
-      ...trunk.points,
-      frame.fork,
-      closedBetween(
-        belowFork,
-        frame.fork,
-        limbs.map(({ firstBend }) => firstBend),
-        trunkAtFork * forks.runsOn,
-      ),
-    ],
-    [...trunk.radii, trunkAtFork * forks.closesTo],
+    [...trunk.points, ...trunksEnd.points],
+    [...trunk.radii.slice(0, -1), ...trunksEnd.radii],
     false,
   );
   const trunksWay = way(belowFork, frame.fork);
@@ -566,25 +602,17 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
     const secondBends = ends.map((end, which) =>
       bend(fork, end, 0.55, limb * 1.9 + which * 2.6 + 1.4),
     );
+    const limbsEnd = insideItsLimbs(firstBend, fork, secondBends, limbAtFork, forks);
     run(
-      [
-        pastIt(belowFork, frame.fork, -trunkAtFork * forks.beginsInside),
-        firstBend,
-        fork,
-        closedBetween(firstBend, fork, secondBends, limbAtFork * forks.runsOn),
-      ],
-      [
-        trunkAtFork * AS_THICK_AS_WHAT_IT_LEAVES,
-        ...frame.radii.first.slice(1),
-        limbAtFork * forks.closesTo,
-      ],
+      [trunksEnd.limbsBegin, firstBend, ...limbsEnd.points],
+      [trunkAtFork, ...frame.radii.first.slice(1, -1), ...limbsEnd.radii],
       true,
       setsOut(trunksWay, frame.fork, firstBend),
     );
     ends.forEach((end, which) => {
       run(
-        [pastIt(firstBend, fork, -limbAtFork * forks.beginsInside), secondBends[which], end],
-        [limbAtFork * AS_THICK_AS_WHAT_IT_LEAVES, ...frame.radii.second.slice(1)],
+        [limbsEnd.limbsBegin, secondBends[which], end],
+        [limbAtFork, ...frame.radii.second.slice(1)],
         true,
         setsOut(way(firstBend, fork), fork, secondBends[which]),
       );

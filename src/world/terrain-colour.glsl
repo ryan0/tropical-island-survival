@@ -176,6 +176,8 @@ const float BED_AMONG_LEAVES = 0.2;
 const vec2 BED_FROM_AFAR = vec2(5.0, 14.0);
 // (for an eye above the sea the leaves are gone sooner, so all of it is that much nearer: sea-plants-config.ts)
 const float BED_FROM_ABOVE_SEA = 0.5;
+// How far astray the reef's outline is read, by broad stretches and by clumps (m).
+const vec2 REEF_STRAYS = vec2(12.0, 6.0);
 // The old reef round a coral head begins where the water is this deep, and is all there by the second depth (m).
 const vec2 OLD_REEF_BELOW = vec2(0.45, 1.3);
 
@@ -949,6 +951,14 @@ if (waterDepth > 0.0) {
   // (The reef's cover here, from its picture: how much is high ground, how much bare pavement, how much of a
   // ridge the crest is; and how nearly level the ground is, by the island's own formula.)
   vec4 reefCover = texture2D(uReefCover, xz / REEF_COVER_SPAN + 0.5);
+  // (And as it is a few steps away, now this way and now that: where either is rock there is rock, so that a reef runs
+  // out over the sand in tongues and crumbles into single knobs. By the ground's own shape alone each mound of the
+  // gardens was a smooth oval cut out of paper.)
+  vec2 reefStrays = REEF_STRAYS.x * (vec2(groundNoise(xz * 0.31 + 61.0), groundNoise(xz.yx * 0.31 + 83.0)) - 0.5)
+    + REEF_STRAYS.y * (vec2(groundNoise(xz * 1.3 + 19.0), groundNoise(xz.yx * 1.3 + 47.0)) - 0.5);
+  vec4 reefAstray = texture2D(uReefCover, (xz + reefStrays) / REEF_COVER_SPAN + 0.5);
+  reefCover.r = max(reefCover.r, reefAstray.r);
+  reefCover.a = min(reefCover.a, reefAstray.a);
   float hard = 0.0;         // 0 where the floor is sand, to 1 where it is all rock
   float nearReef = 0.0;     // 0 far from rock, to 1 at its edge and on it: rubble gathers there, and nothing burrows
   float crusted = 0.0;      // how much of the rock is the pounded crest's: paler, and pink with crust
@@ -1018,7 +1028,8 @@ if (waterDepth > 0.0) {
   // head's foot and breaking up into the sand further out. (none beyond the edge of the map)
   vec2 reefUv = xz / REEF_MAP_SPAN + 0.5;
   vec4 reefHere = texture2D(uReefMap, reefUv) * step(abs(reefUv.x - 0.5), 0.49) * step(abs(reefUv.y - 0.5), 0.49);
-  float apron = reefHere.g;
+  // (its edge is as crumbled as the reef's: astray, but for the head's own foot, which stands in it)
+  float apron = max(texture2D(uReefMap, reefUv + reefStrays / REEF_MAP_SPAN).g, smoothstep(0.7, 1.0, reefHere.g));
   if (apron > 0.01) {
     float apronEdge = apron + (groundFbm(xz * 0.9 + 5.0) - 0.5) * 0.8;
     // (None in the shallows by a beach, where the swash keeps the sand moving: a head that stands near the shore

@@ -786,8 +786,8 @@ cloud broken into ripples; at sunset the clouds' bodies slate and only their edg
 over the old in five pairs of five. (The test pictures draw the sky from a picture 1024 dots wide and the page from
 one of 4096: clouds are judged on the page, or with the harness set to the page's width.)
 
-*Clouds again (24 December 2026):* a great cloud over the sea is wider than it is tall, on a flat base. Still to mend: small ones that
-come up in pairs as twin domes.
+*Clouds again (24 December 2026):* a great cloud over the sea is wider than it is tall, on a flat base, a
+heap with low cumulus about its foot (`docs/DECISIONS.md`, 198). High cloud is fibres and never lumps of one size (204).
 
 *Night (19 November 2026):* a full moon that rises out of the sea in the east as the sun
 sets, pale in the dusk with a path of glitter under it, crosses the sky at an even pace, stands high over the

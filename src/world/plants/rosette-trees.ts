@@ -5,7 +5,6 @@ import { createPlantShape, type PlantModel } from './plant-shape';
 import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
 import type { SprigOutline } from './sprig-outlines';
 import {
-  AS_THICK_AS_WHAT_IT_LEAVES,
   closedBetween,
   createWoodRuns,
   frameWood,
@@ -172,7 +171,7 @@ const HELIOTROPE: RosetteTree = {
     forksUp: 0.4,
     radii: { first: [0.2, 0.15, 0.11], second: [0.1, 0.07, 0.04] },
     wanders: 0.22,
-    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
+    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.7 },
     bark: { roundTrunk: 4, roundLimb: 2, metresAlong: 0.42, limbSides: 6 },
   },
   crown: {
@@ -282,7 +281,7 @@ const CORDIA: RosetteTree = {
     forksUp: 0.26,
     radii: { first: [0.165, 0.135, 0.11], second: [0.095, 0.07, 0.048] },
     wanders: 0.42,
-    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
+    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.7 },
     bark: { roundTrunk: 5, roundLimb: 3, metresAlong: 0.32, limbSides: 6 },
   },
   crown: {
@@ -639,6 +638,13 @@ export function groveTreeOld(random: Random, outlines: readonly SprigOutline[]):
 export function groveTreeOldWood(): PlantModel {
   return groveWood(GROVE_OLD);
 }
+
+/**
+ * A limb is so thick where it begins inside the wood it leaves, as a share of that wood's
+ * thickness, and thins to its own once it is out: begun at its own thickness, it stood out of
+ * the end of a pipe, "a visible collar".
+ */
+const AS_THICK_AS_WHAT_IT_LEAVES = 0.96;
 
 /** A grove tree's stems and limbs. */
 function groveWood(shape: GroveShape): PlantModel {

@@ -1070,3 +1070,16 @@ the git tag `build-78`.
     rim, and a dark mantle brightest at its edge. As many triangles as before.
 201. **The lagoon's floor has grain, and its algae grow in tufts** (24 December 2026; `SEA_SANDS_GRAIN`, `FILMS_TUFTS` in `terrain-colour.glsl`). A swimmer saw a soft blur with stains on it that had a coast like a map's. The rock's fine grain was read there already and used for the rock alone: it breaks the stains into
     tufts and gives the sand its grains. Without the rock's cracks, which are its darkest: with them, rippled sand was dried mud. From above the water nothing changes.
+202. **A cauliflower coral's branches are blades, and a bush coral's fingers stand up** (24 December 2026; `branching-coral-shapes.ts`). The first was a heap of round clubs, "potatoes"; the photograph
+    shows thick warty blades turned every way, each with a pale edge where it grows. A branch of the shared builder can be `flattened` now, for no more triangles. The second's fingers sprang from the
+    middle of a dark ball, and it was a sea urchin: each springs from under its own tip.
+203. **A limb is what shows from where it begins** (24 December 2026; `THINS_INSIDE_ITS_LIMBS` in `tree-frames.ts`). The lower wood stayed whole up to its fork and closed bluntly after it: a shoulder
+    stood out where no limb left it, and a square heel under a limb that turned up; and a limb that set out half its own way faced the ground at once, dark over the trunk's pale rim, "a collar". It is
+    whole only where its limbs begin inside it now, and thins from there; they begin as thick as it, nearly along it, and at arm's length with twelve sides. The Cordias, the heliotropes and the
+    pandanus have it alike; the grove's stems, which fork five metres up, keep their own.
+204. **High cloud is fibres** (24 December 2026; `cloud-bake.frag.glsl`). The cirrus was broken all over into lumps of one size, and the sky wore a fishing net. It is the same streaks read again at
+    two finer sizes, three times as long as wide, bent a little by broad noise, and ripples cross it in patches alone. Bent by three times as much it was marbled paper.
+205. **A reef's edge crumbles** (24 December 2026; `REEF_STRAYS` in `terrain-colour.glsl`). From the air the gardens' mounds were smooth ovals with cut-out edges, for sand gives way to rock where the
+    ground is steep, and a mound's foot is a smooth line. The reef's picture and the map of the coral heads are read twice, once a few steps astray by the ground's noise, and there is rock where
+    either has it: tongues and single knobs run out over the sand, as in the drone's photographs. Only ever more rock, so that no sand lies on a slope that cannot hold it. Within 1% on this machine's
+    card.
