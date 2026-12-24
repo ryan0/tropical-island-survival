@@ -132,12 +132,15 @@ const vec2 LOBES_COME = vec2(1.02, 1.5);
 const float LOBES_LENGTHEN = 0.7;
 const float LOBES_ACROSS = 1.8;
 const float LOBES_CHANGE = 0.55;
-float lobeOfMass(float alongCrest, float partWay, float crestStage) {
+// (Where the white rolls down the face it comes down in tongues already, one stretch well before the next: there they are
+// so much of that. Whole, they came on within a metre from one tongue to the next, and cut the foot into square steps.)
+const float ROLLER_LOBES = 0.25;
+float lobeOfMass(float alongCrest, float partWay, float crestStage, float heaviness) {
   float lobeHere = 0.60 * noise(vec2(alongCrest / LOBES_ACROSS, uTime * LOBES_CHANGE + 17.0))
     + 0.40 * noise(vec2(alongCrest * 2.7 / LOBES_ACROSS, uTime * 1.7 * LOBES_CHANGE + 5.0));
   float isLow = 1.0 - smoothstep(FRONT_LIES.x + 0.16, FRONT_LIES.x + 0.46, partWay);
   return mix(LOBES_REACH.x, LOBES_REACH.y, smoothstep(0.2, 0.8, lobeHere)) * isLow
-    * smoothstep(LOBES_COME.x, LOBES_COME.y, crestStage);
+    * mix(ROLLER_LOBES, 1.0, fallsClear(heaviness)) * smoothstep(LOBES_COME.x, LOBES_COME.y, crestStage);
 }
 
 // The lip is not thrown all along at once: here a stretch of it is a little ahead and there one hangs back, and its edge

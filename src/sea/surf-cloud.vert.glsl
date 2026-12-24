@@ -224,7 +224,7 @@ void main() {
   float ofSplash = mix(1.0, inTheSplash(onFront.x, crestStage, heaviness), stoodUp);
   float frontHeight = onFront.y;
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
-  onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
+  onFront.xw += lobeOfMass(alongCrest, partWay, crestStage, heaviness) * vec2(1.0, LOBES_LENGTHEN);
   float depthThere = depthForWhiteAt(crestPoint, texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z);
   float howWhite = mix(whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere), shoreWaveIsWhite(crestStage, MAIN_SWELL_CAN_PLUNGE), onShore);
   float ofWhiteWater = howWhite * smoothstep(ROLLERS_STAND_ON_WHITE.x, ROLLERS_STAND_ON_WHITE.y, howWhite)

@@ -139,7 +139,7 @@ void main() {
 
   // This row on the wave model's own surface. (A clear face rises gently out of the trough far ahead; white water has a
   // blunt foot, and starts there: from the trough it had a pale skirt before it.)
-  float whiteFoot = frontPoint(FRONT_LIES.x, crestStage, heaviness).x + lobeOfMass(alongCrest, FRONT_LIES.x, crestStage);
+  float whiteFoot = frontPoint(FRONT_LIES.x, crestStage, heaviness).x + lobeOfMass(alongCrest, FRONT_LIES.x, crestStage, heaviness);
   float foot = mix(min(FOOT_AHEAD * waveHeight, FOOT_AHEAD_AT_MOST), min(whiteFoot * waveHeight, FOOT_AHEAD_AT_MOST),
     landed * stoodUp);
   float leavesOver = mix(LEAVES_OVER, WHITE_LEAVES_OVER, landed);
@@ -161,7 +161,7 @@ void main() {
   vec4 onFront = frontPoint(partWay, crestStage, heaviness);
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   float frontAhead = onFront.x;
-  onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
+  onFront.xw += lobeOfMass(alongCrest, partWay, crestStage, heaviness) * vec2(1.0, LOBES_LENGTHEN);
   float ofFront = stoodUp * smoothstep(FRONT_LIES.x, FRONT_LIES.x + leavesOver, partWay)
     * step(partWay, FRONT_LIES.y);
   vec2 frontPlace = crestPoint + heading * onFront.x * waveHeight;

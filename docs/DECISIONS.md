@@ -964,3 +964,7 @@ the git tag `build-78`.
     *What the blind rounds said* of 152 to 157 against the build before them, each round by a fresh helper: twelve pairs, seven for the new and four for the old, whose reasons were taken; twelve more, eight and three,
     the three all of the shore; ten of the shore, five and four, which is no preference; and, the shade at dusk made grey, ten late in the day, all ten for the new. (It was made a little lighter after that, at that judge's word, and the shore's
     lip mended: neither was put to a blind round.)
+159. **A foot that comes down in tongues has only a quarter of the lobes** (24 December 2026; `ROLLER_LOBES` in `breaker-front.glsl`). A small lip whose white slides down the face (the second of the five shapes) had square notches in its
+    foot. The lobes that make a landed splash's foot ragged come on within half a stage of the landing, and here one stretch lands well before the next: they were whole on the one and absent on its neighbour a metre away. *Two causes named
+    from reading were wrong:* the bare toe was not the puffs' (brought in at once and low, they hung as smudges under the lip, and left the crest of the reef's ordinary wave a ruled line), and evening out when each stretch lets go left the steps.
+    Each thing that varies along the crest, switched off by itself, showed it in one sheet.
