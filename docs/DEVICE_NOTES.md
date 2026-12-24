@@ -413,6 +413,20 @@ And one part left out in turn, there (golden hour) and swimming in deeper water 
 - The program's own time is 9 ms a frame looking out and 13 looking back at the shore.
 - **To be read again on the build with 120 and 121 in**: the same three recordings, from the same places.
 
+**Read on the phone with 120 to 125 in (1096fad, the same night).** "Much smoother"; and "the major area for optimization is the island
+itself":
+
+| Where | Frames a second | Before (93f622c) |
+|---|---|---|
+| on the shore, looking out | about 45 | 37 to 44 |
+| deeper water, looking out | 55 to 60 | 50 to 60 |
+| deeper water, looking back at the island | 30 to 40 | about 30 |
+| where the waves break, looking out | about 50 | about 45 |
+| on the beach, looking inland | 30 | not read |
+
+**Whatever holds the island costs more than the sea.** What was done about it is in `DECISIONS.md`, 126 to 128. He also means
+the phone to be held sideways later: that view takes in more than twice as much of the island at once, and `card-time.ts --sideways` times it.
+
 ## New on 22 December 2026 and not yet on the phone
 
 - Every leaf's edge by `alphaToCoverage` (`src/world/plants/smooth-edges.ts`): each cut-out plant's shader takes one

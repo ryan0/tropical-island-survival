@@ -24,6 +24,7 @@ import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import type { StandingRoom } from '../standing-room';
 import type { Crown } from '../tree-cover-map';
+import type { SeaReach } from '../../sea/sea-reach';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { wearingRootStubs } from './root-stubs';
 import { inShadeOfLeaves, lightLeavesFromBothSides } from './leaf-light';
@@ -70,6 +71,8 @@ export interface PalmsDependencies {
   sandbank: Point;
   /** Whether a point is inside a rock or within `margin` of one. */
   isInRock: IsInRock;
+  /** How far the sea's surface ever goes from its still level, at a place. */
+  seaReach: SeaReach;
   /** The uniforms every shader shares; the fronds read uTime and uWind when they are first drawn. */
   uniforms: Record<string, IUniform>;
   instanceCells: InstanceCells;
@@ -552,7 +555,8 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   const frondPicture = paintFrondPicture(random, dependencies.maxAnisotropy);
   const frondShape = createFrondShape(fronds.pieces);
   const simplerFrondShape = createFrondShape(fronds.piecesFromAfar);
-  const farthestFrondShape = createFrondShape(fronds.piecesAcrossTheLagoon);
+  const frondShapeAcrossTheLagoon = createFrondShape(fronds.piecesAcrossTheLagoon);
+  const farthestFrondShape = createFrondShape(fronds.piecesOnTheFarShore);
   const frondMaterial = createFrondMaterial(frondPicture, uniforms);
   // A frond's shadow is cut out of its picture as the frond is.
   const frondShadowMaterial = new MeshDepthMaterial({
@@ -684,6 +688,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     mesh.receiveShadow = true;
     instanceCells.split(mesh, {
       kind: 'plants',
+      plantByPlant: { maySeaReach: (x, y, z) => y <= dependencies.seaReach.clearAbove(x, z) },
       reach: trunksReach,
       simpler: { shape: simplerShape, beyond: simplerBeyond, cellSize: trunksCellSize },
       closeUp: { shape: closeUpShape, within: palmsConfig.closeUpWithin },
@@ -695,7 +700,8 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   instanceCells.split(frondMesh, {
     kind: 'plants',
     reach,
-    simpler: { shape: farthestFrondShape, beyond: acrossTheLagoonBeyond, cellSize },
+    simpler: { shape: frondShapeAcrossTheLagoon, beyond: acrossTheLagoonBeyond, cellSize },
+    farther: { shape: farthestFrondShape, beyond: palmsConfig.onTheFarShoreBeyond },
     closeUp: { shape: frondShape, within: simplerBeyond },
   });
 

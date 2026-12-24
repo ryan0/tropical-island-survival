@@ -7,10 +7,10 @@ import {
   type BufferGeometry,
   type Material,
   type Scene,
-  type PerspectiveCamera,
 } from 'three';
 import type { InstanceCells, InstanceKind } from './instance-cells';
 import { withCornersShared } from './shared-corners';
+import type { ViewToSpare } from './view-to-spare';
 
 // A shape too fine to be drawn for every one of a kind (a tussock's every blade) is drawn for
 // the few of them nearest the eye, from a pool of that many: as the eye moves, the pool is
@@ -73,7 +73,7 @@ export interface NearInstances {
     sizeTimes: number,
   ): void;
   /** The pools are filled by where the eye is; of what they hold, what the camera may see is drawn. */
-  update(eyeX: number, eyeZ: number, camera: PerspectiveCamera): void;
+  update(eyeX: number, eyeZ: number, view: ViewToSpare): void;
   /**
    * Each mesh a pool is drawn with, and every place its instances may come to stand at: the
    * matrices of all of its kind, as an instanced mesh holds its own. (What is sorted once by where
@@ -127,13 +127,10 @@ const FILLED_AGAIN_AFTER = 0.2;
 const EASED_EACH_FRAME = 0.15;
 const FILLED_AT_ONCE_BEYOND = 0.5;
 const POOLS_FILLED_A_FRAME = 3;
-// A pool holds the nearest all round the eye, and most of them are not before it: an upright
-// phone sees forty degrees across. Only those in view are handed to the graphics card, with so
-// much to spare on every side, and they are picked out again when the eye has turned or moved
-// by half of that. (All of them were drawn, wherever they stood: a hundred thousand triangles
+// (A pool holds the nearest all round the eye, and most of them are not before it: an upright
+// phone sees forty degrees across. Only those in view are handed to the graphics card,
+// view-to-spare.ts. All of them were drawn, wherever they stood: a hundred thousand triangles
 // and more of a frame, a sixth of it, behind the player's back, 21 December 2026.)
-const TO_SPARE = { turning: (8 * Math.PI) / 180, moving: 0.3 } as const;
-const PICKED_AGAIN_AFTER = { turning: Math.cos(TO_SPARE.turning / 2), moving: 0.15 } as const;
 // Squares are numbered across by so many to a row: far more than an island is squares wide.
 const SQUARES_IN_A_ROW = 4096;
 
@@ -245,42 +242,12 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
     return found === most ? distances[most - 1] / within : 1;
   }
 
-  // How the eye stood when what is in view was last picked out.
-  const pickedFrom = new Vector3(Infinity, Infinity, Infinity);
-  const pickedLooking = new Vector3();
-  const looking = new Vector3();
-  let pickedWithin = 0;
-
-  /** Whether those in view are to be picked out again: the eye has turned, or moved, or sees wider. */
-  function hasViewChanged(camera: PerspectiveCamera): boolean {
-    camera.getWorldDirection(looking);
-    const seesWithin = camera.fov * camera.aspect;
-    if (
-      looking.dot(pickedLooking) > PICKED_AGAIN_AFTER.turning &&
-      camera.position.distanceTo(pickedFrom) < PICKED_AGAIN_AFTER.moving &&
-      seesWithin === pickedWithin
-    ) {
-      return false;
-    }
-    pickedLooking.copy(looking);
-    pickedFrom.copy(camera.position);
-    pickedWithin = seesWithin;
-    return true;
-  }
-
   /** Gives a pool's mesh those of what it holds that the camera may see. */
-  function showThoseInView(pool: Pool, camera: PerspectiveCamera): void {
+  function showThoseInView(pool: Pool, view: ViewToSpare): void {
     const { mesh, heldMatrices, heldColours } = pool;
     const drawnMatrices = mesh.instanceMatrix.array as Float32Array;
     const drawnColours =
       mesh.instanceColor === null ? null : (mesh.instanceColor.array as Float32Array);
-    const seen = camera.matrixWorldInverse.elements;
-    const halfUp = (camera.fov * Math.PI) / 360;
-    const halfAcross = Math.atan(Math.tan(halfUp) * camera.aspect);
-    const cosUp = Math.cos(halfUp + TO_SPARE.turning);
-    const sinUp = Math.sin(halfUp + TO_SPARE.turning);
-    const cosAcross = Math.cos(halfAcross + TO_SPARE.turning);
-    const sinAcross = Math.sin(halfAcross + TO_SPARE.turning);
     let drawn = 0;
     for (let i = 0; i < pool.held; i++) {
       const at = i * NUMBERS_IN_A_MATRIX;
@@ -295,13 +262,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
           Math.hypot(heldMatrices[from], heldMatrices[from + 1], heldMatrices[from + 2]),
         );
       }
-      const reaches = pool.shapeReaches * largest + TO_SPARE.moving;
-      // (from the eye, by its own axes; then how far outside each pair of the view's sides)
-      const across = Math.abs(seen[0] * x + seen[4] * y + seen[8] * z + seen[12]);
-      const up = Math.abs(seen[1] * x + seen[5] * y + seen[9] * z + seen[13]);
-      const ahead = -(seen[2] * x + seen[6] * y + seen[10] * z + seen[14]);
-      if (across * cosAcross - ahead * sinAcross > reaches) continue;
-      if (up * cosUp - ahead * sinUp > reaches) continue;
+      if (!view.maySee(x, y, z, pool.shapeReaches * largest)) continue;
 
       for (let part = 0; part < NUMBERS_IN_A_MATRIX; part++) {
         drawnMatrices[drawn * NUMBERS_IN_A_MATRIX + part] = heldMatrices[at + part];
@@ -391,8 +352,8 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       addPool(near, instancesOf, parts, reach, sizeTimes);
     },
 
-    update(eyeX, eyeZ, camera) {
-      const isPickedAgain = hasViewChanged(camera);
+    update(eyeX, eyeZ, view) {
+      const isPickedAgain = view.hasChanged;
       let filled = 0;
       let hasLeapt = false;
       for (let tried = 0; tried < pools.length; tried++) {
@@ -405,9 +366,9 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
         pool.filledAtX = eyeX;
         pool.filledAtZ = eyeZ;
         filled++;
-        if (!isPickedAgain) showThoseInView(pool, camera);
+        if (!isPickedAgain) showThoseInView(pool, view);
       }
-      if (isPickedAgain) for (const pool of pools) showThoseInView(pool, camera);
+      if (isPickedAgain) for (const pool of pools) showThoseInView(pool, view);
       if (pools.length > 0) firstTried = (firstTried + 1) % pools.length;
       if (filled > 0) {
         // What grows by a pool's reach goes by the least of the pools that share it.

@@ -1,0 +1,365 @@
+import {
+  BufferGeometry,
+  type BufferAttribute,
+  DynamicDrawUsage,
+  Group,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Vector3,
+  type Material,
+} from 'three';
+import { DISSOLVES_OVER, dissolvingByStipple, GOES_ATTRIBUTE } from './dissolving';
+import { withCornersShared } from './shared-corners';
+import type { ViewToSpare } from './view-to-spare';
+
+// A kind of plant that stands far apart (trees, shrubs, palms' trunks: a few hundred on the whole
+// island) is drawn plant by plant. For each shape the kind has there is one mesh, and as the eye
+// moves each is filled again with those of the plants in view that stand as far off as that shape
+// is for, the nearest first.
+//
+// (By squares of ground, as the grasses and the corals are drawn (instance-cells.ts), two plants
+// made a square, and a square was a draw for every part and shape of the kind: five hundred draws
+// looking back at the island from the water. And a whole square took the shape its nearest corner
+// asked for: ten shrubs, none nearer than seven metres, in the shape meant for within seven, and
+// twelve trees as far as 46 m off in the one meant for within 34. 23 December 2026.)
+
+export interface GatheredShapes {
+  full: BufferGeometry;
+  simpler: { shape: BufferGeometry; beyond: number };
+  farther: { shape: BufferGeometry; beyond: number } | null;
+  closeUp: {
+    shape: BufferGeometry;
+    within: number;
+    material?: Material;
+    shadowMaterial?: Material;
+  } | null;
+}
+
+export interface GatheredOptions {
+  /** Which of the mesh's instances: their numbers. */
+  plants: readonly number[];
+  shapes: GatheredShapes;
+  /** How far a plant can reach from its own origin. */
+  reach: number;
+  /** A plant further off than this is not drawn; 0 for no limit. */
+  shownWithin: number;
+}
+
+/** The box the lamp's shadows are drawn in, as it lies now: what stands outside it casts none that shows. */
+export interface ShadowsBox {
+  readonly middle: Vector3;
+  readonly towardsLamp: Vector3;
+  readonly halfWidth: number;
+}
+
+export interface GatheredInstances {
+  meshes: InstancedMesh[];
+  /** Every place one of its plants stands at, as matrices. */
+  places: Float32Array;
+  /**
+   * Picks each plant's shape by how far it stands from `eye`. `shadowsDue`: the box, if this frame
+   * draws the shadows. `seconds`: since the frame before.
+   */
+  update(eye: Vector3, view: ViewToSpare, shadowsDue: ShadowsBox | null, seconds: number): void;
+}
+
+/** One shape's mesh, and how far gone each of the plants it now holds is (dissolving.ts). */
+interface Shown {
+  mesh: InstancedMesh;
+  goes: InstancedBufferAttribute | null;
+  held: number;
+}
+
+const NUMBERS_IN_A_MATRIX = 16;
+const X = 12;
+const Y = 13;
+const Z = 14;
+// The plants are gathered again after so much of the eye's way (m), and at every frame while one
+// of them is changing shape.
+const GATHERED_AGAIN_AFTER = 0.15;
+
+// A plant gives one shape up for the next in so many seconds, through a stipple, once the eye has
+// passed the distance for it. (By the eye's way, as a square of plants does (dissolving.ts), it
+// stood half changed for as long as the eye stood still, and somewhere in view one always did:
+// all that a judge of twelve shuffled pairs had to choose by, 23 December 2026.)
+const CHANGES_IN = 0.6;
+// It takes its nearer shape again only this much nearer (m), or an eye that sways would have it
+// change to and fro.
+const HOLDS_ON_FOR = 0.5;
+// An eye that has gone further than this between two gatherings (m) has leapt: all is as it should
+// be there at once.
+const A_LEAP = 1;
+
+// A plant's shapes by the eye's distance, the nearest first.
+const FULL = 0;
+const SIMPLER = 1;
+const FARTHER = 2;
+
+const goneAt = (from: number, distance: number) =>
+  Math.min(1, Math.max(0, 1 + (distance - from) / DISSOLVES_OVER));
+
+/** Sends the graphics card only so many of an attribute's instances: those now held. */
+function sendFirst(attribute: BufferAttribute, instances: number): void {
+  attribute.updateRange.offset = 0;
+  attribute.updateRange.count = instances * attribute.itemSize;
+  attribute.needsUpdate = true;
+}
+
+/** Draws some of a finished mesh's instances plant by plant. Its meshes are added to `parent`. */
+export function gatherInstances(
+  whole: InstancedMesh,
+  { plants, shapes, reach, shownWithin }: GatheredOptions,
+  parent: Group,
+): GatheredInstances {
+  const count = plants.length;
+  const ofThePlants = (all: ArrayLike<number>, each: number) =>
+    Float32Array.from(
+      { length: count * each },
+      (_, i) => all[plants[Math.floor(i / each)] * each + (i % each)],
+    );
+  const matrices = ofThePlants(whole.instanceMatrix.array, NUMBERS_IN_A_MATRIX);
+  const colours = whole.instanceColor === null ? null : ofThePlants(whole.instanceColor.array, 3);
+
+  function show(
+    shape: BufferGeometry,
+    material: Material | Material[],
+    comesAndGoes: boolean,
+  ): Shown {
+    const corners = withCornersShared(shape);
+    const own = new BufferGeometry();
+    own.attributes = { ...corners.attributes };
+    own.index = corners.index;
+    own.groups = corners.groups;
+    let goes: InstancedBufferAttribute | null = null;
+    if (comesAndGoes) {
+      goes = new InstancedBufferAttribute(new Float32Array(count * 2), 2);
+      goes.setUsage(DynamicDrawUsage);
+      own.setAttribute(GOES_ATTRIBUTE, goes);
+      dissolvingByStipple(material);
+    }
+    const mesh = new InstancedMesh(own, material, count);
+    mesh.name = whole.name;
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    if (colours !== null) {
+      mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
+      mesh.instanceColor.setUsage(DynamicDrawUsage);
+    }
+    mesh.count = 0;
+    mesh.visible = false;
+    mesh.matrixAutoUpdate = false;
+    // (its instances are wherever the eye looks: three.js cannot know its bounds)
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = whole.receiveShadow;
+    mesh.renderOrder = whole.renderOrder;
+    // (its shape object is its own: tools/three-patches-plugin.ts)
+    mesh.userData.keepsItsBindings = true;
+    // (for whoever asks where the kind stands: what the mesh holds is what is in view)
+    mesh.userData.standsAt = matrices;
+    parent.add(mesh);
+    return { mesh, goes, held: 0 };
+  }
+
+  const full = show(shapes.full, whole.material, true);
+  const simpler = show(shapes.simpler.shape, whole.material, true);
+  const farther = shapes.farther === null ? null : show(shapes.farther.shape, whole.material, true);
+  const closeUp =
+    shapes.closeUp === null
+      ? null
+      : show(shapes.closeUp.shape, shapes.closeUp.material ?? whole.material, false);
+  const onScreen = [full, simpler, farther, closeUp].filter((shown): shown is Shown => !!shown);
+
+  // The simpler shape casts every plant's shadow: a shadow's dot on the ground is a hand across.
+  // It is a mesh of its own, for a plant behind the eye casts one too, and is there only for the
+  // frames that draw the shadows; on the screen it is told it has no instances. (three.js 0.128
+  // asks a mesh before and after it is drawn on the screen, and not for a shadow.)
+  let caster: Shown | null = null;
+  if (whole.castShadow) {
+    const casting = show(shapes.simpler.shape, whole.material, false);
+    const { mesh } = casting;
+    // (three.js's types say every mesh has one; most have none)
+    const { customDepthMaterial } = whole as { customDepthMaterial?: Material };
+    if (customDepthMaterial !== undefined) mesh.customDepthMaterial = customDepthMaterial;
+    mesh.castShadow = true;
+    mesh.onBeforeRender = () => {
+      mesh.count = 0;
+    };
+    mesh.onAfterRender = () => {
+      mesh.count = casting.held;
+    };
+    caster = casting;
+  }
+
+  function put(shown: Shown, plant: number, gone: number, takesWhatIsLeft: boolean): void {
+    const { mesh, goes, held } = shown;
+    const from = plant * NUMBERS_IN_A_MATRIX;
+    const to = held * NUMBERS_IN_A_MATRIX;
+    const drawnMatrices = mesh.instanceMatrix.array as Float32Array;
+    for (let i = 0; i < NUMBERS_IN_A_MATRIX; i++) drawnMatrices[to + i] = matrices[from + i];
+    if (colours !== null && mesh.instanceColor !== null) {
+      const drawnColours = mesh.instanceColor.array as Float32Array;
+      for (let i = 0; i < 3; i++) drawnColours[held * 3 + i] = colours[plant * 3 + i];
+    }
+    if (goes !== null) {
+      const eachGoes = goes.array as Float32Array;
+      eachGoes[held * 2] = gone;
+      eachGoes[held * 2 + 1] = takesWhatIsLeft ? 1 : 0;
+    }
+    shown.held++;
+  }
+
+  function handOver({ mesh, goes, held }: Shown): void {
+    mesh.count = held;
+    mesh.visible = held > 0;
+    if (held === 0) return;
+    sendFirst(mesh.instanceMatrix, held);
+    if (mesh.instanceColor !== null) sendFirst(mesh.instanceColor, held);
+    if (goes !== null) sendFirst(goes, held);
+  }
+
+  // The plants, nearest first, and how far off each is. The order is kept from one gathering to the
+  // next, when it is nearly right already.
+  const order = Uint16Array.from({ length: count }, (_, plant) => plant);
+  const distances = new Float32Array(count);
+  function sortByDistance(eye: Vector3): void {
+    for (let plant = 0; plant < count; plant++) {
+      const at = plant * NUMBERS_IN_A_MATRIX;
+      const [x, y, z] = [
+        matrices[at + X] - eye.x,
+        matrices[at + Y] - eye.y,
+        matrices[at + Z] - eye.z,
+      ];
+      distances[plant] = Math.sqrt(x * x + y * y + z * z);
+    }
+    for (let i = 1; i < count; i++) {
+      const plant = order[i];
+      const distance = distances[plant];
+      let place = i;
+      while (place > 0 && distances[order[place - 1]] > distance) {
+        order[place] = order[place - 1];
+        place--;
+      }
+      order[place] = plant;
+    }
+  }
+
+  // What each plant stands as, what it is turning into (the same, for most), and how far it has
+  // turned, from 0 to 1.
+  const standsAs = new Uint8Array(count);
+  const turnsInto = new Uint8Array(count);
+  const turned = new Float32Array(count);
+  // The gathering each was last in view at.
+  const lastInView = new Uint32Array(count);
+  let gathering = 1;
+
+  function shapeAt(distance: number, now: number): number {
+    const holdsOnTo = (shape: number) => (now >= shape ? HOLDS_ON_FOR : 0);
+    if (shapes.farther !== null && distance > shapes.farther.beyond - holdsOnTo(FARTHER)) {
+      return FARTHER;
+    }
+    return distance > shapes.simpler.beyond - holdsOnTo(SIMPLER) ? SIMPLER : FULL;
+  }
+
+  /** Turns a plant towards the shape for its distance: at once if nobody saw it as it was. */
+  function turn(plant: number, distance: number, seconds: number, isAtOnce: boolean): void {
+    const wanted = shapeAt(distance, standsAs[plant]);
+    if (isAtOnce) {
+      standsAs[plant] = wanted;
+      turnsInto[plant] = wanted;
+      return;
+    }
+    if (turnsInto[plant] === standsAs[plant]) {
+      if (wanted === standsAs[plant]) return;
+      turnsInto[plant] = wanted;
+      turned[plant] = 0;
+    }
+    // (back again, if the eye has turned back)
+    turned[plant] += ((wanted === standsAs[plant] ? -1 : 1) * seconds) / CHANGES_IN;
+    if (turned[plant] >= 1) standsAs[plant] = turnsInto[plant];
+    else if (turned[plant] <= 0) turnsInto[plant] = standsAs[plant];
+  }
+
+  const meshFor = (shape: number): Shown =>
+    shape === FULL ? full : shape === FARTHER && farther !== null ? farther : simpler;
+
+  /** Puts one plant in the mesh of its shape, or in two while it turns from one into the other. Gives whether it is turning. */
+  function putAsItStands(plant: number, distance: number, distanceOnMap: number): boolean {
+    const shape = standsAs[plant];
+    // (by its distance on the map, as the mound that stands for it from there on goes: far-shapes.ts)
+    const goneFromSight = shownWithin === 0 ? 0 : goneAt(shownWithin, distanceOnMap);
+    if (goneFromSight > 0) {
+      if (goneFromSight < 1) put(meshFor(shape), plant, goneFromSight, false);
+      return false;
+    }
+    if (turnsInto[plant] !== shape) {
+      put(meshFor(shape), plant, turned[plant], false);
+      put(meshFor(turnsInto[plant]), plant, 1 - turned[plant], true);
+      return true;
+    }
+    const isCloseUp = shape === FULL && shapes.closeUp !== null && distance < shapes.closeUp.within;
+    put(isCloseUp && closeUp !== null ? closeUp : meshFor(shape), plant, 0, false);
+    return false;
+  }
+
+  function gather(eye: Vector3, view: ViewToSpare, seconds: number, hasLeapt: boolean): boolean {
+    sortByDistance(eye);
+    gathering++;
+    for (const shown of onScreen) shown.held = 0;
+    let isAnyTurning = false;
+    for (let i = 0; i < count; i++) {
+      const plant = order[i];
+      const at = plant * NUMBERS_IN_A_MATRIX;
+      const [x, y, z] = [matrices[at + X], matrices[at + Y], matrices[at + Z]];
+      if (!view.maySee(x, y, z, reach)) continue;
+      const wasInView = lastInView[plant] === gathering - 1;
+      lastInView[plant] = gathering;
+      turn(plant, distances[plant], seconds, hasLeapt || !wasInView);
+      const onMap = Math.sqrt((x - eye.x) * (x - eye.x) + (z - eye.z) * (z - eye.z));
+      if (putAsItStands(plant, distances[plant], onMap)) isAnyTurning = true;
+    }
+    for (const shown of onScreen) handOver(shown);
+    return isAnyTurning;
+  }
+
+  /** Those whose shadows fall in the box: seen along the lamp's rays, they stand within it. */
+  function gatherCasters(casting: Shown, { middle, towardsLamp, halfWidth }: ShadowsBox): void {
+    casting.held = 0;
+    // (the box's own axes, across the rays: the first of them level)
+    const level = Math.sqrt(towardsLamp.x * towardsLamp.x + towardsLamp.z * towardsLamp.z) || 1;
+    const [rightX, rightZ] = [towardsLamp.z / level, -towardsLamp.x / level];
+    const upX = towardsLamp.y * rightZ;
+    const upY = towardsLamp.z * rightX - towardsLamp.x * rightZ;
+    const upZ = -towardsLamp.y * rightX;
+    const within = halfWidth + reach;
+    for (let plant = 0; plant < count; plant++) {
+      const at = plant * NUMBERS_IN_A_MATRIX;
+      const x = matrices[at + X] - middle.x;
+      const y = matrices[at + Y] - middle.y;
+      const z = matrices[at + Z] - middle.z;
+      if (Math.abs(x * rightX + z * rightZ) > within) continue;
+      if (Math.abs(x * upX + y * upY + z * upZ) > within) continue;
+      put(casting, plant, 0, false);
+    }
+    handOver(casting);
+  }
+
+  const gatheredFrom = new Vector3(Infinity, Infinity, Infinity);
+  let isAnyTurning = false;
+  return {
+    meshes:
+      caster === null
+        ? onScreen.map(({ mesh }) => mesh)
+        : [...onScreen, caster].map(({ mesh }) => mesh),
+    places: matrices,
+
+    update(eye, view, shadowsDue, seconds) {
+      const gone = eye.distanceTo(gatheredFrom);
+      if (view.hasChanged || isAnyTurning || !(gone < GATHERED_AGAIN_AFTER)) {
+        isAnyTurning = gather(eye, view, seconds, !(gone < A_LEAP));
+        gatheredFrom.copy(eye);
+      }
+      if (caster === null) return;
+      if (shadowsDue === null) caster.mesh.visible = false;
+      else gatherCasters(caster, shadowsDue);
+    },
+  };
+}

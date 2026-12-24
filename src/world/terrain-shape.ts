@@ -16,6 +16,16 @@ const squareSide = config.size / config.squares;
 // half squares.
 const halfCornersAcross = 2 * config.squares + 1;
 
+// From afar at most so many squares a side are drawn as one: a tile must hold a whole number of such blocks.
+const SQUARES_AS_ONE_AT_MOST = 8;
+
+/** A block of ground that is drawn as one: its first corner and its side, in half squares. */
+interface Block {
+  left: number;
+  near: number;
+  side: number;
+}
+
 /** How far across the ground a count of half squares lies, from its middle. */
 function metresAt(halfSquares: number): number {
   return -config.size / 2 + (halfSquares * squareSide) / 2;
@@ -49,9 +59,10 @@ export interface TerrainShape {
   /** Its corners (`position`), where each lies on the grit picture (`uv`), and its triangles. */
   shape: BufferGeometry;
   /**
-   * The same ground in fewer triangles, of the same corners: no square is cut in four but those
-   * on the rim of their tile, which are drawn as they are from near, so that a tile drawn one
-   * way meets a neighbour drawn the other with no gap.
+   * The same ground in fewer triangles, of the same corners: no square is cut in four, and
+   * where it lies nearly flat several are drawn as one; but those on the rim of their tile are
+   * drawn as they are from near, so that a tile drawn one way meets a neighbour drawn the other
+   * with no gap.
    */
   orderFromAfar: number[];
 }
@@ -143,70 +154,119 @@ export function createTerrainShape(groundHeight: GroundHeight): TerrainShape {
     }
   }
 
-  /** The ground's squares, those cut in four that `isCut` says are. */
-  function addSquares(isCut: (row: number, column: number) => boolean): void {
-    /**
-     * A whole square beside a cut one: a fan of triangles round its middle, which takes in the
-     * cut neighbour's corner halfway along the side they share, so that no gap can open there.
-     */
-    function addSquareBesideCutOnes(row: number, column: number): void {
-      const left = 2 * column;
-      const near = 2 * row;
-      const rim = [cornerAt(left, near)];
-      if (isCut(row - 1, column)) rim.push(cornerAt(left + 1, near));
-      rim.push(cornerAt(left + 2, near));
-      if (isCut(row, column + 1)) rim.push(cornerAt(left + 2, near + 1));
-      rim.push(cornerAt(left + 2, near + 2));
-      if (isCut(row + 1, column)) rim.push(cornerAt(left + 1, near + 2));
-      rim.push(cornerAt(left, near + 2));
-      if (isCut(row, column - 1)) rim.push(cornerAt(left, near + 1));
-      const middle = cornerAt(left + 1, near + 1);
+  /**
+   * Adds blocks of ground, each so many half squares a side: a quarter of a square, a square, or
+   * several squares as one. A block with a corner of a smaller neighbour somewhere along its
+   * sides is a fan of triangles round its middle that takes that corner in, so that no gap can
+   * open there.
+   */
+  function addBlocks(blocks: readonly Block[]): void {
+    const placeOf = (halfColumn: number, halfRow: number) =>
+      halfRow * halfCornersAcross + halfColumn;
+    const isACorner = new Set<number>();
+    for (const { left, near, side } of blocks) {
+      isACorner.add(placeOf(left, near)).add(placeOf(left + side, near));
+      isACorner.add(placeOf(left, near + side)).add(placeOf(left + side, near + side));
+    }
+    for (const { left, near, side } of blocks) {
+      const rim: number[] = [];
+      const addToRim = (halfColumn: number, halfRow: number) => {
+        if (isACorner.has(placeOf(halfColumn, halfRow))) rim.push(cornerAt(halfColumn, halfRow));
+      };
+      for (let along = 0; along < side; along++) addToRim(left + along, near);
+      for (let along = 0; along < side; along++) addToRim(left + side, near + along);
+      for (let along = 0; along < side; along++) addToRim(left + side - along, near + side);
+      for (let along = 0; along < side; along++) addToRim(left, near + side - along);
+      if (rim.length === 4) {
+        addSquare(left, near, side);
+        continue;
+      }
+      const middle = cornerAt(left + side / 2, near + side / 2);
       rim.forEach((corner, i) => {
         addTriangle(middle, corner, rim[(i + 1) % rim.length]);
       });
     }
+  }
 
-    for (let row = 0; row < config.squares; row++) {
-      for (let column = 0; column < config.squares; column++) {
-        if (!isDrawn(row, column)) continue;
+  /** One square as blocks: itself, or its four quarters. */
+  const blocksOfSquare = (row: number, column: number, isCut: boolean): Block[] =>
+    isCut
+      ? [
+          { left: 2 * column, near: 2 * row, side: 1 },
+          { left: 2 * column + 1, near: 2 * row, side: 1 },
+          { left: 2 * column, near: 2 * row + 1, side: 1 },
+          { left: 2 * column + 1, near: 2 * row + 1, side: 1 },
+        ]
+      : [{ left: 2 * column, near: 2 * row, side: 2 }];
 
-        if (isCut(row, column)) {
-          for (const [right, far] of [
-            [0, 0],
-            [1, 0],
-            [0, 1],
-            [1, 1],
-          ]) {
-            addSquare(2 * column + right, 2 * row + far, 1);
-          }
-        } else if (
-          isCut(row - 1, column) ||
-          isCut(row, column + 1) ||
-          isCut(row + 1, column) ||
-          isCut(row, column - 1)
-        ) {
-          addSquareBesideCutOnes(row, column);
-        } else {
-          addSquare(2 * column, 2 * row, 2);
-        }
-      }
-    }
-    // The sea floor: one rectangle from the grid's four outermost corners.
+  /** The sea floor: one rectangle from the grid's four outermost corners. */
+  function addSeaFloor(): void {
     const lastRow = cornersAcross * (cornersAcross - 1);
     addTriangle(0, lastRow, cornersAcross - 1);
     addTriangle(lastRow, lastRow + cornersAcross - 1, cornersAcross - 1);
   }
 
-  addSquares(isCutInFour);
+  const blocks: Block[] = [];
+  for (let row = 0; row < config.squares; row++) {
+    for (let column = 0; column < config.squares; column++) {
+      if (isDrawn(row, column)) {
+        blocks.push(...blocksOfSquare(row, column, isCutInFour(row, column)));
+      }
+    }
+  }
+  addBlocks(blocks);
+  addSeaFloor();
 
+  // From afar: the squares on a tile's rim as they are, and within it so many as one as lie nearly flat.
   const squaresToATile = config.tileSide / squareSide;
   const isOnRim = (alongATile: number) => alongATile === 0 || alongATile === squaresToATile - 1;
+  /** Whether so many squares a side may be drawn as one: all are drawn, none on a rim, and no corner of theirs stands off the plain sheet between their four outermost. */
+  function mayBeOne(row: number, column: number, side: number): boolean {
+    const corner = (down: number, across: number) =>
+      heights[(row + down) * cornersAcross + column + across];
+    for (let down = 0; down < side; down++) {
+      for (let across = 0; across < side; across++) {
+        if (isOnRim((row + down) % squaresToATile) || isOnRim((column + across) % squaresToATile))
+          return false;
+        if (!isDrawn(row + down, column + across)) return false;
+      }
+    }
+    for (let down = 0; down <= side; down++) {
+      for (let across = 0; across <= side; across++) {
+        const between =
+          (corner(0, 0) * (side - across) + corner(0, side) * across) * (side - down) +
+          (corner(side, 0) * (side - across) + corner(side, side) * across) * down;
+        const off = corner(down, across) - between / (side * side);
+        if (Math.abs(off) > config.flatFromAfarWithin) return false;
+      }
+    }
+    return true;
+  }
+  const blocksFromAfar: Block[] = [];
+  function addFromAfar(row: number, column: number, side: number): void {
+    if (side === 1) {
+      if (!isDrawn(row, column)) return;
+      const isAtRim = isOnRim(row % squaresToATile) || isOnRim(column % squaresToATile);
+      blocksFromAfar.push(...blocksOfSquare(row, column, isAtRim && isCutInFour(row, column)));
+      return;
+    }
+    if (mayBeOne(row, column, side)) {
+      blocksFromAfar.push({ left: 2 * column, near: 2 * row, side: 2 * side });
+      return;
+    }
+    const half = side / 2;
+    for (const down of [0, half]) {
+      for (const across of [0, half]) addFromAfar(row + down, column + across, half);
+    }
+  }
+  for (let row = 0; row < config.squares; row += SQUARES_AS_ONE_AT_MOST) {
+    for (let column = 0; column < config.squares; column += SQUARES_AS_ONE_AT_MOST) {
+      addFromAfar(row, column, SQUARES_AS_ONE_AT_MOST);
+    }
+  }
   order = orderFromAfar;
-  addSquares(
-    (row, column) =>
-      isCutInFour(row, column) &&
-      (isOnRim(row % squaresToATile) || isOnRim(column % squaresToATile)),
-  );
+  addBlocks(blocksFromAfar);
+  addSeaFloor();
 
   // The grit picture lies across the whole square of ground, as it would across a flat sheet.
   const onGritPicture = new Float32Array((corners.length / 3) * 2);

@@ -119,8 +119,10 @@ export const lifeConfig = {
     hue: [0.07, 0.12],
     saturation: [0.05, 0.22],
     lightness: [0.72, 0.98],
-    /** A body no wider than a child's palm: beyond this it is less than a dot. */
-    seenWithin: 60,
+    /** A body no wider than a child's palm: beyond this it is a dot or two of a phone's screen. */
+    seenWithin: 40,
+    /** Within this it is drawn with every joint and finger; from there on it is a dozen dots across. */
+    finelyWithin: 6,
     /** A crab runs from the player inside this distance. */
     fleeWithin: 4,
     fleeSpeed: 2.4,

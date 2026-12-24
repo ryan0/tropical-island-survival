@@ -7,6 +7,11 @@ export const beachFindsConfig = {
   reachFromHome: 75,
   clearOfRocks: 0.1,
   triesEach: 600,
+  /** The largest reaches this far from its middle; beyond so many metres none is over three dots of a phone's screen. */
+  reach: 0.2,
+  shownWithin: 32,
+  /** They are drawn by squares of ground this many metres a side, each only while it is near enough and in view. */
+  cellSize: 16,
 
   starfish: {
     count: 40,

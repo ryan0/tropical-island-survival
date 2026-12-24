@@ -24,11 +24,12 @@ export interface SeaAsSeen {
 
 /**
  * The sheets of water, all coloured by one shader: the wave mesh over the reef that the vertex
- * shader moves, the open sea beyond it that it moves too, the flat far sea (which is also the calm
- * water of the lagoon), the band along the lagoon's shore that lifts into small waves in a high
- * wind, and the breaker's own mesh, which draws the strip round a breaking wave's crest.
+ * shader moves, the open sea beyond it that it moves too, the flat far sea, the flat lagoon, the
+ * band along the lagoon's shore that lifts into small waves in a high wind, and the breaker's own
+ * mesh, which draws the strip round a breaking wave's crest.
  */
-export type WaterSheet = 'far sea' | 'open sea' | 'wave mesh' | 'lagoon shore band' | 'breaker';
+export type WaterSheet =
+  'far sea' | 'lagoon' | 'open sea' | 'wave mesh' | 'lagoon shore band' | 'breaker';
 
 export interface WaterMaterialsDependencies {
   /** The uniforms every shader shares. */
@@ -57,7 +58,7 @@ export interface WaterMaterials {
   show(isShown: boolean): void;
   /**
    * Has the shader built for what the eye can now meet: the surface from above or from below, and
-   * the white horses of a high wind only in one. (Ryan's phone pays for the length of a shader
+   * what a high wind raises only in one. (Ryan's phone pays for the length of a shader
    * and not only for what of it runs: with the underside, the white horses and the debug colours
    * all in it, and none of them running, a frame took 3 to 6 ms more, 23 December 2026.)
    */
@@ -197,7 +198,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   /** The defines that say what can now be met, and whether each is set. */
   const met = {
     WATER_SEEN_FROM_BELOW: false,
-    WATER_HAS_WHITE_HORSES: false,
+    WATER_IN_HIGH_WIND: false,
     WATER_SHOWS_DEBUG_COLOURS: false,
   };
   function setMet(define: keyof typeof met, isMet: boolean): void {
@@ -211,7 +212,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   }
   function suit({ isEyeUnderWater, wind, showsDebugColours }: SeaAsSeen): void {
     setMet('WATER_SEEN_FROM_BELOW', isEyeUnderWater);
-    setMet('WATER_HAS_WHITE_HORSES', !isEyeUnderWater && wind > waterConfig.whiteHorsesFromWind);
+    setMet('WATER_IN_HIGH_WIND', !isEyeUnderWater && wind > waterConfig.highWindFrom);
     setMet('WATER_SHOWS_DEBUG_COLOURS', !isEyeUnderWater && showsDebugColours);
   }
 
@@ -242,6 +243,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
       const isWaveMesh = sheet === 'wave mesh';
       const isBand = sheet === 'lagoon shore band';
       const isBreaker = sheet === 'breaker';
+      const isLagoon = isBand || sheet === 'lagoon';
+      // (A sheet that lies on another, or close along the sand, is drawn a little towards the eye.)
+      const isDrawnTowardsEye = sheet !== 'far sea' && sheet !== 'lagoon';
       const isMovedByWaves = isWaveMesh || isBreaker || sheet === 'open sea';
       const material = new ShaderMaterial({
         uniforms: { ...uniforms },
@@ -262,12 +266,14 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
             : {}),
           ...((isWaveMesh || isBreaker) && dependencies.isFoamKept ? { WATER_KEEPS_FOAM: '' } : {}),
           ...(isBreaker ? { WATER_IS_BREAKER: '' } : {}),
+          ...(isLagoon ? { WATER_IS_LAGOON: '' } : {}),
+          ...(isDrawnTowardsEye ? { WATER_DRAWN_TOWARDS_EYE: '' } : {}),
         },
         // (Solid: what shows through it is in its own colour, from the picture of what is under the sea.)
         extensions: { derivatives: true },
         fog: false,
         side: DoubleSide,
-        polygonOffset: sheet !== 'far sea',
+        polygonOffset: isDrawnTowardsEye,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -4,
         vertexShader: isBreaker ? breakerVertexShader : isBand ? bandVertexShader : vertexShader,

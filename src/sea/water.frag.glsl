@@ -3,15 +3,15 @@
 // wind, the small waves on the lagoon's beaches, foam round rocks in the surf, the clouds' shadows, haze, and the
 // surface seen from under water.
 //
-// One shader colours five sheets of water (water-materials.ts, water.ts, breaker.ts):
+// One shader colours six sheets of water (water-materials.ts, water.ts, breaker.ts):
 //   the wave mesh             IS_FLAT_SHEET 0, IS_SHORE_BAND 0   the ring round the ocean beach, moved by water.vert.glsl
 //   the open sea              IS_FLAT_SHEET 0, IS_SHORE_BAND 0   the same out past the reef, where no wave breaks
 //   the breaker's own mesh    IS_FLAT_SHEET 0, IS_SHORE_BAND 0   the strip round a breaking wave's crest, moved by
 //                                               breaker.vert.glsl; the wave mesh leaves it out
-//   the far sea               IS_FLAT_SHEET 1, IS_SHORE_BAND 0   flat out to the horizon, with a hole cut for the wave mesh; it is
-//                                               also the calm water of the lagoon
+//   the far sea               IS_FLAT_SHEET 1, IS_SHORE_BAND 0   flat from the wave mesh out to the horizon
+//   the lagoon                IS_FLAT_SHEET 1, IS_SHORE_BAND 0   flat, and ends a little way in under its shore
 //   the lagoon's shore band   IS_FLAT_SHEET 1, IS_SHORE_BAND 1   lifted into small waves in a high wind by lagoon-shore-band.vert.glsl
-// Each is compiled with only what it can show: WATER_STANDS_STEEP for the two meshes whose water can stand steep,
+// Each is compiled with only what it can show: WATER_IS_LAGOON for the last two, WATER_STANDS_STEEP for the two meshes whose water can stand steep,
 // and WATER_IS_BREAKER for the breaker's (the materials' defines); those two read the foam that lies on the sea from
 // the picture of it (WATER_KEEPS_FOAM, foam-picture.ts). All read the ground's height and the
 // shore from pictures (WATER_FLOOR_FROM_PICTURE, WATER_SHORE_FROM_PICTURE), where the formulas were worked out
@@ -61,8 +61,6 @@ uniform vec3 uMoonDirection;
 // The sky's colour overhead and at the horizon.
 uniform vec3 uSkyOverhead;
 uniform vec3 uSkyHorizon;
-// 1 while the lagoon's shore band is shown (in a high wind, with the eye above water).
-uniform float uShoreBandShown;
 // The wind's strength: 0 none, 0.33 low, 0.66 medium, 1 high.
 uniform float uWind;
 // The wake of someone wading or swimming (wake.ts, shaders/shared/wake-shape.glsl): each of his last steps'
@@ -214,13 +212,6 @@ const float WHITECAPS_LEAVE = 0.46;
 // (the picture of ripples holds three typical heights to either side: ripples-picture.ts)
 const float RIPPLES_TYPICAL_HEIGHT = 0.136;
 
-// The hole cut in the far sea for the wave mesh: from this far up the ocean beach to this far short of the mesh's
-// outer edge, a little inside the mesh's own edges (waterConfig.waveMesh.rows: change them together).
-const float FAR_SEA_HOLE_UP_BEACH = 8.6;
-const float FAR_SEA_HOLE_SHORT_OF_EDGE = 4.0;
-// The wave mesh covers so many more of the far sea's rows of dots at the hole's edge, though never more metres than this.
-const float LAST_ROWS_COVERED = 3.0;
-const float LAST_ROWS_COVERED_AT_MOST = 200.0;
 // The lagoon's shore band reaches this far out into the lagoon, a little short of its mesh's last row
 // (waterConfig.lagoonShoreBand.rows: change them together).
 const float BAND_OUT_INTO_LAGOON = 13.0;
@@ -1213,35 +1204,26 @@ void main() {
   float landsWidth = landW(directionFromCentre);
   #endif
 
-  // ---- The far sea's holes, and the lagoon ----
+  // ---- The lagoon, and the gap in it ----
 
-  float inLagoon = 0.0;
-  // (The two meshes the waves move are neither: they are compiled without this.)
-  #ifndef WATER_STANDS_STEEP
-  if (IS_FLAT_SHEET > 0.5) {
-    // (A dot beside a discarded one has no neighbour to tell by how much anything changes from dot to dot, and every picture
-    // it reads is read wrongly: the far sea's last row was dots of dark and pale, a broken line all round the island. So
-    // that row lies where the wave mesh covers it: some dots further in, however many metres those are.)
-    float dotsBreadth = max(length(pixelStepX), length(pixelStepY));
-    float holeOutside = oceanShoreRadius
-      + offshoreOfReefBy(WAVE_MESH_ENDS - FAR_SEA_HOLE_SHORT_OF_EDGE, reefsShare)
-      - min(LAST_ROWS_COVERED * dotsBreadth, LAST_ROWS_COVERED_AT_MOST);
-    float holeInside = oceanShoreRadius - FAR_SEA_HOLE_UP_BEACH;
-    if (distanceFromCentre < holeOutside && distanceFromCentre > holeInside) discard;
-    inLagoon = step(distanceFromCentre, oceanShoreRadius);
-    // The lagoon's shore-wave band (lagoon-shore-band.ts, IS_SHORE_BAND = 1; lagoon-shore-band.vert.glsl lifts it): a strip
-    // of mesh from BAND_UP_BEACH up the lagoon's beaches (and the sandbank's) to BAND_OUT_INTO_LAGOON out, drawn in a
-    // high wind within BAND_SHOWN_WITHIN of the eye. Where it is drawn, the flat sheet leaves a gap for it; and the band
-    // draws nothing outside that.
-    // (landward: metres on the land side of the water's edge, of the lagoon's own shore or of the sandbank's,
-    // whichever is nearer)
-    float landwardOfLagoonShore = distanceFromCentre - oceanShoreRadius + landsWidth;
-    float landwardOfSandbankShore = SANDBANK_RADIUS - length(xz - vec2(sandbankX(), sandbankZ()));
-    float landward = max(landwardOfLagoonShore, landwardOfSandbankShore);
-    float inBand = step(-BAND_OUT_INTO_LAGOON, landward) * step(landward, BAND_UP_BEACH)
-      * step(cameraDistance, BAND_SHOWN_WITHIN) * uShoreBandShown;
-    if (abs(inBand - IS_SHORE_BAND) > 0.5) discard;
-  }
+  #ifdef WATER_IS_LAGOON
+  const float inLagoon = 1.0;
+  // In a high wind small waves stand up on the lagoon's beaches, in a mesh of their own (lagoon-shore-band.ts, IS_SHORE_BAND
+  // = 1; lagoon-shore-band.vert.glsl lifts it): a strip from BAND_UP_BEACH up the beaches (and the sandbank's) to
+  // BAND_OUT_INTO_LAGOON out, drawn within BAND_SHOWN_WITHIN of the eye. Where it is drawn the flat sheet leaves a gap for it;
+  // and the band draws nothing outside that.
+  #ifdef WATER_IN_HIGH_WIND
+  // (landward: metres on the land side of the water's edge, of the lagoon's own shore or of the sandbank's,
+  // whichever is nearer)
+  float landwardOfLagoonShore = distanceFromCentre - oceanShoreRadius + landsWidth;
+  float landwardOfSandbankShore = SANDBANK_RADIUS - length(xz - vec2(sandbankX(), sandbankZ()));
+  float landward = max(landwardOfLagoonShore, landwardOfSandbankShore);
+  float inBand = step(-BAND_OUT_INTO_LAGOON, landward) * step(landward, BAND_UP_BEACH)
+    * step(cameraDistance, BAND_SHOWN_WITHIN);
+  if (abs(inBand - IS_SHORE_BAND) > 0.5) discard;
+  #endif
+  #else
+  const float inLagoon = 0.0;
   #endif
 
   // ---- The foam lying on the sea ----
@@ -1392,7 +1374,7 @@ void main() {
   isLip = vLip.z > 0.0 || vLip.w > 0.05;
   #endif
   bool mayFoam = nearWhiteWater || isLip;
-  #ifdef WATER_HAS_WHITE_HORSES
+  #ifdef WATER_IN_HIGH_WIND
   mayFoam = true;
   #endif
   float foamRoundRocks = 0.0;
@@ -1418,7 +1400,7 @@ void main() {
     foamSmall = detailAt(turnedForSmall(laceFrom) * 0.23 + uTime * vec2(0.031, 0.017),
       turnedForSmall(laceStepX) * 0.23, turnedForSmall(laceStepY) * 0.23);
     foamFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
-    #ifdef WATER_HAS_WHITE_HORSES
+    #ifdef WATER_IN_HIGH_WIND
     {
       windStreaks = detailAt(alongAndLeft(xz, WIND_DIR).yx * WIND_STREAKS_A_METRE + uTime * vec2(0.008, 0.02),
         alongAndLeft(pixelStepX, WIND_DIR).yx * WIND_STREAKS_A_METRE,
@@ -2206,10 +2188,12 @@ void main() {
   // which from high up and far off comes to metres: it then lay on the screen over the land behind the beach
   // and drew the deep there, a dark blue band along the back of every beach. Where the floor under a spot
   // stands that far out of the still sea and yet the picture has deep water behind it, the spot is not the
-  // sea's to draw.
+  // sea's to draw. (The lagoon's flat sheet is drawn where it lies, and leaves out nothing: water-materials.ts.)
+  #ifdef WATER_DRAWN_TOWARDS_EYE
   if (hasFloor > 0.5 && depthRound - liftOverSea < -LAND_NOT_IN_PICTURE_ABOVE && depthBehind > DEEP_OVER_LAND) {
     discard;
   }
+  #endif
 
   // ---- How much the water hides what is under it ----
 
@@ -2274,7 +2258,7 @@ void main() {
   // windFoam: foam lying on the water (the lagoon's shore waves add theirs below); whiteCrests: crests standing up.
   float windFoam = 0.0;
   float whiteCrests = 0.0;
-  #ifdef WATER_HAS_WHITE_HORSES
+  #ifdef WATER_IN_HIGH_WIND
   {
     float sheltered = max(inLagoon, step(reefDistance, FORE_REEF_BEGINS - 2.0));
     float openSeaWhitecaps = smoothstep(FORE_REEF_BEGINS + 5.0, FORE_REEF_BEGINS + 21.0, reefDistance)

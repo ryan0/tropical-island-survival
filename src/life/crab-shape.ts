@@ -47,8 +47,8 @@ function between(from: Triple, to: Triple, share: number, raised = 0): Triple {
   ];
 }
 
-function addBody(mesh: MouldedMesh): void {
-  addBall(mesh, 5, -1, (x, y, z) => {
+function addBody(mesh: MouldedMesh, cuts: number): void {
+  addBall(mesh, cuts, -1, (x, y, z) => {
     const forward = boxed(x, 0.5);
     // (widest at the shoulders, and drawn in under the back to where the legs leave it)
     const wide = BODY.wide * (1 + 0.17 * forward) * (y < 0 ? 1 + 0.3 * y : 1);
@@ -147,9 +147,50 @@ function addEye(mesh: MouldedMesh, side: number): void {
   );
 }
 
+/** The crab from a few steps off, where it is a dozen dots across: its body, its legs bent at the knee, its hands and its eyes. */
+export function createCrabShapeFromAfar(): BufferGeometry {
+  const mesh = createMouldedMesh();
+  addBody(mesh, 2);
+  const sides = 3;
+  for (const side of SIDES) {
+    const onSide = ([x, y, z]: Triple): Triple => [x, y, z * side];
+    for (const { hip, knee, foot } of LEGS) {
+      addBranch(
+        mesh,
+        [
+          { at: onSide(hip), radius: 0.006, paint: THIGH },
+          { at: onSide(knee), radius: 0.0055, paint: times(THIGH, 1.1) },
+          { at: onSide(foot), radius: 0.0018, paint: SHIN },
+        ],
+        sides,
+        1,
+      );
+    }
+    addBranch(
+      mesh,
+      [
+        { at: [0.021, 0.045, side * 0.0115], radius: 0.0035, paint: STALK },
+        { at: [0.021, 0.07, side * 0.0115], radius: 0.0045, paint: EYE },
+      ],
+      sides,
+      2,
+    );
+    const size = side > 0 ? 1 : 0.55;
+    addBall(mesh, 1, -1, (x, y, z) => ({
+      place: [
+        0.053 + 0.008 * size * x,
+        0.022 + 0.014 * size * y,
+        side * (0.027 - 0.012 * size) + 0.021 * size * z,
+      ],
+      paint: CLAW,
+    }));
+  }
+  return finishedMesh(mesh);
+}
+
 export function createCrabShape(): BufferGeometry {
   const mesh = createMouldedMesh();
-  addBody(mesh);
+  addBody(mesh, 5);
   for (const side of SIDES) {
     for (const leg of LEGS) addLeg(mesh, side, leg);
     addEye(mesh, side);

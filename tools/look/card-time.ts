@@ -1,6 +1,6 @@
 // Times whole frames on this machine's own graphics card, builds against each other.
 //
-//   node tools/look/card-time.ts '<views>' <name>=<index.html> <name>=<index.html> ... [--turns 8]
+//   node tools/look/card-time.ts '<views>' <name>=<index.html> <name>=<index.html> ... [--turns 8] [--sideways]
 //
 // <views> is JSON, as frame-by-kind.ts takes it: [{ "name": "hedge",
 // "pose": [7.2, 1.7, 154.6, 0, -0.25], "aboveGround": true }, ...]. Give the first build twice, under
@@ -33,8 +33,10 @@ const ON_THE_CARD = [
   '--ignore-gpu-blocklist',
   '--enable-gpu',
 ];
-// An upright phone's page, at the sharpness the island is drawn at on one.
-const PHONE = { width: 412, height: 860 };
+// An upright phone's page, at the sharpness the island is drawn at on one; or, with --sideways, the
+// same phone held across, which sees more than twice as much of the island at once.
+const UPRIGHT = { width: 412, height: 860 };
+const SIDEWAYS = { width: 860, height: 412 };
 const PHONES_SHARPNESS = 1.5;
 const FIELD_OF_VIEW = 72;
 const MILLISECONDS_A_TURN = 400;
@@ -48,12 +50,16 @@ interface TimedView {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { turns: { type: 'string', default: '8' } },
+  options: {
+    turns: { type: 'string', default: '8' },
+    sideways: { type: 'boolean', default: false },
+  },
 });
 const [viewsAsJson, ...named] = positionals;
 if (named.length === 0) throw new Error('say which views, as JSON, and which builds, as name=page');
 const views = JSON.parse(viewsAsJson) as TimedView[];
 const turns = Number(values.turns);
+const PHONE = values.sideways ? SIDEWAYS : UPRIGHT;
 
 /** Runs in the page: draws frames for so long, one after another, and gives the card's time for each (ms). */
 async function drawAndTime([milliseconds, heldBack, { width, height }, sharpness]: readonly [

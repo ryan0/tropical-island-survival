@@ -41,8 +41,6 @@ export type SharedUniforms = Record<string, IUniform> &
     /** 1 when the camera is under water, and the water's own colour there. */
     uUnderWater: { value: number };
     uUnderWaterColour: { value: Color };
-    /** 1 while the lagoon's shore-wave band is shown. */
-    uShoreBandShown: { value: number };
     /**
      * A debug switch: 0 normal, 1 waves off, 2 no falling lip, 3 plain water colour, 4 the sea
      * floor's pictures drawn on the water, 5 the sea drained (SEA_DRAINED), to see its floor.
@@ -161,7 +159,6 @@ export function createSharedUniforms(
     uTime: { value: 0 },
     uSeaLevel: { value: 0 },
     uUnderWater: { value: 0 },
-    uShoreBandShown: { value: 0 },
     uDebugMode: { value: 0 },
     uUnderWaterColour: { value: new Color() },
     uDetail: { value: detailTexture },

@@ -7,6 +7,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { mix, smoothstep } from '../core/maths';
+import type { ShadowsBox } from '../world/gathered-instances';
 import { lightsConfig } from './lights-config';
 
 export interface LightsDependencies {
@@ -48,6 +49,8 @@ export interface Lights {
   redrawShadowsFinely(isFine: boolean): void;
   /** How many times the shadows' picture has been asked to be drawn afresh, for the debug panel. */
   readonly timesShadowsDrawn: number;
+  /** The box the shadows are drawn in, as it was when they last were. */
+  readonly shadowsBox: ShadowsBox;
 }
 
 const { shadows, hemisphere, sun, moon: moonConfig } = lightsConfig;
@@ -261,6 +264,13 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
     },
     get timesShadowsDrawn() {
       return timesShadowsDrawn;
+    },
+    shadowsBox: {
+      middle: drawnBoxMiddle,
+      towardsLamp: drawnLampDirection,
+      get halfWidth() {
+        return drawnHalfWidth;
+      },
     },
   };
 }

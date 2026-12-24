@@ -5,6 +5,7 @@
 /** As much of a three.js object as the tests read (scene-state.spec.ts). */
 interface SceneObject {
   type: string;
+  name: string;
   visible: boolean;
   matrixWorld: { elements: number[] };
   /** Many copies of one shape: how many are drawn, where each is and its colour. */

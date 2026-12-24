@@ -73,14 +73,18 @@ function findSpecimen([kind, nearX, nearZ, lowerThan]: readonly [
       count: number;
       position: { x: number; y: number; z: number };
       instanceMatrix: { array: ArrayLike<number> };
+      userData: { standsAt?: ArrayLike<number> };
     };
-    // (a square's simpler shape shares its full shape's instances: counted once)
-    if (mesh.isInstancedMesh !== true || mesh.name !== kind || seen.has(mesh.instanceMatrix))
-      return;
-    seen.add(mesh.instanceMatrix);
-    const matrices = mesh.instanceMatrix.array;
-    ofSoMany += mesh.count;
-    for (let i = 0; i < mesh.count; i++) {
+    if (mesh.isInstancedMesh !== true || mesh.name !== kind) return;
+    // (a kind drawn plant by plant holds those in view, and says where all of it stands; a square's
+    // simpler shape shares its full shape's instances: each counted once)
+    const { standsAt } = mesh.userData;
+    const matrices = standsAt ?? mesh.instanceMatrix.array;
+    const plants = standsAt === undefined ? mesh.count : standsAt.length / 16;
+    if (seen.has(matrices)) return;
+    seen.add(matrices);
+    ofSoMany += plants;
+    for (let i = 0; i < plants; i++) {
       const at = i * 16;
       const x = matrices[at + 12] + mesh.position.x;
       const z = matrices[at + 14] + mesh.position.z;

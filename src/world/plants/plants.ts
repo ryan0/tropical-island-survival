@@ -389,6 +389,9 @@ const LEAF_CUTOFF = 0.5;
 export function createPlants(dependencies: PlantsDependencies): Plants {
   const { groundHeight, landmarks, isletZones, isInRock, instanceCells, photographs } =
     dependencies;
+  /** Whether the sea may reach the foot of what stands at a place (the still sea lies at 0). */
+  const maySeaReach = (x: number, y: number, z: number) =>
+    y <= dependencies.seaReach.clearAbove(x, z);
   const { standingRoom } = dependencies;
   // (each kind's own stream, set as its planting begins: its rule and its colours draw from it)
   let random: Random = dependencies.randomFor('before any');
@@ -1878,6 +1881,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       }
       instanceCells.split(mesh, {
         kind: 'plants',
+        plantByPlant: { maySeaReach },
         reach: config.reach,
         shownWithin: config.shownWithin,
         cellSize: config.cellSize,

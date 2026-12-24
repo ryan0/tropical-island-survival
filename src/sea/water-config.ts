@@ -13,12 +13,17 @@ export const waterConfig = {
    * Where each sheet stands in the order things are drawn (three.js's renderOrder): the sea is solid and
    * comes before the land, the plants and the sky, so that the card colours none of what it hides. (Drawn
    * after them, as it was until 23 December 2026, all the ground under the waves was coloured first
-   * and then covered: a tenth to a fifth of a frame at the shore.) The wave mesh covers the far sea's
-   * last rows, and the breaker's the edge of the hole the wave mesh leaves for it.
+   * and then covered: a tenth to a fifth of a frame at the shore.) The wave mesh covers the edges of the far
+   * sea and the lagoon, and the breaker's the edge of the hole the wave mesh leaves for it.
    */
-  drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoonShoreBand: -1 },
+  drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoon: -2, lagoonShoreBand: -1 },
 
-  /** White horses begin at this wind (0 to 1). */
+  /**
+   * From this wind (0 to 1) small waves stand up on the lagoon's beaches, in a mesh of their own
+   * (`lagoonShoreBand`), and the sea's shader is built with what a high wind raises.
+   */
+  highWindFrom: 0.705,
+  /** White horses begin at this wind: no lower than `highWindFrom`. */
   whiteHorsesFromWind: 0.74,
 
   /**
@@ -33,7 +38,26 @@ export const waterConfig = {
    * far as the camera sees (stage.ts), with an edge of so many sides. (It was a square, and from
    * high up the horizon had a corner in it.)
    */
-  farSea: { radius: 6800, sides: 64 },
+  /** The sea that no wave moves the mesh of: the far sea and the lagoon (flat-sea.ts). */
+  flatSea: {
+    /** Columns round the atoll. */
+    columns: 320,
+    /** Both go on this far under the wave mesh's edges, so that nothing shows between: at its inner edge and its outer. */
+    underWaveMesh: { upTheBeach: 8.6, shortOfOuterEdge: 4 },
+    farSea: {
+      /** Out to the horizon: from anywhere round the atoll it ends inside the sky's dome (sky-dome.ts). */
+      radius: 6400,
+      /** Its rows, so many metres out from the wave mesh, that no triangle near the eye is a sliver. */
+      rowsBeyondWaveMesh: [1200, 260, 60],
+    },
+    lagoon: {
+      /** Ground this far above the sea hides it from every side (m): it is looked for every so many metres, from the ocean's side. */
+      hiddenByGroundAbove: 0.6,
+      lookedForEvery: 1,
+      goesOnUnderShore: 1.5,
+      rowsAtShareOfReach: [1, 0.8, 0.5, 0.2, 0],
+    },
+  },
 
   waveMesh: {
     /** The ring is cut round the atoll into this many sectors... */
@@ -118,8 +142,6 @@ export const waterConfig = {
   },
 
   lagoonShoreBand: {
-    /** It is shown only while the wind is stronger than this: in a high wind. */
-    shownAboveWind: 0.705,
     /**
      * A piece is drawn only while the eye is within this distance of its bounds. water.frag.glsl
      * leaves the gap for the band in the flat sea within the same distance: change them together.

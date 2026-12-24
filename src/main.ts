@@ -92,6 +92,7 @@ import { createSeaReach } from './sea/sea-reach';
 import { createSeaState } from './sea/sea-state';
 import { createInstanceCells } from './world/instance-cells';
 import { createNearInstances } from './world/near-instances';
+import { createViewToSpare } from './world/view-to-spare';
 import { createStandingRoom } from './world/standing-room';
 import { createKeptGroundHeight } from './world/kept-ground-height';
 import { createIslandShape } from './world/island-shape';
@@ -160,6 +161,7 @@ const clouds = createClouds({
 });
 const instanceCells = createInstanceCells(scene);
 const nearInstances = createNearInstances(scene, instanceCells);
+const viewToSpare = createViewToSpare();
 const standingRoom = createStandingRoom();
 const dayCycle = createDayCycle();
 const skyLight = createSkyLight();
@@ -280,6 +282,7 @@ const palms = createPalms({
   isletZones,
   sandbank: island.sandbank,
   isInRock: rocks.isInRock,
+  seaReach,
   uniforms,
   instanceCells,
   maxAnisotropy,
@@ -333,7 +336,7 @@ createTouchShades({
   uniforms,
 });
 createBeachFinds({
-  scene,
+  instanceCells,
   randomStream,
   groundHeight: island.groundHeight,
   isInRock: rocks.isInRock,
@@ -682,7 +685,7 @@ const glareFrame: SunGlareFrame = {
   viewWidth: 0,
   viewHeight: 0,
 };
-const waterFrame: WaterFrame = { player: player.position, wind: 0, isCameraUnderWater: false };
+const waterFrame: WaterFrame = { wind: 0, isCameraUnderWater: false };
 const eyeLooks = new Vector3();
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
 const shapesChosenFrom = new Vector3();
@@ -819,14 +822,15 @@ function frame(now: number): void {
   waterMaterials.suit(seaAsSeen);
   foamPicture?.update(Math.atan2(camera.position.z, camera.position.x));
   drawSwash?.();
-  uniforms.uShoreBandShown.value = water.isBandShown ? 1 : 0;
 
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
   breaker.chooseDetail(shapesChosenFrom);
-  instanceCells.update(shapesChosenFrom, renderer.shadowMap.needsUpdate);
-  nearInstances.update(shapesChosenFrom.x, shapesChosenFrom.z, camera);
+  viewToSpare.update(camera);
+  const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
+  instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);
+  nearInstances.update(shapesChosenFrom.x, shapesChosenFrom.z, viewToSpare);
 
   underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
   underWaterPictureFrame.isSeaDrained = isSeaDrained;
@@ -866,7 +870,9 @@ function frame(now: number): void {
   }
   requestAnimationFrame(frame);
 }
-underWaterPicture.sortScene(nearInstances.placesOfEach);
+underWaterPicture.sortScene(
+  new Map([...nearInstances.placesOfEach, ...instanceCells.placesOfEach]),
+);
 // (Every shader is asked for now, so that none is waited for as it is first met in play.)
 startShaders(renderer, scene, camera);
 waterMaterials.buildForAll((isWaters) => {

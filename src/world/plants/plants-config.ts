@@ -404,7 +404,7 @@ export const plantsConfig = {
       ground: [1.25, 9],
       reach: 3.5,
       shownWithin: 170,
-      simplerBeyond: 20,
+      simplerBeyond: 22,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the shrubs at hand)
       cellSize: 14,
@@ -436,7 +436,7 @@ export const plantsConfig = {
       // have no hedge near.)
       shownWithin: 45,
       // (its simpler shape is a fifteenth of its triangles, and at ten paces it is as good)
-      simplerBeyond: 10,
+      simplerBeyond: 13,
       castsShadow: true,
       cellSize: 14,
       closeUpWithin: 6,
@@ -452,7 +452,7 @@ export const plantsConfig = {
       reach: 7,
       shownWithin: 420,
       // (its crown of leaves along shoots is half as many triangles again as the one it replaced)
-      simplerBeyond: 34,
+      simplerBeyond: 38,
       fartherBeyond: 62,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
@@ -495,7 +495,7 @@ export const plantsConfig = {
       ground: [1.8, 10],
       reach: 2,
       shownWithin: 70,
-      simplerBeyond: 14,
+      simplerBeyond: 17,
       castsShadow: true,
     },
     /** A dried palm frond lying under the trees. */
@@ -534,7 +534,7 @@ export const plantsConfig = {
       ground: [1.0, 8],
       reach: 2.5,
       shownWithin: 70,
-      simplerBeyond: 11,
+      simplerBeyond: 14,
       // (tried casting shadows, 6 December 2026: the shadows' picture is too coarse to put a leaf's
       // shade on the sand a finger under it)
       castsShadow: false,
@@ -548,7 +548,7 @@ export const plantsConfig = {
       ground: [1.5, 8],
       reach: 2.5,
       shownWithin: 70,
-      simplerBeyond: 11,
+      simplerBeyond: 14,
       castsShadow: false,
     },
     /** Lumps of coral rock washed up on the beach. */

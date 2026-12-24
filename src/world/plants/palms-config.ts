@@ -371,6 +371,7 @@ export const palmsConfig = {
     piecesFromAfar: 6,
     /** And fewer yet across the lagoon, and in every palm's shadow. (Of three pieces, a frond against the sky was bent like a knee.) */
     piecesAcrossTheLagoon: 4,
+    piecesOnTheFarShore: 2,
     /**
      * Four tiers, frond by frond in turn: a spear and young fronds standing up, bright; the
      * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk. `arch` is
@@ -493,6 +494,8 @@ export const palmsConfig = {
   /** Palms are drawn with their simpler shapes from this distance on, and their fronds simpler yet from the second. */
   simplerBeyond: 31,
   acrossTheLagoonBeyond: 75,
+  /** And simplest from here on, where a frond is some 25 dots of a phone's screen long. */
+  onTheFarShoreBeyond: 150,
   /** A trunk is drawn with its shape for close up within this far: far enough that the change of outline is small. */
   closeUpWithin: 9,
   /**

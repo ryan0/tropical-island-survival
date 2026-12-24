@@ -86,7 +86,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`docs/ROADMAP.md`, "Ryan's notes on the first sitting"). What is drawn finer near the eye must be the
   same plant as what is drawn further off, and must come and go by degrees, never at once: a square
   of plants changes shape, and comes and goes, through a stipple over three metres
-  (`src/world/dissolving.ts`); what is drawn for the nearest of a kind grows by how far its pool
+  (`src/world/dissolving.ts`), and a tree or a shrub by itself in half a second; what is drawn for the nearest of a kind grows by how far its pool
   reaches (`src/world/near-instances.ts`); beyond where a bush is shown as itself it stands as a mound
   (`src/world/plants/far-shapes.ts`), and a tall tree from 62 m is pairs of its own sprigs (`docs/DECISIONS.md`, 99). A still cannot show a swap: what a step changes at once is
   measured by walking the eye (`tools/look/walk-changes.ts`), and what changes by degrees is looked at in a walk up to the thing, a picture every half metre (`tools/look/walk-up.ts`): five pairs of stills passed a grass whose far
@@ -94,7 +94,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
   photographs"). What is drawn by the hundred has its
   corners shared, its cards cut to their leaves, and stands in small squares, and of the nearest things only
-  those in view are drawn (`docs/DECISIONS.md`, 51); squares out of reach are hidden by the block, for three.js
+  those in view are drawn (`docs/DECISIONS.md`, 51); trees, shrubs and trunks, which stand further apart, are drawn plant
+  by plant, each in the shape for its own distance (`src/world/gathered-instances.ts`; 126, 127); squares out of reach are hidden by the block, for three.js
   goes through every object in the scene at every drawing (58); a plant's room is still measured by its cards uncut, so
   that cutting them moves nothing. What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`),
   builds are timed against each other on this machine's own card (`tools/look/card-time.ts`), and a saving is

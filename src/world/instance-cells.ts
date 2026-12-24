@@ -17,7 +17,9 @@ import {
   setGoes,
 } from './dissolving';
 import { mix, smoothstep } from '../core/maths';
+import { gatherInstances, type GatheredInstances, type ShadowsBox } from './gathered-instances';
 import { withCornersShared } from './shared-corners';
+import type { ViewToSpare } from './view-to-spare';
 import { cutHardForNow } from './plants/smooth-edges';
 
 // three.js draws an instanced mesh in full, on screen or not, in the picture and again in the
@@ -76,6 +78,12 @@ export interface SplitOptions {
    * parts of them that come and go together: then only what is really close gets the finest shape.
    */
   sharedSquares?: SharedSquares | null;
+  /**
+   * For a kind that stands far apart and has a simpler shape: it is not cut into squares, but
+   * drawn plant by plant (gathered-instances.ts), those the sea may reach apart from the rest,
+   * so that these are not drawn into the picture of what is under it.
+   */
+  plantByPlant?: { maySeaReach: (x: number, y: number, z: number) => boolean } | null;
   /** A square nearer than this is not drawn: another shape stands for it there, and goes out as this one comes in. */
   shownBeyond?: number;
   /**
@@ -98,10 +106,21 @@ export interface InstanceCells {
   split(mesh: InstancedMesh, options: SplitOptions): InstancedMesh[];
   /**
    * Picks the full shape, the simpler shape or nothing for every square, by its distance.
-   * `areShadowsDue`: whether the frame about to be drawn draws the shadows afresh, for which
-   * the squares that cast them with their simpler shapes have those brought out.
+   * `shadowsDue`: the box of the lamp's shadows if the frame about to be drawn draws them afresh,
+   * for which what casts them with its simpler shape has that brought out. `seconds`: since the
+   * frame before.
    */
-  update(cameraPosition: Vector3, areShadowsDue: boolean): void;
+  update(
+    cameraPosition: Vector3,
+    view: ViewToSpare,
+    shadowsDue: ShadowsBox | null,
+    seconds: number,
+  ): void;
+  /**
+   * Each mesh that is drawn plant by plant, and every place its plants stand at, as matrices: what
+   * it holds itself is what is in view.
+   */
+  readonly placesOfEach: ReadonlyMap<InstancedMesh, Float32Array>;
   /** A debug switch: draws a whole kind of thing, or leaves it out of the picture and the shadows. */
   show(kind: InstanceKind, isShown: boolean): void;
   isShown(kind: InstanceKind): boolean;
@@ -193,6 +212,8 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   // Only the squares that change with distance; the rest are left to three.js.
   const blocks = new Map<string, Block>();
   const meshesOfKind: Record<InstanceKind, InstancedMesh[]> = { plants: [], rocks: [], coral: [] };
+  const gathered: GatheredInstances[] = [];
+  const placesOfEach = new Map<InstancedMesh, Float32Array>();
   const kindsLeftOut = new Set<InstanceKind>();
   const namesLeftOut = new Set<string>();
   const stippled = new Set<Material>();
@@ -359,11 +380,44 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = !isOnScreen;
   }
 
+  /** Has a kind drawn plant by plant: those the sea may reach, and the rest. */
+  function gather(
+    whole: InstancedMesh,
+    { reach, shownWithin = 0, farther = null, closeUp = null }: SplitOptions,
+    simpler: SimplerShape,
+    maySeaReach: (x: number, y: number, z: number) => boolean,
+  ): InstancedMesh[] {
+    const places = whole.instanceMatrix.array;
+    const inTheSea: number[] = [];
+    const onLand: number[] = [];
+    for (let i = 0; i < whole.count; i++) {
+      const at = i * NUMBERS_IN_A_MATRIX;
+      const isReached = maySeaReach(places[at + X], places[at + Y], places[at + Z]);
+      (isReached ? inTheSea : onLand).push(i);
+    }
+    return [inTheSea, onLand].flatMap((plants) => {
+      if (plants.length === 0) return [];
+      const shapes = { full: whole.geometry, simpler, farther, closeUp };
+      const group = gatherInstances(whole, { plants, shapes, reach, shownWithin }, squares);
+      gathered.push(group);
+      for (const mesh of group.meshes) placesOfEach.set(mesh, group.places);
+      for (const material of [whole.material].flat()) stippled.add(material);
+      return group.meshes;
+    });
+  }
+
   return {
+    placesOfEach,
+
     split(whole, options) {
       const { kind, reach, shownWithin = 0, cellSize: side, simpler = null } = options;
       const { closeUp = null, farther = null, sharedSquares = null } = options;
-      const { shownBeyond = 0, shareFromAboveSea = 1 } = options;
+      const { shownBeyond = 0, shareFromAboveSea = 1, plantByPlant = null } = options;
+      if (plantByPlant !== null && simpler !== null) {
+        const meshes = gather(whole, options, simpler, plantByPlant.maySeaReach);
+        meshesOfKind[kind].push(...meshes);
+        return meshes;
+      }
       const cellSize = simpler?.cellSize ?? side ?? sharedSquares?.side ?? USUAL_CELL_SIZE;
       const matrices = whole.instanceMatrix.array as Float32Array;
       const colours =
@@ -545,7 +599,9 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       return made;
     },
 
-    update(cameraPosition, areShadowsDue) {
+    update(cameraPosition, view, shadowsDue, seconds) {
+      for (const group of gathered) group.update(cameraPosition, view, shadowsDue, seconds);
+      const areShadowsDue = shadowsDue !== null;
       for (const block of blocks.values()) {
         const isNear = cameraPosition.distanceTo(block.middle) < block.reach;
         block.group.visible = isNear;

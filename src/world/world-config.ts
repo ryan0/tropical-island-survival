@@ -158,6 +158,8 @@ export const worldConfig = {
      * from the eye (m) is drawn in its coarser triangles (terrain-shape.ts).
      */
     coarserBeyond: 90,
+    /** There, squares are drawn as one where none of their corners is further than this out of one sheet (m). */
+    flatFromAfarWithin: 0.15,
     /** The sea floor beyond the reef: the lowest the island's shape goes. */
     seaFloor: -30.49,
     /** Dots along each side of the grit picture, and how many times it repeats across the ground. */

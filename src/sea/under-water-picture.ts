@@ -137,6 +137,14 @@ export function staysUnderTheSea(thing: Object3D): void {
 }
 
 /**
+ * Says of a thing that moves that it keeps to the land: it is not drawn into the picture, and not
+ * at all for an eye under the water.
+ */
+export function staysOnLand(thing: Object3D): void {
+  thing.userData.staysOnLand = true;
+}
+
+/**
  * Has what a material draws coloured at a point inside each of its triangles, and never past their
  * edges. (A dot that a triangle only touches is otherwise coloured as the triangle would be at the
  * dot's middle, were it so large. The picture's dots are larger than many a coral's branch, and what
@@ -388,11 +396,12 @@ export function createUnderWaterPicture(
         const isSquareOfInstances = thing instanceof InstancedMesh && !thing.matrixAutoUpdate;
         const mayStandAt = comeAndGo.get(thing);
         const isClear =
-          mayStandAt !== undefined
+          thing.userData.staysOnLand === true ||
+          (mayStandAt !== undefined
             ? areAllPlacesClearOfSea(mayStandAt, seaLevel, seaReach)
             : isSquareOfInstances
               ? areAllClearOfSea(thing, seaLevel, seaReach)
-              : isClearOfSea(thing, seaLevel);
+              : isClearOfSea(thing, seaLevel));
         if (takesNoFog(thing.material)) {
           thing.layers.set(NOT_IN_PICTURE);
         } else if (isClear) {

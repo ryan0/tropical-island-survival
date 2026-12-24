@@ -47,7 +47,7 @@ the git tag `build-78`.
     for both (`wave-timing/timing.glsl`); the shapes are written in each, and a test compares them on the GPU.
 11. **Water is three meshes sharing one shader.** A flat far sea with holes cut in the shader; a ring of wave mesh
     round the atoll in 16 sectors of three tiles with three levels of detail; a strip along the lagoon shore that is lifted only
-    in a high wind [38_water.js].
+    in a high wind [38_water.js]. (Since 129 the flat sea is two sheets, and has no holes.)
 12. **Shade it if it is flat, model it if it has height.** Ripples, swell lines far out, whitecaps and the lagoon's
     medium-wind waves are shading. Anything that must occlude or show a silhouette is mesh.
 13. **Whitecaps are drawn as crests that stand up**, not as flat foam. Flat foam is invisible from a beach beyond
@@ -824,3 +824,23 @@ the git tag `build-78`.
     eye, in the builds before 120 and after it alike, and none in a thousand with the eye still or moved within one page. Cleared to pink, the thread was pink; cleared
     to black, a dark line on the sea. In the new colour the same thread is 15 of 255 off its neighbours where it was 30. Why the card does it is not known,
     nor whether the phone does. A picture that needs a colour of its own behind it sets it (`under-water-picture.ts`, `clouds.ts`).
+126. **A kind that stands far apart is drawn plant by plant, and not by squares** (23 December 2026; `world/gathered-instances.ts`, for the trees, the shrubs
+    and the palms' trunks). With the sea made cheaper, the phone read 30 frames a second looking inland and 30 to 40 looking back at the island. Counted, 516
+    draws looked back at the island, for a square was a draw for each part and shape of its kind, and two trees made a square; and a square takes the shape its
+    nearest corner asks for, so that ten shrubs, none nearer than 7 m, stood in the shape for within 7. Now each shape has one mesh, filled with the plants in
+    view as the eye moves, nearest first, each in the shape for its own distance. The shadows have a mesh of their own, there only in the frames that draw
+    them, for a plant behind the eye casts one too. What stands close together (grass, fallen leaves, fronds, coral) stays in squares (51, 58).
+    *What the mesh holds is what is in view*: whoever asks where a kind stands reads `userData.standsAt`.
+127. **A plant changes its shape in six tenths of a second, and not over a stretch of the eye's way** (23 December 2026; `CHANGES_IN`). By the way, as a
+    square does, it stood half changed, in a stipple, for as long as the player stood still, and some plant in view always did: in twelve
+    shuffled pairs, eight could not be told apart and the other four were chosen by whose stipple was the smaller. By time, a view that is
+    stood and looked at has none, and what a tenth of a metre's step changes fell by a third (`walk-changes.ts`).
+128. **What nobody can see is not drawn** (23 December 2026). Every shell and starfish of the beaches was drawn at any distance, and the crabs, a dot or two tall across
+    the lagoon, in their full shape; both twice, for the picture of what is under the sea had them too. The finds now stand in squares out to 32 m, a crab
+    has a plain shape beyond 6 m and none beyond 40, and neither is ever in the sea's picture. The ground from afar was a triangle pair for every 2 m, flat or not:
+    squares that lie within 15 cm of one plane are now one, up to eight a side, a third fewer triangles.
+129. **The flat sea is two sheets, a far sea and a lagoon** (23 December 2026; `sea/flat-sea.ts`). It was one disc under everything that followed the player, with
+    holes thrown out dot by dot where the land and the wave mesh are. Each sheet now ends where its water does, and its shader throws nothing away.
+    It was built in the belief that the sheet under the land was what made views inland slower after 120, and *that was wrong*: it changed nothing there. What did,
+    found by switching one thing at a time in one page: **water seen between leaves is coloured first and then covered.** Sea first is still the better
+    order in every view but among the trees, where plants first would save this card a seventh. When the order of drawing changes, time the views away from the thing as well.
