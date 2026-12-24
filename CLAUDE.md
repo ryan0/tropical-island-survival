@@ -27,7 +27,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   the wet sand are the sand's to draw, not the sea's, from a picture of the shore made each frame (`src/sea/swash-picture.ts`,
   `src/world/swash-on-sand.glsl`; 111 to 113). All water is coloured by one rule, how much of it the eye looks through
   (`src/sea/water.frag.glsl`; the colour is light the water has let by, and not a paint: 105;
-  what the sea costs the phone is in `docs/DEVICE_NOTES.md`). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
+  what the sea costs the phone is in `docs/DEVICE_NOTES.md`). The sea is solid and drawn before the land, and its shader
+  holds only what the eye can meet now (`suit` in `src/sea/water-materials.ts`; 120, 121). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
   the waves a real wind raises, read at four sizes and changing as it goes (89 to 96, 104).
 - For an eye above the sea, everything the water does to the look of what is under it is the sea's surface's to
   draw, and nothing else's: what is under the sea is drawn first into a picture, each thing with its depth
