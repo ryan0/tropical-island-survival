@@ -94,6 +94,7 @@ uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
 #include "../shaders/shared/seen-through-surface"
 #include "../shaders/shared/wake-shape"
 #include "../shaders/shared/own-shadow"
+#include "../shaders/shared/reef-rock"
 
 // The noise the ground's own patterns are made of, 0 to 1 with one rise and fall to a cell of p, as noise() gives:
 // read from a picture of such noise (ground-noise.ts), where every call was worked out by arithmetic. On Ryan's

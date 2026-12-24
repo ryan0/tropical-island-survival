@@ -16,21 +16,21 @@ the shallows have the photographs' colour (`DECISIONS.md`, 124), and the shore b
 Speed's second pass is in (120 to 122), and the phone has read it: "much smoother", 45 to 60 looking out, 30 to 40 looking at the island. So a third
 pass went to the island (126 to 129; the evening of 23 December): this machine's card takes 23 in a hundred less looking inland from the beach, 32 less looking
 back from the water, 30 to 48 less with the screen held sideways, and the program a quarter to a third less.
-The phone then read "an average of 40fps, slightly better in deeper water", with the shore's strip added since. So a fourth pass went to both, sea and island (160 to 165), and
-**the phone has not read that yet**; `main` is to have it all once he has seen it ("first we will do another performance pass and then we will merge to main"). And the reef's waves now break in every shape from soft to heavy (130; "Breaking waves of every shape", at
-the end of "The breaking wave, rebuilt"), with two faults he saw on the way mended (131, 132).
+The phone then read "an average of 40fps, slightly better in deeper water", with the shore's strip added since. So a fourth pass went to
+both, sea and island (160 to 166), and then a night of both speed and look (167 on; "The night of 24 December", at the end of "The breaking wave, rebuilt").
+**The phone has read none of it yet**, and `main` is to have it all once he has seen it ("first we will do another performance pass and then we will merge to main").
 
-**What to do first:** (1) *his five rough readings on the phone again* (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", its last table), and how long the start
-now takes there. (2) *Breaking waves of every shape*: his eye on them (the debug panel's `waves: soft` to `waves: heavy` hold each shape), and his ear on the surf (145). The reef's shapes were gone through against his photographs of the evening of 23 December (133 to 138), from the side and from behind as well, and the shore's
-waves built after them (139 to 142), and both three times more by a fresh critic's list (143, 144, and 146 to 159). Left of those lists: the shore's landed white begins in patches with a clear edge, and grows from
-nothing to a third of the view in half a second; between waves the water ends on the sand by a fade of colour and not at an edge; the sky lies on the big wave's face in flat patches, and that face is murky, its ripples running several ways
-near the crest; the foot of the reef's wave is a straight line in its last second, and hardly any foam runs ahead of it over the flat; the light and shade in the white are soft stains and not the shadows of lumps; shapes 4 and 5 are alike from in
-front (5 opens rounder since 166, at his word, and is still no round barrel). (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
-horizontally as well possibly"): the controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 times on this card.
+**What to do first:** (1) *his five rough readings on the phone again* (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", its last table), how long the start
+now takes there, and his eye on the night's changes, each with a sheet of its own. (2) *The merge*, at his word. (3) *Breaking waves of every shape*: his eye on
+them (the debug panel's `waves: soft` to `waves: heavy` hold each shape), and his ear on the surf (145). Left of the critics' lists on them: the shore's landed white
+begins in patches with a clear edge, and grows from nothing to a third of the view in half a second; the big wave's face is murky, its ripples running several ways near the
+crest; the foot of the reef's wave is a straight line in its last second, and hardly any foam runs ahead of it over the flat; the light and shade in the white are soft
+stains and not the shadows of lumps. (4) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held horizontally as well possibly"): the
+controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 times on this card.
 
-*What is left of speed on the island, in order:* the turf far off (33 thousand triangles looking inland, out to 192 m); the palms' fronds beyond 75 m (40 thousand); the
-foam's picture made every other frame, which wants a film before it is believed; the ground's shader under the sea, three times the dry land's (164); and leaves
-drawn for their depth first, which only the phone can judge.
+*What is left of speed, in order:* the hedge and the broadleaf trees (123 and 152 thousand triangles looking inland); the palms' fronds (95 thousand); the turf far off (36 thousand);
+the foam's picture made every other frame, which wants a film before it is believed; the ground's shader under the sea, three times the dry land's (164). To agree with him first, for only the
+phone can judge them: leaves drawn for their depth first; corners packed into fewer bytes; and squares hidden behind the hedge asked after and left out.
 
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
 the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
@@ -1616,6 +1616,22 @@ A critic who saw only photographs and our pictures said the ends of the scale re
 are mended: a small lip that hung and never landed, a fence of white points down the lip, and a soft wave that began as balls of cotton. What it named and is left: 4 and 5
 are too alike from in front; the white water as it runs in is one even mass (that is 3, the next step); a dark, toothed edge at the
 foot of a roller; and no round wall in the hollow of a heavy wave seen from the side.
+
+### The night of 24 December: speed, and the look wherever it was weakest
+
+Ryan, stepping away for the night: "spend the next 6hrs continuing to optimize and as well please improve aspects of rendering most in need of it. Only keep changes to to visuals if they
+are a clear asthetics gain or clear performance gain and negligible effect on asthetics". What was done, a decision for each (`DECISIONS.md`, 167 on):
+- *Speed:* what stands near is drawn first and leaves read their shade four times and not nine (174 to 181 have the measurements); spray and the surf's sound ask first whether water breaks at a
+  spot (206), a tenth to a fifth of the program's own time.
+- *The sea:* ripples in patches, the water's edge on the sand an edge and not a fade (192), the surface from below rippled, heavy waves peeling more slowly (166), a lagoon floor of sand
+  and tufts (201).
+- *Under it:* turtle grass in swards, real giant clams (200), cauliflower corals with blades (202), reef edges that crumble (205), boulder corals packed with knobs (207), dead coral
+  as rock (208), three real kinds of fish (209).
+- *The sky:* heaped clouds (198), high cloud in fibres (204).
+- *The land:* leaves that show the sky, painted ferns, limbs that grow out of their trunks (203), finer palm fronds, a truer lily, four real butterflies, sprouted nuts as they grow (199), a drift line, shells with shapes.
+
+None of 182 to 209 has been put to a blind judge: each was kept on its own before and after. *What stands out as weakest now:* turf from the eye's height, flat and with a jagged edge; the breaking wave's
+white, an even mass with a net for a pattern; the smooth lower trunks; the smaller boulder corals, smooth to the touch and too much alike; steps in the shade on trunks at low sun.
 
 ## Groundwork for more life (19 November 2026)
 

@@ -11,6 +11,7 @@ import {
   type Scene,
   type Shader,
   type WebGLRenderer,
+  type DataTexture2DArray,
 } from 'three';
 import { beachRises, sheetSlidesFor } from 'virtual:wave-timing';
 import type { Random } from '../core/random';
@@ -169,9 +170,19 @@ const LIGHT_UNDER_WATER = `
   transformedNormal = normalize(mix(transformedNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, lightScattered));
 `;
 
+/** The picture of the reef's hard floor as the ground's shader reads it: one layer of its tiles. */
+export interface ReefRockTile {
+  layers: DataTexture2DArray;
+  layer: number;
+  /** How many metres one repeat of it covers. */
+  span: number;
+}
+
 export interface Terrain {
   /** The whole ground as it is drawn from near, before it is cut into its tiles. */
   shape: BufferGeometry;
+  /** What old reef rock looks like, for the corals' dead parts; none where the browser cannot read layers. */
+  reefRock: ReefRockTile | null;
   /** Its tiles: each is left out by three.js when it is out of view. */
   tiles: Group;
   /**
@@ -370,6 +381,11 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
   scene.add(tiles);
   return {
     shape,
+    reefRock: tileLayers && {
+      layers: tileLayers,
+      layer: GROUND_TILE_LAYERS.seaBed,
+      span: seaBed.span,
+    },
     tiles,
     material,
     materialOnDryLand,

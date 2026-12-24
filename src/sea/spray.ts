@@ -93,7 +93,8 @@ export function createSpray(dependencies: SprayDependencies): Spray {
   const burstsOnCrest = createSprayBursts(randomOnCrest, droplets);
   const plumes = createBubblePlumes({ scene, uniforms, random: randomUnderWater, waves });
   const spot: BreakingSpot = { x: 0, z: 0, surface: 0, inwardX: 0, inwardZ: 0, breakerHeight: 0 };
-  const surfaceBefore = obstacles.map(() => 0);
+  // (none for one that was not looked at the frame before)
+  const surfaceBefore = obstacles.map((): number | undefined => undefined);
   let isThrownFromCrest = true;
   let looksAtEverySpot = false;
 
@@ -113,16 +114,18 @@ export function createSpray(dependencies: SprayDependencies): Spray {
   }
 
   /**
-   * Asks the wave model about the spot so far from the atoll's centre in a direction: what it
-   * finds goes into `spot` and `waves.spot`.
+   * Asks the wave model whether water breaks at the spot so far from the atoll's centre in a
+   * direction. Where it does, what the model finds goes into `spot` and `waves.spot`.
    */
-  function lookAtSpot(direction: number, fromCentre: number, time: number): void {
+  function breaksAtSpot(direction: number, fromCentre: number, time: number): boolean {
     spot.x = Math.cos(direction) * fromCentre;
     spot.z = Math.sin(direction) * fromCentre;
+    if (!waves.breaksAt(spot.x, spot.z, time)) return false;
     spot.surface = waves.heightAt(spot.x, spot.z, time);
     spot.inwardX = -Math.cos(direction);
     spot.inwardZ = -Math.sin(direction);
     spot.breakerHeight = waves.spot.breakerHeight;
+    return true;
   }
 
   /**
@@ -150,7 +153,7 @@ export function createSpray(dependencies: SprayDependencies): Spray {
       const outsideLine = crestOutsideLine(direction, time);
       if (outsideLine === undefined) continue;
       const breakLine = islandRadius(direction) + offshoreOfReef(seaConfig.reefBreak, direction);
-      lookAtSpot(direction, breakLine + outsideLine - aheadOfCrest, time);
+      if (!breaksAtSpot(direction, breakLine + outsideLine - aheadOfCrest, time)) continue;
       const wave = waves.spot;
       const bursting = Math.max(wave.landingLip, onCrest.tumblingAsLanding * wave.bore);
       for (let stoodFor = 0; stoodFor < standsFor; stoodFor++) {
@@ -188,11 +191,8 @@ export function createSpray(dependencies: SprayDependencies): Spray {
         (random() - 0.5) * (isBesideCamera ? config.spreadBeside : config.spreadAhead);
       const outsideShore =
         seaConfig.reefBreak - config.insideBreakLine + random() * config.breakingWidth;
-      lookAtSpot(
-        direction,
-        islandRadius(direction) + offshoreOfReef(outsideShore, direction),
-        time,
-      );
+      const fromCentre = islandRadius(direction) + offshoreOfReef(outsideShore, direction);
+      if (!breaksAtSpot(direction, fromCentre, time)) continue;
       const wave = waves.spot;
 
       for (let stoodFor = 0; stoodFor < standsFor; stoodFor++) {
@@ -222,8 +222,14 @@ export function createSpray(dependencies: SprayDependencies): Spray {
     const hitting = config.obstacles;
     for (let i = 0; i < obstacles.length; i++) {
       const obstacle = obstacles[i];
+      const { x, z } = camera.position;
+      if (Math.hypot(obstacle.x - x, obstacle.z - z) > hitting.lookedAtWithin) {
+        surfaceBefore[i] = undefined;
+        continue;
+      }
       const surface = waves.heightAt(obstacle.x, obstacle.z, time);
-      const rising = (surface - surfaceBefore[i]) / Math.max(dt, SHORTEST_FRAME);
+      const before = surfaceBefore[i] ?? surface;
+      const rising = (surface - before) / Math.max(dt, SHORTEST_FRAME);
       surfaceBefore[i] = surface;
       if (surface > obstacle.groundHeight + hitting.wetAbove) {
         const wave = waves.spot;

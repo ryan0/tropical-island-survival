@@ -59,24 +59,16 @@ export const coralSurfaceConfig = {
     clumpDepth: 0.3,
   },
 
-  /** Alpha: broad blotches, for bite scars, pale growing patches and crusts of pink alga. */
-  blotches: {
-    /** The broadest blotches' waves, crest to crest; each finer octave is half the size. */
-    broadestWave: 0.28,
-    octaves: 4,
-    wavesPerOctave: 24,
-    /** How much weaker each finer octave is: the higher, the more ragged the blotches' edges. */
-    octaveFalloff: 0.4,
-    /** How far a soft blotch's edge spreads, as a share of the pattern's spread (its typical value). */
-    softEdge: 2.2,
-    /** How light the soft blotches are at most, beside the crisp-edged patches, which are lightest. */
-    softShare: 0.75,
-    /**
-     * The crisp-edged patches are where the pattern is above this many times its spread (the highest
-     * twentieth or so), and how far, in the same measure, their edges spread.
-     */
-    crispLevel: 1.5,
-    crispEdge: 0.08,
+  /** Alpha: the knobs a boulder coral is covered in, as close as they will go. */
+  knobs: {
+    /** From one knob's top to the next. */
+    spacing: 0.1,
+    /** A knob's radius as a share of the spacing: over a half, so that they meet in creases. */
+    radiusShares: [0.6, 0.86] as const,
+    /** Below 1, a knob's top is broad and it falls steeply into the creases. */
+    roundness: 0.6,
+    /** How high the lowest of them stand beside the highest. */
+    lowestShare: 0.6,
   },
 
   /**

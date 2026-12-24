@@ -33,15 +33,9 @@ export const lifeConfig = {
   fishSeenFromAbove: { within: 20, furtherForEachMetreUp: 10 },
 
   fish: {
-    /** How tall the body is for its length; the reef fish are other shapes of the same model. */
-    bodyDepth: 0.5,
+    /** Under water they are drawn within this of the eye: the blue has nearly all of a fish by then. */
+    shownWithin: 45,
     length: [0.25, 0.4],
-    /** Three kinds, by hue. Most of a school are one kind and the rest the next. */
-    hues: [0.08, 0.5, 0.12],
-    hueSpread: [-0.03, 0.03],
-    shareOfMainKind: 0.7,
-    saturation: 0.9,
-    lightness: 0.55,
     /** Radians a second round its place in the school; half of them circle the other way. */
     circlingPace: [0.25, 0.55],
     /** Each fish's own multiple of that pace. */

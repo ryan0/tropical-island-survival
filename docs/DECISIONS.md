@@ -1083,3 +1083,27 @@ the git tag `build-78`.
     ground is steep, and a mound's foot is a smooth line. The reef's picture and the map of the coral heads are read twice, once a few steps astray by the ground's noise, and there is rock where
     either has it: tongues and single knobs run out over the sand, as in the drone's photographs. Only ever more rock, so that no sand lies on a slope that cannot hold it. Within 1% on this machine's
     card.
+206. **Spray and the surf's sound ask first whether water breaks at a spot** (24 December 2026; `src/sea/wave-model.ts`,
+    `breaksAt`). Each frame they tried some 110 spots, and nearly all had no wave's front near them, yet each was worked
+    out in full for both swells. `breaksAt` stops as soon as a spot is clear of every front; of 400,000 spots compared at
+    three sizes of swell it found the same as the full sum at every one. And a rock in the surf is asked about only
+    within 110 m of the eye: there are 84 round the atoll, and they were four in ten of all that was asked. Calls a frame
+    fell from about 200 to 25, and the program's own time by a tenth to a fifth.
+207. **A great boulder coral is packed with knobs** (24 December 2026; `src/world/reef/coral-surface-picture.ts`). The
+    corals' picture had soft blotches in its alpha, with crisp pale patches over them that looked like peeling paint
+    on every coral. It has close-packed domes there now, with a crease where two meet, as the photographs of Porites
+    have; only the coral heads' living sides stand them up, for the smaller boulder corals have lobes in their models. They
+    stand higher in some places than others: all alike they were a golf ball.
+208. **What is dead of a coral is the pavement's own rock** (24 December 2026; `src/world/reef/coral-colour.glsl`,
+    `src/shaders/shared/reef-rock.glsl`). Lumps of rubble and the flat tops of the coral heads were smooth brown clay on
+    the richest floor there is. They read the ground's sea-bed picture now, through the same ramp of turf, crust and old
+    rock as the ground, which both shaders share. A model says what of it is dead outright, by a share below nothing:
+    guessed at from a weak surface, the giant clams were crusted over too.
+209. **The fish are three real kinds** (24 December 2026; `src/life/fish-kinds.ts`, `fish-model.ts`). They were one ball with
+    flat triangles for fins, painted brighter than white and turned stiffly to and fro. Each kind is its outline from the
+    side now, taken from photographs, with a picture of its side painted by rule: threadfin butterflyfish in ones and twos
+    and blue-green chromis in clouds round the coral heads, yellowstripe goatfish in schools over the lagoon's sand (where
+    each school had a bright hue of its own). A bend runs down the body to the tail as it swims. A fish's side is lit as
+    though it leant to the sky, for its scales throw back the water's light: lit by its own facing, one turned from the
+    sun was a black shape. Fish are drawn within 45 m under water, where all 170 of the lagoon's were, however far; a view
+    of a reef has 15 thousand triangles of fish for 27.

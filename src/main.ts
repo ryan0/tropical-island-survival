@@ -356,6 +356,7 @@ const reef = createReef({
   island,
   groundHeight: island.groundHeight,
   groundAsDrawn: terrain.shape,
+  reefRock: terrain.reefRock,
   landmarks,
   isInRock: rocks.isInRock,
   uniforms,

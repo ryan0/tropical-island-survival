@@ -103,6 +103,12 @@ export const sprayConfig = {
 
   /** Water hitting a rock or post standing in the surf. */
   obstacles: {
+    /**
+     * Only those this near the eye (m): further off a droplet is less than a dot. (There are
+     * eighty-four round the atoll, and asking the sea's height at every one of them was four in
+     * ten of all that was asked of the wave model.)
+     */
+    lookedAtWithin: 110,
     /** Only once the water stands this far above the ground at its foot. */
     wetAbove: 0.06,
     /**

@@ -64,7 +64,7 @@ export function createSurfHeard(dependencies: SurfHeardDependencies): SurfHeardS
         (where === 'reef' ? offshoreOfReef(outsideShore, direction) : outsideShore);
       const spotX = Math.cos(direction) * fromCentre;
       const spotZ = Math.sin(direction) * fromCentre;
-      waves.heightAt(spotX, spotZ, time);
+      if (!waves.breaksAt(spotX, spotZ, time)) continue;
 
       const { landingLip, bore, breakerHeight } = waves.spot;
       const away = Math.hypot(spotX - x, y, spotZ - z);

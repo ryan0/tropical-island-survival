@@ -5,6 +5,7 @@ import { glslFloat, glslVec3 } from '../../shaders/defines';
 import { withColouring } from '../../shaders/sunlight-under-water';
 import colourShader from './coral-colour.glsl';
 import { coralSurfaceConfig } from './coral-surface-config';
+import type { ReefRockTile } from '../terrain';
 import type { CoralSurfacePicture } from './coral-surface-picture';
 import declarations from './coral-declarations.glsl';
 
@@ -73,13 +74,13 @@ const litOnBothSides = (fragmentShader: string) =>
 /**
  * One material for every coral: the models bring their colours painted on their corners, and
  * what their surface is like. `uniforms` are the ones every shader shares, read when the coral is
- * first drawn; `surface` is the picture of the corals' surfaces. With `sway` it is the material of
+ * first drawn; `surface` is the picture of the corals' surfaces, and `reefRock` the reef's hard floor's, for what of them is dead. With `sway` it is the material of
  * what grows between them (world/sea-plants): thin leaves, which the swell pushes to and fro.
  */
 export function createCoralMaterial(
   uniforms: Record<string, IUniform>,
   surface: CoralSurfacePicture,
-  sway: Sway | null = null,
+  { sway = null, reefRock = null }: { sway?: Sway | null; reefRock?: ReefRockTile | null },
 ): MeshLambertMaterial {
   const side = sway === null ? FrontSide : DoubleSide;
   const material = new MeshLambertMaterial({ vertexColors: true, side });
@@ -90,11 +91,17 @@ export function createCoralMaterial(
     CORAL_SURFACE_SPAN: glslFloat(surface.span),
     CORAL_SURFACE_DOTS: glslFloat(coralSurfaceConfig.size),
     CORAL_SURFACE_AVERAGES: glslVec3(ridges, skin, warts),
+    ...(reefRock && {
+      READS_REEF_ROCK: '',
+      REEF_ROCK_LAYER: glslFloat(reefRock.layer),
+      REEF_ROCK_SPAN: glslFloat(reefRock.span),
+    }),
   };
   // The colouring runs inside three.js's own Lambert shader, so its lighting still applies.
   material.onBeforeCompile = (shader) => {
     for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
     shader.uniforms.uCoralSurface = { value: surface.texture };
+    if (reefRock !== null) shader.uniforms.uGroundTiles = { value: reefRock.layers };
     shader.vertexShader =
       `attribute vec3 surface;\nvarying vec3 vSurfacePosition;\n` +
       'varying vec3 vSurfaceFacing;\nvarying vec3 vSurfaceKind;\n' +

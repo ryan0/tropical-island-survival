@@ -3,7 +3,7 @@ import { FULL_TURN, mix, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { createMouldedMesh, times, type MouldedMesh } from '../moulded-mesh';
 import { finishedCoral, type Surface } from './coral-mesh';
-import { lumpyField, type LumpyField } from './painted-shapes';
+import { lumpyField, type LumpyField } from './lumpy-field';
 
 // Table corals (Acropora hyacinthus and its kin): a stalk that flares out, like the foot of a
 // goblet, into a wide thin plate, a little dished, with a ragged growing rim that is near white.

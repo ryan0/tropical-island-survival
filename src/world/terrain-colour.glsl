@@ -143,15 +143,6 @@ const vec3 GRAVEL_TINT = vec3(1.02, 1.0, 0.955);
 const vec3 LONE_STONE_TINT = vec3(0.95, 0.94, 0.925);
 const vec3 LITTER_TINT = vec3(0.99, 0.975, 0.94);
 const vec3 ROCK_GREY = vec3(0.46, 0.44, 0.39);
-// What covers the reef's hard floor, along the ramp its picture is painted in (sea-bed/sea-bed-picture.ts): thick turf
-// algae; what lives on it, between two colours from place to place; old rock under a thin fuzz; the pink crust of
-// coralline algae; and what is clean and pale, a fresh bite or a dead white piece.
-const vec3 THICK_TURF = vec3(0.24, 0.19, 0.115);
-const vec3 BROWN_CORAL = vec3(0.41, 0.30, 0.17);
-const vec3 OLIVE_CORAL = vec3(0.27, 0.27, 0.15);
-const vec3 OLD_REEF_ROCK = vec3(0.49, 0.435, 0.36);
-const vec3 PINK_CRUST = vec3(0.71, 0.54, 0.555);
-const vec3 CLEAN_AND_PALE = vec3(0.76, 0.73, 0.68);
 // Living coral's cover, painted on the rock by the reef's map: from this much of it to this much the paint comes in;
 // what the rock's colour is multiplied by under dark cover, under pale cover and where it is bare; and it is let go
 // between these distances from the eye (m).
@@ -275,14 +266,13 @@ const vec2 SAND_LIES_ON_FORE_REEF = vec2(0.93, 0.985);
 const vec2 CLEAR_OF_ISLETS_BEACH = vec2(0.9, 2.2);
 // (and how far that wanders, in metres of depth, from one stretch of the islet's shore to the next)
 const float ISLETS_REEF_WANDERS = 3.6;
-// The rock: its picture's light and dark is multiplied in as the first plus the second times it; how strongly its
-// slopes are lit and shaded against the sun; how far along the ramp of its cover the crest's rock is moved (it is
-// paler and pinker), and how far one stretch of reef differs from the next; and how dark the sand lies at its foot.
+// The rock: how strongly its slopes are lit and shaded against the sun; how far along the ramp of its cover
+// (shaders/shared/reef-rock.glsl) the crest's rock is moved (it is paler and pinker), and how far one stretch of reef
+// differs from the next; and how dark the sand lies at its foot.
 // (SAND_SHADED_AT_ROCK is below the three KIND numbers.)
-const vec2 ROCK_SHADE = vec2(0.45, 1.1);
 // Its grain close to: the same picture read this many times finer, and how strongly that shows.
 const float GRAIN_FINER = 5.3;
-const float ROCK_GRAIN = 0.9;
+const float ROCK_GRAIN = 0.818;
 const float ROCK_RELIEF = 2.2;
 const float KIND_ON_CREST = 0.2;
 const float KIND_VARIES = 0.3;
@@ -1167,14 +1157,7 @@ if (waterDepth > 0.0) {
     // next paler with crust: solid reef seen from above was a lattice of the picture's own dark patches)
     float kind = seaBed.g + KIND_ON_CREST * crusted + KIND_VARIES * (stretch - 0.5) - KIND_IN_LAGOON * lagoonSide
       + KIND_WANDERS * levelWanders;
-    vec3 livesThere = mix(BROWN_CORAL, OLIVE_CORAL, groundNoise(xz * 0.45 + 3.0));
-    // (its cover's colour, along the ramp the picture is painted in: turf, what lives, old rock, crust, pale)
-    float along = clamp(kind, 0.0, 1.0) * 4.0;
-    vec3 rock = mix(THICK_TURF, livesThere, min(along, 1.0));
-    rock = mix(rock, OLD_REEF_ROCK, clamp(along - 1.0, 0.0, 1.0));
-    rock = mix(rock, PINK_CRUST, clamp(along - 2.0, 0.0, 1.0));
-    rock = mix(rock, CLEAN_AND_PALE, clamp(along - 3.0, 0.0, 1.0));
-    rock *= ROCK_SHADE.x + ROCK_SHADE.y * seaBed.r + ROCK_GRAIN * rockGrain;
+    vec3 rock = reefRock(kind, groundNoise(xz * 0.45 + 3.0), seaBed.r + ROCK_GRAIN * rockGrain);
     rock *= clamp(1.0 + ROCK_RELIEF * (seaBed.a - seaBedSunward.a) * uDaylight, 0.55, 1.35);
     // What coral covers is as dark or as pale as the coral is (the reef's map), and the rock between is barer for
     // it: so that the reef from the air is mottled over a stride or six, whether or not the corals themselves are

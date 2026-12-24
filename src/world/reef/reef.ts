@@ -17,6 +17,7 @@ import { heightOverTriangles } from '../height-over-triangles';
 import type { InstanceCells, SharedSquares } from '../instance-cells';
 import type { GroundHeight, Landmarks } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
+import type { ReefRockTile } from '../terrain';
 import { worldConfig } from '../world-config';
 import { createCoralShapes, type CoralShapes } from './coral-shapes';
 import { CORAL_KINDS, reefConfig, type CoralKind } from './reef-config';
@@ -46,6 +47,8 @@ export interface ReefDependencies {
   groundHeight: GroundHeight;
   /** The ground's own triangles, which the corals stand on. */
   groundAsDrawn: BufferGeometry;
+  /** The picture of the reef's hard floor, which its dead corals are made of too. */
+  reefRock: ReefRockTile | null;
   landmarks: Landmarks;
   /** Whether a point is inside a rock or within `margin` of one. */
   isInRock: IsInRock;
@@ -83,9 +86,9 @@ function feetOf(shapes: Record<CoralKind, CoralShapes>): Record<CoralKind, Foot[
 
 export function createReef(dependencies: ReefDependencies): Reef {
   const { randomStream, groundHeight, groundAsDrawn, landmarks } = dependencies;
-  const { isInRock, uniforms, instanceCells } = dependencies;
+  const { isInRock, uniforms, instanceCells, reefRock } = dependencies;
   const surfacePicture = createCoralSurfacePicture(randomStream('coral surface'));
-  const coralMaterial = createCoralMaterial(uniforms, surfacePicture);
+  const coralMaterial = createCoralMaterial(uniforms, surfacePicture, { reefRock });
 
   const shapes = createCoralShapes(randomStream);
   const fromAfar = createCoralsFromAfar(randomStream);
@@ -242,7 +245,7 @@ export function createReef(dependencies: ReefDependencies): Reef {
     isInRock,
     seaReach: dependencies.seaReach,
     instanceCells,
-    material: createCoralMaterial(uniforms, surfacePicture, seaPlantsConfig.sway),
+    material: createCoralMaterial(uniforms, surfacePicture, { sway: seaPlantsConfig.sway }),
   });
 
   return { map, heads: layout.heads };

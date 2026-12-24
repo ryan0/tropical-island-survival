@@ -11,7 +11,7 @@ import {
   type MouldedMesh,
 } from '../moulded-mesh';
 import { finishedCoral, type Surface } from './coral-mesh';
-import { lumpyField } from './painted-shapes';
+import { lumpyField } from './lumpy-field';
 
 // The corals made of branches: bushy and staghorn Acropora, and cauliflower coral. Each model is
 // about a metre across at size 1. (reference-photos/coral: staghorn-acropora-clump-on-sand,

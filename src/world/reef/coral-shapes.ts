@@ -16,7 +16,7 @@ import {
 import { addBall, createMouldedMesh, lobesOver, times, type Moulded } from '../moulded-mesh';
 import { finishedCoral, type Surface } from './coral-mesh';
 import { giantClam } from './giant-clam-shape';
-import { lumpyField } from './painted-shapes';
+import { lumpyField } from './lumpy-field';
 import { reefConfig, type CoralKind } from './reef-config';
 import { tableCoral } from './table-coral-shape';
 
@@ -39,11 +39,16 @@ export interface CoralShapes {
 // the warts of the branching, table and cauliflower corals.
 const RIDGED: Surface = [1, 0, 0];
 const FINE_SKINNED: Surface = [0, 1, 0];
+// (the same skin over knobs a hand's breadth across, which the shader stands on what its model leaves smooth)
+const KNOBBED: Surface = [0, 2, 0];
 const WARTY: Surface = [0, 0, 1];
 /** A table's top is packed with branchlets, several times as far apart as warts (coral-colour.glsl). */
 const BRANCHLETS: Surface = [0, 0, 2];
-/** Old dead coral rock, pitted and crusted: a little of the skin and of the warts. */
-const WEATHERED: Surface = [0, 0.35, 0.35];
+/**
+ * Old dead coral rock: a little of the skin and of the warts and, said by a share below nothing, the
+ * pavement's own cover (coral-colour.glsl).
+ */
+const WEATHERED: Surface = [-1, 0.35, 0.35];
 
 // A coral head's colours, as its tint is multiplied by them: the living boulder coral of its
 // sides is a khaki; its dead top is pale rock, crusted pink in patches and tufted with a
@@ -122,9 +127,9 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
   return finishedCoral(mesh, (x, _y, z) => {
     const isLiving = smoothstep(0.66, 0.9, Math.hypot(x, z));
     return [
-      0,
-      mix(WEATHERED[1], FINE_SKINNED[1], isLiving),
-      mix(WEATHERED[2], FINE_SKINNED[2], isLiving),
+      mix(WEATHERED[0], KNOBBED[0], isLiving),
+      mix(WEATHERED[1], KNOBBED[1], isLiving),
+      mix(WEATHERED[2], KNOBBED[2], isLiving),
     ];
   });
 }

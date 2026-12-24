@@ -1,78 +1,165 @@
-import { BufferGeometry, Float32BufferAttribute, SphereGeometry } from 'three';
-import { smoothstep } from '../core/maths';
-import { joined, painted, shapedAndPainted, type Paint } from '../world/reef/painted-shapes';
+import {
+  BufferGeometry,
+  DataTexture,
+  DoubleSide,
+  Float32BufferAttribute,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  MeshLambertMaterial,
+  RGBAFormat,
+  type IUniform,
+} from 'three';
+import { FULL_TURN, type Triple } from '../core/maths';
+import { glslFloat } from '../shaders/defines';
+import type { FinStation, FishKind } from './fish-kinds';
 
-type FishPaint = (x: number, y: number, part: number) => Paint;
-
-const BODY = 0;
-const TAIL = 1;
-const FIN = 2;
-
-/** A flat piece in the fish's middle plane: triangles of corners given as [x, y]. */
-function flatPiece(
-  corners: readonly (readonly [number, number])[],
-  paint: FishPaint,
-  part: number,
-): BufferGeometry {
-  const positions = corners.flatMap(([x, y]) => [x, y, 0]);
-  const shape = new BufferGeometry();
-  shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  shape.setAttribute('uv', new Float32BufferAttribute(new Float32Array(corners.length * 2), 2));
-  return painted(shape, (x, y) => paint(x, y, part));
+/** What a fish is drawn with: one unit long, nose towards +x. */
+export interface FishModel {
+  shape: BufferGeometry;
+  material: MeshLambertMaterial;
+  /** Seconds, by which its body bends as it swims. */
+  swimming: IUniform<number>;
 }
 
-/**
- * A fish, nose towards +x, one unit long: a body deep in the middle and thin side to side, tapering
- * to the tail; a forked tail, a fin along the back and one under the belly. `bodyDepth` is how tall
- * the body is for its length; `paint` gives the brightness or the colour of each point of it, and
- * is told whether the point is on the body (0), the tail (1) or a fin (2).
- */
-export function createFishModel(bodyDepth: number, paint: FishPaint): BufferGeometry {
-  const h = 0.5 * bodyDepth;
-  const body = shapedAndPainted(
-    new SphereGeometry(0.5, 10, 6),
-    (x, y, z) => {
-      // x runs from -0.5 at the tail to 0.5 at the nose: fullest a little ahead of the middle, a
-      // blunt head, a narrow tail stalk.
-      const fullness =
-        Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x - 0.08) / 0.6, 2.2)), 0.55) *
-        (x < 0 ? 1 - 0.55 * smoothstep(-0.1, -0.5, x) : 1);
-      return [x * 0.9 + 0.05, y * 2 * h * fullness, z * 0.26 * fullness * (0.6 + 0.4 * bodyDepth)];
-    },
-    (x, y) => paint(x, y, BODY),
-  );
-  const tail = flatPiece(
-    [
-      [-0.38, 0],
-      [-0.62, 0.9 * h],
-      [-0.5, 0],
-      [-0.38, 0],
-      [-0.5, 0],
-      [-0.62, -0.9 * h],
-    ],
-    paint,
-    TAIL,
-  );
-  const backFin = flatPiece(
-    [
-      [0.2, 0.9 * h],
-      [-0.25, 0.55 * h],
-      [-0.12, 1.35 * h],
-      [0.2, 0.9 * h],
-      [-0.12, 1.35 * h],
-      [0.1, 1.2 * h],
-    ],
-    paint,
-    FIN,
-  );
-  const bellyFin = flatPiece(
-    [
-      [0.0, -0.85 * h],
-      [-0.28, -0.5 * h],
-      [-0.18, -1.25 * h],
-    ],
-    paint,
-    FIN,
-  );
-  return joined([body, tail, backFin, bellyFin]);
+/** Corners round the body at each of its stations. */
+const ROUND_THE_BODY = 8;
+// Its side's picture: dots along it and up it, and how far up and down from its middle line it reaches,
+// in lengths of the fish. Each dot is the mean of this many points of it a side.
+const PICTURE_WIDTH = 256;
+const PICTURE_HEIGHT = 128;
+const PICTURE_REACH = 0.33;
+const POINTS_IN_A_DOT = 2;
+
+// It swims by a bend that runs down its body, wider to the tail: how far the tail goes to each side, how
+// many radians of the bend are in its length, and the radians a second.
+const BEND = { reach: 0.075, along: 4.2, pace: 11 };
+// (and no two are in step: so many radians on for each metre between them)
+const OUT_OF_STEP = 9;
+
+// Its scales are mirrors, and throw back the light of the water all round them: a side is lit as though it
+// leant to the sky by so much, or one turned from the sun was a black shape.
+const LEANS_TO_THE_SKY = 1.7;
+/** A fin in its middle plane stands in the light on both its sides, for light goes through it. */
+const FIN_FACING: Triple = [0, 1, 0];
+
+/** The way a side that faces (x, y, z) is lit as though it faced. */
+function litFacing(x: number, y: number, z: number): Triple {
+  const up = y + LEANS_TO_THE_SKY;
+  const long = Math.hypot(x, up, z);
+  return [x / long, up / long, z / long];
+}
+
+/** The fish's body and fins, as triangles, with where on the picture of its side each corner is. */
+function createShape({ body, fins, sideFin }: FishKind): BufferGeometry {
+  const positions: number[] = [];
+  const facings: number[] = [];
+  const triangles: number[] = [];
+
+  body.forEach(([x, back, belly, halfWidth], station) => {
+    const [aheadX, aheadBack, aheadBelly, aheadWidth] = body[Math.max(0, station - 1)];
+    const [behindX, behindBack, behindBelly, behindWidth] =
+      body[Math.min(body.length - 1, station + 1)];
+    const middle = 0.5 * (back + belly);
+    const halfHeight = 0.5 * (back - belly);
+    const run = aheadX - behindX;
+    const narrowing = (behindWidth - aheadWidth) / run;
+    for (let corner = 0; corner < ROUND_THE_BODY; corner++) {
+      const angle = (corner / ROUND_THE_BODY) * FULL_TURN;
+      const up = Math.sin(angle);
+      const out = Math.cos(angle);
+      positions.push(x, middle + halfHeight * up, halfWidth * out);
+      // (square to the ring's oval, and leaning to the nose or the tail as the outline does there)
+      const steepness = up > 0 ? behindBack - aheadBack : aheadBelly - behindBelly;
+      const facingUp = up / Math.max(halfHeight, 1e-3);
+      const facingOut = out / Math.max(halfWidth, 1e-3);
+      const square = Math.hypot(facingUp, facingOut);
+      const lean = Math.abs(up) * (steepness / run) + Math.abs(out) * narrowing;
+      facings.push(...litFacing(lean, facingUp / square, facingOut / square));
+      if (station === 0) continue;
+
+      const next = (corner + 1) % ROUND_THE_BODY;
+      const here = station * ROUND_THE_BODY;
+      const ahead = here - ROUND_THE_BODY;
+      triangles.push(ahead + corner, ahead + next, here + corner);
+      triangles.push(here + corner, ahead + next, here + next);
+    }
+  });
+
+  function addFin(stations: readonly FinStation[], facing: Triple, footZ = 0, edgeZ = 0): void {
+    const first = positions.length / 3;
+    stations.forEach(([footX, footY, edgeX, edgeY], station) => {
+      positions.push(footX, footY, footZ, edgeX, edgeY, edgeZ);
+      facings.push(...facing, ...facing);
+      if (station === 0) return;
+      const foot = first + 2 * station;
+      triangles.push(foot - 2, foot - 1, foot, foot, foot - 1, foot + 1);
+    });
+  }
+  for (const fin of fins) addFin(fin, FIN_FACING);
+  const halfWidthThere = 0.85 * Math.max(...body.map(([, , , halfWidth]) => halfWidth));
+  for (const side of [-1, 1]) {
+    const foot = side * halfWidthThere;
+    addFin(sideFin.stations, litFacing(0, 0, side), foot, foot + side * sideFin.standsOut);
+  }
+
+  const onPicture: number[] = [];
+  for (let corner = 0; corner < positions.length; corner += 3) {
+    onPicture.push(positions[corner] + 0.5, 0.5 + (0.5 * positions[corner + 1]) / PICTURE_REACH);
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  shape.setAttribute('normal', new Float32BufferAttribute(facings, 3));
+  shape.setAttribute('uv', new Float32BufferAttribute(onPicture, 2));
+  shape.setIndex(triangles);
+  return shape;
+}
+
+/** The picture of its side, which its body and fins wear. */
+function paintSide({ paint }: FishKind): DataTexture {
+  const dots = new Uint8Array(PICTURE_WIDTH * PICTURE_HEIGHT * 4);
+  for (let row = 0, at = 0; row < PICTURE_HEIGHT; row++) {
+    for (let column = 0; column < PICTURE_WIDTH; column++, at += 4) {
+      const sum = [0, 0, 0];
+      for (let point = 0; point < POINTS_IN_A_DOT * POINTS_IN_A_DOT; point++) {
+        const across = ((point % POINTS_IN_A_DOT) + 0.5) / POINTS_IN_A_DOT;
+        const up = (Math.floor(point / POINTS_IN_A_DOT) + 0.5) / POINTS_IN_A_DOT;
+        const x = (column + across) / PICTURE_WIDTH - 0.5;
+        const y = ((2 * (row + up)) / PICTURE_HEIGHT - 1) * PICTURE_REACH;
+        paint(x, y).forEach((light, channel) => (sum[channel] += light));
+      }
+      for (let channel = 0; channel < 3; channel++) {
+        dots[at + channel] = Math.round((255 * sum[channel]) / (POINTS_IN_A_DOT * POINTS_IN_A_DOT));
+      }
+      dots[at + 3] = 255;
+    }
+  }
+  const picture = new DataTexture(dots, PICTURE_WIDTH, PICTURE_HEIGHT, RGBAFormat);
+  picture.magFilter = LinearFilter;
+  picture.minFilter = LinearMipmapLinearFilter;
+  picture.generateMipmaps = true;
+  picture.needsUpdate = true;
+  return picture;
+}
+
+const BENDS_AS_IT_SWIMS = `#include <begin_vertex>
+ {
+  float tailward=clamp((.35-position.x)/.85,0.,1.);
+  float step=uSwimming*${glslFloat(BEND.pace)}+(instanceMatrix[3].x+instanceMatrix[3].z)*${glslFloat(OUT_OF_STEP)};
+  transformed.z+=${glslFloat(BEND.reach)}*tailward*tailward*sin(step+position.x*${glslFloat(BEND.along)});
+ }`;
+
+/** A kind of fish, to be drawn as many times as there are of it. */
+export function createFishModel(kind: FishKind): FishModel {
+  const swimming = { value: 0 };
+  const material = new MeshLambertMaterial({ map: paintSide(kind), side: DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSwimming = swimming;
+    shader.vertexShader =
+      'uniform float uSwimming;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', BENDS_AS_IT_SWIMS);
+    // (three.js darkens the side of a sheet that is turned from the lamp)
+    shader.fragmentShader = shader.fragmentShader.replace(/gl_FrontFacing/g, 'true');
+  };
+  material.customProgramCacheKey = () => 'fish';
+  return { shape: createShape(kind), material, swimming };
 }
