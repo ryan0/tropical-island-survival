@@ -1632,8 +1632,9 @@ are a clear asthetics gain or clear performance gain and negligible effect on as
 - *The sky:* heaped clouds (198), high cloud in fibres (204).
 - *The land:* leaves that show the sky, painted ferns, limbs that grow out of their trunks (203), roots that go under the litter in their trunk's own colour (213), trunks lit from the sand (214), smooth outlines to all that lies on the ground (216), finer palm fronds, a truer lily and its flowers (212), four real butterflies, sprouted nuts as they grow (199), a drift line, shells with shapes.
 
-A fresh judge, shown fourteen views from before the night and after it, took the new one in all fourteen, and named three faults of the night's own, which are mended (218).
-Still on its list: palm leaflets with a saw's edge close to; a hedge that is flat and hazy from the beach; the roots of the clearing's trees, which end like claws; a palm's foot with a cut corner; and the wet sand, a little grey. *What stands out as weakest now:* turf from the eye's height, flat and with a jagged edge; the breaking wave's
+A fresh judge, shown fourteen views from before the night and after it, took the new one in all fourteen, and named three faults of the night's own, which are mended (218);
+a second, shown six of those views again after the mending, took the new one in all six, two of them strongly. What both still named was mended after that: the saw's edge of palm leaflets (220), the sea sand's veins (221), the clearing's clay-coloured trunks (222).
+Still on their list: leaves smooth and all of one green, like moulded plastic; shrubs whose shaded side is black; a hedge that is flat and hazy from the beach; the roots of the clearing's trees, which end like claws; a palm's foot with a cut corner; and the wet sand, a little grey. *What stands out as weakest now:* turf from the eye's height, flat and with a jagged edge; the breaking wave's
 white, an even mass with a net for a pattern; the smooth lower trunks; the smaller boulder corals, smooth to the touch and too much alike; steps in the shade on trunks at low sun.
 
 ## Groundwork for more life (19 November 2026)

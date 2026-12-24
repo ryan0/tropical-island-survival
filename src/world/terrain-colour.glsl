@@ -323,8 +323,10 @@ const float MOST_FILM = 0.62;
 const vec3 FILM_BLOTCHES = vec3(0.06, 0.22, 0.14);
 // (how far the fine grain's height and its light and dark break them into tufts)
 const vec2 FILMS_TUFTS = vec2(0.6, 0.7);
-const float SEA_SANDS_GRAIN = 0.11;
-// (The rock's grain has its cracks in it, which are its darkest: sand takes none darker than this, or it was dried mud.)
+// The sea's sand has the beach's own grains, flecks and little holes, by so much light and dark. (By the rock's grain it had
+// "reptile-skin blotches", then "thin dark veins like cracked plaster".)
+const float SEA_SANDS_GRAIN = 0.55;
+// (The rock's grain has its cracks in it, which are its darkest: the film on the sand takes none darker than this.)
 const float GRAIN_WITHOUT_CRACKS = 0.09;
 
 // A film of water is not as bright a mirror as still water: so much of the sky at its edge comes off it.
@@ -496,9 +498,12 @@ vec4 seaBedSunward = bedAt(isSeaFloor
 // hand is nearer the floor than that can bear.)
 vec4 bedFinely = bedAt(onSeaBed * GRAIN_FINER + 0.31, isSeaFloor, 0.0);
 float rockGrain = bedFinely.r - SEA_BED_AVERAGES.r;
+// (The grains of the sand itself, light and dark. On land it is the same reading again, and costs a hundredth of the frame:
+// asked for only under the sea and near the eye, in a branch, it cost more.)
+float sandsGrain = bedAt(onSeaBed * GRAIN_FINER + 0.31, false, 0.0).b - 0.5;
 // (The same finest reading is the grains of the sand at the feet, light and dark. Without it the sand a step away was
 // the grit's own dots drawn large and soft: plaster.)
-float grains = (isSeaFloor ? rockGrain : bedFinely.b - 0.5) * GRAINS_SHOW * exp(-cameraDistance * 0.3);
+float grains = sandsGrain * GRAINS_SHOW * exp(-cameraDistance * 0.3);
 float grit = (fineGrit + coarseGrit + grains) * (1.0 - 0.75 * smoothstep(0.0, 0.5, waterDepth));
 // (From far off or high above, a picture's own marks show its repeat as a lattice over the whole reef: there
 // it fades to its averages, and the floor's broad patterns alone are left.)
@@ -1100,7 +1105,7 @@ if (waterDepth > 0.0) {
   sand *= clamp(1.0 + SAND_RELIEF * (humps - humpsSunward) * uDaylight, 0.6, 1.3);
   float freshHeap = smoothstep(0.42, 0.75, humps);
   // (and close to it is grains, light and dark: without them a floor a stride away was one soft blur)
-  sand *= 1.0 + SEA_SANDS_GRAIN * clamp(rockGrain, -GRAIN_WITHOUT_CRACKS, 0.25) * smoothstep(0.1, 0.6, waterDepth) * exp(-cameraDistance * 0.12);
+  sand *= 1.0 + SEA_SANDS_GRAIN * sandsGrain * smoothstep(0.1, 0.6, waterDepth) * exp(-cameraDistance * 0.12);
 
   float filmGrows = smoothstep(FILM_BETWEEN.x, FILM_BETWEEN.y, filmsPatches + 0.3 * (stretch - 0.5))
     * smoothstep(0.9, 2.0, waterDepth) * (1.0 - smoothstep(9.0, 14.0, waterDepth)) * (1.0 - nearReef) * MOST_FILM;

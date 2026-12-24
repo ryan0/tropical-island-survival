@@ -331,10 +331,12 @@ export const plantsConfig = {
       evened: 0,
     },
     // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)
-    // (toned against the green of the light under its own crown, in which it was mint)
+    // (toned against the green of the light under its own crown, in which it was mint; and a warm
+    // grey-brown, as two trees' trunks measure, 99 86 76 and 86 91 63. In the sun it was 136 140 85,
+    // "a yellow-green, clay-like skin".)
     cordia: {
-      tone: [0.92, 0.84, 0.84],
-      lightened: 2.3,
+      tone: [0.94, 0.8, 0.92],
+      lightened: 1.95,
       broad: { across: 0.29, down: 0.21, share: 0.6 },
       evened: 0.5,
     },

@@ -66,7 +66,7 @@ const float THREADS_THINNEST = 0.36;
 // lighter. (Without it the sheet was told from the wet sand by a twentieth of its lightness, and "ended in an airbrushed
 // fade".)
 const float LIP_WIDE = 0.009;
-const vec2 LIP_SHOWS = vec2(0.22, 0.27);
+const vec2 LIP_SHOWS = vec2(0.14, 0.25);
 // Between waves the sea has an edge of its own at about its still level, which laps up and down the sand by so much
 // height (metres), a little out of step from one stretch to the next, and is as uneven as this, over a stride and over a
 // hand's breadth; and its lip shows here more and there less, between these shares of a running sheet's. (A sheet slides
@@ -74,6 +74,10 @@ const vec2 LIP_SHOWS = vec2(0.22, 0.27);
 const vec2 LAPS_BY = vec2(0.014, 0.007);
 const vec2 LAPS_UNEVENLY = vec2(0.045, 0.014);
 const vec2 STILL_LIP = vec2(0.12, 0.75);
+// A running sheet's lip comes and goes too, in patches of a hand or two, down to this share of itself. (As strong all along,
+// it was "a cord under cloth".)
+const float LIP_LEAST = 0.12;
+const float LIPS_TO_A_METRE = 3.0;
 // A sheet with a reach of the first of these is only a film of water, one of the second has all of this.
 const vec2 SHEET_IS_BIG = vec2(0.05, 0.30);
 // The thread of foam left where it stopped is so wide (metres) and lasts so long (seconds).
@@ -233,7 +237,8 @@ vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float roundThe
   float ofSheet = smoothstep(-lipWide, lipWide, behindEdge + lobes - behindStillEdge);
   float withinLip = max(behindEdge + lobes, behindStillEdge) / lipWide;
   float lip = LIP_SHOWS.y * exp(-(withinLip - 1.1) * (withinLip - 1.1)) - LIP_SHOWS.x * exp(-2.0 * (withinLip + 0.3) * (withinLip + 0.3));
-  lip *= mix(mix(STILL_LIP.x, STILL_LIP.y, smoothstep(0.3, 0.7, groundNoise(xz * 0.9 + uTime * 0.08))), 1.0, ofSheet);
+  lip *= mix(mix(STILL_LIP.x, STILL_LIP.y, smoothstep(0.3, 0.7, groundNoise(xz * 0.9 + uTime * 0.08))),
+    mix(LIP_LEAST, 1.0, smoothstep(0.40, 0.63, groundNoise(xz * LIPS_TO_A_METRE + uTime * 0.05))), ofSheet);
   sand *= 1.0 + lip * sqrt(LIP_WIDE / lipWide) * daylight * (1.0 - 0.8 * fresh * frontBig);
 
   // The foam: froth heaped at the front, with its shade on the sand before it; lace behind; a thread where it stopped. Both
