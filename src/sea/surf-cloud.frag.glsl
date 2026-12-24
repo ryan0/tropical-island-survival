@@ -40,6 +40,8 @@ const float SPECKS_LEAVE_HAZE = 0.35;
 // At a puff's foot, below these of the wave's heights, it is all drops, and they stand clear in the light, by so much.
 const vec2 SPECKS_AT_FOOT = vec2(-0.04, 0.08);
 const float FOOT_DROPS_LIT = 0.45;
+// Froth and mist are so much wider than high, and their drops are round.
+const float DRAWN_OUT = 1.6;
 // The pattern is seldom near nought or one: above the first of these lies hardly any of it, above the second nearly all.
 const vec2 SPECKS_PATTERN = vec2(0.88, 0.22);
 // They are in its light as well, by so much: white water is grainy all through.
@@ -47,7 +49,7 @@ const float GRAIN = 0.38;
 // Between the size of a puff and of a drop it is clots, with hollows between them: the billows' picture (billows-picture.ts),
 // so many times across a puff, in its light by so much; and about how open that picture is.
 const float CLOTS_ACROSS = 1.6;
-const float CLOTS = 0.44;
+const float CLOTS = 0.34;
 const float CLOTS_USUAL = 0.62;
 // How much less light comes back to the eye from the middle of a puff than from its edge.
 const float MIDDLE_DARKER = 0.30;
@@ -72,7 +74,7 @@ void main() {
   float density = mix(PUFF_DENSITY.x, PUFF_DENSITY.y, vPuff.y) * vPuff.x;
   float covers = 1.0 - pow(max(1.0 - puff.r, 0.002), density);
   vec2 onPuff = vec2(vOnPicture.x * PUFFS_IN_PICTURE, vOnPicture.y);
-  float specks = specksAt(onPuff);
+  float specks = specksAt(onPuff * vec2(1.0 + DRAWN_OUT * vPuff.w, 1.0));
   // (each puff in the picture has a place of its own in that one, or their clots would lie on each other)
   float clots = CLOTS * (texture2D(uBillows, vec2(onPuff.x, onPuff.y + 0.23 * floor(onPuff.x)) * CLOTS_ACROSS).a - CLOTS_USUAL);
   float overWater = vHeightsUp + FOOT_RAGGED.x * (specks - 0.5) + FOOT_RAGGED.y * (puff.b - 0.5);

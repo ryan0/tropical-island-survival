@@ -866,3 +866,22 @@ the git tag `build-78`.
     floats: 30 s in, those come in steps of a thirtieth of a second, 7 cm of a wave. So most of what was read was the step, a new one for each ring
     of the mesh, and each ring was a spike. Two causes named from reading the shader came first, and were wrong; drawing the distance, the raw one and what it is
     divided by, each by itself, showed it at once.
+133. **Beside a passage, a broken wave's white works its way along the crest, and no wave stands up in water too deep for it** (23 December 2026;
+    `whiteSpreads` in `sea-config.ts`, `spreadAlongCrests` in `sea-floor-pictures.ts`, `shallowEnoughFor` in `timing.glsl`). Ryan's picture showed scraps of
+    white water and torn mesh alone in the blue. How long ago a wave broke is carried in along each ray by itself: beside the corner of a reef one ray had
+    crossed shallow water and its neighbour never had, so a wave seconds into its collapse stood next to one that had not begun. The white now spreads
+    along the crest, a third of a second later for each metre, and where the floor falls away the wave is let down.
+134. **A wave's face mirrors by the plain law of water** (23 December 2026). It had a law of its own (`FACE_MIRRORS_POWER`) that greyed it. Without it the faces are the smooth deep
+    green of his photographs.
+135. **Mist comes off the crest itself, as drops** (23 December 2026; `MIST_...` in `surf-cloud.vert.glsl`). Of a burst's puffs nearly half now leave the
+    crest as it goes over, rise a little, and are left behind as the wave runs out from under them. *First* they were round balls, *then* long clouds that hung over the
+    crest: a puff has to start on the crest, be drawn as round drops however wide it is, and be tested for depth as lying behind it.
+136. **The wall of a tube is clear until the splash fills it** (23 December 2026; `foamReaches` in `breaker.vert.glsl`). The wave model turns the whole front white as the
+    lip lands, and through the opening of a heavy wave its back wall was a pale grey plate.
+137. **A soft wave's white comes down in tongues** (23 December 2026; `ROLLER_UNEVEN_...` in `breaker-front.glsl`). It lets go in patches 5, 2.6 and 1.5 m long, each up to two
+    stages before or behind the rest, with clear face between. *What it taught:* the mesh's columns are 0.4 m apart, and a patch of a metre came out as a tooth;
+    the toe's edge has one width that works (`ROLLER_TOE_WIDE`): half of it was a plain hem, three times it confetti; and a patch ahead of its time must lose its lead slowly, or its
+    white runs back up the face.
+138. **White water has the light and shade that photographs measure** (23 December 2026; `docs/LOOK.md`, "White water, measured"). Ours was half as varied as
+    the real thing and never dark enough. The variety is now in the cloud, whose puffs stand in clumps of light and shade; the same change made to the solid mass under it did nothing that
+    could be seen, for the cloud covers it. And the foam left lying behind a wave is never quite opaque (`LYING_FOAM_AT_MOST`), so that its lace shows at once.

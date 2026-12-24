@@ -278,6 +278,24 @@ the white reaches was measured on the pictures, to within 0.15 H; the slopes are
 - *Still short of the photographs, by a critic who saw only them and ours:* barrelling and heavy are too alike from in front; from the side the hollow is
   flat, with no round wall; run-out white water is one even mass with a smooth top, where theirs has clumps, hollows and dark water between.
 
+### White water, measured (23 December 2026)
+
+Ryan's seven photographs of waves between soft and barrelling (`reference-photos/waves/breaker-types/ryan-*.png`: a crumbling wave with a steep face, two from the side, a very large
+soft one, one nearer crumbling, two nearer a barrel). What they show that ours had not: the faces are smooth and deep green, with hardly a ripple; the white comes down a soft
+wave in tongues, with clear face between; it is lumps of light and shade and not one even white; a mist of drops stands off the crest; and behind the wave lies lace, not a sheet.
+
+The light of the white water, as shares of the lightest there is, over a box of it: how much it varies between patches a quarter and an eighth of the wave's height across, and
+its darkest tenth, its middle and its lightest tenth.
+
+| | a quarter | an eighth | darkest | middle | lightest |
+|---|---|---|---|---|---|
+| photograph, sunlit | 0.086 | 0.104 | 0.71 | 0.87 | 0.94 |
+| photograph, overcast, a soft wave | 0.043 | 0.051 | | | |
+| ours, before | 0.024 to 0.027 | 0.028 to 0.030 | 0.84 | | |
+| ours, now | 0.048 to 0.055 | 0.057 to 0.060 | 0.77 | 0.86 | 0.94 |
+
+Its shade is a grey blue: 155 178 201 in the photograph, 175 200 223 in ours (it was paler still).
+
 ## The lagoon shore
 
 *References:* a lagoon with sand islets from the air; a gentle shore where clear water thins to nothing over

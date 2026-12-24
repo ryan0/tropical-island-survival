@@ -177,6 +177,15 @@ float standsAsBreaker(float crestStage) {
   return smoothstep(-1.5, -0.1, crestStage) * (1.0 - smoothstep(2.4, 3.6, crestStage));
 }
 
+// Whether the water is shallow enough here for a wave to stand up in and break, 0 to 1: none does where it is much deeper
+// than the depth it breaks in. (A wave broken by the corner of a reef runs on over the deep passage beside it: it went
+// on throwing its lip there, a scrap of white water alone in the blue.)
+const float STANDS_UP_IN = 1.6;
+const float TOO_DEEP_IN = 2.3;
+float shallowEnoughFor(float breakingDepth, float depth) {
+  return 1.0 - smoothstep(STANDS_UP_IN, TOO_DEEP_IN, depth / max(breakingDepth, 0.1));
+}
+
 // How far a wave has turned into white water, 0 to 1.
 float brokenAt(float crestStage) {
   return smoothstep(0.8, 1.7, crestStage);

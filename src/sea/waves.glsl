@@ -255,7 +255,8 @@ vec4 waveOfTrain(
     shoalingSeconds(sinceCrossings.x, sinceCrossings.y, sinceCrossings.z, sinceCrossings.w, breakingDepth);
   float heaviness = uDebugMode < -0.5 ? heavinessHeld()
     : heavinessOf(surfSimilarity(shoalsIn, breakingDepth, breakerHeight, period), breakerHeight, th, floor(turns), variety);
-  float isShaped = canPlunge * followed * gate * (abs(uDebugMode - 2.0) < 0.5 ? 0.0 : 1.0);
+  float shallowEnough = shallowEnoughFor(breakingDepth, depth);
+  float isShaped = canPlunge * followed * gate * shallowEnough * (abs(uDebugMode - 2.0) < 0.5 ? 0.0 : 1.0);
   float plunging = smoothstep(0.5, 1.0, fallsClear(heaviness)) * isShaped;
   // (where its white goes down its own face, the water ahead stays clear until it is down)
   float isDown = mix(1.0, smoothstep(ROLLER_IS_DOWN.x, ROLLER_IS_DOWN.y, crestStage), isShaped * (1.0 - fallsClear(heaviness)));
@@ -271,7 +272,7 @@ vec4 waveOfTrain(
   float fromCrestFront = fromCrest + 1.2 * frontLength * spills + 0.03;
   float fromCrestBack = fromCrest - 0.15 - 0.55 * height;
   float onItsCrest = smoothstep(-crestFrontOver, crestFrontOver, fromCrestFront)
-    * (1.0 - smoothstep(-crestBackOver, crestBackOver, fromCrestBack)) * spills * (1.0 - isShaped);
+    * (1.0 - smoothstep(-crestBackOver, crestBackOver, fromCrestBack)) * spills * shallowEnough * (1.0 - isShaped);
   float fromLanding = (fromCrest + 0.7 * height) / max(0.8 * height, 0.1);
   float landing = plunging * smoothstep(0.85, 1.05, crestStage) * (1.0 - smoothstep(1.8, 2.6, crestStage))
     * exp(-fromLanding * fromLanding);

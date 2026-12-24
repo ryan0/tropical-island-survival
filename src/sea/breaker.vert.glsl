@@ -255,7 +255,10 @@ void main() {
   float behindTheTip = clamp((partWay - LIP_TIP) / (FRONT_LIES.y - LIP_TIP), 0.0, 1.0);
   float massWhitens = smoothstep(1.0 + 0.2 * behindTheTip, SHAPE_BURST_FORMED_BY + 0.35 * behindTheTip, crestStage);
   float whitens = mix(whiteHere, massWhitens * ofSplash, clear);
-  float foam = max(max(lipWhitens, whitens) * ofFront, foamBeingMade(sea.y) * mix(1.0, whiteHere, rollsDown * step(partWay, FRONT_LIES.y)));
+  // (The wave model whitens the whole front as the lip lands. But the wall of the tube behind that lip is clear water until
+  // the splash fills it: it was a pale grey plate.)
+  float foamReaches = mix(1.0, whitens, stoodUp * step(partWay, FRONT_LIES.y));
+  float foam = max(max(lipWhitens, whitens) * ofFront, foamBeingMade(sea.y) * foamReaches);
   vWaveState = vec3(foam, shore.y, height);
 
   float upTheSea = partWay < FRONT_LIES.y ? clamp(1.0 - (crestLevel - sea.x) / waveHeight, 0.0, 1.0) : 1.0;

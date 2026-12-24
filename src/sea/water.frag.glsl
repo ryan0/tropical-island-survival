@@ -249,6 +249,7 @@ const float SMALL_LACE_GIVES_WAY = 0.85;
 // Foam lying on the sea is this thin in the thinnest stretches of it, as a share of the thickest; but not what a wave has
 // just left, which is thicker than this and white all through.
 const float FOAM_THINS_TO = 0.80;
+const float LYING_FOAM_AT_MOST = 0.60;
 const vec2 FOAM_IS_FRESH = vec2(0.62, 0.85);
 // The net is seen as threads from this near and as a veil from this far (metres); and its threads grow soft with
 // distance, this much as fast as the small lace does. (As a veil from nearer, the foam was pale blobs from above.)
@@ -429,9 +430,6 @@ const vec2 FACE_RIPPLES_FROM = vec2(0.02, 0.12);
 // 1 - the upward part of its normal.
 const vec2 STEEP_ENOUGH = vec2(0.012, 0.04);
 const float FACE_RIPPLES_IN_A_CALM = 0.45;
-// What a face mirrors is little, but the water it lies on is dark, and there the eye makes much of a little light: the
-// share of the mirror's law goes to this power there.
-const float FACE_MIRRORS_POWER = 0.5;
 // How much brighter the water is on a slope turned full to the sun than on one edge on to it.
 const float SUN_ON_SLOPES = 0.6;
 // How much steeper the swell looks from afar than it stands: so many times as much again, coming in between these
@@ -1860,7 +1858,6 @@ void main() {
   float metSquarely = min(sqrt(facesEye * facesEye + ROUGH_LOOKS_SQUARER * slopesSquared), 1.0);
   float fresnel = MIRRORED_SQUARE_ON_FROM_ABOVE
     + (1.0 - MIRRORED_SQUARE_ON_FROM_ABOVE) * (1.0 - metSquarely) * exp(-MIRROR_FALLS_OFF * metSquarely);
-  fresnel = mix(fresnel, pow(clamp(fresnel, 1e-3, 1.0), FACE_MIRRORS_POWER), isFace);
   // (A ray mirrored a little way down into the water, off a ripple, is turned back up to the sky. One mirrored well
   // down - under a lip, or off a face seen from above - meets the sea: there the surface mirrors water like itself.)
   vec3 mirrored = reflect(-towardsCamera, normal);
@@ -2417,6 +2414,9 @@ void main() {
         // mass nor what the lip has just made, which is white all through.)
         float lies = (1.0 - whiteMass) * (1.0 - steep) * (1.0 - onSand)
           * (1.0 - smoothstep(FOAM_IS_FRESH.x, FOAM_IS_FRESH.y, waveFoam));
+        // (And it is never so thick that it closes over the holes of its lace: behind each wave lay a sheet of white
+        // paper, where the sea shows through in a hundred windows as soon as the crest has gone by.)
+        foamAmount = mix(foamAmount, min(foamAmount, LYING_FOAM_AT_MOST), (1.0 - whiteMass) * (1.0 - steep) * (1.0 - onSand));
         foamAmount *= mix(1.0, mix(FOAM_THINS_TO, 1.0, smoothstep(0.40, 0.62, foamBroad.b)), lies);
         #endif
         // the sheet of water sliding up and down the sand carries a white edge and a little lace, not a grey veil

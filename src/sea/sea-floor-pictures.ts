@@ -33,7 +33,7 @@ import { seaConfig } from './sea-config';
 //
 // The shaders read the pictures as textures; the program reads the same numbers.
 
-const { span, size, smoothedOver, longestKept } = seaConfig.floorPicture;
+const { span, size, smoothedOver, longestKept, whiteSpreads } = seaConfig.floorPicture;
 // A wave breaks where the water is about as shallow as the wave is high: small waves at the first
 // of these depths, set waves at the last (wave-timing/timing.glsl, which reads between them).
 const breakDepths = [breakDepth0(), breakDepth1(), breakDepth2(), breakDepth3()];
@@ -328,7 +328,52 @@ function timesSinceCrossing(depth: Float32Array, arrival: Float32Array): Float32
       since[here] = Math.max(-longestKept, Math.min(longestKept, seconds));
     }
   }
+  spreadAlongCrests(since, stepColumns, stepRows);
   return evenedOut(since);
+}
+
+/**
+ * White water works its way along a crest into the wave beside it. A crossing is carried along each ray by itself, and
+ * beside a passage one ray has crossed the reef where the next never will: the wave there was broken seconds ago and
+ * not yet broken two metres on, with a wall of water across its crest between the two. So along a crest the seconds
+ * since fall away no faster than `whiteSpreads.secondsAMetre`, from no more than `whiteSpreads.from`. (Along a ray they
+ * may change as fast as a swell in the shallowest water has them.) Changes `since`.
+ */
+function spreadAlongCrests(
+  since: Float32Array,
+  stepColumns: Float32Array,
+  stepRows: Float32Array,
+): void {
+  const last = size - 1;
+  const alongCrest = whiteSpreads.secondsAMetre * METRES_A_DOT;
+  const alongRay = (1.1 / swellSpeed(0)) * METRES_A_DOT;
+  // Twice through the picture each way: a dot asks the four neighbours that were gone through before it.
+  for (const step of [1, -1, 1, -1]) {
+    for (let r = 0; r < size; r++) {
+      const row = step > 0 ? r : last - r;
+      for (let c = 0; c < size; c++) {
+        const column = step > 0 ? c : last - c;
+        const at = row * size + column;
+        const rayColumn = stepColumns[at] / DOTS_A_STEP;
+        const rayRow = stepRows[at] / DOTS_A_STEP;
+        for (let neighbour = 0; neighbour < 4; neighbour++) {
+          const columnOffset = neighbour === 3 ? -step : (neighbour - 1) * step;
+          const rowOffset = neighbour === 3 ? 0 : -step;
+          const fromColumn = column + columnOffset;
+          const fromRow = row + rowOffset;
+          if (fromColumn < 0 || fromColumn > last || fromRow < 0 || fromRow > last) continue;
+          const from = fromRow * size + fromColumn;
+          const fallsBy =
+            alongRay * Math.abs(columnOffset * rayColumn + rowOffset * rayRow) +
+            alongCrest * Math.abs(columnOffset * rayRow - rowOffset * rayColumn);
+          for (let level = 0; level < CHANNELS; level++) {
+            const spread = Math.min(since[from * CHANNELS + level], whiteSpreads.from) - fallsBy;
+            if (spread > since[at * CHANNELS + level]) since[at * CHANNELS + level] = spread;
+          }
+        }
+      }
+    }
+  }
 }
 
 /**

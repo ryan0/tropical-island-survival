@@ -6,7 +6,8 @@
 // its height, and by nothing that is kept from frame to frame: so the cloud goes with any wave, of any size and from any
 // side, and a stopped clock stops it. There are two kinds (`aPuff.z`, below and above BURSTS_FROM):
 //   the roller's   lie on the front of the white water for as long as it runs, and tumble down it, one after another
-//   the burst's    are thrown up where the lip lands, once, rise in an arc and sink back
+//   the burst's    are thrown up where the lip lands, once, rise in an arc and sink back; and some of them, instead, come
+//                  off the crest as it goes over, a mist that the wave runs out from under and leaves behind it
 // (Until the lip lands there is no roller, and its puffs are the froth that hangs along the lip's edge.)
 // The breaker's mesh lets its wave go to follow the next one, while its white water still runs in. So there are the
 // roller's puffs twice, for the wave at the reef and for the one before it (from EARLIER_WAVES_FROM up): as the one
@@ -30,7 +31,8 @@ uniform vec3 uSunDirection;
 
 varying vec2 vOnPicture;    // where in the picture of puffs
 varying vec4 vPuff;    // (how thick it is, 0 to 1; how far it has come apart, 0 to 1; how little the wave shades itself, 0
-                       // to 1; whether it is the froth on a falling lip's edge, 0 or 1)
+                       // to 1; how far it is drops alone, drawn out along the crest: the froth on a falling lip's edge and the
+                       // mist off the crest, 0 to 1)
 varying vec4 vLitFrom;    // the shares of its light that come from above, the right, the left and the eye's side
 varying float vHeightsUp;    // how far over the water at its foot, in the wave's heights
 
@@ -55,9 +57,9 @@ const float ROLLER_THICK = 0.8;
 const float ROLLER_STANDS_OUT = 0.22;
 // The cloud stands in bursts, so many metres along the crest and so many wave heights up, that change so many times a
 // second: in their shade and in their light a puff has so much of its own light.
-const vec2 BURSTS_ACROSS = vec2(2.6, 0.6);
+const vec2 BURSTS_ACROSS = vec2(1.3, 0.34);
 const float BURSTS_CHANGE = 0.5;
-const vec2 BURSTS_LIT = vec2(0.50, 1.42);
+const vec2 BURSTS_LIT = vec2(0.22, 1.80);
 // The froth on the lip's edge: how large, in wave heights, from one puff to the next, and no less than this (metres); how
 // thick; so far back along the lip at most; how far it hangs under it, in wave heights; between which moments it comes,
 // and goes (the lip lands at 1).
@@ -114,6 +116,22 @@ const float BURST_DRIFTS_TO = 0.45;
 const float BURST_SCATTERS = 0.35;
 // And the wind takes it: a high one carries it so many metres downwind within a stage, and four times as far in two.
 const float BURST_BLOWN = 2.6;
+// So many of the burst's puffs are the mist off the crest. Each leaves it at a moment of its own between these stages of
+// the breaking, a little of it before the wave goes over, and lasts so many. It is left behind at so many metres for each
+// stage, goes up by so much at first, in wave heights for each stage, and is pulled back so hard; it is so large when it
+// leaves and at its last, in wave heights; so thick; and a wave that throws no lip has so much of it.
+const float BURST_IS_MIST = 0.45;
+const vec2 MIST_LEAVES = vec2(-0.22, 1.90);
+const float MIST_LASTS = 1.35;
+const vec2 MIST_LEFT_BEHIND = vec2(1.2, 4.2);
+const vec2 MIST_RISES = vec2(-0.05, 0.62);
+const float MIST_FALLS = 0.30;
+const vec2 MIST_RADIUS = vec2(0.10, 0.50);
+const float MIST_THICK = 0.17;
+// (a veil along the crest: so many times as wide as high)
+const float MIST_WIDE = 2.4;
+const float MIST_IS_DROPS = 0.8;
+const float SOFT_WAVES_MIST = 0.5;
 // The picture (surf-puffs.ts): so many puffs side by side, the first of them billows, the rest thrown up from a point at
 // their foot. So many of the burst's puffs are of those.
 const float PUFFS_IN_PICTURE = 8.0;
@@ -225,6 +243,23 @@ void main() {
   float burstHeight = footLevel + (lipLands.y + 0.5 * burstRadius + max(upBy, 0.0)) * waveHeight;
   float burstThick = stoodUp * clear * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst));
 
+  // And the mist off the crest. (In the clumps the burst stands in, and in gusts of its own.)
+  float isMist = isBurst * step(ownNumber(own, 12.0), BURST_IS_MIST);
+  float ofMistsLife = clamp((crestStage - mix(MIST_LEAVES.x, MIST_LEAVES.y, ownNumber(own, 3.0))) / MIST_LASTS, 0.0, 1.0);
+  float mistsAge = ofMistsLife * MIST_LASTS;
+  float mistUp = clump * mix(MIST_RISES.x, MIST_RISES.y, higher * higher) * mistsAge - MIST_FALLS * mistsAge * mistsAge;
+  float mistRadius = mix(MIST_RADIUS.x, MIST_RADIUS.y, sqrt(ofMistsLife)) * (0.6 + 0.8 * ownSize);
+  vec2 mistPlace = crestPoint - heading * mix(MIST_LEFT_BEHIND.x, MIST_LEFT_BEHIND.y, ownNumber(own, 6.0)) * mistsAge
+    + WIND_BLOWS * uWind * BURST_BLOWN * mistsAge * mistsAge;
+  float mistHeight = crestLevel + (mistUp - 0.1 * mistRadius) * waveHeight;
+  float mistThick = MIST_THICK * breaking.y * isHeld * mix(SOFT_WAVES_MIST, 1.0, throwsLip(heaviness))
+    * smoothstep(0.0, 0.08, ofMistsLife) * (1.0 - smoothstep(0.35, 1.0, ofMistsLife)) * mix(0.35, 1.5, ownNumber(own, 13.0));
+  burstPlace = mix(burstPlace, mistPlace, isMist);
+  burstHeight = mix(burstHeight, mistHeight, isMist);
+  burstRadius = mix(burstRadius, mistRadius, isMist);
+  burstThick = mix(burstThick, mistThick, isMist);
+  ageOfBurst = mix(ageOfBurst, ofMistsLife, isMist);
+
   vec2 p = mix(rollerPlace, burstPlace, isBurst);
   float height = mix(rollerHeight, burstHeight, isBurst);
   float radius = max(mix(rollerRadius, burstRadius, isBurst) * waveHeight,
@@ -249,12 +284,12 @@ void main() {
   // (no two alike: each is turned a little its own way, and half of them are drawn the other way about)
   // (A roller's puff is another at each life. A burst's has but the one: it changed its picture in the air.)
   float ownKind = ownNumber(mix(ownNow, own, isBurst), 8.0);
-  float isThrown = isBurst * step(ownKind, BURST_IS_THROWN);
+  float isThrown = isBurst * (1.0 - isMist) * step(ownKind, BURST_IS_THROWN);
   float turned = (ownNumber(own, 9.0) - 0.5) * 2.0 * PUFFS_TURN;
   float mirrored = ownNumber(own, 10.0) < 0.5 ? -1.0 : 1.0;
   vec2 turnedBy = vec2(cos(turned), sin(turned));
   vec2 corner = vec2(aPuff.x * turnedBy.x - aPuff.y * turnedBy.y, aPuff.x * turnedBy.y + aPuff.y * turnedBy.x);
-  float wide = max(radius * mix(1.0, FROTH_WIDE, isFroth), (1.0 - isBurst) * (1.0 - isFroth) * ROLLER_WIDE_AT_LEAST * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
+  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE, isFroth), (1.0 - isBurst) * (1.0 - isFroth) * ROLLER_WIDE_AT_LEAST * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
   // (It is wide along the crest, whichever way that runs on the screen. Drawn out level, a low bore that came towards the
   // eye, or was seen from above, was combed across with long white strokes.)
   vec3 crestInView = (viewMatrix * vec4(along.x, 0.0, along.y, 0.0)).xyz;
@@ -263,8 +298,9 @@ void main() {
   vec2 fromMiddle = corner * size + crestOnScreen * dot(crestOnScreen, corner) * (wide - size) * crestSeen;
   inView.xy += fromMiddle;
   gl_Position = projectionMatrix * inView;
-  // Drawn over the water it lies on: its depth is tested as if it stood its own radius nearer the eye.
-  vec4 nearer = projectionMatrix * vec4(inView.xy, min(inView.z + size + 0.95 * waveHeight * step(1e-4, size), -0.1), 1.0);
+  // Drawn over the water it lies on: its depth is tested as if it stood its own radius nearer the eye. (And nearer still
+  // by the wave's height; but the mist lies behind the crest, and shows over it, not through it.)
+  vec4 nearer = projectionMatrix * vec4(inView.xy, min(inView.z + size + 0.95 * waveHeight * step(1e-4, size) * (1.0 - isMist), -0.1), 1.0);
   gl_Position.z = mix(gl_Position.z, nearer.z / max(nearer.w, 0.1) * gl_Position.w, step(1.0, gl_Position.w));
 
   float ofKind = fract(ownKind * 7.0 + 0.31);
@@ -273,7 +309,7 @@ void main() {
     : floor(ofKind * BILLOWS_IN_PICTURE);
   vOnPicture = vec2((inPicture + 0.5 + 0.49 * mirrored * aPuff.x) / PUFFS_IN_PICTURE, 0.5 + 0.5 * aPuff.y);
   vPuff = vec4(thick, mix(ofLife, ageOfBurst, isBurst),
-    max(1.0 - smoothstep(SHADES_ITSELF_FROM.x, SHADES_ITSELF_FROM.y, waveHeight), isFroth), isFroth);
+    max(1.0 - smoothstep(SHADES_ITSELF_FROM.x, SHADES_ITSELF_FROM.y, waveHeight), isFroth), max(isFroth, MIST_IS_DROPS * isMist));
   // The sun as this puff has it, turned and mirrored as it is.
   vec3 sunInView = (viewMatrix * vec4(uSunDirection, 0.0)).xyz;
   vec2 sunOnPuff = vec2((sunInView.x * turnedBy.x + sunInView.y * turnedBy.y) * mirrored,

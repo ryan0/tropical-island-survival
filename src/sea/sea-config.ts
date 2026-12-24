@@ -150,6 +150,12 @@ export const seaConfig = {
     },
     /** Times before and after a crossing are kept up to this many seconds. */
     longestKept: 30,
+    /**
+     * Beside a passage a broken wave's white water works its way along the crest into the wave there, which would not
+     * break by itself: the seconds since it broke fall away by so many for each metre along the crest, from no more
+     * than `from`. (Fewer, and white water ran on over the deep passage; more, and the wave had a step in it.)
+     */
+    whiteSpreads: { secondsAMetre: 0.35, from: 4 },
   },
 
   /**
