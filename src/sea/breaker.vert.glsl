@@ -156,7 +156,8 @@ void main() {
 
   // And on the front of a wave that has stood up. How far it is there rather than on the surface: by how far the wave
   // has stood up, and less near its foot, where the front leaves the surface.
-  float crestLevel = waveByShore(crestPoint, uTime, th, shoreRoundAbout(crestPoint, th), atWaterline).x;
+  vec4 seaAtCrest = waveByShore(crestPoint, uTime, th, shoreRoundAbout(crestPoint, th), atWaterline);
+  float crestLevel = seaAtCrest.x;
   vec4 onFront = frontPoint(partWay, crestStage, heaviness);
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   float frontAhead = onFront.x;
@@ -190,7 +191,8 @@ void main() {
   // (While the white goes down a soft wave's face, that is all the white it has: by the wave model's reckoning its foot
   // was white water already.)
   float rollsDown = stoodUp * (1.0 - clear);
-  float heapStands = isHeld * max(brokenAt(crestStage), rollsDown) * smoothstep(0.30, 0.55, waveHeight * mix(1.0, SHORE_WAVE_SMALLER, onShore));
+  float heapStands = isHeld * max(min(brokenAt(crestStage), mainTurnedWhite(seaAtCrest.y)), rollsDown)
+    * smoothstep(0.30, 0.55, waveHeight * mix(1.0, SHORE_WAVE_SMALLER, onShore));
   float ofWhiteWater = onHeap * heapStands;
   // (Only what is white already stands out: the clear water still at the crest was smooth hills.)
   float billowing = max(ofMass, ofWhiteWater) * whiteHere;

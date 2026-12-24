@@ -293,7 +293,9 @@ vec4 waveOfTrain(
   float whiteAsBore = whiteWater * smoothstep(0.04, 0.22, height) * foamAtWaterline
     * mix(BORE_WHITE_AT_FIRST, 1.0, smoothstep(BORE_WHITENS_IN.x, BORE_WHITENS_IN.y, brokeAgo))
     * (1.0 - smoothstep(BORE_TOLD_WITHIN.x, BORE_TOLD_WITHIN.y, abs(fromCrest)));
-  float turnedWhite = smoothstep(TURNS_WHITE_IN.x, TURNS_WHITE_IN.y, crestStage);
+  // (Not over deep water. A wave that broke at the corner of a reef is let down over the passage beside it, and its white,
+  // the shade before that and its likeness in the water went on without it: a white tape on the blue.)
+  float turnedWhite = smoothstep(TURNS_WHITE_IN.x, TURNS_WHITE_IN.y, crestStage) * shallowEnough;
   vec4 theSurface = vec4(surface, withTurned(shareWithMetres(foam, height, NO_WAVE_SO_HIGH), turnedWhite, NO_WAVE_SO_HIGH), stands,
     shareWithMetres(whiteAsBore, fromCrest + 0.5 * ROUND_THE_CREST, ROUND_THE_CREST));
   vec4 theBreaking = vec4(crestStage, isShaped, height, heaviness);

@@ -871,6 +871,9 @@ the git tag `build-78`.
     white water and torn mesh alone in the blue. How long ago a wave broke is carried in along each ray by itself: beside the corner of a reef one ray had
     crossed shallow water and its neighbour never had, so a wave seconds into its collapse stood next to one that had not begun. The white now spreads
     along the crest, a third of a second later for each metre, and where the floor falls away the wave is let down.
+    *It came back the same evening, and worse* (mended 24 December 2026): a white tape across the passage, for the heap of white water went by time and height alone, and what had hidden it was that the wave model made no foam there. A line
+    changed for black teeth at the foot of the reef's wave (222815f) took that away. How far a wave has turned white (`turnedWhite` in `waves.glsl`) now goes by the depth too, and the heap, the shade before it and its likeness in
+    the water all ask that. *After any change to the white water, look at this corner* (bearing 199.5 degrees, 192 m out, 9 m up, at 59.5 to 61 s) *and fly round the reef:* five commits went by before anyone did.
 134. **A wave's face mirrors by the plain law of water** (23 December 2026). It had a law of its own (`FACE_MIRRORS_POWER`) that greyed it. Without it the faces are the smooth deep
     green of his photographs.
 135. **Mist comes off the crest itself, as drops** (23 December 2026; `MIST_...` in `surf-cloud.vert.glsl`). Of a burst's puffs nearly half now leave the
