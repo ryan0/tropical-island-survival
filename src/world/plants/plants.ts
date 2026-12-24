@@ -659,7 +659,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         color: new Color().setScalar(lightened),
         vertexColors: true,
       }),
-      { name, mean: meanBrightness(picture.image as HTMLCanvasElement), broad },
+      {
+        name,
+        mean: meanBrightness(picture.image as HTMLCanvasElement),
+        broad,
+        offTheGround: plantsConfig.lightOffTheGroundOnBark,
+      },
     );
   }
   const heliotropeBark = treeBark(

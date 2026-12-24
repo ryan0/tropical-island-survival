@@ -582,6 +582,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
       broad: { across: bark.broad.along, down: bark.broad.round, share: bark.broad.share },
       ringsVary: bark.ringsVary,
       hasNuts: true,
+      offTheGround: bark.offTheGround,
     }),
     { picture: rootsPicture, ...bark.rootStubs },
     barksMean,

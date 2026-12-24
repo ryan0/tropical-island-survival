@@ -8,7 +8,7 @@
 //
 // Needs from outside: the chunk "noise" (shaders/shared/noise.glsl) and the uniform uWind (the wind's strength, 0 to
 // 1), both from the includer, and the define LAGOON_WIND_DIRECTION. Gives WIND_DIR, LW_T, LAGOON_WAVES_FROM_WIND,
-// lagHi, lagEx, lagExposure, lagWave and lagFoam. It runs in a vertex shader too, so the vertex-shader rules apply (docs/DEVICE_NOTES.md).
+// lagHi, lagEx, lagExposure, lagWave, lagSecondsInADot and lagFoam. It runs in a vertex shader too, so the vertex-shader rules apply (docs/DEVICE_NOTES.md).
 
 // the way the wind blows (level, unit length)
 const vec2 WIND_DIR = LAGOON_WIND_DIRECTION;
@@ -69,10 +69,19 @@ vec3 lagWave(vec2 p, float depth, float t) {
   return vec3((wavesGoneBy - wave) * LW_T, thisStretch * setSize.x, nextStretch * setSize.y);
 }
 
+// The front of a wave's foam comes in over so many dots.
+const float LAG_FRONT_DOTS = 1.6;
+
+// How long a crest takes over a dot that takes in so many metres of a beach (which falls 1 in 7), at that depth.
+float lagSecondsInADot(float depth, float metresInADot) {
+  return metresInADot * 0.33 / sqrt(clamp(depth, 0.0, 0.69) + 0.04);
+}
+
 // The foam a broken wave of the given size leaves, sinceCrest seconds after its crest passed: white at once, lace
-// within a second (a bigger wave's lasts a little longer).
-float lagFoam(float sinceCrest, float size) {
+// within a second (a bigger wave's lasts a little longer). At once is within a dot or two, which a crest takes
+// secondsInADot to cross: white from one dot to the next, a wave's front was a flight of steps.
+float lagFoam(float sinceCrest, float size, float secondsInADot) {
   float white = 1.0 - smoothstep(0.0, 0.3, sinceCrest);
   float lace = 0.8 * exp(-sinceCrest / (0.7 + 0.25 * min(size, 2.0)));
-  return smoothstep(0.06, 0.28, size) * max(white, lace);
+  return smoothstep(0.06, 0.28, size) * max(white, lace) * smoothstep(0.0, LAG_FRONT_DOTS * max(secondsInADot, 0.001), sinceCrest);
 }

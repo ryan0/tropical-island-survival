@@ -590,9 +590,13 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
     trunkAtFork,
     forks,
   );
+  // (where its limbs begin hardly above its last bend, the bend is left to them: two rings nearer
+  // than the wood is thick, each tilted its own way, had a wedge of smeared bark between them)
+  const bends =
+    trunk.points.length - (lengthOf(belowFork, trunksEnd.limbsBegin) < trunkAtFork ? 1 : 0);
   run(
-    [...trunk.points, ...trunksEnd.points],
-    [...trunk.radii.slice(0, -1), ...trunksEnd.radii],
+    [...trunk.points.slice(0, bends), ...trunksEnd.points],
+    [...trunk.radii.slice(0, bends), ...trunksEnd.radii],
     false,
   );
   const trunksWay = way(belowFork, frame.fork);

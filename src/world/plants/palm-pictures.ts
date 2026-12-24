@@ -40,6 +40,7 @@ const FROND_STATES: readonly FrondState[] = [
 // The midrib runs from so far along the picture to so far, so thick at its foot and at its tip
 // (in dots); it bears so many leaflets a side.
 const MIDRIB = { from: 14, to: 896, thick: [7, 1.8] as const };
+const MIDRIBS_SHADED_SIDE = 'rgba(52,58,18,0.38)';
 const LEAFLETS_EACH_SIDE = 80;
 // A leaflet at the frond's foot, its middle and its tip: how long it is (metres), and the angle
 // it leaves the midrib at (degrees), swept forward more and more towards the tip. Each is so
@@ -235,8 +236,8 @@ export function paintFrondPicture(random: Random, maxAnisotropy: number): Canvas
     // The midrib over them: thick and pale at its foot, a thread at its tip.
     const [thickAtFoot, thickAtTip] = MIDRIB.thick;
     const pale = context.createLinearGradient(MIDRIB.from, 0, MIDRIB.to, 0);
-    pale.addColorStop(0, rgb(172 * state.brightness, 147 * state.brightness, 96));
-    pale.addColorStop(1, rgb(130 * state.brightness, 130 * state.brightness, 74));
+    pale.addColorStop(0, rgb(166 * state.brightness, 154 * state.brightness, 88));
+    pale.addColorStop(1, rgb(126 * state.brightness, 134 * state.brightness, 72));
     context.fillStyle = pale;
     context.beginPath();
     context.moveTo(0, midribY - thickAtFoot / 2);
@@ -245,6 +246,17 @@ export function paintFrondPicture(random: Random, maxAnisotropy: number): Canvas
     context.lineTo(0, midribY + thickAtFoot / 2);
     context.closePath();
     context.fill();
+    // (rounded: one colour across, before the eye it was a plank)
+    context.fillStyle = MIDRIBS_SHADED_SIDE;
+    for (const side of [-1, 1]) {
+      context.beginPath();
+      context.moveTo(0, midribY + (side * thickAtFoot) / 2);
+      context.lineTo(MIDRIB.to + 30, midribY + (side * thickAtTip) / 2);
+      context.lineTo(MIDRIB.to + 30, midribY + side * thickAtTip * 0.25);
+      context.lineTo(0, midribY + side * thickAtFoot * 0.24);
+      context.closePath();
+      context.fill();
+    }
   });
   for (let drawn = 0; drawn < DRAWN_BY_THE_OLD_FROND; drawn++) random();
 

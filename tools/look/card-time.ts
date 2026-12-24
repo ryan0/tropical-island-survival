@@ -21,7 +21,9 @@
 // clock the memory ran at (by nvidia-smi: another maker's card would want its own). And a frame is
 // held back a little from the one before: sent one on the heels of another, each frame's time took
 // in some of its neighbour's, the more so the quicker the build's own program ran, and two builds that
-// ask the very same of the card, call for call, came out 0.70 and 1.13 ms.
+// ask the very same of the card, call for call, came out 0.70 and 1.13 ms. (Two milliseconds were not
+// enough: on 24 December 2026 a change to the program alone, which draws the same call for call, read as
+// 35 in a hundred dearer for the card. At six it reads as nothing. At twelve the memory's clock falls.)
 
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -44,7 +46,7 @@ const SIDEWAYS = { width: 860, height: 412 };
 const PHONES_SHARPNESS = 1.5;
 const FIELD_OF_VIEW = 72;
 const MILLISECONDS_A_TURN = 400;
-const HELD_BACK = 2;
+const HELD_BACK = 6;
 
 interface TimedView {
   name: string;

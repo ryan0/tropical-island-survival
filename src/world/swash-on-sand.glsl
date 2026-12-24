@@ -65,8 +65,8 @@ const float THREADS_THINNEST = 0.36;
 // sand just outside it, which is a thin dark line, to a thin bright one just within. So wide (metres), so much darker and
 // lighter. (Without it the sheet was told from the wet sand by a twentieth of its lightness, and "ended in an airbrushed
 // fade".)
-const float LIP_WIDE = 0.014;
-const vec2 LIP_SHOWS = vec2(0.24, 0.30);
+const float LIP_WIDE = 0.009;
+const vec2 LIP_SHOWS = vec2(0.22, 0.27);
 // Between waves the sea has an edge of its own at about its still level, which laps up and down the sand by so much
 // height (metres), a little out of step from one stretch to the next, and is as uneven as this, over a stride and over a
 // hand's breadth; and its lip shows here more and there less, between these shares of a running sheet's. (A sheet slides

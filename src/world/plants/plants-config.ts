@@ -191,8 +191,9 @@ export const plantsConfig = {
     // (against eight photographs of the bush, 1.17 to 1.57 of green to red and 0.21 to 0.63 of blue
     // to green, middle 1.37 and 0.36: with less blue ours measured 1.44 and 0.28)
     naupakaLeaf: [0.57, 0.59, 0.36],
-    // (its photograph is of a leaf with the sun behind it, a bright yellow-green)
-    crinum: [0.79, 0.77, 1],
+    // (its photograph is of a leaf with the sun behind it, a bright yellow-green. Its lit leaves were
+    // 224 254 83 in the sun, neon, where five photographs' are about 180 200 115)
+    crinum: [0.67, 0.645, 1],
     // (its photograph is in hard sun, its fibres near white)
     coconutHusk: [0.72, 0.7, 0.68],
     // (its photograph is under cloud; a little under the sand's own lightness with the sun on it)
@@ -236,7 +237,7 @@ export const plantsConfig = {
    * green (ours measured a tenth: "acid yellow-green").
    */
   blueOfGreen: {
-    crinum: 0.5,
+    crinum: 0.53,
     // (a seventh as much blue as green where the photographs of its mats have about two fifths,
     // it lay on the beach "acid yellow")
     beachCreeper: 0.42,
@@ -293,6 +294,12 @@ export const plantsConfig = {
   },
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
+  /**
+   * How much of the lamp's light the ground throws back up on a tree's trunk, red, green and blue
+   * (bark-laying.ts): about half of what a palm gets, for litter lies under these and bare sand
+   * under a palm.
+   */
+  lightOffTheGroundOnBark: [0.1, 0.088, 0.065],
   /**
    * The trees' barks, cut from photographs: each one's tone, how much lighter or darker than
    * its picture the wood is drawn, and the picture read again broadly for the wood's lighter and

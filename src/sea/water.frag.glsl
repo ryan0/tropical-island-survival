@@ -2495,7 +2495,8 @@ void main() {
       // exactly where the ground's own triangles meet the water)
       float breaksAtDepth = 0.1 + 0.26 * min(waveSize, 1.8);
       float broken = 1.0 - smoothstep(0.6, 1.15, depthOverSand / breaksAtDepth);
-      windFoam = max(windFoam, lagFoam(secondsSinceCrest, waveSize) * broken * smoothstep(0.10, 0.2, depthOverSand));
+      windFoam = max(windFoam, lagFoam(secondsSinceCrest, waveSize,
+        lagSecondsInADot(depthOverSand, max(length(pixelStepX), length(pixelStepY)))) * broken * smoothstep(0.10, 0.2, depthOverSand));
     }
   }
   #endif

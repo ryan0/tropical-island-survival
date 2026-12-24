@@ -264,6 +264,11 @@ export const palmsConfig = {
     timesRound: 8,
     tone: [0.76, 0.75, 0.74],
     /**
+     * How much of the lamp's light the sand throws back up on a trunk (bark-laying.ts). Without
+     * it a trunk's shaded side was 33 39 45, where photographs of palms on sand have 55 to 105.
+     */
+    offTheGround: [0.19, 0.175, 0.135],
+    /**
      * The picture read again broadly (so many times its usual laying, along and round) and
      * blurred, for the trunk's lighter and darker stretches, mixed in by its share.
      */

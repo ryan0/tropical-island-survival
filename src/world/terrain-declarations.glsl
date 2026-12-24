@@ -151,8 +151,17 @@ float coverOf(vec4 tile, float amount, float fullCover, float farOff, float soft
   float things = smoothstep(threshold - softer, threshold + 0.03 + softer, tile.a);
   return mix(things, amount * fullCover, farOff) * step(0.004, amount);
 }
-float coverOf(vec4 tile, float amount, float fullCover, float farOff) {
-  return coverOf(tile, amount, fullCover, farOff, 0.0);
+// The same with its things' outlines smooth: inADot is how much the tile's alpha changes over a dot there (howFastItChanges).
+// Cut all or nothing, dot by dot, a fallen leaf a few steps off was a stack of little blocks, and crawled as the eye went by.
+// (Hardly any lower than the threshold: a thing left out would show as an outline of itself.)
+const float OUTLINE_BELOW = 0.08;
+float howFastItChanges(vec4 tile) {
+  return min(0.5 * fwidth(tile.a), 0.4);
+}
+float coverOfThings(vec4 tile, float inADot, float amount, float fullCover, float farOff) {
+  float threshold = 1.0 - amount;
+  float things = smoothstep(threshold - min(inADot, OUTLINE_BELOW), threshold + 0.03 + inADot, tile.a);
+  return mix(things, amount * fullCover, farOff) * step(0.004, amount);
 }
 
 // How a thing lying on the ground is lit against the sun. relief: how much more of this spot its picture covers
