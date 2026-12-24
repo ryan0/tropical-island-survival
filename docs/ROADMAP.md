@@ -20,9 +20,9 @@ The phone then read "an average of 40fps, slightly better in deeper water", with
 both, sea and island (160 to 166), and then a night of both speed and look (167 on; "The night of 24 December", at the end of "The breaking wave, rebuilt").
 **The phone has read it (24 December, midday): "overall much better"**, 60 on the lagoon's side both ways, 40 to 60 inland from the beach where it was 30, 45 back from deeper
 water; and still 30 to 40 from the ocean's beach looking out and about 33 from the break looking back (`DEVICE_NOTES.md`, the last table there). His two small notes of that day, the indigo
-water on the sand by night and the clearing trees' bark, are mended (224, 225). `main` is to have it all at his word ("first we will do another performance pass and then we will merge to main").
+water on the sand by night and the clearing trees' bark, are mended (224, 225). **`main` has it all since that afternoon**, merged from `look-8-waves` at his word; the next work begins on a branch of its own.
 
-**What to do first:** (1) *The merge*, at his word. (2) *Speed at the ocean's shore*: the island no longer holds the phone, the breaking strip near at hand does. How long the start takes on the phone
+**What to do first:** (1) *His eye, on the phone,* on the bark as he walks up to a tree of the clearing. (2) *Speed at the ocean's shore*: the island no longer holds the phone, the breaking strip near at hand does. How long the start takes on the phone
 is still to be read. (3) *Breaking waves of every shape*: his eye on
 them (the debug panel's `waves: soft` to `waves: heavy` hold each shape), and his ear on the surf (145). Left of the critics' lists on them: the shore's landed white
 begins in patches with a clear edge, and grows from nothing to a third of the view in half a second; the big wave's face is murky, its ripples running several ways near the
