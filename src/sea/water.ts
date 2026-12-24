@@ -1,6 +1,5 @@
 import {
-  Frustum,
-  Matrix4,
+  type Frustum,
   type Group,
   type Mesh,
   type PerspectiveCamera,
@@ -29,6 +28,8 @@ export interface WaterFrame {
   /** The wind's strength, 0 to 1. */
   wind: number;
   isCameraUnderWater: boolean;
+  /** All that the eye sees in the part of the view any of the sea shows in (sea-in-view.ts). */
+  seaShowsWithin: Frustum;
 }
 
 export interface Water {
@@ -57,8 +58,6 @@ export function createWater(dependencies: WaterDependencies): Water {
   scene.add(farSea, lagoon);
   const waveMesh = createWaveMesh({ scene, island, createMaterial });
   const band = createLagoonShoreBand({ scene, island, sandbank, createMaterial });
-  const view = new Frustum();
-  const viewProjection = new Matrix4();
 
   return {
     farSea,
@@ -70,15 +69,12 @@ export function createWater(dependencies: WaterDependencies): Water {
     waveMeshDescription: waveMesh.description,
     bandDescription: band.description,
 
-    update({ wind, isCameraUnderWater }) {
-      camera.updateMatrixWorld();
-      viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      view.setFromProjectionMatrix(viewProjection);
-      waveMesh.showTilesInView(view, camera.position);
+    update({ wind, isCameraUnderWater, seaShowsWithin }) {
+      waveMesh.showTilesInView(seaShowsWithin, camera.position);
 
       // The band only in a high wind, and not while the eye is under water.
       if (wind > waterConfig.highWindFrom && !isCameraUnderWater)
-        band.showPiecesInView(view, camera.position);
+        band.showPiecesInView(seaShowsWithin, camera.position);
       else band.hide();
     },
   };

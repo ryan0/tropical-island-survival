@@ -5,6 +5,7 @@ import {
   Color,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Matrix4,
   MirroredRepeatWrapping,
   Mesh,
   PlaneGeometry,
@@ -22,6 +23,7 @@ import {
 import type { SharedUniforms } from '../core/shared-uniforms';
 import type { Terrain } from '../world/terrain';
 import { seaConfig } from './sea-config';
+import { projectionAcross } from './sea-in-view';
 import type { SeaReach } from './sea-reach';
 import type { IntoSeaPicture } from './water-as-fog';
 import type { WaterMaterials } from './water-materials';
@@ -90,6 +92,8 @@ export interface UnderWaterPictureDependencies {
 export interface UnderWaterPictureFrame {
   isCameraUnderWater: boolean;
   isSeaDrained: boolean;
+  /** Which part of the view's width any of the sea shows in (sea-in-view.ts): elsewhere nothing under it does. */
+  seaShows: { readonly from: number; readonly to: number };
   /**
    * How far the waves an eye afloat rides have lifted it, in metres: nought for an eye that
    * stands or flies.
@@ -307,6 +311,7 @@ export function createUnderWaterPicture(
   };
 
   const screen = new Vector2();
+  const wholeView = new Matrix4();
   let smearingWithCopies = uniforms.uSmearingShare.value;
   let isCoveredDrawnTwice = false;
 
@@ -418,7 +423,7 @@ export function createUnderWaterPicture(
       });
     },
 
-    update({ isCameraUnderWater, isSeaDrained, eyeLiftedByWaves }) {
+    update({ isCameraUnderWater, isSeaDrained, seaShows, eyeLiftedByWaves }) {
       const eyeOverSea = camera.position.y - uniforms.uSeaLevel.value;
       // The raising is worked out for a flat sea. A swimmer whom a wave lifts is lifted with the
       // water round him, so for him that sea lies as far under his eye as before, and the floor
@@ -433,6 +438,13 @@ export function createUnderWaterPicture(
       if (isLandLeftOut) camera.layers.disable(CLEAR_OF_SEA);
       else camera.layers.enable(CLEAR_OF_SEA);
 
+      if (seaShows.from >= seaShows.to) {
+        waterMaterials.show(false);
+        drawWhatSeaCovers(false);
+        // (there is no picture to show through a crack, and no sea to have one)
+        backing.visible = false;
+        return;
+      }
       const isDrawn = !isCameraUnderWater && !isSeaDrained;
       uniforms.uPictureDrawn.value = isDrawn ? 1 : 0;
       // (With no picture, the screen is all there is to draw what is under the sea.)
@@ -461,10 +473,23 @@ export function createUnderWaterPicture(
       camera.layers.disable(NOT_IN_PICTURE);
       camera.layers.disable(CLEAR_OF_SEA);
       ground.drawWhatSeaReaches(camera.position);
+      // (Only the part of it that will be read, by the camera's view of that part alone, so that three.js
+      // leaves out what lies to either side.)
+      const firstColumn = Math.floor(seaShows.from * width);
+      const columns = Math.ceil(seaShows.to * width) - firstColumn;
+      picture.viewport.set(firstColumn, 0, columns, height);
+      wholeView.copy(camera.projectionMatrix);
+      projectionAcross(
+        wholeView,
+        firstColumn / width,
+        (firstColumn + columns) / width,
+        camera.projectionMatrix,
+      );
       renderer.setRenderTarget(picture);
 
       renderer.render(scene, camera);
 
+      camera.projectionMatrix.copy(wholeView);
       renderer.setRenderTarget(null);
       camera.layers.enable(NOT_IN_PICTURE);
       camera.layers.enable(CLEAR_OF_SEA);

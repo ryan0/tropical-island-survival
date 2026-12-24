@@ -13,7 +13,7 @@ export type FinStation = readonly [footX: number, footY: number, edgeX: number, 
 export interface FishKind {
   /** From the nose to the root of the tail. */
   body: readonly Station[];
-  /** The fins in the fish's middle plane, its tail among them. */
+  /** The fins in the fish's middle plane, its tail the last of them. */
   fins: readonly (readonly FinStation[])[];
   /** The fin on each side behind the gill, folded out from the body by this much at its edge. */
   sideFin: { stations: readonly FinStation[]; standsOut: number };

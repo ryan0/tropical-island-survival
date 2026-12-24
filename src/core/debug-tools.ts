@@ -15,6 +15,7 @@ import type { Spray } from '../sea/spray';
 import type { Lights } from '../sky/lights';
 import { lightsConfig } from '../sky/lights-config';
 import type { Wake } from '../sea/wake';
+import type { SeaInView } from '../sea/sea-in-view';
 import type { UnderWaterPicture } from '../sea/under-water-picture';
 import type { Water } from '../sea/water';
 import type { Player } from '../player/player';
@@ -237,6 +238,7 @@ export function frameCostSwitches(
     | 'isCoveredDrawnTwice'
     | 'drawCoveredTwice'
   >,
+  seaInView: Pick<SeaInView, 'isAlwaysDrawn' | 'drawAlways'>,
   ownMarks: {
     wake: Pick<Wake, 'isMade' | 'make'>;
     body: Pick<Body, 'throwsShadow' | 'throwShadow'>;
@@ -321,6 +323,13 @@ export function frameCostSwitches(
         underWaterPicture.drawCoveredTwice(on);
       },
       isOn: () => underWaterPicture.isCoveredDrawnTwice,
+    },
+    {
+      // What it saves that the sea is left out of a frame while the plants hide all of it: with this on
+      // it is drawn there too, as it was.
+      label: 'draw the hidden sea',
+      set: seaInView.drawAlways,
+      isOn: () => seaInView.isAlwaysDrawn,
     },
     // (each kind of thing left out of the picture and of the shadows)
     leaveOut('plants'),

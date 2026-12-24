@@ -33,6 +33,8 @@ const CORNERS_GATHER_AT_A_CREST = 0.6;
 // lies on, where the trunk's is clean. ("The feet carry the trunk's clean pale skin right to
 // their tips.")
 const A_ROOT_IS_STAINED = { by: 0.35, fullAt: 1.5 };
+/** Where earth takes a share of a foot's green light, it takes that share so many times over of its red and blue. */
+const EARTHS = { red: 0.9, blue: 1.3 };
 
 // A plant shape collects the triangles of one kind of plant, part by part (a dark core, a mass of
 // leaves, a stem, a crown of blades), and writes each part twice: in full, and thinned out for
@@ -408,12 +410,17 @@ function addStem(
                     (faces[0] * darkTowards.way[0] +
                       faces[1] * darkTowards.way[1] +
                       faces[2] * darkTowards.way[2])));
+      // (a trunk's foot is darkened by earth, which is brown: darkened as grey is, a pale root
+      // took the blue of the sky over it and was a root of cement under a trunk of wood)
+      const its: Triple = typeof shade === 'number' ? [shade, shade, shade] : [...shade];
       const shaded: Shade =
         all === 1
           ? shade
-          : typeof shade === 'number'
-            ? shade * all
-            : [shade[0] * all, shade[1] * all, shade[2] * all];
+          : flutes !== undefined
+            ? [its[0] * all ** EARTHS.red, its[1] * all, its[2] * all ** EARTHS.blue]
+            : typeof shade === 'number'
+              ? shade * all
+              : [shade[0] * all, shade[1] * all, shade[2] * all];
       return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shaded];
     };
     // A number from 0 to 1 that is the ridge's own at an angle round the stem, one for each

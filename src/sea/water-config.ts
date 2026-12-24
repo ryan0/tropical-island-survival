@@ -31,6 +31,41 @@ export const waterConfig = {
       enough: 0.25,
     },
   },
+  /**
+   * Which part of the view any of the sea shows in past the land (sea-in-view.ts): asked only while the
+   * sea is drawn after the land.
+   */
+  seaInView: {
+    // So many sectors to a full turn: a phone held upright sees about five of them, a desktop's screen twelve.
+    sectors: 48,
+    // How far over the still sea the sheet lies that the card is asked about (m), and how far out it goes.
+    sheetOverSea: 0.4,
+    reach: 2500,
+    // The highest a wave stands over the still sea, and how near to a planted shore one does (m).
+    highestWave: { height: 3, noNearerThan: 60 },
+    // The eye must stand so far over the still sea (m), well over the sheet; look no more steeply than
+    // that its view's top and bottom rows go this far over the ground for a metre along the way it
+    // looks; and not lean its head by more than this (of a metre to its right, so much is up).
+    eyeAtLeast: 1.5,
+    steepest: 0.35,
+    leansAtMost: 0.02,
+    // After the plants, and before the sea as it is drawn after them.
+    drawnInTurn: 3,
+    // So many answers running that none of a sector shows, and it counts as hidden; one that some does,
+    // and it no longer does. An answer holds for so many frames.
+    unseenTimesRunning: 8,
+    answersHoldFor: 10,
+    // An eye that goes further than this in one frame (m, radians) is somewhere else, and all is asked
+    // afresh; and one that turns by less than this stands still.
+    leapsOver: { metres: 1.5, turning: 0.35 },
+    standsStillUnder: 0.0005,
+    // A phone's card is a frame or two behind the program: so many askings may wait at once.
+    askingsAtMost: 96,
+    // The sea is drawn this much further to either side than it shows, as a share of the view's width.
+    toSpare: 0.03,
+    // The sheet's colour where it stands in the sea's place, as shares of the sky's at the horizon.
+    seaBesideSky: [0.35, 0.62, 0.72],
+  },
 
   /**
    * From this wind (0 to 1) small waves stand up on the lagoon's beaches, in a mesh of their own

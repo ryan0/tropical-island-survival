@@ -124,16 +124,34 @@ const LILY = {
   /**
    * The head: so many flowers, each at the end of a tube so long (m) that leaves the stalk's top
    * its own way, from nearly upright to a little below level; the last few still shut. Each has
-   * six long white petals that curl back. (It was a photograph of a head on three crossed cards,
-   * with the dark between its petals in it: "a wire cage", "grey strands over black".)
+   * six long white petals that curl back, and as many purple threads with an orange tip. (It was
+   * a photograph of a head on three crossed cards, with the dark between its petals in it: "a wire
+   * cage", "grey strands over black".)
    */
   flowers: {
-    count: 17,
-    shut: 4,
+    count: 15,
+    shut: 5,
     tube: { length: 0.1, radius: 0.0035, tint: [1.5, 1.35, 2.2] as Triple },
     bud: { length: 0.09, radius: 0.008 },
     petals: 6,
-    petal: { length: 0.1, halfWide: 0.0085 },
+    petal: { length: 0.108, halfWide: 0.0088 },
+    /**
+     * A petal near the eye, by where it has got to along it: so far along the flower's axis, away
+     * from it and down by its own weight, in petals' lengths, and so wide beside its widest. It is a
+     * channel along its middle. (Of three flat lengths with a blunt end it was a strip of paper.)
+     */
+    petalRuns: [
+      { onAxis: 0, away: 0, sinks: 0, wide: 0.42 },
+      { onAxis: 0.2, away: 0.16, sinks: 0, wide: 0.72 },
+      { onAxis: 0.31, away: 0.43, sinks: 0.01, wide: 0.96 },
+      { onAxis: 0.29, away: 0.72, sinks: 0.06, wide: 0.92 },
+      { onAxis: 0.17, away: 0.93, sinks: 0.14, wide: 0.5 },
+      { onAxis: 0.07, away: 1.02, sinks: 0.2, wide: 0.03 },
+    ],
+    petalChannel: 0.3,
+    /** The threads: as long beside a petal, half as thick as this (m), spread so far from the axis, and their tips'. */
+    thread: { length: 0.78, halfThick: 0.0011, spreads: 0.62, tint: [0.5, 0.13, 0.3] as Triple },
+    threadTip: { length: 0.013, halfThick: 0.0021, tint: [0.72, 0.34, 0.1] as Triple },
     /** From further off a flower has every other petal, each one triangle and so many times as wide. */
     widerFromAfar: 2.4,
     // (a white the sun does not push past what a screen shows: brighter, the head was "a
@@ -374,64 +392,110 @@ export function withItsPetals(picture: HTMLCanvasElement): HTMLCanvasElement {
   return picture;
 }
 
+/** A point so far from another along ways that need not be of unit length. */
+const goneFrom = (from: Triple, ...steps: readonly (readonly [way: Triple, far: number])[]) =>
+  steps.reduce<Triple>(
+    ([x, y, z], [way, far]) => [x + way[0] * far, y + way[1] * far, z + way[2] * far],
+    from,
+  );
+
+const cross = (a: Triple, b: Triple): Triple => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+
+const STRAIGHT_UP: Triple = [0, 1, 0];
+const NOWHERE: Triple = [0, 0, 0];
+
+/** A corner of a flower, all of which is one spot of the picture, tinted. */
+function flowerCorner(at: Triple, faces: Triple, tint: Triple): Corner {
+  const { x, y } = IN_THE_PICTURE.petal;
+  return [...at, x, y, ...faces, tint];
+}
+
 /** One petal: out of the flower's throat at `from`, away from its axis to `aside`, and curling back. */
-function addPetal(
-  triangles: Triangles,
-  from: Triple,
-  axis: Triple,
-  aside: Triple,
-  isNear: boolean,
-): void {
-  const { petal, white, throat, widerFromAfar } = LILY.flowers;
-  const { x: u, y: v } = IN_THE_PICTURE.petal;
+function addPetal(triangles: Triangles, from: Triple, axis: Triple, aside: Triple): void {
+  const { petal, petalRuns, petalChannel, white, throat } = LILY.flowers;
   // (square to both: the way the petal is wide)
-  const wide: Triple = [
-    axis[1] * aside[2] - axis[2] * aside[1],
-    axis[2] * aside[0] - axis[0] * aside[2],
-    axis[0] * aside[1] - axis[1] * aside[0],
-  ];
-  const half = petal.halfWide * (isNear ? 1 : widerFromAfar);
-  // (so far along the flower's axis, away from it, and down by its own weight)
-  const at = (
-    onAxis: number,
-    away: number,
-    sinks: number,
-    across: number,
-    tint: Triple,
-  ): Corner => [
-    from[0] + (axis[0] * onAxis + aside[0] * away) * petal.length + wide[0] * across,
-    from[1] + (axis[1] * onAxis + aside[1] * away - sinks) * petal.length + wide[1] * across,
-    from[2] + (axis[2] * onAxis + aside[2] * away) * petal.length + wide[2] * across,
-    u,
-    v,
-    axis[0] * 0.6 + aside[0] * 0.2,
-    axis[1] * 0.6 + aside[1] * 0.2 + 0.5,
-    axis[2] * 0.6 + aside[2] * 0.2,
-    tint,
-  ];
-  if (!isNear) {
-    triangles.add(
-      at(0, 0, 0, half, white),
-      at(0, 0, 0, -half, white),
-      at(0.2, 0.85, 0.15, 0, white),
+  const wide = cross(axis, aside);
+  let previous: Corner[] | null = null;
+  petalRuns.forEach(({ onAxis, away, sinks, wide: share }, at) => {
+    const middle = goneFrom(
+      from,
+      [axis, onAxis * petal.length],
+      [aside, away * petal.length],
+      [STRAIGHT_UP, -sinks * petal.length],
     );
-    return;
-  }
-  const [footLeft, footRight] = [at(0, 0, 0, half * 0.5, throat), at(0, 0, 0, -half * 0.5, throat)];
-  const [midLeft, midRight] = [
-    at(0.34, 0.36, 0.02, half, white),
-    at(0.34, 0.36, 0.02, -half, white),
-  ];
-  const [farLeft, farRight] = [
-    at(0.36, 0.74, 0.08, half * 0.85, white),
-    at(0.36, 0.74, 0.08, -half * 0.85, white),
-  ];
-  const tip = at(0.12, 1, 0.2, 0, white);
-  triangles.add(footLeft, footRight, midRight);
-  triangles.add(footLeft, midRight, midLeft);
-  triangles.add(midLeft, midRight, farRight);
-  triangles.add(midLeft, farRight, farLeft);
-  triangles.add(farLeft, farRight, tip);
+    // Its upper side looks up the flower's axis, and outwards as it curls back.
+    const curled = at / (petalRuns.length - 1);
+    const faces = goneFrom(NOWHERE, [axis, 0.75], [aside, 0.9 * curled - 0.45], [STRAIGHT_UP, 0.3]);
+    const half = petal.halfWide * share;
+    const row = [-1, 0, 1].map((side) =>
+      flowerCorner(
+        goneFrom(middle, [wide, side * half], [faces, Math.abs(side) * petalChannel * half]),
+        goneFrom(faces, [wide, -0.55 * side]),
+        at === 0 ? throat : white,
+      ),
+    );
+    if (previous !== null) {
+      for (const side of [0, 1]) {
+        triangles.add(previous[side], previous[side + 1], row[side + 1]);
+        triangles.add(previous[side], row[side + 1], row[side]);
+      }
+    }
+    previous = row;
+  });
+}
+
+/** One petal from further off: a triangle, and wider, for every other petal is left out. */
+function addPetalFromAfar(triangles: Triangles, from: Triple, axis: Triple, aside: Triple): void {
+  const { petal, white, widerFromAfar } = LILY.flowers;
+  const wide = cross(axis, aside);
+  const half = petal.halfWide * widerFromAfar;
+  const faces = goneFrom(NOWHERE, [axis, 0.6], [aside, 0.2], [STRAIGHT_UP, 0.5]);
+  const tip = goneFrom(
+    from,
+    [axis, 0.2 * petal.length],
+    [aside, 0.85 * petal.length],
+    [STRAIGHT_UP, -0.15 * petal.length],
+  );
+  triangles.add(
+    flowerCorner(goneFrom(from, [wide, half]), faces, white),
+    flowerCorner(goneFrom(from, [wide, -half]), faces, white),
+    flowerCorner(tip, faces, white),
+  );
+}
+
+/** One of the threads that stand out of a flower between its petals, with its tip laid across its end. */
+function addThread(triangles: Triangles, from: Triple, axis: Triple, aside: Triple): void {
+  const { petal, thread, threadTip } = LILY.flowers;
+  const long = thread.length * petal.length;
+  const wide = cross(axis, aside);
+  const faces = goneFrom(NOWHERE, [axis, 0.5], [STRAIGHT_UP, 0.6]);
+  const middle = goneFrom(from, [axis, 0.62 * long], [aside, 0.4 * thread.spreads * long]);
+  const end = goneFrom(from, [axis, 0.95 * long], [aside, thread.spreads * long]);
+  const at = (place: Triple, side: number, tint: Triple) =>
+    flowerCorner(goneFrom(place, [wide, side]), faces, tint);
+  const { halfThick, tint } = thread;
+  triangles.add(
+    at(from, halfThick, tint),
+    at(from, -halfThick, tint),
+    at(middle, -halfThick, tint),
+  );
+  triangles.add(
+    at(from, halfThick, tint),
+    at(middle, -halfThick, tint),
+    at(middle, halfThick, tint),
+  );
+  triangles.add(at(middle, halfThick, tint), at(middle, -halfThick, tint), at(end, 0, tint));
+  const [oneEnd, otherEnd] = [-0.5, 0.5].map((share) =>
+    goneFrom(end, [wide, share * threadTip.length]),
+  );
+  const [below, above] = [-1, 1].map((side) => goneFrom(end, [axis, side * threadTip.halfThick]));
+  const corner = (place: Triple) => flowerCorner(place, faces, threadTip.tint);
+  triangles.add(corner(oneEnd), corner(below), corner(otherEnd));
+  triangles.add(corner(oneEnd), corner(otherEnd), corner(above));
 }
 
 /** The head of flowers at the stalk's top. */
@@ -471,13 +535,15 @@ function addFlowerHead(triangles: Triangles, random: Random, head: Triple, isNea
     const up: Triple = [-Math.cos(way) * Math.sin(rises), level, -Math.sin(way) * Math.sin(rises)];
     for (let petal = 0; petal < petals; petal += isNear ? 1 : 2) {
       const round = turned + (petal / petals) * FULL_TURN + (random() - 0.5) * 0.25;
-      const [cos, sin] = [Math.cos(round), Math.sin(round)];
-      const aside: Triple = [
-        across[0] * cos + up[0] * sin,
-        across[1] * cos + up[1] * sin,
-        across[2] * cos + up[2] * sin,
-      ];
-      addPetal(triangles, throat, axis, aside, isNear);
+      const aside = goneFrom(NOWHERE, [across, Math.cos(round)], [up, Math.sin(round)]);
+      if (isNear) addPetal(triangles, throat, axis, aside);
+      else addPetalFromAfar(triangles, throat, axis, aside);
+    }
+    if (!isNear) continue;
+    for (let thread = 0; thread < petals; thread++) {
+      const round = turned + ((thread + 0.5) / petals) * FULL_TURN + (random() - 0.5) * 0.4;
+      const aside = goneFrom(NOWHERE, [across, Math.cos(round)], [up, Math.sin(round)]);
+      addThread(triangles, throat, axis, aside);
     }
   }
 }

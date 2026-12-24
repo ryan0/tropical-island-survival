@@ -6,6 +6,7 @@ import {
   ShaderMaterial,
   Sphere,
   Vector3,
+  type Frustum,
   type IUniform,
   type Scene,
 } from 'three';
@@ -52,8 +53,11 @@ export interface Breaker {
   show: (isShown: boolean) => void;
   /** A debug switch: the cloud of puffs over its white water, by itself. */
   showCloud: (isShown: boolean) => void;
-  /** Shows each piece at the level of detail its distance from the eye calls for. */
-  chooseDetail(eye: Vector3): void;
+  /**
+   * Shows each piece that any of the sea may show at (sea-in-view.ts), at the level of detail its
+   * distance from the eye calls for.
+   */
+  chooseDetail(eye: Vector3, seaShowsWithin: Frustum): void;
   /** Its size, for the debug panel. */
   readonly description: string;
 }
@@ -185,6 +189,10 @@ function cloudOf(
 function levelAt(distance: number, levels: readonly { within: number }[]): number {
   return levels.findIndex(({ within }) => distance < within);
 }
+
+/** Whether any of a piece may show in a part of the view. (They stand at the world's middle: only the shader moves them.) */
+const mayShow = ({ geometry }: Mesh, within: Frustum): boolean =>
+  geometry.boundingSphere === null || within.intersectsSphere(geometry.boundingSphere);
 
 /**
  * The stretches of reef, or of the shore, along which the swell has a crest to follow, each as the
@@ -331,7 +339,7 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
       clouds.visible = isShown;
     },
 
-    chooseDetail(eye) {
+    chooseDetail(eye, seaShowsWithin) {
       for (const { pieces: together, farOff, cloudFarOff } of joined) {
         let areAllFarOff = true;
         for (const { mesh, cloud, shapes, cloudShapes, ofStrip, probes } of together) {
@@ -344,10 +352,10 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
           if (cloud.visible) cloud.geometry = cloudShapes[cloudLevel];
           if (level < shapes.length - 1) areAllFarOff = false;
         }
-        farOff.visible = areAllFarOff;
+        farOff.visible = areAllFarOff && mayShow(farOff, seaShowsWithin);
         if (cloudFarOff !== null) cloudFarOff.visible = areAllFarOff;
         for (const { mesh, cloud } of together) {
-          mesh.visible = !areAllFarOff;
+          mesh.visible = !areAllFarOff && mayShow(mesh, seaShowsWithin);
           if (areAllFarOff) cloud.visible = false;
         }
       }

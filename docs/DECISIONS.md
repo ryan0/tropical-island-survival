@@ -1107,3 +1107,17 @@ the git tag `build-78`.
     though it leant to the sky, for its scales throw back the water's light: lit by its own facing, one turned from the
     sun was a black shape. Fish are drawn within 45 m under water, where all 170 of the lagoon's were, however far; a view
     of a reef has 15 thousand triangles of fish for 27.
+210. **The sea is drawn only across the part of the view it shows in** (24 December 2026; `src/sea/sea-in-view.ts`). Looking inland from the beach, 208 of a frame's 285 draws left no dot
+    on the screen, and all 81 pieces of the sea were among them, with the whole picture of what lies under it. Only the card can say what leaves hide. So where the sea comes after the land (162),
+    a flat sheet lies 40 cm over the still sea, in 48 sectors round the eye, and the card is asked of each in view whether any dot of it showed: an eye over the sheet sees nothing under
+    it but through it. The wave mesh, the breaker and the under-water picture are drawn from the first sector that shows to the last, and not at all where none does. The answers come a frame or
+    two late, so a hidden sector shows the sheet itself, in about the sea's colour; and what comes in at the side of a turning view is taken to show. With the answers held three frames late, the worst
+    of 170 spots along six walks and turns had 52 of 922 thousand dots wrong; settled, the pictures are the same. A frame on the beach looking inland takes this machine's card 44% less, at the water's edge
+    38% less, and is level where sea shows. One sheet not cut in sectors gave half of that: one glimpse brought all the sea back. The debug panel's `draw the hidden sea` turns it off.
+211. **From above the sea a fish is a rough shape** (24 December 2026; `shapeFromAbove` in `src/life/fish-model.ts`). To an eye over the water a fish is a few dots of the under-water picture, and the
+    lagoon's school was 11 thousand triangles there, of the beach's 100. It has four corners round its body for eight, a third of its rings, and its tail alone of its fins.
+212. **The spider lily's petals curl, and its flowers have threads** (24 December 2026; `src/world/plants/spider-lily.ts`). A petal was a strip in three flat lengths with a blunt end, and the head cut paper. It is
+    a channel now in five lengths that turn back to a point, and six purple threads with orange tips stand out of each flower, as in the photographs.
+213. **A tree's foot is stained brown, and the grove's roots go on under the litter** (24 December 2026; `EARTHS` in `plant-shape.ts`, `atItsFoot` in `rosette-trees.ts`). A foot was darkened as grey is: a pale root,
+    which faces the sky, then took the sky's blue and lay like cement under a trunk of wood. Earth takes more of the blue than of the red. And the grove's roots ended at the ground's own height, so
+    that each stopped as a blunt stub: they run half as far again and thin out as they go down.

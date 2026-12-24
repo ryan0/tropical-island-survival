@@ -7,6 +7,8 @@ import { waterConfig } from './water-config';
 // leaves hide the sea, which cost a tenth to a sixth of a frame to colour behind them.
 
 export interface SeaDrawnWhen {
+  /** Whether it is drawn after the land in the frame last chosen for. */
+  readonly isAfterLand: boolean;
   /** Chooses for the frame about to be drawn, by where the eye is and the way it looks. */
   choose(eye: Vector3, looks: Vector3): void;
 }
@@ -48,6 +50,9 @@ export function createSeaDrawnWhen(dependencies: SeaDrawnWhenDependencies): SeaD
   }
 
   return {
+    get isAfterLand() {
+      return isAfterLand;
+    },
     choose(eye, looks) {
       const comesAfter = plantedShare(eye, looks) >= plantsLookedFor.enough;
       if (comesAfter === isAfterLand) return;

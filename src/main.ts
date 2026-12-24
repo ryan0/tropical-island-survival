@@ -63,6 +63,7 @@ import { createFloorHeightPicture } from './sea/floor-height-picture';
 import { createSeaFloorPictures } from './sea/sea-floor-pictures';
 import { createShoreRoundPicture } from './sea/shore-round-picture';
 import { createSeaDrawnWhen } from './sea/sea-drawn-when';
+import { createSeaInView } from './sea/sea-in-view';
 import { createSwashPicture } from './sea/swash-picture';
 import { writeSurfObstacles } from './sea/surf-obstacles';
 import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
@@ -432,6 +433,7 @@ const underWaterPicture = createUnderWaterPicture({
   seaReach,
   ground: terrain,
 });
+const seaInView = createSeaInView({ renderer, scene, camera, uniforms });
 const audio = createAudio();
 // The biggest things standing in the surf also go to the water's shader, which draws foam round them.
 const rocksInSurf = [...rocks.inSurf].sort((a, b) => b.radius - a.radius);
@@ -592,6 +594,7 @@ const debugPanel = createDebugPanel(
         quality,
         { instanceCells, scene, terrain, sky: skyDome.material, skyLamp: lights.skyLamp, lights },
         underWaterPicture,
+        seaInView,
         { wake, body },
       ),
     },
@@ -702,7 +705,11 @@ const glareFrame: SunGlareFrame = {
   viewWidth: 0,
   viewHeight: 0,
 };
-const waterFrame: WaterFrame = { wind: 0, isCameraUnderWater: false };
+const waterFrame: WaterFrame = {
+  wind: 0,
+  isCameraUnderWater: false,
+  seaShowsWithin: seaInView.within,
+};
 const eyeLooks = new Vector3();
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
 const shapesChosenFrom = new Vector3();
@@ -731,6 +738,7 @@ const seaAsSeen: SeaAsSeen = {
 const underWaterPictureFrame: UnderWaterPictureFrame = {
   isCameraUnderWater: false,
   isSeaDrained: false,
+  seaShows: seaInView,
   eyeLiftedByWaves: 0,
 };
 // The turtle and the dolphins break the surface at the height the sea has off the pier's end.
@@ -835,6 +843,9 @@ function frame(now: number): void {
   glareFrame.viewHeight = view.height;
   sunGlare.update(glareFrame);
 
+  camera.getWorldDirection(eyeLooks);
+  seaDrawnWhen.choose(camera.position, eyeLooks);
+  seaInView.update(seaDrawnWhen.isAfterLand && !underWater.isCameraUnder && !isSeaDrained);
   waterFrame.wind = uniforms.uWind.value;
   waterFrame.isCameraUnderWater = underWater.isCameraUnder;
   water.update(waterFrame);
@@ -851,7 +862,7 @@ function frame(now: number): void {
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
-  breaker.chooseDetail(shapesChosenFrom);
+  breaker.chooseDetail(shapesChosenFrom, seaInView.within);
   foamPicture?.update(camera);
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
@@ -866,8 +877,6 @@ function frame(now: number): void {
   // Where everything is, worked out once for the frame's two drawings (the scene is told not to
   // work it out again at each: `scene.autoUpdate`, below).
   if (!scene.autoUpdate) scene.updateMatrixWorld();
-  camera.getWorldDirection(eyeLooks);
-  seaDrawnWhen.choose(camera.position, eyeLooks);
   underWaterPicture.update(underWaterPictureFrame);
   // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
   // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a

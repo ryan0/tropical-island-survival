@@ -16,13 +16,16 @@ import type { FinStation, FishKind } from './fish-kinds';
 /** What a fish is drawn with: one unit long, nose towards +x. */
 export interface FishModel {
   shape: BufferGeometry;
+  /** The shape for an eye above the sea, to whom a fish is a few dots: its body roughly, and its tail. */
+  shapeFromAbove: BufferGeometry;
   material: MeshLambertMaterial;
   /** Seconds, by which its body bends as it swims. */
   swimming: IUniform<number>;
 }
 
-/** Corners round the body at each of its stations. */
-const ROUND_THE_BODY = 8;
+/** Corners round the body at each of its stations, and which of its stations are kept: one in so many. */
+const IN_FULL = { roundTheBody: 8, oneStationIn: 1 };
+const ROUGHLY = { roundTheBody: 4, oneStationIn: 3 };
 // Its side's picture: dots along it and up it, and how far up and down from its middle line it reaches,
 // in lengths of the fish. Each dot is the mean of this many points of it a side.
 const PICTURE_WIDTH = 256;
@@ -50,7 +53,13 @@ function litFacing(x: number, y: number, z: number): Triple {
 }
 
 /** The fish's body and fins, as triangles, with where on the picture of its side each corner is. */
-function createShape({ body, fins, sideFin }: FishKind): BufferGeometry {
+function createShape(
+  { body: wholeBody, fins, sideFin }: FishKind,
+  { roundTheBody, oneStationIn }: typeof IN_FULL,
+): BufferGeometry {
+  const isRough = oneStationIn > 1;
+  const last = wholeBody.length - 1;
+  const body = wholeBody.filter((_, station) => station % oneStationIn === 0 || station === last);
   const positions: number[] = [];
   const facings: number[] = [];
   const triangles: number[] = [];
@@ -63,8 +72,8 @@ function createShape({ body, fins, sideFin }: FishKind): BufferGeometry {
     const halfHeight = 0.5 * (back - belly);
     const run = aheadX - behindX;
     const narrowing = (behindWidth - aheadWidth) / run;
-    for (let corner = 0; corner < ROUND_THE_BODY; corner++) {
-      const angle = (corner / ROUND_THE_BODY) * FULL_TURN;
+    for (let corner = 0; corner < roundTheBody; corner++) {
+      const angle = (corner / roundTheBody) * FULL_TURN;
       const up = Math.sin(angle);
       const out = Math.cos(angle);
       positions.push(x, middle + halfHeight * up, halfWidth * out);
@@ -77,9 +86,9 @@ function createShape({ body, fins, sideFin }: FishKind): BufferGeometry {
       facings.push(...litFacing(lean, facingUp / square, facingOut / square));
       if (station === 0) continue;
 
-      const next = (corner + 1) % ROUND_THE_BODY;
-      const here = station * ROUND_THE_BODY;
-      const ahead = here - ROUND_THE_BODY;
+      const next = (corner + 1) % roundTheBody;
+      const here = station * roundTheBody;
+      const ahead = here - roundTheBody;
       triangles.push(ahead + corner, ahead + next, here + corner);
       triangles.push(here + corner, ahead + next, here + next);
     }
@@ -95,9 +104,10 @@ function createShape({ body, fins, sideFin }: FishKind): BufferGeometry {
       triangles.push(foot - 2, foot - 1, foot, foot, foot - 1, foot + 1);
     });
   }
-  for (const fin of fins) addFin(fin, FIN_FACING);
+  // (the tail is the last of a kind's fins)
+  for (const fin of isRough ? fins.slice(-1) : fins) addFin(fin, FIN_FACING);
   const halfWidthThere = 0.85 * Math.max(...body.map(([, , , halfWidth]) => halfWidth));
-  for (const side of [-1, 1]) {
+  for (const side of isRough ? [] : [-1, 1]) {
     const foot = side * halfWidthThere;
     addFin(sideFin.stations, litFacing(0, 0, side), foot, foot + side * sideFin.standsOut);
   }
@@ -161,5 +171,10 @@ export function createFishModel(kind: FishKind): FishModel {
     shader.fragmentShader = shader.fragmentShader.replace(/gl_FrontFacing/g, 'true');
   };
   material.customProgramCacheKey = () => 'fish';
-  return { shape: createShape(kind), material, swimming };
+  return {
+    shape: createShape(kind, IN_FULL),
+    shapeFromAbove: createShape(kind, ROUGHLY),
+    material,
+    swimming,
+  };
 }

@@ -76,11 +76,11 @@ export function createLife(dependencies: LifeDependencies): Life {
       gulls.update(time, dt);
       const { within, furtherForEachMetreUp } = lifeConfig.fishSeenFromAbove;
       const eyeOverSea = player.y - seaConfig.level;
-      const fishSeenWithin =
-        eyeOverSea <= 0 ? Infinity : within + furtherForEachMetreUp * eyeOverSea;
-      fish.update(time, player, fishSeenWithin);
+      const isAboveSea = eyeOverSea > 0;
+      const fishSeenWithin = isAboveSea ? within + furtherForEachMetreUp * eyeOverSea : Infinity;
+      fish.update(time, player, fishSeenWithin, isAboveSea);
       // By the waves' clock, so that they hold still with the waves while a picture is taken.
-      reefFish.update(waveTime, player, fishSeenWithin);
+      reefFish.update(waveTime, player, fishSeenWithin, isAboveSea);
       crabs.update(time, dt, player);
       turtle.update(time, waterLevel);
       butterflies.update(time, daylight);

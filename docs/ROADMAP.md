@@ -30,7 +30,8 @@ controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 time
 
 *What is left of speed, in order:* the hedge and the broadleaf trees (123 and 152 thousand triangles looking inland); the palms' fronds (95 thousand); the turf far off (36 thousand);
 the foam's picture made every other frame, which wants a film before it is believed; the ground's shader under the sea, three times the dry land's (164). To agree with him first, for only the
-phone can judge them: leaves drawn for their depth first; corners packed into fewer bytes; and squares hidden behind the hedge asked after and left out.
+phone can judge them: leaves drawn for their depth first; corners packed into fewer bytes; and the plants and ground that the hedge hides asked after and left out, as the sea now is (210): looking
+inland from the beach at the phone's shape, 111 of the 163 draws left on the screen show nothing, though they are 117 of its 408 thousand triangles.
 
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
 the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
@@ -1622,15 +1623,16 @@ foot of a roller; and no round wall in the hollow of a heavy wave seen from the 
 Ryan, stepping away for the night: "spend the next 6hrs continuing to optimize and as well please improve aspects of rendering most in need of it. Only keep changes to to visuals if they
 are a clear asthetics gain or clear performance gain and negligible effect on asthetics". What was done, a decision for each (`DECISIONS.md`, 167 on):
 - *Speed:* what stands near is drawn first and leaves read their shade four times and not nine (174 to 181 have the measurements); spray and the surf's sound ask first whether water breaks at a
-  spot (206), a tenth to a fifth of the program's own time.
+  spot (206), a tenth to a fifth of the program's own time; and the sea and the picture of what is under it are drawn only where any of the sea shows past the plants (210): looking inland from the
+  beach, where the phone is slowest, two fifths less for this machine's card and a third fewer draws.
 - *The sea:* ripples in patches, the water's edge on the sand an edge and not a fade (192), the surface from below rippled, heavy waves peeling more slowly (166), a lagoon floor of sand
   and tufts (201).
 - *Under it:* turtle grass in swards, real giant clams (200), cauliflower corals with blades (202), reef edges that crumble (205), boulder corals packed with knobs (207), dead coral
   as rock (208), three real kinds of fish (209).
 - *The sky:* heaped clouds (198), high cloud in fibres (204).
-- *The land:* leaves that show the sky, painted ferns, limbs that grow out of their trunks (203), finer palm fronds, a truer lily, four real butterflies, sprouted nuts as they grow (199), a drift line, shells with shapes.
+- *The land:* leaves that show the sky, painted ferns, limbs that grow out of their trunks (203), roots that go under the litter in their trunk's own colour (213), finer palm fronds, a truer lily and its flowers (212), four real butterflies, sprouted nuts as they grow (199), a drift line, shells with shapes.
 
-None of 182 to 209 has been put to a blind judge: each was kept on its own before and after. *What stands out as weakest now:* turf from the eye's height, flat and with a jagged edge; the breaking wave's
+None of 182 to 213 has been put to a blind judge: each was kept on its own before and after. *What stands out as weakest now:* turf from the eye's height, flat and with a jagged edge; the breaking wave's
 white, an even mass with a net for a pattern; the smooth lower trunks; the smaller boulder corals, smooth to the touch and too much alike; steps in the shade on trunks at low sun.
 
 ## Groundwork for more life (19 November 2026)

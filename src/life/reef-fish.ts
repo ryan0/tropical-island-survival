@@ -23,7 +23,7 @@ export interface ReefFish {
    * `time` is the clock the waves run by. Only the fish of heads near the viewer are drawn;
    * `seenWithin` is how far off a fish can be made out from where the viewer is.
    */
-  update(time: number, viewer: Point, seenWithin: number): void;
+  update(time: number, viewer: Point, seenWithin: number, isEyeAboveSea: boolean): void;
 }
 
 interface OneFish {
@@ -107,12 +107,14 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
   }
 
   return {
-    update(time, viewer, seenWithin) {
+    update(time, viewer, seenWithin, isEyeAboveSea) {
       // Each mesh's first places are filled afresh with the fish near enough to be drawn.
       let smallShown = 0;
       let largeShown = 0;
       chromis.swimming.value = time;
       butterflyfish.swimming.value = time;
+      small.geometry = isEyeAboveSea ? chromis.shapeFromAbove : chromis.shape;
+      large.geometry = isEyeAboveSea ? butterflyfish.shapeFromAbove : butterflyfish.shape;
       const within = Math.min(config.shownWithin, seenWithin);
       for (const one of fish) {
         const fromViewer = Math.hypot(one.head.x - viewer.x, one.head.z - viewer.z);

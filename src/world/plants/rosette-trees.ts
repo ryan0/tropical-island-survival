@@ -513,9 +513,12 @@ const GROVE_WOOD = {
     // (Taller and narrower, so that their backs might be round, its roots lost three blind
     // pairs of three to these: "knife-crested, flat-flanked", "a ruled line".)
     atItsFoot: [
-      { up: -0.11, thick: 1.9, ridgedBy: 1.5 },
-      { up: 0, thick: 1.75, ridgedBy: 1.4 },
-      { up: 0.05, thick: 1.62, ridgedBy: 1.25 },
+      // (Its roots go on down under the litter: ending at the ground's own height they stopped
+      // there as blunt stubs, and where the ground falls away they stood out of it.)
+      { up: -0.26, thick: 1.85, ridgedBy: 3.2 },
+      { up: -0.11, thick: 1.8, ridgedBy: 2.7 },
+      { up: 0, thick: 1.72, ridgedBy: 2 },
+      { up: 0.05, thick: 1.62, ridgedBy: 1.45 },
       { up: 0.1, thick: 1.5, ridgedBy: 0.85 },
       { up: 0.22, thick: 1.3, ridgedBy: 0.28 },
       { up: 0.4, thick: 1.17, ridgedBy: 0.09 },

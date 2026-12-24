@@ -25,7 +25,7 @@ export interface FishDependencies {
 
 export interface Fish {
   /** Only the fish within `seenWithin` of the viewer are drawn. */
-  update(time: number, viewer: Point, seenWithin: number): void;
+  update(time: number, viewer: Point, seenWithin: number, isEyeAboveSea: boolean): void;
 }
 
 /** A school's middle travels a loop round a spot; its fish circle the middle. */
@@ -71,7 +71,7 @@ export function createFish(dependencies: FishDependencies): Fish {
   const { homeSchools, roamingParties, byThePier } = config;
   const fishCount =
     homeSchools.count * homeSchools.fishInEach + roamingParties.count * roamingParties.fishInEach;
-  const { shape, material, swimming } = createFishModel(fishKinds.goatfish);
+  const { shape, shapeFromAbove, material, swimming } = createFishModel(fishKinds.goatfish);
   const mesh = addInstances(scene, shape, material, fishCount);
   mesh.name = 'goatfish';
   staysUnderTheSea(mesh);
@@ -192,8 +192,9 @@ export function createFish(dependencies: FishDependencies): Fish {
   }
 
   return {
-    update(time, viewer, seenWithin) {
+    update(time, viewer, seenWithin, isEyeAboveSea) {
       swimming.value = time;
+      mesh.geometry = isEyeAboveSea ? shapeFromAbove : shape;
       const drawnWithin = Math.min(config.shownWithin, seenWithin);
       let shown = 0;
       for (const one of fish) {
