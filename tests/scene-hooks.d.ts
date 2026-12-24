@@ -5,6 +5,7 @@
 /** As much of a three.js object as the tests read (scene-state.spec.ts). */
 interface SceneObject {
   type: string;
+  name: string;
   visible: boolean;
   matrixWorld: { elements: number[] };
   /** Many copies of one shape: how many are drawn, where each is and its colour. */
@@ -34,7 +35,9 @@ interface SceneDebugHooks {
   placePlayer(x: number, z: number, yaw: number, pitch: number): void;
   groundHeight(x: number, z: number): number;
   /** Water height at a point and wave time, as the program computes it. */
-  waveHeight(x: number, z: number, waveTime: number, withoutBreakingLip: boolean): number;
+  waveHeight(x: number, z: number, waveTime: number): number;
+  /** How big the groundswell (x) and the windswell (y) are now, which the wave model reads. */
+  swellStrengths: { x: number; y: number };
   /** Distance from the atoll's centre to the outer shoreline, in a direction. */
   islandRadius(th: number): number;
   /** The wave model as the shader has it, ready to compile on its own. */
@@ -46,7 +49,6 @@ interface SceneDebugHooks {
     breaks: { image: { data: Uint16Array } };
   };
   /** The directions the breaker's own mesh covers, which the wave model reads too (radians). */
-  breakerArc: { middle: number; halfWidth: number };
   camera: {
     fov: number;
     updateProjectionMatrix(): void;
@@ -89,6 +91,8 @@ interface Window {
   __isClockStopped?: boolean;
   /** Wind strength and cloud cover while the clock is stopped. */
   __wind?: number;
+  /** The groundswell then, as a share of an ordinary day's. */
+  __groundswell?: number;
   __cloudCover?: number;
   /** Read once as the page loads: no automatic quality steps; the width of the cloud pictures. */
   __isAutomaticQualityOff?: boolean;

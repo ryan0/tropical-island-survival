@@ -1,5 +1,5 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
-import { smoothstep } from '../core/maths';
+import { lengthOfSides, smoothstep } from '../core/maths';
 import { worldConfig } from './world-config';
 
 // A map of what stands over the ground, for the ground's colouring: under a palm's crown lie its
@@ -24,18 +24,13 @@ export interface Crown {
 }
 
 /**
- * How a trunk marks the ground at its foot: the ground is in the trunk's own shade there
- * whatever the sky (`shade`, as a share of a shrub's low roof's, from so far out from the bark
- * to so far), and what the tree drops lies thickest against it (`litter`, likewise). A trunk met
- * litter that ran flat and unchanged to its bark: "the ground at base of tree... should more
- * visually match the fact there is a tree sprouting from it" (Ryan, 7 December 2026).
+ * How a trunk marks the ground at its foot: what the tree drops lies thickest against it, from so
+ * far out from the bark to so far. A trunk met litter that ran flat and unchanged to its bark:
+ * "the ground at base of tree... should more visually match the fact there is a tree sprouting
+ * from it" (Ryan, 7 December 2026). The dark at its foot is no longer drawn here but by
+ * touch-shades/, to the shape of the trunk itself: a dot of this map is two fifths of a metre.
  */
-// (four fifths as dark at the bark as under a shrub, out to a step: at three fifths, a fresh
-// judge shown the feet with it and without "could not see any difference in the ground round
-// the feet"; as dark as a shrub's and wider, the grove's great trunks stood in black pits)
 const AT_A_TRUNKS_FOOT = {
-  shade: 0.8,
-  shadeBetween: [0.15, 1.05],
   litter: 1,
   litterBetween: [0.4, 1.7],
 } as const;
@@ -63,6 +58,12 @@ const marks: Record<
 };
 /** The ground is darkest under a low roof within the first of these reaches out, and as open ground by the second. */
 const UNDER_A_LOW_ROOF: readonly [number, number] = [0.45, 1.15];
+/**
+ * A bush of this reach (m) and more is a roof the sky does not come through; a smaller one shades
+ * the ground by its share of it. (With the hedge's dark, each seedling on the open beach stood in
+ * a soft black spot, seen from above as if sprayed there.)
+ */
+const A_WHOLE_ROOF_REACHES = 1.4;
 
 /** Dots are drawn for a crown this many reaches out, beyond the reach of any mark. */
 const DRAWN_WITHIN = 2.5;
@@ -88,7 +89,7 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
     for (let column = firstColumn; column <= lastColumn; column++) {
       const metresAcross = ((column + 0.5 - middleColumn) / size) * span;
       const metresDown = ((row + 0.5 - middleRow) / size) * span;
-      const reachesOut = Math.hypot(metresAcross, metresDown) / crown.reach;
+      const reachesOut = lengthOfSides(metresAcross, metresDown) / crown.reach;
       const red = (row * size + column) * 4;
       const litter = mark.litterMost * (1 - smoothstep(mark.litter[0], mark.litter[1], reachesOut));
       pixels[red] = Math.max(pixels[red], Math.round(255 * litter));
@@ -97,7 +98,9 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
         pixels[red + 1] = Math.max(pixels[red + 1], Math.round(255 * atFoot));
       }
       if (mark.isALowRoof) {
-        const under = 1 - smoothstep(UNDER_A_LOW_ROOF[0], UNDER_A_LOW_ROOF[1], reachesOut);
+        const under =
+          Math.min(1, crown.reach / A_WHOLE_ROOF_REACHES) *
+          (1 - smoothstep(UNDER_A_LOW_ROOF[0], UNDER_A_LOW_ROOF[1], reachesOut));
         pixels[red + 3] = Math.max(pixels[red + 3], Math.round(255 * under));
       }
       const shade = 1 - smoothstep(0.7, 1.1, reachesOut);
@@ -109,7 +112,7 @@ function drawCrown(pixels: Uint8Array, crown: Crown): void {
   }
 }
 
-/** A length of wood lying on the ground, from end to end, and half its thickness (m). */
+/** A thing lying on the ground, from end to end, and half its thickness (m): the rocks are told so. */
 export interface LyingThing {
   from: readonly [x: number, z: number];
   to: readonly [x: number, z: number];
@@ -126,7 +129,8 @@ export interface LyingThing {
 // in that distance was not to be seen at all. Gone by four fifths of a metre it was taken in
 // five blind pairs of five, and was still "soft, wide and on both sides of the wood, where the
 // photographs have it crisp, narrow and on one side... a painted grey pool on open sand":
-// so darker at the wood and gone sooner, which is as narrow as the map can draw.)
+// so darker at the wood and gone sooner, which is as narrow as the map can draw. That is why
+// wood now has its shade from touch-shades/, and this is left to the rocks, which are large.)
 const BESIDE_LYING_WOOD = { shade: 1, goneBy: 0.55 } as const;
 
 function drawLyingThing(pixels: Uint8Array, { from, to, halfThick }: LyingThing): void {
@@ -148,7 +152,7 @@ function drawLyingThing(pixels: Uint8Array, { from, to, halfThick }: LyingThing)
         1,
         Math.max(0, ((x - from[0]) * alongX + (z - from[1]) * alongZ) / lengthSquared),
       );
-      const fromWood = Math.hypot(x - from[0] - alongX * along, z - from[1] - alongZ * along);
+      const fromWood = lengthOfSides(x - from[0] - alongX * along, z - from[1] - alongZ * along);
       const shaded = shade * (1 - smoothstep(halfThick, reach, fromWood));
       const alpha = (row * size + column) * 4 + 3;
       pixels[alpha] = Math.max(pixels[alpha], Math.round(255 * shaded));
@@ -178,7 +182,7 @@ function drawTussock(pixels: Uint8Array, { x, z, reach }: TussockStands): void {
   for (let row = Math.floor(middleRow) - dots; row <= middleRow + dots; row++) {
     for (let column = Math.floor(middleColumn) - dots; column <= middleColumn + dots; column++) {
       if (row < 0 || row >= size || column < 0 || column >= size) continue;
-      const out = (Math.hypot(column + 0.5 - middleColumn, row + 0.5 - middleRow) / size) * span;
+      const out = (lengthOfSides(column + 0.5 - middleColumn, row + 0.5 - middleRow) / size) * span;
       const shaded = UNDER_A_TUSSOCK.shade * (1 - smoothstep(0, goneBy, out));
       const alpha = (row * size + column) * 4 + 3;
       pixels[alpha] = Math.max(pixels[alpha], Math.round(255 * shaded));
@@ -187,10 +191,10 @@ function drawTussock(pixels: Uint8Array, { x, z, reach }: TussockStands): void {
 }
 
 function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot']>): void {
-  const { shade, shadeBetween, litter, litterBetween } = AT_A_TRUNKS_FOOT;
+  const { litter, litterBetween } = AT_A_TRUNKS_FOOT;
   const middleColumn = dotsAcross(x);
   const middleRow = dotsAcross(z);
-  const reach = ((radius + Math.max(shadeBetween[1], litterBetween[1])) / span) * size + 1;
+  const reach = ((radius + litterBetween[1]) / span) * size + 1;
   const firstRow = Math.max(0, Math.floor(middleRow - reach));
   const lastRow = Math.min(size - 1, Math.ceil(middleRow + reach));
   const firstColumn = Math.max(0, Math.floor(middleColumn - reach));
@@ -199,12 +203,10 @@ function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot'
     for (let column = firstColumn; column <= lastColumn; column++) {
       const metresAcross = ((column + 0.5 - middleColumn) / size) * span;
       const metresDown = ((row + 0.5 - middleRow) / size) * span;
-      const fromBark = Math.hypot(metresAcross, metresDown) - radius;
+      const fromBark = lengthOfSides(metresAcross, metresDown) - radius;
       const red = (row * size + column) * 4;
       const lies = litter * (1 - smoothstep(litterBetween[0], litterBetween[1], fromBark));
       pixels[red] = Math.max(pixels[red], Math.round(255 * lies));
-      const shaded = shade * (1 - smoothstep(shadeBetween[0], shadeBetween[1], fromBark));
-      pixels[red + 3] = Math.max(pixels[red + 3], Math.round(255 * shaded));
     }
   }
 }
@@ -229,7 +231,7 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
       for (let column = firstColumn; column <= lastColumn; column++) {
         const x = (column + 0.5) * GRID_SQUARE - span / 2;
         const z = (row + 0.5) * GRID_SQUARE - span / 2;
-        if (Math.hypot(x - crown.x, z - crown.z) <= crown.reach)
+        if (lengthOfSides(x - crown.x, z - crown.z) <= crown.reach)
           isUnder[row * squares + column] = 1;
       }
     }
@@ -246,7 +248,7 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
  * The map, `span` metres square about the atoll's centre. Red: how much litter lies here, under
  * a crown. Green: how near the foot of a shrub this is, where creepers gather. Blue: how deep the
  * shade is, by how many crowns stand over the spot. Alpha: how far under a shrub's low roof it
- * is, or in the shade at a trunk's foot, beside lying wood or under a tussock. Smoothly filtered and without
+ * is, or in the shade round a rock or under a tussock. Smoothly filtered and without
  * mipmaps, so
  * that it may be read inside a branch (docs/DEVICE_NOTES.md).
  */

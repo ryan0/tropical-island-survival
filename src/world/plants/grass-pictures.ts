@@ -1,65 +1,14 @@
 import type { BufferAttribute, BufferGeometry } from 'three';
-import { createCanvas, type Canvas } from '../../core/canvas';
-import type { Rgb } from '../../core/maths';
-import type { Random } from '../../core/random';
+import { createCanvas } from '../../core/canvas';
+import { lengthOfSides } from '../../core/maths';
 
-// The pictures on the tufts' cards. A tuft's on land is drawn from its own tussock of blades
-// (`drawTussockOnCards`); the sea grass's is painted, in units, 128 to a side, at twice as
-// many pixels to keep the detail, its blades growing up from the bottom edge. Colours here are
-// red, green, blue from 0 to 255.
-
-interface Blade {
-  /** Where its foot is along the bottom edge. */
-  root: number;
-  width: number;
-  height: number;
-  /** How far its tip is to the side of its foot. */
-  lean: number;
-  /** The colour of its tip; it darkens towards its foot. */
-  colour: Rgb;
-}
-
-const UNITS = 128;
-const PIXELS = 256;
-const BOTTOM = UNITS;
-
-function startPicture(): Canvas {
-  const picture = createCanvas(PIXELS, PIXELS, 'the grass');
-  picture.context.scale(PIXELS / UNITS, PIXELS / UNITS);
-  return picture;
-}
+// The pictures on the tufts' cards: a tuft's is drawn from its own tussock of blades. Colours here
+// are red, green, blue from 0 to 255.
 
 /** A colour as the canvas takes it; a channel above 255 is held at 255. */
 function rgb(red: number, green: number, blue: number): string {
   const channel = (value: number) => Math.round(Math.min(255, value));
   return `rgb(${channel(red)},${channel(green)},${channel(blue)})`;
-}
-
-/** A blade: a sliver curving up from its foot to its tip, dark at the foot and light at the tip. */
-function drawBlade(context: CanvasRenderingContext2D, blade: Blade): void {
-  const { root, width, height, lean } = blade;
-  const [red, green, blue] = blade.colour;
-  const shading = context.createLinearGradient(0, BOTTOM, 0, BOTTOM - height);
-  shading.addColorStop(0, rgb(red * 0.46, green * 0.5, blue * 0.42));
-  shading.addColorStop(0.5, rgb(red * 0.78, green * 0.8, blue * 0.74));
-  shading.addColorStop(1, rgb(red, green, blue));
-  context.fillStyle = shading;
-  context.beginPath();
-  context.moveTo(root - width / 2, BOTTOM);
-  context.quadraticCurveTo(
-    root - width / 2 + lean * 0.35,
-    BOTTOM - height * 0.6,
-    root + lean,
-    BOTTOM - height,
-  );
-  context.quadraticCurveTo(
-    root + width / 2 + lean * 0.45,
-    BOTTOM - height * 0.55,
-    root + width / 2,
-    BOTTOM,
-  );
-  context.closePath();
-  context.fill();
 }
 
 /** Each of a tussock's cards has a picture this many dots across and down: its blades are a dot or two wide. */
@@ -83,7 +32,7 @@ export function roomOfTussock(tussock: BufferGeometry): TussocksRoom {
   const out: number[] = [];
   const up: number[] = [];
   for (let corner = 0; corner < positions.count; corner++) {
-    out.push(Math.hypot(positions.getX(corner), positions.getZ(corner)));
+    out.push(lengthOfSides(positions.getX(corner), positions.getZ(corner)));
     up.push(positions.getY(corner));
   }
   const reached = (amounts: number[], share: number) =>
@@ -241,19 +190,5 @@ export function drawTussockOnCards(
     }
     context.restore();
   });
-  return canvas;
-}
-
-/** Sea grass: a few broad ribbons spread across the card. */
-export function drawSeaGrass(random: Random): HTMLCanvasElement {
-  const { canvas, context } = startPicture();
-  for (let i = 0; i < 16; i++) {
-    const root = 20 + random() * 88;
-    const width = 7 + random() * 6;
-    const height = 80 + random() * 46;
-    const lean = (random() - 0.5) * 30;
-    const colour: Rgb = [150 + random() * 40, 200 + random() * 40, 120 + random() * 40];
-    drawBlade(context, { root, width, height, lean, colour });
-  }
   return canvas;
 }

@@ -10,15 +10,19 @@ import type { SkyLightUniforms } from '../sky/sky-light';
  */
 export const SEA_DRAINED = 5;
 
+/** Its values that give the sea colours of their own: one plain colour, and the sea floor's pictures. */
+export const DEBUG_COLOURS: readonly number[] = [3, 4];
+
 /**
  * The share of the fine ripples' slope that bends what is under the water (`uFineRipplesBend`).
  * It was all of it, and then none, when Ryan found the water "a bit busy for eyes" and the fine
  * ripples' bending was the shiver in it: they smear what is under them instead (water.frag.glsl).
- * A quarter is where he set it, with the sliders in hand, the evening of 26 November 2026. (The
+ * A quarter is where he set it, with the sliders in hand, the evening of 26 November 2026; the
+ * ripples of 23 December are finer, steeper and run faster, and of them a sixteenth does the same. (The
  * other levels he left as designed, at 1: the bending of light at the surface, which is water's
  * own and no less; the broad ripples' bending; the smear; the net of light.)
  */
-const FINE_RIPPLES_BEND = 0.25;
+const FINE_RIPPLES_BEND = 0.06;
 
 /** The height a body's ends are given when there is no body: so far down that nothing is near it. */
 export const NO_BODY = -1e5;
@@ -37,15 +41,16 @@ export type SharedUniforms = Record<string, IUniform> &
     /** 1 when the camera is under water, and the water's own colour there. */
     uUnderWater: { value: number };
     uUnderWaterColour: { value: Color };
-    /** 1 while the lagoon's shore-wave band is shown. */
-    uShoreBandShown: { value: number };
     /**
      * A debug switch: 0 normal, 1 waves off, 2 no falling lip, 3 plain water colour, 4 the sea
-     * floor's pictures drawn on the water, 5 the sea drained (SEA_DRAINED), to see its floor.
+     * floor's pictures drawn on the water, 5 the sea drained (SEA_DRAINED), to see its floor; -1 to
+     * -5 every wave on the reef held at one shape, from soft to heavy.
      */
     uDebugMode: { value: number };
     /** The detail texture. */
     uDetail: { value: Texture };
+    /** The ripples the wind raises on the sea (sea/ripples-picture.ts). */
+    uRipples: { value: Texture | null };
     /** The caustics texture: the net of light on whatever lies under the water. */
     uCaustics: { value: Texture };
     /** The map of how high the coral heads stand, once the reef is built. */
@@ -63,12 +68,24 @@ export type SharedUniforms = Record<string, IUniform> &
     uGentleFloor: { value: Texture | null };
     /** The shore in each direction from the centre, once it is made (sea/shore-round-picture.ts). */
     uShoreRound: { value: Texture | null };
+    /** The same with the swash on it as it stands now (sea/swash-picture.ts). */
+    uShoreNow: { value: Texture | null };
     /** Where the main swell's crest lies, once it is made (sea/crest-picture.ts). */
     uCrests: { value: Texture | null };
     /** The breaking front's cross-sections, once they are made (sea/breaker-shapes.ts). */
     uBreakerShapes: { value: Texture | null };
+    /** The billows of white water, once they are made (sea/billows-picture.ts). */
+    uBillows: { value: Texture | null };
+    /** The puffs of spray a breaking wave throws up, once they are read (sea/surf-puffs.ts). */
+    uSurfPuffs: { value: Texture | null };
+    /** 1 while that mesh is drawn: the sea then leaves out the strip it draws (sea/breaker.ts). */
+    uBreakerShown: { value: number };
+    /** How big the groundswell (x) and the windswell (y) are now, as shares of their usual size (sea/sea-state.ts). */
+    uSwellStrengths: { value: Vector2 };
+    /** The foam lying on the sea, and the direction of the stretch of shore the picture holds (sea/foam-picture.ts). */
+    uFoam: { value: Texture | null };
+    uFoamCentre: { value: number };
     /** The directions that mesh can follow a crest in: the middle of their arc, and half its width. */
-    uBreakerArc: { value: Vector2 };
     /** The camera's position, for materials three.js does not give it to. */
     uCameraPosition: { value: Vector3 };
     /**
@@ -143,10 +160,10 @@ export function createSharedUniforms(
     uTime: { value: 0 },
     uSeaLevel: { value: 0 },
     uUnderWater: { value: 0 },
-    uShoreBandShown: { value: 0 },
     uDebugMode: { value: 0 },
     uUnderWaterColour: { value: new Color() },
     uDetail: { value: detailTexture },
+    uRipples: { value: null },
     uCaustics: { value: causticsTexture },
     uReefMap: { value: null },
     uCoralRock: { value: null },
@@ -156,9 +173,15 @@ export function createSharedUniforms(
     uFloorHeight: { value: null },
     uGentleFloor: { value: null },
     uShoreRound: { value: null },
+    uShoreNow: { value: null },
     uCrests: { value: null },
     uBreakerShapes: { value: null },
-    uBreakerArc: { value: new Vector2() },
+    uBillows: { value: null },
+    uSurfPuffs: { value: null },
+    uBreakerShown: { value: 1 },
+    uSwellStrengths: { value: new Vector2(1, 1) },
+    uFoam: { value: null },
+    uFoamCentre: { value: 0 },
     uCameraPosition: { value: new Vector3() },
     uUnderWaterPicture: { value: null },
     uPictureDrawn: { value: 0 },

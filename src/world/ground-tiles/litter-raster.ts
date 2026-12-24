@@ -1,4 +1,5 @@
 import { litterTileConfig } from './litter-tile-config';
+import { lengthOfSides } from '../../core/maths';
 
 export type Rgb = readonly [red: number, green: number, blue: number];
 
@@ -147,7 +148,7 @@ export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, ord
   const rim = look.shadowReach;
   const last = xs.length - 1;
   let length = 0;
-  for (let i = 0; i < last; i++) length += Math.hypot(xs[i + 1] - xs[i], ys[i + 1] - ys[i]);
+  for (let i = 0; i < last; i++) length += lengthOfSides(xs[i + 1] - xs[i], ys[i + 1] - ys[i]);
   if (length === 0) return;
   const perLength = 1 / length;
   const runsPerShare = length / streakRun;
@@ -158,7 +159,7 @@ export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, ord
   for (let i = 0; i < last; i++) {
     const x0 = xs[i];
     const y0 = ys[i];
-    const stretch = Math.hypot(xs[i + 1] - x0, ys[i + 1] - y0);
+    const stretch = lengthOfSides(xs[i + 1] - x0, ys[i + 1] - y0);
     if (stretch === 0) continue;
     const perStretch = 1 / stretch;
     const alongX = (xs[i + 1] - x0) * perStretch;

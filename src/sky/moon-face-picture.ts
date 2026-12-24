@@ -1,5 +1,5 @@
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, RGBAFormat } from 'three';
-import { smoothstep } from '../core/maths';
+import { lengthOfSides, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
 import { createLumps } from './lumps';
 import { skyConfig } from './sky-config';
@@ -152,7 +152,7 @@ function tychoRaysAt(place: Direction): number {
   const towardsZ = place[2] - tz;
   const north = -ty * tx * towardsX + (1 - ty * ty) * towardsY - ty * tz * towardsZ;
   const east = tz * towardsX - tx * towardsZ;
-  const length = Math.hypot(north, east);
+  const length = lengthOfSides(north, east);
 
   let light = 0;
   for (const [rayNorth, rayEast, reach] of TYCHO_RAY_WAYS) {
@@ -215,7 +215,7 @@ function highlandsAt(place: Direction, lumps: Lumps): number {
 function placeAt(column: number, row: number, size: number): Direction {
   const x = ((column + 0.5) / size) * 2 - 1;
   const y = ((row + 0.5) / size) * 2 - 1;
-  const towardsLimb = Math.min(1, 0.999 / Math.hypot(x, y));
+  const towardsLimb = Math.min(1, 0.999 / lengthOfSides(x, y));
   const onDiscX = x * towardsLimb;
   const onDiscY = y * towardsLimb;
   return [onDiscX, onDiscY, Math.sqrt(Math.max(0, 1 - onDiscX * onDiscX - onDiscY * onDiscY))];

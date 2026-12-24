@@ -81,13 +81,12 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
 - The phone reads a picture in the water's vertex shader without trouble, bytes or half floats, smoothly
   filtered (tried on 15 November 2026 with a picture of mounds in place of the waves).
 - `uDebugMode` (a shared uniform) can switch parts of the water off without recompiling: 1 = waves off, 2 = no falling lip,
-  3 = plain water colour. Handy for narrowing down a bug from screenshots.
-- The breaker's own mesh is drawn twice (`breaker.ts`): first into the depth picture alone (a material with
-  `colorWrite` off, before the sea), then in colour after the sea, so that two see-through sheets of water are
-  never drawn one over the other. Its two fragment shaders throw away the gaps in the white water's torn edges by
-  a reading of the detail texture, made before the branch (`torn-edge.glsl`). The two drawings went to the phone
-  on 17 November 2026: Ryan found that build better and named no fault in it. The torn edges have not been on
-  the phone yet.
+  3 = plain water colour; -1 to -5 = every wave on the reef held at one shape, from soft to heavy. Handy for narrowing down a bug from screenshots.
+- The breaker's own mesh is drawn once, before the sea, which leaves out the strip it draws (`breaker.ts`,
+  `crest-place.glsl`; since 22 December 2026: it was drawn twice, depth first). Its vertex shader reads the pictures
+  of the front's cross-sections and of the billows. Nothing of it is thrown away: it is all the sea there is there, and
+  the cloud over it gives it its soft edge (`surf-cloud.vert.glsl`). None of this, nor the foam's
+  picture (half floats, drawn into every frame), has been on the phone yet.
 - A sheet of water is compiled with only what it can show: the readings of the detail texture that steep water
   needs are behind defines that only the wave mesh and the breaker's mesh are given (`water-materials.ts`).
 - The water's fragment shader follows the eye's line on under the surface: one reading of the waves' picture of
@@ -326,6 +325,140 @@ the pass above was thought to save 45 in the hundred at the hedge. With two mill
 saves 20 to 28 at the hedge, 12 to 21 in the island's middle, 9 to 21 in the grove, and **nothing that can be
 read chest deep in the water**. Those two like builds still read up to a tenth apart: a difference smaller
 than that says nothing. **Always time two builds that must agree beside the two that are asked about.**
+
+## What the sea costs the Pixel 10: readings near the breaking waves (23 December 2026)
+
+Ryan read the frame rate standing near the break, the panel's switches on one at a time:
+
+| Switch on | Frames a second |
+|---|---|
+| none | 34 to 43 |
+| `foam stands still` | 37 to 47 |
+| `crest spray` off | 37 to 47 |
+| `no softer copies` | 35 to 44 |
+| `hide wave mesh` | 60, now and then 50 |
+
+So the foam's picture and the spray are worth about 2 ms each, the softer copies under 1, and the sea's own mesh the rest: 9 ms
+at least. (`hide wave mesh` leaves the breaker's mesh and the far sea in.) On this machine's card the sea's mesh has no one culprit:
+its cost is spread over the mirror, the colour, the foam and the picture of the floor. Two guesses were measured and were
+wrong: few dots are coloured twice (1.00 to 1.03 times), and reading the ripples with fewer samples saves 3 in a hundred.
+
+What was done (`DECISIONS.md`, 106 and 107) takes about a tenth off what the whole sea costs this card. **Read on the phone the
+same day, with that in (93f622c):**
+
+| Where | Frames a second |
+|---|---|
+| on the shore, looking out | 37 to 44 |
+| swimming in deeper water, towards the waves | 50 to 60 |
+| where the waves break | about 45 |
+| there, looking back at the shore | about 35 |
+| swimming back to the shore in deeper water | about 30 |
+| in the forest, mid-island | 40 to 60 |
+
+And a recording on the shore looking out (x 54, z 137), as frames a second, frames late in a hundred, and milliseconds:
+
+| Condition | Rate | Late | ms |
+|---|---|---|---|
+| as it is | 41.1 | 44 | 24.3 |
+| in full precision | 41.6 | 41 | 24.1 |
+| no wave mesh | 59.9 | 0 | 16.7 |
+| no breaker's mesh | 47.6 | 26 | 21.0 |
+| bare wave mesh; after the depth, the ripples, the mirror | 59.7 to 59.9 | | 16.7 |
+
+- Half precision gives nothing, and is gone (`DECISIONS.md`, 108).
+- The mesh's corners are not the cost: drawn in one plain colour it keeps the screen's rate.
+- At least 8 ms lie in what the sea's shader does *after the mirror*: the water's colour, the picture of the floor read bent, the foam,
+  the glints. That is more than the sums there can need by themselves, so one of them is suspected of something particular.
+- The breaker with its cloud costs 3.3 ms from a shore where it is a few dots tall.
+- Looking back at the shore is dear in draws as well: 340 to 422 for the screen, where looking out has 70 to 94.
+
+The recorder kept eight conditions and dropped the rest without a word, so the last stages and the second `as it is` were missing; it
+now refuses more than eight. And nothing quicker than the screen's 16.7 ms can be told apart: both recordings of the sea now draw
+half as many dots again each way, so what they say is to be compared within one recording and not with the rates above. **To be read, about
+50 s each, holding still:** on the shore looking out, `record the water's stages in turn` and `record the water's parts in turn`; and in
+deeper water facing the shore, `record the water's parts in turn`. **And since the picture under the sea has smooth edges** (110): the rate with
+`hard edges under the sea` on and off. It is a tenth to a sixth dearer to this card, 0.09 ms, most of it the copying out of the samples, which a
+phone's card may do for less or for more.
+
+**Read on the phone the same evening (3fda6e6), with half as many dots again each way, 4.5 s to a condition.** So the milliseconds are about
+twice what the game's own are.
+
+On the shore looking out (x -21, z 166; wind 0.37, overcast), the colouring ended after each stage:
+
+| Ended after | Rate | ms | So the stage costs |
+|---|---|---|---|
+| nothing: as it is | 22.7, again 23.5 | 44.1, 42.6 | |
+| bare wave mesh | 47.8 | 20.9 | |
+| the depth | 46.0 | 21.7 | 0.8 |
+| the ripples | 42.5 | 23.5 | 1.8 |
+| the mirror | 33.7 | 29.7 | 6.2 |
+| the colour | 28.5 | 35.1 | 5.4 |
+| the foam | 23.8 | 42.0 | 6.9 |
+
+And one part left out in turn, there (golden hour) and swimming in deeper water facing the shore (x -1, z 243, 529 to 560 draws):
+
+| Left out | Shore, ms | Swimming, ms |
+|---|---|---|
+| nothing: as it is | 40.3, again 41.8 | 35.7, again 35.6 |
+| the code that never runs ("spares") | 35.1 | 32.8 |
+| the floor seen through the water | 38.1 | 33.7 |
+| the foam on the sea | 33.9 | 32.7 |
+| the foam picture's steps | 42.0 | 33.4 |
+| the breaker's mesh | 39.5 | 32.9 |
+| the cloud over the surf | 42.3 | 34.3 |
+
+- **The phone pays for code that never runs**: 3 to 6 ms for the underside, the white horses and the debug colours, with none of them in
+  force. They are now compiled in only when they can be met (`DECISIONS.md`, 121). They stood in the "foam" stage above, so most of what that
+  stage seemed to cost may be theirs.
+- The program's own time is 9 ms a frame looking out and 13 looking back at the shore.
+- **To be read again on the build with 120 and 121 in**: the same three recordings, from the same places.
+
+**Read on the phone with 120 to 125 in (1096fad, the same night).** "Much smoother"; and "the major area for optimization is the island
+itself":
+
+| Where | Frames a second | Before (93f622c) |
+|---|---|---|
+| on the shore, looking out | about 45 | 37 to 44 |
+| deeper water, looking out | 55 to 60 | 50 to 60 |
+| deeper water, looking back at the island | 30 to 40 | about 30 |
+| where the waves break, looking out | about 50 | about 45 |
+| on the beach, looking inland | 30 | not read |
+
+**Whatever holds the island costs more than the sea.** What was done about it is in `DECISIONS.md`, 126 to 128. He also means
+the phone to be held sideways later: that view takes in more than twice as much of the island at once, and `card-time.ts --sideways` times it.
+
+**Read on the phone with 126 to 159 in (093b85d, 24 December 2026):** "getting an average of 40fps, slightly better in deeper water". The fourth
+pass followed (`DECISIONS.md`, 160 to 165). **To be read on the build with it in:** the five rough readings of the table above.
+On this machine's card, against 093b85d, at the phone's size and with three times its dots each way (where colouring counts for more):
+
+| Where | At the phone's size | Three times the dots | Draws |
+|---|---|---|---|
+| on the shore, looking out | -8% | -6% | 208 to 196 |
+| on the shore, along the beach | -18% | -17% | 295 to 255 |
+| deeper water, looking out | -8% | -9% | 139 to 140 |
+| deeper water, looking back | -11% | -4% | 746 to 392 |
+| where the waves break, looking out | -5% | -4% | 171 to 171 |
+| there, looking back | -17% | -7% | 820 to 446 |
+| on the beach, looking inland | -9% | -11% | 599 to 369 |
+| in the grove | -16% | -8% | 387 to 288 |
+
+**Read on the phone with 160 to 223 in (7f584c8, 24 December 2026, midday).** "Overall much better":
+
+| Where | Frames a second | Last read (1096fad, before the shore's own breaking waves) |
+|---|---|---|
+| on the shore, looking out | "3-40": taken as 30 to 40 | about 45 |
+| on the shore, looking inland | 40 to 60, by the angle and how near the shore break he stands | 30 |
+| deeper water, looking out at the waves | 50 to 60 | 55 to 60 |
+| deeper water, looking back at the shore | 45 | 30 to 40 |
+| where the waves break, looking out | about 50 | about 50 |
+| there, looking back at the island | about 33 | about 35 (93f622c) |
+| on the lagoon's shore, looking out or inland | 60 | not read |
+
+**The island is no longer what holds it: the ocean's shore is.** The lagoon's side, with the same plants and no breaking waves, keeps the screen's
+rate both ways; inland it is up by half again. The two that have not gained are the two that look over the breaking strip near at hand: from the
+ocean's beach out, and from the break back over the lagoon. The shore's own strip of breaking waves (139 to 142) came in between the two readings.
+On this machine's card, at twice the phone's dots each way, a frame without that strip is 11% cheaper from the beach looking out and 2% cheaper from
+the break looking back: part of it, then, and not all.
 
 ## New on 22 December 2026 and not yet on the phone
 

@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { clamp, FULL_TURN } from '../../core/maths';
+import { clamp, FULL_TURN, lengthOfSides } from '../../core/maths';
 import { reefConfig } from './reef-config';
 
 // What a coral stands on, and how it stands there. Its foot is open underneath, so wherever part
@@ -51,7 +51,7 @@ function footOf(model: BufferGeometry): Foot {
   const foot: Foot = { reach: 0, height: -Infinity };
   for (const corner of open) {
     if (places[corner + 1] > lowest + FOOT_WITHIN) continue;
-    foot.reach = Math.max(foot.reach, Math.hypot(places[corner], places[corner + 2]));
+    foot.reach = Math.max(foot.reach, lengthOfSides(places[corner], places[corner + 2]));
     foot.height = Math.max(foot.height, places[corner + 1]);
   }
   return foot;
@@ -71,6 +71,8 @@ export interface CoralToStand {
   /** How tall one of size 1 is, and how far its kind leans from upright, at most. */
   tall: number;
   leansTo: number;
+  /** Its top may stand no higher than this (reefConfig.highestTop). */
+  highestTop: number;
 }
 
 /** How a coral stands: its middle, its size, and how far and in which direction it leans. */
@@ -83,9 +85,10 @@ export interface Stance {
   bearing: number;
 }
 
-/** So many places round a foot's edge are looked at. */
-const ROUND_THE_EDGE = Array.from({ length: 12 }, (_, i) => {
-  const angle = (i * FULL_TURN) / 12;
+/** So many places round a foot's edge are looked at: at 12, a dip between two of them went unseen under the widest. */
+const PLACES_ROUND = 18;
+const ROUND_THE_EDGE = Array.from({ length: PLACES_ROUND }, (_, i) => {
+  const angle = (i * FULL_TURN) / PLACES_ROUND;
   return { across: Math.cos(angle), along: Math.sin(angle) };
 });
 /** A coral's middle is this deep (m) in what it stands on, where that is level. */
@@ -101,13 +104,13 @@ const MOVES_IN = { times: 7, by: 0.4, smaller: 0.94 };
 
 /** Stands a coral on what is under it with no part of its foot hanging, or says that it cannot stand there. */
 export function standCoral(coral: CoralToStand, top: StandingHeight): Stance | null {
-  const { squash, raised, foot, tall, leansTo } = coral;
+  const { squash, raised, foot, tall, leansTo, highestTop } = coral;
   const ownX = Math.cos(coral.bearing) * OWN_LEAN;
   const ownZ = Math.sin(coral.bearing) * OWN_LEAN;
   let { x, z, size } = coral;
   for (let moves = 0; moves <= MOVES_IN.times; moves++) {
     const under = top(x, z);
-    size = Math.min(size, (reefConfig.highestTop - under - raised) / (tall * squash));
+    size = Math.min(size, (highestTop - under - raised) / (tall * squash));
     if (size < reefConfig.smallestSize) return null;
 
     const reach = foot.reach * size;
@@ -119,7 +122,7 @@ export function standCoral(coral: CoralToStand, top: StandingHeight): Stance | n
       risingX += (felt * across * 2) / ROUND_THE_EDGE.length;
       risingZ += (felt * along * 2) / ROUND_THE_EDGE.length;
     }
-    const steepness = Math.hypot(risingX, risingZ);
+    const steepness = lengthOfSides(risingX, risingZ);
     const uphillX = steepness > 0 ? risingX / steepness : 0;
     const uphillZ = steepness > 0 ? risingZ / steepness : 0;
 
@@ -128,13 +131,13 @@ export function standCoral(coral: CoralToStand, top: StandingHeight): Stance | n
     let upX = ownX - uphillX * Math.sin(lean);
     let upY = Math.cos(lean);
     let upZ = ownZ - uphillZ * Math.sin(lean);
-    const length = Math.hypot(upX, upY, upZ);
+    const length = lengthOfSides(upX, upY, upZ);
     upX /= length;
     upY /= length;
     upZ /= length;
 
     // Two ways across its foot, square to that and to each other.
-    const acrossLength = Math.hypot(upX, upY);
+    const acrossLength = lengthOfSides(upX, upY);
     const acrossX = upY / acrossLength;
     const acrossY = -upX / acrossLength;
     const alongX = -upZ * acrossY;

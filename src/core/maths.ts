@@ -5,6 +5,7 @@ export type Rgb = readonly [red: number, green: number, blue: number];
 
 /** A full turn, in radians. */
 export const FULL_TURN = Math.PI * 2;
+export const HALF_TURN = Math.PI;
 
 export function clamp(value: number, low: number, high: number): number {
   return value < low ? low : value > high ? high : value;
@@ -14,6 +15,15 @@ export function clamp(value: number, low: number, high: number): number {
 export function smoothstep(from: number, to: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
+}
+
+/**
+ * The length of a line whose sides are these: two of them on the flat, three in space. In place of
+ * Math.hypot, which guards against numbers no island has and takes twice as long or more: the start
+ * asks some millions of times, and was a fourteenth part longer by it; and so do the frame's own loops.
+ */
+export function lengthOfSides(x: number, y: number, z = 0): number {
+  return Math.sqrt(x * x + y * y + z * z);
 }
 
 /** `share` of the way from `from` to `to`, as GLSL's mix. */

@@ -12,6 +12,7 @@ import {
   way,
   type TreeFrame,
 } from './tree-frames';
+import { lengthOfSides } from '../../core/maths';
 
 // The trees whose leaves stand in rosettes at their twigs' ends. Each is two models: its frame
 // of trunk and limbs, drawn with bark of its own cut from a photograph (plants.ts draws it as a
@@ -81,7 +82,11 @@ function treeCrown(
   tree: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'>,
 ): PlantModel {
   const { crown } = tree;
-  const shape = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: crown.hasTwigs });
+  const shape = createPlantShape(random, {
+    inLeafAtlas: true,
+    hasCloseUp: crown.hasTwigs,
+    hasFarther: true,
+  });
   const everyRosette: SprigPlace[] = [];
   for (const [at, limb] of tree.limbs.entries()) {
     const [x, y, z, size] = limb;
@@ -94,6 +99,7 @@ function treeCrown(
       sprigSize: crown.size,
       reachBelowMiddle: crown.reachBelowMiddle,
       outlines,
+      fromAfar: 'pairs of sprigs',
       ...crown.rosettes,
     });
     const inner = shape.addLeafMass({
@@ -107,6 +113,7 @@ function treeCrown(
       sprigSize: crown.size,
       reachBelowMiddle: crown.inner.reachBelowMiddle,
       tint: crown.inner.tint,
+      fromAfar: 'fewer pairs of sprigs',
       outlines,
       ...crown.rosettes,
     });
@@ -165,7 +172,7 @@ const HELIOTROPE: RosetteTree = {
     forksUp: 0.4,
     radii: { first: [0.2, 0.15, 0.11], second: [0.1, 0.07, 0.04] },
     wanders: 0.22,
-    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
+    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.7 },
     bark: { roundTrunk: 4, roundLimb: 2, metresAlong: 0.42, limbSides: 6 },
   },
   crown: {
@@ -191,10 +198,9 @@ const HELIOTROPE: RosetteTree = {
       branchGroups: 3,
       forksAt: { branch: 0.4, twig: 0.72 },
       thick: { stem: 0.035, branch: 0.02, twig: 0.009, tip: 0.006 },
-      // (the grey of its limbs' bark: a warm brown, its twigs were another tree's; and with
-      // less blue than a grey, for the blue its leaves' tint gives the whole crown, under which
-      // they were "navy wires")
-      shade: [0.67, 0.77, 0.8],
+      // (its limbs' bark: a weathered grey buff. The blue its leaves' tint gives the whole crown, and
+      // the blue of the light in its shade, make grey wood "navy wires", "smooth grey pipes".)
+      shade: [0.92, 0.95, 0.84],
       rootedBelow: 0,
       footInwards: 0,
       // (they do not turn up into their rosettes, as a shrub's do at arm's length; but
@@ -276,7 +282,7 @@ const CORDIA: RosetteTree = {
     forksUp: 0.26,
     radii: { first: [0.165, 0.135, 0.11], second: [0.095, 0.07, 0.048] },
     wanders: 0.42,
-    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
+    forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.7 },
     bark: { roundTrunk: 5, roundLimb: 3, metresAlong: 0.32, limbSides: 6 },
   },
   crown: {
@@ -508,9 +514,12 @@ const GROVE_WOOD = {
     // (Taller and narrower, so that their backs might be round, its roots lost three blind
     // pairs of three to these: "knife-crested, flat-flanked", "a ruled line".)
     atItsFoot: [
-      { up: -0.11, thick: 1.9, ridgedBy: 1.5 },
-      { up: 0, thick: 1.75, ridgedBy: 1.4 },
-      { up: 0.05, thick: 1.62, ridgedBy: 1.25 },
+      // (Its roots go on down under the litter: ending at the ground's own height they stopped
+      // there as blunt stubs, and where the ground falls away they stood out of it.)
+      { up: -0.26, thick: 1.85, ridgedBy: 3.2 },
+      { up: -0.11, thick: 1.8, ridgedBy: 2.7 },
+      { up: 0, thick: 1.72, ridgedBy: 2 },
+      { up: 0.05, thick: 1.62, ridgedBy: 1.45 },
       { up: 0.1, thick: 1.5, ridgedBy: 0.85 },
       { up: 0.22, thick: 1.3, ridgedBy: 0.28 },
       { up: 0.4, thick: 1.17, ridgedBy: 0.09 },
@@ -528,8 +537,8 @@ const GROVE_WOOD = {
   },
   // A limb goes out and up in three reaches, bowing a little to one side on the way (a straight
   // one is a candlestick's): so thick at each, as shares of its stem's thickness, and at its end.
-  limb: { thick: [0.6, 0.42, 0.27], atEnd: 0.07, sides: 6, round: 2, bows: 0.6 },
-  forks: { runsOn: 0.5, closesTo: 0.22, beginsInside: 1.1 },
+  limb: { thick: [0.42, 0.27], atEnd: 0.07, sides: 6, round: 2, bows: 0.6 },
+  forks: { runsOn: 0.9, closesTo: 0.15, beginsInside: 1.1 },
   metresAlong: 0.42,
 };
 
@@ -634,6 +643,13 @@ export function groveTreeOldWood(): PlantModel {
   return groveWood(GROVE_OLD);
 }
 
+/**
+ * A limb is so thick where it begins inside the wood it leaves, as a share of that wood's
+ * thickness, and thins to its own once it is out: begun at its own thickness, it stood out of
+ * the end of a pipe, "a visible collar".
+ */
+const AS_THICK_AS_WHAT_IT_LEAVES = 0.96;
+
 /** A grove tree's stems and limbs. */
 function groveWood(shape: GroveShape): PlantModel {
   const { stem: stems, limb: limbs, forks } = GROVE_WOOD;
@@ -651,7 +667,7 @@ function groveWood(shape: GroveShape): PlantModel {
       foot[1] + up,
       foot[2] + ((shin[2] - foot[2]) * up) / (shin[1] - foot[1]),
     ];
-    const fromTheClumpsMiddle = Math.hypot(foot[0], foot[2]);
+    const fromTheClumpsMiddle = lengthOfSides(foot[0], foot[2]);
     run(
       [
         [foot[0], foot[1] - stems.underGround, foot[2]],
@@ -702,7 +718,11 @@ function groveWood(shape: GroveShape): PlantModel {
     const atFork = stem.radius * stems.thick[3];
     run(
       [pastIt(stem.knee, stem.fork, -atFork * forks.beginsInside), ...points],
-      [...limbs.thick.map((share) => stem.radius * share), limbs.atEnd],
+      [
+        atFork * AS_THICK_AS_WHAT_IT_LEAVES,
+        ...limbs.thick.map((share) => stem.radius * share),
+        limbs.atEnd,
+      ],
       limbs.sides,
       limbs.round,
       way(stem.knee, stem.fork),

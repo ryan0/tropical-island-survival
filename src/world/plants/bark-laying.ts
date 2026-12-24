@@ -8,9 +8,23 @@ export interface BarkLaying {
   mean: number;
   /**
    * The picture read again broadly (so many times its usual laying, across it and down it) and
-   * blurred, for a trunk's lighter and darker stretches, mixed in by its share.
+   * `blurred` by so many halvings of it, for a trunk's lighter and darker stretches, mixed in by
+   * its share. Left sharp (0), it is broad bark over the fine, which is still seen from where the
+   * fine has run together: a trunk of fine bark alone turned to plain skin ten paces off, "a bit
+   * too noticeable when moving closer or further" (Ryan, 24 December 2026). A bark that is
+   * even in its picture has none to speak of (Pisonia's strays by a sixtieth over a hand's
+   * breadth, and its trunks were putty): `deepened` is how many times further from the mean it is
+   * drawn, and `stain` what the darkest stretches are multiplied by besides, the green of what
+   * grows on old bark in the shade.
    */
-  broad: { across: number; down: number; share: number };
+  broad: {
+    across: number;
+    down: number;
+    blurred: number;
+    share: number;
+    deepened?: number;
+    stain?: readonly [red: number, green: number, blue: number];
+  };
   /**
    * A palm's rings are drawn a little closer here and wider there: moved across the picture by
    * up to this share of its width, over so much of it. None if left out.
@@ -21,7 +35,13 @@ export interface BarkLaying {
    * across: the coconuts under a palm's crown, which take the picture's mean and their own colour.
    */
   hasNuts?: boolean;
+  /** How much of the lamp's light the pale ground throws back up on a trunk, for each colour of it. */
+  offTheGround: readonly [red: number, green: number, blue: number];
 }
+
+/** three.js's Lambert shader's line that gives a dot the light from everywhere but the lamp. */
+const THE_LIGHT_FROM_ALL_ROUND =
+  'reflectedLight.indirectDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb );';
 
 /** How bright a picture is on the whole, 0 to 1. */
 export function meanBrightness(picture: HTMLCanvasElement): number {
@@ -43,10 +63,12 @@ export function meanBrightness(picture: HTMLCanvasElement): number {
  */
 export function barkLaidWithoutRepeating(
   material: MeshLambertMaterial,
-  { name, mean, broad, ringsVary, hasNuts = false }: BarkLaying,
+  { name, mean, broad, ringsVary, hasNuts = false, offTheGround }: BarkLaying,
 ): MeshLambertMaterial {
   material.customProgramCacheKey = () => name;
   material.onBeforeCompile = (shader) => {
+    if (!shader.fragmentShader.includes(THE_LIGHT_FROM_ALL_ROUND))
+      throw new Error(`${name}: the line that adds the sky's light is not where it was`);
     shader.vertexShader =
       (hasNuts ? 'varying float vIsNut;\n' : '') +
       shader.vertexShader.replace(
@@ -68,19 +90,39 @@ export function barkLaidWithoutRepeating(
       );
     shader.fragmentShader =
       (hasNuts ? 'varying float vIsNut;\n' : '') +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        [
-          'vec4 texelColor = texture2D( map, vUv );',
-          // (read before anything is decided by them: docs/DEVICE_NOTES.md)
-          `float broadBark = dot( texture2D( map, vUv * vec2( ${broad.across.toFixed(3)}, ${broad.down.toFixed(3)} ) + 0.37, 5.0 ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
-          `texelColor.rgb *= mix( 1.0, broadBark, ${broad.share.toFixed(2)} );`,
-          ...(hasNuts
-            ? [`texelColor.rgb = mix( texelColor.rgb, vec3( ${mean.toFixed(4)} ), vIsNut );`]
-            : []),
-          'diffuseColor *= texelColor;',
-        ].join('\n'),
-      );
+      shader.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          [
+            'vec4 texelColor = texture2D( map, vUv );',
+            // (read before anything is decided by them: docs/DEVICE_NOTES.md)
+            `float broadBark = dot( texture2D( map, vUv * vec2( ${broad.across.toFixed(3)}, ${broad.down.toFixed(3)} ) + 0.37, ${broad.blurred.toFixed(1)} ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
+            ...(broad.deepened === undefined
+              ? []
+              : [
+                  `broadBark = clamp( 1.0 + ${broad.deepened.toFixed(1)} * ( broadBark - 1.0 ), 0.5, 1.3 );`,
+                ]),
+            ...(broad.stain === undefined
+              ? []
+              : [
+                  `texelColor.rgb *= mix( vec3( 1.0 ), vec3( ${broad.stain.join(', ')} ), smoothstep( 0.85, 0.6, broadBark + 1.6 * ( dot( texelColor.rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)} - 1.0 ) ) );`,
+                ]),
+            `texelColor.rgb *= mix( 1.0, broadBark, ${broad.share.toFixed(2)} );`,
+            ...(hasNuts
+              ? [`texelColor.rgb = mix( texelColor.rgb, vec3( ${mean.toFixed(4)} ), vIsNut );`]
+              : []),
+            'diffuseColor *= texelColor;',
+          ].join('\n'),
+        )
+        .replace(
+          THE_LIGHT_FROM_ALL_ROUND,
+          [
+            '#if NUM_DIR_LIGHTS > 0',
+            ` reflectedLight.indirectDiffuse += directionalLights[ 0 ].color * vec3( ${offTheGround.map((part) => (Math.PI * part).toFixed(3)).join(', ')} );`,
+            '#endif',
+            THE_LIGHT_FROM_ALL_ROUND,
+          ].join('\n'),
+        );
   };
   return material;
 }

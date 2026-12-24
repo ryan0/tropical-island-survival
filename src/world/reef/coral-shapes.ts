@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { mix, smoothstep, type Triple } from '../../core/maths';
+import { lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
 import type { Random, RandomStreams } from '../../core/random';
 import {
   BUSH_FURTHER,
@@ -10,14 +10,15 @@ import {
   cauliflowerCoral,
   simpleBushyCoral,
   staghornCoral,
-  STAGHORN_FROM_AFAR,
+  STAGHORN_FURTHER,
   STAGHORN_NEAR,
 } from './branching-coral-shapes';
 import { addBall, createMouldedMesh, lobesOver, times, type Moulded } from '../moulded-mesh';
 import { finishedCoral, type Surface } from './coral-mesh';
-import { lumpyField } from './painted-shapes';
+import { giantClam } from './giant-clam-shape';
+import { lumpyField } from './lumpy-field';
 import { reefConfig, type CoralKind } from './reef-config';
-import { tableCoral, TABLE_FROM_AFAR, TABLE_NEAR } from './table-coral-shape';
+import { tableCoral } from './table-coral-shape';
 
 // Each model is about a metre across at size 1.
 
@@ -25,7 +26,11 @@ export interface CoralShapes {
   shapes: BufferGeometry[];
   /** For a kind seen at arm's length: the finer shape of each model, for the few near the eye. */
   closeUp?: BufferGeometry[];
-  /** The simpler shape of each model, for those far off. */
+  /**
+   * The simpler shape of each model, for those some way off: a head's, and a staghorn's, which is
+   * by far the most triangles. All but the heads are drawn from further off by a few shapes that
+   * their kinds share (coral-from-afar.ts).
+   */
   fromAfar?: BufferGeometry[];
 }
 
@@ -34,12 +39,16 @@ export interface CoralShapes {
 // the warts of the branching, table and cauliflower corals.
 const RIDGED: Surface = [1, 0, 0];
 const FINE_SKINNED: Surface = [0, 1, 0];
+// (the same skin over knobs a hand's breadth across, which the shader stands on what its model leaves smooth)
+const KNOBBED: Surface = [0, 2, 0];
 const WARTY: Surface = [0, 0, 1];
 /** A table's top is packed with branchlets, several times as far apart as warts (coral-colour.glsl). */
 const BRANCHLETS: Surface = [0, 0, 2];
-const SMOOTH: Surface = [0, 0, 0];
-/** Old dead coral rock, pitted and crusted: a little of the skin and of the warts. */
-const WEATHERED: Surface = [0, 0.35, 0.35];
+/**
+ * Old dead coral rock: a little of the skin and of the warts and, said by a share below nothing, the
+ * pavement's own cover (coral-colour.glsl).
+ */
+const WEATHERED: Surface = [-1, 0.35, 0.35];
 
 // A coral head's colours, as its tint is multiplied by them: the living boulder coral of its
 // sides is a khaki; its dead top is pale rock, crusted pink in patches and tufted with a
@@ -70,12 +79,12 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
   const outlinePhase = lumps(1, 2, 3) * 9;
   const lobeAt = lobesOver(random, HEAD_LOBES.count);
   const livingAt = (x: number, y: number, z: number) =>
-    smoothstep(0.62, 0.84, Math.hypot(x, z) + 0.12 * otherLumps(x * 4, y * 4, z * 4));
+    smoothstep(0.62, 0.84, lengthOfSides(x, z) + 0.12 * otherLumps(x * 4, y * 4, z * 4));
 
   const moulded: Moulded = (x, y, z) => {
     const isSkirt = y < 0;
     // (a corner of the skirt stands under the ball's rim)
-    const out = Math.hypot(x, z);
+    const out = lengthOfSides(x, z);
     const across = isSkirt ? 1 : out;
     const rimX = isSkirt ? x / out : x;
     const rimZ = isSkirt ? z / out : z;
@@ -116,11 +125,11 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
   const mesh = createMouldedMesh();
   addBall(mesh, cuts, HEAD_SKIRT.downTo, moulded);
   return finishedCoral(mesh, (x, _y, z) => {
-    const isLiving = smoothstep(0.66, 0.9, Math.hypot(x, z));
+    const isLiving = smoothstep(0.66, 0.9, lengthOfSides(x, z));
     return [
-      0,
-      mix(WEATHERED[1], FINE_SKINNED[1], isLiving),
-      mix(WEATHERED[2], FINE_SKINNED[2], isLiving),
+      mix(WEATHERED[0], KNOBBED[0], isLiving),
+      mix(WEATHERED[1], KNOBBED[1], isLiving),
+      mix(WEATHERED[2], KNOBBED[2], isLiving),
     ];
   });
 }
@@ -179,35 +188,18 @@ function boulderCoral(random: Random, boulder: Boulder, cuts: number): BufferGeo
   return finishedCoral(mesh, boulder.surface);
 }
 
-/** How finely each boulder is cut: near the eye, some way off, and far off or for the many small ones. */
-const BOULDER_CUTS = { closeUp: 15, usual: 6, fromAfar: 2 };
-const CLAM_CUTS = { usual: 7, fromAfar: 3 };
+/** How finely each is cut: near the eye, some way off and, for a head, far off. */
 const HEAD_CUTS = { closeUp: 22, usual: 12, fromAfar: 5 };
-/** And the many small mounds, cushions and lumps of rubble, near and far. */
-const SMALL_CUTS = { usual: 3, fromAfar: 2 };
-
-/** Giant clam: two fat ribbed shells a little open, the fleshy lips between them in a vivid colour. */
-function giantClam(lip: Triple, cuts: number): BufferGeometry {
-  const mesh = createMouldedMesh();
-  addBall(mesh, cuts, -0.5, (dx, dy, dz) => {
-    const [x, y, z] = [dx * 0.5, dy * 0.5, dz * 0.5];
-    const rib = 1 + 0.07 * Math.sin(x * 26);
-    const place: Triple = [x * 1.25, y * 0.62 * rib + 0.12, z * 0.8 * rib];
-    // How far from the wavy slit along the top, in widths of the slit, which opens upwards.
-    const fromSlit =
-      Math.abs(place[2] - 0.05 * Math.sin(place[0] * 16)) / (0.05 + 0.1 * Math.max(0, place[1]));
-    if (place[1] > 0.2 && fromSlit < 1.3) return { place, paint: times(lip, 1.2 - 0.5 * fromSlit) };
-    return { place, paint: times([1, 1, 1], 0.75 + 0.3 * Math.sin(place[0] * 26)) };
-  });
-  return finishedCoral(mesh, SMOOTH);
-}
+const BOULDER_CUTS = { closeUp: 15, usual: 8 };
+/** And the many small mounds, cushions and lumps of rubble. */
+const SMALL_CUTS = 3;
 
 /**
  * Every coral model. Each has a stream of chance of its own, by its name, so that a model's finer
  * and simpler shapes are the same coral, and changing one changes no other.
  */
 export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind, CoralShapes> {
-  const { kinds, clamLips } = reefConfig;
+  const { kinds, clamMantles } = reefConfig;
   const models = (
     kind: CoralKind,
     make: (random: Random, index: number) => BufferGeometry,
@@ -220,11 +212,6 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
       boulderCoral(random, BOULDERS[index % BOULDERS.length], cuts),
     );
 
-  const smallBoulders = (cuts: number) =>
-    models('smallBrain', (random, index) =>
-      boulderCoral(random, BOULDERS[(index + 1) % BOULDERS.length], cuts),
-    );
-
   return {
     head: {
       closeUp: models('head', (random) => coralHead(random, HEAD_CUTS.closeUp)),
@@ -232,50 +219,38 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
       fromAfar: models('head', (random) => coralHead(random, HEAD_CUTS.fromAfar)),
     },
     rubble: {
-      shapes: models('rubble', (random) => rubbleLump(random, SMALL_CUTS.usual)),
-      fromAfar: models('rubble', (random) => rubbleLump(random, SMALL_CUTS.fromAfar)),
+      shapes: models('rubble', (random) => rubbleLump(random, SMALL_CUTS)),
     },
     brain: {
       closeUp: boulders(BOULDER_CUTS.closeUp),
       shapes: boulders(BOULDER_CUTS.usual),
-      fromAfar: boulders(BOULDER_CUTS.fromAfar),
     },
     bush: {
       closeUp: models('bush', (random) => bushyCoral(random, WARTY, BUSH_NEAR)),
       shapes: models('bush', (random) => bushyCoral(random, WARTY, BUSH_FURTHER)),
-      fromAfar: models('bush', (random) => simpleBushyCoral(random, WARTY, SMALL_CUTS.fromAfar)),
     },
     stag: {
       shapes: models('stag', (random) => staghornCoral(random, WARTY, STAGHORN_NEAR)),
-      fromAfar: models('stag', (random) => staghornCoral(random, WARTY, STAGHORN_FROM_AFAR)),
+      fromAfar: models('stag', (random) => staghornCoral(random, WARTY, STAGHORN_FURTHER)),
     },
     // (of one plate, of two and of three)
     table: {
-      shapes: models('table', (random, index) =>
-        tableCoral(random, index + 1, BRANCHLETS, TABLE_NEAR),
-      ),
-      fromAfar: models('table', (random, index) =>
-        tableCoral(random, index + 1, BRANCHLETS, TABLE_FROM_AFAR),
-      ),
+      shapes: models('table', (random, index) => tableCoral(random, index + 1, BRANCHLETS)),
     },
     knob: {
       closeUp: models('knob', (random) => cauliflowerCoral(random, WARTY, CAULIFLOWER_NEAR)),
       shapes: models('knob', (random) => cauliflowerCoral(random, WARTY, CAULIFLOWER_FURTHER)),
-      fromAfar: models('knob', (random) => simpleBushyCoral(random, WARTY, SMALL_CUTS.fromAfar)),
     },
     smallKnob: {
-      shapes: models('smallKnob', (random) => simpleBushyCoral(random, WARTY, SMALL_CUTS.usual)),
-      fromAfar: models('smallKnob', (random) =>
-        simpleBushyCoral(random, WARTY, SMALL_CUTS.fromAfar),
-      ),
+      shapes: models('smallKnob', (random) => simpleBushyCoral(random, WARTY, SMALL_CUTS)),
     },
     smallBrain: {
-      shapes: smallBoulders(SMALL_CUTS.usual),
-      fromAfar: smallBoulders(SMALL_CUTS.fromAfar),
+      shapes: models('smallBrain', (random, index) =>
+        boulderCoral(random, BOULDERS[(index + 1) % BOULDERS.length], SMALL_CUTS),
+      ),
     },
     clam: {
-      shapes: clamLips.map((lip) => giantClam(lip, CLAM_CUTS.usual)),
-      fromAfar: clamLips.map((lip) => giantClam(lip, CLAM_CUTS.fromAfar)),
+      shapes: clamMantles.map((mantle) => giantClam(mantle)),
     },
   };
 }

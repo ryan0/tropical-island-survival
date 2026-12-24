@@ -16,10 +16,22 @@ Ryan directs it and judges it on his phone; Claude writes it.
   that care hold back what comes next.
 - The waves are being rebuilt in passes (`docs/ROADMAP.md`). They read the sea floor from two pictures made at
   start-up (`src/sea/sea-floor-pictures.ts`), not from a formula of their own, and their sizes and timing are
-  written once for shader and program (`src/sea/wave-timing/timing.glsl`). The front of a breaking wave, with its
-  lip and the white water it throws up, is a mesh of its own that keeps to the crest (`src/sea/breaker.ts`); the
-  sea's mesh draws the rest. All water is coloured by one rule, how much of it the eye looks through
-  (`src/sea/water.frag.glsl`).
+  written once for shader and program (`src/sea/wave-timing/timing.glsl`). Two swells run: a groundswell that is
+  no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`). Along a crest
+  a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), in any shape from soft to
+  heavy by one number (`heavinessOf` in `timing.glsl`; 130), and the
+  sea's mesh leaves that strip out; the ocean's beaches have a second such strip at the shore's size, by the same shader (`onShore`; 139 to 142); the ripples on its face go with the water, up and out with the lip
+  (`src/sea/breaker-shapes.ts`; `docs/DECISIONS.md`, 73); a cloud of puffs that end in drops stands on the white
+  water and hangs along the lip's edge (`src/sea/surf-cloud.vert.glsl`), and both are lit by one picture of billows
+  (`src/sea/billows.glsl`; 74 to 88, and `docs/ROADMAP.md` has what ties the wave to one swell); and the foam lying on the sea is a picture made each frame from the last one
+  (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). On the ocean's beach the thin sheet each wave throws up the sand, its froth and
+  the wet sand are the sand's to draw, not the sea's, from a picture of the shore made each frame (`src/sea/swash-picture.ts`,
+  `src/world/swash-on-sand.glsl`; 111 to 113). All water is coloured by one rule, how much of it the eye looks through
+  (`src/sea/water.frag.glsl`; the colour is light the water has let by, and not a paint: 105;
+  what the sea costs the phone is in `docs/DEVICE_NOTES.md`). The sea is solid and drawn before the land, or after it where plants stand before the eye (`src/sea/sea-drawn-when.ts`; 162), and then only across the part of the view
+  that the card says it shows in (`src/sea/sea-in-view.ts`; 210), and its shader
+  holds only what the eye can meet now (`suit` in `src/sea/water-materials.ts`; 120, 121, 164). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
+  the waves a real wind raises, read at four sizes and changing as it goes (89 to 96, 104).
 - For an eye above the sea, everything the water does to the look of what is under it is the sea's surface's to
   draw, and nothing else's: what is under the sea is drawn first into a picture, each thing with its depth
   beside its colour and on the line it seems to lie on through a flat surface, further off at its own depth
@@ -27,7 +39,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   corners are far apart, finds dot by dot the point it shows, `seen-through-surface.glsl`; what the surface
   always covers is drawn into that picture alone, `src/sea/sea-reach.ts`), and the surface reads it
   bent by its ripples, and greys and hides each thing by that thing's own depth
-  (`src/shaders/shared/water-veil.glsl`). A thing's own shader
+  (`src/shaders/shared/water-veil.glsl`). That picture's dots are large, a stride of the floor from a beach: whatever is
+  finer than a dot goes by degrees, or it crawls (`docs/DECISIONS.md`, 110). A thing's own shader
   draws only the light that reaches it (`src/shaders/shared/light-under-sea.glsl`).
 - The ground is drawn in tiles, and its colouring reads pictures made at start-up wherever it once worked a
   formula out for every dot: its noise and random numbers, the shore, the reef's cover, the turf's patterns
@@ -36,7 +49,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   land's broad patterns and a map of what stands over each spot (`src/world/tree-cover-map.ts`). The sea's
   floor is sand, rubble and rock by how much of each belongs in a place; the rock is a picture of reef
   pavement that the sand floods to a level (`src/world/sea-bed/`), and ground too steep for sand to lie on is
-  bare rock. The three pictures laid over the sand and the sea bed's are the four layers of one picture
+  bare rock. The dark where a nut, a log or a trunk touches the ground is a mesh of cards, one draw for them all
+  (`src/world/touch-shades/`; `docs/DECISIONS.md`, 100). The three pictures laid over the sand and the sea bed's are the four layers of one picture
   (`src/world/ground-tile-layers.ts`), which keeps the ground's shader to the 13 pictures the phone allows. One
   lamp lights the scene, the sun's by day and the moon's by night (`src/sky/lights.ts`), and every lit shader
   reads its shadows by three.js's lines changed in four ways, three of them for the phone's graphics driver
@@ -74,15 +88,16 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`docs/ROADMAP.md`, "Ryan's notes on the first sitting"). What is drawn finer near the eye must be the
   same plant as what is drawn further off, and must come and go by degrees, never at once: a square
   of plants changes shape, and comes and goes, through a stipple over three metres
-  (`src/world/dissolving.ts`); what is drawn for the nearest of a kind grows by how far its pool
+  (`src/world/dissolving.ts`), and a tree or a shrub by itself in half a second; what is drawn for the nearest of a kind grows by how far its pool
   reaches (`src/world/near-instances.ts`); beyond where a bush is shown as itself it stands as a mound
-  (`src/world/plants/far-shapes.ts`). A still cannot show a swap: what a step changes at once is
+  (`src/world/plants/far-shapes.ts`), and a tall tree from 62 m is pairs of its own sprigs (`docs/DECISIONS.md`, 99). A still cannot show a swap: what a step changes at once is
   measured by walking the eye (`tools/look/walk-changes.ts`), and what changes by degrees is looked at in a walk up to the thing, a picture every half metre (`tools/look/walk-up.ts`): five pairs of stills passed a grass whose far
   mound turned into another plant at five paces. A kind's green is
   set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
   photographs"). What is drawn by the hundred has its
   corners shared, its cards cut to their leaves, and stands in small squares, and of the nearest things only
-  those in view are drawn (`docs/DECISIONS.md`, 51); squares out of reach are hidden by the block, for three.js
+  those in view are drawn (`docs/DECISIONS.md`, 51); trees, palms' crowns, shrubs, trunks and rocks, which stand further apart, are drawn one
+  by one, each in the shape for its own distance (`src/world/gathered-instances.ts`; 126, 127, 163); squares out of reach are hidden by the block, for three.js
   goes through every object in the scene at every drawing (58); a plant's room is still measured by its cards uncut, so
   that cutting them moves nothing. What a frame draws is counted kind by kind (`tools/look/frame-by-kind.ts`),
   builds are timed against each other on this machine's own card (`tools/look/card-time.ts`), and a saving is
@@ -99,9 +114,12 @@ Ryan directs it and judges it on his phone; Claude writes it.
 - A coral is known by its surface: a picture of real ones (`src/world/reef/coral-surface-picture.ts`) is read
   by the coral's shader, and each model says which surface it has. A coral head is one great boulder coral.
   Every coral is built of branches and moulded balls by one builder, which the crabs share
-  (`src/world/moulded-mesh.ts`; `docs/DECISIONS.md`, 52), and corals stand in stands of one kind and colour down
-  the reef's slopes. A coral is hollow underneath, so each is stood by its whole foot on the triangles that are
-  drawn (`src/world/reef/reef-footing.ts`; `tools/look/coral-feet.ts` counts what hangs, and none is the bar).
+  (`src/world/moulded-mesh.ts`; `docs/DECISIONS.md`, 52). A coral is hollow underneath, so each is stood by its
+  whole foot on the triangles that are drawn (`src/world/reef/reef-footing.ts`; `tools/look/coral-feet.ts` counts what hangs, and none is the bar).
+  The corals that grow straight on the reef are one cover laid by patterns (`src/world/reef/coral-cover.ts`), and far off
+  they are a few shapes that all kinds share. Turtle grass stands in beds that the ground shows as dark patches from afar,
+  by lines written in the shader and in the program, which are changed together
+  (`src/world/sea-plants/grass-beds.ts`; `docs/DECISIONS.md`, 97 and 98).
 - To an eye under water, the water between it and a thing takes the thing's colour with distance, red first
   (`src/shaders/shared/through-water.glsl`). Every material gets that from three.js's fog, which has a second
   case for it (`src/sea/water-as-fog.ts`: the same place writes each thing's depth into the picture above); the

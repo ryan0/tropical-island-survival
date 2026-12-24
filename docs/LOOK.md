@@ -144,6 +144,22 @@ them and their licences), gathered on 17 November 2026 for the water's colour. W
   light comes through it, it brightens to cyan. Fine lines run up the face along its curve. The lip is a
   translucent sheet that whitens as it falls.
 
+### The shallows' colour (23 December 2026)
+
+Measured in four of those photographs, taken from a person's height over water on coral sand (Malapascua, the Maldives, a boat in Bacuit bay,
+a swimmer's at Rangiroa), by how far under the horizon the water lies. The hue is OKLCH's: 200 is turquoise, 230 sky blue, 250 blue.
+
+| | photographs | ours before | ours now |
+|---|---|---|---|
+| sand under a few metres, near | 187 to 205 | 221 | 206 |
+| dark coral and grass there | 182 to 218 | 212 | 190 |
+| the deep channel, from 18 m up | (no pair) | 228 | 216 |
+| looking along, 45 dots under the horizon | 199 to 229 | 231 to 235 | 222 to 227 |
+| looking along, 180 dots under | 176 to 202 | 217 to 222 | 203 to 208 |
+
+Near the eye and from above, ours now lies among the photographs. In the middle distance it is still bluer than three of the four, and about half as strong
+again in colour: that is the sky our water mirrors there (`DECISIONS.md`, 124).
+
 ## The water's surface (photos)
 
 *References,* in `reference-photos/water-surface/`: five photos Ryan sent on 17 November 2026, with two
@@ -163,6 +179,13 @@ being seen through. What they show:
   be seen through; sand is stirred into its foot.
 - **A reef flat and its drop-off from above** (`reef-flat-to-drop-off-from-above`): pale over the flat, a
   glowing turquoise where it deepens, deep blue beyond, the one running into the next over some metres.
+
+- **Ruffled water, against photographs and footage** (23 December 2026; `water-weather/heron-island-ruffled-turquoise-glint`,
+  `rangiroa-lagoon-glinting-shallows`, `lagoon-ruffled-blue-motu`, and the wave videos): wavelets have crisp crests, short
+  and crossing, with sky on their far sides and the water's own colour on the near ones; glitter runs from faint to white
+  and is never all one brightness; out at sea the ruffle goes on to the horizon as dark dashes, level and thinner and
+  thinner, and does not end anywhere. Ours has the last two; close to, its ripples are still softer than theirs, and
+  combed one way.
 
 *Rejected:* a coral head showing through the water beside where it stands; the sky showing through clear water;
 a sheet of foam with pools of blue-grey in it, which reads as snow.
@@ -190,7 +213,10 @@ height in different wind and light. What they show:
   with faint lighter flecks; at dusk a calm lagoon is pale teal and glassy.
 - **The water's edge** (`heron-island-foam-lace-sand`, `heron-island-thin-sheet-wet-sand`,
   `seychelles-beach-lapping-waves`): a thin clear sheet slides over the sand with a lace edge; the foam lines of
-  small waves are thin and broken; the sand under the sheet shows its own ripple marks.
+  small waves are thin and broken; the sand under the sheet shows its own ripple marks. A small wave breaking on coral sand
+  (`maldives-eriyadu-wet-coral-sand-at-swash`, in `ground-and-shore/`) is torn and half clear, green water showing through grey-white
+  lumps, and little of it is at its lightest; the froth at the sheet's front is a lumpy roll of bubbles with sand showing through; and the next
+  wave's front runs up over the last one's sheet (`DECISIONS.md`, 111 to 113, has what ours measures).
 
 No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
 
@@ -212,12 +238,71 @@ No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
   some of both.
 - `y9MEmtDdhB4` A wave breaking on a beach, head on, in a very high wind (19 s).
 
+*What the footage shows, and our wave is held to* (22 December 2026):
+
+- White water is lowest where the lip has just landed and highest about a second later, higher in one place than the
+  next. Its outline is torn, never closed, and mist hangs behind the crest, thickest where the wave is breaking now.
+- It is a heap of round billows of every size, pale blue-grey between them and never dark. *Rejected on the way:*
+  creases like leather, a net printed on it, a grey that read as limestone, single towers that read as snowy hills.
+- Foam left behind is threads round stretched openings of every size, with turquoise between; thick in one place and
+  thin a stride away. *Rejected:* an even sheet with pinholes, which reads as paper; tan or blue blotches in it.
+- The falling lip comes down unevenly, in stretches of some metres. *Rejected:* unevenness finer than about three
+  metres, which the mesh draws as stairs.
+- The lip's edge is thick and round, never a blade.
+- The lip is white in long strands from the crest down the whole of its fall, with clear green between them.
+- White water is grainy all through, with clots and hollows between the size of a billow and of a drop, and as bright at its
+  foot as half way up. It ends in thrown drops all round, never in a line and never in haze. *Rejected on the way:* a
+  smooth blue belt along the foot, speckled fog, cotton wool, creases like old paint.
+- From the air the wave's body is the whitest thing there is, and the sheet it leaves is a net over milky teal. (The body
+  is burnt out to one white in the drone's film; that is the camera's.)
+- A small bore crumbles over some seconds, from a line along its crest outwards, and tapers at its ends.
+- A wave's face is darker and bluer than its top, and its glow comes in patches. The ripples climb it slower and slower
+  and go out with the lip; they never run over the top of a wave that is about to break.
+
+### Waves from soft to heavy (photographs, 23 December 2026)
+
+*References,* in `reference-photos/waves/breaker-types/`, with who took each and its licence in `sources.md` there. H is the wave's height. How far down
+the white reaches was measured on the pictures, to within 0.15 H; the slopes are judged by eye, for hardly any picture looks along a crest.
+
+| Shape | The face, a third, half and three quarters up | The crest | The white |
+|---|---|---|---|
+| Soft | 25, 35, 45 degrees | round | starts at the crest, often in patches; 0.2 to 0.5 H down at first, then all of it; hugs the face, 0.1 H thick |
+| Crumbling | 30, 45, 70 | sharp, and feathers first | a small thin lip, clear, that lands 0.35 to 0.6 H down, in a low white roll |
+| Plunging | 35, 55, 90 | sharp | a curtain with clear streaks right down to the foot, and a splash before it 0.7 H high |
+| Barrelling, heavy | past upright | a thick lip | thrown clear, a lit teal wall behind it, a burst as high as the wave and higher |
+
+- From soft to plunging it is the crest that changes first: it sharpens and feathers while the lower face hardly alters.
+- A plunge that has closed and a soft wave that has broken both are white to the foot. What tells them apart is how far the white stands off the face, and the burst.
+- *Rejected on the way:* a small lip that whitens all over at once (a ruled curtain); the first white of a soft wave as separate balls; mist on the
+  water ahead of a lip that has not landed; the lip's white starting in one row of points part of the way down (a fence); the hollow under a lip nearly black.
+- *Still short of the photographs, by a critic who saw only them and ours:* barrelling and heavy are too alike from in front; from the side the hollow is
+  flat, with no round wall; run-out white water is one even mass with a smooth top, where theirs has clumps, hollows and dark water between.
+
+### White water, measured (23 December 2026)
+
+Ryan's seven photographs of waves between soft and barrelling (`reference-photos/waves/breaker-types/ryan-*.png`: a crumbling wave with a steep face, two from the side, a very large
+soft one, one nearer crumbling, two nearer a barrel). What they show that ours had not: the faces are smooth and deep green, with hardly a ripple; the white comes down a soft
+wave in tongues, with clear face between; it is lumps of light and shade and not one even white; a mist of drops stands off the crest; and behind the wave lies lace, not a sheet.
+
+The light of the white water, as shares of the lightest there is, over a box of it: how much it varies between patches a quarter and an eighth of the wave's height across, and
+its darkest tenth, its middle and its lightest tenth.
+
+| | a quarter | an eighth | darkest | middle | lightest |
+|---|---|---|---|---|---|
+| photograph, sunlit | 0.086 | 0.104 | 0.71 | 0.87 | 0.94 |
+| photograph, overcast, a soft wave | 0.043 | 0.051 | | | |
+| ours, before | 0.024 to 0.027 | 0.028 to 0.030 | 0.84 | | |
+| ours, now | 0.048 to 0.055 | 0.057 to 0.060 | 0.77 | 0.86 | 0.94 |
+
+Its shade is a grey blue: 155 178 201 in the photograph, 175 200 223 in ours (it was paler still).
+
 ## The lagoon shore
 
 *References:* a lagoon with sand islets from the air; a gentle shore where clear water thins to nothing over
 white sand; a leaning palm over the water's edge.
 
-*Approved:* no surf. A film of water laps a hand's breadth up the sand and slides back. From a medium wind small
+*Approved:* no surf. A film of water laps a hand's breadth up the sand and slides back. (In a light wind ripples a finger or two high come in too,
+since 23 December 2026: Ryan has not seen them yet.) From a medium wind small
 waves come in every couple of seconds, in stretches a few metres long and at a slant, break a step or two out and
 run up as a foamy sheet with an uneven edge. In a high wind they have real height and come in sets.
 
@@ -527,6 +612,9 @@ with a bright wall across from it, and the floor between as light as the sand; s
 a faint pink one. Shade on our sand was suspected of being too dark and measured right: 77 to 96 of 255 against 72 to
 99 in the photographs. What lies in a tree's shade has only a quarter of the relief the sun gives it.
 
+*Wet sand (measured 24 December 2026):* beside the same sand dry it has 0.86, 0.84 and 0.80 of the red, the green and the blue: darker,
+and hardly warmer. On a white beach it is grey-beige; tan wet sand belongs to a tan beach.
+
 *Rejected:* tide lines that read as contour lines; hollows as soft grey ovals (smudges), and with an even rim all
 round (craters); large shells all salmon pink; one pebble per cell ("polka dots"); rocks made of noise
 ("crumpled dark paper"); relief strong enough to read as dirt; ground cover as blotches of noise, and as lawn;
@@ -539,6 +627,9 @@ broadleaf trees; patchy sun-bleached turf.
 
 *Approved:* palms in four trunk shapes, a shrub hedge, scrub, broadleaf trees, screw pines, ground rosettes,
 vines, fallen fronds and stumps. All sway with the wind.
+
+*Shade (measured 24 December 2026):* the middle tones of a bush in a tree's shade are 67 to 104 of 255 in the photographs, its trunks 88 to 108: no
+leaf there is black. A fern in a grove has 1.1 to 1.3 times as much green as red, and a third to two thirds as much blue as green.
 
 *Rejected:* lawn-like grass; bushes that were faceted balls wrapped in a leaf picture ("circular"); fronds folded
 so steeply that they read as bare ribs.
@@ -633,7 +724,8 @@ than green, no less green than red), their mean, and that as a share of the same
   darkest third is 0.30 to 0.48 as light as the lightest (0.36 on the average). Ours was 0.39 to 0.50, and is 0.34 to
   0.43 (`docs/DECISIONS.md`, 65). A critic's "too olive" was this: a crown lit alike all through.
 - **Kind by kind, close:** naupaka 1.14 to 1.55 (its own green is right, and vivid); beach sunflower 1.5 to 1.56;
-  morning glory 1.04 to 1.13 (a yellow olive); bunchgrass 1.10 to 1.18 with three fifths as much blue as green
+  morning glory 1.04 to 1.13 in four (a yellow olive), but 1.05 to 1.43 in twelve, the middle 1.18, with 0.27 to 0.60 of blue
+  to green, the middle 0.38 (24 December 2026: ours was 1.07 and 0.15, and is 1.21 and 0.34); bunchgrass 1.10 to 1.18 with three fifths as much blue as green
   (grey); the fern 1.26; the pea 1.28 to 1.38; young palms about 1.17; the spider lily 1.18 to 1.30.
 - **A hedge of naupaka at midday beside its sand** (Midway, `midway-beach-top-plant-edge-midday`), its dots
   sorted from dark to light and averaged in fifths: 22 46 3, 46 74 15, 62 91 29, 80 109 46, 128 153 105, with
@@ -641,7 +733,8 @@ than green, no less green than red), their mean, and that as a share of the same
   fifth is whitened by the sky on its wax. Ours, after the undersides and the dark hearts: 17 28 9, 40 58 20,
   64 90 32, 94 127 47, 134 179 93 with the sand at 216 (`tools/look/leaf-colour.ts --fifths`, the left 45
   hundredths of the belt seen from the beach, between 44 and 61 hundredths of the way down). What is left: the lightest fifth is still a purer green
-  than the photograph's (the far leaves have no shine of the sky; only those near the eye do).
+  than the photograph's (the far leaves had no shine of the sky; since 24 December 2026 every leaf has some,
+  `docs/DECISIONS.md`, 193, and a hedge's blue is to its green as 0.45, was 0.40).
 - The bench's light is mid-afternoon and warm: a kind measured there has less blue than the same kind at noon.
   Green to red is the number to go by there.
 - **The spider lily** in three photographs of the whole plant: 79 102 32, 95 117 29 and 107 140 55, which is 1.22
@@ -656,6 +749,8 @@ than green, no less green than red), their mean, and that as a share of the same
 - **The beach sunflower** matches on the whole (78 123 32 for 81 127 45 and 77 115 33) and not in its lightest
   fifth (148 224 60 for 128 171 75 and 137 172 69): in the sun every leaf of ours is a purer, lighter green
   than a photograph's, which is the light on leaves and no kind's own tone.
+  (24 December 2026: in a patch of sun in the wood it was 111 171 41; it has red and blue of its own now,
+  `docs/DECISIONS.md`, 189.)
 - **Shade on white sand** (Rangiroa, `rangiroa-motu-palm-shade-on-white-sand`, dark fifth to light): 38 46 34,
   67 76 74, 86 103 113, 130 153 169, 225 226 226. Ours under the lagoon's palms: 103 114 123, 131 141 147,
   160 168 168, 171 179 178, 183 191 190. The shade's blue-grey is right; what is missing is full sun between
@@ -690,6 +785,9 @@ dark creases between them, crisp edges; a broken row of small cumulus along the 
 cloud broken into ripples; at sunset the clouds' bodies slate and only their edges burning. A fresh judge took them
 over the old in five pairs of five. (The test pictures draw the sky from a picture 1024 dots wide and the page from
 one of 4096: clouds are judged on the page, or with the harness set to the page's width.)
+
+*Clouds again (24 December 2026):* a great cloud over the sea is wider than it is tall, on a flat base, a
+heap with low cumulus about its foot (`docs/DECISIONS.md`, 198). High cloud is fibres and never lumps of one size (204).
 
 *Night (19 November 2026):* a full moon that rises out of the sea in the east as the sun
 sets, pale in the dusk with a path of glitter under it, crosses the sky at an even pace, stands high over the

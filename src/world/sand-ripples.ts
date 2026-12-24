@@ -1,4 +1,4 @@
-import { FULL_TURN, smoothstep } from '../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
 import { worldConfig } from './world-config';
 
@@ -116,7 +116,7 @@ function letInExtraRidges(
         turns[dot] += way * (roundFirst - roundSecond) * fades[column];
 
         const fromMiddle = nearestWay(column / size - middle);
-        const toNearerEnd = Math.hypot(Math.abs(fromMiddle) - halfLength, downToEnd);
+        const toNearerEnd = lengthOfSides(Math.abs(fromMiddle) - halfLength, downToEnd);
         if (toNearerEnd < sinksWithin) height[dot] *= smoothstep(0, sinksWithin, toNearerEnd);
       }
     }

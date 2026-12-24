@@ -4,7 +4,7 @@
 
 export const sprayConfig = {
   /** Droplets and puffs of mist in the air at most: past that, a new one replaces the oldest. */
-  poolSize: 2600,
+  poolSize: 3800,
 
   /** Spray is thrown only while the camera is within this distance of the outer shoreline. */
   nearShoreline: 270,
@@ -46,18 +46,25 @@ export const sprayConfig = {
     landingChance: 0.7,
     fallingChance: 0.5,
     /**
-     * Where the lip has landed the white mass sheds this many droplets and this many small clouds
-     * of mist, so bright: the mist is what softens the mass's outline and shows it to be moving.
-     * They start between these heights above the water ahead of the wave, in wave heights: at the
-     * mass's top and over it (the breaker's own mesh draws it, higher than the wave), or they
-     * would be hidden inside it. And they are thrown on with the wave, between these speeds
-     * (metres a second), or it would leave them behind.
+     * The white mass goes on shedding spray as it tumbles on: a unit of white water throws as much
+     * as this much of a lip landing.
      */
-    droplets: 4,
-    mists: 2,
-    mistBrightness: 0.13,
-    startAt: [1, 1.6],
+    tumblingAsLanding: 0.45,
+    /**
+     * Where the lip has landed the white mass sheds this many droplets.
+     * They start between these heights above the water ahead of the wave, in wave heights: about
+     * the top of the cloud, or they would be hidden inside it. They are thrown up between these
+     * speeds (metres a second, for a wave a metre high), to fly just clear of it: faster, they
+     * hung in the empty sky like snow. And they are thrown on with the wave, between these, or it
+     * would leave them behind.
+     */
+    droplets: 3,
+    startAt: [0.7, 1.15],
+    thrownUpAt: [0.9, 2.7],
     thrownOnAt: [2.5, 5],
+    /** So far apart at most (metres), and so large: many fine and a few coarse. */
+    scatter: 3,
+    dropletSize: [0.018, 0.085],
   },
 
   landingLip: {
@@ -73,15 +80,11 @@ export const sprayConfig = {
      * top, so that they fly off it and are not hidden inside it.
      */
     dropletsStartAt: [0.4, 1.1],
-    /** The chance of a puff of mist with them. */
-    puffChance: 0.5,
-    /**
-     * A wave higher than this also throws a brighter cloud well above itself where its lip lands:
-     * this many times as fast upwards as the others, and this bright.
-     */
-    highCloudAbove: 0.9,
-    highCloudLift: 1.7,
-    highCloudBrightness: 0.2,
+    /** They are thrown up between these speeds (metres a second, for a wave a metre high). */
+    dropletsThrownUpAt: [1.1, 3],
+    /** So far apart at most (metres), and so large: many fine and a few coarse. */
+    scatter: 2.4,
+    dropletSize: [0.018, 0.075],
   },
 
   fallingLip: {
@@ -100,6 +103,12 @@ export const sprayConfig = {
 
   /** Water hitting a rock or post standing in the surf. */
   obstacles: {
+    /**
+     * Only those this near the eye (m): further off a droplet is less than a dot. (There are
+     * eighty-four round the atoll, and asking the sea's height at every one of them was four in
+     * ten of all that was asked of the wave model.)
+     */
+    lookedAtWithin: 110,
     /** Only once the water stands this far above the ground at its foot. */
     wetAbove: 0.06,
     /**
@@ -117,16 +126,6 @@ export const sprayConfig = {
     fewestDroplets: 2,
     dropletsPerForce: 5,
     puffChance: 0.3,
-  },
-
-  /** How much is breaking near the camera, which sets how loud the surf is. */
-  surfSound: {
-    /** A lip landing counts this many times as much as a bore. */
-    landingLipWeight: 2,
-    /** The surf is at its loudest when the spots sampled add up to this much breaking. */
-    loudestAt: 14,
-    /** How quickly the sound follows: the share of the way a second. */
-    easing: 3,
   },
 
   /**

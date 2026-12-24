@@ -1,6 +1,7 @@
 import type { Vector3 } from 'three';
 import type { SurfObstacle } from './spray';
 import { waterConfig } from './water-config';
+import { lengthOfSides } from '../core/maths';
 
 // The biggest things standing in the surf, as the water's shader is given them: it draws foam
 // round each. They are spread right round the atoll, and the shader would have to ask after all
@@ -55,7 +56,9 @@ export function writeSurfObstacles(
     const x = members.reduce((sum, member) => sum + member.x, 0) / members.length;
     const z = members.reduce((sum, member) => sum + member.z, 0) / members.length;
     const reach = Math.max(
-      ...members.map((member) => Math.hypot(member.x - x, member.z - z) + foamReach(member.radius)),
+      ...members.map(
+        (member) => lengthOfSides(member.x - x, member.z - z) + foamReach(member.radius),
+      ),
     );
     circle.set(x, z, reach);
   });

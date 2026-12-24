@@ -2,6 +2,7 @@ import type { Captions } from '../ui/captions';
 import type { IslandShape } from '../world/island-shape';
 import type { Landmarks, Point } from '../world/landmarks';
 import { playerConfig } from './player-config';
+import { lengthOfSides } from '../core/maths';
 
 export interface PlaceNamesDependencies {
   captions: Captions;
@@ -32,12 +33,13 @@ export function createPlaceNames(dependencies: PlaceNamesDependencies): PlaceNam
   let shown: Place | null = null;
 
   function placeAt(x: number, z: number, groundHeight: number): Place | null {
-    if (hasCamp && Math.hypot(x - fire.x, z - fire.z) < places.campfire.within) {
+    if (hasCamp && lengthOfSides(x - fire.x, z - fire.z) < places.campfire.within) {
       return places.campfire;
     }
-    if (hasCamp && Math.hypot(x - hut.x, z - hut.z) < places.shelter.within) return places.shelter;
+    if (hasCamp && lengthOfSides(x - hut.x, z - hut.z) < places.shelter.within)
+      return places.shelter;
     if (
-      Math.hypot(x - sandbank.x, z - sandbank.z) < places.sandbank.within &&
+      lengthOfSides(x - sandbank.x, z - sandbank.z) < places.sandbank.within &&
       groundHeight > places.sandbank.groundAbove
     ) {
       return places.sandbank;
@@ -45,7 +47,7 @@ export function createPlaceNames(dependencies: PlaceNamesDependencies): PlaceNam
     const isSwimming = groundHeight < playerConfig.swimming.below;
     if (!isSwimming) return null;
 
-    const fromCentre = Math.hypot(x, z);
+    const fromCentre = lengthOfSides(x, z);
     const direction = Math.atan2(z, x);
     const shore = island.radius(direction);
     const lagoonEdge = shore - island.landWidth(direction) - places.lagoon.insideTheLand;

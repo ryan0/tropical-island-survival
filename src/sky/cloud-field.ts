@@ -3,7 +3,7 @@
 // camera, which dims the sun's lamp and its glare. The two must change together.
 // Distances are kilometres.
 
-import { mix, smoothstep, wrap } from '../core/maths';
+import { lengthOfSides, mix, smoothstep, wrap } from '../core/maths';
 import { NOISE_PICTURE_WIDTH, NOISE_TILE } from './cloud-noise';
 import { cloudsConfig } from './clouds-config';
 
@@ -47,6 +47,9 @@ const {
   shapeRise,
   edgeSharpness,
   cumulusTops,
+  towerTops,
+  isTowerBetween,
+  highestTop,
   horizonCover,
   horizonRowFrom,
   shadowDensity,
@@ -57,8 +60,7 @@ const {
 } = cloudsConfig;
 const tradeWind = cloudsConfig.drift;
 
-/** The walk towards the sun climbs to this height or gives up this far out, in this many steps. */
-const WALK_TOP = 5;
+/** The walk towards the sun ends above the clouds or gives up this far out, in this many steps. */
 const WALK_LONGEST = 70;
 const WALK_STEPS = 24;
 
@@ -177,7 +179,7 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
     const cumulusMap = readWeatherMap(u, v, WEATHER_CHANNEL.cumulus);
     const towerMap = readWeatherMap(u, v, WEATHER_CHANNEL.towers);
     const heightMap = readWeatherMap(u, v, WEATHER_CHANNEL.height);
-    const far = Math.hypot(x, z);
+    const far = lengthOfSides(x, z);
     const cover = moment.cloudCover;
 
     // Cloud that drifts into the lane the sun sets down, or the one it rises up, thins away, so
@@ -189,10 +191,11 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
     const tower = smoothstep(0.95 - 0.35 * cover, 1.06 - 0.32 * cover, towerMap) * (1 - lane);
     // Fair-weather cumulus stand in a row along the horizon even when it is clear overhead. They
     // thin out with distance, or the horizon would be one bank of cloud; the towers do not.
-    const coverThere = Math.max(cover, horizonCover * smoothstep(...horizonRowFrom, far));
+    const rowOut = smoothstep(...horizonRowFrom, far);
+    const coverThere = Math.max(cover, horizonCover * rowOut);
     // (the row is broken but goes all the way round: where the map of cumulus has a clear
-    // stretch, the map of heights stands in for it)
-    const rowMap = Math.max(cumulusMap, 0.95 * heightMap * smoothstep(...horizonRowFrom, far));
+    // stretch, the map of heights stands in for it; and low cumulus gather about a tower's foot)
+    const rowMap = Math.max(cumulusMap, 0.95 * Math.max(heightMap, towerMap) * rowOut);
     const cumulus =
       smoothstep(0.78 - 0.44 * coverThere, 1 - 0.24 * coverThere, rowMap) *
       smoothstep(0, 0.12, coverThere) *
@@ -203,13 +206,14 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
     // (and a cumulus stands no taller for being where a tower only begins to be)
     const towerShare = smoothstep(0.12, 0.5, tower);
 
-    const towerTops = (3.4 + 3 * heightMap) * (0.5 + 0.5 * smoothstep(0.3, 1, tower));
+    const topsOfTower =
+      (towerTops[0] + towerTops[1] * heightMap) * (0.36 + 0.64 * smoothstep(0.2, 1, tower));
 
-    weatherHere.cloud = Math.max(cumulus, tower * 0.74);
+    weatherHere.cloud = Math.max(cumulus, smoothstep(0, 0.7, tower) * 0.66);
     weatherHere.tops =
       cloudBase +
       (cumulusTops[0] + cumulusTops[1] * heightMap) * (1 - towerShare) +
-      towerTops * towerShare;
+      topsOfTower * towerShare;
   }
 
   // How much cloud there is at (x, y, z), 0..1.
@@ -222,7 +226,7 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
 
     // A flat base, fullest a fifth of the way up, thinning to the top so that only the strongest
     // lumps reach it. Towers stay full further up.
-    const isTower = smoothstep(2.5, 4, tops);
+    const isTower = smoothstep(...isTowerBetween, tops);
     const thinningFrom = 0.2 + 0.1 * isTower;
     const fullness = cloud * smoothstep(0, 0.07, up) * (1 - 0.9 * smoothstep(thinningFrom, 1, up));
     // The shapes are stretched upward: columns that the flat base cuts across.
@@ -243,7 +247,7 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
       if (sun.y < -0.05) return 1;
       const curve = (1 - sun.y * sun.y) * earthCurve;
       const start = distanceUpTo(cloudBase, sun.y, curve);
-      const end = Math.min(distanceUpTo(WALK_TOP, sun.y, curve), WALK_LONGEST);
+      const end = Math.min(distanceUpTo(highestTop, sun.y, curve), WALK_LONGEST);
       const stepGrowth = Math.pow(end / start, 1 / WALK_STEPS);
       let distance = start;
       let cloudPassed = 0;

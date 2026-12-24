@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { addBladeCrown, type BladeCrown } from './blade-crowns';
 import type { AtlasRegion } from './leaf-atlas';
@@ -33,6 +33,8 @@ const CORNERS_GATHER_AT_A_CREST = 0.6;
 // lies on, where the trunk's is clean. ("The feet carry the trunk's clean pale skin right to
 // their tips.")
 const A_ROOT_IS_STAINED = { by: 0.35, fullAt: 1.5 };
+/** Where earth takes a share of a foot's green light, it takes that share so many times over of its red and blue. */
+const EARTHS = { red: 0.9, blue: 1.3 };
 
 // A plant shape collects the triangles of one kind of plant, part by part (a dark core, a mass of
 // leaves, a stem, a crown of blades), and writes each part twice: in full, and thinned out for
@@ -44,6 +46,8 @@ export interface PlantModel {
   full: BufferGeometry;
   /** For plants further away; null for a kind that has only the one shape. */
   simpler: BufferGeometry | null;
+  /** For the furthest of a tall kind, seen from across the water. */
+  farther?: BufferGeometry;
   /** For the few within some metres, of a kind a player comes within arm's length of. */
   closeUp?: BufferGeometry;
   /**
@@ -88,6 +92,14 @@ export interface DarkCore {
   goesCloseUp?: boolean;
 }
 
+/** Which of a plant's shapes a stem is part of; the furthest has only what names it. */
+export type DrawnIn =
+  | 'the nearer shapes'
+  | 'the furthest shape'
+  | 'the simpler shape'
+  | 'the full shape'
+  | 'the close-up';
+
 /** A stem from one point to another: five-sided, or of as many sides as it says. */
 export interface Stem {
   from: Triple;
@@ -98,13 +110,19 @@ export interface Stem {
   barkStart: number;
   /** How bright its bark is beside the plant's leaves, or its colour: 1 if left out. */
   shade?: Shade;
+  /**
+   * Its side that faces this way (a direction, one long) is darker by this share, and the rest by
+   * degrees round it. For wood under a roof of leaves: the light in there comes from no side, and
+   * a stem lit by it alone was one flat tone from edge to edge, a ribbon.
+   */
+  darkTowards?: { way: Triple; by: number };
   /** A trunk thick enough to be walked up to wants more sides than a twig's five. */
   sides?: number;
   /**
    * Which of the plant's shapes it is part of: all of them unless it says. A thing made of many
    * thin stems (a cone of roots) has them bent and round near to, and few and straight from afar.
    */
-  drawnIn?: 'the nearer shapes' | 'the simpler shape' | 'the full shape' | 'the close-up';
+  drawnIn?: DrawnIn;
   /**
    * For a twig that is there only close up: it is part of the shape for close up alone, and
    * shut it is a point here (its tip), so that it grows out as the eye comes near
@@ -195,10 +213,12 @@ export interface PlantShapeOptions {
    * them, so that the plant is not seen through.
    */
   hasCloseUp?: boolean;
+  /** A tall kind seen from across the water has another, with half the simpler one's triangles. */
+  hasFarther?: boolean;
 }
 
 function addDarkCore(
-  { full, simpler, closeUp }: ShapeLevels,
+  { full, simpler, farther, closeUp }: ShapeLevels,
   {
     centre: [cx, cy, cz],
     radius,
@@ -244,7 +264,10 @@ function addDarkCore(
     corner[7],
   ];
   addBallTriangles(corners, segments, rings, (a, b, c) => {
-    if (notFromAfar !== true) simpler.add(a, b, c, region);
+    if (notFromAfar !== true) {
+      simpler.add(a, b, c, region);
+      farther?.add(a, b, c, region);
+    }
     if (onlyFromAfar) return;
     full.add(a, b, c, region);
     if (closeUp === null) return;
@@ -273,7 +296,7 @@ function ringPoint(
   across: Triple | undefined,
 ): { out: Triple; faces: Triple } {
   if (runs === undefined) return { out: [cos * radius, 0, sin * radius], faces: [cos, 0.2, sin] };
-  const length = Math.hypot(runs[0], runs[1], runs[2]) || 1;
+  const length = lengthOfSides(runs[0], runs[1], runs[2]) || 1;
   const [ax, ay, az] = [runs[0] / length, runs[1] / length, runs[2] / length];
   // Two ways square to the run and to each other, turning the same way round as a level ring's:
   // the first is the way given, squared to the run, or else one worked out from the run alone.
@@ -291,7 +314,7 @@ function ringPoint(
     uy = across[1] - alongTheRun * ay;
     uz = across[2] - alongTheRun * az;
   }
-  const ul = Math.hypot(ux, uy, uz) || 1;
+  const ul = lengthOfSides(ux, uy, uz) || 1;
   ux /= ul;
   uy /= ul;
   uz /= ul;
@@ -304,16 +327,16 @@ function ringPoint(
 
 /** The way a corner of a ridged stem faces: square to the stem by `turned`, and along it (the way it `runs`) by how fast it thins. */
 function facing(square: Triple, turned: number, runs: Triple, thins: number): Triple {
-  const length = Math.hypot(runs[0], runs[1], runs[2]) || 1;
+  const length = lengthOfSides(runs[0], runs[1], runs[2]) || 1;
   const x = square[0] * turned + (runs[0] / length) * thins;
   const y = square[1] * turned + (runs[1] / length) * thins;
   const z = square[2] * turned + (runs[2] / length) * thins;
-  const size = Math.hypot(x, y, z) || 1;
+  const size = lengthOfSides(x, y, z) || 1;
   return [x / size, y / size, z / size];
 }
 
 function addStem(
-  { full, simpler, closeUp }: ShapeLevels,
+  { full, simpler, farther, closeUp }: ShapeLevels,
   stem: Stem,
   region: AtlasRegion | undefined,
 ): void {
@@ -360,7 +383,7 @@ function addStem(
     ): Corner => {
       const { out } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
       // (it faces straight out of a round stem; on a ridge's flank, as the flank does)
-      const turned = Math.hypot(1, turnedBy);
+      const turned = lengthOfSides(1, turnedBy);
       const { faces: square } = ringPoint(
         (cos + turnedBy * sin) / turned,
         (sin - turnedBy * cos) / turned,
@@ -375,12 +398,29 @@ function addStem(
         tiltedBy === 0 || ringRuns === undefined
           ? square
           : facing(square, turned, ringRuns, tiltedBy);
+      const { darkTowards } = stem;
+      const all =
+        darkTowards === undefined
+          ? lit
+          : lit *
+            (1 -
+              darkTowards.by *
+                (0.5 +
+                  0.5 *
+                    (faces[0] * darkTowards.way[0] +
+                      faces[1] * darkTowards.way[1] +
+                      faces[2] * darkTowards.way[2])));
+      // (a trunk's foot is darkened by earth, which is brown: darkened as grey is, a pale root
+      // took the blue of the sky over it and was a root of cement under a trunk of wood)
+      const its: Triple = typeof shade === 'number' ? [shade, shade, shade] : [...shade];
       const shaded: Shade =
-        lit === 1
+        all === 1
           ? shade
-          : typeof shade === 'number'
-            ? shade * lit
-            : [shade[0] * lit, shade[1] * lit, shade[2] * lit];
+          : flutes !== undefined
+            ? [its[0] * all ** EARTHS.red, its[1] * all, its[2] * all ** EARTHS.blue]
+            : typeof shade === 'number'
+              ? shade * all
+              : [shade[0] * all, shade[1] * all, shade[2] * all];
       return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shaded];
     };
     // A number from 0 to 1 that is the ridge's own at an angle round the stem, one for each
@@ -456,7 +496,7 @@ function addStem(
     // How fast a ridged stem thins along its length at an angle round it, at its foot and at
     // its top: by the rings either side where the run gives them, so that two lengths of a
     // run face alike where they meet.
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const length = lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     const thinsAtFoot = (angle: number): number => {
       if (flutes === undefined) return 0;
       const { before } = flutes;
@@ -536,11 +576,13 @@ function addStem(
         ? [full, simpler, closeUp]
         : stem.drawnIn === 'the simpler shape'
           ? [simpler]
-          : stem.drawnIn === 'the full shape'
-            ? [full]
-            : stem.drawnIn === 'the close-up'
-              ? [closeUp]
-              : [full, closeUp];
+          : stem.drawnIn === 'the furthest shape'
+            ? [farther]
+            : stem.drawnIn === 'the full shape'
+              ? [full]
+              : stem.drawnIn === 'the close-up'
+                ? [closeUp]
+                : [full, closeUp];
     for (const level of levels) {
       // (wound so that each side faces out of the stem. They faced in until 7 December 2026,
       // which a leaf atlas's two-sided material never showed; drawn with bark of its own, which
@@ -554,11 +596,12 @@ function addStem(
 /** `random` places the sprigs and the blades. */
 export function createPlantShape(
   random: Random,
-  { inLeafAtlas, hasCloseUp = false }: PlantShapeOptions,
+  { inLeafAtlas, hasCloseUp = false, hasFarther = false }: PlantShapeOptions,
 ): PlantShape {
   const levels: ShapeLevels = {
     full: createTriangles(),
     simpler: createTriangles(),
+    farther: hasFarther ? createTriangles() : null,
     closeUp: hasCloseUp ? createTriangles() : null,
   };
   const inAtlas = (region: AtlasRegion) => (inLeafAtlas ? region : undefined);
@@ -577,11 +620,13 @@ export function createPlantShape(
     addToEveryShape: (draw) => {
       draw(levels.full);
       draw(levels.simpler);
+      if (levels.farther !== null) draw(levels.farther);
       if (levels.closeUp !== null) draw(levels.closeUp);
     },
     model: () => ({
       full: levels.full.geometry(),
       simpler: levels.simpler.geometry(),
+      farther: levels.farther?.geometry(),
       closeUp: levels.closeUp?.geometry(),
       extent: {
         level: levels.full.extent().level,

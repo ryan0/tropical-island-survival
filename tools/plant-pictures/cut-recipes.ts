@@ -134,13 +134,6 @@ export const sources: Record<string, Source> = {
     licence: 'CC BY 4.0',
     page: 'https://www.inaturalist.org/observations/281138831',
   },
-  atollFern: {
-    file: 'islet-plants/for-pictures/atoll-fern-whole-frond-flat-on-over-litter-even-light-aitutaki-inat.jpg',
-    title: 'iNaturalist observation 254798684, Microsorum grossum (photo 456474587)',
-    author: 'Samuel Brown',
-    licence: 'CC BY 4.0',
-    page: 'https://www.inaturalist.org/observations/254798684',
-  },
   crinumLeaf: {
     file: 'islet-plants/for-pictures/spider-lily-leaves-flat-on-rarotonga.jpg',
     title: 'iNaturalist observation 293942497, Crinum asiaticum (photo 529039936)',
@@ -416,23 +409,6 @@ export const sheets: Sheet[] = [
     ],
   },
   {
-    // The atoll's fern: one whole frond flat on, its stalk at the left and its tip at the right,
-    // cut out of the dead leaves it lay over.
-    name: 'atoll-fern',
-    size: [512, 512],
-    cuts: [
-      {
-        from: 'atollFern',
-        middle: [790, 1065],
-        side: 1700,
-        turn: -90,
-        kept: 'green-leaf',
-        within: [0.97, 0.64],
-        into: [0, 0, 512, 512],
-      },
-    ],
-  },
-  {
     // The spider lily: a stretch of the middle of one strap leaf, its base at the left, with its
     // fine veins running along it (a leaf of ours reads it over and over along its length, there
     // and back); and under it a whole head of flowers from above, cut out of the leaves behind it.
@@ -458,7 +434,7 @@ export const sheets: Sheet[] = [
     ],
   },
   {
-    // Beach morning glory: three of its leaves from above, each folded along its midrib as they
+    // Beach morning glory: two of its leaves from above, each folded along its midrib as they
     // lie in the sun, and one of its flowers face on. Each leaf is turned so that its midrib
     // runs across its cell's middle: the model folds a leaf there (beach-creeper.ts).
     name: 'beach-creeper',
@@ -473,18 +449,6 @@ export const sheets: Sheet[] = [
         smoothed: 3,
         withoutGlints: true,
         into: cell(0),
-      },
-      {
-        // (a broad leaf lying flat under the others: the one it replaced was seen edge on, and
-        // cut ragged; and the broadest in the photograph is white with the sun's glare)
-        from: 'morningGloryLeaves',
-        middle: [945, 880],
-        side: 262,
-        kept: 'green-leaf',
-        within: [0.92, 0.7],
-        smoothed: 3,
-        withoutGlints: true,
-        into: cell(1),
       },
       {
         from: 'morningGloryLeaves',

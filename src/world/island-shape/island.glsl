@@ -81,6 +81,8 @@ const float CHUTE_SHARE = 0.3;
 // The drop-off falls from the terrace to the sea floor, SEA_FLOOR_DEPTH down, and the ground goes no deeper. Its
 // lip wanders in and out with the spurs' ends, and lumps stand out of its face.
 const float SEA_FLOOR_DEPTH = 30.5;
+// So far inland from the ocean's shoreline the reef under the land begins to fall away (m).
+const float REEF_FALLS_FROM = 5.0;
 // Storm notches: bays that storms have broken out of the reef's edge on the swell's side, floored with fallen
 // blocks. Each has the direction it lies in, half its width at its mouth, and how far along the reef it reaches in
 // from the crest's edge. The direction is written as its cosine and sine (X and Z), so that finding a notch costs
@@ -488,65 +490,10 @@ float reefPavement(float x, float z) {
     * (1.0 - reefPass(besideThePass(x, z), along) * onThePassSide(x, z));
 }
 
-// The height of the ground at (x, z).
-float hgt(float x, float z) {
-  float distanceFromCentre = sqrt(x * x + z * z);
-  float direction = atan(z, x);
-  // metres outside the ocean shoreline (negative inland)
-  float offshore = distanceFromCentre - islandR(direction);
-  // metres on the land side of the lagoon shoreline (negative in the lagoon)
-  float fromLagoonShore = offshore + landW(direction);
-
-  // The lagoon. `fromShore` is how far out from its shore this is. The beach shelves down and levels off into the shelf,
-  // whose edge wanders; beyond it the floor drops to the basin, which rises and falls a little.
-  float fromShore = -min(fromLagoonShore, 0.0);
-  float beach = LAGOON_BEACH_FALLS_TO * (1.0 - exp(-fromShore / 24.0));
-  float shelf = -smin(-beach, -(LAGOON_SHELF_DEPTH + 0.012 * fromShore), 0.5);
-  // (its edge runs in lobes: a broad wander and a finer one)
-  float shelfEnds = LAGOON_SHELF_WIDTH + 7.0 * gardenMounds(x + 71.0, z - 43.0)
-    + 5.0 * sin(x * 0.11 + 0.8) * sin(z * 0.097 + 2.4);
-  float inBasin = smoothstep(shelfEnds, shelfEnds + 20.0, fromShore);
-  float lagoonDepth = shelf + (LAGOON_DEPTH - LAGOON_SHELF_DEPTH) * inBasin
-    - 0.5 * gardenMounds(x * 0.6 + 19.0, z * 0.6 - 7.0) * inBasin;
-  // The way in from the inlet: along the inlet's line the floor is as deep as the basin all the way to the sandbar.
-  // Its sides are broad, some fifteen degrees of the turn, and wander: cut as the inlet is cut through the
-  // sandbar (passChannel), they were two straight ledges of bare rock across the lagoon's shelf, plain from the
-  // air once the water was made clearer.
-  // (Broad only out in the lagoon, from WAY_IN_BROADENS_FROM metres off its shore: at the shore, and through the
-  // land, the inlet is as narrow as passChannel cuts it, which is what the sea's own knowledge of the shore goes
-  // by (shore.glsl). For a day the broad sides reached the shore: the tips of the island's two horns, which
-  // lie within them, sank four metres, the sea went on running its waves up beaches that were no longer
-  // there, and sheets of water hung in the air over the horns with straight edges.)
-  float alongInlet = 0.5 + 0.5 * cos(direction - CHANNEL_DIRECTION - 0.05 * sin(distanceFromCentre * 0.05));
-  float broadWayIn = smoothstep(CHANNEL_EDGE - 0.022 + 0.008 * gardenMounds(x * 1.7 + 40.0, z * 1.7 - 90.0),
-    CHANNEL_EDGE + CHANNEL_EDGE_WIDTH, alongInlet)
-    * smoothstep(WAY_IN_BROADENS_FROM, WAY_IN_BROAD_BY, fromShore);
-  float wayIn = max(passChannel(direction, distanceFromCentre, 0.0), broadWayIn);
-  lagoonDepth = mix(lagoonDepth, max(lagoonDepth, LAGOON_DEPTH), wayIn);
-  // The patch reefs: the tops of an uneven pattern of mounds, in the basin only. Broad mounds, which the
-  // ground's squares can draw round; the steep-sided, flat-topped heads that stand on and among them are the
-  // coral heads, which are models (reef/reef-layout.ts). (For a night they were knolls of the ground itself,
-  // eight metres across with steep sides: four squares of the ground across, they were plainly a few flat
-  // faces each, and Ryan saw it at once.)
-  float patchReefs = PATCH_REEF_HEIGHT * smoothstep(0.1, 0.45, gardenMounds(x - 211.0, z + 97.0)) * inBasin;
-  // The deep hole: steep-sided, its rim a little out of round.
-  float holeAcross = x - holeX();
-  float holeAlong = z - holeZ();
-  float fromHole = sqrt(holeAcross * holeAcross + holeAlong * holeAlong) + 3.0 * sin(atan(holeAlong, holeAcross) * 3.0 + 1.0);
-  float hole = (HOLE_DEPTH - LAGOON_DEPTH) * (1.0 - smoothstep(0.5 * HOLE_RADIUS, HOLE_RADIUS, fromHole));
-  // (no patch reef stands in the hole)
-  patchReefs *= smoothstep(HOLE_RADIUS, HOLE_RADIUS + 8.0, fromHole);
-  // (on the land side the beach keeps rising, 1 in 5, until it meets the plateau)
-  float lagoon = 0.2 * max(fromLagoonShore, 0.0) - lagoonDepth - hole + patchReefs;
-
-  // The land: the ocean beach rises to a low plateau (atolls are flat), which falls to the lagoon beach.
-  float rolls = 0.5 * sin(x * 0.13 + 1.0) * sin(z * 0.11);
-  float bumps = 0.35 * sin(x * 0.31) * cos(z * 0.27);
-  float plateau = PLATEAU_HEIGHT + rolls + bumps;
-  float oceanBeachToPlateau = smin(shoreH(x, z), plateau, 0.5);
-  float land = smin(oceanBeachToPlateau, lagoon, 0.5);
-
-  // The ocean side: the reef. Where the beach reaches SHALLOWS_DEPTH of water the shallows begin; each zone then
+// The height of the ocean's reef at (x, z), `offshore` metres outside the shoreline (on land, of what lies under it);
+// `inlet` is how much of the inlet lies there.
+float reefHeight(float x, float z, float direction, float distanceFromCentre, float offshore, float inlet) {
+  // Where the beach reaches SHALLOWS_DEPTH of water the shallows begin; each zone then
   // runs into the next over a few metres. `along` is how far off the beach this is, as it would lie due south, a
   // little more or less so that the zones' edges wander.
   float along = alongReefZones(x, z, alongReef(offshore, direction));
@@ -619,7 +566,7 @@ float hgt(float x, float z) {
   // itself is cut into it by the sandbar and shoals away.
   float fanLevel = -mix(1.2, 2.2, smoothstep(10.0, 80.0, offshore)) + ripples;
   reef = mix(reef, fanLevel, inletFan(direction, distanceFromCentre, offshore));
-  reef -= INLET_DEPTH * passChannel(direction, distanceFromCentre, 0.0) * (1.0 - smoothstep(6.0, 40.0, offshore));
+  reef -= INLET_DEPTH * inlet * (1.0 - smoothstep(6.0, 40.0, offshore));
   // The pass: through the reef, a flat floor of its own wherever the reef stands above it, with its ridge of
   // coral across; outside, the ground rises to its fan of sand wherever the reef is lower.
   float besidePass = besideThePass(x, z);
@@ -629,9 +576,80 @@ float hgt(float x, float z) {
   reef = mix(reef, min(reef, passFloor), reefPass(besidePass, along) * passSide);
   float passLobe = passLobeHeight(acrossPassLobe(besidePass, along), along);
   reef = mix(reef, max(reef, passLobe), smoothstep(FORE_REEF_BEGINS + 1.0, FORE_REEF_BEGINS + 15.0, along) * passSide);
-  // More than 5 m inland the reef falls away steeply, so that it stays out of the lagoon.
-  float inlandFall = 2.0 * max(-5.0 - offshore, 0.0);
-  float reefFlat = reef - inlandFall;
+  return reef;
+}
+
+// The height of the ground at (x, z).
+float hgt(float x, float z) {
+  float distanceFromCentre = sqrt(x * x + z * z);
+  float direction = atan(z, x);
+  // metres outside the ocean shoreline (negative inland)
+  float offshore = distanceFromCentre - islandR(direction);
+  // metres on the land side of the lagoon shoreline (negative in the lagoon)
+  float fromLagoonShore = offshore + landW(direction);
+
+  // The lagoon. `fromShore` is how far out from its shore this is. The beach shelves down and levels off into the shelf,
+  // whose edge wanders; beyond it the floor drops to the basin, which rises and falls a little.
+  float fromShore = -min(fromLagoonShore, 0.0);
+  float beach = LAGOON_BEACH_FALLS_TO * (1.0 - exp(-fromShore / 24.0));
+  float shelf = -smin(-beach, -(LAGOON_SHELF_DEPTH + 0.012 * fromShore), 0.5);
+  // (its edge runs in lobes: a broad wander and a finer one. What only the lagoon has is not worked out where there is
+  // none of it: the program asks for the ground's height a million times and more as the page starts.)
+  float shelfEnds = LAGOON_SHELF_WIDTH + (fromShore > 0.0
+    ? 7.0 * gardenMounds(x + 71.0, z - 43.0) + 5.0 * sin(x * 0.11 + 0.8) * sin(z * 0.097 + 2.4)
+    : 0.0);
+  float inBasin = smoothstep(shelfEnds, shelfEnds + 20.0, fromShore);
+  float lagoonDepth = shelf + (LAGOON_DEPTH - LAGOON_SHELF_DEPTH) * inBasin
+    - (inBasin > 0.0 ? 0.5 * gardenMounds(x * 0.6 + 19.0, z * 0.6 - 7.0) * inBasin : 0.0);
+  // The way in from the inlet: along the inlet's line the floor is as deep as the basin all the way to the sandbar.
+  // Its sides are broad, some fifteen degrees of the turn, and wander: cut as the inlet is cut through the
+  // sandbar (passChannel), they were two straight ledges of bare rock across the lagoon's shelf, plain from the
+  // air once the water was made clearer.
+  // (Broad only out in the lagoon, from WAY_IN_BROADENS_FROM metres off its shore: at the shore, and through the
+  // land, the inlet is as narrow as passChannel cuts it, which is what the sea's own knowledge of the shore goes
+  // by (shore.glsl). For a day the broad sides reached the shore: the tips of the island's two horns, which
+  // lie within them, sank four metres, the sea went on running its waves up beaches that were no longer
+  // there, and sheets of water hung in the air over the horns with straight edges.)
+  float alongInlet = 0.5 + 0.5 * cos(direction - CHANNEL_DIRECTION - 0.05 * sin(distanceFromCentre * 0.05));
+  float broadWayIn = fromShore > WAY_IN_BROADENS_FROM
+    ? smoothstep(CHANNEL_EDGE - 0.022 + 0.008 * gardenMounds(x * 1.7 + 40.0, z * 1.7 - 90.0),
+      CHANNEL_EDGE + CHANNEL_EDGE_WIDTH, alongInlet)
+      * smoothstep(WAY_IN_BROADENS_FROM, WAY_IN_BROAD_BY, fromShore)
+    : 0.0;
+  float inlet = passChannel(direction, distanceFromCentre, 0.0);
+  float wayIn = max(inlet, broadWayIn);
+  lagoonDepth = mix(lagoonDepth, max(lagoonDepth, LAGOON_DEPTH), wayIn);
+  // The patch reefs: the tops of an uneven pattern of mounds, in the basin only. Broad mounds, which the
+  // ground's squares can draw round; the steep-sided, flat-topped heads that stand on and among them are the
+  // coral heads, which are models (reef/reef-layout.ts). (For a night they were knolls of the ground itself,
+  // eight metres across with steep sides: four squares of the ground across, they were plainly a few flat
+  // faces each, and Ryan saw it at once.)
+  float patchReefs = inBasin > 0.0
+    ? PATCH_REEF_HEIGHT * smoothstep(0.1, 0.45, gardenMounds(x - 211.0, z + 97.0)) * inBasin
+    : 0.0;
+  // The deep hole: steep-sided, its rim a little out of round.
+  float holeAcross = x - holeX();
+  float holeAlong = z - holeZ();
+  float fromHole = sqrt(holeAcross * holeAcross + holeAlong * holeAlong) + 3.0 * sin(atan(holeAlong, holeAcross) * 3.0 + 1.0);
+  float hole = (HOLE_DEPTH - LAGOON_DEPTH) * (1.0 - smoothstep(0.5 * HOLE_RADIUS, HOLE_RADIUS, fromHole));
+  // (no patch reef stands in the hole)
+  patchReefs *= smoothstep(HOLE_RADIUS, HOLE_RADIUS + 8.0, fromHole);
+  // (on the land side the beach keeps rising, 1 in 5, until it meets the plateau)
+  float lagoon = 0.2 * max(fromLagoonShore, 0.0) - lagoonDepth - hole + patchReefs;
+
+  // The land: the ocean beach rises to a low plateau (atolls are flat), which falls to the lagoon beach.
+  float rolls = 0.5 * sin(x * 0.13 + 1.0) * sin(z * 0.11);
+  float bumps = 0.35 * sin(x * 0.31) * cos(z * 0.27);
+  float plateau = PLATEAU_HEIGHT + rolls + bumps;
+  float oceanBeachToPlateau = smin(shoreHeight(x, z, direction, distanceFromCentre, offshore), plateau, 0.5);
+  float land = smin(oceanBeachToPlateau, lagoon, 0.5);
+
+  // The ocean side: the reef. More than REEF_FALLS_FROM inland it falls away steeply, so that it stays out of the lagoon;
+  // and so far inland that it is below everything, it is not worked out.
+  float inlandFall = 2.0 * max(-REEF_FALLS_FROM - offshore, 0.0);
+  float reefFlat = inlandFall < SEA_FLOOR_DEPTH + 4.0
+    ? reefHeight(x, z, direction, distanceFromCentre, offshore, inlet) - inlandFall
+    : -SEA_FLOOR_DEPTH;
 
   // The sandbank: a low dome in the lagoon.
   float dx = x - sandbankX();

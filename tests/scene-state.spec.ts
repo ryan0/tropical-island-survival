@@ -17,7 +17,6 @@ const STEP_MILLISECONDS = 50;
 // A frame may be any length of time away from the last, though no animal moves further in it
 // than in a twentieth of a second. So a few long frames reach moments many seconds apart.
 const LEAP_MILLISECONDS = 2300;
-const CRABS = 8;
 
 const NOON: Moment = { waveTime: 20, wind: 0.66, cloudCover: 0.45, sun: { dayPhase: 0.5 } };
 const MIDNIGHT: Moment = { ...NOON, sun: { dayPhase: 0 } };
@@ -92,35 +91,29 @@ async function runFrames(page: Page, count: number, millisecondsEach: number): P
   );
 }
 
-// Several things are drawn in eight copies; the crabs are the ones that walk about. A second
+// A second
 // and a bit of small steps is long enough for most of them to have set off of their own accord.
 // The player is then put a step from the first of them, at eye height: near enough that it runs.
 // (Each frame costs the software renderer an eighth of a second, however small the picture.)
 async function letTheCrabsWalkThenStandBesideOne(page: Page): Promise<void> {
   await page.evaluate(
-    ([crabs, frames, milliseconds]) => {
-      const inEightCopies: Float32Array[] = [];
+    ([frames, milliseconds]) => {
+      window.__runFrames(frames, milliseconds);
+      const places: Float32Array[] = [];
       window.__scene.scene.traverse((object) => {
-        if (object.instanceMatrix !== undefined && object.count === crabs) {
-          inEightCopies.push(object.instanceMatrix.array);
+        // (drawn in one shape near the eye and in another further off)
+        const isCrabs = object.name === 'crabs' || object.name === 'crabs from afar';
+        if (isCrabs && object.count !== undefined && object.count > 0 && object.instanceMatrix) {
+          places.push(object.instanceMatrix.array);
         }
       });
-      const before = inEightCopies.map((places) => places.slice());
-      window.__runFrames(frames, milliseconds);
-      const moved = inEightCopies.filter((places, index) =>
-        places.some((value, at) => value !== before[index][at]),
-      );
-      if (moved.length !== 1) {
-        throw new Error(
-          `${moved.length} things drawn in ${crabs} copies moved; expected the crabs`,
-        );
-      }
+      if (places.length === 0) throw new Error('no crab is near enough to be drawn');
 
-      const x = moved[0][12] + 1.5;
-      const z = moved[0][14];
+      const x = places[0][12] + 1.5;
+      const z = places[0][14];
       window.__cameraPose = [x, window.__scene.groundHeight(x, z) + 1.6, z, 0, 0];
     },
-    [CRABS, 24, STEP_MILLISECONDS] as const,
+    [24, STEP_MILLISECONDS] as const,
   );
 }
 

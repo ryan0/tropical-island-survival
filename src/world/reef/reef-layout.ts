@@ -1,14 +1,15 @@
-import { FULL_TURN, smoothstep } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
 import type { HeightOverTriangles } from '../height-over-triangles';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
 import { reefConfig, type CoralKind } from './reef-config';
+import { layCover, type CoverPattern } from './coral-cover';
 import { standCoral, type Foot, type StandingHeight } from './reef-footing';
 
 // Where the reef's corals go. Coral heads - mounds of old reef rock, "bommies" - stand in patches
 // on the sandy floor 1.3-7 m down, each packed with corals, with rubble round its foot and smaller
-// corals on the sand about it. On the reef slopes, deeper down, corals grow straight on the floor.
+// corals on the sand about it. On the reef's high ground corals grow straight on the rock (coral-cover.ts).
 // Everything takes its numbers from the layout's one stream in turn, so changing what one coral
 // draws moves every coral placed after it.
 
@@ -51,6 +52,8 @@ interface OfferedCoral {
   squash: number;
   /** How high its foot is held above what it stands on. */
   raised?: number;
+  /** The most its top may reach, where that is lower than anything there may reach. */
+  highestTop?: number;
   tint?: number;
 }
 
@@ -63,8 +66,10 @@ export interface ReefLayout {
    * round the atoll, and are turned and tinted from a stream of their own.
    */
   offHome: Record<CoralKind, number[]>;
-  /** The same for all that is no part of a stand: the stands were laid last. */
-  beforeStands: Record<CoralKind, number[]>;
+  /** The same for all that is no part of the reef's cover (coral-cover.ts), which is laid last. */
+  beforeCover: Record<CoralKind, number[]>;
+  /** The patterns the cover was laid by. */
+  cover: CoverPattern;
 }
 
 /** What the layout asks of the reef's shape, all round the atoll (island-shape.ts). */
@@ -73,10 +78,10 @@ export interface ReefZones {
   seaExposure: (direction: number) => number;
   /** 1 on the floor of one of the gardens' deep basins, 0 outside. */
   gardenBasin: (x: number, z: number) => number;
-  /** 1 on a flat-topped head of the strip behind the crest, 0 off one. */
-  headBehindCrest: (x: number, z: number) => number;
   /** 1 on the reef's high ground, where coral grows; 0 on its sand. */
   reefHighGround: (x: number, z: number) => number;
+  /** How far along the reef's zones a spot lies, from the ocean beach outwards (metres). */
+  alongTheReef: (x: number, z: number) => number;
 }
 
 export interface ReefLayoutDependencies {
@@ -84,8 +89,8 @@ export interface ReefLayoutDependencies {
   random: Random;
   /** A stream of its own for the reef round the rest of the atoll, so that it moves nothing off home. */
   randomRoundAtoll: Random;
-  /** And one for the stands. */
-  randomOfStands: Random;
+  /** And one for the reef's cover. */
+  randomOfCover: Random;
   groundHeight: GroundHeight;
   /** The height of the ground as it is drawn, where that is: what corals on the floor stand on. */
   groundAsDrawn: HeightOverTriangles;
@@ -98,7 +103,7 @@ export interface ReefLayoutDependencies {
 }
 
 /** Places corals, keeping only those that fit under the surface and clear of the rocks. */
-interface CoralPlacer {
+export interface CoralPlacer {
   random: Random;
   groundHeight: GroundHeight;
   isInRock: IsInRock;
@@ -118,7 +123,7 @@ interface CoralPlacer {
   corals: ReefLayout['corals'];
 }
 
-type TopCoralKind = 'bush' | 'table' | 'brain' | 'knob' | 'stag';
+export type TopCoralKind = 'bush' | 'table' | 'brain' | 'knob' | 'stag';
 
 /** A head's rock is sunk this share of its height into the floor, so that it grows out of it. */
 const SUNK_SHARE = 0.12;
@@ -147,8 +152,6 @@ const TOP_CORAL_SIZES: Record<TopCoralKind, Range> = {
 /** Corals grow on the sand about a head only where it is at least this deep. */
 const SAND_CORALS_SHALLOWEST = -1;
 
-const SLOPES = { tries: 60000, corals: 900, reachFromHome: 160, shallowest: -2.5, deepest: -8 };
-
 /** Every coral kept is this far clear of the rocks. */
 const CORAL_CLEAR_OF_ROCKS = 0.2;
 
@@ -170,11 +173,14 @@ function noCorals(): ReefLayout['corals'] {
 }
 
 function createCoralPlacer(
-  { groundHeight, groundAsDrawn, isInRock, headSkins, feet }: ReefLayoutDependencies,
+  { groundHeight, groundAsDrawn, isInRock, headSkins, feet, zones }: ReefLayoutDependencies,
   random: Random,
   corals: ReefLayout['corals'],
 ): CoralPlacer {
-  const { highestTop, smallestSize } = reefConfig;
+  const { smallestSize } = reefConfig;
+  const { behindCrest, amongWaves, wavesFrom } = reefConfig.highestTop;
+  const highestTopAt = (x: number, z: number) =>
+    mix(behindCrest, amongWaves, smoothstep(wavesFrom[0], wavesFrom[1], zones.alongTheReef(x, z)));
   // (kept here and not with the heads, which the reef fish hold on to: with them they would hold
   // on to every triangle of the ground)
   const skins = new Map<CoralHead, StandingHeight>();
@@ -182,12 +188,16 @@ function createCoralPlacer(
   function put(kind: CoralKind, coral: OfferedCoral, on: StandingHeight, modelRoll?: number): void {
     const { shapes, tall, leansTo } = reefConfig.kinds[kind];
     const { x, y, z, bearing, squash, raised = 0, tint } = coral;
+    const highestTop = Math.min(highestTopAt(x, z), coral.highestTop ?? 0);
     let size = coral.size;
     if (y + tall * size * squash > highestTop) size = (highestTop - y) / (tall * squash);
     if (size < smallestSize || isInRock(x, z, CORAL_CLEAR_OF_ROCKS)) return;
     const model = modelRoll === undefined ? Math.floor(random() * shapes) : modelRoll % shapes;
     const foot = feet[kind][model];
-    const stance = standCoral({ x, z, size, squash, raised, bearing, foot, tall, leansTo }, on);
+    const stance = standCoral(
+      { x, z, size, squash, raised, bearing, foot, tall, leansTo, highestTop },
+      on,
+    );
     if (stance !== null) corals[kind][model].push({ ...stance, squash, tint });
   }
 
@@ -273,13 +283,6 @@ function headPatches(x: number, z: number): number {
   );
 }
 
-function slopePatches(x: number, z: number): number {
-  return (
-    Math.sin(x * 0.045 + 1.3 * Math.sin(z * 0.05)) *
-    Math.sin(z * 0.04 + 1.6 * Math.sin(x * 0.035) + 2)
-  );
-}
-
 function isAlongThePier(pier: Landmarks['pier'], x: number, z: number): boolean {
   return (
     Math.abs(x - pier.x) < PIER_CLEARANCE.toEachSide &&
@@ -310,7 +313,7 @@ function findHeads(placer: CoralPlacer, landmarks: Landmarks): CoralHead[] {
     const height = Math.min(-floor - 0.72 - 0.3 * random(), 1.2 + radius * 0.6);
     if (height <= LOWEST_HEAD) continue;
     const crowds = (other: CoralHead) =>
-      Math.hypot(x - other.x, z - other.z) < (radius + other.radius) * CROWDING;
+      lengthOfSides(x - other.x, z - other.z) < (radius + other.radius) * CROWDING;
     if (heads.some(crowds)) continue;
 
     const head: CoralHead = { x, z, floor, radius, height };
@@ -428,44 +431,17 @@ function coverHead(placer: CoralPlacer, head: CoralHead): void {
   layCoralsOnSand(placer, head, coralsOnTop);
 }
 
-/** Mostly the simple small knobs and mounds. */
-function pickSlopeCoral(random: Random): CoralKind {
-  if (random() < 0.5) return 'smallKnob';
-  if (random() < 0.6) return 'smallBrain';
-  return random() < 0.5 ? 'knob' : 'bush';
-}
-
-/**
- * The reef slopes, 2.5-8 m down: knob and lobed corals growing thickly straight on the sea floor,
- * in broad patches. Those offered count towards the number wanted even if they are left out.
- */
-function laySlopes(placer: CoralPlacer, home: Point): void {
-  const { random, groundHeight } = placer;
-  for (let tries = 0, offered = 0; tries < SLOPES.tries && offered < SLOPES.corals; tries++) {
-    const x = home.x + (random() * 2 - 1) * SLOPES.reachFromHome;
-    const z = home.z + (random() * 2 - 1) * SLOPES.reachFromHome;
-    const floor = groundHeight(x, z);
-    if (floor > SLOPES.shallowest || floor < SLOPES.deepest) continue;
-    if (slopePatches(x, z) < 0.05 + random() * 0.3) continue;
-    const kind = pickSlopeCoral(random);
-    const size = 0.45 + random() * 0.9;
-    const bearing = random() * FULL_TURN;
-    placer.put(kind, { x, y: floor - 0.04, z, size, bearing, squash: 1 }, placer.floor);
-    offered++;
-  }
-}
-
 // ---- Round the rest of the atoll ----
 //
-// The reef off home was laid out first, with the atoll's only coral, and is left as it was. The
-// rest goes by what docs/REEF.md says grows where: by how hard the sea beats on a stretch of the
+// The heads off home were laid out first, with the atoll's only coral, and are left as they were.
+// The rest go by what docs/REEF.md says grows where: by how hard the sea beats on a stretch of the
 // reef. Where it beats hardest the coral is stout and low, bushes and knobs (stout Acropora,
 // cauliflower coral); in the lee it is lobed mounds, staghorn thickets and tables.
 
 const { roundTheAtoll } = reefConfig;
 /** A basin's heads stand in clusters: a place is taken only where this pattern is above the level. */
 const BASIN_HEADS_ABOVE = -0.15;
-/** A place counts as a basin's floor, a strip head's top or high ground from this much of it. */
+/** A place counts as a basin's floor from this much of it. */
 const WELL_INSIDE = 0.8;
 
 /** Whether a place lies in the square about home that the first layout searched. */
@@ -490,18 +466,6 @@ function pickCoralByExposure(random: Random, exposure: number): TopCoralKind {
     if (pick < upTo) return kind;
   }
   return 'bush';
-}
-
-/**
- * Corals scattered thinly over the ground are of one model of their kind over a patch this many
- * metres across: each model of each kind in each square of the map is a mesh and a draw of its
- * own, and with every model in every square there were two corals to a mesh.
- */
-const ONE_MODEL_OVER = 64;
-
-/** A whole number for the patch of ground a place lies in. */
-function patchOf(x: number, z: number): number {
-  return Math.abs(Math.floor(x / ONE_MODEL_OVER) * 7 + Math.floor(z / ONE_MODEL_OVER) * 13);
 }
 
 /** A place somewhere in the square the rest of the atoll's reef is searched over. */
@@ -531,7 +495,7 @@ function findBasinHeads(placer: CoralPlacer, zones: ReefZones, home: Point): Cor
     const height = Math.min(-floor - 0.72 - 0.3 * random(), 1.2 + radius * 0.6);
     if (height <= LOWEST_HEAD) continue;
     const crowds = (other: CoralHead) =>
-      Math.hypot(x - other.x, z - other.z) < (radius + other.radius) * CROWDING;
+      lengthOfSides(x - other.x, z - other.z) < (radius + other.radius) * CROWDING;
     if (heads.some(crowds)) continue;
 
     const head: CoralHead = { x, z, floor, radius, height };
@@ -563,114 +527,13 @@ function coverBasinHead(placer: CoralPlacer, head: CoralHead, exposure: number):
   layClams(placer, head);
 }
 
-/**
- * Coral straight on the reef's own ground, wherever `grows` says it does: low and stubby, of
- * the kinds of its side of the atoll, with a giant clam bored in here and there.
- */
-function layOnTheGround(
-  placer: CoralPlacer,
-  zones: ReefZones,
-  home: Point,
-  search: { tries: number; most: number; shallowest?: number; deepest?: number },
-  grows: (x: number, z: number) => number,
-): void {
-  const { random, groundHeight } = placer;
-  for (let tried = 0, offered = 0; tried < search.tries && offered < search.most; tried++) {
-    const { x, z } = somewhereRoundAtoll(random);
-    if (isOffHome(home, x, z, SLOPES.reachFromHome)) continue;
-    if (grows(x, z) < WELL_INSIDE) continue;
-
-    const floor = groundHeight(x, z);
-    if (search.shallowest !== undefined && floor > search.shallowest) continue;
-    if (search.deepest !== undefined && floor < search.deepest) continue;
-
-    const exposure = zones.seaExposure(Math.atan2(z, x));
-    const kind: CoralKind = random() < 0.1 ? 'clam' : pickCoralByExposure(random, exposure);
-    const size = kind === 'clam' ? 0.3 + random() * 0.3 : 0.45 + random() * 0.8;
-    const bearing = random() * FULL_TURN;
-    const coral = { x, y: floor - 0.04, z, size, bearing, squash: 1 };
-    placer.put(kind, coral, placer.floor, patchOf(x, z));
-    offered++;
-  }
-}
-
-/** The heads round the rest of the atoll, with all that grows on them and on the reef's own ground. */
+/** The heads round the rest of the atoll, with all that grows on them. */
 function layRoundAtoll(placer: CoralPlacer, zones: ReefZones, home: Point): CoralHead[] {
   const heads = findBasinHeads(placer, zones, home);
   for (const head of heads) {
     coverBasinHead(placer, head, zones.seaExposure(Math.atan2(head.z, head.x)));
   }
-  layOnTheGround(placer, zones, home, roundTheAtoll.onStripHeads, zones.headBehindCrest);
-  layOnTheGround(placer, zones, home, roundTheAtoll.onHighGround, zones.reefHighGround);
   return heads;
-}
-
-// ---- Stands ----
-//
-// Where coral does well it covers the rock, in stands: some paces of one kind and one colour (a
-// stand of Acropora is mostly one coral, broken and grown again), packed until they touch, tables
-// one over another, with small corals in the gaps. Between stands the rock is as it was.
-// (reference-photos/coral, table-acropora-field-fagatele-bay; under-water,
-// palmyra-coral-field-fading-to-blue-green. Scattered one by one, a thousand corals round the
-// whole atoll left its slopes bare.)
-
-interface Stand {
-  x: number;
-  z: number;
-  radius: number;
-}
-
-/** How large a stand's corals are, how far apart, and how much higher than the last some stand, by kind. */
-const IN_A_STAND: Record<TopCoralKind, { sizes: Range; apart: number; tiers: number }> = {
-  table: { sizes: [1.1, 2.3], apart: 1.35, tiers: 0.34 },
-  stag: { sizes: [0.9, 1.5], apart: 0.85, tiers: 0.05 },
-  brain: { sizes: [0.7, 2.3], apart: 1.4, tiers: 0 },
-  bush: { sizes: [0.7, 1.3], apart: 0.95, tiers: 0 },
-  knob: { sizes: [0.7, 1.3], apart: 0.95, tiers: 0 },
-};
-/** The share of a stand's places that a small coral of another kind has. */
-const SMALL_IN_A_STAND = 0.25;
-const GOLDEN_ANGLE = FULL_TURN * 0.381966;
-/** Below these depths the swell is felt less, and then not at all, and the kinds of the lee grow. */
-const SWELL_FELT_TO = { fades: -4, gone: -9 };
-
-function layStands(placer: CoralPlacer, zones: ReefZones): void {
-  const { random, groundHeight, floor: seaFloor } = placer;
-  const { tries, most, radii, shallowest, deepest } = reefConfig.stands;
-  const stands: Stand[] = [];
-  for (let tried = 0; tried < tries && stands.length < most; tried++) {
-    const { x, z } = somewhereRoundAtoll(random);
-    if (zones.reefHighGround(x, z) < WELL_INSIDE) continue;
-    const floor = groundHeight(x, z);
-    if (floor > shallowest || floor < deepest) continue;
-    const radius = within(random, radii);
-    const crowds = (other: Stand) => Math.hypot(x - other.x, z - other.z) < radius + other.radius;
-    if (stands.some(crowds)) continue;
-
-    stands.push({ x, z, radius });
-    const swell = smoothstep(SWELL_FELT_TO.gone, SWELL_FELT_TO.fades, floor);
-    const kind = pickCoralByExposure(random, zones.seaExposure(Math.atan2(z, x)) * swell);
-    const tint = Math.floor(random() * 1000);
-    const { sizes, apart, tiers } = IN_A_STAND[kind];
-    const count = Math.round((radius / apart) ** 2 * 3.2);
-    for (let i = 0; i < count; i++) {
-      const towards = i * GOLDEN_ANGLE + random() * 0.5;
-      const out = radius * Math.sqrt((i + random()) / count);
-      const place = { x: x + Math.cos(towards) * out, z: z + Math.sin(towards) * out };
-      if (zones.reefHighGround(place.x, place.z) < WELL_INSIDE) continue;
-      const foot = { ...place, bearing: random() * FULL_TURN, squash: 1 };
-      const y = groundHeight(place.x, place.z) - 0.04;
-      const patch = patchOf(x, z);
-      if (random() < SMALL_IN_A_STAND) {
-        const small = random() < 0.6 ? 'smallKnob' : 'smallBrain';
-        placer.put(small, { ...foot, y, size: 0.35 + random() * 0.5 }, seaFloor, patch);
-      } else {
-        const size = within(random, sizes);
-        const raised = tiers * random();
-        placer.put(kind, { ...foot, y: y + raised, raised, size, tint }, seaFloor, patch);
-      }
-    }
-  }
 }
 
 export function layOutReef(dependencies: ReefLayoutDependencies): ReefLayout {
@@ -687,13 +550,15 @@ export function layOutReef(dependencies: ReefLayoutDependencies): ReefLayout {
   const placerOffHome = createCoralPlacer(dependencies, dependencies.random, corals);
   const heads = findHeads(placerOffHome, landmarks);
   for (const head of heads) coverHead(placerOffHome, head);
-  laySlopes(placerOffHome, landmarks.home);
   const offHome = countEach();
 
   const elsewhere = createCoralPlacer(dependencies, dependencies.randomRoundAtoll, corals);
   // (after the heads off home: the reef fish take their numbers head by head, in this order)
   heads.push(...layRoundAtoll(elsewhere, zones, landmarks.home));
-  const beforeStands = countEach();
-  layStands(createCoralPlacer(dependencies, dependencies.randomOfStands, corals), zones);
-  return { heads, corals, offHome, beforeStands };
+  const beforeCover = countEach();
+  const cover = layCover(
+    createCoralPlacer(dependencies, dependencies.randomOfCover, corals),
+    zones,
+  );
+  return { heads, corals, offHome, beforeCover, cover };
 }

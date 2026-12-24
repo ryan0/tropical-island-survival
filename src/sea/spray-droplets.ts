@@ -56,6 +56,9 @@ export function createSprayDroplets(scene: Scene, light: LightOfTheHourUniforms)
   shape.setAttribute('aSize', sizeAttribute);
   const alphaAttribute = new BufferAttribute(alphas, 1);
   shape.setAttribute('aAlpha', alphaAttribute);
+  // (each its own number, so that no two are torn alike: steps of the golden ratio, which never fall into a row)
+  const ownNumbers = Float32Array.from({ length: count }, (_, i) => (i * 0.618034) % 1);
+  shape.setAttribute('aOwnNumber', new BufferAttribute(ownNumbers, 1));
   const uniforms = {
     uPixelsPerMetre: { value: 600 },
     uDaylight: light.uDaylight,

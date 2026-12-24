@@ -5,6 +5,40 @@ What comes after the refactor (`REFACTOR_PLAN.md`, finished). The order was agre
 
 ## Next
 
+**In hand (23 December 2026): the sea, in three sittings, his notes between.** Ryan: "lets focus on the breaking
+wave as well as the smaller waves, lapping on shore, and ocean/water rendering in general next". The work is on
+`look-8-waves`; `main` is at `f6db760`, and nothing is merged before he says so. (1) *The reef's wave*: done. (2) *The
+water's surface*: done, "looking great both on phone and browser". Then speed, which he asked for next, for the phone was
+at about 40 looking out to sea: a first pass is in ("The sea's surface, and speed", at the end of "The breaking wave, rebuilt").
+(3) *The details of the water*, in his words "where the water meets the shore, water behind the reef, details of the
+foam/mist etc". The ocean's beach is done and he likes it ("The waves on the shore", at the end of "The breaking wave, rebuilt"), and
+the shallows have the photographs' colour (`DECISIONS.md`, 124), and the shore break has a breaking of its own, from soft to a small barrel (139 to 142).
+Speed's second pass is in (120 to 122), and the phone has read it: "much smoother", 45 to 60 looking out, 30 to 40 looking at the island. So a third
+pass went to the island (126 to 129; the evening of 23 December): this machine's card takes 23 in a hundred less looking inland from the beach, 32 less looking
+back from the water, 30 to 48 less with the screen held sideways, and the program a quarter to a third less.
+The phone then read "an average of 40fps, slightly better in deeper water", with the shore's strip added since. So a fourth pass went to
+both, sea and island (160 to 166), and then a night of both speed and look (167 on; "The night of 24 December", at the end of "The breaking wave, rebuilt").
+**The phone has read it (24 December, midday): "overall much better"**, 60 on the lagoon's side both ways, 40 to 60 inland from the beach where it was 30, 45 back from deeper
+water; and still 30 to 40 from the ocean's beach looking out and about 33 from the break looking back (`DEVICE_NOTES.md`, the last table there). His two small notes of that day, the indigo
+water on the sand by night and the clearing trees' bark, are mended (224, 225). **`main` has it all since that afternoon**, merged from `look-8-waves` at his word; the next work begins on a branch of its own.
+
+**What to do first:** (1) *His eye, on the phone,* on the bark as he walks up to a tree of the clearing. (2) *Speed at the ocean's shore*: the island no longer holds the phone, the breaking strip near at hand does. How long the start takes on the phone
+is still to be read. (3) *Breaking waves of every shape*: his eye on
+them (the debug panel's `waves: soft` to `waves: heavy` hold each shape), and his ear on the surf (145). Left of the critics' lists on them: the shore's landed white
+begins in patches with a clear edge, and grows from nothing to a third of the view in half a second; the big wave's face is murky, its ripples running several ways near the
+crest; the foot of the reef's wave is a straight line in its last second, and hardly any foam runs ahead of it over the flat; the light and shade in the white are soft
+stains and not the shadows of lumps. (4) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held horizontally as well possibly"): the
+controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 times on this card.
+
+*The start, measured for the first time (24 December 2026, by night):* the program works 8.2 seconds on this desktop before the island stands (8.7 before the night), and a phone will take several times that. A quarter of it is the
+ground's formula (`hgt`), asked two million times: 660 thousand by the plants looking for places, of which 72 in a hundred fall on ground too low for any plant; 350 thousand by the coral cover; 260 thousand by the sea floor's pictures; 230 thousand by the terrain. About a second is waiting for the shaders
+to be built. *To agree first:* the ground's shape might say cheaply where it is surely too low, before the whole formula is worked out (some 0.3 s here); and the plants' and corals' places might be worked out when the page is built and shipped in it, which would take most of the rest away.
+
+*What is left of speed, in order:* the hedge and the broadleaf trees (123 and 152 thousand triangles looking inland); the palms' fronds (95 thousand); the turf far off (36 thousand);
+the foam's picture made every other frame, which wants a film before it is believed; the ground's shader under the sea, three times the dry land's (164). To agree with him first, for only the
+phone can judge them: leaves drawn for their depth first; corners packed into fewer bytes; and the plants and ground that the hedge hides asked after and left out, as the sea now is (210): looking
+inland from the beach at the phone's shape, 111 of the 163 draws left on the screen show nothing, though they are 117 of its 408 thousand triangles.
+
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
 the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
 intended"; "find several reference photos for each type of vegetation and then iterate until either it is
@@ -923,7 +957,7 @@ reaches. (The script that makes them is not in the repository yet.)
   into streaks the way the water falls; the patterns laid on from above were smeared down it. Piled-up white
   water is lit as a heap of lumps, with the hollows between them in shade.
 - The top of the mass is torn into tufts, and its foot into lace where it runs out over the sea
-  (`torn-edge.glsl`): both of the mesh's drawings leave the gaps out. The top is torn only for an eye that sees
+  (`torn-edge.glsl`, taken out again on 22 December): both of the mesh's drawings leave the gaps out. The top is torn only for an eye that sees
   it from the side, against the sky; nothing is torn beyond 110 m, where the tufts would be smaller than a dot
   of the screen and only glitter; nor from under water, where the gaps showed as a net of dark threads.
 - *At the last the mass breaks up* into tufts and lace and is gone, and only then sinks back under the sea.
@@ -1354,6 +1388,261 @@ For the phone: the frame rate in the lagoon, at the reef's edge, in a high wind 
 water looks right read from the floor's picture (the waterline, the colour's bands); and whether the calmer
 far water and the softer net of light far off (`sharper filtering` brings the old back, at no cost in frames)
 read better or have lost too much.
+
+### The sea: the first sitting, the reef's wave (22 December 2026)
+
+What changed, in the order a player meets it:
+
+- **Two swells, each its own master** (`src/sea/sea-state.ts`). The groundswell (11 s, 1.7 m) comes from storms far
+  off and takes no notice of the wind; it is what breaks on the reef, and swings by spells between small and large.
+  The windswell (6.2 s, 0.4 m) follows the wind, slowly. The menu's `swell` row holds the groundswell at small,
+  usual or large.
+- **One wave from the open sea to the beach** (`wave-timing/wave-shape.glsl`). Far out it shows as dark lines coming
+  in; it stands up, throws its lip and peels, about fifty metres of reef in three and a half seconds.
+- **The breaker's mesh is the sea along the crest**, and the sea's own mesh leaves that strip out
+  (`DECISIONS.md`, 69).
+- **White water is a heap of billows** read from one picture by the mesh and by its light (70). It starts as a low
+  wedge where the lip has just landed and is thrown up over the next second, higher here than there.
+- **The foam is a picture that goes on from frame to frame** (71): made where a wave breaks, left lying where it was
+  made, thinning into threads and holes.
+- **Spray is mist and fine drops**, shed by the white mass for as long as it tumbles.
+- The orange corals that stood out of the trough are lower (`reefConfig.highestTop`), and the reef's flat no longer
+  has pale patches with straight edges: its rock was worked out only below 0.3 m, and the flat rises to 0.28 m.
+
+*Judged.* A fresh critic's fault list, then the build of that list beside the next one, twelve pairs from the same
+places and moments: the newer was picked in nine (seven clearly), the older slightly in two, with one tie. It was
+not blind: the build's stamp was in the stills. Both its picks for the older were for the foam's threads, which
+have been brought back since; that last round has been judged by nobody else.
+
+*What it costs* (this machine's card, middle of ten turns, against `main`): the beach and wading nothing that can be
+measured, the lip 7 in the hundred, over the reef 15, the open sea 18, inland 5. With six turns the same views read
+20 to 38 in the hundred apart from one run to the next: ten turns at the least, and a surprise is measured again.
+
+*Left, worst first:* the white mass still has a closed outline seen from the front in clear air, where the footage
+has a torn one; as the lip lands its sheet folds through itself for a sixth of a second (`burstFormedBy` in
+`breaker-shapes.ts`) and shows as a pale panel; dark ticks along the lip's foot; the face close up is smoother than
+a real one.
+
+### Ryan's notes on the first sitting, and what was done (22 December 2026)
+
+- *"some clipping and issue rendering faces of the water when viewed from above"; "resemble z-clipping. easier to see
+  from high up".* Four causes. The sea's pieces lapped over each other and fought for the same dots: neighbours now
+  share every corner along their edges (`grid-with-whole-edges.ts`), with no laps. The breaker's mesh and the sea
+  fought where they overlap: the sea's depth there counts as a little further off, and its place is not moved
+  (`OVERLAP_COUNTS_LOWER` in `water.vert.glsl`). A wave's back, drawn out before it breaks, ended half way to the next
+  wave in a step of some centimetres, which flashed as it ran in: it now dies away before it (`reachOfWave`). And a
+  wave being let go was drawn by both meshes with nothing to choose between them.
+- *"flickering in the reflections".* The clouds' shade was a picture redrawn every eight frames, and at a low sun the
+  whole sea's light changed at once, a fifth of the picture in one frame. It is eased from one to the next
+  (`cloud-shade-easing.frag.glsl`).
+- *"too much like styrofoam".* The billows are lit bluer and softer in their hollows, and three ribbons of torn spray
+  stand on the white water: at its front, at its crest and at its foot. (They are gone since: the cloud of the next
+  section took their place.)
+- *"the ripples move rapidly across the face"; "very stretched and pixelated"; "instead of up over and behind the
+  surface travels up forward and then down to crash".* The last was the cause of all three (`DECISIONS.md`, 73).
+- *"the very tip of the lip may be too thin/pointed".* The lip's thickness was measured straight down, and its tip points
+  steeply down, so there it was a third as thick as was written. It is measured square to the lip now, and is thicker.
+
+*How it was found.* `outline.ts`-like counts of dots that flash for one frame, with one quantity of the shader shown at
+a time, until only the sun on the slope was left; and for the ripples one upright strip of the face laid side by side
+through time, where the slope of a streak is the water's speed. A still shows neither.
+
+*Judged.* A fresh helper, blind, seven pairs against the build he had seen: the newer in all seven, five clearly. That
+was before the ripples went with the water and the lip was thickened, which nobody else has judged. It would pass
+neither as footage. *Left, worst first:* the white water still reads as marble, with streaks like a brush's; its top
+edge is clean and the spray behind it like grass; the lip and its landing are flat; the tube is too even.
+
+*What it costs* (this machine's card, against the build he had seen): nothing, to within three in the hundred, in all
+six views. Single runs read up to eleven apart both ways, and none of those came back when measured again.
+
+### The breaking wave, a long evening on it (22 December 2026)
+
+Ryan, going out: "spend 6 or so hours continuing to refine this ... be sure to test both stills and video ... make sure
+it looks perfect in motion ... our solution for crashing waves must be adaptable to later account for different swell
+directions, surface chop, wave height, wave size". Milestones were pushed to `look-8-waves` as each passed every check
+(`2add867` on). What was decided and what was tried is in `DECISIONS.md`, 74 to 88.
+
+*How it was judged.* In films beside the footage, a frame every thirtieth of a second where something looked sudden, and
+in stills at full size. A count of frames that change more than their neighbours (`jumps`), one of gaps in the sea, one
+of stray dots, and the card's time were run on every build that was kept. Near the end a fresh helper, blind, was given
+strips of film from the build Ryan last saw and from ours: ours "far" nearer to real water from the front, "clearly" from
+the air. After the strands down the lip, the clots in the cloud, the milky foam and the shade under the lip, a second
+helper said "far" from the front and "slightly" from the air, and to leave alone the dark hollow, the peel along the crest
+and the broken top of the white water. It still would not pass as footage. The lip's bright edge, the finer loose drops and
+the bursts of light and shade in the white water answer that second list, and nobody else has judged those.
+
+*Two mistakes worth not repeating.* With the clock stopped, 5 to 8 frames in the hundred still flip a few dots,
+which is this card's edge smoothing: a count of flicker means nothing without the same count of a frozen moment. And the
+first counts were taken at moments when no wave was breaking, and had to be taken again: measure the frame the change is in.
+Nor does it mean anything in a page's first ten seconds: there single frames draw every edge a little differently, at
+random, in `main` as well and with the clock stopped, and then it ends for good (this machine's graphics driver).
+
+**What ties the breaking wave to one swell**, for the day there are several:
+
+| What | Where it lives | To change it |
+|---|---|---|
+| Its size | `uSwellStrengths`, each frame | nothing: it is live; tried from half to one and a half times the usual |
+| The chop, the wind's part in the lip | the wind's strength, each frame | nothing: live |
+| Shapes, lip, cloud, froth, foot, mirror | in wave heights and stages of its breaking | nothing: they go with any wave |
+| Where it can break | a channel of the sea floor's picture, all round | nothing: any side |
+| Its direction and its period | numbers written into the shaders (`water-materials.ts`), and the sea floor's and the crest's pictures, both made at start-up for `seaConfig.swells[0]` | uniforms for the numbers, and the pictures made again: 0.8 s of the program's time for the floor's on this desktop, 0.04 s for the crest's, so not within a frame |
+| The wind's direction | written into the shaders | a uniform |
+| How many waves have a mesh of their own | one, the newest; it is let go half a period after it breaks | a second strip that follows the wave before (thought through, not built) |
+
+*Tried on benches, each a build with its own swell:* from the west, from the north, 8 s, 13 s and 16 s, at 0.9, 1.3 and
+2.6 m, in a light and a strong wind. The wave holds up in all of them with nothing changed for it. What the benches found:
+**on the sheltered side the swell breaks on the sand shelf behind the island as if the reef had taken nothing from it**,
+in ragged white slabs. `main` has them too. It belongs to the shores' sitting, with a shape of its own for the shore break
+(ours, tried there, made icicles).
+
+*A third helper*, shown the build the second one saw and one with its list worked through, picked the new one in six pairs
+of six without knowing which was which; a fourth, shown only the threads that curl over the crest, picked them in five
+of five, and found them too evenly spaced where the sheet is thin, "a picket fence".
+
+*Left, worst first, by the second and third helpers' lists:* the white water is one marbling at one scale, where the
+footage has a few great heaps, bright on top over broad shade; the lip's edge is froth in patches of one size; the
+threads over the bend are in two flat tones and too even, with no glitter among them; the spray above the white water
+is hard specks with no mist behind them; from the air the white water's front edge is cut out, with no thickness and
+no shadow; small bores beside the big one start and end as tapered slugs and cross it; and the foam left behind is a
+smooth sheet and then scraps, where the drone's footage has a wide net of threads. Of the first list: the band of
+white is too even in width along the reef, and the face has none of the sharp sun-glints that run in slanting grooves.
+For the open water's sitting: a whitecap's front edge is a blade, because the crest band is a noise cut at a level; it
+might be made by the foam's picture instead.
+
+### The sea's surface, and speed (23 December 2026)
+
+Ryan: "now we could get closer to passing as footage by next focusing on the water surfaces itself colouring, texturing,
+shading, detail"; "occasional stretched white faces/clipping in the whitewater when viewed from above"; on the phone 55 to
+60 frames a second on the island, "closer to 40fps" looking out at the breaking waves; and agents "to improve on and
+optimize" the vegetation, the life under water and the ground. Three hours while he was away. `DECISIONS.md`, 89 to 102.
+
+*The surface.* The stretched white faces were puffs: drawn out level across the screen whichever way their crest ran, and left hanging where their roller had died (94).
+The ripples are now one picture made at start-up of the waves a real wind raises, read at four sizes (89 to 93, 96), on the
+open sea and on the wave's face alike; white horses break from their own crests; and three faults of the horizon are gone,
+a ring of dashes, a hatching and a thin broken line (95). A helper shown eight pairs without being told which was which
+picked the new water in all eight, four of them "far"; the two looks are easily told apart, so it was blind only in name.
+*What it still found, worst first:* close to, the ripples are soft and combed one way, where photographs have short crisp
+crests that cross; over the shallows the surface's pattern and the floor's run together; there are pale cloudy patches in
+the lagoon. (The chips of white and the ruffle that ended at a line, also on its list, were mended after it.)
+
+*Speed.* With everything joined, this machine's card draws the views out at the breaking wave in the time it took before
+(0, 2 and 1 in a hundred more, three views): what the new surface costs, the lighter reef gives back. There are about two
+fifths fewer triangles in them, nearly all corals under water that nobody saw one by one, and a phone's card finds
+triangles dearer than this one does. What that is worth there only the phone can say. The page starts half a second later
+here than it did (7.5 s of the program's time, from 7.1; it was 9.9 before `DECISIONS.md`, 102).
+
+*The three agents* worked each in a copy of its own from `15b3af7`; every sheet and commit was looked at before it was
+joined, and each is a commit of its own on the branch, so that any one can be undone. What each tried and dropped:
+
+- *The land's plants* (the pale rim round leaves, the uneven shore with tall and young palms, far trees, palm crowns, the
+  greens). Dropped: dark balls inside a far crown (holes, then eggs, then stripes); larger sprigs from afar (blotches).
+  Left: two palms side by side droop alike, for the wind does not sweep a crown to one side; the shaded hedge's darkest
+  parts are a pure green where photographs show brown stems.
+- *Under water* (the reef's cover, staghorn from afar, turtle grass, Halimeda, sea grapes and brown weed; no coral hangs,
+  where 11 did). Dropped: mounds with few corners (pyramids), cover cut by one smooth noise (camouflage), sea grapes on
+  runners (starfish), weed as loose blades (confetti). Left: boulder corals 4 to 12 m off have flatter lobes than before;
+  two more cuts bring them back, for 73 thousand triangles in the lagoon.
+- *The ground* (relief on loose sand, a dark line at the foot of whatever touches it, gravel and litter that thin out).
+  Left: a footprint is a flat dark oval, now the flattest thing on the beach; a palm's foot has a many-sided outline; the
+  wrack is thin and even. Not begun: the sand and rubble under water, seen from above.
+
+*Ryan's notes on it (23 December 2026):* "looking much better overall", and three faults. Sharp white shards between two
+rollers: `DECISIONS.md`, 103. The surface flowed one way "like a river": 104, which also answers the ripples "combed one
+way" above.
+The water looked painted or dyed, a breaking wave most of all: 105. *Left as it is:* over sand and
+coral behind the reef the water is still a strong cyan (chroma 0.10; photographs of shallows have 0.07 from standing
+height and 0.10 from the air), and the clear gaps in a falling lip are a pale teal. The next to try if he still sees dye.
+
+*Speed, near the break (23 December 2026, afternoon).* His next: "phone is getting ~40fps when looking out to sea or near
+crashing waves so that will be next"; his readings are in `DEVICE_NOTES.md`. Everything the sea draws had come to cost this machine's card
+twice what it did on 20 November, when the phone held 60. The whole sea now costs it 10, 10, 8 and 15 in the hundred less
+(near the break, over foam, over a flat sea, level with the water), by coarser cuts of the breaker, by not working out what is
+hidden, and by drawing the far sea after the mesh (`DECISIONS.md`, 106 and 107). Tried
+and dropped: half precision for the sea's colours, which gave the phone nothing (108), and columns twice as wide in the sea's mesh (2 to 3 in the hundred). Found on the way: a flash of bare reef beside the breaker,
+older than this work, which may be some of the flicker he had seen (109).
+Three fresh helpers were shown eight shuffled pairs each. The first picked the new build in five by a teal fringe (107), the second
+called five and was right in all by the breaker's coarser shape (106), and the third, shown the final cut, could not tell. *What the
+third found in both builds alike, for the details of the water:* a hard, nearly straight line between blue water and bare reef
+(eye at (-20, 1.7, 296), 58.4 s); blue pinholes in level rows through far white water; a lone white dash on clear water; round
+grey puffs that read as discs.
+
+### The waves on the shore (23 December 2026)
+
+Ryan, stepping away for two hours: "I recommend refining the waves crashing on shore but it is up to you". `DECISIONS.md`, 111 to
+119. Before, a wave ran in as a pale blue-green roll and faded into the sand. Now it is white and torn to the beach, and hands
+over to a clear sheet that runs up with froth at its front, lace behind it and a net of light under it, slides back, and leaves the sand
+wet as high as the largest waves of late have come. The next wave's front runs up over the last one's sheet. It was looked at
+in stills and films, at noon, with the sun low, at midnight, in four winds (none, 0.4, 0.66, 0.9) and on five beaches, and held to
+`maldives-eriyadu-wet-coral-sand-at-swash`.
+
+*What it costs:* this machine's card draws the beach in the time it took, within 9 in the hundred (looking out 9 more, at one's feet 2 more, along the
+beach 5 less). A saving of a third at one's feet, read on the way, was not real: in that run the two builds were not timed at the same moment of
+the wave. Views are compared within one run, and a surprising figure is read twice.
+
+*A fresh critic, shown an earlier state of it beside the photographs,* passed none of six pictures. Mended since: the solid white roll, squiggles for lace, a sheet
+with no water in it, the wave's toe cut out in teal, white water gone too soon; and in a second round the froth, which was a smooth ribbon and
+is lumps of bubbles, and the strokes in the white seen close to. *Left:* turquoise turns to tan through a soft band, where it should pass through
+pale green with ripples all the way; the wave throws up no drops; a lens of flat white foam forms off the west beach, which was there before; and
+*the sea takes no shade*: with the sun low, the white by the east beach is bright where the trees' shadow lies on the sand beside it. That is
+old (the sea's surface has never read the shadows, and reads its 13 pictures already), but white water shows it where blue did not. A way to try, with Ryan
+there to read the phone: the shade worked out at the mesh's corners near the shore. It reads the shadows' picture in one more shader, and that is what
+cost the phone its graphics in November (`DEVICE_NOTES.md`, "Shadows on the Pixel 10").
+
+### Breaking waves of every shape (23 December 2026; the reef's are done)
+
+Ryan: waves break on a scale, "soft/mushy -> heavy/barreling with many different stages between"; ours have "only a shape that is close to the
+heavy/barreling end"; the shape goes by "how steeply the ocean surface rises with some randomness/chaos as well as influence from the wind"; and the
+waves on the shore "are technically just a smaller version of the larger and they too at times should curl/barrel", though mostly softer. The numbers and
+their sources are in `docs/research/breaking-wave-shapes.md`.
+
+*What was found on the way:*
+- **Our shapes begin at the wrong end.** `breaker-shapes.ts` has two, plain and hollow, and in both the face stands upright under the crest and a full lip falls
+  to the foot. A soft wave is not a smaller number in either: its face slopes at 30 to 45 degrees, no lip leaves it, and its white starts at the crest and runs down.
+- **Our reef is steep nearly all round.** Where waves of 1.2 to 1.7 m break the floor rises about 1 in 7 (a tenth of the reef is steeper than 1 in 2, a tenth gentler than 1 in 12),
+  and the flat behind is half a metre deep. By the laboratory's rule for a reef (the depth on the flat over the wave's height: under 1.8 it throws a lip, up to
+  2.7 it spills) it should throw a lip almost always. Off home the rise goes from 1 in 3 to 1 in 15 within a hundred metres, which is a real wave's
+  reason to be heavy here and softer there, and nothing uses it: `plungingFor` calls all of it a full lip.
+- The shelf on the north side is 1 to 2.3 m deep: there small waves should spill, or pass over.
+
+*The design:*
+1. **One number, how heavy a wave breaks, 0 to 1,** worked out once for shader and program (`wave-timing/`), for each wave and place along its crest: from the
+   floor's rise along the wave's own way, the wave's height and period, and the depth of the shelf behind; then the wind (with the wave, sooner and softer; against
+   it, later and hollower); then chance, a share for each wave and a share for each stretch of 10 to 40 m of crest. So one wave may throw a tube at a
+   point of the reef and crumble on the shoulders either side.
+2. **Five shapes on that scale, and everything between:** soft, crumbling, plunging, barrelling, heavy. The picture of shapes grows from two wide to five; the shader reads
+   the two nearest and mixes, as now, so it costs the phone nothing more.
+3. **The white water goes by the same number:** where it starts, how high it is thrown, how much cloud and spray, how long it lasts, how loud it is.
+4. **The shore's waves ask the same number.** Mostly it says soft or crumbling, and the sea's own mesh can draw that. For one that curls, the breaker's mesh is needed a
+   second time, on a short strip of beach near the eye. That is the one part that costs the phone, and is measured before it is kept.
+5. **A row in the debug panel** holds every wave at one shape, to look at each against its photographs, in stills and moving.
+
+*In what order:* the number, the shapes and the reef's wave; then the white water and sound; then the shore; his eye between.
+
+*Done (23 December 2026, evening): 1, 2 and 5, the reef's wave* (`DECISIONS.md`, 130; the photographs' readings are in `LOOK.md`, "Waves from soft to heavy").
+A critic who saw only photographs and our pictures said the ends of the scale read rightly and each step from soft to plunging is clear. Its first three faults
+are mended: a small lip that hung and never landed, a fence of white points down the lip, and a soft wave that began as balls of cotton. What it named and is left: 4 and 5
+are too alike from in front; the white water as it runs in is one even mass (that is 3, the next step); a dark, toothed edge at the
+foot of a roller; and no round wall in the hollow of a heavy wave seen from the side.
+
+### The night of 24 December: speed, and the look wherever it was weakest
+
+Ryan, stepping away for the night: "spend the next 6hrs continuing to optimize and as well please improve aspects of rendering most in need of it. Only keep changes to to visuals if they
+are a clear asthetics gain or clear performance gain and negligible effect on asthetics". What was done, a decision for each (`DECISIONS.md`, 167 on):
+- *Speed:* what stands near is drawn first and leaves read their shade four times and not nine (174 to 181 have the measurements); spray and the surf's sound ask first whether water breaks at a
+  spot (206), a tenth to a fifth of the program's own time; and the sea and the picture of what is under it are drawn only where any of the sea shows past the plants (210): looking inland from the
+  beach, where the phone is slowest, a quarter less for this machine's card where the hedge hides the sea, and up to a third fewer draws. Everywhere else the frame costs what it did before the night, within 3% (219).
+- *The start:* 0.4 of a second quicker here than before the night, for all that was added (223).
+- *The sea:* ripples in patches, the water's edge on the sand an edge and not a fade (192), the surface from below rippled, heavy waves peeling more slowly (166), a lagoon floor of sand
+  and tufts (201), the lagoon's small waves without steps in their front (215).
+- *Under it:* turtle grass in swards, real giant clams (200), cauliflower corals with blades (202), reef edges that crumble (205), boulder corals packed with knobs (207), dead coral
+  as rock (208), three real kinds of fish (209).
+- *The sky:* heaped clouds (198), high cloud in fibres (204).
+- *The land:* leaves that show the sky, painted ferns, limbs that grow out of their trunks (203), roots that go under the litter in their trunk's own colour (213), trunks lit from the sand (214), smooth outlines to all that lies on the ground (216), finer palm fronds, a truer lily and its flowers (212), four real butterflies, sprouted nuts as they grow (199), a drift line, shells with shapes.
+
+A fresh judge, shown fourteen views from before the night and after it, took the new one in all fourteen, and named three faults of the night's own, which are mended (218);
+a second, shown six of those views again after the mending, took the new one in all six, two of them strongly. What both still named was mended after that: the saw's edge of palm leaflets (220), the sea sand's veins (221), the clearing's clay-coloured trunks (222).
+Still on their list: leaves smooth and all of one green, like moulded plastic; shrubs whose shaded side is black; a hedge that is flat and hazy from the beach; the roots of the clearing's trees, which end like claws; a palm's foot with a cut corner; and the wet sand, a little grey. *What stands out as weakest now:* turf from the eye's height, flat and with a jagged edge; the breaking wave's
+white, an even mass with a net for a pattern; the smooth lower trunks; the smaller boulder corals, smooth to the touch and too much alike; steps in the shade on trunks at low sun.
 
 ## Groundwork for more life (19 November 2026)
 

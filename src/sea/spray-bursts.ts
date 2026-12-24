@@ -4,8 +4,9 @@ import type { SurfObstacle } from './spray';
 import { sprayConfig } from './spray-config';
 import type { SprayDroplets } from './spray-droplets';
 
-// What breaking water throws: droplets, small and bright, and mist, which starts larger and
-// fainter and grows.
+// What breaking water throws: droplets, small and bright, and off small bores and falling lips mist,
+// which starts larger and fainter and grows. (The great cloud where the big wave's lip lands is not
+// thrown here: it is surf-cloud.vert.glsl's.)
 
 /** A spot on the reef where a wave is breaking. */
 export interface BreakingSpot {
@@ -33,10 +34,12 @@ const config = sprayConfig;
 export function createSprayBursts(random: Random, droplets: SprayDroplets): SprayBursts {
   return {
     // The white mass a landed lip throws up sheds spray from its top, all along the crest:
-    // droplets thrown up and on ahead of the wave, and small clouds of mist that rise off it.
+    // droplets thrown up and on ahead of the wave.
     fromBurstingCrest({ x, z, surface, inwardX, inwardZ, breakerHeight }) {
       const lift = Math.sqrt(breakerHeight + 0.08);
-      const { startAt, thrownOnAt } = config.onCrest;
+      const { startAt, thrownUpAt, thrownOnAt, scatter } = config.onCrest;
+      const [smallest, largest] = config.onCrest.dropletSize;
+      const sizesOver = largest - smallest;
       const lowestStart = startAt[0] * breakerHeight;
       const startsOver = (startAt[1] - startAt[0]) * breakerHeight;
       const slowest = thrownOnAt[0];
@@ -44,31 +47,16 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
       for (let i = 0; i < config.onCrest.droplets; i++) {
         const speed = slowest + random() * speedsOver;
         droplets.launch(
-          x + (random() - 0.5) * 1.6,
+          x + (random() - 0.5) * scatter,
           surface + lowestStart + random() * startsOver,
-          z + (random() - 0.5) * 1.6,
+          z + (random() - 0.5) * scatter,
           inwardX * speed + (random() - 0.5) * 1.6,
-          (1.2 + random() * 3.2) * lift,
+          (thrownUpAt[0] + random() * (thrownUpAt[1] - thrownUpAt[0])) * lift,
           inwardZ * speed + (random() - 0.5) * 1.6,
           0.5 + random() * 0.7,
-          0.04 + random() * 0.07,
+          smallest + random() * random() * sizesOver,
           0.06,
           0.85,
-        );
-      }
-      for (let i = 0; i < config.onCrest.mists; i++) {
-        const speed = slowest + random() * speedsOver;
-        droplets.launch(
-          x + (random() - 0.5) * 2,
-          surface + lowestStart + random() * startsOver,
-          z + (random() - 0.5) * 2,
-          inwardX * speed,
-          (0.8 + random() * 1.4) * lift,
-          inwardZ * speed,
-          1 + random() * 0.8,
-          0.7 + random() * 0.7,
-          1.3,
-          config.onCrest.mistBrightness,
         );
       }
     },
@@ -77,75 +65,24 @@ export function createSprayBursts(random: Random, droplets: SprayDroplets): Spra
       // Bigger waves throw higher, though not in proportion.
       const lift = Math.sqrt(breakerHeight + 0.08);
       const [startLow, startHigh] = config.landingLip.dropletsStartAt;
+      const [slowest, fastest] = config.landingLip.dropletsThrownUpAt;
+      const [smallest, largest] = config.landingLip.dropletSize;
+      const scatter = config.landingLip.scatter;
       const count =
         config.landingLip.fewestDroplets +
         Math.floor(random() * config.landingLip.dropletsPerMetre * breakerHeight);
       for (let i = 0; i < count; i++) {
         droplets.launch(
-          x + inwardX * 0.3 + (random() - 0.5) * 0.9,
+          x + inwardX * 0.3 + (random() - 0.5) * scatter,
           surface + (startLow + random() * (startHigh - startLow)) * breakerHeight,
-          z + inwardZ * 0.3 + (random() - 0.5) * 0.9,
+          z + inwardZ * 0.3 + (random() - 0.5) * scatter,
           inwardX * (1 + random() * 2.4) + (random() - 0.5) * 1.4,
-          (1.6 + random() * 3.4) * lift,
+          (slowest + random() * (fastest - slowest)) * lift,
           inwardZ * (1 + random() * 2.4) + (random() - 0.5) * 1.4,
           0.6 + random() * 0.7,
-          0.035 + random() * 0.055,
+          smallest + random() * random() * (largest - smallest),
           0.05,
           0.85,
-        );
-      }
-      if (random() < config.landingLip.puffChance) {
-        droplets.launch(
-          x,
-          surface + 0.25,
-          z,
-          inwardX * 0.9,
-          0.9 + random(),
-          inwardZ * 0.9,
-          1.2 + random() * 0.9,
-          0.45 + random() * 0.5,
-          1.1,
-          0.15,
-        );
-      }
-      // The burst where the lip lands: clouds of mist thrown up and forward.
-      droplets.launch(
-        x,
-        surface + 0.3,
-        z,
-        inwardX * (0.6 + random() * 1.6),
-        (1.1 + random() * 1.5) * lift,
-        inwardZ * (0.6 + random() * 1.6),
-        1.6 + random() * 1.2,
-        1.0 + random() * 1.2,
-        2.4,
-        0.1,
-      );
-      droplets.launch(
-        x + (random() - 0.5) * 2,
-        surface + 0.2,
-        z + (random() - 0.5) * 2,
-        inwardX * (0.4 + random()),
-        (0.7 + random() * 1.0) * lift,
-        inwardZ * (0.4 + random()),
-        1.8 + random() * 1.2,
-        1.2 + random() * 1.2,
-        2.0,
-        0.08,
-      );
-      // A big wave's lip lands hard: white is thrown up higher than the wave stood.
-      if (breakerHeight > config.landingLip.highCloudAbove) {
-        droplets.launch(
-          x + (random() - 0.5) * 1.5,
-          surface + 0.4,
-          z + (random() - 0.5) * 1.5,
-          inwardX * (0.8 + random() * 1.2),
-          (1.4 + random() * 1.2) * lift * config.landingLip.highCloudLift,
-          inwardZ * (0.8 + random() * 1.2),
-          1.4 + random() * 0.8,
-          1.2 + random() * 1.0,
-          2.8,
-          config.landingLip.highCloudBrightness,
         );
       }
     },

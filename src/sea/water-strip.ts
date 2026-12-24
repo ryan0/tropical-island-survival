@@ -1,6 +1,8 @@
 import { BufferAttribute, BufferGeometry, Mesh, Sphere, Vector3, type ShaderMaterial } from 'three';
 import type { Point } from '../world/landmarks';
+import { gridWithWholeEdges } from './grid-with-whole-edges';
 import type { RowStretch } from './water-config';
+import { lengthOfSides } from '../core/maths';
 
 // A strip of water mesh: a grid of points on the still sea, joined into triangles. The wave mesh
 // and the lagoon shore band are made of these. Position is the only attribute
@@ -11,6 +13,9 @@ export interface WaterStripLayout {
   across: number;
   /** Rows. */
   down: number;
+  /** Inside the strip only every so many of its columns and rows are drawn; its edges keep all. */
+  everyColumn: number;
+  everyRow: number;
   /** Where the point in `column` of `row` lies; rows are filled in one after another. */
   pointAt: (column: number, row: number) => Point;
   /** The height of the middle of the strip's bounds. */
@@ -42,36 +47,22 @@ export function rowsThroughStretches(
 }
 
 export function createWaterStrip(layout: WaterStripLayout, material: ShaderMaterial): WaterStrip {
-  const { across, down, pointAt } = layout;
-  const positions = new Float32Array(across * down * 3);
+  const { corners, triangleCorners } = gridWithWholeEdges(layout);
+  const positions = new Float32Array(corners.length * 3);
   let middleX = 0;
   let middleZ = 0;
-  for (let row = 0; row < down; row++) {
-    for (let column = 0; column < across; column++) {
-      const point = pointAt(column, row);
-      const at = (row * across + column) * 3;
-      positions[at] = point.x;
-      positions[at + 2] = point.z;
-      middleX += point.x;
-      middleZ += point.z;
-    }
-  }
-  middleX /= across * down;
-  middleZ /= across * down;
+  corners.forEach(({ column, row }, corner) => {
+    const point = layout.pointAt(column, row);
+    positions[corner * 3] = point.x;
+    positions[corner * 3 + 2] = point.z;
+    middleX += point.x;
+    middleZ += point.z;
+  });
+  middleX /= corners.length;
+  middleZ /= corners.length;
   let radius = 0;
   for (let at = 0; at < positions.length; at += 3) {
-    radius = Math.max(radius, Math.hypot(positions[at] - middleX, positions[at + 2] - middleZ));
-  }
-
-  const triangleCorners: number[] = [];
-  for (let row = 0; row < down - 1; row++) {
-    for (let column = 0; column < across - 1; column++) {
-      const a = row * across + column;
-      const b = a + across;
-      // Each square is split along the diagonal that runs the way the big swell's crests cross
-      // the wave mesh, so that a crest is drawn as a clean ridge and not as a row of teeth.
-      triangleCorners.push(a, a + 1, b + 1, a, b + 1, b);
-    }
+    radius = Math.max(radius, lengthOfSides(positions[at] - middleX, positions[at + 2] - middleZ));
   }
 
   const shape = new BufferGeometry();

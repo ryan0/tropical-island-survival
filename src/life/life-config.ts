@@ -33,15 +33,9 @@ export const lifeConfig = {
   fishSeenFromAbove: { within: 20, furtherForEachMetreUp: 10 },
 
   fish: {
-    /** How tall the body is for its length; the reef fish are other shapes of the same model. */
-    bodyDepth: 0.5,
+    /** Under water they are drawn within this of the eye: the blue has nearly all of a fish by then. */
+    shownWithin: 45,
     length: [0.25, 0.4],
-    /** Three kinds, by hue. Most of a school are one kind and the rest the next. */
-    hues: [0.08, 0.5, 0.12],
-    hueSpread: [-0.03, 0.03],
-    shareOfMainKind: 0.7,
-    saturation: 0.9,
-    lightness: 0.55,
     /** Radians a second round its place in the school; half of them circle the other way. */
     circlingPace: [0.25, 0.55],
     /** Each fish's own multiple of that pace. */
@@ -119,8 +113,10 @@ export const lifeConfig = {
     hue: [0.07, 0.12],
     saturation: [0.05, 0.22],
     lightness: [0.72, 0.98],
-    /** A body no wider than a child's palm: beyond this it is less than a dot. */
-    seenWithin: 60,
+    /** A body no wider than a child's palm: beyond this it is a dot or two of a phone's screen. */
+    seenWithin: 40,
+    /** Within this it is drawn with every joint and finger; from there on it is a dozen dots across. */
+    finelyWithin: 6,
     /** A crab runs from the player inside this distance. */
     fleeWithin: 4,
     fleeSpeed: 2.4,
@@ -154,7 +150,10 @@ export const lifeConfig = {
     lowestGround: 1.9,
     reachFromHome: 50,
     tries: 3000,
-    colours: [0xff8c1a, 0xffe14a, 0x4aa3ff, 0xffffff, 0xff5fa0],
+    /** Which kinds, by number (butterfly-picture.ts): the blue moon most often, as on most atolls. */
+    kinds: [0, 1, 2, 0, 3],
+    /** How far one wing of each kind reaches (m). */
+    wing: [0.048, 0.056, 0.032, 0.021],
     /** Each one's own multiple of the pace it wanders at. */
     paceVariation: [0.6, 1.2],
     /** It flies between this far above the ground and that much higher again. */

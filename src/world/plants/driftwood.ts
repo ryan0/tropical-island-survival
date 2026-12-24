@@ -3,6 +3,7 @@ import type { ScannedShape } from './scanned-shape';
 import type { Scan } from './scans';
 import { GROUND_IN_A_MODEL } from './things-on-the-ground';
 import { GRAIN } from './wood-grain';
+import { lengthOfSides } from '../../core/maths';
 
 // Driftwood: wood the sea has thrown up at the top of the beach and left, stripped of its bark
 // and bleached silver, lying in the sand. Every photograph of an atoll's beach has some.
@@ -90,7 +91,7 @@ function grainPlaces(positions: Float32Array, normals: Float32Array, within: num
         positions[other * 3 + 1],
         positions[other * 3 + 2],
       ];
-      if (Math.hypot(ox - x, oy - y, oz - z) > within) continue;
+      if (lengthOfSides(ox - x, oy - y, oz - z) > within) continue;
       near.push(ox, oy, oz);
       middle[0] += ox;
       middle[1] += oy;
@@ -114,7 +115,7 @@ function grainPlaces(positions: Float32Array, normals: Float32Array, within: num
         next[1] += along * dy;
         next[2] += along * dz;
       }
-      const length = Math.hypot(next[0], next[1], next[2]);
+      const length = lengthOfSides(next[0], next[1], next[2]);
       if (length < 1e-9) break;
       way = [next[0] / length, next[1] / length, next[2] / length];
     }
@@ -123,7 +124,7 @@ function grainPlaces(positions: Float32Array, normals: Float32Array, within: num
     // line, a log's grain was "a herring-bone pattern that no weathered wood has": that middle
     // shifts from corner to corner. The way a corner faces is smooth.)
     const lift = [-way[1] * way[0], 1 - way[1] * way[1], -way[1] * way[2]];
-    const liftLength = Math.hypot(lift[0], lift[1], lift[2]) || 1;
+    const liftLength = lengthOfSides(lift[0], lift[1], lift[2]) || 1;
     const up = [lift[0] / liftLength, lift[1] / liftLength, lift[2] / liftLength];
     const level = [
       way[1] * up[2] - way[2] * up[1],
@@ -174,7 +175,7 @@ function driftwoodOf(
       shape.normals[at + 1],
       shape.normals[at + 2],
     ];
-    const faces = Math.hypot(alongIt, up, aside) || 1;
+    const faces = lengthOfSides(alongIt, up, aside) || 1;
     normals[at] = alongIt / faces;
     normals[at + 1] = up / faces;
     normals[at + 2] = aside / faces;

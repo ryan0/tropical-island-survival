@@ -1,5 +1,6 @@
 import { InstancedMesh, type IUniform, type MeshLambertMaterial } from 'three';
 import type { Random } from '../../core/random';
+import type { SeaReach } from '../../sea/sea-reach';
 import type { InstanceCells } from '../instance-cells';
 import type { IslandShape } from '../island-shape';
 import type { Landmarks } from '../landmarks';
@@ -8,6 +9,7 @@ import { createRockMaterial } from './rock-material';
 import { placeRocks, type RockPlacement } from './rock-placement';
 import { createRockShape } from './rock-shapes';
 import { rocksConfig, type RockKind } from './rocks-config';
+import { lengthOfSides } from '../../core/maths';
 
 // Rocks, of five kinds, each in two or three different shapes. They are placed in groups, the
 // way rock lies on a shore - a few big ones, smaller ones round them, cobbles spilling out -
@@ -24,6 +26,8 @@ export interface RocksDependencies {
   /** The uniforms every shader shares. */
   uniforms: Record<string, IUniform>;
   instanceCells: InstanceCells;
+  /** How far the sea's surface ever goes from its still level, at a place. */
+  seaReach: SeaReach;
 }
 
 /** Whether a point is inside a rock or within `margin` of one. */
@@ -40,7 +44,8 @@ export interface Rocks {
 
 // How far a rock can reach from its own middle, at most.
 const REACH = 4;
-const CELL_SIZE = 64;
+// And how far its foot can lie below it.
+const FOOT_BELOW_MIDDLE = 2;
 // The sand is in a rock's shade out to this share of how far the rock reaches, and lightens from there.
 const SHADES_WITHIN = 0.6;
 
@@ -73,13 +78,15 @@ export function createRocks(dependencies: RocksDependencies): Rocks {
       kind: 'rocks',
       reach: REACH,
       shownWithin: kind === 'cobble' ? rocksConfig.cobblesShownWithin : 0,
+      plantByPlant: {
+        maySeaReach: (x, y, z) => y - FOOT_BELOW_MIDDLE <= dependencies.seaReach.clearAbove(x, z),
+      },
       simpler:
         detailFromAfar === 0
           ? null
           : {
               shape: createRockShape(kind, seed, detailFromAfar),
               beyond: rocksConfig.simplerBeyond,
-              cellSize: CELL_SIZE,
             },
     });
   }
@@ -94,7 +101,7 @@ export function createRocks(dependencies: RocksDependencies): Rocks {
 
     isInRock(x, z, margin) {
       for (const spot of placement.spots) {
-        if (Math.hypot(x - spot.x, z - spot.z) < spot.radius + margin) return true;
+        if (lengthOfSides(x - spot.x, z - spot.z) < spot.radius + margin) return true;
       }
       return false;
     },

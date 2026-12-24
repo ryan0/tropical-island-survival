@@ -7,18 +7,19 @@ import type {
   WebGLRenderTarget,
 } from 'three';
 import type { Breaker } from '../sea/breaker';
+import type { FoamPicture } from '../sea/foam-picture';
 import type { CrestLine } from '../sea/crest-line';
-import type { CrestPicture } from '../sea/crest-picture';
 import type { SeaFloorPictures } from '../sea/sea-floor-pictures';
 import type { Body } from '../player/body';
 import type { Spray } from '../sea/spray';
 import type { Lights } from '../sky/lights';
 import { lightsConfig } from '../sky/lights-config';
 import type { Wake } from '../sea/wake';
+import type { SeaInView } from '../sea/sea-in-view';
 import type { UnderWaterPicture } from '../sea/under-water-picture';
 import type { Water } from '../sea/water';
 import type { Player } from '../player/player';
-import { FULL_TURN } from './maths';
+import { FULL_TURN, lengthOfSides } from './maths';
 import type { BuildInfo } from '../ui/build-label';
 import type { DebugAction, DebugSlider, DebugSwitch } from '../ui/debug-panel';
 import type { FrameRateLabel } from '../ui/frame-rate-label';
@@ -61,7 +62,6 @@ export function describeBuild(
   water: Water,
   quality: AutomaticQuality,
   seaFloor: SeaFloorPictures,
-  crests: CrestPicture,
   breaker: Breaker,
 ): string[] {
   const context = renderer.getContext();
@@ -70,7 +70,7 @@ export function describeBuild(
     `build v${build.version} · ${build.commit} · WebGL${webGl} · frag highp bits ${fragmentPrecisionBits(context)} · three precision ${renderer.capabilities.precision}`,
     `GPU: ${graphicsCardName(context)}`,
     `water: ${water.waveMeshDescription} · breaker ${breaker.description} · quality stage ${quality.stage} · pixel ratio ${renderer.getPixelRatio()}`,
-    `sea floor pictures: ${seaFloor.size} dots across, made in ${seaFloor.madeInMilliseconds.toFixed(0)} ms · a crest found in ${(crests.shareOfDirectionsFound * 100).toFixed(0)}% of directions`,
+    `sea floor pictures: ${seaFloor.size} dots across, made in ${seaFloor.madeInMilliseconds.toFixed(0)} ms`,
   ];
 }
 
@@ -114,7 +114,7 @@ export const FLYING_KEYS =
  */
 export function describeEye(eye: { x: number; y: number; z: number }, island: IslandShape): string {
   const direction = Math.atan2(eye.z, eye.x);
-  const offshore = Math.hypot(eye.x, eye.z) - island.radius(direction);
+  const offshore = lengthOfSides(eye.x, eye.z) - island.radius(direction);
   const ground = island.groundHeight(eye.x, eye.z);
   const degrees = ((direction / FULL_TURN) * 360 + 360) % 360;
   return [
@@ -159,16 +159,28 @@ export function debugSwitches(
     { label: 'plain water colour', ...waterDebug(3) },
     { label: 'sea floor pictures', ...waterDebug(4) },
     { label: 'breaking crests', set: crestLine.show, isOn: () => crestLine.isShown },
+    // Every wave on the reef breaks in the one shape, from soft to heavy (heavinessHeld in src/sea/waves.glsl).
+    ...['soft', 'crumbling', 'plunging', 'barrelling', 'heavy'].map((shape, place) => ({
+      label: `waves: ${shape}`,
+      ...waterDebug(-1 - place),
+    })),
   ];
 }
 
-/** Sets or clears a define on the sea's two great sheets, the wave mesh and the far sea (which is also the lagoon). */
+/** Sets or clears a define on the sea's great sheets: the wave mesh, the far sea and the lagoon. */
 function defineOnTheSea(water: Water, define: string, isDefined: boolean): void {
-  for (const material of [water.waveMaterial, water.farSea.material as ShaderMaterial]) {
+  const flatSheets = [water.farSea, water.lagoon].map((sheet) => sheet.material as ShaderMaterial);
+  for (const material of [water.waveMaterial, ...flatSheets]) {
     // (three.js leaves out a define whose value is false)
     material.defines[define] = isDefined ? '' : false;
     material.needsUpdate = true;
   }
+}
+
+/** The wave mesh in one flat colour (water.frag.glsl's WATER_BARE), or as it is. */
+function drawWaveMeshBare({ waveMaterial }: Water, isBare: boolean): void {
+  waveMaterial.defines.WATER_BARE = isBare ? '' : false;
+  waveMaterial.needsUpdate = true;
 }
 
 /** What the cost switches can leave out, or draw plainly, besides the water. */
@@ -210,6 +222,7 @@ export function frameCostSwitches(
   water: Water,
   uniforms: SharedUniforms,
   breaker: Breaker,
+  foamPicture: FoamPicture | null,
   spray: Pick<
     Spray,
     'throwFromCrest' | 'isThrownFromCrest' | 'lookAtEverySpot' | 'looksAtEverySpot'
@@ -218,8 +231,14 @@ export function frameCostSwitches(
   land: LandToLeaveOut,
   underWaterPicture: Pick<
     UnderWaterPicture,
-    'hasSofterCopies' | 'keepSofterCopies' | 'isCoveredDrawnTwice' | 'drawCoveredTwice'
+    | 'hasSofterCopies'
+    | 'keepSofterCopies'
+    | 'hasSmoothEdges'
+    | 'smoothEdges'
+    | 'isCoveredDrawnTwice'
+    | 'drawCoveredTwice'
   >,
+  seaInView: Pick<SeaInView, 'isAlwaysDrawn' | 'drawAlways'>,
   ownMarks: {
     wake: Pick<Wake, 'isMade' | 'make'>;
     body: Pick<Body, 'throwsShadow' | 'throwShadow'>;
@@ -269,6 +288,15 @@ export function frameCostSwitches(
       isOn: () => !underWaterPicture.hasSofterCopies,
     },
     {
+      // What it costs that the edges of what is under the sea are smoothed: with this on, coral and
+      // fish smaller than a dot of the under-water picture come and go as the eye walks.
+      label: 'hard edges under the sea',
+      set(on) {
+        underWaterPicture.smoothEdges(!on);
+      },
+      isOn: () => !underWaterPicture.hasSmoothEdges,
+    },
+    {
       // What the wader's own wake costs: the sea's surface, the ground, the rocks and the coral each
       // look for its rings near him. With this on there is none to look for.
       label: 'no wake',
@@ -295,6 +323,13 @@ export function frameCostSwitches(
         underWaterPicture.drawCoveredTwice(on);
       },
       isOn: () => underWaterPicture.isCoveredDrawnTwice,
+    },
+    {
+      // What it saves that the sea is left out of a frame while the plants hide all of it: with this on
+      // it is drawn there too, as it was.
+      label: 'draw the hidden sea',
+      set: seaInView.drawAlways,
+      isOn: () => seaInView.isAlwaysDrawn,
     },
     // (each kind of thing left out of the picture and of the shadows)
     leaveOut('plants'),
@@ -359,9 +394,10 @@ export function frameCostSwitches(
       // terrain-colour.glsl worked out (TERRAIN_BARE). What is left is its triangles.
       label: 'plain ground',
       set(on) {
-        const { material } = land.terrain;
-        material.defines = { ...material.defines, TERRAIN_BARE: on ? '' : false };
-        material.needsUpdate = true;
+        for (const material of [land.terrain.material, land.terrain.materialOnDryLand]) {
+          material.defines = { ...material.defines, TERRAIN_BARE: on ? '' : false };
+          material.needsUpdate = true;
+        }
       },
     },
     {
@@ -418,10 +454,21 @@ export function frameCostSwitches(
       label: 'hide far sea',
       set(on) {
         water.farSea.visible = !on;
+        water.lagoon.visible = !on;
       },
     },
-    // (without it the sea shows what it does under the breaking wave's front)
+    // (without it the sea draws the whole wave itself, with no lip and no white mass)
     { label: 'breaker mesh', key: 'b', set: breaker.show, isOn: () => breaker.isShown },
+    // (what the picture of the foam costs: standing still, it is not drawn again)
+    ...(foamPicture === null
+      ? []
+      : [
+          {
+            label: 'foam stands still',
+            set: foamPicture.standStill,
+            isOn: () => foamPicture.isStandingStill,
+          },
+        ]),
     // (the spray along the breaking crest: read the frame rate beside a breaking wave with and without)
     { label: 'crest spray', set: spray.throwFromCrest, isOn: () => spray.isThrownFromCrest },
     // (far from the breaking swell fewer spots are looked at for spray, each standing for more:
@@ -438,8 +485,7 @@ export function frameCostSwitches(
       // WATER_BARE). What is left is its points and the filling of its triangles.
       label: 'bare wave mesh',
       set(on) {
-        water.waveMaterial.defines.WATER_BARE = on ? '' : false;
-        water.waveMaterial.needsUpdate = true;
+        drawWaveMeshBare(water, on);
       },
     },
     {
@@ -548,21 +594,69 @@ export function shadowCostsInTurn(
 }
 
 /**
- * What each stage of the water's colouring costs: the frames recorded with the colouring ended
- * after each stage in turn (`waterStageSwitches`), from one spot. The screen shows no more than
- * its own 60 frames a second, which hides what the later stages cost where the frame is quick:
- * switch `more dots` on before asking.
+ * What each step of the sea's colouring costs: the frames as they are, and with the colouring
+ * ended after each stage in turn (`waterStageSwitches`), from one spot. To be recorded with
+ * `more dots`: the screen shows no more than its own 60 frames a second, and hides what is
+ * quicker. (Not after the white horses: in most winds there are none.)
  */
 export function waterStagesInTurn(water: Water): RecordedUnder[] {
   const asItIs = (): void => undefined;
   return [
     { name: 'as it is', set: asItIs },
-    ...waterStageSwitches(water).map((stage) => ({
-      name: `after ${stage.label}`,
-      set(on: boolean) {
-        stage.set(on);
+    {
+      name: 'bare wave mesh',
+      set: (on) => {
+        drawWaveMeshBare(water, on);
       },
-    })),
+    },
+    ...waterStageSwitches(water)
+      .filter(({ label }) => label !== 'the white horses')
+      .map((stage) => ({
+        name: `after ${stage.label}`,
+        set(on: boolean) {
+          stage.set(on);
+        },
+      })),
+    { name: 'as it is, again', set: asItIs },
+  ];
+}
+
+/**
+ * What each part of what the sea draws costs: the frames as they are, and with one part left out
+ * in turn, from one spot, with `more dots`.
+ */
+export function waterPartsInTurn(
+  water: Water,
+  breaker: Pick<Breaker, 'show' | 'showCloud'>,
+  foamPicture: Pick<FoamPicture, 'standStill'> | null,
+): RecordedUnder[] {
+  const asItIs = (): void => undefined;
+  const without = (name: string, define: string): RecordedUnder => ({
+    name,
+    set: (on) => {
+      defineOnTheSea(water, define, on);
+    },
+  });
+  return [
+    { name: 'as it is', set: asItIs },
+    without('no floor seen', 'WATER_WITHOUT_FLOOR'),
+    without('no foam on the sea', 'WATER_WITHOUT_FOAM'),
+    {
+      name: 'foam stands still',
+      set: (on) => foamPicture?.standStill(on),
+    },
+    {
+      name: "no breaker's mesh",
+      set: (on) => {
+        breaker.show(!on);
+      },
+    },
+    {
+      name: 'no cloud over surf',
+      set: (on) => {
+        breaker.showCloud(!on);
+      },
+    },
     { name: 'as it is, again', set: asItIs },
   ];
 }

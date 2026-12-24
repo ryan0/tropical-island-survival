@@ -23,7 +23,11 @@ async function compileEveryShader(context: BrowserContext, breakOneFirst = false
       window.__runFrames(1, 50);
       hooks.renderer.compile(hooks.scene, hooks.camera);
     }
-    return hooks.renderer.info.programs?.length ?? 0;
+    // (A shader is asked about its errors only when its uniforms are first wanted
+    // (tools/three-patches-plugin.ts), and some of the sea's wait for a high wind, or an eye under it.)
+    const programs = hooks.renderer.info.programs ?? [];
+    for (const program of programs as { getUniforms?: () => unknown }[]) program.getUniforms?.();
+    return programs.length;
   }, breakOneFirst);
   return { programs, problems: scene.problems };
 }

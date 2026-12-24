@@ -28,7 +28,9 @@ vec4 lookUpSkyPicture(sampler2D picture, vec3 d, vec2 shift) {
   vec2 uv = vec2(across, up);
   // (read twice, half a dot apart each way, and averaged: that smooths away the grain the picture's stepping
   // leaves)
-  vec4 halfADotOn = texture2D(picture, uv + HALF_A_DOT);
-  vec4 halfADotBack = texture2D(picture, uv - HALF_A_DOT);
+  // (from the sharp picture always: at the seam behind the west the place leaps right across it, and a reading that
+  // chose its own copy drew a line there)
+  vec4 halfADotOn = textureLod(picture, uv + HALF_A_DOT, 0.0);
+  vec4 halfADotBack = textureLod(picture, uv - HALF_A_DOT, 0.0);
   return 0.5 * (halfADotOn + halfADotBack);
 }

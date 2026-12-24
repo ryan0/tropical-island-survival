@@ -1,3 +1,5 @@
+import { paintFernFronds } from './atoll-fern-picture';
+import { withItsPetals } from './spider-lily';
 import {
   CanvasTexture,
   Color,
@@ -18,7 +20,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { FULL_TURN, mix, smoothstep, type Rgb } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Rgb, smoothstep } from '../../core/maths';
 import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { NearInstances } from '../near-instances';
@@ -29,22 +31,27 @@ import type { StandingRoom } from '../standing-room';
 import type { SeaReach } from '../../sea/sea-reach';
 import { createRockMaterial } from '../rocks/rock-material';
 import type { IsInRock } from '../rocks/rocks';
-import { crownsOver, type Crown, type CrownKind, type LyingThing } from '../tree-cover-map';
+import type { TouchingThing } from '../touch-shades/touch-shades';
+import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { leafAtlasWith } from './leaf-atlas';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { createCordiaSpray } from './cordia-leaves';
 import { bearingFruitOnSome } from './pandanus';
 import { createHeliotropeRosette } from './heliotrope-leaves';
-import { ROSETTE_SHAPES, withPlainPatch } from './leaf-rosettes';
+import { ROSETTE_SHAPES, readsPlainPatch, withPlainPatch } from './leaf-rosettes';
 import { createNaupakaRosette } from './naupaka-leaves';
 import { createPisoniaSpray } from './pisonia-leaves';
 import {
   inShadeOfLeaves,
   lightLeavesInTheOpen,
   lightLeavesFromBothSides,
+  neverBlackInShade,
+  petalsKeepTheirOwnColour,
   shiningAsWaxDoes,
+  skyOnItsLeaves,
   type Gloss,
+  type SkyOnALeaf,
 } from './leaf-light';
 import { paintDeadFrondPicture, paintFreshFrondPicture } from './dead-frond-picture';
 import { createFarShapes } from './far-shapes';
@@ -160,8 +167,8 @@ interface PlantKind {
 export interface Plants {
   /** The crown of every shrub and tree as it lies over the ground, for the litter under it. */
   crowns: Crown[];
-  /** Every length of wood that lies on the ground, for its shade on the ground beside it. */
-  lyingWood: LyingThing[];
+  /** Every hard thing that lies or stands on the ground, for its shade where it touches it. */
+  touching: TouchingThing[];
 }
 
 const PLANTED_IN_ORDER = [
@@ -388,6 +395,9 @@ const LEAF_CUTOFF = 0.5;
 export function createPlants(dependencies: PlantsDependencies): Plants {
   const { groundHeight, landmarks, isletZones, isInRock, instanceCells, photographs } =
     dependencies;
+  /** Whether the sea may reach the foot of what stands at a place (the still sea lies at 0). */
+  const maySeaReach = (x: number, y: number, z: number) =>
+    y <= dependencies.seaReach.clearAbove(x, z);
   const { standingRoom } = dependencies;
   // (each kind's own stream, set as its planting begins: its rule and its colours draw from it)
   let random: Random = dependencies.randomFor('before any');
@@ -401,9 +411,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   function leafAtlasPicture(atlas: HTMLCanvasElement): CanvasTexture {
     const picture = new CanvasTexture(atlas);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-    keepCoverageFarOff(picture, LEAF_CUTOFF);
+    keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return picture;
   }
+  /** How much sky the leaves of a kind have to mirror: a tree's crown, whose shade is lit through its own leaves, is a roof. */
+  const skyOver = (lightInItsShade: number): SkyOnALeaf =>
+    lightInItsShade === 0 ? plantsConfig.skyOnALeaf.inTheOpen : plantsConfig.skyOnALeaf.inARoof;
   /** What a leafy kind is drawn with, from its leaf atlas: every kind's is the one shader. */
   function leafyLook(
     atlas: HTMLCanvasElement,
@@ -445,15 +458,19 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       );
       const lit =
         inTheOpen === null
-          ? lightLeavesFromBothSides(plain, named(name), null, undersideGives)
+          ? neverBlackInShade(
+              lightLeavesFromBothSides(plain, named(name), null, undersideGives),
+              plantsConfig.leastLightOnALeaf.ofABush,
+            )
           : lightLeavesInTheOpen(plain, named(name), {
               through: inTheOpen,
               undersideGives,
               fromTheSand: plantsConfig.sandsLightOnALeafInTheOpen,
             });
+      const underItsSky = skyOnItsLeaves(lit, skyOver(lightInItsShade));
       return lightInItsShade === 0
-        ? lit
-        : inShadeOfLeaves(lit, lightInItsShade, plantsConfig.sunComesRoundALeafInACrown);
+        ? underItsSky
+        : inShadeOfLeaves(underItsSky, lightInItsShade, plantsConfig.sunComesRoundALeafInACrown);
     };
     const shadowMaterial = () =>
       new MeshDepthMaterial({
@@ -514,13 +531,24 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     lookInTheOpen: () => LeafyLook;
     asLeaves: NonNullable<PlantPart['sprigAsLeaves']>;
   } {
-    const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
+    const leafPicture = withPlainPatch(tonedPicture(leaf, 512, 256, tone));
+    const picture = new CanvasTexture(leafPicture);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     const shapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) => createShape(which, false));
-    const litFromBothSides = lightLeavesFromBothSides(
-      new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
-      name,
-      through,
+    const litFromBothSides = skyOnItsLeaves(
+      neverBlackInShade(
+        petalsKeepTheirOwnColour(
+          lightLeavesFromBothSides(
+            new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
+            name,
+            through,
+          ),
+          through,
+          readsPlainPatch(leafPicture),
+        ),
+        plantsConfig.leastLightOnALeaf.ofABush,
+      ),
+      skyOver(lightInItsShade),
     );
     // (a crown's leaves near the eye are lit as the same crown's further off are)
     const lit =
@@ -541,6 +569,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         models.leafAtlas,
         drawSprigPictures(dependencies.renderer, laidOpen, picture),
         [1, 1, 1],
+        { shedsLeaves: true },
       ),
     );
     const cupsSinkBy = opens === plantsConfig.closeUpOpens ? reachShare : NO_POOL_TO_FILL;
@@ -630,7 +659,12 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         color: new Color().setScalar(lightened),
         vertexColors: true,
       }),
-      { name, mean: meanBrightness(picture.image as HTMLCanvasElement), broad },
+      {
+        name,
+        mean: meanBrightness(picture.image as HTMLCanvasElement),
+        broad,
+        offTheGround: plantsConfig.lightOffTheGroundOnBark,
+      },
     );
   }
   const heliotropeBark = treeBark(
@@ -662,10 +696,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   pandanusLeafPicture.wrapS = RepeatWrapping;
   pandanusLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
   const pandanusLeaves = bearingFruitOnSome(
-    lightLeavesFromBothSides(
-      new MeshLambertMaterial({ map: pandanusLeafPicture, side: DoubleSide, vertexColors: true }),
-      'pandanus leaves',
-      plantsConfig.pandanus.through,
+    skyOnItsLeaves(
+      neverBlackInShade(
+        lightLeavesFromBothSides(
+          new MeshLambertMaterial({
+            map: pandanusLeafPicture,
+            side: DoubleSide,
+            vertexColors: true,
+          }),
+          'pandanus leaves',
+          plantsConfig.pandanus.through,
+        ),
+        plantsConfig.leastLightOnALeaf.pale,
+      ),
+      plantsConfig.skyOnALeaf.inTheOpen,
     ),
     plantsConfig.pandanus.bearFruit,
   );
@@ -692,7 +736,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     lightInItsShade: plantsConfig.lightInARoofsShade,
   });
   const creeper = leafyLook(
-    leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper),
+    leafAtlasWith(models.leafAtlas, photographs.beachCreeper, plantsConfig.tones.beachCreeper, {
+      blueOfGreen: plantsConfig.blueOfGreen.beachCreeper,
+    }),
   );
   const pea = leafyLook(
     leafAtlasWith(models.leafAtlas, photographs.beachPea, plantsConfig.tones.beachPea),
@@ -702,7 +748,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     vertexColors: true,
   });
   const sunflower = leafyLook(
-    leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower),
+    leafAtlasWith(models.leafAtlas, photographs.beachSunflower, plantsConfig.tones.beachSunflower, {
+      blueOfGreen: plantsConfig.blueOfGreen.beachSunflower,
+    }),
   );
   // A fallen nut's husk: bare fibres from a photograph, laid round the nut and running on into
   // themselves there (things-on-the-ground.ts). (It wore the palms' bark, and was "a cracked
@@ -782,35 +830,30 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const driftwoodSticks = scannedWood(photographs.driftwoodSticks, 'the sticks of driftwood');
   /** What a plant built of its own cut-out photograph is drawn with, and its shadow. */
   function cutOutLook(
-    photograph: HTMLImageElement,
-    tone: Rgb,
+    cutOut: HTMLCanvasElement,
     name: string,
-    blueOfGreen = 0,
-    softened: { by: number; rows: readonly [number, number] } | null = null,
+    leastLight: number,
   ): Pick<PlantPart, 'material' | 'shadowMaterial'> {
-    const toned = tonedPicture(
-      photograph,
-      photograph.naturalWidth,
-      photograph.naturalHeight,
-      tone,
-      blueOfGreen,
-    );
-    const picture = new CanvasTexture(
-      softened === null ? toned : softenedPicture(toned, softened.by, softened.rows),
-    );
+    const picture = new CanvasTexture(cutOut);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-    keepCoverageFarOff(picture, LEAF_CUTOFF);
+    keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return {
-      material: lightLeavesFromBothSides(
-        smoothEdged(
-          new MeshLambertMaterial({
-            map: picture,
-            alphaTest: LEAF_CUTOFF,
-            side: DoubleSide,
-            vertexColors: true,
-          }),
+      material: skyOnItsLeaves(
+        neverBlackInShade(
+          lightLeavesFromBothSides(
+            smoothEdged(
+              new MeshLambertMaterial({
+                map: picture,
+                alphaTest: LEAF_CUTOFF,
+                side: DoubleSide,
+                vertexColors: true,
+              }),
+            ),
+            name,
+          ),
+          leastLight,
         ),
-        name,
+        plantsConfig.skyOnALeaf.inTheOpen,
       ),
       shadowMaterial: new MeshDepthMaterial({
         depthPacking: RGBADepthPacking,
@@ -819,16 +862,25 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       }),
     };
   }
-  // The spider lily's own picture: a stretch of its leaf, and a head of its flowers cut out.
+  // The spider lily's own picture: a stretch of its leaf, and the white of its petals.
   const lily = cutOutLook(
-    photographs.crinum,
-    plantsConfig.tones.crinum,
+    withItsPetals(
+      softenedPicture(
+        tonedPicture(
+          photographs.crinum,
+          photographs.crinum.naturalWidth,
+          photographs.crinum.naturalHeight,
+          plantsConfig.tones.crinum,
+          plantsConfig.blueOfGreen.crinum,
+        ),
+        plantsConfig.softened.crinum.by,
+        plantsConfig.softened.crinum.rows,
+      ),
+    ),
     'spider lily',
-    plantsConfig.blueOfGreen.crinum,
-    plantsConfig.softened.crinum,
+    plantsConfig.leastLightOnALeaf.pale,
   );
-  // The atoll fern's: one whole frond.
-  const fern = cutOutLook(photographs.atollFern, plantsConfig.tones.atollFern, 'atoll fern');
+  const fern = cutOutLook(paintFernFronds(), 'atoll fern', plantsConfig.leastLightOnALeaf.fern);
   // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.
   const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, dependencies.uniforms);
   // A frond on the ground is dead, and wears a dead frond's own picture.
@@ -891,7 +943,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     let nearest = Infinity;
     for (const crown of crowns) {
       if (crown.kind !== 'shrub') continue;
-      const beyond = Math.hypot(crown.x - x, crown.z - z) - crown.reach / CROWN_SHARE_OF_REACH;
+      const beyond = lengthOfSides(crown.x - x, crown.z - z) - crown.reach / CROWN_SHARE_OF_REACH;
       if (beyond < nearest) nearest = beyond;
     }
     return nearest;
@@ -1020,8 +1072,20 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       ],
       sizeAt(spot) {
         if (isOffGround(spot.height, kinds.broadleafTree.ground)) return 0;
-        const isInTheMiddle = spot.behindOcean > hedgeEnds(spot) + 3 && spot.behindLagoon > 5;
-        if (!isInTheMiddle || spot.grove > 0.2) return 0;
+        if (spot.grove > 0.2) return 0;
+        // In a gap between two stands of palms they close the shore to the eye, from the hedge's
+        // back in, their crowns out over it: what is seen of a real islet from its beach or
+        // from the sea is a wall of leaves with the palms standing out of the top of it.
+        const back = hedgeEnds(spot);
+        const inAGap = 1 - isletZones.palmStand(spot.x, spot.z);
+        const atTheFront = smoothstep(back - 8, back - 5, spot.behindOcean);
+        const clearOfTheLagoon = smoothstep(3, 5, spot.behindLagoon);
+        if (random() < 0.85 * inAGap * atTheFront * clearOfTheLagoon) {
+          const upTheRamp = smoothstep(back - 6, back + 6, spot.behindOcean);
+          return mix(1.0, 1.45, upTheRamp) * (0.85 + random() * 0.35);
+        }
+        const isInTheMiddle = spot.behindOcean > back + 3 && spot.behindLagoon > 5;
+        if (!isInTheMiddle) return 0;
         // (they are home's own shade, thick within a walk of the clearing; and they stand among
         // the palms all round, or a shore of those alone is trunks with the sky between them)
         const nearHome = landmarks.nearHome(spot.x, spot.z);
@@ -1183,7 +1247,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       parts: [
         { model: models.coconutSprout, ...lily },
         // (the nut: weathered grey, as one that has lain long enough to sprout is)
-        { model: models.sproutedNut, material: husk, tint: [0.9, 0.88, 0.86] },
+        { model: models.sproutedNut, material: husk, tint: [0.74, 0.78, 0.86] },
       ],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.sproutedNut.ground)) return 0;
@@ -1608,7 +1672,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const tinted = new Color();
 
   const crowns: Crown[] = [];
-  const lyingWood: LyingThing[] = [];
+  const touching: TouchingThing[] = [];
   const farShapes = createFarShapes();
 
   const spot: Spot = {
@@ -1696,7 +1760,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       const { x, z } = landmarks.ringPoint(random, triedBetween);
       const height = groundHeight(x, z);
       const isNearHut =
-        Math.hypot(x - landmarks.hut.x, z - landmarks.hut.z) < plantsConfig.clearOfHut;
+        lengthOfSides(x - landmarks.hut.x, z - landmarks.hut.z) < plantsConfig.clearOfHut;
       if (isNearHut || landmarks.pathDistance(x, z) < plantsConfig.clearOfPaths) continue;
       // (most tries land in the sea or on the beach: where one lies on the ring is worked out only
       // for those on ground the kind grows on, which every kind's own rule asks first too)
@@ -1731,7 +1795,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       if (
         apart !== undefined &&
         standing.some(
-          (other) => Math.hypot(other.x - x, other.z - z) < (apart * (other.size + size)) / 2,
+          (other) => lengthOfSides(other.x - x, other.z - z) < (apart * (other.size + size)) / 2,
         )
       )
         continue;
@@ -1778,14 +1842,14 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         });
         if (liesThroughSomething) continue;
       }
-      if (lies !== null && config.shadesTheGround !== undefined) {
-        // (its length runs as `laidOnTheGround` has it: along its own x, turned by its yaw)
-        const cos = Math.cos(tilt.y);
-        const sin = Math.sin(tilt.y);
-        lyingWood.push({
-          from: [x + lies.from * scale.x * cos, z - lies.from * scale.x * sin],
-          to: [x + lies.to * scale.x * cos, z - lies.to * scale.x * sin],
-          halfThick: config.shadesTheGround * size,
+      // (its last part is what is at the ground: its first is its leaves)
+      const atTheGround = meshes.filter((drawn) => drawn.takes(size)).pop();
+      if (config.touchesTheGround === true && atTheGround !== undefined) {
+        scaleOfModel.copy(scale).divideScalar(atTheGround.grown);
+        touching.push({
+          shape: atTheGround.model.full,
+          matrix: new Matrix4().compose(position, turn, scaleOfModel),
+          groundAt: FOOT_IN_THE_GROUND * atTheGround.grown,
         });
       }
       if (colourFromAfar !== undefined) {
@@ -1865,6 +1929,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       }
       instanceCells.split(mesh, {
         kind: 'plants',
+        plantByPlant: { maySeaReach },
         reach: config.reach,
         shownWithin: config.shownWithin,
         cellSize: config.cellSize,
@@ -1876,6 +1941,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
                 beyond: config.simplerBeyond,
                 cellSize: config.cellSize ?? CELL_SIZE,
               },
+        farther:
+          model.farther === undefined || config.fartherBeyond === undefined
+            ? null
+            : { shape: model.farther, beyond: config.fartherBeyond },
         closeUp:
           model.closeUp === undefined || config.closeUpWithin === undefined
             ? null
@@ -1900,5 +1969,5 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     dependencies.scene.add(square);
     instanceCells.adopt('plants', square);
   }
-  return { crowns, lyingWood };
+  return { crowns, touching };
 }

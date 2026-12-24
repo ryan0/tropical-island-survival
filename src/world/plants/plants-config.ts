@@ -14,6 +14,8 @@ export interface PlantKindConfig {
   shownWithin: number;
   /** It is drawn with its simpler model from this distance on; 0 for a kind with only one model. */
   simplerBeyond: number;
+  /** And, for a tall kind that has one, with the shape for the furthest of it from this distance on. */
+  fartherBeyond?: number;
   castsShadow: boolean;
   /** No two of the kind stand nearer than this, for each of their sizes; left out for no rule. */
   apart?: number;
@@ -39,10 +41,10 @@ export interface PlantKindConfig {
    */
   keepsItsLengthClear?: boolean;
   /**
-   * For wood that lies on the ground: half its thickness at size 1 (m). The ground is then in
-   * its shade beside and under it (tree-cover-map.ts).
+   * Whether the ground is dark where it touches (touch-shades/): for the hard things that stand or
+   * lie on it.
    */
-  shadesTheGround?: number;
+  touchesTheGround?: boolean;
   /**
    * How much one of the kind differs from the next in its form, over and above its size: how
    * far it may lean from upright (radians), and between what shares of its size it is across,
@@ -73,6 +75,7 @@ export interface PlantKindConfig {
 const STICK_OF_DRIFTWOOD: PlantKindConfig = {
   liesOnTheGround: true,
   keepsItsLengthClear: true,
+  touchesTheGround: true,
   count: 22,
   // (thin as it is, the grass keeps off it)
   stands: { storey: 'ground', wood: 0.06, leaves: [0, 0.1] },
@@ -185,9 +188,12 @@ export const plantsConfig = {
    * sun (tools/look/).
    */
   tones: {
-    naupakaLeaf: [0.55, 0.6, 0.28],
-    // (its photograph is of a leaf with the sun behind it, a bright yellow-green)
-    crinum: [0.79, 0.77, 1],
+    // (against eight photographs of the bush, 1.17 to 1.57 of green to red and 0.21 to 0.63 of blue
+    // to green, middle 1.37 and 0.36: with less blue ours measured 1.44 and 0.28)
+    naupakaLeaf: [0.57, 0.59, 0.36],
+    // (its photograph is of a leaf with the sun behind it, a bright yellow-green. Its lit leaves were
+    // 224 254 83 in the sun, neon, where five photographs' are about 180 200 115)
+    crinum: [0.67, 0.645, 1],
     // (its photograph is in hard sun, its fibres near white)
     coconutHusk: [0.72, 0.7, 0.68],
     // (its photograph is under cloud; a little under the sand's own lightness with the sun on it)
@@ -198,14 +204,14 @@ export const plantsConfig = {
     // dead leaf's olive, and no lighter. At 0.7 1.0 0.82, and lighter, it was a parrot's green
     // among the browns; at 0.8 0.98 0.74 still "one saturated green", bright in deep shade)
     fallenLeafStillGreen: [0.86, 0.96, 0.72],
-    // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
-    atollFern: [0.52, 0.54, 0.34],
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
     // (measured from above in the sun against a photograph of a Pisonia forest's sunlit edge,
-    // 124 129 70: toned greener it was a pale mint beside the palms, 124 182 95)
-    pisoniaLeaf: [0.88, 0.63, 0.52],
+    // 124 129 70: toned greener it was a pale mint beside the palms, 124 182 95. Toned as light as
+    // that edge, the grove was one lime patch in the islet from the air and the sea, 100 114 56;
+    // the photographs of whole islets have 1.2 to 1.3 of green to red, and it now 84 103 50)
+    pisoniaLeaf: [0.76, 0.59, 0.47],
     // (measured against two photographs of the tree in sun: toned darker, its crown was half
     // as light as theirs and too green)
     // (and with less blue than that: from above in the sun its crowns were a pale, greyish mint
@@ -214,11 +220,15 @@ export const plantsConfig = {
     // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
     // (a grey, bluish green)
     pandanusLeaf: [0.46, 0.6, 0.63],
-    // (a tone goes no higher than 1: its blue is all the photograph's)
-    beachCreeper: [0.79, 0.745, 1],
+    // (a tone goes no higher than 1: its blue is `blueOfGreen`'s, below. Its photograph is of
+    // leaves that were yellowing: twelve others have a fifth more green than red.)
+    beachCreeper: [0.7, 0.735, 1],
     // (its photograph is under cloud, a deep even green)
-    beachPea: [1.0, 0.94, 0.9],
-    beachSunflower: [0.86, 1, 1],
+    // (and in the sun half as much green again as red, and near white, where two photographs have a
+    // quarter to a third: "neon". `tools/look/leaf-colour.ts --fifths`)
+    beachPea: [1.0, 0.8, 0.88],
+    // (likewise: 111 171 41 in the sun, where five photographs' lit leaves are 134 172 78)
+    beachSunflower: [0.92, 1, 1],
   },
   /**
    * And for a photograph with none of a colour to multiply, the least share of a dot's green that
@@ -227,7 +237,11 @@ export const plantsConfig = {
    * green (ours measured a tenth: "acid yellow-green").
    */
   blueOfGreen: {
-    crinum: 0.5,
+    crinum: 0.53,
+    // (a seventh as much blue as green where the photographs of its mats have about two fifths,
+    // it lay on the beach "acid yellow")
+    beachCreeper: 0.42,
+    beachSunflower: 0.42,
   },
   /**
    * And for a photograph whose lights and darks are the camera's day and not the leaf's own: how
@@ -266,8 +280,26 @@ export const plantsConfig = {
    * the plant's shaded side was as light as its lit one).
    */
   sandsLightOnALeafInTheOpen: 0.28,
+  /**
+   * And no leaf of a bush, a fern, a lily or a pandanus is darker than one with this share of the lamp's
+   * full light (leaf-light.ts, `neverBlackInShade`): the light through the leaves above it and off
+   * the pale ground. The lilies and the pandanus are `pale`: at a bush's share they glowed.
+   */
+  leastLightOnALeaf: { ofABush: 0.34, pale: 0.1, fern: 0.18 },
+  /** How much of the sky a leaf's skin throws back, for every leaf there is (leaf-light.ts, `skyOnItsLeaves`). */
+  skyOnALeaf: {
+    inTheOpen: { squarely: 0.11, atAGlance: 0.35 },
+    /** In a tree's crown, looked up into, most of the sky is hidden by the leaves above. */
+    inARoof: { squarely: 0.06, atAGlance: 0.22 },
+  },
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
+  /**
+   * How much of the lamp's light the ground throws back up on a tree's trunk, red, green and blue
+   * (bark-laying.ts): about half of what a palm gets, for litter lies under these and bare sand
+   * under a palm.
+   */
+  lightOffTheGroundOnBark: [0.1, 0.088, 0.065],
   /**
    * The trees' barks, cut from photographs: each one's tone, how much lighter or darker than
    * its picture the wood is drawn, and the picture read again broadly for the wood's lighter and
@@ -280,7 +312,7 @@ export const plantsConfig = {
     heliotrope: {
       tone: [0.96, 0.92, 0.86],
       lightened: 1,
-      broad: { across: 0.31, down: 0.23, share: 0.6 },
+      broad: { across: 0.31, down: 0.23, blurred: 5, share: 0.6 },
       evened: 0,
     },
     // (Pisonia's is pale buff-grey: its photograph is in bright light, nearly white)
@@ -288,23 +320,33 @@ export const plantsConfig = {
     // were bone in the sun and a cold blue-grey out of it.)
     pisonia: {
       tone: [0.78, 0.76, 0.72],
-      lightened: 1,
-      broad: { across: 0.27, down: 0.19, share: 0.7 },
+      lightened: 1.08,
+      broad: {
+        across: 0.27,
+        down: 0.19,
+        blurred: 5,
+        share: 0.7,
+        deepened: 7,
+        stain: [0.7, 0.7, 0.63],
+      },
       evened: 0,
     },
     // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)
-    // (toned against the green of the light under its own crown, in which it was mint)
+    // (toned against the green of the light under its own crown, in which it was mint; and a warm
+    // grey-brown, as two trees' trunks measure, 99 86 76 and 86 91 63. In the sun it was 136 140 85,
+    // "a yellow-green, clay-like skin".)
     cordia: {
-      tone: [0.92, 0.84, 0.84],
-      lightened: 2.3,
-      broad: { across: 0.29, down: 0.21, share: 0.6 },
-      evened: 0.5,
+      tone: [0.94, 0.8, 0.92],
+      lightened: 1.95,
+      // (its grain is a centimetre or two across: the broad reading is what is seen from ten paces)
+      broad: { across: 0.41, down: 0.33, blurred: 0, share: 0.8, deepened: 1.7 },
+      evened: 0.62,
     },
     // (a pandanus's stem is a pale grey, and its roots wear the same bark)
     pandanus: {
       tone: [1, 0.9, 0.8],
       lightened: 1.55,
-      broad: { across: 0.33, down: 0.21, share: 0.5 },
+      broad: { across: 0.33, down: 0.21, blurred: 5, share: 0.5 },
       evened: 0,
     },
   },
@@ -397,7 +439,7 @@ export const plantsConfig = {
       ground: [1.25, 9],
       reach: 3.5,
       shownWithin: 170,
-      simplerBeyond: 20,
+      simplerBeyond: 22,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the shrubs at hand)
       cellSize: 14,
@@ -429,7 +471,7 @@ export const plantsConfig = {
       // have no hedge near.)
       shownWithin: 45,
       // (its simpler shape is a fifteenth of its triangles, and at ten paces it is as good)
-      simplerBeyond: 10,
+      simplerBeyond: 13,
       castsShadow: true,
       cellSize: 14,
       closeUpWithin: 6,
@@ -437,18 +479,20 @@ export const plantsConfig = {
     },
     /** Small spreading trees, a canopy of leaf masses on bending limbs. */
     broadleafTree: {
-      count: 48,
+      touchesTheGround: true,
+      count: 96,
       stands: { storey: 'tree', wood: 0.3, leaves: [2.3, 5.6] },
       tries: 40000,
       ground: [2.1, 9],
       reach: 7,
       shownWithin: 420,
       // (its crown of leaves along shoots is half as many triangles again as the one it replaced)
-      simplerBeyond: 34,
+      simplerBeyond: 38,
+      fartherBeyond: 62,
       castsShadow: true,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
       closeUpWithin: 14,
-      cellSize: 18,
+      cellSize: 24,
     },
     /** Taller and looser than the beach shrub: masses of the same leaves on leaning stems, inland. */
     scrubBush: {
@@ -465,14 +509,18 @@ export const plantsConfig = {
     },
     /** Pandanus: a forking stem on stilt roots, every branch ending in a mop of long drooping blades. */
     screwPine: {
+      touchesTheGround: true,
       count: 64,
       stands: { storey: 'tree', wood: 0.75, leaves: [1.9, 4.6] },
       tries: 40000,
       ground: [1.4, 6],
       reach: 4,
       shownWithin: 200,
-      simplerBeyond: 28,
+      simplerBeyond: 25,
+      fartherBeyond: 62,
       castsShadow: true,
+      // (it is three draws to a square, its leaves, its wood and its roots)
+      cellSize: 20,
     },
     /** Knee-high stars of strap leaves on the ground. */
     rosette: {
@@ -482,7 +530,7 @@ export const plantsConfig = {
       ground: [1.8, 10],
       reach: 2,
       shownWithin: 70,
-      simplerBeyond: 14,
+      simplerBeyond: 12,
       castsShadow: true,
     },
     /** A dried palm frond lying under the trees. */
@@ -521,7 +569,7 @@ export const plantsConfig = {
       ground: [1.0, 8],
       reach: 2.5,
       shownWithin: 70,
-      simplerBeyond: 11,
+      simplerBeyond: 14,
       // (tried casting shadows, 6 December 2026: the shadows' picture is too coarse to put a leaf's
       // shade on the sand a finger under it)
       castsShadow: false,
@@ -535,7 +583,7 @@ export const plantsConfig = {
       ground: [1.5, 8],
       reach: 2.5,
       shownWithin: 70,
-      simplerBeyond: 11,
+      simplerBeyond: 14,
       castsShadow: false,
     },
     /** Lumps of coral rock washed up on the beach. */
@@ -577,7 +625,7 @@ export const plantsConfig = {
     driftwood: {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
-      shadesTheGround: 0.12,
+      touchesTheGround: true,
       count: 22,
       // (the room a forked limb takes: with a thin stick's, a tuft of grass grew through its fork)
       stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.3] },
@@ -591,7 +639,7 @@ export const plantsConfig = {
     driftwoodLog: {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
-      shadesTheGround: 0.12,
+      touchesTheGround: true,
       count: 14,
       stands: { storey: 'ground', wood: 0.3, leaves: [0, 0.3] },
       tries: 30000,
@@ -605,6 +653,7 @@ export const plantsConfig = {
     driftwoodStickCrooked: STICK_OF_DRIFTWOOD,
     driftwoodStickForked: STICK_OF_DRIFTWOOD,
     coralLump: {
+      touchesTheGround: true,
       count: 520,
       tries: 80000,
       ground: [0.35, 1.9],
@@ -616,6 +665,7 @@ export const plantsConfig = {
     coconut: {
       // (460 of them were "probably too many fallen coconuts in general": a nut or two under a
       // palm in three now)
+      touchesTheGround: true,
       count: 140,
       tries: 40000,
       ground: [1.2, 9],
@@ -626,8 +676,10 @@ export const plantsConfig = {
     },
     /** The snapped-off foot of a palm. */
     stump: {
+      touchesTheGround: true,
       count: 26,
-      stands: { storey: 'ground', wood: 0.45, leaves: [0, 0.6] },
+      // (its foot is 0.45 m across at most; the rest is so that none stands against a living trunk)
+      stands: { storey: 'ground', wood: 0.95, leaves: [0, 0.6] },
       tries: 20000,
       ground: [2, 8],
       reach: 2,
@@ -651,6 +703,7 @@ export const plantsConfig = {
     },
     /** A nut that has sprouted where it fell: its first undivided leaves, knee to waist high. */
     sproutedNut: {
+      touchesTheGround: true,
       count: 170,
       stands: { storey: 'ground', wood: 0.08, leaves: [0, 1] },
       tries: 40000,
@@ -664,7 +717,7 @@ export const plantsConfig = {
     fallenTrunk: {
       liesOnTheGround: true,
       keepsItsLengthClear: true,
-      shadesTheGround: 0.17,
+      touchesTheGround: true,
       count: 46,
       stands: { storey: 'ground', wood: 0.2, leaves: [0, 0.4] },
       tries: 20000,
@@ -680,6 +733,7 @@ export const plantsConfig = {
      * creepers.
      */
     treeHeliotrope: {
+      touchesTheGround: true,
       count: 108,
       stands: { storey: 'tree', wood: 0.3, leaves: [0.9, 4.2] },
       tries: 60000,
@@ -687,6 +741,7 @@ export const plantsConfig = {
       reach: 5,
       shownWithin: 320,
       simplerBeyond: 21.5,
+      fartherBeyond: 62,
       castsShadow: true,
       apart: 5.5,
       // (small squares, so that the shape for close up is drawn for the trees at hand)
@@ -696,6 +751,7 @@ export const plantsConfig = {
     /** The tall pale-trunked tree of the grove in the islet's middle, crown to crown. */
     groveTree: {
       // (enough that their roofs close over the grove's floor)
+      touchesTheGround: true,
       count: 31,
       stands: { storey: 'tree', wood: 0.7, leaves: [4.5, 12], crownsMeet: true },
       tries: 60000,
@@ -704,6 +760,7 @@ export const plantsConfig = {
       shownWithin: 520,
       // (its roof's sprays are cups only near: from further its far shape of cards serves)
       simplerBeyond: 32,
+      fartherBeyond: 62,
       castsShadow: true,
       apart: 6.2,
       // (small squares, so that the stems' shape for close up is drawn for the trees at hand)

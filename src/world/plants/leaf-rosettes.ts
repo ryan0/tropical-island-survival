@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import type { Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
 
 // A rosette of a plant's own leaves round a twig's end, for the rosettes within a few metres of
@@ -50,8 +50,16 @@ export interface RosetteLeaf {
    * back by this share of what it is, so that the picture holds every leaf at its whole length.
    * (Looked at down its stalk as it stands, a cup's leaves are foreshortened to "clover", and
    * its picture was of another plant than the leaves near the eye.)
+   * Laid so, broad leaves that stood one behind another lie edge to edge, all of one tone, and a
+   * whorl a few steps off was one leaf of many lobes, a maple's: so a kind may have them so much
+   * `narrower` there, and as light as `shades` says, the lower ones in the upper ones' shade.
    */
-  laidOpen: { rises: readonly [inner: number, outer: number]; bendsBack: number };
+  laidOpen: {
+    rises: readonly [inner: number, outer: number];
+    bendsBack: number;
+    narrower?: number;
+    shades?: readonly [inner: number, outer: number];
+  };
   /** How far a leaf's edges stand above its midrib, as a share of its half width: it is folded like a boat, a little. */
   fold: number;
   /**
@@ -79,6 +87,11 @@ export interface RosetteLeaf {
 /** How many shapes of rosette a kind has: one for each of a leaf atlas's four sprigs. */
 export const ROSETTE_SHAPES = 4;
 const GREEN: Triple = [1, 1, 1];
+/**
+ * An old leaf hangs so much lower than its fellows (radians), under the whorl, as it does the week
+ * before it falls. (Held up among them it was a yellow tongue out of every fourth rosette alike.)
+ */
+const AN_OLD_LEAF_HANGS = 1.15;
 /** A leaf this far round from the last (the golden angle), the first innermost. */
 const TURN_BETWEEN_LEAVES = 2.39996;
 const rosetteStreams = createRandomStreams(192837465);
@@ -109,6 +122,11 @@ export function withPlainPatch(picture: HTMLCanvasElement): HTMLCanvasElement {
 /** Where in a leaf's picture the plain patch's middle is, as texture coordinates. */
 export function plainSpotOf({ width, height }: RosetteLeaf['picture']): readonly [number, number] {
   return [PLAIN_PATCH / 2 / width, 1 - PLAIN_PATCH / 2 / height];
+}
+
+/** Whether a corner reads that patch, asked in a vertex shader: a flower's or a fruit's does. */
+export function readsPlainPatch({ width, height }: { width: number; height: number }): string {
+  return `uv.x < ${(PLAIN_PATCH / width).toFixed(4)} && uv.y > ${(1 - PLAIN_PATCH / height).toFixed(4)}`;
 }
 
 /** A triangle that reads one spot of the picture, coloured at each corner and facing `normal`. */
@@ -145,7 +163,7 @@ function addLeaf(
   // (the half of the picture's leaf that is read for both of ours: the one to the left of the
   // way it grows, or the other)
   const half = picture.readsOtherHalf === true ? -1 : 1;
-  const pictureLength = Math.hypot(alongX, alongY);
+  const pictureLength = lengthOfSides(alongX, alongY);
   const cosOut = Math.cos(out);
   const sinOut = Math.sin(out);
   // The rows across the leaf, stalk to tip: its midrib and its two edges.
@@ -294,6 +312,12 @@ export function createRosette(
 ): BufferGeometry {
   const rises = isLaidOpen ? kind.laidOpen.rises : kind.rises;
   const bends = isLaidOpen ? kind.laidOpen.bendsBack : 1;
+  const shades = isLaidOpen ? (kind.laidOpen.shades ?? kind.shades) : kind.shades;
+  const wide = isLaidOpen ? (kind.laidOpen.narrower ?? 1) : 1;
+  const drawnKind =
+    wide === 1
+      ? kind
+      : { ...kind, outline: kind.outline.map(([along, edge]) => [along, edge * wide] as const) };
   const random = rosetteStreams(`${kind.name}, ${which}`);
   const gathered: Gathered = { positions: [], uvs: [], normals: [], colours: [] };
   const shoot = kind.alongAShoot;
@@ -301,20 +325,27 @@ export function createRosette(
     const outward = leaf / (kind.leaves - 1);
     const mixed = ([inner, outer]: readonly [number, number]) => inner + (outer - inner) * outward;
     const toOneSide = leaf % 2 === 0 ? 1 : -1;
+    // (the leaf's own numbers, drawn in the order they always were)
+    const round = random();
+    const rise = mixed(rises) + (random() - 0.5) * 0.4;
+    const length = mixed(kind.lengths) * (0.8 + random() * 0.4);
+    const bendsBack = mixed(kind.bendsBack) * (0.5 + random()) * bends;
+    const shade = mixed(shades) + (random() - 0.5) * 0.08;
+    const isOld = outward > 0.6 && random() < kind.yellowed.share;
     addLeaf(
-      kind,
+      drawnKind,
       gathered,
       // (along a shoot, each to a side of its own and any way from nearly along it to as far
       // round as the splay: evenly fanned, a spray was "a hand", a schefflera's leaf)
       shoot === undefined
-        ? leaf * TURN_BETWEEN_LEAVES + (random() - 0.5) * 0.55
-        : toOneSide * shoot.splay * (0.18 + 0.82 * random()),
-      mixed(rises) + (random() - 0.5) * 0.4,
-      mixed(kind.lengths) * (0.8 + random() * 0.4),
-      mixed(kind.bendsBack) * (0.5 + random()) * bends,
+        ? leaf * TURN_BETWEEN_LEAVES + (round - 0.5) * 0.55
+        : toOneSide * shoot.splay * (0.18 + 0.82 * round),
+      isOld && !isLaidOpen ? rise - AN_OLD_LEAF_HANGS : rise,
+      length,
+      bendsBack,
       // (the young leaves in the middle are the lightest: pale, tight, standing up)
-      mixed(kind.shades) + (random() - 0.5) * 0.08,
-      outward > 0.6 && random() < kind.yellowed.share ? kind.yellowed.tint : GREEN,
+      shade,
+      isOld ? kind.yellowed.tint : GREEN,
       shoot === undefined ? undefined : [shoot.to + (shoot.from - shoot.to) * outward, 0, 0],
     );
   }
@@ -349,44 +380,46 @@ export function createFallenLeaf(kind: RosetteLeaf, curls: number): BufferGeomet
   return shape;
 }
 
-/** A bead, a berry or a bud: eight faces of one colour, each lit as it faces. */
-export function addBead(
+/**
+ * A berry as it is seen from a step away: five sides, a top and a bottom, lit as a ball is and
+ * darker underneath. (Of eight flat faces, a white one was a square in the air.) `isOpenBelow`
+ * leaves out its bottom, for a bud among others.
+ */
+export function addBerry(
   gathered: Gathered,
   [x, y, z]: Triple,
   radius: number,
   colour: Triple,
   readAt: readonly [u: number, v: number],
+  isOpenBelow = false,
 ): void {
-  const ends: readonly Triple[] = [
-    [x, y + radius, z],
-    [x, y - radius, z],
-  ];
-  const round: readonly Triple[] = [
-    [x + radius, y, z],
-    [x, y, z + radius],
-    [x - radius, y, z],
-    [x, y, z - radius],
-  ];
-  for (const end of ends) {
-    for (let side = 0; side < 4; side++) {
-      const a = round[side];
-      const b = round[(side + 1) % 4];
-      const normal: Triple = [
-        (a[0] + b[0] + end[0]) / 3 - x,
-        (a[1] + b[1] + end[1]) / 3 - y,
-        (a[2] + b[2] + end[2]) / 3 - z,
-      ];
-      addPlain(
-        gathered,
-        [
-          [end, colour],
-          [a, colour],
-          [b, colour],
-        ],
-        normal,
-        readAt,
-      );
-    }
+  const RINGS = [
+    [1, 0],
+    [0.45, 0.89],
+    [-0.45, 0.89],
+    [-1, 0],
+  ] as const;
+  const SIDES = 5;
+  const corner = (ring: number, side: number): readonly [Triple, Triple] => {
+    const [up, out] = RINGS[ring];
+    const round = ((side + (ring === 2 ? 0.5 : 0)) / SIDES) * FULL_TURN;
+    const lit = 0.72 + 0.28 * up;
+    return [
+      [x + Math.cos(round) * out * radius, y + up * radius, z + Math.sin(round) * out * radius],
+      [colour[0] * lit, colour[1] * lit, colour[2] * lit],
+    ];
+  };
+  const face = (...corners: readonly (readonly [Triple, Triple])[]) => {
+    const middle = [0, 1, 2].map(
+      (axis) => corners.reduce((sum, [at]) => sum + at[axis], 0) / corners.length,
+    );
+    addPlain(gathered, corners, [middle[0] - x, middle[1] - y, middle[2] - z], readAt);
+  };
+  for (let side = 0; side < SIDES; side++) {
+    face(corner(0, 0), corner(1, side + 1), corner(1, side));
+    face(corner(1, side), corner(1, side + 1), corner(2, side));
+    face(corner(1, side + 1), corner(2, side + 1), corner(2, side));
+    if (!isOpenBelow) face(corner(2, side), corner(2, side + 1), corner(3, 0));
   }
 }
 

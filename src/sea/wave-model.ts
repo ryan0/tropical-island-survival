@@ -1,43 +1,60 @@
 // The program's copy of the wave model in waves.glsl, for everything that must know where the
 // water is and is not a shader: swimming, spray, footprints washed away, the boat.
 //
-// It reads the same two pictures of the sea floor as the shader (sea-floor-pictures.ts), and what
-// the two must agree on about sizes and timing is written once, in wave-timing/timing.glsl, which
-// both use. The shapes are written again here, name for name, so that the two can be read side by
-// side; a test draws the shader's wave heights and compares them with these.
+// It reads the same two pictures of the sea floor as the shader (sea-floor-pictures.ts), and all
+// that the two do with sizes, timing and shape is written once, in wave-timing/, which both use.
+// How those functions are put together is written again here, name for name, so that the two can
+// be read side by side; a test draws the shader's wave heights and compares them with these.
 //
-// A breaking wave's front is not in the shader's wave model either: the breaker's own mesh draws
-// it (breaker.ts). A spot has one height here, so this copy knows that front by its crest and its
-// back, and by a plain face down to the trough in place of the hollow one and the lip, which
-// overhang. It also gathers what the spray needs to know of a breaking wave.
+// A falling lip overhangs, and only the breaker's own mesh draws it (breaker.ts): a spot has one
+// height here, that of the wave without its lip. It also gathers what the spray needs to know of
+// a breaking wave.
 //
 // Distances are metres, times seconds, angles radians.
 
 import {
   alongShoreSwing,
+  backLengthOf,
+  breakerHeightOf,
   breakingDepthOf,
-  frontFromCrest,
-  frontStands,
-  frontWaveNumber,
-  leanOf,
+  brokenAt,
+  crestHalfLength,
+  crestSinceBreaking,
+  crumblesLate,
+  depthWhiteFeels,
+  frontLengthOf,
+  highestCarried,
+  offBeachWhereDeep,
   lipFallSeconds,
-  narrowingAt,
-  offshoreHeightOf,
-  plungingFor,
-  runsAhead,
+  fallsClear,
+  heavinessOf,
+  surfSimilarity,
+  reachOfWave,
   runUpOf,
-  secondsAStageAfter,
-  secondsFromCrest,
+  secondsSinceCrest,
+  shoaledHeight,
   shoalingSeconds,
+  shoreBreakerHeight,
+  shoreBreakingDepth,
+  shoreBreaksLate,
+  shoreStageOf,
+  shoreWaveHeight,
+  shoreWaveIsWhite,
+  sinceShoreBreaking,
   sinceCrossing,
   sizeOfWave,
   stageOf,
-  standingUpAt,
   steepeningAt,
+  suckedDown,
   swellSpeed,
+  troughUnder,
   usualSizeOfWave,
+  waveShape,
+  whiteRunsOn,
+  whiteWaterAt,
+  whiteWaterHeight,
 } from 'virtual:wave-timing';
-import { clamp, FULL_TURN, mix, smoothstep } from '../core/maths';
+import { clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
 import type { IslandShape } from '../world/island-shape';
 import { seaConfig, type Swell } from './sea-config';
 import type { SeaFloorPictures } from './sea-floor-pictures';
@@ -65,18 +82,21 @@ export interface WaveSpot {
 export interface WaveModel {
   /**
    * The height of the water's surface that the shader will draw at (x, z) at `time`; it renews
-   * `spot` too. With `withoutBreaking` no wave stands up to plunge, as in the shader with its lip
-   * switched off, which is how the tests compare the two.
+   * `spot` too.
    */
-  heightAt: (x: number, z: number, time: number, withoutBreaking?: boolean) => number;
-  /** Renewed by every call of heightAt. */
+  heightAt: (x: number, z: number, time: number) => number;
+  /**
+   * Whether any water is breaking at (x, z) at `time`, for a fraction of heightAt's work: most
+   * spots of the sea have no wave's front near them. Where it is, the lips, the bore and the
+   * height of the breaking wave in `spot` are what heightAt would find; the rest of `spot` is
+   * not renewed.
+   */
+  breaksAt: (x: number, z: number, time: number) => boolean;
+  /** Renewed by every call of heightAt, and in part by breaksAt. */
   readonly spot: WaveSpot;
 }
 
 const { swells, level } = seaConfig;
-const HALF_TURN = FULL_TURN / 2;
-const QUARTER_TURN = FULL_TURN / 4;
-const FRONT_WAVE_NUMBER = frontWaveNumber();
 // The swell fades out over the last of the wave mesh (waves.glsl's swellReaching).
 const meshEnds = waterConfig.waveMesh.rows.outerEdge;
 const meshFadesFrom = meshEnds - waterConfig.waveMesh.rows.swellFadesOver;
@@ -86,31 +106,23 @@ const CHANNELS = 4;
 // water is still: the far sea draws it.
 const WAVE_MESH_STARTS_UP_THE_BEACH = 9;
 
-// shore.glsl's beach: s metres off it the sea is 5((1 + s / 55)² - 1) deep. The model reads the
-// curve backwards, from the depth to how far off the beach a point is.
-const BEACH_CURVE_LENGTH = 55;
-const BEACH_CURVE_DEPTH = 5;
+// Where the crests of the two swells cross they stand up higher (waves.glsl).
+const CROSSING_STANDS = 0.3;
+const SWASH_LIFTS = 0.2;
+const SWASH_LIFTS_WITHIN = 7;
 
-/** GLSL's mod: the remainder that takes the sign of `y`. */
-function mod(x: number, y: number): number {
-  return x - y * Math.floor(x / y);
-}
-
-/** The directions the breaker's own mesh can follow a crest in (crest-picture.ts). */
-export interface BreakerArc {
-  readonly middle: number;
-  readonly halfWidth: number;
-}
-
-// A breaking wave's front, in front heights (waves.glsl and breaker-shapes.ts have the back's two
-// numbers): its back is a slope this long, and its face reaches this far ahead of the crest.
-const BACK_LENGTH = 5.5;
-const FACE_REACHES = 0.8;
+// For breaksAt: no wave's own peaks make it more than this much bigger than its swell is here
+// (timing.glsl's sizeAlongCrest), and none on the beach stands higher than this (its shore break).
+const BIGGEST_OF_A_SWELL = 1.31;
+const HIGHEST_ON_THE_BEACH = 0.95;
+// A stage of its breaking before which a wave neither throws a lip nor has any white on it.
+const NOTHING_BREAKS_BEFORE_STAGE = 0.2;
 
 export function createWaveModel(
   island: IslandShape,
   seaFloor: SeaFloorPictures,
-  breakerArc: BreakerArc,
+  /** How big each swell is now, as a share of its usual size: read at every call (sea-state.ts). */
+  swellStrengths: { readonly x: number; readonly y: number },
 ): WaveModel {
   const spot: WaveSpot = {
     groundHeight: 0,
@@ -127,8 +139,12 @@ export function createWaveModel(
     th: 0,
     /** The sea floor's depth. */
     depth: 0,
-    /** Seconds a metre: how slowly the swell travels here. */
-    slowness: 0,
+    /** The depth that white water feels: partly the shallower water it has just come from. */
+    depthForWhite: 0,
+    /** How well the breaker's mesh can follow the main swell's crest here, 0 to 1. */
+    followed: 0,
+    /** Metres a second: how fast the swell travels here. */
+    speed: 0,
     /** The depth on the beach, as the swash feels it. */
     depthAtBeach: 0,
     /** 1 in the water, fading to 0 up the beach. */
@@ -139,8 +155,8 @@ export function createWaveModel(
     since2: 0,
     since3: 0,
   };
-  // Each swell's crest height here: where crests cross, they stand up higher.
-  const crestHeights = [0, 0];
+  // How high each swell's wave stands over its trough here.
+  const standing = [0, 0];
 
   // Reading a picture between its dots, as a texture is read: the four dots round the point,
   // each weighed by how near it is. `lookAt` finds them; `read` weighs one of the picture's numbers.
@@ -176,188 +192,209 @@ export function createWaveModel(
     );
   }
 
-  /** How far inside the breaker's arc a direction lies: 1 inside, 0 outside (waves.glsl's). */
-  function inBreakerArc(th: number): number {
-    const { middle, halfWidth } = breakerArc;
-    const fromMiddle = Math.abs(mod(th - middle + HALF_TURN, FULL_TURN) - HALF_TURN);
-    return 1 - smoothstep(halfWidth - 0.12, halfWidth - 0.04, fromMiddle);
+  // One swell's wave at the spot, as far as it has been worked out.
+  const wave = {
+    sinceCrest: 0,
+    fromCrest: 0,
+    wavelength: 0,
+    breakingDepth: 0,
+    breakerHeight: 0,
+    brokeAgo: 0,
+    crestStage: 0,
+    broken: 0,
+    height: 0,
+    halfLength: 0,
+    frontLength: 0,
+    steepened: 0,
+    whiteWater: 0,
+  };
+
+  /** Where the swell's nearest crest is from the spot. `turns` is the swell's crests gone by there. */
+  function findCrest(swell: Swell, turns: number): void {
+    wave.sinceCrest = secondsSinceCrest(turns, swell.period, site.th, swell.variety);
+    wave.fromCrest = wave.sinceCrest * site.speed;
+    wave.wavelength = swell.period * site.speed;
+  }
+
+  /** How big that wave is and how far on in its breaking. `fullSize` is the swell's size here before sets. */
+  function findStage(swell: Swell, turns: number, fullSize: number): number {
+    const { th, since0, since1, since2, since3 } = site;
+    const waveSize = sizeOfWave(fullSize, th, turns, swell.variety);
+    wave.breakingDepth = breakingDepthOf(waveSize);
+    wave.breakerHeight = breakerHeightOf(wave.breakingDepth);
+    wave.brokeAgo =
+      crestSinceBreaking(
+        sinceCrossing(since0, since1, since2, since3, wave.breakingDepth),
+        wave.sinceCrest,
+      ) - crumblesLate(th, Math.floor(turns), swell.canPlunge);
+    wave.crestStage = stageOf(wave.brokeAgo, lipFallSeconds(wave.breakerHeight));
+    wave.broken = brokenAt(wave.crestStage);
+    return waveSize;
+  }
+
+  /** How high the wave stands there, how much of it is white, and how long its front is. */
+  function findFront(swell: Swell, turns: number, waveSize: number): void {
+    const { th, depth, depthForWhite, speed, depthAtBeach, gate } = site;
+    const { sinceCrest, breakerHeight, brokeAgo, crestStage, broken } = wave;
+    const runsInHigh = whiteWaterHeight(breakerHeight, brokeAgo);
+    const shoreBreaker = shoreBreakerHeight(runsInHigh, swell.canPlunge);
+    const whiteHeight = shoreWaveHeight(runsInHigh, shoreBreaker, depthAtBeach);
+    wave.height = mix(shoaledHeight(waveSize, depth, breakerHeight), whiteHeight, broken) * gate;
+    const shoreBrokeAgo =
+      crestSinceBreaking(
+        sinceShoreBreaking(shoreBreakingDepth(shoreBreaker), depthAtBeach, speed),
+        sinceCrest,
+      ) - shoreBreaksLate(th, Math.floor(turns), swell.canPlunge);
+    const shoreStage = shoreStageOf(shoreBrokeAgo, lipFallSeconds(shoreBreaker));
+    wave.whiteWater = Math.max(
+      whiteWaterAt(broken, runsInHigh * gate, Math.min(depthForWhite, depthAtBeach)),
+      broken * shoreWaveIsWhite(shoreStage, swell.canPlunge),
+    );
+    wave.halfLength = crestHalfLength(wave.height, depth, wave.wavelength);
+    wave.steepened = mix(steepeningAt(crestStage), steepeningAt(shoreStage), broken);
+    wave.frontLength = frontLengthOf(wave.halfLength, wave.height, wave.steepened, wave.whiteWater);
+  }
+
+  // What the spray wants to know goes into `spot`: where a lip is in the air, ahead of the crest;
+  // where it has landed; and the front of white water.
+  function findBreaking(swell: Swell, turns: number): void {
+    const { th, followed, gate, since0, since1, since2, since3 } = site;
+    const { fromCrest, height, breakingDepth, breakerHeight, crestStage, frontLength } = wave;
+    const bigEnough = smoothstep(0.05, 0.3, height);
+    const lipInTheAir = smoothstep(0.2, 0.8, crestStage) * (1 - smoothstep(1, 1.2, crestStage));
+    const landed = smoothstep(0.9, 1.1, crestStage) * (1 - smoothstep(1.7, 2.5, crestStage));
+    let fallingLip = 0;
+    let landingLip = 0;
+    if (lipInTheAir + landed > 0 && swell.canPlunge > 0) {
+      const shoalsIn = shoalingSeconds(since0, since1, since2, since3, breakingDepth);
+      const heaviness = heavinessOf(
+        surfSimilarity(shoalsIn, breakingDepth, breakerHeight, swell.period),
+        breakerHeight,
+        th,
+        Math.floor(turns),
+        swell.variety,
+      );
+      const plunging = fallsClear(heaviness) * swell.canPlunge * followed * gate;
+      const inHeights = fromCrest / Math.max(height, 0.2);
+      const underTheLip = smoothstep(-1.1, -0.4, inHeights) * (1 - smoothstep(0.1, 0.4, inHeights));
+      fallingLip = plunging * underTheLip * lipInTheAir * bigEnough;
+      const fromLanding = (inHeights + 0.7) / 0.6;
+      landingLip = plunging * landed * Math.exp(-fromLanding * fromLanding) * bigEnough;
+    }
+    const onItsFront =
+      smoothstep(-2.4 * frontLength, -1.2 * frontLength, fromCrest) *
+      (1 - smoothstep(0, 0.6 + height, fromCrest));
+    const bore = wave.whiteWater * onItsFront * bigEnough;
+    spot.fallingLip = Math.max(spot.fallingLip, fallingLip);
+    spot.landingLip = Math.max(spot.landingLip, landingLip);
+    spot.bore = Math.max(spot.bore, bore);
+    spot.breakerHeight = Math.max(
+      spot.breakerHeight,
+      breakerHeight * Math.max(fallingLip, landingLip),
+      height * bore,
+    );
   }
 
   // Adds one swell's wave to the surface height `surface` and returns the sum; what it finds of
-  // breaking goes into `spot`. `turns` is the swell's crests gone by here, `fullSize` its size
-  // here before sets. (waves.glsl's waveOfTrain, without the push and the foam.)
+  // breaking goes into `spot`. (waves.glsl's waveOfTrain, without the foam.)
   function addSwell(
     surface: number,
     swell: Swell,
     index: number,
     turns: number,
     fullSize: number,
-    withoutBreaking: boolean,
   ): number {
-    const { th, depth, slowness, depthAtBeach, gate, since0, since1, since2, since3 } = site;
-    const { variety } = swell;
-    const frequency = FULL_TURN / swell.period;
-    const trainPhase = FULL_TURN * (turns - Math.floor(turns) - 0.25);
+    findCrest(swell, turns);
+    findFront(swell, turns, findStage(swell, turns, fullSize));
+    findBreaking(swell, turns);
 
-    const waveSize = sizeOfWave(fullSize, th, turns, variety);
-    const usualSize = usualSizeOfWave(fullSize, turns, variety);
-    const inShallows = 1 - smoothstep(3, 9, depth);
-    const phase = trainPhase + runsAhead() * frequency * (waveSize - usualSize) * inShallows;
-
-    const feltDepth = clamp(depth, 0.12, 6);
-    const shoaling = Math.pow(6 / feltDepth, 0.25);
-    const offshoreHeight = offshoreHeightOf(waveSize);
-    const usualOffshoreHeight = offshoreHeightOf(usualSize);
-    const breakingDepth = breakingDepthOf(offshoreHeight);
-    const usualBreakingDepth = breakingDepthOf(usualOffshoreHeight);
-    const breakerHeight = 0.78 * breakingDepth;
-    const usualBreakerHeight = 0.78 * usualBreakingDepth;
-
-    const lipFallTime = lipFallSeconds(breakerHeight);
-    const sinceBroke = sinceCrossing(since0, since1, since2, since3, breakingDepth);
-    const usualSinceBroke = sinceCrossing(since0, since1, since2, since3, usualBreakingDepth);
-    const stage = stageOf(sinceBroke, lipFallTime);
-    const usualStage = stageOf(usualSinceBroke, lipFallSeconds(usualBreakerHeight));
-    const steepening = steepeningAt(stage);
-
-    const waveNumber = frequency * slowness;
-    const phaseFromCrest =
-      mod(phase - QUARTER_TURN + leanOf(waveNumber) * steepening + HALF_TURN, FULL_TURN) -
-      HALF_TURN;
-    const fromCrest = frontFromCrest(phaseFromCrest, waveNumber);
-    const crestStage = stageOf(sinceBroke + secondsFromCrest(fromCrest, slowness), lipFallTime);
-    const broken = smoothstep(0.95, 1.6, crestStage);
-    const usualBroken = smoothstep(0.95, 1.6, usualStage);
-    const breakingSpan = secondsAStageAfter() / slowness;
-
-    // After breaking: white water that loses height as it crosses the flat, and stands up again
-    // in the shore break until the water is too shallow to carry it.
-    const shoreBreak = 1 - smoothstep(0.35, 1.3, depthAtBeach);
-    const heightLimit = 0.66 * depthAtBeach + 0.04;
-    const deeperThanItBroke = Math.max(feltDepth - 0.6 * breakingDepth, 0);
-    const boreOnFlat =
-      0.05 +
-      0.12 * breakerHeight +
-      0.55 * deeperThanItBroke +
-      0.66 * breakerHeight * (1 - smoothstep(1.5, 6, crestStage));
-    const boreHeight = Math.min(breakerHeight, boreOnFlat * (1 + 2.2 * shoreBreak), heightLimit);
-    const usualDeeperThanItBroke = Math.max(feltDepth - 0.6 * usualBreakingDepth, 0);
-    const usualBoreOnFlat =
-      0.05 +
-      0.12 * usualBreakerHeight +
-      0.55 * usualDeeperThanItBroke +
-      0.5 * usualBreakerHeight * (1 - smoothstep(1.5, 6, usualStage));
-    const usualBoreHeight = Math.min(
-      usualBreakerHeight,
-      usualBoreOnFlat * (1 + 0.8 * shoreBreak),
-      heightLimit,
+    const { depth, depthAtBeach, gate, since0, since1, since2, since3 } = site;
+    const { fromCrest, wavelength, height, halfLength, frontLength, steepened, whiteWater } = wave;
+    const usualSize = usualSizeOfWave(fullSize, turns, swell.variety);
+    const usualBreakingDepth = breakingDepthOf(usualSize);
+    const usualBreakerHeight = breakerHeightOf(usualBreakingDepth);
+    const usualBrokeAgo = sinceCrossing(since0, since1, since2, since3, usualBreakingDepth);
+    const usualBroken = brokenAt(stageOf(usualBrokeAgo, lipFallSeconds(usualBreakerHeight)));
+    const usualWhiteHeight = Math.min(
+      whiteWaterHeight(usualBreakerHeight, usualBrokeAgo),
+      highestCarried(depthAtBeach),
     );
-    const shoaledHeight = Math.min(offshoreHeight * shoaling, breakerHeight * 1.05);
-    const usualShoaledHeight = Math.min(usualOffshoreHeight * shoaling, usualBreakerHeight * 1.05);
-    const height = mix(shoaledHeight, boreHeight, broken) * gate;
-    const usualHeight = mix(usualShoaledHeight, usualBoreHeight, usualBroken) * gate;
+    const usualHeight =
+      mix(shoaledHeight(usualSize, depth, usualBreakerHeight), usualWhiteHeight, usualBroken) *
+      gate;
 
-    // A long round back out at sea; a narrow peak in the shallows; white water once it has broken.
-    const crestNarrowing = 1 + (Math.max(0.55 / waveNumber, 1) - 1) * narrowingAt(stage);
-    const shapePhase =
-      clamp(phaseFromCrest * crestNarrowing, -HALF_TURN, HALF_TURN) +
-      QUARTER_TURN -
-      0.45 * steepening;
-    const sine = 0.5 + 0.5 * Math.sin(shapePhase + 0.45 * steepening * Math.sin(shapePhase));
-    const swellShape = Math.pow(Math.max(sine, 1e-4), 2.4 + 3.6 * steepening);
-    const boreFront = Math.min(0.75, 1.4 * FRONT_WAVE_NUMBER) * (1 - 0.6 * shoreBreak);
-    const steepFront = smoothstep(-0.2 - boreFront, -0.2, fromCrest);
-    const fallingBack = Math.exp(
-      -Math.max(fromCrest, 0) * Math.max(0.6, 0.4 / FRONT_WAVE_NUMBER) * (1 + 0.9 * shoreBreak),
+    const backLength = backLengthOf(halfLength, height, steepened, whiteWater);
+    const reaches = reachOfWave(turns);
+    const stands = height * waveShape(fromCrest, frontLength, backLength) * reaches;
+    standing[index] = stands;
+    return (
+      surface +
+      stands -
+      troughUnder(usualHeight, crestHalfLength(usualHeight, depth, wavelength), wavelength) -
+      suckedDown(fromCrest, height, frontLength, steepened * (1 - whiteWater)) * reaches
     );
-    const boreShape =
-      steepFront *
-      fallingBack *
-      (1 - smoothstep(1.2, 2.2, fromCrest)) *
-      (1 +
-        0.3 * Math.sin(th * 190 + fromCrest * 3 + variety) * Math.sin(th * 67 - trainPhase * 0.5));
-    const shape = mix(swellShape, boreShape, broken);
-    const crestHeight = 0.62 * height * shape;
-    crestHeights[index] = crestHeight;
-    const profileHeight = crestHeight - 0.22 * usualHeight;
-
-    // A wave that meets a sudden shallow throws a lip; one that shoals gently crumbles.
-    const plunging =
-      plungingFor(shoalingSeconds(since0, since1, since2, since3, breakingDepth)) *
-      swell.canPlunge *
-      inBreakerArc(th);
-    const standingUp = withoutBreaking ? 0 : standingUpAt(crestStage) * plunging;
-    const lipFall = clamp(crestStage, 0, 1);
-    const lipLanding =
-      smoothstep(0.9, 1.15, crestStage) * (1 - smoothstep(1.5, 2.4, crestStage)) * plunging;
-    const fromLanding = fromCrest + 0.4;
-    const mound = 0.45 * breakerHeight * lipLanding * Math.exp((-fromLanding * fromLanding) / 0.16);
-    // Standing up: the front as the breaker's own mesh and the sea draw it between them, seen
-    // from above. Its back slopes up to the crest (waves.glsl's slope, without the hollow the sea
-    // leaves under the mesh); ahead of the crest a plain face falls to the foot.
-    const standingHeight = shoaledHeight * gate;
-    const frontHeight = frontStands() * standingHeight;
-    const frontBase = -0.22 * usualHeight - 0.1 * standingHeight;
-    const fromCrestInHeights = fromCrest / (FRONT_WAVE_NUMBER * Math.max(frontHeight, 0.05));
-    const behindCrest = Math.max(fromCrestInHeights, 0);
-    const downBack = Math.max(1 - behindCrest / BACK_LENGTH, 0);
-    const backSlope = downBack * downBack;
-    const backFades = 1 - smoothstep(0.75 * BACK_LENGTH, BACK_LENGTH, behindCrest);
-    const face = 1 - smoothstep(0, FACE_REACHES, -fromCrestInHeights);
-    const frontLift =
-      (frontBase + frontHeight * backSlope * face - profileHeight) *
-      backFades *
-      smoothstep(-2.4, -0.35, fromCrest) *
-      standingUp;
-
-    // What the spray wants to know.
-    const bigEnough = smoothstep(0.03, 0.1, waveSize);
-    const nearTheLip = smoothstep(-1.05, -0.5, fromCrest) * (1 - smoothstep(0.2, 0.55, fromCrest));
-    const fadingOverFlat = Math.exp(-Math.max(stage - 1.6, 0) * breakingSpan * 0.1);
-    spot.fallingLip = Math.max(
-      spot.fallingLip,
-      standingUp * nearTheLip * smoothstep(0.25, 0.9, lipFall) * bigEnough,
-    );
-    spot.landingLip = Math.max(
-      spot.landingLip,
-      lipLanding * Math.exp((-fromLanding * fromLanding) / 0.3) * bigEnough,
-    );
-    spot.bore = Math.max(
-      spot.bore,
-      broken *
-        smoothstep(-0.2 - 1.25 * boreFront, -0.2 - 0.4 * boreFront, fromCrest) *
-        (1 - smoothstep(-0.3, 0.6, fromCrest)) *
-        bigEnough *
-        fadingOverFlat,
-    );
-    spot.breakerHeight = Math.max(
-      spot.breakerHeight,
-      breakerHeight *
-        Math.max(nearTheLip * standingUp, lipLanding, boreShape * broken * fadingOverFlat),
-    );
-
-    return surface + profileHeight + mound + frontLift;
   }
+
+  /** Whether the spot is too far before or behind the crest `findCrest` found for its wave to break on it, however big. */
+  function isClearOfFront(biggest: number): boolean {
+    const highest = Math.max(
+      breakerHeightOf(breakingDepthOf(BIGGEST_OF_A_SWELL * biggest)),
+      HIGHEST_ON_THE_BEACH,
+    );
+    if (wave.fromCrest > 0.6 + 2 * highest) return true;
+    const longestFront = Math.max(wave.wavelength / 6, 0.12 + 0.42 * highest);
+    return wave.fromCrest < -Math.max(2.4 * longestFront, 4 * highest);
+  }
+
+  /** What the spot is like for a wave, but for its depth and the swell's speed there, which are found first. `lookAt` has looked there. */
+  function findSite(x: number, z: number, ground: number, offBeach: number): void {
+    site.followed = read(floorValues, 3);
+    site.depthAtBeach = clamp(-ground, 0.12, 6);
+    site.gate = smoothstep(-1.5, 0.3, offBeach);
+    site.since0 = read(breakValues, 0);
+    site.since1 = read(breakValues, 1);
+    site.since2 = read(breakValues, 2);
+    site.since3 = read(breakValues, 3);
+    const furtherOut = 1 + whiteRunsOn() / Math.max(lengthOfSides(x, z), 1e-3);
+    lookAt(x * furtherOut, z * furtherOut);
+    site.depthForWhite = depthWhiteFeels(site.depth, read(floorValues, 2));
+  }
+
+  /** The share of its open-sea size that a swell has at the spot. */
+  function swellReaching(offBeach: number, th: number): number {
+    return (
+      (1 - smoothstep(meshFadesFrom, meshEnds, island.alongReef(offBeach, th))) *
+      (0.68 + 0.32 * smoothstep(-0.4, 0.8, Math.sin(th))) *
+      island.openSeaAt(th, offBeach)
+    );
+  }
+
+  function forgetBreaking(): void {
+    spot.fallingLip = 0;
+    spot.landingLip = 0;
+    spot.bore = 0;
+    spot.breakerHeight = 0;
+  }
+
+  const strengthOf = (index: number) => (index === 0 ? swellStrengths.x : swellStrengths.y);
+  // Each swell's crests gone by at the spot.
+  const turnsHere = [0, 0];
 
   return {
     spot,
 
-    heightAt(x, z, time, withoutBreaking = false) {
+    heightAt(x, z, time) {
       const th = Math.atan2(z, x);
       const shoreline = island.radius(th);
-      spot.fallingLip = 0;
-      spot.landingLip = 0;
-      spot.bore = 0;
-      spot.breakerHeight = 0;
-      if (Math.hypot(x, z) < shoreline - WAVE_MESH_STARTS_UP_THE_BEACH) {
+      forgetBreaking();
+      if (lengthOfSides(x, z) < shoreline - WAVE_MESH_STARTS_UP_THE_BEACH) {
         spot.runUp = 0;
         spot.groundHeight = island.groundHeight(x, z);
         return level;
       }
 
       const ground = island.shoreHeight(x, z);
-      const offBeach =
-        BEACH_CURVE_LENGTH * (Math.sqrt(Math.max(1 - ground / BEACH_CURVE_DEPTH, 0.04)) - 1);
+      const offBeach = offBeachWhereDeep(-ground);
 
       // The sea floor at the waterline in this direction, which the swash goes by; then here.
       const waterlineX = Math.cos(th) * shoreline;
@@ -370,51 +407,79 @@ export function createWaveModel(
       const delay1 = read(floorValues, 1);
       site.th = th;
       site.depth = read(floorValues, 2);
-      site.slowness = 1 / swellSpeed(site.depth);
-      site.depthAtBeach = clamp(-ground, 0.12, 6);
-      site.gate = smoothstep(-1.5, 0.3, offBeach);
-      site.since0 = read(breakValues, 0);
-      site.since1 = read(breakValues, 1);
-      site.since2 = read(breakValues, 2);
-      site.since3 = read(breakValues, 3);
+      site.speed = swellSpeed(site.depth);
+      findSite(x, z, ground, offBeach);
 
-      const swellStrength =
-        (1 - smoothstep(meshFadesFrom, meshEnds, island.alongReef(offBeach, th))) *
-        (0.68 + 0.32 * smoothstep(-0.4, 0.8, Math.sin(th))) *
-        island.openSeaAt(th, offBeach);
-
+      const swellStrength = swellReaching(offBeach, th);
       let surface = 0;
       let runUp = 0;
       for (let i = 0; i < swells.length; i++) {
         const swell = swells[i];
         const [towardsX, towardsZ] = swell.towards;
-        const fullSize = swell.size * swellStrength * alongShoreSwing(th, time, swell.variety);
+        const fullSize =
+          swell.size * strengthOf(i) * swellStrength * alongShoreSwing(th, time, swell.variety);
         const arrival = (x * towardsX + z * towardsZ) / openSeaSpeed + (i === 0 ? delay0 : delay1);
         const arrivalAtWaterline =
           (waterlineX * towardsX + waterlineZ * towardsZ) / openSeaSpeed +
           (i === 0 ? delayAtWaterline0 : delayAtWaterline1);
         const turns = (time - arrival) / swell.period + 0.5;
-        surface = addSwell(surface, swell, i, turns, fullSize, withoutBreaking);
-        runUp +=
-          swell.runUp *
+        surface = addSwell(surface, swell, i, turns, fullSize);
+        runUp = Math.max(
+          runUp,
           runUpOf(
-            fullSize,
+            swell.runUp * fullSize,
             th,
             (time - arrivalAtWaterline) / swell.period,
             swell.period,
             swell.variety,
-          );
+          ),
+        );
       }
-      surface += 0.9 * crestHeights[0] * crestHeights[1];
-      runUp *= 0.8;
-      surface += 0.2 * runUp * (1 - smoothstep(0, 7, offBeach));
-
-      // A sheet of water lies on the sand where the swash has run up.
-      const film = clamp((runUp - ground) * 0.3, -0.2, 0.1);
-      if (ground > -0.5 && ground + film > surface) surface = ground + film;
+      surface += CROSSING_STANDS * standing[0] * standing[1];
+      surface += SWASH_LIFTS * runUp * (1 - smoothstep(0, SWASH_LIFTS_WITHIN, offBeach));
       spot.runUp = runUp;
       spot.groundHeight = ground;
       return surface;
+    },
+
+    breaksAt(x, z, time) {
+      forgetBreaking();
+      const th = Math.atan2(z, x);
+      if (lengthOfSides(x, z) < island.radius(th) - WAVE_MESH_STARTS_UP_THE_BEACH) return false;
+      lookAt(x, z);
+      site.th = th;
+      site.depth = read(floorValues, 2);
+      site.speed = swellSpeed(site.depth);
+      let isByAFront = false;
+      for (let i = 0; i < swells.length; i++) {
+        const swell = swells[i];
+        const [towardsX, towardsZ] = swell.towards;
+        const arrival = (x * towardsX + z * towardsZ) / openSeaSpeed + read(floorValues, i);
+        const turns = (time - arrival) / swell.period + 0.5;
+        findCrest(swell, turns);
+        const isClear = isClearOfFront(swell.size * strengthOf(i));
+        turnsHere[i] = isClear ? NaN : turns;
+        isByAFront ||= !isClear;
+      }
+      if (!isByAFront) return false;
+
+      const ground = island.shoreHeight(x, z);
+      const offBeach = offBeachWhereDeep(-ground);
+      findSite(x, z, ground, offBeach);
+      const swellStrength = swellReaching(offBeach, th);
+      for (let i = 0; i < swells.length; i++) {
+        const turns = turnsHere[i];
+        if (Number.isNaN(turns)) continue;
+        const swell = swells[i];
+        const fullSize =
+          swell.size * strengthOf(i) * swellStrength * alongShoreSwing(th, time, swell.variety);
+        findCrest(swell, turns);
+        const waveSize = findStage(swell, turns, fullSize);
+        if (wave.crestStage <= NOTHING_BREAKS_BEFORE_STAGE) continue;
+        findFront(swell, turns, waveSize);
+        findBreaking(swell, turns);
+      }
+      return spot.fallingLip > 0 || spot.landingLip > 0 || spot.bore > 0;
     },
   };
 }

@@ -1,4 +1,5 @@
 import { A_PAUSE } from './frame-meter';
+import { lengthOfSides } from './maths';
 
 // The frames of some seconds kept one by one, and put into words: which came late, and what the
 // late ones kept time with. On Ryan's phone the frame rate "dips cyclically" chest deep near the
@@ -53,7 +54,7 @@ export interface FrameRecording {
 const SECONDS_AS_THINGS_STAND = 24;
 const SECONDS_BEFORE = 1;
 // Under each condition: long enough to tell a frame in ten late from one in four, short enough
-// that six of them are done before the phone's screen goes dark. The shaders a condition has
+// that eight of them are done before the phone's screen goes dark. The shaders a condition has
 // built anew are given time to be built before its frames count.
 const SECONDS_UNDER_EACH = 4.5;
 const SECONDS_BEFORE_EACH = 1.2;
@@ -82,8 +83,8 @@ const VIEW_CHANGED_FROM = 0.05;
 
 const NAME_WIDTH = 9;
 const row = (name: string, marks: string[]): string => name.padEnd(NAME_WIDTH) + marks.join('');
-// (a condition's line fits the phone's panel: 22 letters for its name and 6 for each number)
-const CONDITION_WIDTH = 22;
+// (a condition's line fits the phone's panel, 51 letters across: 21 for its name and 6 for each number)
+const CONDITION_WIDTH = 21;
 const columns = (name: string, ...numbers: string[]): string =>
   name.padEnd(CONDITION_WIDTH) + numbers.map((number) => number.padStart(6)).join('');
 const milliseconds = (seconds: number): string => (seconds * 1000).toFixed(1);
@@ -287,22 +288,25 @@ export function createFrameRecording(): FrameRecording {
     const framesOf = new Array<number>(legs.length).fill(0);
     const secondsOf = new Array<number>(legs.length).fill(0);
     const lateOf = new Array<number>(legs.length).fill(0);
+    const programOf = new Array<number>(legs.length).fill(0);
     for (let frame = 0; frame < frames; frame++) {
       framesOf[legOf[frame]]++;
       secondsOf[legOf[frame]] += waits[frame];
+      programOf[legOf[frame]] += programs[frame];
       if (isLate(frame)) lateOf[legOf[frame]]++;
     }
     const builtWithin = legs.reduce((sum, _, index) => sum + shadersBuiltWithin[index], 0);
     return [
       `THE FRAMES UNDER EACH IN TURN, ${SECONDS_UNDER_EACH} s each, the panel shut · a refresh is ${milliseconds(refresh)} ms`,
-      'frames a second; late frames in 100; milliseconds a frame; shaders built anew for it',
-      columns('', 'a sec', 'late', 'ms', 'built'),
+      'frames a second; late frames in 100; milliseconds a frame, and of the program; shaders built anew for it',
+      columns('', 'a sec', 'late', 'ms', 'prog', 'built'),
       ...legs.map(({ name }, index) =>
         columns(
           name,
           (framesOf[index] / secondsOf[index]).toFixed(1),
           inAHundred(lateOf[index], framesOf[index]),
           milliseconds(secondsOf[index] / framesOf[index]),
+          milliseconds(programOf[index] / framesOf[index]),
           shadersBuiltBefore[index].toFixed(0),
         ),
       ),
@@ -372,8 +376,10 @@ export function createFrameRecording(): FrameRecording {
     },
 
     beginUnderEach(conditions, done) {
+      if (conditions.length > MOST_CONDITIONS)
+        throw new Error(`No more than ${MOST_CONDITIONS} conditions can be recorded in turn.`);
       beginLegs(
-        conditions.slice(0, MOST_CONDITIONS).map(({ name, set }) => ({
+        conditions.map(({ name, set }) => ({
           name,
           set,
           seconds: SECONDS_UNDER_EACH,
@@ -410,7 +416,7 @@ export function createFrameRecording(): FrameRecording {
       }
       furthestMoved = Math.max(
         furthestMoved,
-        Math.hypot(frame.eye.x - firstEye.x, frame.eye.y - firstEye.y, frame.eye.z - firstEye.z),
+        lengthOfSides(frame.eye.x - firstEye.x, frame.eye.y - firstEye.y, frame.eye.z - firstEye.z),
       );
       leastAlike = Math.min(
         leastAlike,

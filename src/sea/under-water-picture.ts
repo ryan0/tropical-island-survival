@@ -2,13 +2,17 @@ import {
   Box3,
   InstancedMesh,
   type BufferAttribute,
+  Color,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Matrix4,
+  MirroredRepeatWrapping,
   Mesh,
   PlaneGeometry,
   RGBAFormat,
   ShaderMaterial,
   Vector2,
+  WebGLMultisampleRenderTarget,
   WebGLRenderTarget,
   type Material,
   type Object3D,
@@ -19,6 +23,7 @@ import {
 import type { SharedUniforms } from '../core/shared-uniforms';
 import type { Terrain } from '../world/terrain';
 import { seaConfig } from './sea-config';
+import { projectionAcross } from './sea-in-view';
 import type { SeaReach } from './sea-reach';
 import type { IntoSeaPicture } from './water-as-fog';
 import type { WaterMaterials } from './water-materials';
@@ -67,6 +72,8 @@ const HEIGHT_IN_MATRIX = 13;
 const Z_IN_MATRIX = 14;
 const NUMBERS_IN_A_MATRIX = 16;
 
+const NOTHING_THERE = new Color(0);
+
 type InstancesInASquare = Pick<InstancedMesh, 'geometry' | 'instanceMatrix' | 'count' | 'position'>;
 
 export interface UnderWaterPictureDependencies {
@@ -85,6 +92,8 @@ export interface UnderWaterPictureDependencies {
 export interface UnderWaterPictureFrame {
   isCameraUnderWater: boolean;
   isSeaDrained: boolean;
+  /** Which part of the view's width any of the sea shows in (sea-in-view.ts): elsewhere nothing under it does. */
+  seaShows: { readonly from: number; readonly to: number };
   /**
    * How far the waves an eye afloat rides have lifted it, in metres: nought for an eye that
    * stands or flies.
@@ -111,6 +120,9 @@ export interface UnderWaterPicture {
    */
   readonly hasSofterCopies: boolean;
   keepSofterCopies(areKept: boolean): void;
+  /** A cost switch: whether the edges of what is drawn into the picture are smoothed. */
+  readonly hasSmoothEdges: boolean;
+  smoothEdges(areSmooth: boolean): void;
   /**
    * A cost switch: whether what the sea's surface always covers is drawn onto the screen as well
    * as into the picture, as everything under the sea once was.
@@ -126,6 +138,30 @@ export interface UnderWaterPicture {
  */
 export function staysUnderTheSea(thing: Object3D): void {
   thing.userData.staysUnderTheSea = true;
+}
+
+/**
+ * Says of a thing that moves that it keeps to the land: it is not drawn into the picture, and not
+ * at all for an eye under the water.
+ */
+export function staysOnLand(thing: Object3D): void {
+  thing.userData.staysOnLand = true;
+}
+
+/**
+ * Has what a material draws coloured at a point inside each of its triangles, and never past their
+ * edges. (A dot that a triangle only touches is otherwise coloured as the triangle would be at the
+ * dot's middle, were it so large. The picture's dots are larger than many a coral's branch, and what
+ * was worked out far off such a branch's end sparkled: with its edges smoothed, the picture flickered
+ * as much as without. tools/three-patches-plugin.ts does what is asked for here. Not for the
+ * ground or the water, which tell which way they face from one dot to the next.)
+ */
+function colourInsideEdges(material: Material | Material[]): void {
+  for (const each of Array.isArray(material) ? material : [material]) {
+    if (each.defines?.COLOURED_INSIDE_EDGES !== undefined) continue;
+    each.defines = { ...each.defines, COLOURED_INSIDE_EDGES: '' };
+    each.needsUpdate = true;
+  }
 }
 
 function takesNoFog(material: Material | Material[]): boolean {
@@ -232,20 +268,34 @@ export function createUnderWaterPicture(
   // made every frame, whether or not any is read: a picture that is to have copies and has none
   // reads as nothing at all, and the sea lost its floor.
   const hasSofterCopies = canPictureBeSoftened(renderer);
-  const picture = new WebGLRenderTarget(1, 1, {
-    format: RGBAFormat,
-    minFilter: hasSofterCopies ? LinearMipmapLinearFilter : LinearFilter,
-    magFilter: LinearFilter,
-    generateMipmaps: hasSofterCopies,
-    depthBuffer: true,
-    // (Asked for only for what comes with it: a depth of 24 bits. A picture with no stencil gets
-    // a depth of 16, which from 40 m up cannot tell a coral head's top from the floor a metre
-    // under it: from the air the heads were drawn in stripes of themselves and the floor.)
-    stencilBuffer: true,
-  });
-  // (Drawn as the screen is, so that every material is compiled once for both.)
-  picture.texture.encoding = renderer.outputEncoding;
-  uniforms.uUnderWaterPicture.value = picture.texture;
+  function makePicture(hasSmoothEdges: boolean): WebGLRenderTarget {
+    const Picture = hasSmoothEdges ? WebGLMultisampleRenderTarget : WebGLRenderTarget;
+    const made = new Picture(1, 1, {
+      format: RGBAFormat,
+      minFilter: areSofterCopiesKept ? LinearMipmapLinearFilter : LinearFilter,
+      magFilter: LinearFilter,
+      generateMipmaps: areSofterCopiesKept,
+      depthBuffer: true,
+      // (Asked for only for what comes with it: a depth of 24 bits. A picture with no stencil gets
+      // a depth of 16, which from 40 m up cannot tell a coral head's top from the floor a metre
+      // under it: from the air the heads were drawn in stripes of themselves and the floor.)
+      stencilBuffer: true,
+    });
+    if (made instanceof WebGLMultisampleRenderTarget) made.samples = config.samples;
+    // (Drawn as the screen is, so that every material is compiled once for both.)
+    made.texture.encoding = renderer.outputEncoding;
+    // (Water a wave has lifted reads the floor a little below itself, and at the foot of the screen
+    // that is outside the picture: held at its last row, the foam on the sand ran down there in
+    // stripes. Only WebGL 2 can turn a picture back at its edge that is no power of two across.)
+    if (renderer.capabilities.isWebGL2) {
+      made.texture.wrapS = made.texture.wrapT = MirroredRepeatWrapping;
+    }
+    uniforms.uUnderWaterPicture.value = made.texture;
+    return made;
+  }
+  let areSofterCopiesKept = hasSofterCopies;
+  let areEdgesSmooth = renderer.capabilities.isWebGL2;
+  let picture = makePicture(areEdgesSmooth);
   camera.layers.enable(NOT_IN_PICTURE);
   camera.layers.enable(CLEAR_OF_SEA);
 
@@ -261,7 +311,7 @@ export function createUnderWaterPicture(
   };
 
   const screen = new Vector2();
-  let areSofterCopiesKept = hasSofterCopies;
+  const wholeView = new Matrix4();
   let smearingWithCopies = uniforms.uSmearingShare.value;
   let isCoveredDrawnTwice = false;
 
@@ -326,6 +376,15 @@ export function createUnderWaterPicture(
       }
     },
 
+    get hasSmoothEdges() {
+      return areEdgesSmooth;
+    },
+    smoothEdges(areSmooth) {
+      areEdgesSmooth = areSmooth && renderer.capabilities.isWebGL2;
+      picture.dispose();
+      picture = makePicture(areEdgesSmooth);
+    },
+
     get isCoveredDrawnTwice() {
       return isCoveredDrawnTwice;
     },
@@ -342,11 +401,12 @@ export function createUnderWaterPicture(
         const isSquareOfInstances = thing instanceof InstancedMesh && !thing.matrixAutoUpdate;
         const mayStandAt = comeAndGo.get(thing);
         const isClear =
-          mayStandAt !== undefined
+          thing.userData.staysOnLand === true ||
+          (mayStandAt !== undefined
             ? areAllPlacesClearOfSea(mayStandAt, seaLevel, seaReach)
             : isSquareOfInstances
               ? areAllClearOfSea(thing, seaLevel, seaReach)
-              : isClearOfSea(thing, seaLevel);
+              : isClearOfSea(thing, seaLevel));
         if (takesNoFog(thing.material)) {
           thing.layers.set(NOT_IN_PICTURE);
         } else if (isClear) {
@@ -358,11 +418,12 @@ export function createUnderWaterPicture(
             areAllAlwaysUnderSea(thing, seaLevel, seaReach))
         ) {
           thing.layers.set(ONLY_IN_PICTURE);
+          colourInsideEdges(thing.material);
         }
       });
     },
 
-    update({ isCameraUnderWater, isSeaDrained, eyeLiftedByWaves }) {
+    update({ isCameraUnderWater, isSeaDrained, seaShows, eyeLiftedByWaves }) {
       const eyeOverSea = camera.position.y - uniforms.uSeaLevel.value;
       // The raising is worked out for a flat sea. A swimmer whom a wave lifts is lifted with the
       // water round him, so for him that sea lies as far under his eye as before, and the floor
@@ -377,10 +438,18 @@ export function createUnderWaterPicture(
       if (isLandLeftOut) camera.layers.disable(CLEAR_OF_SEA);
       else camera.layers.enable(CLEAR_OF_SEA);
 
+      if (seaShows.from >= seaShows.to) {
+        waterMaterials.show(false);
+        drawWhatSeaCovers(false);
+        // (there is no picture to show through a crack, and no sea to have one)
+        backing.visible = false;
+        return;
+      }
       const isDrawn = !isCameraUnderWater && !isSeaDrained;
       uniforms.uPictureDrawn.value = isDrawn ? 1 : 0;
       // (With no picture, the screen is all there is to draw what is under the sea.)
       drawWhatSeaCovers(true);
+      waterMaterials.show(!isSeaDrained);
       if (!isDrawn) return;
 
       renderer.getDrawingBufferSize(screen);
@@ -398,17 +467,29 @@ export function createUnderWaterPicture(
       const shadowsAreDue = renderer.shadowMap.needsUpdate;
       renderer.shadowMap.needsUpdate = false;
       // (Nothing there is as good as the deepest water: the surface hides it.)
-      const clearAlpha = renderer.getClearAlpha();
-      renderer.setClearAlpha(1);
+      renderer.setClearColor(NOTHING_THERE, 1);
       waterMaterials.show(false);
       intoSeaPicture.begin(eyeOverSea, eyeOverRaisingLevel, uniforms.uRaisingShare.value);
       camera.layers.disable(NOT_IN_PICTURE);
       camera.layers.disable(CLEAR_OF_SEA);
       ground.drawWhatSeaReaches(camera.position);
+      // (Only the part of it that will be read, by the camera's view of that part alone, so that three.js
+      // leaves out what lies to either side.)
+      const firstColumn = Math.floor(seaShows.from * width);
+      const columns = Math.ceil(seaShows.to * width) - firstColumn;
+      picture.viewport.set(firstColumn, 0, columns, height);
+      wholeView.copy(camera.projectionMatrix);
+      projectionAcross(
+        wholeView,
+        firstColumn / width,
+        (firstColumn + columns) / width,
+        camera.projectionMatrix,
+      );
       renderer.setRenderTarget(picture);
 
       renderer.render(scene, camera);
 
+      camera.projectionMatrix.copy(wholeView);
       renderer.setRenderTarget(null);
       camera.layers.enable(NOT_IN_PICTURE);
       camera.layers.enable(CLEAR_OF_SEA);
@@ -422,7 +503,6 @@ export function createUnderWaterPicture(
       backing.updateMatrixWorld();
       intoSeaPicture.end();
       waterMaterials.show(true);
-      renderer.setClearAlpha(clearAlpha);
       renderer.shadowMap.needsUpdate = shadowsAreDue;
     },
   };

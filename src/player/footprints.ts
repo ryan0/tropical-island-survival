@@ -13,6 +13,7 @@ import type { WaveModel } from '../sea/wave-model';
 import type { GroundHeight } from '../world/landmarks';
 import type { Player } from './player';
 import { playerConfig } from './player-config';
+import { lengthOfSides } from '../core/maths';
 
 export interface FootprintsDependencies {
   scene: Scene;
@@ -114,7 +115,7 @@ export function createFootprints(dependencies: FootprintsDependencies): Footprin
     update(time) {
       const stepX = position.x - lastStride.x;
       const stepZ = position.z - lastStride.z;
-      const stepLength = Math.hypot(stepX, stepZ);
+      const stepLength = lengthOfSides(stepX, stepZ);
       if (stepLength > config.stride) {
         lastStride.x = position.x;
         lastStride.z = position.z;

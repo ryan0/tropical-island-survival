@@ -56,9 +56,10 @@ export interface TrunkDetail {
   oldFrondStubs: number;
 }
 
-/** A tier of fronds: how steeply they stand out from the crown, how big and what colour they are. */
+/** A tier of fronds: how steeply they stand out from the crown, how much they arch, how big and what colour they are. */
 export interface FrondTier {
   pitch: number;
+  arch: Spread;
   size: number;
   tint: Rgb;
 }
@@ -93,6 +94,12 @@ export const palmsConfig = {
   noneUnderGrove: 0.25,
   saltFront: 5,
   shareInSaltFront: 0.4,
+
+  /**
+   * Of the palms of home's own shore, this share are left standing in a gap between two stands
+   * (islet-zones.ts, `palmStand`), where the broadleaved trees take their place.
+   */
+  shareInAGap: 0.35,
 
   /** Ground lower than this is the edge of the beach. */
   beachBelow: 2.7,
@@ -161,6 +168,21 @@ export const palmsConfig = {
       frondSize: 1.15,
     },
   } satisfies Record<TrunkKind, TrunkConfig>,
+  /**
+   * A palm's age, by its own spot. A coconut's crown is full grown in its first few years and its
+   * trunk goes on for eighty: so an old palm is a taller trunk under the same crown, and the crown
+   * follows the palm's size only so far (`crownFollowsSize`: 1 is as much as its trunk does, 0 not
+   * at all). `share` of them are old, their trunks drawn out by `taller` and their crowns a little
+   * worn; the rest are drawn out by less. (Every palm of the home shore had the one height for its
+   * crown, crowns growing with their trunks: from the sea "a picket row", each a large mop on a
+   * short post, where a photographed shore has a few old palms standing out over the rest.)
+   */
+  ages: {
+    crownFollowsSize: 0.45,
+    share: 0.2,
+    old: { taller: { from: 1.55, range: 0.5 }, crown: 0.88 },
+    others: { taller: { from: 1.02, range: 0.34 }, crown: 1 },
+  },
   /** A trunk's thickness where it enters the ground, from its middle, for a palm of size 1 (m): the ground is marked by it (tree-cover-map.ts). */
   footRadius: 0.48,
   /**
@@ -242,10 +264,15 @@ export const palmsConfig = {
     timesRound: 8,
     tone: [0.76, 0.75, 0.74],
     /**
+     * How much of the lamp's light the sand throws back up on a trunk (bark-laying.ts). Without
+     * it a trunk's shaded side was 33 39 45, where photographs of palms on sand have 55 to 105.
+     */
+    offTheGround: [0.19, 0.175, 0.135],
+    /**
      * The picture read again broadly (so many times its usual laying, along and round) and
      * blurred, for the trunk's lighter and darker stretches, mixed in by its share.
      */
-    broad: { along: 0.23, round: 0.4, share: 0.85 },
+    broad: { along: 0.23, round: 0.4, blurred: 5, share: 0.85 },
     /** The rings are moved along the trunk by up to this share of the picture's length, over so much of it. */
     ringsVary: { by: 0.25, over: 0.8 },
     /**
@@ -334,26 +361,33 @@ export const palmsConfig = {
      * home beach are what it is known by.
      */
     fromThePalmsStream: 20,
-    /** Frond by frond, they wind this many times round the crown. */
-    turnsRound: 3,
+    /**
+     * From each frond to the next older, so far round the crown (radians): the golden angle, as a
+     * coconut's leaves come. (Evenly wound, each tier's fronds lay to two sides only, and a crown
+     * against the sky was a pair of wings with a notch between them.)
+     */
+    fromLeafToLeaf: 2.4,
     /** They spring from this far below the top of the trunk. */
     belowTop: 0.05,
     length: 5.2,
     halfWidth: 1.25,
     /** A frond's strip is made of this many pieces along its length, and fewer further away. */
     pieces: 9,
-    piecesFromAfar: 4,
-    /** And fewer yet across the lagoon, and in every palm's shadow: a frond is an arc of three straight pieces there. */
-    piecesAcrossTheLagoon: 3,
+    piecesFromAfar: 6,
+    /** And fewer yet across the lagoon, and in every palm's shadow. (Of three pieces, a frond against the sky was bent like a knee.) */
+    piecesAcrossTheLagoon: 4,
+    piecesOnTheFarShore: 2,
     /**
      * Four tiers, frond by frond in turn: a spear and young fronds standing up, bright; the
-     * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk.
+     * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk. `arch` is
+     * how much of the strip's own bend a frond has: a young one stands nearly straight. (All bent
+     * alike, none stood: in photographs a sheaf of them tops every crown.)
      */
     tiers: [
-      { pitch: 0.95, size: 0.86, tint: [1.07, 1.08, 0.82] },
-      { pitch: 0.48, size: 1, tint: [1.01, 1, 0.84] },
-      { pitch: 0.05, size: 1, tint: [1.01, 1, 0.84] },
-      { pitch: -0.5, size: 0.86, tint: [1.07, 0.98, 0.76] },
+      { pitch: 1.18, arch: { from: 0.28, range: 0.3 }, size: 0.8, tint: [1.12, 1.1, 0.9] },
+      { pitch: 0.7, arch: { from: 0.5, range: 0.36 }, size: 1, tint: [1.02, 1.01, 0.87] },
+      { pitch: 0.2, arch: { from: 0.58, range: 0.42 }, size: 1, tint: [1.01, 1, 0.84] },
+      { pitch: -0.42, arch: { from: 0.66, range: 0.5 }, size: 0.88, tint: [1.02, 0.97, 0.78] },
     ] satisfies readonly FrondTier[],
     /**
      * On this share of palms every other old frond is dead: grey-brown, hanging down against
@@ -371,9 +405,16 @@ export const palmsConfig = {
     /** ...and turned round the crown by up to this more. */
     turnSpread: 0.6,
     size: { from: 0.82, range: 0.36 },
-    /** How much more or less a frond arches than the strip's own shape. */
-    arch: { from: 0.72, range: 0.56 },
-    brightness: { from: 0.8, range: 0.32 },
+    brightness: { from: 0.73, range: 0.31 },
+    /**
+     * A frond is drawn as a strip, and its leaflets hang from it every way: how far the sun comes
+     * round a strip turned from it, and the share of the sun's light that reaches one in the shade
+     * of the others (leaf-light.ts, `inShadeOfLeaves`). By where the strip faces alone, the fronds
+     * that stand up in the crown's middle had no sun at noon on either side, and were a black
+     * wedge against the sky.
+     */
+    sunComesRound: 0.2,
+    lightInItsShade: 0.1,
     /**
      * How light a frond is at its foot, in the crown's heart, and how far along it (0 to 1) the shade
      * of the heart reaches. In nine photographs a crown's darkest third is 0.36 as light as its
@@ -389,7 +430,7 @@ export const palmsConfig = {
     fromPalmToPalm: {
       droop: 0.34,
       deepGreen: [0.98, 0.945, 1.015],
-      yellowGreen: [1.2, 1.015, 0.865],
+      yellowGreen: [1.11, 1.01, 0.9],
       thinCrowns: 0.3,
       lostFromAThinCrown: 0.3,
     },
@@ -458,13 +499,8 @@ export const palmsConfig = {
   /** Palms are drawn with their simpler shapes from this distance on, and their fronds simpler yet from the second. */
   simplerBeyond: 31,
   acrossTheLagoonBeyond: 75,
+  /** And simplest from here on, where a frond is some 25 dots of a phone's screen long. */
+  onTheFarShoreBeyond: 150,
   /** A trunk is drawn with its shape for close up within this far: far enough that the change of outline is small. */
   closeUpWithin: 9,
-  /**
-   * (Small squares, so that few crowns are drawn with their full shapes beyond the distance those
-   * are for. The trunks' are larger: each of their four kinds is a draw of its own in every square,
-   * and a trunk is a tenth of its crown's triangles.)
-   */
-  cellSize: 16,
-  trunksCellSize: 22,
 } as const;

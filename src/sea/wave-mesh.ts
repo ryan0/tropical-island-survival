@@ -7,14 +7,13 @@ import {
   type Scene,
   type ShaderMaterial,
 } from 'three';
-import { FULL_TURN, smoothstep } from '../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import type { IslandShape } from '../world/island-shape';
 import { waterConfig } from './water-config';
 import type { WaterSheet } from './water-materials';
 import { createWaterStrip, rowsThroughStretches, type WaterStrip } from './water-strip';
 
-// The wave mesh: a ring of water hugging the atoll, from 9 m up the ocean beach out past the reef's
-// drop-off. Rows are lines of equal distance along the reef; columns fan out round the atoll. Its
+// The wave mesh: a ring of water hugging the atoll, from 9 m up the ocean beach out into the open sea. Rows are lines of equal distance along the reef; columns fan out round the atoll. Its
 // vertex shader is the most expensive thing in the scene, so the ring is cut into tiles: round the
 // atoll into sectors, and each sector across, where the reef's zones meet. A tile out of view is
 // not drawn at all, and each exists at three levels of detail, chosen by how near it is to the
@@ -55,9 +54,10 @@ const NOT_SHOWN = -1;
 /** The distance off the beach of each row, from the open sea inwards. */
 function rowDistances(): number[] {
   const { rows } = config;
-  const { openSea } = rows;
+  const { openSea, farOut } = rows;
   const distances: number[] = [];
   let distance: number = rows.outerEdge;
+  for (; distance > farOut.to; distance -= farOut.spacing) distances.push(distance);
   let spacing: number = openSea.firstSpacing;
   while (distance > rows.stretchesFrom) {
     distances.push(distance);
@@ -92,11 +92,6 @@ function columnDirections(): Float32Array {
   return directions;
 }
 
-/** Every `stride`-th item, and always the last, so that neighbouring pieces still meet. */
-function everyNth(items: readonly number[], stride: number): number[] {
-  return items.filter((_, i) => i % stride === 0 || i === items.length - 1);
-}
-
 function detailLevel(distance: number): number {
   if (distance < config.finestDetailWithin) return 0;
   return distance < config.middleDetailWithin ? 1 : 2;
@@ -105,15 +100,23 @@ function detailLevel(distance: number): number {
 export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDependencies): WaveMesh {
   const group = new Group();
   const material = createMaterial('wave mesh');
+  const materialFarOut = createMaterial('open sea');
   const probeBall = new Sphere(new Vector3(), config.probeRadius);
   scene.add(group);
 
-  /** One piece of the ring: the given columns by the given rows. */
-  function addPiece(directions: readonly number[], distances: readonly number[]): WaterStrip {
+  /** One piece of the ring: the given columns by the given rows, inside it only every so many of each. */
+  function addPiece(
+    directions: readonly number[],
+    distances: readonly number[],
+    every: { columns: number; rows: number },
+    pieceMaterial: ShaderMaterial,
+  ): WaterStrip {
     const piece = createWaterStrip(
       {
         across: directions.length,
         down: distances.length,
+        everyColumn: every.columns,
+        everyRow: every.rows,
         pointAt(column, row) {
           const direction = directions[column];
           const r = island.radius(direction) + island.offshoreOfReef(distances[row], direction);
@@ -122,10 +125,9 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
         height: 0,
         roomForWaves: ROOM_FOR_WAVES,
       },
-      material,
+      pieceMaterial,
     );
-    // With the far sea: before the lagoon shore band, what hangs in the water under it and the spray.
-    piece.mesh.renderOrder = 5;
+    piece.mesh.renderOrder = waterConfig.drawnBeforeLand.waveMesh;
     group.add(piece.mesh);
     return piece;
   }
@@ -167,15 +169,16 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
   function distanceFromNearestProbe(tile: Tile, eye: Vector3): number {
     let nearest = Infinity;
     for (const probe of tile.probes) {
-      nearest = Math.min(nearest, Math.hypot(eye.x - probe.x, eye.z - probe.z));
+      nearest = Math.min(nearest, lengthOfSides(eye.x - probe.x, eye.z - probe.z));
     }
     // (the probes are at sea level, so the eye's height is its height above them)
-    return Math.hypot(nearest, eye.y);
+    return lengthOfSides(nearest, eye.y);
   }
 
   const distances = rowDistances();
   const directions = columnDirections();
-  // The rows the tiles of a sector end at, from the open sea inwards. Neighbours share a row.
+  // The rows the tiles of a sector end at, from the open sea inwards. Tiles meet and do not lap: where one lay over
+  // the next at the same height, now the one was in front and now the other, and from high up the joins flickered.
   const firstRowWithin = (along: number) => distances.findIndex((distance) => distance <= along);
   const cuts = [0, ...config.cutAcrossAt.map(firstRowWithin), distances.length - 1];
   const columnsPerSector = config.columns / config.sectors;
@@ -186,8 +189,9 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
     const sectorDirections = Array.from(directions.subarray(first, first + columnsPerSector + 1));
     for (let cut = 0; cut < cuts.length - 1; cut++) {
       const tileDistances = distances.slice(cuts[cut], cuts[cut + 1] + 1);
-      const pieces = config.detailStrides.map((stride) =>
-        addPiece(everyNth(sectorDirections, stride), everyNth(tileDistances, stride)),
+      const isFarOut = cut === 0;
+      const pieces = (isFarOut ? config.detailFarOut : config.detail).map((every) =>
+        addPiece(sectorDirections, tileDistances, every, isFarOut ? materialFarOut : material),
       );
       tiles.push({
         levels: pieces.map((piece) => piece.mesh),

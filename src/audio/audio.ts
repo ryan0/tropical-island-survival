@@ -1,3 +1,4 @@
+import type { SurfHeard } from '../sea/surf-heard';
 import { audioConfig } from './audio-config';
 
 export type SoundState = 'on' | 'off' | 'unavailable';
@@ -5,17 +6,25 @@ export type SoundState = 'on' | 'off' | 'unavailable';
 export interface Audio {
   /** Switches the sound on or off. The first call builds it: a browser allows that only in a tap. */
   toggle: () => SoundState;
-  /** `breaking` is how much surf is breaking near the camera, from 0 to 1. */
-  setSurfBreaking: (breaking: number) => void;
+  /** What reaches the player of the waves that are breaking near by. */
+  hearSurf: (surf: Readonly<SurfHeard>) => void;
   /** `night` is 0 by day and 1 at night. */
   update(night: number): void;
+}
+
+/** What the waves change in the surf's sound. */
+interface SurfSound {
+  roarFilter: BiquadFilterNode;
+  roar: GainNode;
+  thump: GainNode;
+  hiss: GainNode;
 }
 
 interface Sound {
   context: AudioContext;
   /** Everything passes through this on its way out; it fades the sound in and out. */
   master: GainNode;
-  surf: GainNode;
+  surf: SurfSound;
   crickets: GainNode;
 }
 
@@ -32,48 +41,73 @@ function createContext(): AudioContext {
   return new Context();
 }
 
-function createNoise(context: AudioContext): AudioBuffer {
-  const { noiseSeconds, noiseChange, noiseLoudness } = audioConfig.surf;
-  const length = context.sampleRate * noiseSeconds;
+/** Noise in which each sample keeps so much of the one before: change 1 is all hiss, near 0 a deep rumble. */
+function createNoise(context: AudioContext, change: number, loudness: number): AudioBuffer {
+  const length = context.sampleRate * audioConfig.surf.noiseSeconds;
   const buffer = context.createBuffer(1, length, context.sampleRate);
   const samples = buffer.getChannelData(0);
   let value = 0;
   for (let i = 0; i < length; i++) {
-    value = value * (1 - noiseChange) + (Math.random() * 2 - 1) * noiseChange;
-    samples[i] = value * noiseLoudness;
+    value = value * (1 - change) + (Math.random() * 2 - 1) * change;
+    samples[i] = value * loudness;
   }
   return buffer;
 }
 
-/** Returns the gain that sets how loud the surf is. */
-function createSurf(context: AudioContext, output: AudioNode): GainNode {
-  const config = audioConfig.surf;
+function playRoundAndRound(context: AudioContext, buffer: AudioBuffer): AudioBufferSourceNode {
   const noise = context.createBufferSource();
-  noise.buffer = createNoise(context);
+  noise.buffer = buffer;
   noise.loop = true;
+  noise.start();
+  return noise;
+}
+
+function createFilter(
+  context: AudioContext,
+  type: BiquadFilterType,
+  hertz: number,
+): BiquadFilterNode {
   const filter = context.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = config.filterHertz;
-  const loudness = context.createGain();
-  loudness.gain.value = config.loudnessAtStart;
+  filter.type = type;
+  filter.frequency.value = hertz;
+  return filter;
+}
+
+function createGain(context: AudioContext, loudness: number): GainNode {
+  const gain = context.createGain();
+  gain.gain.value = loudness;
+  return gain;
+}
+
+/** The surf, with no wave breaking near by yet. */
+function createSurf(context: AudioContext, output: AudioNode): SurfSound {
+  const { noiseChange, noiseLoudness, roar, farSwell, thump, hiss } = audioConfig.surf;
+  const deepNoise = playRoundAndRound(context, createNoise(context, noiseChange, noiseLoudness));
+  const whiteNoise = playRoundAndRound(context, createNoise(context, 1, 1));
+
+  const roarFilter = createFilter(context, 'lowpass', roar.passesBelowHertz);
+  const roarLoudness = createGain(context, roar.loudnessAlways);
+  deepNoise.connect(roarFilter).connect(roarLoudness).connect(output);
 
   const swell = context.createOscillator();
-  swell.frequency.value = config.swellRadiansPerSecond / (2 * Math.PI);
-  const swellInLoudness = context.createGain();
-  swellInLoudness.gain.value = config.swellInLoudness;
-  swell.connect(swellInLoudness);
-  swellInLoudness.connect(loudness.gain);
-  const swellInFilter = context.createGain();
-  swellInFilter.gain.value = config.swellInFilterHertz;
-  swell.connect(swellInFilter);
-  swellInFilter.connect(filter.frequency);
-
-  noise.connect(filter);
-  filter.connect(loudness);
-  loudness.connect(output);
-  noise.start();
+  swell.frequency.value = farSwell.radiansPerSecond / (2 * Math.PI);
+  swell.connect(createGain(context, farSwell.inLoudness)).connect(roarLoudness.gain);
   swell.start();
-  return loudness;
+
+  const thumpLoudness = createGain(context, 0);
+  deepNoise
+    .connect(createFilter(context, 'lowpass', thump.passesBelowHertz))
+    .connect(thumpLoudness)
+    .connect(output);
+
+  const hissLoudness = createGain(context, 0);
+  whiteNoise
+    .connect(createFilter(context, 'highpass', hiss.passesAboveHertz))
+    .connect(createFilter(context, 'lowpass', hiss.passesBelowHertz))
+    .connect(hissLoudness)
+    .connect(output);
+
+  return { roarFilter, roar: roarLoudness, thump: thumpLoudness, hiss: hissLoudness };
 }
 
 /** Returns the gain that sets how loud the crickets are; they start silent. */
@@ -140,11 +174,15 @@ export function createAudio(): Audio {
       }
     },
 
-    setSurfBreaking(breaking) {
+    hearSurf(heard) {
       if (sound === null) return;
 
-      const { loudnessWhenCalm, loudnessOfBreaking } = audioConfig.surf;
-      sound.surf.gain.value = loudnessWhenCalm + loudnessOfBreaking * breaking;
+      const { roar, thump, hiss } = audioConfig.surf;
+      const { surf } = sound;
+      surf.roar.gain.value = roar.loudnessAlways + roar.loudnessOfWaves * heard.roar;
+      surf.roarFilter.frequency.value = roar.passesBelowHertz + roar.brighterBy * heard.roar;
+      surf.thump.gain.value = thump.loudness * heard.thump;
+      surf.hiss.gain.value = hiss.loudness * heard.hiss;
     },
 
     update(night) {

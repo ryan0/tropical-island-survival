@@ -118,12 +118,8 @@ float openSeaAt(float direction, float offshore) {
 // sea floor is the reef's, which the waves read from pictures of it (sea/sea-floor-pictures.ts).
 // Across the pass the beach only climbs a few decimetres: it is a low sandbar that the swell breaks on and sometimes
 // washes over. The channel cuts through it.
-float shoreH(float x, float z) {
-  float distanceFromCentre = sqrt(x * x + z * z);
-  float direction = atan(z, x);
-  // metres out from the ocean shoreline (negative inland)
-  float offshore = distanceFromCentre - islandR(direction);
-
+// (`offshore` is the metres out from the ocean shoreline, negative inland.)
+float shoreHeight(float x, float z, float direction, float distanceFromCentre, float offshore) {
   // A parabola through the waterline: u is 1 there and 2 at 55 m out; inland u stops at 0.2, where the beach has
   // climbed to 4.8 m.
   float u = max(1.0 + offshore / 55.0, 0.2);
@@ -146,4 +142,10 @@ float shoreH(float x, float z) {
 
   // (the bumps are flatter on the sandbar)
   return min(slope, top) + bumps * (1.0 - 0.65 * gap) - channel;
+}
+
+float shoreH(float x, float z) {
+  float distanceFromCentre = sqrt(x * x + z * z);
+  float direction = atan(z, x);
+  return shoreHeight(x, z, direction, distanceFromCentre, distanceFromCentre - islandR(direction));
 }

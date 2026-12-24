@@ -1,6 +1,7 @@
 import { Fog, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { seaConfig } from '../sea/sea-config';
 import { useWaterAsFog, type IntoSeaPicture } from '../sea/water-as-fog';
+import { leaveOutTheLightProbe } from './no-light-probe';
 import { readShadowsAsTheIslandDoes } from './shadow-reading';
 import { teachSmoothEdges } from '../world/plants/smooth-edges';
 
@@ -60,6 +61,7 @@ export function createStage(errorMessage: HTMLElement, hint: HTMLElement): Stage
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   readShadowsAsTheIslandDoes();
+  leaveOutTheLightProbe();
   const intoSeaPicture = useWaterAsFog();
   teachSmoothEdges();
 

@@ -59,16 +59,26 @@ export const worldConfig = {
       edge: 3,
       edgeWanders: 2.5,
     },
+    /**
+     * The stands of palms along the shore and the gaps between them (`palmStand`): so many metres
+     * from one stand to the next, broken by patches so far apart; where round the ring they
+     * begin (radians); and where the two waves together make a gap and where a full stand.
+     */
+    palmStands: {
+      alongAStand: 43,
+      alongAPatch: 17,
+      turned: 0.8,
+      gapBelow: -0.2,
+      standAbove: 0.3,
+    },
   },
 
   /**
    * The picture of noise that the ground's patterns are read from (ground-noise.ts): how many
    * cells of the noise it holds across before it repeats, and how many dots it gives each cell.
-   * A pattern read at 0.2 cells a metre repeats every 320 m. And the dots across of the picture of
-   * plain random numbers that the ground's single things are placed by: pebbles, at 15 squares a
-   * metre, repeat every 17 m.
+   * A pattern read at 0.2 cells a metre repeats every 320 m.
    */
-  groundNoise: { period: 64, dotsACell: 8, randomsSize: 256 },
+  groundNoise: { period: 64, dotsACell: 8 },
 
   /**
    * What covers the reef's floor, as a picture the ground's colouring reads in place of the
@@ -144,10 +154,17 @@ export const worldConfig = {
      */
     tileSide: 80,
     /**
+     * Ground so far above the still sea (m) is dry land, with a shader of its own (terrain.ts): no lower than
+     * WETTED_TO in terrain-colour.glsl, above which nothing wets the sand.
+     */
+    dryLandAbove: 1,
+    /**
      * In the picture of what is under the sea, a tile whose nearest point is further than this
      * from the eye (m) is drawn in its coarser triangles (terrain-shape.ts).
      */
     coarserBeyond: 90,
+    /** There, squares are drawn as one where none of their corners is further than this out of one sheet (m). */
+    flatFromAfarWithin: 0.3,
     /** The sea floor beyond the reef: the lowest the island's shape goes. */
     seaFloor: -30.49,
     /** Dots along each side of the grit picture, and how many times it repeats across the ground. */

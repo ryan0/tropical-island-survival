@@ -47,7 +47,7 @@ the git tag `build-78`.
     for both (`wave-timing/timing.glsl`); the shapes are written in each, and a test compares them on the GPU.
 11. **Water is three meshes sharing one shader.** A flat far sea with holes cut in the shader; a ring of wave mesh
     round the atoll in 16 sectors of three tiles with three levels of detail; a strip along the lagoon shore that is lifted only
-    in a high wind [38_water.js].
+    in a high wind [38_water.js]. (Since 129 the flat sea is two sheets, and has no holes.)
 12. **Shade it if it is flat, model it if it has height.** Ripples, swell lines far out, whitecaps and the lagoon's
     medium-wind waves are shading. Anything that must occlude or show a silhouette is mesh.
 13. **Whitecaps are drawn as crests that stand up**, not as flat foam. Flat foam is invisible from a beach beyond
@@ -518,3 +518,636 @@ the git tag `build-78`.
     head: against the ground's formula, or a grid of its heights, two hundred still hung on the northern walls. A
     table's stalk goes on down below its foot, as a head's skirt does. `tools/look/coral-feet.ts` counts what hangs:
     none by more than 15 cm is the bar.
+69. **Along the crest the breaker's mesh is the sea** (22 December 2026; `breaker.ts`, `crest-place.glsl`). It had been
+    drawn over the sea and hidden in it but where a wave's front stood out, twice (depth first, then colour), and the
+    two surfaces showed through each other: a flat blue blade as a wave stood up, a hard line behind it, grey stripes in
+    the white water. Now the sea leaves out a strip 9 m ahead of the crest and 11 m behind it, and the breaker's mesh
+    draws all of that strip, once. Off the wave's front it is the wave model's own surface, so that at its edges the two
+    are one. The price: a gap in this mesh shows the reef through the wave, so nothing of it
+    is torn (its spray is what is ragged). Where the two overlap the sea counts as further off in depth alone: lowered in
+    truth, it opened a crack for an eye from the side.
+70. **White water stands out and is lit by one picture of its billows** (22 December 2026; `billows-picture.ts`,
+    `billows.glsl`). The mesh stood out by one noise and was shaded by another, the lace of the foam among them, and a
+    judge saw "a net printed on a wall". Now both read the same heap of round puffs, in three sizes with creases between,
+    at the same place. The mesh follows only the two larger sizes, so near the eye its columns are 0.4 m apart; at 0.8 the
+    puffs were peaks with straight sides. *Tried and taken back:* towers twice the wave's height looked like snowy hills
+    (the spray gives the height); deep creases and a grey shade looked like limestone.
+    With this picture the water's shader reads 13, all the phone allows: the next one must take another's place.
+71. **The foam lying on the sea is a picture that goes on** (22 December 2026; `foam-picture.ts`; Ryan: "foam that
+    remembers sounds great, lets try"). It was a formula of the time since a wave went by, so that foam came and went
+    with the wave and could not be left behind. Now each frame's picture is made from the last one's: foam is added where
+    the wave model says water is breaking, and what lies there thins. It covers a strip along the ocean's side, in half
+    floats, with the old formula where a card cannot draw into those. A test's still has no history, so a wave is filmed
+    from a few seconds before. The panel's `foam stands still` stops it, to read its cost.
+72. **The groundswell is not the wind's** (22 December 2026; `sea-state.ts`; Ryan: "windswell is seperate from
+    groundswell and at most breaks groundswell is what matters most"). One strength for both had the reef go quiet with
+    the wind, where the surf of a calm day is often the biggest.
+73. **The ripples on a wave go with its water** (22 December 2026; `breaker-shapes.ts`, `vWaterCarried`; Ryan: "instead of
+    up over and behind the surface travels up forward and then down to crash"). A swell passes under the water and leaves
+    it behind, so ripples are read by their place on the sea. On a wave that breaks that is wrong: its water climbs the
+    face slower and slower, stops against the crest and goes out with the lip. So the picture of the cross-sections also
+    holds, for every place and stage, how far the wave has carried its water. It costs one number for each corner.
+    *Tried before it:* read by the place along the cross-section, the ripples boiled; by where the water lay at rest, they
+    were drawn out sixfold, to the texture's own dots; by their place on the sea, they ran up an upright face nearly
+    twice as fast as the wave goes and out over its top.
+74. **Spray is a cloud of puffs that were worked out as things with depth** (22 December 2026; `surf-cloud.vert.glsl`,
+    `surf-puffs.ts`, `tools/spray-pictures/bake-puffs.ts`; Ryan: "too much like styrofoam"). However its surface was
+    shaded, white water drawn as a mesh was a solid with an edge: moulded, then marble. Footage has no surface there at
+    all, but a cloud: bright along its top, blue-grey below, nearly nothing inside to look at. So the mesh is now the low
+    core of it, and soft puffs that face the eye give it its height and its edge. A pattern torn out of a round ball
+    drew leaves with veins; what made it spray was a picture of eight puffs, each followed through in depth beforehand
+    with the light followed out of it again (60 KB): how deep it is, and what light it has from above, the right and
+    the left. Every puff is placed by the wave model alone and nothing is kept from frame to frame, so the cloud goes
+    with any wave of any size, and stops when the clock does. It costs at most 4 in the hundred of a frame on the desktop's card, at the moment
+    there is most of it.
+75. **The white climbs the wave's front from where the lip lands** (22 December 2026; `whiteHasClimbed` in
+    `breaker-front.glsl`). The mesh and the cloud turned white from foot to crest within two tenths of a second, and in
+    motion the wave blew up. In the footage, seen along a peeling wave, the lip goes on falling as a curtain above the
+    cloud for most of a second. One rule for both. The curtain is threads of white with clear water between them, read
+    twice, fine and broad, leaning across each other: running side by side they were a fence. *Tried and taken out:*
+    tearing the lip's edge into teeth, which were bites when large and stitches when small.
+76. **A wave breaks at the reef's points first and runs along it** (22 December 2026). The reef's points and bays hold
+    parts of a crest back by up to 2.4 s, and the break peels along between them. A third of the reef off home closed out
+    at once before. *Tried first:* slowing the swell over the shallows by its true speed, which bent whole crests out of
+    line far out and gave no more of a peel. The wind and the swell's period shape the lip: held up and thrown out by an
+    offshore wind, lower and whiter in an onshore one, further out by a long swell than a short.
+77. **The crest is followed direction by direction, all round the atoll** (22 December 2026). It was followed over one
+    arc, off home. Where a wave can be followed is now a channel of the sea floor's picture, so a swell from the west or
+    north breaks wherever the reef lets it, with nothing written for that side.
+78. **One rule draws all white water: the heap a landed lip throws up and the bore it runs on as** (22 December 2026;
+    `water.frag.glsl`, `heaped` and `boreWhite`). Both meshes draw it, measured square to the crest, so no cut shows where
+    one hands over to the other. A bore is shaped dot by dot, by how far each dot lies behind its crest: a mesh fine
+    enough would cost ten times the corners. It is born as a line and spreads; born at its full width, it was a sausage.
+    Two bores side by side make the metres behind the crest leap within one triangle: there it is white only where both
+    are, and not at all where the triangle runs a wide gap.
+79. **Froth is knobs, large billows are folded noise** (22 December 2026; `billows-picture.ts`). All folded noise,
+    its small creases were long unbroken lines: combed hair, in the hollows of a heap and on a lip. All knobs, it was
+    styrofoam, Ryan's word for the first of them.
+80. **The falling lip is a sheet drawn out in strands** (22 December 2026; `LIP_*` in `water.frag.glsl`). Four ways were
+    tried. Veils of white on clear water were strokes of a brush; threads side by side were a fence; lumps of the
+    billows' picture were plaster. What reads as falling water is long strands down the whole of the fall, uneven, with
+    lumps among them and clear water in the gashes. Its edge is loose froth as it leaves the crest (the cloud's puffs,
+    which have nothing to do before the lip lands) and, as the sheet is drawn out, one bright ragged line of the sheet's
+    own that runs up into it. Froth all the way down was popcorn; the line from the start was white tape. As the hollow
+    closes, the lip's underside comes out through the sheet, and is drawn as the sheet there: clear, it was a green flap.
+81. **Spray ends in drops, never in haze** (22 December 2026; `SPECK*` in `surf-cloud.frag.glsl`). Where a puff is thin
+    it is specks, a set number of the screen's dots across whatever the distance, and no larger than a centimetre close
+    to. They are over the cloud's top, all along the lip's edge, and at the cloud's foot, where they are in the light:
+    there the wave had stood on a ruled line, over a smooth blue belt. *Tried for the foot and taken out:* a few puffs of
+    their own along it (cotton wool); drops drawn on the water before it (scraps of paper); drops laid one to a square
+    (their grid showed). Between a puff's size and a drop's it has clots and hollows, from the billows' picture: without
+    them it was speckled fog. The mist that `spray-bursts.ts` drew over the break is gone; the cloud owns it.
+    Loose drops are thrown just clear of the cloud, many fine and a few coarse: faster and all of a size, they hung in
+    the empty sky like snow.
+82. **The still water before a wave shows the wave** (22 December 2026; `MIRRORED_*` in `water.frag.glsl`). Worked out,
+    not read from a picture, and only where it could be seen: the shader already reads its 13 pictures.
+83. **Water mirrors the clouds run together** (22 December 2026). The sky's picture is read from its softer copies, by how
+    far one dot and its ripples sweep the mirror. Read sharp, every ripple drew each cloud's outline small: hairlines on a
+    wave's face and wood's grain on calm water, which flashed as they moved. They were probably part of the "flickering
+    in the reflections" Ryan saw.
+84. **White water runs on where the reef deepens** (22 December 2026; `depthWhiteFeels` in `wave-shape.glsl`). It was
+    judged by the depth at the very spot, and a wall of it was gone a stride behind the reef's crest. It feels part of
+    the depth 12 m further out as well. *Tried:* 18 m, which kept it white all across the flat and left gaps in it.
+85. **A sheet of foam is milky, and only what stands is white** (22 December 2026; `FLAT_FOAM`). As white as each other,
+    the wave and what it left behind were one shapeless band from above.
+86. **The hollow under a falling lip is in its shade** (22 December 2026; `UNDER_LIP_DARK`). Without it the lip hung over
+    nothing; in the footage the hollow is the darkest water there is. *Tried and taken out, the same hour:* keeping the
+    crest's back clear until the white had climbed to it. In a still it was better than a white band over a green front;
+    moving, the white swept in from behind over a muddy patch.
+87. **White water is pale all through, and its large forms are whole bursts in light and shade** (22 December 2026;
+    `BURSTS_*` in `surf-cloud.vert.glsl`, `white-water-light.glsl`). It was one even mottling of blue-grey, like wool. In a
+    photograph of near white water its middle tone is (211, 221, 230) and the lightest tenth only ten steps lighter; ours
+    is (209, 225, 238) and eleven, from fifteen. *Tried:* turquoise in the shade, which looked right to the eye and
+    measured wrong; and fainter clots alone, which were fog.
+88. **The falling sheet is threads, pale where it is thick** (22 December 2026; `LIP_FINE_LIT`, `LIP_SHEET_PALE` in
+    `water.frag.glsl`). It was a flat mint with dark dabs, by a fresh helper's word. The fine threads were already read
+    for its grooves and its tears; now they are its light and shade too, and its white is nearly as opaque as white
+    water's, with the sea's turquoise only between the threads. No single frame jumps for it. Its white then began as a
+    row of blunt teeth at one height; now each thread begins at its own height and curls over the bend in one piece
+    (`LIP_LONG_*`, `LIP_TOP_*`). *Tried:* the fine threads there, which the bend foreshortens to grains of rice; the broad
+    strands, which were even fingers; and one set of long threads, which was a comb. It is two that do not keep step.
+89. **The sea is ruffled by a picture of the waves a wind raises** (23 December 2026; `ripples-picture.ts`). The ripples
+    were the detail texture's: a few round humps, soft, all of a size. They are now several hundred trains of waves of
+    every length, running within a fan about the wind, their crests drawn together and their troughs broad, read at four
+    sizes from a hand's breadth to fifty metres, each running at about its own pace. It takes the place of the picture of
+    when each wave breaks among the 13 the shader may read. The breaking wave's face has its ripples from it too.
+90. **The floor is bent by the broad ripples and hardly by the fine** (23 December 2026; `BROAD_RIPPLES_BEND`,
+    `FINE_RIPPLES_BEND`). With real ripples bending it in full, the lagoon's floor shook. How much a picture stirs from
+    frame to frame was then measured in real footage as well: water over a reef changes twice as much as ours does now.
+91. **Near white horses break on the ripples' own crests** (23 December 2026; `WHITECAPS_*`). They were a pattern laid on
+    the sea, flat ribbons with dark edges. One now stands where the long and the middling ripples are high together, and
+    leaves its foam behind it. Beyond 60 to 160 m they are still the crests that stand up (13).
+92. **What is mirrored whole is mirrored by the broad ripples alone** (23 December 2026): the clouds (83), and now the
+    breaking wave (82). Each small ripple that met the wave's dark face was one dark dot, and the pale reef before a wave
+    was peppered. *Two causes were named first from reading, and were wrong there* (ripples turned away from the eye;
+    ripples on level water that mirror the sea itself): drawing the mirror's colour by itself showed the wave in it at
+    once. Both mends are kept, for out at sea they are what makes the far ripples lines and not dots (`EDGE_ON`).
+93. **The water's shader reads a pattern only where it shows** (23 December 2026). About a dozen of its 26 readings are of
+    foam, a steep face or the lip, and are made in a branch, each told how fast its place changes from dot to dot
+    (`detailAt`: a reading in a branch cannot work that out by itself). Water deeper than 25 m does not look at the floor
+    (`NOTHING_SHOWS_FROM`). And a corner of the sea looks the shore up once and not three times (`shoreFurtherOut`).
+94. **A puff of white water is wide along its crest, not across the screen** (23 December 2026; `surf-cloud.vert.glsl`).
+    It was drawn out level whichever way the crest ran: a low bore that came towards the eye, or was seen from above, was
+    combed across with long white strokes, the "stretched white faces" Ryan saw. Two more causes of the same complaint
+    were found by filming a roller from above until it died. The water's shader draws a dying bore in to a line and then
+    not at all, while the puffs only thinned: rows of pale bars were left hanging over clear water. They now stand on white
+    water alone (`ROLLERS_STAND_ON_WHITE`). And the roller's edge was a row of teeth, for froth under a metre wide pushed
+    it in and out by up to two metres: a lump now bulges by its own size (`BORE_FROTH_BULGES`).
+95. **The far sea's edge lies under the wave mesh by dots, not only by metres** (23 December 2026; `LAST_ROWS_COVERED`).
+    A dot whose neighbour is thrown away cannot tell how fast anything changes from dot to dot, so the far sea's last row
+    before the hole cut for the wave mesh read every picture wrongly: a broken dark and white line under the horizon, all
+    round the island. Four metres of overlap cover that row from high up, but from the beach one dot is a hundred metres.
+96. **Most sparkles are faint and few are white, and the far sea keeps its dark dashes** (23 December 2026). A blind judge
+    picked the new water over the old in all eight pairs, and named these two as its worst faults: sparkles all as bright
+    as each other were chips of paper (`SPARKLE_FROM_FAINT_TO_FULL`), and the ruffle ended at a line some 200 m out. Far
+    off a long wave carries the short ones that are too fine to draw there, steeper on its front than on its back, and the
+    eye takes them for the long one's own steepness: so it is drawn steeper with distance (`LONG_RIPPLES_SHOW`).
+    From the air the glitter then lay as evenly as stars, for it went by ripples finer than a dot; beyond some twenty
+    metres it goes by the waves those ride on, and gathers in drifts on the sides that lean to the sun
+    (`GLITTER_GATHERS`; near the eye it still goes by each ripple that is drawn, or a wader has no glitter at all).
+97. **Seen from above the reef is one cover, and its corals afar are few shapes shared** (23 December 2026;
+    `coral-cover.ts`, `coral-from-afar.ts`). Corals stood in discs, each of one kind and one size: from the air, heaps of
+    round pebbles on bare floor. Three patterns now say how thickly coral grows, which kinds do best where and which tint
+    of each; the largest are laid first, then the small ones between. Far off, all mounds are one clump of three domes: a
+    square of twelve metres is four draws and not fifteen. Most of what was drawn looking out at the wave was coral in the
+    under-water picture, and that view now has about two fifths fewer triangles.
+98. **A bed of turtle grass is one function, and its leaves stand where the ground shows it** (23 December 2026;
+    `grass-beds.ts`). How thick a bed is goes into the reef map's alpha below its middle (above it, the coral's tone). The
+    map's dots are 0.6 m across, and a bed drawn straight from them had ruled sides: both the ground and the leaves read it
+    astray by the noise. *Those lines stand twice*, in `terrain-colour.glsl` and in `grass-beds.ts`: change them together.
+99. **A tree across the water is made of its own leaves** (23 December 2026; `fromAfar` in `leaf-masses.ts`). From 62 m a
+    crown is pairs of its own sprigs at nearly life size, where it was blotches; it costs less than what it replaces,
+    because a trunk that far has five sides. Balls in place of the crown's inner shell, and sprigs drawn larger, were tried
+    and dropped. A palm's leaves are each a golden angle round from the next older, as a coconut's are: wound evenly, all
+    six of a tier stood in two opposite directions, a pair of wings.
+100. **The dark where a thing touches the ground is its own mesh of cards** (23 December 2026;
+    `src/world/touch-shades/`). Each model is asked how much of the sky it hides from the ground round it, once, at
+    start-up; every nut, log, stump and trunk has a card of that cut from the ground's own triangles, and all of them are
+    one draw. The tree-cover map's dots, two fifths of a metre across, are too coarse for it and no longer try. *A card in
+    one flat piece must lie close to a hollow as well as clear of a ridge* (`CLEAR_AT_MOST`): over a dip it floated a hand
+    above the ground and was a black band on the bark. Under the trees it has half its strength.
+101. **What dry land alone needs is not worked out for the sea's picture** (23 December 2026; `INTO_SEA_PICTURE`). The
+    floor's tiles have a second material without it: 3 to 5 in a hundred of a frame where the floor fills the view, and
+    nothing to be seen.
+102. **A formula both the shader and the program need may skip what is multiplied by nought** (23 December 2026; `hgt` in
+    `island.glsl`). The program asks for the ground's height some two million times as the page starts, and at every spot
+    it worked out the lagoon under the ocean and the reef under the woods. The new corals and sea plants had made the start
+    2.8 s longer on this machine; with the parts skipped where they count for nothing, and a coral's or a leaf's own
+    pattern asked before the ground's height, it is half a second, and every one of 180,300 placed things stands where it
+    stood. *A new kind that is scattered asks its cheapest question first.*
+103. **Each swell tells of its own broken wave, and a dot of the sea chooses between the two** (23 December 2026;
+    `vMainBore` and `vOtherBore`). Ryan's screenshot had sharp white shards between two rollers. A corner of the mesh was
+    told of one broken wave alone, whichever was the whiter there, and how many metres behind its crest it lay; a triangle
+    between two waves had one's metres at this corner and the other's at that, passed on the way through a crest that was
+    not there, and was white. A guard had caught the triangles whose metres changed fastest (1a02487), and let the slower
+    ones by. *What a triangle spreads between its corners must be the same thing at each corner.* With both told of,
+    nothing leaps, the guard is gone, and where two rollers cross each runs on whole. It was found by painting every white
+    dot whose metres ran backwards and counting them over thirty moments at three winds: at the usual wind, from the poses
+    tried first, there was nothing to see.
+104. **The ripples change as they go, and do not slide** (23 December 2026; `ripples-picture.ts`, `ripplesAt`). Ryan: the
+    surface looked as if it flowed "in one direction, more like a river". Each of the four readings of the ripples' picture
+    was slid along whole, at up to two metres a second, and all four within thirty degrees of the wind. The picture now
+    holds the sea twice, as it is and a quarter of a wave later, and any moment is so much of each: every train of waves in
+    it runs its own way at the pace of its length, and nothing slides but by a few centimetres a second, the wind's drag.
+    The four readings point up to sixty degrees to either side of the wind, and over the reef the ripples ride on the water
+    that each swell carries in and lets back, by the foam's picture. *A slice through time shows a river*: one row of a
+    film's picture, frame under frame, was all parallel slants, and now they cross and fade. The picture lost its blotches
+    and heights to make room; the detail texture gives the first, and the second is the slope a quarter of a wave on.
+    The blotches that put the ripples out of step must be far wider than the ripples, or they run along the blotches' edges
+    in dark squiggles.
+105. **The water's colour is light, and not a paint** (23 December 2026; `waterBodyColour` in `water-veil.glsl`). Ryan: "as
+    if our water is blue paint or dyed fluid". The colour was a ramp, aqua to turquoise to a blue with no red in it, and a
+    wave's face was lit from behind through as much as three metres of water, as nothing is. Now what the deep sends back
+    and what the floor sends back are added as light, the floor's less what the water took from it on the way down and up,
+    red first. A wave's face gets little of the floor's light, and a little of every colour from what hangs in it; light
+    comes through it from behind only where it is thin, at the lip and just under the crest. Measured (OKLCH): the face had
+    a chroma of 0.094 and has 0.077, where footage has 0.03 to 0.05 and photographs of clearer water 0.08 to 0.09; the
+    churned shallows behind it went from hue 190, a green, to 202, where photographs of shallows have 210. The lagoon and
+    the open sea, which the photographs had already set, are nearly as they were.
+106. **The breaking wave's strip is thinned in its middle, and never at its two ends** (23 December 2026; `ROWS_ENDS_WHOLE`
+    in `sea-config.ts`). A card colours at least four dots for each triangle, and the strip had 46 thousand near the break, most
+    under a dot across: it covered a twenty-fifth of the picture and cost half as much as all the rest of the sea. Beyond 20 m two rows
+    in three are gone from the face and the lip, and nobody sees it. *Two coarser cuts were picked out by fresh helpers.* Thinned evenly,
+    a roller far off lost its lobes; with the rows named by where the wave's shape turns, white dashes stood before its foot. Thinning
+    one part of the strip at a time showed which rows count, and it was not the lip's but those ahead of the foot and behind the top.
+    The spray's cloud was cut by the same levels and now has its own.
+107. **What is hidden is not worked out, but only where it is sure to be hidden** (23 December 2026; `isAllWhite` in
+    `water.frag.glsl`). Where white water is solid, the mirror, the glints and the picture of the floor are skipped. Asked first
+    of the white mass alone, it skipped them at dots on the mass's edge that no foam covered yet, and a flat teal fringe
+    stood between the white and the reef: a fresh helper shown eight pairs found it in five. It is asked now of the foam that is
+    laid there. Every step of the foam's patterns, the white mass's light and the swell lines is likewise left out where it counts for nothing.
+108. **The sea's shader is worked out in full precision** (23 December 2026). For half a day its colours were worked out in
+    half precision (`mediump`) and its places in full, since the phone's card can do two such sums in the time of one. Ryan's phone:
+    41.1 frames a second with it, 41.6 without. It bought nothing, and every new number had to be one or the other: it is gone.
+109. **The sea beside the breaker counts as lower by no more than half its depth** (23 December 2026;
+    `OVERLAP_LOWER_OF_DEPTH` in `water.vert.glsl`). It counts as a quarter of a metre lower along the strip's edge, so that
+    the breaker is the one seen where the two overlap. Over a hand's depth of water that put it behind the reef, and a wedge
+    of bare reef flashed beside the strip for a thirtieth of a second as a wave ran in. A cause named from the code was wrong
+    here too; painting the two meshes in two colours showed it at once. At a fifth of the depth the two fought along the edge
+    from the air, at four fifths the wedge was back; at half there is neither.
+110. **What is finer than a dot goes by degrees, in the picture of what is under the sea** (23 December 2026; `patternShown` in
+    `terrain-declarations.glsl`, `samples` in `sea-config.ts`, `colourInsideEdges` in `under-water-picture.ts`). Ryan, walking the beach
+    with the phone: things under water "look very pixelated and flicker a bit". That picture is half the canvas each way, 309 by
+    585 dots on his phone, and seen from a beach one of its dots is up to a stride of the floor long. Drawn by itself, and beside one four
+    times finer averaged down, it had three faults. *The ground's noise has no smaller copies of itself* (so that it may be read inside a
+    branch): turtle grass and the reef's edges, cut out by patterns as fine as a hand, were blocks that changed at each step. Each
+    pattern now goes as a dot outgrows its cells, and the cut it had a say in is softened by as much. *Nothing smoothed the edges of
+    shapes*: a coral smaller than a dot was full white in one frame and gone in the next. The picture now gathers four samples to a dot.
+    *And that alone did no good*: a dot that a triangle only touches is coloured as the triangle would be at the dot's middle, off its
+    edge, and slivers of coral sparkled with whatever that came to. What lives under the sea is coloured inside its edges (`centroid`). Not the
+    ground or the water, which tell their facing from dot to dot. Flicker, as how far a dot is from halfway between the frames before and
+    after: 1.6 to 0.8 off the south beach, 6.2 to 4.8 in the lagoon, where the net of light is most of what is left; the shapes alone, 6.0 to
+    3.1, where the finer picture has 2.2. *Two guesses were wrong*, that samples alone would do it and that the coral's relief sparkled.
+
+111. **The sheet of water a wave throws up the beach is drawn by the sand, from a picture of the shore as it stands now**
+    (23 December 2026; `src/sea/swash-picture.ts`, `src/world/swash-on-sand.glsl`). The sea's mesh cannot draw a film of water a finger deep:
+    within a hand's depth of the edge it and the ground disagree. So the sand's shader draws the sheet, its froth, the lace behind it, the
+    thread it leaves and the wet sand. Where a sheet's edge stands is a matter of the direction from the centre alone, so it is worked
+    out once a frame for each of 4096 directions, into a picture of four rows: the shore's own picture (so the ground still reads 13), the sheet
+    seen, the one before it, and the next one coming up over it. The timing is `timing.glsl`'s, which the program shares. Needs WebGL 2
+    and half floats; without them the ocean's beach has no sheet. *It starts from below still water* (`SETS_OUT_BELOW`): the sea draws down before a wave, and a
+    sheet that began at the still sea's line had its first metre or two at once. *The next sheet's front is drawn before it is the higher one*, or its
+    froth was there from nowhere, in patches. *Where one sheet gives way to another between two dots of the picture, the nearer dot is
+    taken whole*: blended, the sheets' numbers ran through all between, and drew a sheaf of straight streaks for a few frames.
+112. **A small wave is white to the beach, by its own white water** (23 December 2026; `water.frag.glsl`). It ran in as a pale blue-green roll with a
+    bare front. Two old rules took its white away: it was drawn only where other foam already lay, and foam was let on to the sand only in fixed tongues,
+    between which the wave was cut through in blue windows a stride wide. Both rules stay for lying foam; the white mass is let past them. *Four
+    causes named from reading were wrong* (its height, its place, its gaps, the bulges of its foot). Drawing the wave with one ingredient to each colour,
+    the last steps too, showed each time in one picture which step threw the white away.
+113. **A small wave's white is torn and dimmer than a big one's** (23 December 2026; `SHORE_WAVE_*`). It is half clear water. Lit as the reef's
+    wave is, half of its dots lay between 244 and 250 of 255 and it was a bolster; in the photograph of one on coral sand its white runs from 141 to 223
+    (a darker exposure). Ours now runs from 190 to 241 (5th to 95th in the hundred), and has gaps told by its fine froth, wider as the last of it goes.
+114. **By night foam loses 0.62 of its light, not 0.75** (23 December 2026; `foam-in-this-light.glsl`). The surf was darker than the sand it
+    ran up. This is every foam's rule, and the spray's.
+115. **The very top of a crest is level** (23 December 2026; `CREST_LEVEL_WITHIN` in `wave-shape.glsl`). It came to a point, which the mesh's rows
+    met or missed, and the crest line had teeth.
+116. **On the shore a bore's lumps are laid by their place, not by how far they are behind the crest** (23 December 2026; `laidByPlace`,
+    `SHORE_LUMPS_*` in `water.frag.glsl`). Close to, the white was rows of upright strokes, like a bar code. How far a dot is behind the crest is told
+    by the seconds since the crest times the wave's speed here, and close to the beach the speed falls as the seconds grow, so that
+    the number stood still over a stride of water. Now the lumps go by half the metres off the beach (which the water carries with it) and half
+    the distance from the atoll's centre (which it does not), and run in at 1.9 m/s. Either alone left strokes, the first where the
+    water surges in, the second down the face. *And the scale is one number for the whole beach*: it used to fall a little with every metre
+    out, which was harmless to a number of a few metres, but this one holds the time and is hundreds of metres, and the two cancelled again.
+    Beyond about 26 m off the beach the old rule stands, and the change from one to the other wanders so that no line shows.
+117. **Froth on the sand is a heap of bubbles** (23 December 2026; `FROTH_CREVICES` in `swash-on-sand.glsl`). It was a smooth ribbon. The
+    foam picture's net, read at two sizes, is now the dark between lumps and between the bubbles on them, and cuts the froth's edge as well as shading it.
+118. **The lagoon's shore has ripples in a light wind** (23 December 2026; `LAGOON_RIPPLES` in `lagwave.glsl`). Its waves came only from a wind of
+    0.4 up, and below that its edge was a still line. Now they begin with the first breath of wind, at three tenths of a medium wind's waves, and
+    are what they were from 0.66 (the usual breeze) up. No wind still leaves it glass.
+119. **Sand is flat where the swash has wetted it, and nowhere else** (23 December 2026; `wettedBySwash`). For an hour the loose sand began higher up the
+    ocean's beach, to keep its dimples out of the wet: between the two lay some strides of bare, burnt white. The height is what it was, and the
+    swash itself says what it has washed flat.
+120. **The sea is solid, and drawn before the land** (23 December 2026; `drawnBeforeLand` in `water-config.ts`). Since the picture of what is under the sea
+    holds everything that shows through it, no dot of the surface is see-through; but it was still drawn last, as glass is, over ground that
+    had been coloured for nothing. Now it goes first and the ground, the plants and the sky are not coloured where it hides them. On this
+    machine's card a whole frame takes a tenth to a fifth less for that alone. No picture changed. *The far sea now hides what lies behind
+    it*, so the sky's dome, which stood at 3000 m, had to go past the sea's edge at 6800, or it covered the last row of the sea.
+121. **The sea's shader holds only what the eye can now meet** (23 December 2026; `suit` in `water-materials.ts`). Seen from below, with white horses, in a
+    debug mode's colours: each was behind a test that most frames fail, and Ryan's phone paid 3 to 6 ms a frame for their being there. Each is now a
+    define, set as the eye goes under, as the wind passes 0.74, or by the debug panel. With 120, a frame takes this card 27 in a hundred less looking out
+    from the shore, 45 looking down at the water's edge, 18 looking back from the water.
+122. **All shaders are asked for at the start, side by side** (23 December 2026; `core/start-shaders.ts`, `tools/three-patches-plugin.ts`). three.js waits for each
+    before it asks for the next, and builds none until it is first drawn, which is a halt in play. Twice as many are now built before the first
+    frame, and the start is a sixth shorter here (8.2 s for 9.8). *`renderer.compile` was no way to do it as it stands*: it works out each shader's long
+    name afresh for every object in the scene, 2 s of the program's own time.
+123. **Light on shallow sand goes by the water over it, and not by the wave's sheet** (23 December 2026; `SMALL_NET_*` in `swash-on-sand.glsl`). The small net of light was
+    the sheet's: it slid with it, stood still wherever the sheet came to rest under the sea, and ended there at a hard line. Now it shows wherever water
+    lies on the sand, comes in by degrees with its depth, and its two layers drift each its own way.
+124. **Shallow water is green before it is blue** (23 December 2026; `DEEP_GATHERS`, `GLOW_COMES_IN` in `water-veil.glsl`). Ryan: "get our shallows
+    closer to the reference photos". Two blue lights were there whole in the first metre of water: the deep's own, and the glow of what hangs in
+    it. Both now gather with depth, the blue slowest, so that the shallows turned and the channel and the open sea kept their blue. Turning
+    the glow's colour alone was tried first: it matched the sand, and made the deep channel and dark coral emerald. *What is left of the blue in the middle
+    distance is the sky mirrored there*, and stays: with no mirror our water keeps the photographs' hue to the horizon, but the mirror is
+    the law's, and photographs like these may be taken through a filter that takes it away, which an eye has not (`LOOK.md`, "The shallows' colour").
+125. **The screen is cleared to a colour between the sky's and the sea's** (23 December 2026; `BETWEEN_SKY_AND_SEA` in `main.ts`). Now and then this machine's card
+    leaves one of a dot's four samples unwritten along an edge, the horizon's or a wave's back, for one frame: about one picture in fifteen just after a page starts or the eye leaps of the
+    eye, in the builds before 120 and after it alike, and none in a thousand with the eye still or moved within one page. Cleared to pink, the thread was pink; cleared
+    to black, a dark line on the sea. In the new colour the same thread is 15 of 255 off its neighbours where it was 30. Why the card does it is not known,
+    nor whether the phone does. A picture that needs a colour of its own behind it sets it (`under-water-picture.ts`, `clouds.ts`).
+126. **A kind that stands far apart is drawn plant by plant, and not by squares** (23 December 2026; `world/gathered-instances.ts`, for the trees, the shrubs
+    and the palms' trunks). With the sea made cheaper, the phone read 30 frames a second looking inland and 30 to 40 looking back at the island. Counted, 516
+    draws looked back at the island, for a square was a draw for each part and shape of its kind, and two trees made a square; and a square takes the shape its
+    nearest corner asks for, so that ten shrubs, none nearer than 7 m, stood in the shape for within 7. Now each shape has one mesh, filled with the plants in
+    view as the eye moves, nearest first, each in the shape for its own distance. The shadows have a mesh of their own, there only in the frames that draw
+    them, for a plant behind the eye casts one too. What stands close together (grass, fallen leaves, fronds, coral) stays in squares (51, 58).
+    *What the mesh holds is what is in view*: whoever asks where a kind stands reads `userData.standsAt`.
+127. **A plant changes its shape in six tenths of a second, and not over a stretch of the eye's way** (23 December 2026; `CHANGES_IN`). By the way, as a
+    square does, it stood half changed, in a stipple, for as long as the player stood still, and some plant in view always did: in twelve
+    shuffled pairs, eight could not be told apart and the other four were chosen by whose stipple was the smaller. By time, a view that is
+    stood and looked at has none, and what a tenth of a metre's step changes fell by a third (`walk-changes.ts`).
+128. **What nobody can see is not drawn** (23 December 2026). Every shell and starfish of the beaches was drawn at any distance, and the crabs, a dot or two tall across
+    the lagoon, in their full shape; both twice, for the picture of what is under the sea had them too. The finds now stand in squares out to 32 m, a crab
+    has a plain shape beyond 6 m and none beyond 40, and neither is ever in the sea's picture. The ground from afar was a triangle pair for every 2 m, flat or not:
+    squares that lie within 15 cm of one plane are now one, up to eight a side, a third fewer triangles.
+129. **The flat sea is two sheets, a far sea and a lagoon** (23 December 2026; `sea/flat-sea.ts`). It was one disc under everything that followed the player, with
+    holes thrown out dot by dot where the land and the wave mesh are. Each sheet now ends where its water does, and its shader throws nothing away.
+    It was built in the belief that the sheet under the land was what made views inland slower after 120, and *that was wrong*: it changed nothing there. What did,
+    found by switching one thing at a time in one page: **water seen between leaves is coloured first and then covered.** Sea first is still the better
+    order in every view but among the trees, where plants first would save this card a seventh. When the order of drawing changes, time the views away from the thing as well.
+130. **One number says how heavy a wave breaks, and five shapes lie along it** (23 December 2026; `heavinessOf` in `wave-timing/timing.glsl`, `SHAPES` in
+    `breaker-shapes.ts`). Ryan: "currently in deep water we only have a shape that is close to the heavy/barreling end". The number goes from 0, soft, to 1,
+    heavy: from how steeply the floor rises for a wave of that length and height, a little softer for a small wave, then the wind, then chance, a share for
+    each wave and a share for each stretch of its crest. The picture of shapes holds soft, crumbling, plunging, barrelling and heavy side by side, and the
+    shader mixes the nearest two. Of a hundred places round the reef 11 now break soft, 23 crumbling, 36 plunging, 22 barrelling and 9 heavy; off home, where
+    the reef is steeper, 5, 30, 40, 19 and 6. It costs this machine's card 1 to 2 in a hundred. The debug panel holds every wave at any one of them.
+    *What it taught:* (a) shapes can only be mixed where the same thing happens in both at the same stage: with one's lip landing sooner than the next one's, the shape
+    between folded through itself, so every lip lands at stage 1 and how long that takes is `stageOfLip`'s. (b) The mesh and the cloud over it must ask one
+    rule when the white begins (`whitensFrom`, `whiteOnFront`): with two, puffs hung as smoke before a clear face. (c) What a wave does where its lip lands must start
+    from where *that* lip lands: the splash was thrown from one place for all, and a small lip's hung as mist over clear water. (d) A small lip goes white
+    from where it strikes, upwards: white all over at once, it hung on the face as a ruled curtain first.
+131. **What the water has carried off evens out and is forgotten** (23 December 2026; `CARRIED_SPREADS`, `CARRIED_FORGOTTEN` in `foam-picture.frag.glsl`). Ryan: "stretched
+    and oily in appearance". The ripples lie where the water has carried them, and the foam picture adds that up from frame to frame. Nothing took
+    any of it back, so two places a stride apart came to differ by metres, and the ripples between them were drawn out: after five minutes of play a
+    twelfth of the reef's water had them twice as long as they should be, or more, and a fresh page never showed it. Each place now takes on some
+    of its neighbours' and loses a little with time, and after five minutes there is none. *Whatever adds up over time is looked at after minutes, not
+    seconds.*
+132. **The sea's slope is measured over half a metre** (23 December 2026; `SLOPE_STEP` in `water.vert.glsl`). Ryan saw long white spikes where waves meet the shore at the islet's
+    horn. How far a point lies behind a crest is divided by how steeply that changes, and that was read over 10 cm, from a picture of arrival times in half
+    floats: 30 s in, those come in steps of a thirtieth of a second, 7 cm of a wave. So most of what was read was the step, a new one for each ring
+    of the mesh, and each ring was a spike. Two causes named from reading the shader came first, and were wrong; drawing the distance, the raw one and what it is
+    divided by, each by itself, showed it at once.
+133. **Beside a passage, a broken wave's white works its way along the crest, and no wave stands up in water too deep for it** (23 December 2026;
+    `whiteSpreads` in `sea-config.ts`, `spreadAlongCrests` in `sea-floor-pictures.ts`, `shallowEnoughFor` in `timing.glsl`). Ryan's picture showed scraps of
+    white water and torn mesh alone in the blue. How long ago a wave broke is carried in along each ray by itself: beside the corner of a reef one ray had
+    crossed shallow water and its neighbour never had, so a wave seconds into its collapse stood next to one that had not begun. The white now spreads
+    along the crest, a third of a second later for each metre, and where the floor falls away the wave is let down.
+    *It came back the same evening, and worse* (mended 24 December 2026): a white tape across the passage, for the heap of white water went by time and height alone, and what had hidden it was that the wave model made no foam there. A line
+    changed for black teeth at the foot of the reef's wave (222815f) took that away. How far a wave has turned white (`turnedWhite` in `waves.glsl`) now goes by the depth too, and the heap, the shade before it and its likeness in
+    the water all ask that. *After any change to the white water, look at this corner* (bearing 199.5 degrees, 192 m out, 9 m up, at 59.5 to 61 s) *and fly round the reef:* five commits went by before anyone did.
+134. **A wave's face mirrors by the plain law of water** (23 December 2026). It had a law of its own (`FACE_MIRRORS_POWER`) that greyed it. Without it the faces are the smooth deep
+    green of his photographs.
+135. **Mist comes off the crest itself, as drops** (23 December 2026; `MIST_...` in `surf-cloud.vert.glsl`). Of a burst's puffs nearly half now leave the
+    crest as it goes over, rise a little, and are left behind as the wave runs out from under them. *First* they were round balls, *then* long clouds that hung over the
+    crest: a puff has to start on the crest, be drawn as round drops however wide it is, and be tested for depth as lying behind it.
+136. **The wall of a tube is clear until the splash fills it** (23 December 2026; `foamReaches` in `breaker.vert.glsl`). The wave model turns the whole front white as the
+    lip lands, and through the opening of a heavy wave its back wall was a pale grey plate.
+137. **A soft wave's white comes down in tongues** (23 December 2026; `ROLLER_UNEVEN_...` in `breaker-front.glsl`). It lets go in patches 5, 2.6 and 1.5 m long, each up to two
+    stages before or behind the rest, with clear face between. *What it taught:* the mesh's columns are 0.4 m apart, and a patch of a metre came out as a tooth;
+    the toe's edge has one width that works (`ROLLER_TOE_WIDE`): half of it was a plain hem, three times it confetti; and a patch ahead of its time must lose its lead slowly, or its
+    white runs back up the face.
+138. **White water has the light and shade that photographs measure** (23 December 2026; `docs/LOOK.md`, "White water, measured"). Ours was half as varied as
+    the real thing and never dark enough. The variety is now in the cloud, whose puffs stand in clumps of light and shade; the same change made to the solid mass under it did nothing that
+    could be seen, for the cloud covers it. And the foam left lying behind a wave is never quite opaque (`LYING_FOAM_AT_MOST`), so that its lace shows at once.
+139. **The shore break is a breaking of its own, drawn by the reef's strip at the shore's size** (23 December 2026; `onShore` in `crest-place.glsl`, `strips` in
+    `sea-config.ts`). Ryan: "our smaller wave breaking on shore are technically just a smaller version of the larger and they too at times should curl/barrel".
+    It was a ramp of white painted dot by dot on the sea's mesh. Now a second mesh of the same shader follows the crest along the ocean's beaches, 9 m deep
+    where the reef's is 20, with its columns 20 cm apart; everything in the shader that is a length goes by the wave's height or by `ofBreak`, reef or shore.
+    The wave has a second stage of breaking, from where it meets water too shallow for it (`shoreStageOf`), and a heaviness of its own, softer than the reef's with more chance in it
+    (`shoreHeavinessOf`): mostly it crumbles or folds, and now and then throws a small barrel. *First* only the colouring of the old ramp was changed: it stayed a white bolster.
+140. **The wind's short waves come ashore as a hand's height of torn white** (23 December 2026; `SHORE_WINDSWELL_...` in `wave-shape.glsl`, `SMALL_BORE_...` in
+    `water.frag.glsl`). They hardly grow over the shallows, whiten in patches along the crest, and have lumps half the size. Every width in the shader of a bore was made for a wave
+    a metre high: on these it was a slug, two metres of white, ending in a block. *What is drawn at another size is gone through length by length.*
+141. **The sea under the sand is not coloured** (23 December 2026; `LAND_COVERS_FROM` in `water.frag.glsl`). Both the sea's mesh and the shore's strip reach some metres up the beach, under
+    the sand, which is drawn after them and hides them: to an eye on the beach, up to half the screen was coloured as water and never seen. The new strip had cost a quarter
+    of the frame there, and fewer triangles, fewer pieces and a narrower strip each saved nothing; colouring the strip in one flat colour showed at once where it went. With what
+    lies under the sand left out, the view out from the beach costs what it did before the shore had a strip, and the view down at one's feet less.
+    Along the beach it costs this card 9 in a hundred more between waves, and a quarter more for the two seconds that one breaks at one's feet.
+142. **Until a lip is thrown, its rows are lit as the sea is** (23 December 2026; `facesOut` in `breaker.vert.glsl`). They stand together at the crest as a rim a finger high,
+    and it faced the eye and mirrored dark water: a pencil line along the crest, which looked like a crack in the mesh and was none.
+143. **Only foam that is drawn hides the floor** (23 December 2026; `FOAMY_WATER_HIDES` in `water.frag.glsl`). Water was made all but opaque, in its own dark green, wherever the wave model
+    *expected* foam, before any was drawn: every edge of white water had a dark rim, and every hole in its lace was filled with paint. A fresh critic, shown our pictures beside
+    the photographs, named the rims and slabs first ("polystyrene"). The water without its foam, drawn by itself, showed it at once. Now such water is a little cloudy and the lace lies on clear water.
+    With it, for the same critic: small waves are torn lace on the reef flat as well as on the beach; the shore's white begins and ends through the pattern of its froth, not at full
+    thickness (`SHORE_WHITE_BEGINS_TORN`); and whatever is white has foam, for at the foot of the reef's white water some of it had none and was a row of black teeth.
+144. **The mist hangs on the crest, and the bursts stand apart** (23 December 2026; `MIST_...`, `CLUMPS_STAND_APART` in `surf-cloud.vert.glsl`). Left behind by metres, the mist was three balls
+    of dots over unbroken water; it is wider, thinner and lower now, and starts nearer. Bursts all of a height were a clipped hedge: a few are now tall, with long low stretches between.
+145. **What is heard of the surf is the waves near by** (23 December 2026; `sea/surf-heard.ts`, `audio.ts`). The sound was one noise, set by the reef alone, and as loud at the reef as in the forest. Now three parts
+    follow the breaking at both the reef and the beach abreast of the player: a thump where a lip lands, which is as strong as the wave is heavy (130); the roar of white water; and the hiss of its froth, which does not carry.
+    Nobody here can listen: the page renders its own sound while its waves run, and each octave of it is measured against recordings of a shore break, small spilling waves and storm surf. On the beach the
+    octave at 5,600 hertz is now 10 dB stronger than it was, in the forest 3 dB weaker. *How it sounds only Ryan can say.*
+146. **What is drawn on white water is laid along its surface, and by metres that are really there** (24 December 2026). A second fresh critic named the foot of the reef's white water (a comb of pale stripes ending
+    in dark teeth, or a fringe like crochet) and loose white slabs on the reef flat. Each was a pattern read by the wrong measure. *The comb:* a low bore's front is all but upright, and its billows
+    were told by the metres ahead of the crest alone, so 30 cm of height was one row of the picture; how far a place lies below the crest counts now (`alongHeap` in `breaker.vert.glsl`).
+    *The teeth and the crochet:* the foot was broken up by the pattern of the foam on the sea, which is laid from above; it is broken by the white's own froth. *The slabs:* the other swell wraps
+    round the reef's points, and there its crests run in towards the atoll's centre, while their lumps were told apart by their direction from it; they go by their place (`laidByPlace`), and white
+    that is only half formed is torn (`BORE_IS_WHOLE`). The comb took three tries: the path was measured against the slope's true length, down a column of dots, only after two causes named from looking.
+147. **Lumps the size of the wave** (24 December 2026; `SHORE_LUMPS_FINER` in `billows.glsl`). The shore's waves had the reef's lumps on a heap a quarter as high, and so were smooth. Both the mesh and the shader read
+    the picture of billows twice as small there. The heap has its lobes from the moment the lip lands (`LOBES_COME`): its foot was a straight low wall at first, and seen along the wave it was a cut.
+148. **Thin white has light from every side** (24 December 2026; *its light taken out again the same night, 155*). The scraps and threads at a heap's foot were lit as if they lay deep in its shade, and were lilac. They
+    are bright, and the foot is lace on clear water. And the puffs are lit by their own clots (`CLOTS` in `surf-cloud.frag.glsl`), which is what gives the big white water heaps and hollows. Baring
+    the mass under them to show its lumps was tried first, and was worse: its top is a smooth line, and the puffs are what break it.
+149. **Over the crest, jets and not billows** (24 December 2026; `BURST_IS_THROWN`, `JETS_WIDE` in `surf-cloud.vert.glsl`). A billow with the sky or the sea behind it is a round dome. Nearly all of the burst is thrown up from a
+    point now, taller than wide, and many of the rolling puffs start at the very crest, which was a ruled line. A soft wave's puffs come in by degrees (`PUFFS_COME_IN`): whole at once they were tufts of wool.
+150. **The foam a big wave leaves is an open net from the crest on** (24 December 2026; `LYING_FOAM_AT_MOST`, `MASS_IS_WHOLE` in `water.frag.glsl`). Right behind the crest lay a flat grey-green film, and lace only further off.
+    Less foam did not mend it: that shortened the trail and left the film. Drawn as numbers, the lace pattern was above the cut nearly everywhere there, and the thin tail of the white mass, which has no lace, was laid over it. So lying
+    foam is never thicker than its holes, and the mass counts as one only where it is nearly whole.
+151. **A small wave of the wind's is a broken line of white** (24 December 2026; `SHORE_WAVE_GAPS`, `SMALL_BORE_FOOT_NEARER`). From above, each was a solid bar two metres wide with a blunt end, on the reef flat and off the beach. Its gaps
+    open sooner, and its white reaches less far down its front. Tried and left out: thin puffs lit from every side, as the scraps at a heap's foot are (148). It faded a lilac smudge that lasts a fifth of a second beside the
+    shore's landed white, and washed out the heaps and hollows of all the rest.
+152. **White water with a low sun behind it is in shade, and its thin top edge alone shines** (24 December 2026; `sunIsBehind`, `GRAIN_FROM_BEHIND` in `white-water-light.glsl`). A third fresh critic saw the white glow at dusk as at noon, against the
+    light. The rule asks two things apart: how squarely the sun stands behind, on the level, and how low it is. Asked as one angle, it shaded the shore unevenly and the afternoon as well. What is lighter or darker than the usual keeps
+    its difference in the shade, and a hollow there may be darker than any white in the sun (`HOLLOWS_FROM_BEHIND`): cut off at the darkest of the sunlit white, the whole near side was one flat blue-grey. That dark end
+    has a colour of its own, near to grey (`WHITE_WATER_BELOW_FROM_BEHIND`). Got by running the noon's mix on past its blue end it was more blue and not more dark, "like paint or ice" to a blind judge, which is the fault Ryan
+    named in the sea's colours before (105).
+153. **The foot of the reef's wave has gaps, and the water before it is in its shade** (24 December 2026; `HEAP_FOOT_GAPS`, `FOOT_SHADE` in `water.frag.glsl`). From the reef flat the white ended in a clean line metres long, on what looked like dry
+    rock. It was broken up by how white it is, and seen edge-on that falls from all to nothing within one dot; it is broken up by its height above the foot now, between its lumps. The white stands in the way of half the sky, so the
+    water at its foot is darker. *Not on the shore:* there a wave is told to be white all along, broken or not, and the shade was a dark belt before it.
+154. **Spray keeps its fine drops, is bitten at its edge, and covers the crest** (24 December 2026; `CLOTS_BITE` in `surf-cloud.frag.glsl`, `ROLLERS_START` in `surf-cloud.vert.glsl`). Every puff ended in the same soft round edge, a pom-pom. The
+    clots that give a puff its light now bite into its thin edge; that picture was read already, so it costs nothing. *Gathering the drops in the clots as well was voted out:* a blind choice of twelve pairs called them "flat pale flakes" in each
+    pair that showed spray against the sky or the sea. And between the bursts the crest was a ruled line: more of the rolling puffs start at the very top, the same number in all. Lumps on the crest of the mesh itself were tried for that, and
+    close to they were straight facets, for its columns are 0.4 m apart.
+155. **A rule for scraps had blanked the whole of a sinking wave** (24 December 2026). The light for thin white (148) was added wherever the heap counts as thin, and as a big wave sinks to a bore all of it does: for the last two seconds it was a blank
+    white sheet, with a white rim along every foot. Two causes named from looking (too light a foot, light cut off at white) were each tried and changed nothing. The rule is gone: the foot's gaps (153) do what it was for.
+156. **The shore's small waves are clear and bright** (24 December 2026; `SHORE_LIP_IS_GLASS`, `SHORE_HEAP_FOOT_LIT`, `SMALL_BORE_IS_THIN` in `water.frag.glsl`, `SHORE_BURSTS_LIT` in `surf-cloud.vert.glsl`). A wave as high as a knee has no shade of
+    its own to stand in: its front was a slate-blue slab, and a puff in a big wave's shade a bruise on clear water. Its lip is a clearer sheet that whitens at its edge: white all down its threads were a comb, and with a third of that white it was
+    plain green glass, so it has most of it. The last of the wave is lace, thinner than a big wave's by a little: by a quarter, it was a grey film. Its rolling puffs start lower on the wave than the reef's
+    (`SHORE_ROLLERS_START_TO`), for one stands beside these waves and sees the near edge of the white, which was cut out as with a knife; lower still, and the top of the heap is a bare stripe. *Gaps in that edge, as the reef's
+    foot has (153), did nothing for it.*
+    Its falling lip was a row of even bars to every judge. Finer threads and bunches of threads were tried and were bars still; each pattern drawn by itself showed why: they are laid by the metre down the lip, at the reef's measure, and
+    over the half metre that a shore wave's lip falls not one of them changed. They change eight times as soon there (`SHORE_LIP_CHANGES_SOONER`).
+157. **A sheet of water reads the picture under it only a little towards the picture's edge** (24 December 2026; `READS_TOWARDS_EDGE` in `water.frag.glsl`). At the foot of the screen the wash bent its reading past the edge of the
+    under-water picture, which repeats its last row there: a line of chevrons mirrored along the bottom of the view.
+158. **Left out, or left alone** (24 December 2026). *A rounder tube for the heaviest waves:* thrown further and with a thinner lip, shape 5 hardly changed and its tip tore. How open a tube looks goes by how slowly the lip peels along the crest, which is
+    Ryan's to choose. *A dashed dark line, one dot wide,* where the breaker's strip and the sea's own mesh meet: the critic had it in one picture. It is a single frame, about one in six hundred with this card to itself and up to one in
+    twenty-five with several pages drawing at once, and it was there before that evening's work. Leaving dots out at the end of the shader and not at its start did not change that, and was taken back.
+    *Wider gaps at the foot of the reef's wave* (153), for its last second, when the foot is a straight line again: they opened brown holes in the middle of the white.
+    *What the blind rounds said* of 152 to 157 against the build before them, each round by a fresh helper: twelve pairs, seven for the new and four for the old, whose reasons were taken; twelve more, eight and three,
+    the three all of the shore; ten of the shore, five and four, which is no preference; and, the shade at dusk made grey, ten late in the day, all ten for the new. (It was made a little lighter after that, at that judge's word, and the shore's
+    lip mended: neither was put to a blind round.)
+159. **A foot that comes down in tongues has only a quarter of the lobes** (24 December 2026; `ROLLER_LOBES` in `breaker-front.glsl`). A small lip whose white slides down the face (the second of the five shapes) had square notches in its
+    foot. The lobes that make a landed splash's foot ragged come on within half a stage of the landing, and here one stretch lands well before the next: they were whole on the one and absent on its neighbour a metre away. *Two causes named
+    from reading were wrong:* the bare toe was not the puffs' (brought in at once and low, they hung as smudges under the lip, and left the crest of the reef's ordinary wave a ruled line), and evening out when each stretch lets go left the steps.
+    Each thing that varies along the crest, switched off by itself, showed it in one sheet.
+160. **The breaking waves' strips are thinner far off, and eight pieces are drawn as one there** (24 December 2026;
+    `strips` and `piecesJoinedFarOff` in `sea-config.ts`). Looking back from the deep, the two strips were 56 draws; they are 21, with
+    under half the corners. *A blind round of twelve pairs:* the cheaper was picked five times and the dearer twice.
+161. **The wave mesh draws its finest within 35 m, not 60** (24 December 2026; `finestDetailWithin`). Its rows were laid so close for the
+    breaking crests, and those have strips of their own now. *A blind round of ten pairs:* ten ties. 15 to 40 in a hundred
+    of its corners are saved in every view of the sea.
+162. **Among plants the sea is drawn after the land, and elsewhere before it** (24 December 2026; `sea-drawn-when.ts`). The sea is the dearest
+    thing to colour, and from behind the hedge or in the grove most of it lies behind leaves: drawn last, it is coloured only where it
+    shows. From the open beach the other way is cheaper by as much, so fifteen spots ahead of the eye are asked whether plants stand there. The
+    picture is the same either way.
+163. **A palm's crown and a rock are chosen one by one, as trees are** (24 December 2026; 126, 127). They stood in squares, each a draw for each shape. 498 draws are
+    352 looking inland from the beach, and 572 are 372 from the deep, and the program's own time falls by a seventh looking inland. A frond's sway now goes by where
+    it stands in the world, where it went by its place in its square.
+164. **Two shaders leave out what cannot be met** (24 December 2026), for the phone pays for code that never runs (121). *The sea on a plain day*
+    (`WATER_ON_A_PLAIN_DAY`): by day, in some wind and with nobody's wake on it, it is built without the moon, the wake and the sun's
+    image in a calm. *The ground above a metre* (`ON_DRY_LAND`), which is never wet: without the reef, the grass beds, the net of light, the wake and the swash. It is
+    a third of the whole ground's shader, 1,342 of the card's own instructions where that has 4,111. Both draw the same picture to a level in 255, held against builds without them over
+    three winds and eight times of day. (A tile with both kinds of ground is two draws.)
+165. **White water is worked out only within reach of a bore** (24 December 2026; `reachesBore`, `BORE_REACHES` in `water.frag.glsl`). It was worked out everywhere
+    behind a wave that had broken, and came to nothing there.
+166. **A break runs along its crest more slowly** (24 December 2026; `bays.secondsLate`, 3.4 where it was 2.4). Ryan, of the heaviest waves (158): "breaking a bit more
+    slowly sounds good if not a major change". It is one number and holds for every wave on the reef, heavy or soft: a typical break runs at 11.7 metres a second where it ran at 14, the
+    lip comes down along a steeper line, and a heavy wave's open end is rounder. At 4.2 s it gained little more.
+    *Measured and left alone:* the parts of the sea's mirror, each a hundredth of a frame or less; the picture under the sea; a far floor fitted to 0.6 m (0.3 is in). *A trap:* a wind below nought, which no weather
+    gives, blacks out the sea and the clouds.
+167. **No leaf is black in the shade** (24 December 2026, by night; `neverBlackInShade` in `leaf-light.ts`, `leastLightOnALeaf` in `plants-config.ts`). A bush under a tree was
+    "a black hole with a few green rosettes in it", the first fault on a fresh critic's list of the whole scene: 18 of 255 in its middle tones where photographs have 67 to 104. A leaf now has at least a
+    share of the lamp's full light, wherever it faces and whatever stands over it, as light that has come through the leaves above and is greener for it. At one share for every kind the pale plants glowed and
+    the bushes' wood was lit as leaves are: so a bush has 0.34, a fern 0.18, the lilies and the pandanus 0.1, and wood, told from leaf by its colour, a third. *A blind round of eight pairs:* seven and a tie.
+168. **The surf far off lies low and wide** (`ROLLERS_FAR` and the numbers under it, `surf-cloud.vert.glsl`). Few puffs are drawn there, and each stood by itself on the white's edge "like trees on a hill". From 45 to 110 m they
+    come to lie lower and several times as wide, most of them flat and one here and there higher. *Six of eight pairs;* the two lost were for an edge too smooth, and it was made rougher after them.
+169. **Clouds are wider than they are tall, with firmer edges** (`towerTops`, `edgeSharpness` in `clouds-config.ts`). The great ones rose to 6.4 km and stood along the horizon as posts and blocks of flats. *Eight of eight.*
+    The tools that draw views on the card now draw the page's own sky, 4096 dots wide; some of what had been called blurred was the tests' sky, a quarter of that.
+170. **Wet sand is the same sand, darker** (`WET_SAND` in `swash-on-sand.glsl`). It had a quarter of the blue taken out and was "another beach's sand", peach beside white: measured in the photographs it has 0.86, 0.84 and 0.80 of
+    the dry sand's red, green and blue. And it has grains. *Eight pairs:* the new one in seven and a tie. The judge would have it shine more at dusk.
+171. **A crown's far cards have narrower leaves, and a heliotrope's rosette is a whorl** (`laidOpen` in `leaf-rosettes.ts`). Drawn on a card, broad leaves ran together into "lobed leaves like a fig's". They are 0.74 to 0.85 as wide there, the inner
+    ones lighter and the outer darker, so that dark shows between. *Eight pairs of eight,* the plainest result of the night. It costs nothing: a card's leaves cover less.
+172. **The grove's floor and trunks** (24 December 2026). *Ferns:* twelve long fronds that lean every way, paler and yellower, where there were sixteen in a tight upright bunch; the photograph's green is 1.1 to 1.3 of its red
+    and ours was 1.9. *Trunks:* Pisonia's bark picture is nearly even, so its strays from the mean are drawn seven times as far, with a stain in the darkest (`deepened` and `stain` in `bark-laying.ts`). *The sand among the litter* is
+    stained where several crowns close over it (`SAND_AMONG_LITTER`), not under a palm by itself, where the photographs have it white. *Nine pairs of nine.* The judge's reservations: the stained sand has no grain of its own, the stains on a trunk are
+    soft where a real one's are crisp, and a real frond has fewer, broader lobes on a stalk that shows. And a dead frond's weathered end is browner: a true grey was "steel blue to navy" in the sky's light.
+173. **The hedge at arm's length** (24 December 2026; `darkTowards` in `plant-shape.ts`, `addBerry` in `leaf-rosettes.ts`). *Its stems* were "flat pale yellow stakes": three-sided, and lit by a light that comes from no side. They have five sides, the one turned in and
+    down darker, a grey-brown, and are rooted deep enough for a bush on a slope. *Its berries* were eight-faced beads twice a pea's size, which showed as pale squares in the air; *its flowers* half as long again as real ones and square-ended. Both were taken at first for
+    sun flecks with the shadows' dots showing at their edges, and then for scraps: drawn at four times the size they were plain at once.
+174. **Plants are drawn nearest first** (24 December 2026, by night; `nearest-first.ts`). three.js puts what is solid in order by shader, and by distance only within one: a far tree was coloured in full and then covered by the hedge before the eye.
+    Each mesh now has its turn by how far off the nearest thing in it stands, in steps of eight metres (of three it gains no more, of twenty a third less). *The same picture;* 11 to 12 in a hundred less for the card looking inland and in the grove at
+    a desktop's size, 7 at the hedge, nothing on the open sea; 0.05 ms dearer for the program. (A first pair of pictures differed in a dot of twenty, and it was the old build that differed from itself: drawn again, ten dots of 921,600.)
+175. **A leaf reads the shadows' picture four times, and everything else nine** (24 December 2026; `SHADOW_ON_A_LEAF` in `shadow-reading.ts`). On sand or a trunk the harder edge shows. Among leaves *a blind round of ten pairs* could not
+    tell them apart in seven, called one a tie, and in two chose the cheaper. A tenth off the hedge before the eye.
+176. **The foam's picture is made for eyes that can see it** (24 December 2026; `nearestInView` in `foam-picture.ts`). It was made on every frame, a third as many dots as a phone's screen, each asked for the waves: 3 to 4 frames a second on
+    the phone. It is made ten times a second while none of it is in view (deep in the island), and at every second frame where the nearest in view lies over 42 m off (across the lagoon, in the grove).
+    Whether any is in view is asked along 15 lines of sight; asked by balls over the stretch, one of them always reached the eye.
+177. **The atoll's fern is painted by rule** (24 December 2026; `atoll-fern-picture.ts`). It wore one frond cut from a photograph, with holes along its midrib and scraps of litter between its lobes. A plant now bears three: old fronds of long wavy lobes, younger
+    ones with fewer, and plain straps. *Eight blind pairs of eight;* its lobes were made fewer and broader after them, at that judge's word.
+178. **A trunk bends round, and a limb grows out of it** (24 December 2026; `tree-frames.ts`). A bend had three straight lengths however far it turned, and has one for each 0.055 radians; a limb began thinner than the wood it leaves and stood in its end as in a
+    pipe's, and now begins as thick as that wood and thins once it is out. And the pale trunks' stains (172) follow the bark's own grain, so that they are pores and scuffs and not green smudges. *Eight pairs of eight.* Left, in that judge's words: the limbs
+    are a browner grey than the trunk at the fork; the stains stand one over another down one side; trunks a few metres off are "smooth, like clay".
+179. **The spider lily** (24 December 2026; `spider-lily.ts`). "A flat plastic rosette on a carrot": the carrot was an old leaf hanging towards the eye at its full width. Old leaves draw in as they dry and are yellow to brown; dry sheaths lie about its foot; its leaves are dark down
+    in the heart, the lower ones in the shade of the rest, with a lighter midrib. *Its flowers* were a photograph on crossed cards, "a wire cage"; they are seventeen flowers of six white petals that curl back, four of them shut. *Six pairs of six.*
+180. **Butterflies of four real kinds** (24 December 2026; `butterflies.ts`, `butterfly-picture.ts`). A critic's "unlit yellow scrap, as bright at dusk as at noon" was a butterfly: two four-cornered wings nine centimetres long, of one bright colour. They are
+    the blue moon, the wanderer, the meadow argus and the pea blue, each its own size, painted at start-up; they beat in bursts and glide, stand in the trees' shade as other things do, and are one draw where they were two.
+181. **The heliotrope at arm's length** (24 December 2026). Its buds were eight flat faces each and showed as "two pale squares"; they are round. Its twigs were "smooth grey pipes", navy in the shade: a weathered buff now, and not further, for a warm brown is copper there.
+182. **A palm's fronds are painted twice as fine** (24 December 2026, by night; `palm-pictures.ts`). Each leaflet has an outline, one half darker than the other as it is folded, a yellow foot and, on some, a dry tip; the midrib is orange-buff
+    and goes green outwards. Drawn over a stride wide, the old picture's leaflets were strokes of one green.
+183. **A twig has rings, and its last length is green** (24 December 2026; `drawScarredBark` in `leaf-atlas.ts`, `youngShade` in `rosette-wood.ts`). A naupaka's leaves fall and leave a thin scar nearly round the stem. (Short and tall, the first of them were thorns.)
+184. **A petal keeps its own colour** (24 December 2026; `petalsKeepTheirOwnColour` in `leaf-light.ts`). The hedge's white flowers were brown hands: a flower took its plant's own tint, and the green of light that has come through a leaf. Two causes named from
+    reading were wrong; drawn with each part of the light by itself, it was plain.
+185. **A small swell's far side is no mirror from above** (24 December 2026; `SLOPES_EDGE_ON` in `water.frag.glsl`). Thin violet lines lay on the shallows seen from a height, where a slope turned from the eye was given a mirror's light at its edge.
+186. **A bend has its many lengths at arm's length only** (24 December 2026; `A_LENGTH_TURNS_BY` in `tree-frames.ts`). 178 had made the trees round at 28 thousand triangles more to a frame looking inland; beyond the close shape they have half
+    the lengths, and nothing shows. The lily's further shape has half its petals, wider, and begins at 12 m.
+187. **Sand ripples lie in patches and wander** (24 December 2026; `RIPPLES_PATCHY`, `RIPPLES_WANDER_BY` in `terrain-colour.glsl`). They were "uniform corduroy over everything": as strong in one place as the next, and so straight that the net of
+    sunlight on them was lost. Nothing more is read for it: two noises already worked out there say where. The wind's, on dry sand, likewise. (Calmer by a third later the same night: strong and bent far, they closed into loops, "a fingerprint".)
+188. **What the sea leaves lies in a line of heaps** (24 December 2026; `WRACK_HEAPS`). It was spread two metres wide, so thin that only its largest leaves showed, "cut-outs scattered evenly on white sand". The trees' litter on open sand is gathered too (`LITTER_GATHERS`). *Why a sparse scatter
+    looks cut out:* a thing's edge there runs along the picture's whole dots, 3 mm each, for its place in the order is kept where its edge should be. In a thick drift it does not show.
+189. **The greens of the small plants, measured** (24 December 2026; `tones` and `blueOfGreen` in `plants-config.ts`; `leaf-colour.ts --fifths`). A critic's "neon". *Beach morning glory* had a seventh as much blue as green, where twelve photographs have about two fifths: its picture was cut from a yellowing plant. *And a third of its leaves were never
+    drawn:* one cell of its picture is empty, and left bare stalks (`leafCells` in `beach-creeper.ts`). *Beach pea* in the sun was 171 238 101, where its photographs stop at 111 139 76. *Beach sunflower* was short of red and of half its blue, and a neat dome: some of its stems now stand well out of the rest.
+    Naupaka was measured too, lies among its twelve photographs, and was left.
+190. **An old leaf hangs under its rosette** (24 December 2026; `AN_OLD_LEAF_HANGS`). Held up among its fellows it was a yellow tongue out of every fourth rosette alike.
+191. **A palm breaks as a palm does** (24 December 2026; `things-on-the-ground.ts`). A stump's end was a polygon of a few great teeth; it is a shell of hard wood with splinters of every length round a rotted heart, a little below. And no stump stands against a living trunk.
+192. **The sea ends at an edge** (24 December 2026, by night; `swash-on-sand.glsl`, `SOAKED_SAND` in `terrain-colour.glsl`). Between waves it went milky over its last stride and faded into the beach, "airbrushed". Two causes. The sand under the first
+    metre of water was drawn as pale as dry sand, beside a beach that was wet and tan: it is as wet as that beach now, and pales with depth. And a sheet slides back to below still water, so that until the next wave there was no edge at all: the still sea has one of
+    its own, uneven, which laps a centimetre or two. Both edges carry a thin lip, dark before it and light on it. No dearer. (Straight and as strong all along, the lip was a drawn line; it comes and goes.) *And the film mirrors the sky as light:* mixed into the
+    sand's colour the sky was dimmed as the evening dims the sand, and a wet beach at sundown was brown.
+193. **Every leaf shows the sky on its skin** (24 December 2026; `skyOnItsLeaves` in `leaf-light.ts`). A leaf throws back about a twentieth of the sky it faces, blue and all, which in the shade is as much red and blue as the leaf's own. Only the nearest naupaka had
+    it. It is worked out by the corner, which costs nothing that can be measured. Blue to green went from 0.40 to 0.45 in the hedge and 0.36 to 0.44 in the wood (24 photographs: 0.49 in the middle), and at dusk the bushes in the shade are cool beside crowns in gold. Two bounds: none in a
+    plant's dark heart, by its corners' own colours; and about half as much in a tree's crown, where the leaves above hide the sky ("milky" without). Stronger, it is a coat of mint. The palms go without: their picture has the sky's grey in it.
+194. **What lies on the beach has a shape** (24 December 2026; `beach-find-shapes.ts`). Starfish were flat orange stars, forty of them; shells were squashed balls; pebbles were jagged. There are fourteen sea stars, faded, with round bent arms and knobs; ribbed cockles, spired shells, and
+    pebbles worn round. *Cordia's flower* was a flat orange hexagon, and is a crinkled trumpet with a dark throat.
+195. **The surface from below is rippled as finely as it is** (24 December 2026; `rippledFromBelow`, `FINER_FROM_BELOW` in `water.frag.glsl`). "Oily": its finest slope came from the foam's soft blotches, and an eye a metre or two under it saw a few smooth slabs, where every photograph has it
+    streaked. The ripples' own picture is read once more, a hand across, for the under-water shader alone (3 in a hundred, there only). The far glints were pale ovals in rows, since one soft noise said where; the ripples' heights say it with that now.
+196. **Turtle grass is a sward** (24 December 2026; `SEAGRASS` in `sea-plant-shapes.ts`). Short, upright and close in its tufts, it was "planted seedlings" with bare sand between. The same triangles in wider tufts of more shoots with fewer leaves each, half as long again and arching over, run together.
+197. **No light probe** (24 December 2026, by night; `src/core/no-light-probe.ts`). three.js works out at every corner, twice for a leaf, the light of a "probe" that the island has not got, and hands its nine black colours to the shader at every change of material. Left out, every picture is the same dot for dot.
+    (Drawing near plants first, 174, had made such changes many more: the program took 0.2 ms longer a frame than before the night, and half of that is won back.)
+198. **Clouds are heaps** (24 December 2026; `cloud-field.glsl`, `cloud-field.ts`, `cloud-bake.frag.glsl`). Smooth eggs stood alone on the horizon: they were *towers* at their narrowest, filled from side to side, so that the noise which should shape them shaped nothing. A tower is now two thirds full, lower
+    where it is narrow, and has low cumulus about its foot out at the horizon (over the island nothing is added). The shade in the creases between lumps was let go beyond 12 km, since the smallest lumps crumbled there: far off the large ones alone have it now, and they are what shows a cloud is round.
+    No reading more. Tried and dropped the same hour: surf shaded sooner before a low sun; no difference to be seen.
+199. **A sprouted nut is a stalk and folded leaves** (24 December 2026; `coconut-sprouts.ts`). It wore three of the spider lily's straps, broad and smooth, straight out of the nut: "plastic". From the photograph: a bare stalk, and at its top four narrow blades folded lengthwise like a fan, each parting into two
+    points, the oldest yellow with a scorched end; the nut is grey. Each face of a fold is lit by itself near the eye, or the folds do not show; lit in full they were a zebra.
+200. **A giant clam has shells and a mantle** (24 December 2026; `giant-clam-shape.ts`). It was a ribbed ball with a stripe of bright green, blue or purple painted along its top. It is one sheet now, laid over the lips from the foot of one shell to the foot of the other: shells whose folds fit into one another, a white
+    rim, and a dark mantle brightest at its edge. As many triangles as before.
+201. **The lagoon's floor has grain, and its algae grow in tufts** (24 December 2026; `SEA_SANDS_GRAIN`, `FILMS_TUFTS` in `terrain-colour.glsl`). A swimmer saw a soft blur with stains on it that had a coast like a map's. The rock's fine grain was read there already and used for the rock alone: it breaks the stains into
+    tufts and gives the sand its grains. Without the rock's cracks, which are its darkest: with them, rippled sand was dried mud. From above the water nothing changes.
+202. **A cauliflower coral's branches are blades, and a bush coral's fingers stand up** (24 December 2026; `branching-coral-shapes.ts`). The first was a heap of round clubs, "potatoes"; the photograph
+    shows thick warty blades turned every way, each with a pale edge where it grows. A branch of the shared builder can be `flattened` now, for no more triangles. The second's fingers sprang from the
+    middle of a dark ball, and it was a sea urchin: each springs from under its own tip.
+203. **A limb is what shows from where it begins** (24 December 2026; `THINS_INSIDE_ITS_LIMBS` in `tree-frames.ts`). The lower wood stayed whole up to its fork and closed bluntly after it: a shoulder
+    stood out where no limb left it, and a square heel under a limb that turned up; and a limb that set out half its own way faced the ground at once, dark over the trunk's pale rim, "a collar". It is
+    whole only where its limbs begin inside it now, and thins from there; they begin as thick as it, nearly along it, and at arm's length with twelve sides. The Cordias, the heliotropes and the
+    pandanus have it alike; the grove's stems, which fork five metres up, keep their own.
+204. **High cloud is fibres** (24 December 2026; `cloud-bake.frag.glsl`). The cirrus was broken all over into lumps of one size, and the sky wore a fishing net. It is the same streaks read again at
+    two finer sizes, three times as long as wide, bent a little by broad noise, and ripples cross it in patches alone. Bent by three times as much it was marbled paper.
+205. **A reef's edge crumbles** (24 December 2026; `REEF_STRAYS` in `terrain-colour.glsl`). From the air the gardens' mounds were smooth ovals with cut-out edges, for sand gives way to rock where the
+    ground is steep, and a mound's foot is a smooth line. The reef's picture and the map of the coral heads are read twice, once a few steps astray by the ground's noise, and there is rock where
+    either has it: tongues and single knobs run out over the sand, as in the drone's photographs. Only ever more rock, so that no sand lies on a slope that cannot hold it. Within 1% on this machine's
+    card.
+206. **Spray and the surf's sound ask first whether water breaks at a spot** (24 December 2026; `src/sea/wave-model.ts`,
+    `breaksAt`). Each frame they tried some 110 spots, and nearly all had no wave's front near them, yet each was worked
+    out in full for both swells. `breaksAt` stops as soon as a spot is clear of every front; of 400,000 spots compared at
+    three sizes of swell it found the same as the full sum at every one. And a rock in the surf is asked about only
+    within 110 m of the eye: there are 84 round the atoll, and they were four in ten of all that was asked. Calls a frame
+    fell from about 200 to 25, and the program's own time by a tenth to a fifth.
+207. **A great boulder coral is packed with knobs** (24 December 2026; `src/world/reef/coral-surface-picture.ts`). The
+    corals' picture had soft blotches in its alpha, with crisp pale patches over them that looked like peeling paint
+    on every coral. It has close-packed domes there now, with a crease where two meet, as the photographs of Porites
+    have; only the coral heads' living sides stand them up, for the smaller boulder corals have lobes in their models. They
+    stand higher in some places than others: all alike they were a golf ball.
+208. **What is dead of a coral is the pavement's own rock** (24 December 2026; `src/world/reef/coral-colour.glsl`,
+    `src/shaders/shared/reef-rock.glsl`). Lumps of rubble and the flat tops of the coral heads were smooth brown clay on
+    the richest floor there is. They read the ground's sea-bed picture now, through the same ramp of turf, crust and old
+    rock as the ground, which both shaders share. A model says what of it is dead outright, by a share below nothing:
+    guessed at from a weak surface, the giant clams were crusted over too.
+209. **The fish are three real kinds** (24 December 2026; `src/life/fish-kinds.ts`, `fish-model.ts`). They were one ball with
+    flat triangles for fins, painted brighter than white and turned stiffly to and fro. Each kind is its outline from the
+    side now, taken from photographs, with a picture of its side painted by rule: threadfin butterflyfish in ones and twos
+    and blue-green chromis in clouds round the coral heads, yellowstripe goatfish in schools over the lagoon's sand (where
+    each school had a bright hue of its own). A bend runs down the body to the tail as it swims. A fish's side is lit as
+    though it leant to the sky, for its scales throw back the water's light: lit by its own facing, one turned from the
+    sun was a black shape. Fish are drawn within 45 m under water, where all 170 of the lagoon's were, however far; a view
+    of a reef has 15 thousand triangles of fish for 27.
+210. **The sea is drawn only across the part of the view it shows in** (24 December 2026; `src/sea/sea-in-view.ts`). Looking inland from the beach, 208 of a frame's 285 draws left no dot
+    on the screen, and all 81 pieces of the sea were among them, with the whole picture of what lies under it. Only the card can say what leaves hide. So where the sea comes after the land (162),
+    a flat sheet lies 40 cm over the still sea, in 48 sectors round the eye, and the card is asked of each in view whether any dot of it showed: an eye over the sheet sees nothing under
+    it but through it. The wave mesh, the breaker and the under-water picture are drawn from the first sector that shows to the last, and not at all where none does. The answers come a frame or
+    two late, so a hidden sector shows the sheet itself, in about the sea's colour; and what comes in at the side of a turning view is taken to show. With the answers held three frames late, the worst
+    of 170 spots along six walks and turns had 52 of 922 thousand dots wrong; settled, the pictures are the same. Where the hedge does hide the sea a frame takes this machine's card 22 to 29% less (looking inland
+    from the beach), and it is level, within 3%, where any of it shows. One sheet not cut in sectors gave half of that: one glimpse brought all the sea back. The debug panel's `draw the hidden sea` turns it off.
+211. **From above the sea a fish is a rough shape** (24 December 2026; `shapeFromAbove` in `src/life/fish-model.ts`). To an eye over the water a fish is a few dots of the under-water picture, and the
+    lagoon's school was 11 thousand triangles there, of the beach's 100. It has four corners round its body for eight, a third of its rings, and its tail alone of its fins.
+212. **The spider lily's petals curl, and its flowers have threads** (24 December 2026; `src/world/plants/spider-lily.ts`). A petal was a strip in three flat lengths with a blunt end, and the head cut paper. It is
+    a channel now in five lengths that turn back to a point, and six purple threads with orange tips stand out of each flower, as in the photographs.
+213. **A tree's foot is stained brown, and the grove's roots go on under the litter** (24 December 2026; `EARTHS` in `plant-shape.ts`, `atItsFoot` in `rosette-trees.ts`). A foot was darkened as grey is: a pale root,
+    which faces the sky, then took the sky's blue and lay like cement under a trunk of wood. Earth takes more of the blue than of the red. And the grove's roots ended at the ground's own height, so
+    that each stopped as a blunt stub: they run half as far again and thin out as they go down.
+214. **The pale ground throws its light back up on a trunk** (24 December 2026; `offTheGround` in `bark-laying.ts`). A palm's trunk in its own shade was charcoal, and blue (33 39 45), where three photographs have 55 to 105, and never bluer than it is
+    red: it had the sky's light alone. Leaves have had the sand's since 8 December (`sandsLightOnALeafInTheOpen`). A palm takes about a fifth of the lamp's light so, warm as sand is, and the wood's trees half as much, for they stand
+    over litter. It measures 60 61 58. At a third it was pink.
+215. **A small wave's front on the lagoon's beach comes in over a dot or two** (24 December 2026; `lagFoam` in `lagwave.glsl`). The foam was all there from one dot to the next, for a crest passes at a whole number; and the last hand's depth is drawn by the sand
+    into the picture of what is under water, whose dots are two of the screen's: from the eye's height the front was a flight of steps 28 dots long. (The ocean's swash has been softened so from the first.)
+216. **What lies on the ground has smooth outlines** (24 December 2026; `coverOfThings` in `terrain-declarations.glsl`). Litter, stones, low plants and the wrack are cut out of their pictures by a threshold, all or nothing: some steps off a fallen leaf was a stack of blocks, and it crawled
+    as the eye went by. The cut is as wide as a dot now, by how fast the picture changes there, as a plant's leaf is cut (`smooth-edges.ts`). It costs nothing that can be measured. A thing whose rank is just under the threshold must not show as an outline of itself, so the cut reaches hardly
+    below it.
+217. **The spider lily is a calmer green** (24 December 2026; `tones.crinum`). In the sun its leaves were 224 254 83, neon, where five photographs' brightest are about 180 200 115. They are 190 228 75. With as much blue as the photographs have, it was teal in the shade: that blue is the sky's on a waxy
+    skin, and not the leaf's.
+218. **What a blind judge found worse in the night's work, mended** (24 December 2026). Fourteen pairs from the build before the night (`bd0adc8`) and the one after 217 went to a fresh judge: the new one was taken in all fourteen, four strongly, six clearly, four by a little.
+    But three of the faults it named were the night's own. *The sea's sand* had lost its ripples and had "reptile-skin blotches": the ripples had been made patchy down to a seventh of themselves (187), and the grain (201) was laid over what was left at four times what it bears. They go down to a half
+    now, and the grain is a hint. *A band of smeared bark* ran round the trunk in the home clearing: with its limbs beginning lower (203), a trunk had two rings nearer each other than it is thick, each tilted its own way (`bends` in `tree-frames.ts`). *The lip of the sea's edge* (192) was "a raised cord" at the feet: it
+    is two thirds as wide. And the frond's midrib was "a flat orange-brown plank": it is greener, and shaded to its sides. Each had been passed by the eye that made it, on pictures chosen to show something else.
+219. **The card's frames are timed six milliseconds apart** (24 December 2026; `HELD_BACK` in `tools/look/card-time.ts`). At the end of the night the new build read as 38% dearer at the break than the old one, by the tool that had passed each change by itself. It was the tool: a frame sent close behind another is charged with some of
+    that one's time, and the night had made the program quicker (206), so that its frames came closer. Held six apart, every build of the night is within 3% of the first there. Read again so, the night's savings are smaller than they were first written: the leaves' shade and the near things first (174, 175) are 3 to 7%, and
+    not 11, and the hidden sea (210) 22 to 29% where the hedge hides it. A figure from before this, for a change that also changed the program's own time, is to be read again before it is leant on.
+220. **A cut-out's edge goes from clear to solid over a dot or two** (24 December 2026; `softenEdges` in `cut-out-mipmaps.ts`). A palm frond's leaflets before the eye had a saw's edge with black dashes along it, though their picture had been made twice as fine against just that. The graphics card finds a leaf's edge by mixing
+    one dot's opacity with the next, and where it goes from clear to solid within one dot the edge follows the dots' corners, whatever their size. The opacity is blurred by 1.2 dots when the page starts, the colours left sharp. For fronds, leaves, fallen fronds and grass alike; nothing a frame, and within the noise of a start.
+221. **The sea's sand wears the beach's own grains** (24 December 2026; `sandsGrain` in `terrain-colour.glsl`). It borrowed the grain of the reef's rock, whose blotches and cracks showed as "reptile skin" and, fainter (218), as "veins like cracked plaster". It reads the dry sand's picture now: flecks and little holes. One reading more in the
+    ground's shader, 1 to 3% of a frame. (Asked for only under water and near the eye, in a branch, it cost more. By the blue of the reef's own picture it was soft blobs.) *And the lip at the edge of a running sheet comes and goes along it,* where it was "a cord under cloth".
+222. **Cordia's bark is a warm grey-brown** (24 December 2026; `barks.cordia` in `plants-config.ts`). Two judges running took the clearing's tree for clay: 136 140 85 in the sun, olive, where the trunks of two real trees measure 99 86 76 and 86 91 63. It is 119 115 81 there now, a little lighter than they are, for in a crown's
+    shade as dark as theirs it was black.
+223. **Lengths are worked out by `lengthOfSides`, not `Math.hypot`** (24 December 2026; `core/maths.ts`). The start asks for some millions of them, and `Math.hypot`, which guards against numbers no island has, takes about twice as long: 0.6 of the 8.8 seconds the program works here before the island stands. The pictures are the same dot
+    for dot and nothing has moved. One file had found this before and kept a helper of its own; it uses this one now.
+224. **By night the water on the sand mirrors the sea's sky, not the sky's own** (24 December 2026; `shaders/shared/sky-in-water.glsl`). "At night the water washing up on shore gets a hue slightly too purple/indigo" (Ryan). With the mirrored sky taken away the band was black, and that sky drawn alone was the band: wet sand gave the
+    night's horizon back as it is, hue 232, beside a sea of 216. The sky in water leans to the sea's own blue now, on the sand and at sea by one rule (the sand's alone left streaks of indigo in the water just beyond): 221 to 222 there. Nothing by day.
+225. **Every shape of a tree's wood wears the near shape's bark, and Cordia's has broad figure over its fine** (24 December 2026; `lieOfTheBark` in `tree-frames.ts`, `broad.blurred` in `bark-laying.ts`). "The bark on the clearing trees, the change is a bit too noticeable when moving closer or further" (Ryan). Two causes. Each shape measured its
+    bark along its own bends, so that where a tree changed shape its bark leapt to another place: the rings of every shape now ask one lie of the bark. And that leap was the smaller part, small at the size it is played at: Cordia's grain is all a centimetre or two across, and by ten paces it had run together into plain skin, where a palm keeps its rings.
+    The bark's second reading, blurred away to nothing before, is broad bark now: at 13.5 m the trunk keeps 55% of the figure it has at 3 m, where it kept 44%, and has half as much again of it. No reading more.

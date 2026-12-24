@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import { FULL_TURN, type Rgb, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Rgb, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { GroundHeight } from '../landmarks';
 
@@ -60,12 +60,12 @@ export function createCampModel(random: Random, groundHeight: GroundHeight): Cam
 
   function pole(start: Triple, end: Triple, { startRadius, endRadius, colour, crook }: Pole): void {
     const along: Triple = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
-    const length = Math.hypot(along[0], along[1], along[2]);
+    const length = lengthOfSides(along[0], along[1], along[2]);
     // The rings' axes come from crossing the pole with y, or with x if it stands nearly upright,
     // where the cross with y would be all but nothing.
     const helper: Triple = Math.abs(along[1]) / length > 0.9 ? [1, 0, 0] : [0, 1, 0];
     const square = cross(along, helper);
-    const ringX = divided(square, Math.hypot(square[0], square[1], square[2]));
+    const ringX = divided(square, lengthOfSides(square[0], square[1], square[2]));
     const ringY = divided(cross(along, ringX), length);
 
     const rings: Triple[][] = [];
@@ -109,11 +109,11 @@ export function createCampModel(random: Random, groundHeight: GroundHeight): Cam
 
   function frond(base: Triple, tip: Triple, leafletReach: number, colour: Rgb): void {
     const along: Triple = [tip[0] - base[0], tip[1] - base[1], tip[2] - base[2]];
-    const length = Math.hypot(along[0], along[1], along[2]);
+    const length = lengthOfSides(along[0], along[1], along[2]);
     const sideways: Triple = [
-      along[2] / Math.hypot(along[0], along[2]),
+      along[2] / lengthOfSides(along[0], along[2]),
       0,
-      -along[0] / Math.hypot(along[0], along[2]),
+      -along[0] / lengthOfSides(along[0], along[2]),
     ];
 
     /** A point `share` of the way to the tip: on the rib for `side` 0, a leaflet's end for ±1. */

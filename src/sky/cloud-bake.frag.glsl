@@ -12,7 +12,7 @@
 // Needs
 //   uLightDirection   the unit vector towards the sun (towards the moon at night)
 //   uPictureSize      the size of the picture, in dots
-// the cloud field (cloud-field.glsl) with its own uniforms and defines (among them EARTH_CURVE and CLOUD_BASE),
+// the cloud field (cloud-field.glsl) with its own uniforms and defines (among them EARTH_CURVE, CLOUD_BASE and HIGHEST_TOP),
 // hash from the noise chunk, and distanceUpTo (distance-up-to.glsl).
 
 uniform vec3 uLightDirection;
@@ -24,8 +24,7 @@ uniform vec2 uPictureSize;
 #include "distance-up-to"
 #include "sky-picture-layout"
 
-// The highest any cloud's top reaches; the walk gives up this far out.
-const float CLOUD_LAYER_TOP = 7.2;
+// The walk gives up this far out.
 const float FURTHEST_WALKED = 105.0;
 // The walk out: this many steps, each walked in this many parts where cloud may be.
 const int STEPS_OUT = 64;
@@ -39,7 +38,7 @@ const float STEP_TO_SUN_GROWTH = 1.8;
 const float CLOUD_OPACITY = 16.0;
 const float SUNLIGHT_OPACITY = 5.0;
 // How much of the light gets into the creases between a cloud's fine lumps.
-const float CREASE_LIGHT = 0.72;
+const float CREASE_LIGHT = 0.5;
 // The light that has bounced about inside a cloud, beside the straight beam's; and what share of it at sunset.
 const float BOUNCED_LIGHT = 0.76;
 const float BOUNCED_AT_SUNSET = 0.4;
@@ -50,9 +49,20 @@ const float NEARLY_HIDDEN = 0.012;
 // The cirrus: one thin sheet this high up, drifting this many times as fast as the cloud field.
 const float CIRRUS_HEIGHT = 9.0;
 const float CIRRUS_DRIFT = 7.5;
-// Its ripples: the fine lumps' picture spread over this many km, and how much of the sheet's opacity is theirs.
+// It is drawn out into fibres: the weather map's streaks again, over this many km along them and across them, at
+// two sizes. They bend by up to about this many km (by three times as much they curled like marbled paper), and
+// go by degrees to their own mean between these two distances, where a dot of the sky's picture spans several.
+const vec2 CIRRUS_FIBRES_REPEAT = vec2(26.0, 9.0);
+const vec2 CIRRUS_FINE_FIBRES_REPEAT = vec2(11.0, 4.0);
+const float CIRRUS_FIBRES_BEND = 1.5;
+const vec2 CIRRUS_FIBRES_BLUR = vec2(30.0, 90.0);
+// How opaque the sheet is between its fibres, and how much more on them.
+const vec2 CIRRUS_OPACITY = vec2(0.14, 0.75);
+// Patches this many km apart are broken across into ripples: the fine lumps' picture spread over so many km.
+// (Rippled all over, in lumps of one size, the whole sheet was a net.)
+const float CIRRUS_PATCHES = 60.0;
 const vec2 CIRRUS_RIPPLES_REPEAT = vec2(9.0, 4.5);
-const float CIRRUS_RIPPLED = 0.75;
+const float CIRRUS_RIPPLED = 0.7;
 const float CIRRUS_BRIGHTEST = 1.5;
 // The brightest that sunlit cloud gets (1 + 1.3, where the forward scatter is strongest): red is divided by it
 // to fit in the picture.
@@ -81,7 +91,7 @@ void main() {
   // Where the line of sight enters the cloud layer and where it leaves it (or gives up, FURTHEST_WALKED out).
   float curve = (1.0 - direction.y * direction.y) * EARTH_CURVE;
   float entersAt = distanceUpTo(CLOUD_BASE, direction.y, curve);
-  float leavesAt = min(distanceUpTo(CLOUD_LAYER_TOP, direction.y, curve), FURTHEST_WALKED);
+  float leavesAt = min(distanceUpTo(HIGHEST_TOP, direction.y, curve), FURTHEST_WALKED);
 
   // STEPS_OUT steps, each a fixed fraction longer than the last (far cloud is small on the screen and needs no
   // finer); where the weather map says cloud may be, each is walked in PARTS_OF_A_STEP. The walk starts at a
@@ -126,8 +136,8 @@ void main() {
           float bouncedLight = bounces * exp(-depthTowardsSun * 0.22);
           // (and less of any light gets into the creases between a cloud's lumps, which the walk towards the sun
           // is too coarse to find: it is they that make a cauliflower of it)
-          // (far off they are finer than the picture's dots, and were a crumble)
-          float creasesShow = 1.0 - smoothstep(12.0, 30.0, stepStart);
+          // (cloudAt says which lumps are large enough to see from here; furthest off, none are)
+          float creasesShow = 1.0 - smoothstep(60.0, 95.0, stepStart);
           float outOfCrease = 1.0 - (1.0 - CREASE_LIGHT) * creasesShow * (1.0 - smoothstep(0.15, 0.6, cloudHere.z));
           float sunlit = max(straightBeam, bouncedLight) * forwardScatter * outOfCrease;
           float skylit = (0.5 + 0.5 * cloudHere.y) * outOfCrease;
@@ -154,9 +164,16 @@ void main() {
     float streaks = broadStreaks * 0.62 + fineStreaks * 0.38;
     float haze = 1.0 - exp(-toCirrus / HAZE_DEPTH);
     float clearOfHaze = 1.0 - haze;
-    // (and broken into ripples, as a high sheet is: at sunset they are what the whole sky's colour is in)
-    float ripples = readShapeNoise(vec3(cirrusPoint / CIRRUS_RIPPLES_REPEAT, 0.3)).g;
-    float opacity = smoothstep(0.5, 0.85, streaks) * (0.18 + CIRRUS_RIPPLED * ripples)
+    // (at sunset its fibres and ripples are what the whole sky's colour is in)
+    vec2 broadly = readShapeNoise(vec3(cirrusPoint / CIRRUS_PATCHES, 0.7)).rg;
+    vec2 fibrePoint = cirrusPoint + (broadly - 0.5) * CIRRUS_FIBRES_BEND;
+    float fibres = texture2D(uWeatherMap, fibrePoint / CIRRUS_FIBRES_REPEAT).a * 0.6
+      + texture2D(uWeatherMap, fibrePoint / CIRRUS_FINE_FIBRES_REPEAT + 0.6).a * 0.4;
+    fibres = mix(smoothstep(0.25, 0.8, fibres), 0.45,
+      smoothstep(CIRRUS_FIBRES_BLUR.x, CIRRUS_FIBRES_BLUR.y, toCirrus));
+    float ripples = readShapeNoise(vec3(fibrePoint / CIRRUS_RIPPLES_REPEAT, 0.3)).g;
+    fibres *= mix(1.0, 1.7 * ripples, CIRRUS_RIPPLED * smoothstep(0.35, 0.65, broadly.r));
+    float opacity = smoothstep(0.5, 0.85, streaks) * (CIRRUS_OPACITY.x + CIRRUS_OPACITY.y * fibres)
       * smoothstep(0.05, 0.6, uCloudCover);
     // (it is thin: before the sun it is bright, and not a white sheet)
     float throughSheet = 0.8 * min(forwardScatter, CIRRUS_BRIGHTEST);

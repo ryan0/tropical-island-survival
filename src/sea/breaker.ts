@@ -3,154 +3,361 @@ import {
   BufferGeometry,
   Group,
   Mesh,
+  ShaderMaterial,
   Sphere,
   Vector3,
+  type Frustum,
+  type IUniform,
   type Scene,
-  type ShaderMaterial,
 } from 'three';
-import { seaConfig } from './sea-config';
+import { FULL_TURN, HALF_TURN, wrap } from '../core/maths';
+import { gridWithWholeEdges } from './grid-with-whole-edges';
+import type { BreakLines } from './crest-picture';
+import { seaConfig, type BreakerStrip } from './sea-config';
+import { waterConfig } from './water-config';
+import cloudFragmentShader from './surf-cloud.frag.glsl';
+import cloudVertexShader from './surf-cloud.vert.glsl';
 import type { WaterSheet } from './water-materials';
 
-// The breaker's own mesh: a ribbon round the reef that keeps to the crest of the main swell's
-// breaking wave and draws its front, with a lip that has two sides (breaker.vert.glsl). It lies
-// only round the arc in which the crest picture can find a crest. It is cut into pieces, so that
-// those out of view are not drawn, and each piece exists at three levels of detail, chosen by how
-// near it is to the eye.
+// The breaker's own mesh: a ribbon round the reef that keeps to the crest of the groundswell's
+// wave as it comes in, breaks and runs on, and is the sea along that strip: the sea's own mesh
+// leaves it out (crest-place.glsl). It has a lip with two sides (breaker.vert.glsl). A second and
+// narrower one lies along the beach, where what is left of the wave breaks again. It lies only
+// along the stretches of reef on which there is one crest to follow (crest-rays.ts), whichever way
+// the swell comes from. It is cut into pieces, so that those out of view are not drawn, and each piece exists at several levels of detail, chosen by how near
+// it is to the eye.
 //
-// Each piece is drawn twice. The sea and this mesh are both see-through, and where one lay over
-// the other the water was drawn twice and came out twice as deep in colour. So the mesh is drawn
-// first into the depth picture alone, which keeps the sea from being drawn where the mesh will
-// hide it; then the sea; then the mesh in colour, which the sea hides wherever it lies over it.
+// With each piece goes the cloud its white water throws up: soft puffs that ride on it
+// (surf-cloud.vert.glsl).
+//
+// (It was once drawn over the sea, hidden in it but where a wave's front stood out, and the two
+// surfaces showed through each other: a flat blue blade as a wave stood up, a thin hard line along
+// the sea behind it, grey stripes in the white water.)
 
 export interface BreakerDependencies {
   scene: Scene;
   createMaterial: (sheet: WaterSheet) => ShaderMaterial;
-  /** The directions it can follow a crest in (crest-picture.ts). */
-  arc: { readonly middle: number; readonly halfWidth: number };
-  /** How far from the atoll's centre the line its waves break on lies, in a direction. */
-  breakLineFromCentre: (direction: number) => number;
+  /** The uniforms every shader shares, and the defines breaker-front.glsl needs: for the cloud. */
+  uniforms: Record<string, IUniform>;
+  breakerDefines: Readonly<Record<string, string>>;
+  /** The lines its waves break on, on the reef and on the sand. */
+  breakLines: BreakLines;
+  /** How well it can follow a crest to each of them in a direction, 0 to 1 (crest-rays.ts). */
+  crestFollowed: Readonly<Record<keyof BreakLines, (direction: number) => number>>;
+  /** Set to 1 while the mesh is drawn, and the sea leaves out its strip. */
+  uBreakerShown: { value: number };
 }
 
 export interface Breaker {
   readonly isShown: boolean;
   show: (isShown: boolean) => void;
+  /** A debug switch: the cloud of puffs over its white water, by itself. */
+  showCloud: (isShown: boolean) => void;
   /**
-   * Shows each piece at the level of detail its distance from the eye calls for; and none of it
-   * while the eye is under water. Where no wave stands the ribbon lies sunk in the sea, hidden from
-   * above by the sea's own surface: from below it showed, a pale band hanging in the water along
-   * the line the waves break on.
+   * Shows each piece that any of the sea may show at (sea-in-view.ts), at the level of detail its
+   * distance from the eye calls for.
    */
-  chooseDetail(eye: Vector3, isEyeUnderWater: boolean): void;
+  chooseDetail(eye: Vector3, seaShowsWithin: Frustum): void;
   /** Its size, for the debug panel. */
   readonly description: string;
 }
 
 interface Piece {
-  /** Its two drawings: into the depth picture before the sea, and in colour after it. */
-  depthOnly: Mesh;
   mesh: Mesh;
-  /** Its shape at each level of detail, the finest first. */
+  cloud: Mesh;
+  /** Their shapes at each level of detail, the finest first. */
   shapes: readonly BufferGeometry[];
+  cloudShapes: readonly BufferGeometry[];
+  ofStrip: BreakerStrip;
   /** Points along its stretch of the line the waves break on: it is as near as the nearest. */
   probes: readonly Vector3[];
 }
 
+/** Neighbouring pieces, and what is drawn for all of them where every one of them is far off. */
+interface JoinedPieces {
+  pieces: readonly Piece[];
+  farOff: Mesh;
+  /** None where the cloud is not drawn so far off. */
+  cloudFarOff: Mesh | null;
+}
+
 const config = seaConfig.breaker;
 
-/**
- * A ribbon of `rows` rows: each corner holds the unit vector out from the atoll's centre (x, z)
- * and how far along the front's cross-section its row lies (y, from 0 to 1).
- */
-function ribbon(directions: readonly number[], rows: number): BufferGeometry {
-  const corners = new Float32Array(directions.length * rows * 3);
-  const cornerOrder: number[] = [];
-  directions.forEach((direction, column) => {
-    for (let row = 0; row < rows; row++) {
-      const corner = column * rows + row;
-      corners.set([Math.cos(direction), row / (rows - 1), Math.sin(direction)], corner * 3);
-      if (column === directions.length - 1 || row === rows - 1) continue;
-      cornerOrder.push(
-        corner,
-        corner + rows,
-        corner + 1,
-        corner + rows,
-        corner + rows + 1,
-        corner + 1,
-      );
-    }
+// A puff's corners, across it and up, and the two triangles they make.
+const PUFF_CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
+const PUFF_TRIANGLES = [0, 1, 2, 0, 2, 3];
+// The bursts' puffs have numbers this much higher than the rollers', and those of the earlier wave's
+// roller this much (surf-cloud.vert.glsl).
+const BURSTS_NUMBERED_FROM = 2;
+const EARLIER_WAVE_NUMBERED_FROM = 4;
+// The rows of the strip along the shore are numbered from here, and its cloud's height is this one
+// (crest-place.glsl's `onShore`).
+const SHORE_ROWS_NUMBERED_FROM = 2;
+const CLOUD_ON_SHORE = 1;
+// Numbers that never fall into step with one another, for each puff's own.
+const GOLDEN_SHARE = 0.618034;
+
+/** The corners as the shaders have them: the unit vector out from the atoll's centre (x, z) and the row (y). */
+function shapeOf(
+  corners: readonly { direction: number; row: number }[],
+  triangleCorners: number[],
+): BufferGeometry {
+  const places = new Float32Array(corners.length * 3);
+  corners.forEach(({ direction, row }, corner) => {
+    places.set([Math.cos(direction), row, Math.sin(direction)], corner * 3);
   });
   const shape = new BufferGeometry();
-  shape.setAttribute('position', new BufferAttribute(corners, 3));
-  shape.setIndex(cornerOrder);
+  shape.setAttribute('position', new BufferAttribute(places, 3));
+  shape.setIndex(triangleCorners);
   return shape;
 }
 
-/** Every `stride`-th item, and always the last, so that neighbouring pieces still meet. */
-function everyNth(items: readonly number[], stride: number): number[] {
-  return items.filter((_, i) => i % stride === 0 || i === items.length - 1);
+/** The breaker's strip along the crest, its rows evenly from 0 to 1 across it. */
+function strip(
+  directions: readonly number[],
+  { everyColumn, everyRow }: { everyColumn: number; everyRow: number | readonly number[] },
+  isOnShore: boolean,
+): BufferGeometry {
+  const down = config.rows;
+  const grid = gridWithWholeEdges({
+    across: directions.length,
+    down,
+    everyColumn,
+    everyRow,
+    isWholeAtEndsOnly: true,
+  });
+  const corners = grid.corners.map(({ column, row }) => ({
+    direction: directions[column],
+    row: row / (down - 1) + (isOnShore ? SHORE_ROWS_NUMBERED_FROM : 0),
+  }));
+  return shapeOf(corners, grid.triangleCorners);
 }
 
-function detailLevel(distance: number): number {
-  if (distance < config.finestWithin) return 0;
-  return distance < config.middleWithin ? 1 : 2;
+/**
+ * The puffs of the cloud over a stretch of the crest: some for the roller and some for the burst at every step.
+ * (On the shore there are none for an earlier wave: there it has run out before the next one comes.)
+ */
+function cloudOf(
+  directions: readonly number[],
+  everyCluster: number,
+  isOnShore: boolean,
+): BufferGeometry {
+  const { everyColumns, rollers, bursts } = config.cloud;
+  const places: number[] = [];
+  const puffs: number[] = [];
+  const triangleCorners: number[] = [];
+  let puff = 0;
+  const add = (direction: number, number: number, own: number) => {
+    for (const [across, up] of PUFF_CORNERS) {
+      places.push(Math.cos(direction), isOnShore ? CLOUD_ON_SHORE : 0, Math.sin(direction));
+      puffs.push(across, up, number, own);
+    }
+    triangleCorners.push(...PUFF_TRIANGLES.map((corner) => corner + 4 * puff));
+    puff++;
+  };
+  const stride = everyColumns * everyCluster;
+  for (let column = 0; column < directions.length - 1; column += stride) {
+    const direction = directions[column];
+    const reach = directions[Math.min(column + stride, directions.length - 1)] - direction;
+    const own = (which: number) => wrap(which * GOLDEN_SHARE + direction * 97, 1);
+    // (Each at a place of its own along the crest: gathered at the column, from far off, where the
+    // columns taken lie metres apart, they were a row of beads.)
+    const placeOf = (which: number) => direction + reach * wrap(which * GOLDEN_SHARE, 1);
+    for (let i = 0; i < bursts; i++) {
+      const which = rollers + i;
+      add(placeOf(which), BURSTS_NUMBERED_FROM + (i + 0.5) / bursts, own(which));
+    }
+    for (const numberedFrom of isOnShore ? [0] : [EARLIER_WAVE_NUMBERED_FROM, 0]) {
+      for (let i = 0; i < rollers; i++) {
+        add(placeOf(i), numberedFrom + 1 - (i + 0.5) / rollers, own(i));
+      }
+    }
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new BufferAttribute(new Float32Array(places), 3));
+  shape.setAttribute('aPuff', new BufferAttribute(new Float32Array(puffs), 4));
+  shape.setIndex(triangleCorners);
+  return shape;
+}
+
+/** The first of the levels that reaches so far; -1 if none does. */
+function levelAt(distance: number, levels: readonly { within: number }[]): number {
+  return levels.findIndex(({ within }) => distance < within);
+}
+
+/** Whether any of a piece may show in a part of the view. (They stand at the world's middle: only the shader moves them.) */
+const mayShow = ({ geometry }: Mesh, within: Frustum): boolean =>
+  geometry.boundingSphere === null || within.intersectsSphere(geometry.boundingSphere);
+
+/**
+ * The stretches of reef, or of the shore, along which the swell has a crest to follow, each as the
+ * directions of its columns, `columnsApart` metres apart along the line the waves break on.
+ */
+function stretchesFollowed(
+  crestFollowed: (direction: number) => number,
+  breakLineFromCentre: (direction: number) => number,
+  columnsApart: number,
+): number[][] {
+  const stretches: number[][] = [];
+  let stretch: number[] = [];
+  const endStretch = () => {
+    if (stretch.length > 1) stretches.push(stretch);
+    stretch = [];
+  };
+  // (Round from where there is no crest, if there is such a place, so that no stretch is cut by the start.)
+  let from = -HALF_TURN;
+  while (from < HALF_TURN && crestFollowed(from) > 0) from += 0.01;
+  let direction = from;
+  while (direction < from + FULL_TURN) {
+    if (crestFollowed(direction) > 0) stretch.push(direction);
+    else endStretch();
+    direction += columnsApart / breakLineFromCentre(direction);
+  }
+  // (Followed all the way round, it closes on itself.)
+  if (stretch.length > 0 && crestFollowed(from) > 0) stretch.push(from + FULL_TURN);
+  endStretch();
+  return stretches;
+}
+
+/** A stretch cut into pieces of so many columns: each shares its last column with the next one's first. */
+function piecesOf(stretch: readonly number[], columnsInAPiece: number): number[][] {
+  const pieces: number[][] = [];
+  for (let first = 0; first < stretch.length - 1; first += columnsInAPiece) {
+    pieces.push(stretch.slice(first, first + columnsInAPiece + 1));
+  }
+  return pieces;
 }
 
 export function createBreaker(dependencies: BreakerDependencies): Breaker {
-  const { scene, createMaterial, arc, breakLineFromCentre } = dependencies;
-  // The columns are `columnsApart` metres apart along the line the waves break on.
-  const directions: number[] = [];
-  let direction = arc.middle - arc.halfWidth;
-  while (direction < arc.middle + arc.halfWidth) {
-    directions.push(direction);
-    direction += config.columnsApart / breakLineFromCentre(direction);
-  }
-
-  const onLine = (towards: number) =>
-    new Vector3(Math.cos(towards), 0, Math.sin(towards)).multiplyScalar(
-      breakLineFromCentre(towards),
-    );
+  const { scene, createMaterial, crestFollowed, breakLines, uBreakerShown } = dependencies;
+  const { uniforms, breakerDefines } = dependencies;
   const material = createMaterial('breaker');
-  const depthMaterial = createMaterial('breaker depth');
+  const cloudMaterial = new ShaderMaterial({
+    uniforms: { ...uniforms },
+    defines: { ...breakerDefines },
+    transparent: true,
+    depthWrite: false,
+    // (What takes no fog is left out of the picture of what is under the sea: under-water-picture.ts.)
+    fog: false,
+    vertexShader: cloudVertexShader,
+    fragmentShader: cloudFragmentShader,
+  });
   const group = new Group();
+  const clouds = new Group();
+  group.add(clouds);
   scene.add(group);
-  const pieces: Piece[] = [];
-  for (let first = 0; first < directions.length - 1; first += config.columnsInAPiece) {
-    // (a piece shares its last column with the next piece's first)
-    const ofPiece = directions.slice(first, first + config.columnsInAPiece + 1);
-    const ends = [ofPiece[0], ofPiece[ofPiece.length - 1]].map(onLine);
-    const middle = onLine(ofPiece[Math.floor(ofPiece.length / 2)]);
-    // The shader moves the piece's corners to the crest, which is never far from the line the
-    // waves break on: the piece is in view if a ball round its stretch of that line is.
-    const bounds = new Sphere(middle, middle.distanceTo(ends[0]) + config.reachFromLine);
-    const shapes = config.levels.map(({ rows, everyColumn }) => {
-      const shape = ribbon(everyNth(ofPiece, everyColumn), rows);
-      shape.boundingSphere = bounds;
-      return shape;
-    });
-    // (the sea's own meshes are drawn at 5)
-    const depthOnly = new Mesh(shapes[0], depthMaterial);
-    depthOnly.renderOrder = 4.5;
-    const mesh = new Mesh(shapes[0], material);
-    mesh.renderOrder = 5.5;
-    group.add(depthOnly, mesh);
-    pieces.push({ depthOnly, mesh, shapes, probes: [ends[0], middle, ends[1]] });
+  const joined: JoinedPieces[] = [];
+  let columns = 0;
+  for (const where of ['reef', 'shore'] as const) {
+    const ofStrip = config.strips[where];
+    const isOnShore = where === 'shore';
+    const breakLineFromCentre = breakLines[where];
+    const onLine = (towards: number) =>
+      new Vector3(Math.cos(towards), 0, Math.sin(towards)).multiplyScalar(
+        breakLineFromCentre(towards),
+      );
+    const stretches = stretchesFollowed(
+      crestFollowed[where],
+      breakLineFromCentre,
+      ofStrip.columnsApart,
+    );
+    columns += stretches.flat().length;
+
+    const probesOf = (ofPiece: readonly number[]) =>
+      [ofPiece[0], ofPiece[Math.floor(ofPiece.length / 2)], ofPiece[ofPiece.length - 1]].map(
+        onLine,
+      );
+    // The shader moves a piece's corners to the crest, which is never far from the line the waves
+    // break on: the piece is in view if a ball round its stretch of that line is.
+    const boundsOf = ([start, middle, end]: readonly Vector3[]) =>
+      new Sphere(
+        middle,
+        Math.max(middle.distanceTo(start), middle.distanceTo(end)) + ofStrip.reachFromLine,
+      );
+    const addMesh = (shape: BufferGeometry) => {
+      const mesh = new Mesh(shape, material);
+      mesh.renderOrder = waterConfig.drawnBeforeLand.breaker;
+      group.add(mesh);
+      return mesh;
+    };
+    const addCloud = (shape: BufferGeometry) => {
+      const cloud = new Mesh(shape, cloudMaterial);
+      // After the sea and before the spray's own sprites, which are drawn at 7.
+      cloud.renderOrder = 6.5;
+      clouds.add(cloud);
+      return cloud;
+    };
+    const addPiece = (ofPiece: readonly number[]): Piece => {
+      const probes = probesOf(ofPiece);
+      const shapes = ofStrip.levels.map((level) => strip(ofPiece, level, isOnShore));
+      const cloudShapes = ofStrip.cloudLevels.map(({ everyCluster }) =>
+        cloudOf(ofPiece, everyCluster, isOnShore),
+      );
+      const bounds = boundsOf(probes);
+      for (const shape of [...shapes, ...cloudShapes]) shape.boundingSphere = bounds;
+      const mesh = addMesh(shapes[0]);
+      const cloud = addCloud(cloudShapes[0]);
+      return { mesh, cloud, shapes, cloudShapes, ofStrip, probes };
+    };
+    const coarsest = ofStrip.levels[ofStrip.levels.length - 1];
+    const cloudsCoarsest = ofStrip.cloudLevels[ofStrip.cloudLevels.length - 1];
+    const columnsJoined = config.columnsInAPiece * config.piecesJoinedFarOff;
+    for (const together of stretches.flatMap((stretch) => piecesOf(stretch, columnsJoined))) {
+      const shape = strip(together, coarsest, isOnShore);
+      shape.boundingSphere = boundsOf(probesOf(together));
+      let cloudFarOff: Mesh | null = null;
+      if (cloudsCoarsest.within === Infinity) {
+        const cloudShape = cloudOf(together, cloudsCoarsest.everyCluster, isOnShore);
+        cloudShape.boundingSphere = shape.boundingSphere;
+        cloudFarOff = addCloud(cloudShape);
+      }
+      joined.push({
+        pieces: piecesOf(together, config.columnsInAPiece).map(addPiece),
+        farOff: addMesh(shape),
+        cloudFarOff,
+      });
+    }
   }
+  const pieces = joined.flatMap((together) => together.pieces);
 
   return {
-    description: `${directions.length * config.levels[0].rows} vertices in ${pieces.length} pieces`,
+    description: `${columns * config.rows} vertices in ${pieces.length} pieces`,
     get isShown() {
       return group.visible;
     },
     show(isShown) {
       group.visible = isShown;
+      uBreakerShown.value = isShown ? 1 : 0;
     },
 
-    chooseDetail(eye, isEyeUnderWater) {
-      for (const { depthOnly, mesh, shapes, probes } of pieces) {
-        mesh.visible = depthOnly.visible = !isEyeUnderWater;
-        let nearest = Infinity;
-        for (const probe of probes) nearest = Math.min(nearest, eye.distanceTo(probe));
-        mesh.geometry = depthOnly.geometry = shapes[detailLevel(nearest)];
+    showCloud(isShown) {
+      clouds.visible = isShown;
+    },
+
+    chooseDetail(eye, seaShowsWithin) {
+      for (const { pieces: together, farOff, cloudFarOff } of joined) {
+        let areAllFarOff = true;
+        for (const { mesh, cloud, shapes, cloudShapes, ofStrip, probes } of together) {
+          let nearest = Infinity;
+          for (const probe of probes) nearest = Math.min(nearest, eye.distanceTo(probe));
+          const level = levelAt(nearest, ofStrip.levels);
+          const cloudLevel = levelAt(nearest, ofStrip.cloudLevels);
+          mesh.geometry = shapes[level];
+          cloud.visible = cloudLevel >= 0;
+          if (cloud.visible) cloud.geometry = cloudShapes[cloudLevel];
+          if (level < shapes.length - 1) areAllFarOff = false;
+        }
+        farOff.visible = areAllFarOff && mayShow(farOff, seaShowsWithin);
+        if (cloudFarOff !== null) cloudFarOff.visible = areAllFarOff;
+        for (const { mesh, cloud } of together) {
+          mesh.visible = !areAllFarOff && mayShow(mesh, seaShowsWithin);
+          if (areAllFarOff) cloud.visible = false;
+        }
       }
     },
   };

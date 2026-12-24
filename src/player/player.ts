@@ -1,5 +1,5 @@
 import type { PerspectiveCamera } from 'three';
-import { mix } from '../core/maths';
+import { lengthOfSides, mix } from '../core/maths';
 import type { WaveModel } from '../sea/wave-model';
 import { createCaptions } from '../ui/captions';
 import { createFlyButtons } from '../ui/fly-buttons';
@@ -159,7 +159,7 @@ export function createPlayer(dependencies: PlayerDependencies): Player {
     position.x += (forwardX * forward + rightX * sideways) * speed * dt;
     position.z += (forwardZ * forward + rightZ * sideways) * speed * dt;
 
-    const fromCentre = Math.hypot(position.x, position.z);
+    const fromCentre = lengthOfSides(position.x, position.z);
     if (fromCentre > farthest) {
       position.x *= farthest / fromCentre;
       position.z *= farthest / fromCentre;
@@ -212,7 +212,7 @@ export function createPlayer(dependencies: PlayerDependencies): Player {
       (paceOver(groundBefore, swimmingEyeHeight) - pace) *
       Math.min(1, dt * playerConfig.paceFollows);
     move(forward, sideways, pace, dt, playerConfig.farthestFromCentre);
-    const effort = Math.min(1, Math.hypot(forward, sideways));
+    const effort = Math.min(1, lengthOfSides(forward, sideways));
     const stepRate = isSwimming ? swimming.strokeRate : (walking.stepRate * pace) / walking.speed;
     stepPhase += dt * effort * stepRate;
 

@@ -7,20 +7,26 @@ import {
   Vector3,
   type BufferGeometry,
   type IUniform,
+  type Material,
   type Scene,
+  type Shader,
   type WebGLRenderer,
+  type DataTexture2DArray,
 } from 'three';
+import { beachRises, sheetSlidesFor } from 'virtual:wave-timing';
 import type { Random } from '../core/random';
 import { CAUSTICS_BRIGHTEST } from '../shaders/caustics-texture';
 import { glslFloat, glslVec2, glslVec3 } from '../shaders/defines';
 import { withColouring } from '../shaders/sunlight-under-water';
 import { createGroundGrit } from './ground-grit';
 import { createGroundTileLayers, GROUND_TILE_LAYERS } from './ground-tile-layers';
-import { createGroundNoise, createGroundRandoms } from './ground-noise';
+import { createGroundNoise } from './ground-noise';
 import type { GroundTiles } from './ground-tiles/ground-tiles';
+import { sandTileConfig } from './ground-tiles/sand-tile-config';
 import type { GroundHeight, Landmarks, Point } from './landmarks';
 import { seaConfig } from '../sea/sea-config';
 import type { SeaReach } from '../sea/sea-reach';
+import { swashDefines } from '../sea/swash-picture';
 import { reefConfig } from './reef/reef-config';
 import { createReefCoverPicture } from './reef-cover-picture';
 import { createSandRippleSlopes } from './sand-ripples';
@@ -39,12 +45,13 @@ const SHARED_UNIFORMS = [
   'uUnderWater',
   'uDaylight',
   'uSkyHorizon',
+  'uNight',
   'uDetail',
   'uCaustics',
   'uCloudShadeMap',
   'uReefMap',
   'uTreeCover',
-  'uShoreRound',
+  'uShoreNow',
   'uWind',
   'uLightNetShare',
   'uWakeSteps',
@@ -57,6 +64,7 @@ const SHARED_UNIFORMS = [
   'uGroundSeenDotByDot',
   'uCameraPosition',
   'uSunDirection',
+  'uMoonDirection',
 ] as const;
 
 export interface TerrainDependencies {
@@ -163,9 +171,19 @@ const LIGHT_UNDER_WATER = `
   transformedNormal = normalize(mix(transformedNormal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, lightScattered));
 `;
 
+/** The picture of the reef's hard floor as the ground's shader reads it: one layer of its tiles. */
+export interface ReefRockTile {
+  layers: DataTexture2DArray;
+  layer: number;
+  /** How many metres one repeat of it covers. */
+  span: number;
+}
+
 export interface Terrain {
   /** The whole ground as it is drawn from near, before it is cut into its tiles. */
   shape: BufferGeometry;
+  /** What old reef rock looks like, for the corals' dead parts; none where the browser cannot read layers. */
+  reefRock: ReefRockTile | null;
   /** Its tiles: each is left out by three.js when it is out of view. */
   tiles: Group;
   /**
@@ -187,6 +205,18 @@ export interface Terrain {
    * out: the ground is drawn in the plain colour of its corners, to read what the colouring costs.
    */
   material: MeshLambertMaterial;
+  /**
+   * The material of ground so high that no water ever reaches it: the colouring without all that only the
+   * sea's floor, the water's edge and wet sand need. (From among the trees all the ground in view is
+   * such, and every dot of it was coloured by a shader that is two thirds sea floor.)
+   */
+  materialOnDryLand: MeshLambertMaterial;
+  /**
+   * The same ground's material in the picture of what is under the sea: the colouring without all
+   * that lies on dry land alone. (Most of that picture is sea floor, and every dot of it read the
+   * litter, the plants and the stones of the land to throw them away.)
+   */
+  materialInSeaPicture: MeshLambertMaterial;
 }
 
 /** The ground and how it is coloured: sand, grass, rock, wet sand, the net of light on the sea floor. */
@@ -203,11 +233,10 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     createSandRippleSlopes(dependencies.randomOfRipples, worldConfig.terrain.gritSize),
   );
   const groundNoise = createGroundNoise();
-  const groundRandoms = createGroundRandoms();
   const reefCover = createReefCoverPicture(renderer);
   const turfPatterns = createTurfPicture(renderer);
   const material = new MeshLambertMaterial({ vertexColors: true, map: grit.texture });
-  material.defines = {
+  const defines = {
     TERRAIN_FOOTPATHS: footpathStatements(landmarks),
 
     REEF_MAP_SPAN: glslFloat(reefConfig.mapSpan),
@@ -216,15 +245,19 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
     GROUND_NOISE_PERIOD: glslFloat(worldConfig.groundNoise.period),
-    GROUND_RANDOMS_SIZE: glslFloat(worldConfig.groundNoise.randomsSize),
     REEF_COVER_SPAN: glslFloat(worldConfig.reefCoverPicture.span),
     ...turfPictureDefines,
     SHORE_ROUND_FROM: glslFloat(seaConfig.shoreRoundPicture.radiusKeptFrom),
+    ...swashDefines(renderer),
+    BEACH_RISES: glslFloat(beachRises()),
+    SHEET_SLIDES_FOR_ONE: glslFloat(sheetSlidesFor(1)),
     TREE_COVER_SPAN: glslFloat(worldConfig.treeCoverMap.span),
     GRAVEL_LAYER: glslFloat(GROUND_TILE_LAYERS.gravel),
     LITTER_LAYER: glslFloat(GROUND_TILE_LAYERS.litter),
     LOW_PLANTS_LAYER: glslFloat(GROUND_TILE_LAYERS.lowPlants),
     SEA_BED_LAYER: glslFloat(GROUND_TILE_LAYERS.seaBed),
+    SAND_LAYER: glslFloat(GROUND_TILE_LAYERS.sand),
+    SAND_STEEPEST: glslFloat(sandTileConfig.steepest),
     GRAVEL_TILE_SPAN: glslFloat(groundTiles.gravel.span),
     LITTER_TILE_SPAN: glslFloat(groundTiles.litter.span),
     LOW_PLANTS_TILE_SPAN: glslFloat(groundTiles.lowPlants.span),
@@ -236,23 +269,23 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     SEA_BED_AVERAGES: `vec4(${seaBed.averages.map(glslFloat).join(',')})`,
     GRAVEL_AVERAGE_COLOUR: glslVec3(...groundTiles.gravel.averageColour),
   };
-  // The four big tiles, read as the four layers of one picture where the browser can
+  // The big tiles, read as the layers of one picture where the browser can
   // (ground-tile-layers.ts says why).
   const bigTiles = {
     gravel: groundTiles.gravel.texture,
     litter: groundTiles.litter.texture,
     lowPlants: groundTiles.lowPlants.texture,
     seaBed: seaBed.texture,
+    sand: groundTiles.sand,
   };
   const tileLayers = dependencies.renderer.capabilities.isWebGL2
     ? createGroundTileLayers(bigTiles)
     : null;
   // The colouring runs inside three.js's own Lambert shader, so its lighting and shadows still apply.
-  material.onBeforeCompile = (shader, renderer) => {
+  const colourTheGround = (shader: Shader, renderer: WebGLRenderer): void => {
     for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
     shader.uniforms.uGritAverage = { value: grit.mean };
     shader.uniforms.uGroundNoise = { value: groundNoise };
-    shader.uniforms.uGroundRandoms = { value: groundRandoms };
     shader.uniforms.uReefCover = { value: reefCover };
     shader.uniforms.uTurfPatterns = { value: turfPatterns };
     if (tileLayers !== null) shader.uniforms.uGroundTiles = { value: tileLayers };
@@ -287,6 +320,15 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
       );
   };
 
+  material.defines = defines;
+  material.onBeforeCompile = colourTheGround;
+  const materialOnDryLand = new MeshLambertMaterial({ vertexColors: true, map: grit.texture });
+  materialOnDryLand.defines = { ...defines, ON_DRY_LAND: '' };
+  materialOnDryLand.onBeforeCompile = colourTheGround;
+  const materialInSeaPicture = new MeshLambertMaterial({ vertexColors: true, map: grit.texture });
+  materialInSeaPicture.defines = { ...defines, INTO_SEA_PICTURE: '' };
+  materialInSeaPicture.onBeforeCompile = colourTheGround;
+
   const tiles = new Group();
   tiles.name = 'ground tiles';
   const seaLevel = uniforms.uSeaLevel.value as number;
@@ -296,8 +338,17 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     orderFromAfar,
     (x, height, z) => height < seaLevel - seaReach.alwaysUnder(x, z),
     (x, height, z) => height > seaLevel + seaReach.clearAbove(x, z),
-  ).map(({ shape: tileShape, cornersNotCovered, cornersClear, fromAfar }) => {
-    const tile = new Mesh(tileShape, material);
+    (height) => height > seaLevel + worldConfig.terrain.dryLandAbove,
+  ).map(({ shape: tileShape, cornersNotCovered, cornersClear, cornersDry, fromAfar }) => {
+    // (a tile with ground of both kinds is two draws)
+    const isAllDry = cornersDry === tileShape.getIndex()?.count;
+    const onScreen =
+      cornersDry === 0 ? material : isAllDry ? materialOnDryLand : [materialOnDryLand, material];
+    if (Array.isArray(onScreen)) {
+      tileShape.addGroup(0, cornersDry, 0);
+      tileShape.addGroup(cornersDry, Infinity, 1);
+    }
+    const tile = new Mesh<BufferGeometry, Material | Material[]>(tileShape, onScreen);
     tile.name = 'ground';
     tile.matrixAutoUpdate = false;
     tile.receiveShadow = true;
@@ -309,7 +360,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     // (the tile from afar, shown only while the picture of what is under the sea is drawn)
     let tileFromAfar: Mesh | null = null;
     if (fromAfar !== null) {
-      tileFromAfar = new Mesh(fromAfar, material);
+      tileFromAfar = new Mesh(fromAfar, materialInSeaPicture);
       tileFromAfar.name = 'ground from afar';
       tileFromAfar.matrixAutoUpdate = false;
       tileFromAfar.renderOrder = 1;
@@ -317,15 +368,32 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
       tiles.add(tileFromAfar);
     }
     const { center, radius } = tileShape.boundingSphere ?? { center: new Vector3(), radius: 0 };
-    return { tile, cornersNotCovered, cornersClear, corners, tileFromAfar, center, radius };
+    return {
+      tile,
+      onScreen,
+      cornersNotCovered,
+      cornersClear,
+      corners,
+      tileFromAfar,
+      center,
+      radius,
+    };
   });
   scene.add(tiles);
   return {
     shape,
+    reefRock: tileLayers && {
+      layers: tileLayers,
+      layer: GROUND_TILE_LAYERS.seaBed,
+      span: seaBed.span,
+    },
     tiles,
     material,
+    materialOnDryLand,
+    materialInSeaPicture,
     drawWhatSeaCovers(isDrawn) {
-      for (const { tile, cornersNotCovered, tileFromAfar } of tilesOfGround) {
+      for (const { tile, onScreen, cornersNotCovered, tileFromAfar } of tilesOfGround) {
+        tile.material = onScreen;
         tile.geometry.setDrawRange(0, isDrawn ? Infinity : cornersNotCovered);
         // (a tile with nothing to draw is not handed to the graphics card at all)
         tile.visible = isDrawn || cornersNotCovered > 0;
@@ -338,6 +406,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
         const { tile, cornersClear, corners, tileFromAfar } = each;
         const isFar =
           tileFromAfar !== null && eye.distanceTo(each.center) - each.radius > coarserBeyond;
+        tile.material = materialInSeaPicture;
         tile.geometry.setDrawRange(cornersClear, Infinity);
         tile.visible = !isFar && corners > cornersClear;
         if (tileFromAfar !== null) tileFromAfar.visible = isFar;

@@ -1,5 +1,5 @@
 import type { MeshLambertMaterial } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
@@ -87,7 +87,7 @@ function frameOf(shape: PandanusShape): TreeFrame {
     radii: { first: [0.1, 0.09, 0.08], second: [0.075, 0.07, 0.062] },
     // (crooked: evenly bent, they were hose)
     wanders: 0.26,
-    forks: { runsOn: 0.5, closesTo: 0.3, beginsInside: 1.1 },
+    forks: { runsOn: 0.5, closesTo: 0.3, beginsInside: 1.7 },
     // (its rings a finger apart)
     bark: { roundTrunk: 2, roundLimb: 1, metresAlong: 0.3, limbSides: 7 },
   };
@@ -230,7 +230,11 @@ function rootsOf(shape: PandanusShape): PlantModel {
       outZ * outAtShoulder,
     ];
     const foot: Triple = [outX * landsAt, -roots.footUnder, outZ * landsAt];
-    const length = Math.hypot(foot[0] - shoulder[0], foot[1] - shoulder[1], foot[2] - shoulder[2]);
+    const length = lengthOfSides(
+      foot[0] - shoulder[0],
+      foot[1] - shoulder[1],
+      foot[2] - shoulder[2],
+    );
     // (no two bow alike: some hang nearly straight, and each sways a finger's width to one side)
     const bow = roots.bows * length * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(k * 3.3 + 1)));
     const sways = 0.014 * Math.sin(k * 4.7);
@@ -319,7 +323,7 @@ const FRUIT = {
 const UP: Triple = [0, 1, 0];
 
 const unit = ([x, y, z]: Triple): Triple => {
-  const length = Math.hypot(x, y, z) || 1;
+  const length = lengthOfSides(x, y, z) || 1;
   return [x / length, y / length, z / length];
 };
 const cross = (a: Triple, b: Triple): Triple => [
@@ -371,7 +375,9 @@ function addLeaf(into: Triangles, leaf: Leaf, lengths: number, widened: number):
     // Across it, and the way its upper side faces: towards the head's middle, square to its run.
     const acrossIt = cross(heads, leaf.faces);
     const across = unit(
-      Math.hypot(...acrossIt) < 0.05 ? cross(heads, [leaf.faces[2], 0, -leaf.faces[0]]) : acrossIt,
+      lengthOfSides(...acrossIt) < 0.05
+        ? cross(heads, [leaf.faces[2], 0, -leaf.faces[0]])
+        : acrossIt,
     );
     const face = unit(cross(across, heads));
     // (wide from its foot for most of its length, then drawn out to a long point)

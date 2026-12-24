@@ -1,7 +1,7 @@
 // The swell's timing: how big each wave is, how fast it travels, when it breaks, and how its breaking runs on.
 // The wave shader (waves.glsl) and the program (wave-model.ts) must agree on all of it, so it is written once, here,
 // and shared with the program as the island's shape is (tools/glsl-for-program-plugin.ts). Only float functions of
-// float arguments and float constants may be written here.
+// float arguments and float constants may be written here. The wave's shape is in wave-shape.glsl, beside this.
 //
 // Distances are metres, times seconds, angles radians.
 
@@ -12,14 +12,15 @@ const float WAVE_HALF_TURN = 3.141592653589793;
 
 // ---- How fast a swell travels ----
 
-// The swell feels no depth beyond DEEPEST_FELT, and up the sand it keeps the speed of water SHALLOWEST_FELT deep:
-// the swash.
-const float SHALLOWEST_FELT = 0.15;
+// The swell feels no depth beyond DEEPEST_FELT.
 const float DEEPEST_FELT = 12.0;
+// A wave's crest stands on water of its own over the depth, and goes the faster for it: by about this much more
+// depth. (Without it waves crawled over the reef's crest and up the beach at half the pace of real ones.)
+const float CREST_STANDS_ON = 0.45;
 
 // Metres a second, in water `depth` metres deep: a long wave travels at the square root of gravity times the depth.
 float swellSpeed(float depth) {
-  return sqrt(GRAVITY * min(max(depth, SHALLOWEST_FELT), DEEPEST_FELT));
+  return sqrt(GRAVITY * (min(max(depth, 0.0), DEEPEST_FELT) + CREST_STANDS_ON));
 }
 
 // ---- How big each wave is ----
@@ -40,7 +41,7 @@ float sizeAlongCrest(float waveSize, float alongShore, float variety) {
   float peakWave = 0.5 + 0.5 * sin(alongShore * 18.0 + 2.5 * sin(alongShore * 6.0 + variety) + variety);
   float peaks = pow(max(peakWave, 1e-4), 2.2);
   float slowSwing = 0.5 + 0.5 * sin(alongShore * 9.0 + variety * 5.0);
-  return waveSize * (0.62 + 0.55 * peaks + 0.25 * slowSwing);
+  return waveSize * (0.77 + 0.36 * peaks + 0.18 * slowSwing);
 }
 
 // The size the swell's waves have about now: the set's share without any one wave's peaks. It sets how far the
@@ -61,31 +62,56 @@ float sizeOfWave(float fullSize, float th, float turns, float variety) {
   return mix(ownSize, betweenWaves, smoothstep(0.75, 1.0, abs(turns - wavesGoneBy - 0.5) * 2.0));
 }
 
+// How much of a wave there is here: all of it round its crest, and none half way to the next wave's. (A wave that has
+// drawn its back out before it breaks reaches further than that: what was left of it there, a few centimetres, ended in
+// a step, and the line where it did flashed on the sea as it ran in with the swell.)
+const float WAVE_ENDS_FROM = 0.55;
+float reachOfWave(float turns) {
+  return 1.0 - smoothstep(WAVE_ENDS_FROM, 1.0, abs(turns - floor(turns) - 0.5) * 2.0);
+}
+
 // The swell's size also swings gently along the shore, and the swing drifts.
 float alongShoreSwing(float th, float t, float variety) {
   return 0.88 + 0.12 * sin(th * 13.0 + variety * 1.7 + t * 0.05);
 }
 
-// A wave's height in water 6 m deep: 1.65 of its size, and no more than HIGHEST_OFFSHORE.
-const float HIGHEST_OFFSHORE = 1.4;
-float offshoreHeightOf(float waveSize) {
-  return min(1.65 * waveSize, HIGHEST_OFFSHORE);
+// No crest is a ruled line: it runs a little ahead here and hangs back there. This is by how many seconds this wave
+// is late in this direction.
+float crestIsLate(float th, float wavesGoneBy, float variety) {
+  return 0.30 * sin(th * 23.0 + wavesGoneBy * 2.1 + variety) + 0.10 * sin(th * 61.0 - wavesGoneBy * 3.7);
+}
+
+// How long ago the nearest crest of the swell went by a spot, in seconds: negative while it is still to come. `turns`
+// counts the swell's crests gone by there, whole and part: a crest is due where it is a whole number and a half.
+float secondsSinceCrest(float turns, float period, float th, float variety) {
+  float wavesGoneBy = floor(turns);
+  return (turns - wavesGoneBy - 0.5) * period - crestIsLate(th, wavesGoneBy, variety);
 }
 
 // ---- When a wave breaks ----
 
-// A wave that is `offshoreHeight` high in water 6 m deep grows as the water shallows (Green's law: as the depth to
-// the power -1/4) and breaks where it is 0.78 of the depth high. This is that depth. (2.0064 is 6^(1/4) / 0.78.)
-float breakingDepthOf(float offshoreHeight) {
-  return pow(max(offshoreHeight, 1e-4) * 2.0064, 0.8);
+// A wave's size is its height, from trough to crest, in water 6 m deep. It grows as the water shallows (Green's law:
+// as the depth to the power -1/4) and breaks where it is BREAKS_AT of the depth high. This is that depth. (2.0064 is
+// 6^(1/4) / 0.78.)
+const float BREAKS_AT = 0.78;
+float breakingDepthOf(float waveSize) {
+  return pow(max(waveSize, 1e-4) * 2.0064, 0.8);
+}
+float breakerHeightOf(float breakingDepth) {
+  return BREAKS_AT * breakingDepth;
+}
+
+// Its height on its way in, before it breaks.
+float shoaledHeight(float waveSize, float depth, float breakerHeight) {
+  return min(waveSize * pow(6.0 / clamp(depth, 0.12, 6.0), 0.25), breakerHeight);
 }
 
 // The breaks picture (sea-floor-pictures.ts) keeps, for these four depths, how many seconds ago the swell first
 // crossed water that shallow on its way to each spot: negative while that is still ahead of it.
-const float BREAK_DEPTH_0 = 0.7;
-const float BREAK_DEPTH_1 = 1.2;
-const float BREAK_DEPTH_2 = 1.7;
-const float BREAK_DEPTH_3 = 2.4;
+const float BREAK_DEPTH_0 = 0.8;
+const float BREAK_DEPTH_1 = 1.5;
+const float BREAK_DEPTH_2 = 2.4;
+const float BREAK_DEPTH_3 = 3.8;
 float breakDepth0() { return BREAK_DEPTH_0; }
 float breakDepth1() { return BREAK_DEPTH_1; }
 float breakDepth2() { return BREAK_DEPTH_2; }
@@ -110,14 +136,11 @@ float shoalingSeconds(float since0, float since1, float since2, float since3, fl
 
 // ---- How its breaking runs on ----
 
-// The breaking wave's front stands FRONT_STANDS of the wave's height high, and its lip falls LIP_DROPS of that
-// before it lands: freely, so in the time gravity takes.
-const float FRONT_STANDS = 1.15;
+// A breaking wave's lip falls LIP_DROPS of the wave's height before it lands: freely, so in the time gravity takes.
 const float LIP_DROPS = 0.9;
-float frontStands() { return FRONT_STANDS; }
 float lipDrops() { return LIP_DROPS; }
 float lipFallSeconds(float breakerHeight) {
-  return sqrt(2.0 * LIP_DROPS * FRONT_STANDS * max(breakerHeight, 0.05) / GRAVITY);
+  return sqrt(2.0 * LIP_DROPS * max(breakerHeight, 0.05) / GRAVITY);
 }
 
 // A wave's breaking is told by its stage. Before it breaks the stage is negative: it steepens, and stands up. From
@@ -126,72 +149,169 @@ float lipFallSeconds(float breakerHeight) {
 const float SECONDS_A_STAGE_BEFORE = 1.7;
 const float SECONDS_A_STAGE_AFTER = 1.2;
 float secondsAStageAfter() { return SECONDS_A_STAGE_AFTER; }
+float stageBy(float sinceBreaking, float lipFall, float before, float after) {
+  return min(sinceBreaking, 0.0) / before + clamp(sinceBreaking, 0.0, lipFall) / lipFall
+    + max(sinceBreaking - lipFall, 0.0) / after;
+}
 float stageOf(float sinceBreaking, float lipFall) {
-  return min(sinceBreaking, 0.0) / SECONDS_A_STAGE_BEFORE
-    + clamp(sinceBreaking, 0.0, lipFall) / lipFall
-    + max(sinceBreaking - lipFall, 0.0) / SECONDS_A_STAGE_AFTER;
+  return stageBy(sinceBreaking, lipFall, SECONDS_A_STAGE_BEFORE, SECONDS_A_STAGE_AFTER);
+}
+// (The small wave that breaks on the sand is as much quicker about it as small things fall sooner.)
+const float SHORE_SECONDS_A_STAGE_BEFORE = 1.0;
+const float SHORE_SECONDS_A_STAGE_AFTER = 0.80;
+float shoreStageOf(float sinceBreaking, float lipFall) {
+  return stageBy(sinceBreaking, lipFall, SHORE_SECONDS_A_STAGE_BEFORE, SHORE_SECONDS_A_STAGE_AFTER);
 }
 
-// How far a wave has steepened towards breaking, 0 to 1: its crest sharpens and leans forward over the last
-// three seconds.
+// A wave that crumbles does not go white all along its crest at once: it starts in places and spreads from them. This is
+// by how many seconds this wave breaks later in this direction than the depth has it. (One that throws a lip breaks by
+// the reef's own points and bays: sea-floor-pictures.ts. canPlunge is the swell's own number, 1 for that one.)
+const float CRUMBLES_LATE = 0.85;
+float crumblesLate(float th, float wavesGoneBy, float canPlunge) {
+  float starts = sin(th * 41.0 + wavesGoneBy * 4.3 + 1.7 * sin(th * 17.0 - wavesGoneBy * 1.9));
+  float unevenly = sin(th * 113.0 - wavesGoneBy * 2.7);
+  return (1.0 - canPlunge) * CRUMBLES_LATE * (1.0 + 0.75 * starts + 0.25 * unevenly);
+}
+
+// How far a wave has steepened towards breaking, 0 to 1: its front draws together and its back draws out, over the
+// last four seconds.
 float steepeningAt(float stage) {
-  return smoothstep(-1.8, 0.0, stage);
+  return smoothstep(-2.4, 0.0, stage);
 }
 
-// How far its crest has narrowed, 0 to 1: from a long swell's round back to a peak a few metres wide, between
-// four seconds and one second before it breaks.
-float narrowingAt(float stage) {
-  return smoothstep(-2.4, -0.6, stage);
+// How far a wave that throws a lip stands as the breaker's own mesh shapes it, with an upright hollow face and then
+// the lip (breaker-shapes.ts), 0 to 1: over its last two and a half seconds, and until its white water has settled.
+float standsAsBreaker(float crestStage) {
+  return smoothstep(-1.5, -0.1, crestStage) * (1.0 - smoothstep(2.4, 3.6, crestStage));
 }
 
-// How far a wave that throws a lip has stood up into a steep hollow face, 0 to 1: over its last two seconds, and
-// down again once the lip has landed. `crestStage` is the stage at the wave's crest.
-float standsUpBy(float crestStage) {
-  return smoothstep(-1.3, -0.1, crestStage);
-}
-float standingUpAt(float crestStage) {
-  return standsUpBy(crestStage) * (1.0 - smoothstep(1.0, 1.8, crestStage));
-}
-
-// Whether a wave throws a lip (1) or crumbles (0), by the seconds its last shoaling takes (shoalingSeconds).
-float plungingFor(float shoaling) {
-  return 1.0 - smoothstep(1.5, 4.0, shoaling);
+// Whether the water is shallow enough here for a wave to stand up in and break, 0 to 1: none does where it is much deeper
+// than the depth it breaks in. (A wave broken by the corner of a reef runs on over the deep passage beside it: it went
+// on throwing its lip there, a scrap of white water alone in the blue.)
+const float STANDS_UP_IN = 1.6;
+const float TOO_DEEP_IN = 2.3;
+float shallowEnoughFor(float breakingDepth, float depth) {
+  return 1.0 - smoothstep(STANDS_UP_IN, TOO_DEEP_IN, depth / max(breakingDepth, 0.1));
 }
 
-// The front, the lip and the white water are shaped by how far a point is from the crest in metres, whatever the
-// swell's own length: FRONT_WAVE_NUMBER of their radians to a metre. (They were drawn for a swell of that many
-// radians a metre.) This turns a point's phase from the crest into them; `waveNumber` is the swell's own radians a
-// metre here.
-const float FRONT_WAVE_NUMBER = 0.244;
-float frontWaveNumber() { return FRONT_WAVE_NUMBER; }
-float frontFromCrest(float phaseFromCrest, float waveNumber) {
-  return clamp(phaseFromCrest * FRONT_WAVE_NUMBER / max(waveNumber, 1e-3), -WAVE_HALF_TURN, WAVE_HALF_TURN);
+// How far a wave has turned into white water, 0 to 1.
+float brokenAt(float crestStage) {
+  return smoothstep(0.8, 1.7, crestStage);
 }
 
-// A steepening crest leans forward CREST_LEANS metres: so many radians of the swell.
-const float CREST_LEANS = 1.84;
-float leanOf(float waveNumber) {
-  return min(0.45, CREST_LEANS * waveNumber);
+// ---- How heavy a wave breaks ----
+
+// Waves break on a scale from soft to heavy, 0 to 1, which breaker-shapes.ts gives its shapes: at 0 the crest spills down
+// a sloping face; at a quarter it throws a small lip, which lands high up and crumbles on down; at a half the lip falls to
+// the foot; at three quarters there is an open tube behind it; and at 1 a thick ledge of water goes over whole.
+//
+// What sets it first is how abruptly the floor rises under the wave, for how steep the wave is: the rise along the wave's
+// own way over the square root of its height for its length in deep water (the surf similarity: docs/research/
+// breaking-wave-shapes.md). A wave is DEEP_LENGTH metres long there for each second and second of its period.
+const float DEEP_LENGTH = 1.56;
+float surfSimilarity(float shoaling, float breakingDepth, float breakerHeight, float period) {
+  float rise = LAST_SHOALING / max(swellSpeed(breakingDepth) * shoaling, 0.1);
+  return rise * period * sqrt(DEEP_LENGTH / max(breakerHeight, 0.05));
+}
+// It is soft below the first of these, and each doubling takes it so much further up the scale.
+const float SOFT_BELOW = 0.68;
+const float HEAVIER_BY_DOUBLING = 0.38;
+// A small wave has less behind it: softer by so much, for one under half a metre.
+const float SMALL_WAVES_SOFTER = 0.14;
+// And the rest is chance. Each wave is a little heavier or softer than the last, and each is so by stretches of its crest,
+// 36 m long and 13, which lie elsewhere for the next: by up to so much either way.
+const float CHANCE_BY_WAVE = 0.20;
+const float CHANCE_ALONG_CREST = 0.22;
+float heavierByChance(float th, float wavesGoneBy, float variety) {
+  float ofThisWave = 0.6 * sin(wavesGoneBy * 2.4 + variety) + 0.4 * sin(wavesGoneBy * 5.3 + 1.7);
+  float ofThisStretch = 0.65 * sin(th * 47.0 + wavesGoneBy * 2.9 + 1.3 * sin(th * 19.0 - wavesGoneBy * 1.1))
+    + 0.35 * sin(th * 127.0 - wavesGoneBy * 4.1);
+  return CHANCE_BY_WAVE * ofThisWave + CHANCE_ALONG_CREST * ofThisStretch;
+}
+float heavinessOf(float similarity, float breakerHeight, float th, float wavesGoneBy, float variety) {
+  float byFloor = HEAVIER_BY_DOUBLING * log2(max(similarity, 0.05) / SOFT_BELOW);
+  float small = SMALL_WAVES_SOFTER * (1.0 - smoothstep(0.5, 1.5, breakerHeight));
+  return clamp(byFloor - small + heavierByChance(th, wavesGoneBy, variety), 0.0, 1.0);
+}
+// The small wave that breaks on the sand is mostly a soft one, and curls over here and there: chance has more of a say in
+// it, for the sand lies steeper here than there, and the last wave runs back under it or does not.
+const float SHORE_WAVE_WEIGHS = 0.27;
+const float SHORE_CHANCE = 1.35;
+float shoreHeavinessOf(float th, float wavesGoneBy, float variety) {
+  return clamp(SHORE_WAVE_WEIGHS + SHORE_CHANCE * heavierByChance(th, wavesGoneBy, variety), 0.0, 1.0);
 }
 
-// The seconds by which a point of the wave's front is ahead of the crest (negative) or behind it, so that the
-// whole front can go by the stage at the crest and hold its shape as it travels. `slowness` is seconds a metre.
-float secondsFromCrest(float fromCrest, float slowness) {
-  return clamp(fromCrest, -1.6, 1.4) * (1.0 - smoothstep(2.2, 3.0, abs(fromCrest))) * slowness / FRONT_WAVE_NUMBER;
+// How much of a lip a wave so heavy throws, 0 to 1; and whether it falls clear, to the foot of the wave (1), or its
+// white goes down the wave's own face as a roller (0). (That is soon decided: a wave between the two was half white from
+// the foot up, as a lace on clear water.)
+float throwsLip(float heaviness) {
+  return smoothstep(0.06, 0.26, heaviness);
+}
+float fallsClear(float heaviness) {
+  return smoothstep(0.36, 0.43, heaviness);
+}
+
+// The whole of a wave goes by the stage its crest has reached, and so holds its shape as it travels. This is how long
+// ago the wave whose crest went by here `sinceCrest` seconds ago broke, where one whose crest is here now broke
+// `sinceBreakingHere` ago. (Far from the crest it no longer matters.)
+const float CREST_MATTERS_WITHIN = 3.0;
+float crestSinceBreaking(float sinceBreakingHere, float sinceCrest) {
+  return sinceBreakingHere + clamp(sinceCrest, -CREST_MATTERS_WITHIN, CREST_MATTERS_WITHIN);
 }
 
 // ---- The swash ----
 
-// A bigger wave runs a little ahead of the rest in the shallows: this many seconds for each metre of size.
-const float RUNS_AHEAD = 1.3;
-float runsAhead() { return RUNS_AHEAD; }
+// Each wave throws a sheet of water up the beach. It runs up as a ball is thrown, slowed by its own weight alone, and
+// slides back more slowly, for the sand holds it. How high it gets, in metres above the still sea, is its `reach`; the
+// beach rises BEACH_RISES metres to the metre there (the slope of shore.glsl's beach at its waterline).
+const float BEACH_RISES = 0.18;
+const float SLIDES_BACK_SLOWER = 1.7;
+// (the foot of the white water, which throws it, is so many seconds ahead of the wave's crest)
+const float FOOT_AHEAD_OF_CREST = 0.60;
+float beachRises() { return BEACH_RISES; }
 
-// How far up the beach the water is running (metres above sea level): one pulse for each wave, as it arrives.
-// turnsAtWaterline counts the swell's crests that have reached the waterline, whole and part.
-float runUpOf(float fullSize, float th, float turnsAtWaterline, float period, float variety) {
-  float waveSize = sizeOfWave(fullSize, th, turnsAtWaterline, variety);
-  float usualSize = usualSizeOfWave(fullSize, turnsAtWaterline, variety);
-  float sinceCrest = (turnsAtWaterline - floor(turnsAtWaterline)) * period + RUNS_AHEAD * (waveSize - usualSize);
-  float reach = min(1.9 * waveSize * (1.0 + 1.8 * waveSize), 1.0);
-  return reach * smoothstep(0.0, 0.8, sinceCrest) * (1.0 - smoothstep(1.0, 3.1, sinceCrest));
+// How long a sheet takes to its highest, in seconds, and how long to slide back.
+float sheetRisesFor(float reach) {
+  return sqrt(2.0 * max(reach, 0.01) / GRAVITY) / BEACH_RISES;
+}
+float sheetSlidesFor(float reach) {
+  return SLIDES_BACK_SLOWER * sheetRisesFor(reach);
+}
+// How far on it is, `since` seconds after its wave came to the waterline: 0 as it starts up the sand, 1 at its
+// highest, 2 when it has gone.
+float sheetIsOn(float since, float reach) {
+  float rises = sheetRisesFor(reach);
+  return clamp(since / rises, 0.0, 1.0) + clamp((since - rises) / sheetSlidesFor(reach), 0.0, 1.0);
+}
+// And how high its edge then stands. It sets out from below the still sea and slides back there: the sea has just drawn
+// down before the wave, and from the still sea's line a sheet had its first metre all at once.
+const float SETS_OUT_BELOW = 0.16;
+float sheetEdge(float reach, float on) {
+  return (reach + SETS_OUT_BELOW) * (1.0 - (1.0 - on) * (1.0 - on)) - SETS_OUT_BELOW;
+}
+
+// One wave's reach: `fullReach` is the swell's there, before sets, and each wave has its own size.
+float reachOfSheet(float fullReach, float th, float wavesGoneBy, float variety) {
+  return sizeAlongCrest(fullReach * setShare(wavesGoneBy, variety), th + PEAKS_SHIFT * wavesGoneBy, variety);
+}
+// Which wave is the last that may have thrown a sheet by now, for its foot comes before its crest and may be early here;
+// and the seconds since a wave's foot came to the waterline. turnsAtWaterline counts the swell's crests that have, whole
+// and part.
+const float EARLIEST_FOOT = 1.1;   // FOOT_AHEAD_OF_CREST and the most that crestIsLate can be early, with a little over
+float lastAtWaterline(float turnsAtWaterline, float period) {
+  return floor(turnsAtWaterline + EARLIEST_FOOT / period);
+}
+float sinceAtWaterline(float turnsAtWaterline, float wavesGoneBy, float period, float th, float variety) {
+  return (turnsAtWaterline - wavesGoneBy) * period - crestIsLate(th, wavesGoneBy, variety) + FOOT_AHEAD_OF_CREST;
+}
+
+// How far up the beach one swell's water is running (metres above sea level). (Two of its waves are asked: the last may
+// be a little late here, with the sheet of the one before still on the sand.)
+float runUpOf(float fullReach, float th, float turnsAtWaterline, float period, float variety) {
+  float last = lastAtWaterline(turnsAtWaterline, period);
+  float reach = reachOfSheet(fullReach, th, last, variety);
+  float reachBefore = reachOfSheet(fullReach, th, last - 1.0, variety);
+  float on = sheetIsOn(sinceAtWaterline(turnsAtWaterline, last, period, th, variety), reach);
+  float onBefore = sheetIsOn(sinceAtWaterline(turnsAtWaterline, last - 1.0, period, th, variety), reachBefore);
+  return max(max(sheetEdge(reach, on), sheetEdge(reachBefore, onBefore)), 0.0);
 }

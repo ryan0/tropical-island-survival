@@ -28,15 +28,31 @@ const float RELIEF_LIT = 0.75;
 // And a boulder coral's knobs, a hand's breadth across, which its model is too coarse to have: how high they
 // stand (m), and how much darker than its shade overall the hollows between them are.
 const float KNOB_HEIGHT = 0.035;
-const float KNOB_HOLLOWS = 0.7;
-// (they are the soft blotches of the coral's own picture, which is laid on from three sides and streaks none; this
-// is the lightest a soft one is, coral-surface-config.ts: the crisp patches above it are colour, and stand no higher)
-const float KNOB_TOPS = 0.75;
+const float KNOB_HOLLOWS = 0.9;
+const float KNOBS_AVERAGE = 0.55;
+// They stand from this little to this much of that, by the broad blotches: all alike, a coral was a golf ball.
+const vec2 KNOBS_STAND = vec2(0.6, 1.3);
+// (they are in the alpha of the coral's own picture, which is laid on from three sides and streaks none)
+// Between a coral's living side and its dead top the one gives way to the other over this much of the way between
+// them, along a line this ragged.
+const vec2 DEAD_BETWEEN = vec2(0.4, 0.6);
+const float DEAD_EDGE_RAGGED = 0.5;
+// The pavement's picture is read this many times to a metre on it, finer than on the floor, for a lump is small; how
+// far its cover varies from lump to lump; how ragged the line is where two sides of it meet; how high its knobs stand
+// (m); and the lightness models are painted at, on which its own is laid.
+#ifdef READS_REEF_ROCK
+const float ROCK_READ = 1.7 / REEF_ROCK_SPAN;
+#endif
+const float ROCK_KIND_VARIES = 0.5;
+const float SIDES_MEET_RAGGED = 0.35;
+const float ROCK_RELIEF_HEIGHT = 0.03;
+const float ROCK_PAINTED = 0.42;
 // Under the sea the light is scattered, and comes from every side: what is turned from the sun is this much
 // brighter there than three.js's one lamp and its sky leave it. (A coral with the sun behind it was a black shape;
 // in reference-photos/under-water those are half as bright as the rest.)
 const float TURNED_AWAY_FILLED = 0.8;
-// Blotches: the picture's alpha between which a pale patch comes in, and what it multiplies the colour by.
+// Pale patches: how high knobs and broad blotches stand together where one comes in, and what it multiplies the
+// colour by.
 const vec2 BLOTCHES_FROM = vec2(0.66, 0.76);
 const vec3 PALE_BLOTCH = vec3(1.22, 1.2, 1.14);
 
@@ -64,19 +80,49 @@ facing /= facing.x + facing.y + facing.z + 1e-6;
 // (The branchlets of a table are four times as far apart as the picture's warts: a surface that is warty twice over
 // is a table's, and has the picture read four times as large.)
 float isTable = step(1.5, vSurfaceKind.z);
-vec3 surfaceKind = min(vSurfaceKind, 1.0);
+vec3 surfaceKind = clamp(vSurfaceKind, 0.0, 1.0);
 vec3 onSurface = vSurfacePosition / (CORAL_SURFACE_SPAN * (1.0 + 3.0 * isTable));
 vec4 surface = texture2D(uCoralSurface, onSurface.zy) * facing.x
   + texture2D(uCoralSurface, onSurface.xz) * facing.y
   + texture2D(uCoralSurface, onSurface.xy) * facing.z;
 float standsProud = dot(surface.rgb, surfaceKind) - dot(CORAL_SURFACE_AVERAGES, surfaceKind);
 diffuseColor.rgb *= 1.0 + SURFACE_RELIEF * standsProud;
-// (and pale patches, where it is growing or has been bitten, on any kind: the picture's own blotches, and
-// only where the broad ones allow, so that the picture's repeat does not show on a big coral)
-float knobs = min(surface.a, KNOB_TOPS);
+// (and pale patches, where it is growing, on any kind: the tops of its knobs, and only where the broad blotches
+// allow, so that the picture's repeat does not show on a big coral)
+float knobs = surface.a;
+// (the kinds whose model has no knobs of its own say so by a second share of skin)
+float knobsStand = clamp(vSurfaceKind.y - 1.0, 0.0, 1.0) * mix(KNOBS_STAND.x, KNOBS_STAND.y, smoothstep(0.3, 0.7, broadBlotches));
 float hasSurface = min(surfaceKind.x + surfaceKind.y + surfaceKind.z, 1.0);
 float palePatch = smoothstep(BLOTCHES_FROM.x, BLOTCHES_FROM.y, 0.55 * surface.a + 0.45 * broadBlotches);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * PALE_BLOTCH, palePatch * hasSurface);
+
+// What is dead of it is old reef rock, as the pavement round it is, and has the pavement's picture: turf, crusts and
+// pits. (Plain, a lump of rubble was brown clay on the richest floor there is.) It is laid on from the one side it
+// faces most, a little unevenly, so that where two sides meet is a ragged line; with its slopes across the dot given,
+// for a dot at that line knows nothing of its neighbour's side, and so that living coral need not read it.
+float rockStands = 0.0;
+#ifdef READS_REEF_ROCK
+// (its model says what is dead by a share of the first pattern below nothing; the line is ragged only half way between)
+float dead = clamp(-vSurfaceKind.x, 0.0, 1.0);
+float isDead = smoothstep(DEAD_BETWEEN.x, DEAD_BETWEEN.y,
+  dead + DEAD_EDGE_RAGGED * (handBlotches - 0.5) * 4.0 * dead * (1.0 - dead));
+vec3 acrossDot = dFdx(vSurfacePosition);
+vec3 upDot = dFdy(vSurfacePosition);
+if (isDead > 0.0) {
+  vec3 sides = abs(vSurfaceFacing) + SIDES_MEET_RAGGED * (vec3(handBlotches, knobs, broadBlotches) - 0.5);
+  bool fromAbove = sides.y > max(sides.x, sides.z);
+  bool fromEast = !fromAbove && sides.x > sides.z;
+  vec2 onRock = fromAbove ? vSurfacePosition.xz : fromEast ? vSurfacePosition.zy : vSurfacePosition.xy;
+  vec2 rockAcross = fromAbove ? acrossDot.xz : fromEast ? acrossDot.zy : acrossDot.xy;
+  vec2 rockUp = fromAbove ? upDot.xz : fromEast ? upDot.zy : upDot.xy;
+  vec4 bed = textureGrad(uGroundTiles, vec3(onRock * ROCK_READ, REEF_ROCK_LAYER), rockAcross * ROCK_READ, rockUp * ROCK_READ);
+  float kind = bed.g + ROCK_KIND_VARIES * (broadBlotches - 0.5);
+  // (as light as its model is painted there: dark in its creases and at its foot)
+  float painted = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / ROCK_PAINTED;
+  diffuseColor.rgb = mix(diffuseColor.rgb, reefRock(kind, broadBlotches, bed.r) * clamp(painted, 0.4, 1.4), isDead);
+  rockStands = isDead * bed.a;
+}
+#endif
 
 // What is round shows round: a surface seen edge on is darker than one seen square on, as a coral's fuzz of
 // polyps makes it. (Under water the light comes from all round, and without this a branch was a flat plank
@@ -94,8 +140,9 @@ float stepsArea = dot(stepAcross, alongA);
 float dotsApart = length(stepAcross) * CORAL_SURFACE_DOTS / (CORAL_SURFACE_SPAN * (1.0 + 3.0 * isTable));
 vec2 rises = vec2(dFdx(standsProud), dFdy(standsProud)) * RELIEF_HEIGHT * (1.0 + 3.0 * isTable)
   * smoothstep(0.35, 1.0, dotsApart)
-  + vec2(dFdx(knobs), dFdy(knobs)) * KNOB_HEIGHT * vSurfaceKind.y;
-diffuseColor.rgb *= 1.0 + KNOB_HOLLOWS * (knobs - 0.5 * KNOB_TOPS) * vSurfaceKind.y;
+  + vec2(dFdx(knobs), dFdy(knobs)) * KNOB_HEIGHT * knobsStand
+  + vec2(dFdx(rockStands), dFdy(rockStands)) * ROCK_RELIEF_HEIGHT;
+diffuseColor.rgb *= 1.0 + KNOB_HOLLOWS * (knobs - KNOBS_AVERAGE) * knobsStand;
 vec3 facetFacing = normalize(abs(stepsArea) * facingOut
   - (stepsArea < 0.0 ? -1.0 : 1.0) * (rises.x * alongA + rises.y * alongB) + facingOut * 1e-9);
 float facetLit = dot(facetFacing - facingOut, 0.65 * uSunDirection + vec3(0.0, 0.35, 0.0));

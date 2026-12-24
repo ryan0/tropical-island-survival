@@ -1,6 +1,6 @@
 import { createCanvas } from '../../core/canvas';
 import type { Rgb } from '../../core/maths';
-import atollFern from './pictures/atoll-fern.webp';
+import { readPicture } from '../../core/read-picture';
 import coconutHusk from './pictures/coconut-husk.webp';
 import beachCreeper from './pictures/beach-creeper.webp';
 import beachPea from './pictures/beach-pea.webp';
@@ -48,7 +48,7 @@ export interface PlantPhotographs {
   pisoniaLeaf: HTMLImageElement;
   /** Two fifths of a metre of a Pisonia's pale trunk, upright, lapped into itself both ways. */
   pisoniaBark: HTMLImageElement;
-  /** Three leaves of beach morning glory from above, and one of its flowers face on. */
+  /** Two leaves of beach morning glory from above, and one of its flowers face on. */
   beachCreeper: HTMLImageElement;
   /** Three leaflets of the beach pea from above, and one of its yellow flowers. */
   beachPea: HTMLImageElement;
@@ -58,11 +58,9 @@ export interface PlantPhotographs {
   coconutBark: HTMLImageElement;
   /** The band of root stubs at a palm's foot (root-stubs.ts). */
   coconutRoots: HTMLImageElement;
-  /** One whole frond of the atoll's fern flat on, its stalk at the left and its tip at the right, cut out (atoll-fern.ts reads it). */
-  atollFern: HTMLImageElement;
   /** A stretch of a weathered coconut's husk, its fibres upright; it runs on into itself across its width (things-on-the-ground.ts lays it round a nut). */
   coconutHusk: HTMLImageElement;
-  /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower (spider-lily.ts reads it). */
+  /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower, which is not read (spider-lily.ts). */
   crinum: HTMLImageElement;
   /** A stretch of a branch the sea and the sun have bleached, its grain and cracks upright; it runs on into itself both ways (things-on-the-ground.ts lays it round a limb and along it). */
   driftwood: HTMLImageElement;
@@ -76,13 +74,6 @@ export interface PlantPhotographs {
   grassBlades: HTMLImageElement;
   /** No plant's: a metre of old coral rock, how light it is and beside that how high (rocks/coral-rock-picture.ts reads it). */
   coralRock: HTMLImageElement;
-}
-
-async function read(file: string): Promise<HTMLImageElement> {
-  const picture = new Image();
-  picture.src = file;
-  await picture.decode();
-  return picture;
 }
 
 export async function readPlantPhotographs(): Promise<PlantPhotographs> {
@@ -101,7 +92,6 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     coconutBark,
     coconutRoots,
     crinum,
-    atollFern,
     coconutHusk,
     beachPea,
     driftwood,
@@ -112,7 +102,7 @@ export async function readPlantPhotographs(): Promise<PlantPhotographs> {
     coralRock,
   };
   const names = Object.keys(files) as (keyof PlantPhotographs)[];
-  const pictures = await Promise.all(names.map((name) => read(files[name])));
+  const pictures = await Promise.all(names.map((name) => readPicture(files[name])));
   return Object.fromEntries(names.map((name, at) => [name, pictures[at]])) as Record<
     keyof PlantPhotographs,
     HTMLImageElement
@@ -134,22 +124,17 @@ export function tonedPicture(
 ): HTMLCanvasElement {
   const { canvas, context } = createCanvas(width, height, 'a photograph, toned');
   context.drawImage(photograph, 0, 0, width, height);
-  context.globalCompositeOperation = 'multiply';
-  context.fillStyle = `rgb(${red * 255},${green * 255},${blue * 255})`;
-  context.fillRect(0, 0, width, height);
-  // (multiplying coloured what was clear in it too: that is cut out again)
-  context.globalCompositeOperation = 'destination-in';
-  context.drawImage(photograph, 0, 0, width, height);
-  context.globalCompositeOperation = 'source-over';
-  if (blueOfGreen > 0) {
-    // (dot by dot, once: no way of laying one picture over another gives a colour a share of
-    // another's)
-    const dots = context.getImageData(0, 0, width, height);
-    for (let at = 0; at < dots.data.length; at += 4) {
-      dots.data[at + 2] = Math.max(dots.data[at + 2], dots.data[at + 1] * blueOfGreen);
-    }
-    context.putImageData(dots, 0, 0);
+  // (dot by dot: a canvas that multiplies one picture by another lets the second show through
+  // wherever the first is part clear, and the rim of every leaf cut out was then half the
+  // tone's own near white: a pale line round each leaf of the island, near and far)
+  const dots = context.getImageData(0, 0, width, height);
+  const { data } = dots;
+  for (let at = 0; at < data.length; at += 4) {
+    data[at] *= red;
+    data[at + 1] *= green;
+    data[at + 2] = Math.max(data[at + 2] * blue, data[at + 1] * blueOfGreen);
   }
+  context.putImageData(dots, 0, 0);
   return canvas;
 }
 

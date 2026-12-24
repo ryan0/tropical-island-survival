@@ -35,7 +35,9 @@ export interface SkyDome {
   update(cameraPosition: Vector3, dayPhase: number, pixelRatio: number): void;
 }
 
-const RADIUS = 3000;
+// (Past the edge of the sea (water-config.ts), which is drawn before it, flat facets and all; and within
+// what the camera draws (stage.ts).)
+const RADIUS = 6950;
 
 /**
  * The sky: gradient, sun, moon, Milky Way and clouds, drawn on the inside of a great ball, and

@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, mix, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
 import {
   addBall,
@@ -11,7 +11,7 @@ import {
   type MouldedMesh,
 } from '../moulded-mesh';
 import { finishedCoral, type Surface } from './coral-mesh';
-import { lumpyField } from './painted-shapes';
+import { lumpyField } from './lumpy-field';
 
 // The corals made of branches: bushy and staghorn Acropora, and cauliflower coral. Each model is
 // about a metre across at size 1. (reference-photos/coral: staghorn-acropora-clump-on-sand,
@@ -23,7 +23,7 @@ const GROWING_TIP: Triple = [1.5, 1.42, 1.56];
 const DEEP_INSIDE = 0.4;
 
 function towards(from: Triple, way: Triple, length: number): Triple {
-  const size = Math.hypot(...way);
+  const size = lengthOfSides(...way);
   return [
     from[0] + (way[0] / size) * length,
     from[1] + (way[1] / size) * length,
@@ -71,6 +71,8 @@ const BUSH = {
   lengths: [0.84, 1.04] as Range,
   /** The share of a finger, from the middle of the bush, that is hidden and not laid. */
   hidden: 0.55,
+  /** Its fingers spring from under their own tips, this share of the way out, and stand up. */
+  springsFrom: 0.8,
   radius: { foot: 0.031, tip: 0.02 },
 };
 
@@ -81,7 +83,7 @@ export function bushyCoral(
   { sides, oneIn, thicker }: CushionDetail,
 ): BufferGeometry {
   const mesh = createMouldedMesh();
-  addHeart(mesh, BUSH.reach * 0.8, BUSH.height * 0.78, 0.5);
+  addHeart(mesh, BUSH.reach * 0.84, BUSH.height * 0.62, 0.5);
   for (const [index, [x, y, z]] of waysAllRound(random, BUSH.fingers * 2, 0.4).entries()) {
     if (y < -0.12) continue;
     const length = within(random, BUSH.lengths);
@@ -99,7 +101,7 @@ export function bushyCoral(
       mesh,
       [
         {
-          at: [foot[0], foot[1] * 0.8, foot[2]],
+          at: [tip[0] * BUSH.springsFrom, foot[1] * 0.5, tip[2] * BUSH.springsFrom],
           radius: BUSH.radius.foot * thicker,
           paint: [0.62, 0.59, 0.56],
         },
@@ -131,15 +133,23 @@ export function simpleBushyCoral(random: Random, surface: Surface, cuts: number)
 // ---- Cauliflower coral ----
 
 const CAULIFLOWER = {
-  branches: 34,
+  branches: 40,
   reach: 0.4,
   height: 0.38,
   lengths: [0.86, 1.06] as Range,
   /** How thick a branch is at its foot, at its thick head, and where that rounds over to its end. */
   radius: { foot: 0.045, head: 0.086, over: 0.076, end: 0.046 },
+  /** A branch's head is a blade, this many times wider than round, the least and the most. */
+  flattened: [1.3, 1.85] as Range,
+  /** Its edge, where it grows, is paler. */
+  edge: [1.62, 1.5, 1.6] as Triple,
 };
 
-/** Cauliflower coral (Pocillopora): stout branches packed close, each with a thick blunt warty head. */
+/**
+ * Cauliflower coral (Pocillopora): stout branches packed close, each ending in a thick warty blade
+ * with a pale edge, turned any way (reference-photos/coral/pocillopora-verrucosa-on-rubble-maldives.jpg).
+ * Round-headed, it was a heap of potatoes.
+ */
 export function cauliflowerCoral(
   random: Random,
   surface: Surface,
@@ -158,6 +168,9 @@ export function cauliflowerCoral(
     const thick = (0.85 + 0.35 * random()) * thicker;
     const shade = 0.92 + 0.16 * random();
     const { foot, head, over, end: last } = CAULIFLOWER.radius;
+    const flattened = within(random, CAULIFLOWER.flattened);
+    const turned = random() * FULL_TURN;
+    const broadside: Triple = [Math.cos(turned), 0.35 * Math.sin(turned * 3), Math.sin(turned)];
     const deep = {
       at: times(end, 0.35),
       radius: foot * thick,
@@ -166,20 +179,23 @@ export function cauliflowerCoral(
     const thickest = {
       at: times(end, 0.74),
       radius: head * thick,
-      paint: times([1, 0.98, 0.98], 0.86 * shade),
+      paint: times([1, 0.98, 0.98], 0.8 * shade),
+      flattened: mix(1, flattened, 0.7),
     };
     const roundingOver = {
       at: times(end, 0.92),
       radius: over * thick,
       paint: times([1.04, 1.02, 1.04], 1.02 * shade),
+      flattened,
     };
     const blunt = {
       at: end,
       radius: last * thick,
-      paint: times([1.06, 1.04, 1.06], 1.12 * shade),
+      paint: times(CAULIFLOWER.edge, shade),
+      flattened,
     };
     const stops = isWhole ? [deep, thickest, roundingOver, blunt] : [deep, roundingOver];
-    addBranch(mesh, stops, sides, isWhole ? 0.3 : 0.7, blunt.paint);
+    addBranch(mesh, stops, sides, isWhole ? 0.3 : 0.7, blunt.paint, broadside);
   }
   return finishedCoral(mesh, surface);
 }
@@ -215,7 +231,7 @@ export const STAGHORN_NEAR: StaghornDetail = {
   thicker: 1,
   everySideBranch: true,
 };
-export const STAGHORN_FROM_AFAR: StaghornDetail = {
+export const STAGHORN_FURTHER: StaghornDetail = {
   sides: 3,
   hasNubs: false,
   isBent: false,

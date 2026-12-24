@@ -70,6 +70,29 @@ const NEIGHBOURS = [
 /** How many dots out from a drawn one the clear ones are coloured: the card reads the next dot, and its smaller copies' next. */
 const COLOURED_OUT_BY = 2;
 
+/** A cut-out's edge goes from clear to solid over about this many dots to either side. */
+const EDGE_SPREAD_OVER = 1.2;
+
+/**
+ * Spreads the opacity of a picture's edges over a dot or two, and leaves the colours sharp. The
+ * graphics card finds where a leaf ends by mixing one dot's opacity with the next: where it goes
+ * from clear to solid within a single dot, a slanting edge before the eye follows the dots' own
+ * corners, a saw whatever the picture's size.
+ */
+function softenEdges(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): void {
+  const sharp = createCanvas(canvas.width, canvas.height, 'a cut-out picture before softening');
+  sharp.context.drawImage(canvas, 0, 0);
+  context.save();
+  context.resetTransform();
+  context.globalCompositeOperation = 'copy';
+  context.filter = `blur(${EDGE_SPREAD_OVER}px)`;
+  context.drawImage(sharp.canvas, 0, 0);
+  context.filter = 'none';
+  context.globalCompositeOperation = 'source-atop';
+  context.drawImage(sharp.canvas, 0, 0);
+  context.restore();
+}
+
 /**
  * Gives a cut-out picture smaller copies that keep as much of it drawn as the full picture has.
  * `cutoff` is the material's alphaTest. Call it before the picture is first drawn.
@@ -87,6 +110,7 @@ export function keepCoverageFarOff(
   const cutoffOpacity = cutoff * 255;
   const fullContext = full.getContext('2d');
   if (fullContext === null) throw new Error('a cut-out picture that cannot be read');
+  softenEdges(full, fullContext);
   const fullDots = fullContext.getImageData(0, 0, full.width, full.height).data;
   let drawn = 0;
   for (let i = 3; i < fullDots.length; i += 4) if (fullDots[i] >= cutoffOpacity) drawn++;

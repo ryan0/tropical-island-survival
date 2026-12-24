@@ -1,24 +1,30 @@
 import {
   Color,
+  HalfFloatType,
   LinearFilter,
+  LinearMipmapLinearFilter,
   Mesh,
   OrthographicCamera,
   PlaneGeometry,
   RepeatWrapping,
   Scene,
   ShaderMaterial,
+  UnsignedByteType,
   Vector2,
   Vector3,
   Vector4,
   WebGLRenderTarget,
   type Texture,
+  type TextureDataType,
   type WebGLRenderer,
 } from 'three';
 import { smoothstep } from '../core/maths';
 import { glslFloat, glslVec2 } from '../shaders/defines';
+import { canDrawHalfFloats } from '../shaders/picture-drawn-once';
 import bakeShader from './cloud-bake.frag.glsl';
 import { createCloudField, type CloudMoment } from './cloud-field';
 import { NOISE_PICTURE_WIDTH, NOISE_TILE, type CloudPicture } from './cloud-noise';
+import shadeEasingShader from './cloud-shade-easing.frag.glsl';
 import shadeShader from './cloud-shade.frag.glsl';
 import { cloudsConfig } from './clouds-config';
 import { skyConfig } from './sky-config';
@@ -136,9 +142,12 @@ function fieldDefines(): Record<string, string> {
     SUNSET_LANE: glslVec2(Math.sin(config.sunsetBearing), Math.cos(config.sunsetBearing)),
     SUNRISE_LANE: glslVec2(Math.sin(config.sunriseBearing), Math.cos(config.sunriseBearing)),
     CLOUD_BASE: glslFloat(config.cloudBase),
+    HIGHEST_TOP: glslFloat(config.highestTop),
     SHAPE_REPEAT: glslFloat(config.shapeRepeat),
     SHAPE_STRETCH: glslVec2(...config.shapeStretch),
     CUMULUS_TOPS: glslVec2(...config.cumulusTops),
+    TOWER_TOPS: glslVec2(...config.towerTops),
+    IS_TOWER_BETWEEN: glslVec2(...config.isTowerBetween),
     HORIZON_COVER: glslFloat(config.horizonCover),
     HORIZON_ROW_FROM: glslVec2(...config.horizonRowFrom),
     EDGE_SHARPNESS: glslFloat(config.edgeSharpness),
@@ -150,8 +159,13 @@ function fieldDefines(): Record<string, string> {
   };
 }
 
-function createPicture(width: number, height: number): WebGLRenderTarget {
+function createPicture(
+  width: number,
+  height: number,
+  type: TextureDataType = UnsignedByteType,
+): WebGLRenderTarget {
   const picture = new WebGLRenderTarget(width, height, {
+    type,
     minFilter: LinearFilter,
     magFilter: LinearFilter,
     depthBuffer: false,
@@ -161,6 +175,11 @@ function createPicture(width: number, height: number): WebGLRenderTarget {
   // Only the strip being redrawn is touched.
   picture.scissorTest = true;
   return picture;
+}
+
+/** How far the clouds' shade goes this frame towards what it should be. */
+function easedShare(frame: CloudsFrame): number {
+  return Math.min(1, frame.dt * config.shadeFollows);
 }
 
 /** Towards the light the clouds are lit by and shade the ground from: the sun, or by night the moon. */
@@ -177,6 +196,9 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
   const skyPictures = Array.from({ length: PICTURES }, () => {
     const picture = createPicture(pictureWidth, pictureHeight);
     picture.texture.wrapS = RepeatWrapping;
+    // (with softer copies of itself, for water that mirrors it blurred: made once it is whole, in drawStrips)
+    picture.texture.minFilter = LinearMipmapLinearFilter;
+    picture.texture.generateMipmaps = true;
     return picture;
   });
   const bakeUniforms = createFieldUniforms(
@@ -200,7 +222,7 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
   bakeQuad.frustumCulled = false;
   bakeScene.add(bakeQuad);
 
-  const shadeMap = createPicture(config.shadeMapSize, config.shadeMapSize);
+  const shadeDrawn = createPicture(config.shadeMapSize, config.shadeMapSize);
   const shadeUniforms = {
     ...createFieldUniforms(
       noise,
@@ -227,6 +249,33 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
   );
   shadeQuad.frustumCulled = false;
   shadeScene.add(shadeQuad);
+
+  // What the world is shown follows what is drawn by degrees. Under a low sun the clouds' shadows cross the sea at
+  // a kilometre a second, with edges one dot wide: shown as they are drawn, a strip every eighth frame, they took
+  // all the water in view from sunlight to shade at once, and it flickered. (Half floats, or steps this small round
+  // to nothing; where the card cannot draw into them the shadows are shown as drawn.)
+  const shadeMap = canDrawHalfFloats(renderer)
+    ? createPicture(config.shadeMapSize, config.shadeMapSize, HalfFloatType)
+    : shadeDrawn;
+  const easingUniforms = {
+    uShadeDrawn: { value: shadeDrawn.texture },
+    uPictureSize: shadeUniforms.uPictureSize,
+    uShare: { value: 1 },
+  };
+  const easingScene = new Scene();
+  const easingQuad = new Mesh(
+    bakeQuad.geometry,
+    new ShaderMaterial({
+      uniforms: easingUniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: wholePictureShader,
+      fragmentShader: shadeEasingShader,
+    }),
+  );
+  easingQuad.frustumCulled = false;
+  easingScene.add(easingQuad);
 
   const field = createCloudField(noise.pixels, weatherMap.pixels);
   const uniforms: CloudUniforms = {
@@ -295,6 +344,7 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
     const picture = skyPictures[beingDrawn];
     for (let i = 0; i < count && stripsDrawn < config.pictureStrips; i++) {
       picture.scissor.set(stripsDrawn * stripWidth, 0, stripWidth, pictureHeight);
+      picture.texture.generateMipmaps = stripsDrawn === config.pictureStrips - 1;
       renderer.setRenderTarget(picture);
       renderer.render(bakeScene, wholePictureCamera);
       stripsDrawn++;
@@ -329,9 +379,12 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
     now.boil = time;
     beginPicture(0, frame);
     drawStrips(config.pictureStrips);
+    // (The three still take turns, though only the newest shows: with two places holding one picture, the sky
+    // jumped at every third picture once the clock ran again, for it was drawn into while it was on show.)
+    const oldest = shownFrom;
+    shownFrom = shownTo;
     shownTo = beingDrawn;
-    shownFrom = beingDrawn;
-    beingDrawn = (beingDrawn + 1) % PICTURES;
+    beingDrawn = oldest;
     isFirstFrame = false;
   }
 
@@ -382,10 +435,19 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
     shadeUniforms.uShadowStrength.value = smoothstep(0.04, 0.16, frame.sunDirection.y);
     const strips = drawsItAll ? config.shadeMapStrips : 1;
     for (let i = 0; i < strips; i++) {
-      shadeMap.scissor.set(shadeStrip * shadeStripWidth, 0, shadeStripWidth, config.shadeMapSize);
-      renderer.setRenderTarget(shadeMap);
+      shadeDrawn.scissor.set(shadeStrip * shadeStripWidth, 0, shadeStripWidth, config.shadeMapSize);
+      renderer.setRenderTarget(shadeDrawn);
       renderer.render(shadeScene, wholePictureCamera);
       shadeStrip = (shadeStrip + 1) % config.shadeMapStrips;
+    }
+    if (shadeMap !== shadeDrawn) {
+      easingUniforms.uShare.value = drawsItAll ? 1 : easedShare(frame);
+      renderer.setRenderTarget(shadeMap);
+      // (over what is there, which three.js would wipe first)
+      const wipesFirst = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.render(easingScene, wholePictureCamera);
+      renderer.autoClear = wipesFirst;
     }
     renderer.setRenderTarget(null);
     hasShade = true;
@@ -424,7 +486,7 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
       // Eased, so that a cloud's edge does not flicker the light.
       sunThrough = frame.isClockStopped
         ? through
-        : sunThrough + (through - sunThrough) * Math.min(1, frame.dt * 3);
+        : sunThrough + (through - sunThrough) * easedShare(frame);
 
       uniforms.uSunThroughCloud.value = sunThrough;
       uniforms.uCloudShadeMap.value = shadeMap.texture;

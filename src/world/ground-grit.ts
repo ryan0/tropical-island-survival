@@ -3,6 +3,7 @@ import { createCanvas } from '../core/canvas';
 import type { Random } from '../core/random';
 import type { SandRippleSlopes } from './sand-ripples';
 import { worldConfig } from './world-config';
+import { lengthOfSides } from '../core/maths';
 
 export interface GroundGrit {
   texture: CanvasTexture;
@@ -73,7 +74,7 @@ export function createGroundGrit(random: Random, ripples: SandRippleSlopes): Gro
     const row = Math.round(y);
     for (let down = -SPECK_REACH; down <= SPECK_REACH; down++) {
       for (let across = -SPECK_REACH; across <= SPECK_REACH; across++) {
-        const distance = Math.hypot(across + column - x, down + row - y);
+        const distance = lengthOfSides(across + column - x, down + row - y);
         if (distance >= radius + 0.5) continue;
 
         const dot = ((row + down) & (SIZE - 1)) * SIZE + ((column + across) & (SIZE - 1));

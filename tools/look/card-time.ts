@@ -1,7 +1,11 @@
 // Times whole frames on this machine's own graphics card, builds against each other.
 //
-//   node tools/look/card-time.ts '<views>' <name>=<index.html> <name>=<index.html> ... [--turns 8]
+//   node tools/look/card-time.ts '<views>' <name>=<index.html> <name>=<index.html> ... [--turns 8] [--sideways] [--larger 1] [--at 20]
 //
+// (--larger: so many times the phone's size each way. This card colours a phone's few dots in no time, and what
+// a change to a colouring is worth shows only in many more: at three times the size, 24 December 2026.)
+// (--at: the moment on the waves' clock. What a breaking wave costs is timed while one breaks: off home on
+// the reef at 59.6, on the beach there at 50.)
 // <views> is JSON, as frame-by-kind.ts takes it: [{ "name": "hedge",
 // "pose": [7.2, 1.7, 154.6, 0, -0.25], "aboveGround": true }, ...]. Give the first build twice, under
 // two names: what it differs from itself by is what the figures are worth (a tenth, at the worst).
@@ -17,7 +21,9 @@
 // clock the memory ran at (by nvidia-smi: another maker's card would want its own). And a frame is
 // held back a little from the one before: sent one on the heels of another, each frame's time took
 // in some of its neighbour's, the more so the quicker the build's own program ran, and two builds that
-// ask the very same of the card, call for call, came out 0.70 and 1.13 ms.
+// ask the very same of the card, call for call, came out 0.70 and 1.13 ms. (Two milliseconds were not
+// enough: on 24 December 2026 a change to the program alone, which draws the same call for call, read as
+// 35 in a hundred dearer for the card. At six it reads as nothing. At twelve the memory's clock falls.)
 
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -33,12 +39,14 @@ const ON_THE_CARD = [
   '--ignore-gpu-blocklist',
   '--enable-gpu',
 ];
-// An upright phone's page, at the sharpness the island is drawn at on one.
-const PHONE = { width: 412, height: 860 };
+// An upright phone's page, at the sharpness the island is drawn at on one; or, with --sideways, the
+// same phone held across, which sees more than twice as much of the island at once.
+const UPRIGHT = { width: 412, height: 860 };
+const SIDEWAYS = { width: 860, height: 412 };
 const PHONES_SHARPNESS = 1.5;
 const FIELD_OF_VIEW = 72;
 const MILLISECONDS_A_TURN = 400;
-const HELD_BACK = 2;
+const HELD_BACK = 6;
 
 interface TimedView {
   name: string;
@@ -48,12 +56,20 @@ interface TimedView {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { turns: { type: 'string', default: '8' } },
+  options: {
+    turns: { type: 'string', default: '8' },
+    sideways: { type: 'boolean', default: false },
+    larger: { type: 'string', default: '1' },
+    at: { type: 'string', default: '20' },
+  },
 });
 const [viewsAsJson, ...named] = positionals;
 if (named.length === 0) throw new Error('say which views, as JSON, and which builds, as name=page');
 const views = JSON.parse(viewsAsJson) as TimedView[];
 const turns = Number(values.turns);
+const PHONE = values.sideways ? SIDEWAYS : UPRIGHT;
+const larger = Number(values.larger);
+const PAGE = { width: Math.round(PHONE.width * larger), height: Math.round(PHONE.height * larger) };
 
 /** Runs in the page: draws frames for so long, one after another, and gives the card's time for each (ms). */
 async function drawAndTime([milliseconds, heldBack, { width, height }, sharpness]: readonly [
@@ -117,13 +133,18 @@ const browser = await chromium.launch({ args: ON_THE_CARD });
 const builds: { name: string; page: Page }[] = [];
 for (const each of named) {
   const [name, file] = each.split('=');
-  const context = await browser.newContext({ viewport: PHONE });
+  const context = await browser.newContext({ viewport: PAGE });
   const { page, problems } = await openScenePage(context, path.resolve(file));
   if (problems.length > 0) throw new Error(`${name}: ${problems[0]}`);
   builds.push({ name, page });
 }
 for (const { name, pose, aboveGround } of views) {
-  const moment = { waveTime: 20, wind: 0.66, cloudCover: 0.2, sun: { dayPhase: 0.42 } };
+  const moment = {
+    waveTime: Number(values.at),
+    wind: 0.66,
+    cloudCover: 0.2,
+    sun: { dayPhase: 0.42 },
+  };
   const view: ReferenceView = {
     name,
     shows: 'a view whose frames are timed',
@@ -141,7 +162,7 @@ for (const { name, pose, aboveGround } of views) {
       const drawing = builds[which].page.evaluate(drawAndTime, [
         MILLISECONDS_A_TURN,
         HELD_BACK,
-        PHONE,
+        PAGE,
         PHONES_SHARPNESS,
       ] as const);
       await pause(MILLISECONDS_A_TURN / 2);

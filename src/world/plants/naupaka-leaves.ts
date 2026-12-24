@@ -2,7 +2,7 @@ import type { BufferGeometry } from 'three';
 import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import {
-  addBead,
+  addBerry,
   addPetals,
   createRosette,
   plainSpotOf,
@@ -45,7 +45,7 @@ const NAUPAKA_LEAF: RosetteLeaf = {
   facesAcross: { atMidrib: -0.06, atEdge: 0.42 },
   // (a clear yellow going brown, on one rosette in three: a pale yellow-green on every rosette
   // was "one glowing leaf each", and none at all is not the plant either)
-  yellowed: { share: 0.05, tint: [1.34, 1.02, 0.56] },
+  yellowed: { share: 0.05, tint: [1.22, 0.98, 0.6] },
 };
 
 // What marks the plant: white half-flowers, a fan of five petals to one side as if the other half
@@ -57,24 +57,28 @@ const IN_FRUIT = 3;
 // (lengths as shares of the longest leaf's; a flower stands so far out from the rosette's middle
 // and so far up)
 const FLOWER = {
-  count: 4,
+  count: 5,
   petals: 5,
-  long: 0.13,
-  wide: 0.03,
+  // (as long as the last joint of a thumb: half as long again and square-ended, they were
+  // "cream scraps with a serrated edge" among the leaves)
+  long: 0.095,
+  wide: 0.017,
   // (out among the outer leaves, where it is seen between them: in by the middle it was hidden
   // in the cup)
   out: [0.42, 0.62] as const,
   up: [0.3, 0.46] as const,
-  fansOver: 2.5,
+  fansOver: 2.9,
   // (round-ended: five petals each run to a point were "jagged pale star cut-outs" among the
   // leaves, for two rounds of critics)
-  blunt: 0.75,
+  blunt: 0.45,
+  flares: 0.3,
   petal: [1, 1, 0.96] as Triple,
   throat: [0.96, 0.93, 0.7] as Triple,
 };
 const BERRY = {
   count: 4,
-  radius: 0.05,
+  // (a pea's: twice this, it was a marble)
+  radius: 0.026,
   out: [0.3, 0.5] as const,
   up: [0.2, 0.36] as const,
   white: [0.95, 0.96, 0.93] as Triple,
@@ -111,7 +115,7 @@ function adorn(gathered: Gathered, which: number, random: Random): void {
     for (let berry = 0; berry < BERRY.count; berry++) {
       const at = round + (random() - 0.5) * 0.7;
       const out = between(BERRY.out, random());
-      addBead(
+      addBerry(
         gathered,
         [Math.cos(at) * out, between(BERRY.up, random()), Math.sin(at) * out],
         BERRY.radius,

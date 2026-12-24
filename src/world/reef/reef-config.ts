@@ -71,7 +71,6 @@ export const reefConfig = {
       shapes: 3,
       tall: 0.4,
       leansTo: 1.2,
-      simplerBeyond: 8,
       tints: [
         [0.49, 0.45, 0.38],
         [0.58, 0.55, 0.47],
@@ -91,7 +90,6 @@ export const reefConfig = {
         [0.6, 0.54, 0.36],
         [0.44, 0.5, 0.43],
       ],
-      simplerBeyond: 15,
       closeUpWithin: 4,
     },
     /** Bushy coral (Acropora): a dome of many short fine branches, paler at the tips. */
@@ -106,7 +104,6 @@ export const reefConfig = {
         [0.53, 0.41, 0.39],
         [0.54, 0.47, 0.35],
       ],
-      simplerBeyond: 10,
       closeUpWithin: 3,
     },
     /** Staghorn coral: a thicket of forking branches, pale at the tips. */
@@ -114,7 +111,7 @@ export const reefConfig = {
       shapes: 2,
       tall: 0.85,
       leansTo: 0.5,
-      simplerBeyond: 9,
+      simplerBeyond: 3.5,
       tints: [
         [0.5, 0.39, 0.28],
         [0.46, 0.54, 0.59],
@@ -126,11 +123,12 @@ export const reefConfig = {
       shapes: 3,
       tall: 0.6,
       leansTo: 0.25,
-      simplerBeyond: 12,
       tints: [
         [0.54, 0.47, 0.35],
         [0.6, 0.58, 0.44],
         [0.5, 0.4, 0.3],
+        // (one in five or so an accent: the reef's orange)
+        [0.68, 0.45, 0.25],
       ],
     },
     /** Cauliflower coral: a tight bunch of knobs. */
@@ -143,14 +141,12 @@ export const reefConfig = {
         [0.64, 0.47, 0.49],
         [0.45, 0.46, 0.35],
       ],
-      simplerBeyond: 11,
       closeUpWithin: 2,
     },
     smallKnob: {
       shapes: 2,
       tall: 0.45,
       leansTo: 1.15,
-      simplerBeyond: 7,
       tints: [
         [0.61, 0.54, 0.4],
         [0.64, 0.47, 0.49],
@@ -161,7 +157,6 @@ export const reefConfig = {
       shapes: 2,
       tall: 0.4,
       leansTo: 1.15,
-      simplerBeyond: 7,
       tints: [
         [0.58, 0.51, 0.37],
         [0.43, 0.45, 0.33],
@@ -169,15 +164,18 @@ export const reefConfig = {
         [0.44, 0.5, 0.43],
       ],
     },
-    /** Giant clam: two fat ribbed shells a little open, the fleshy lips between them vivid. */
-    clam: { shapes: 3, tall: 0.4, leansTo: 0.9, simplerBeyond: 12, tints: [[0.74, 0.7, 0.62]] },
+    /** Giant clam, sunk in the rock to its lips (giant-clam-shape.ts). */
+    clam: { shapes: 3, tall: 0.4, leansTo: 0.9, tints: [[0.74, 0.7, 0.62]] },
   } satisfies Record<CoralKind, CoralKindConfig>,
 
-  /** The colour of the lips of each of the clam's models. */
-  clamLips: [
-    [0.15, 0.45, 1.3],
-    [0.2, 1.0, 0.75],
-    [0.75, 0.3, 1.2],
+  /**
+   * The colour of the mantle of each of the clam's models: dark blues and browns, as the photographs
+   * have them. (Vivid all over they were a smear of paint on a stone.)
+   */
+  clamMantles: [
+    [0.12, 0.3, 0.78],
+    [0.2, 0.52, 0.5],
+    [0.46, 0.36, 0.26],
   ],
 
   /**
@@ -189,36 +187,98 @@ export const reefConfig = {
    */
   outOfWater: [1.2, 1.05, 0.95],
 
-  /** Nothing may stand nearer the surface than this height; what would is made smaller. */
-  highestTop: -0.12,
+  /**
+   * Nothing may stand higher than this; what would is made smaller. Behind the reef's crest it is a
+   * little under the still sea; from `wavesFrom[1]` metres along the reef outwards, where the swell
+   * stands and breaks and draws the water down ahead of it, it is under the lowest troughs.
+   */
+  highestTop: { behindCrest: -0.2, amongWaves: -0.62, wavesFrom: [118, 138] },
   /** A coral made smaller than this to fit under the surface is left out. */
   smallestSize: 0.2,
-  /** Coral heads are not drawn beyond the first distance, nor anything else beyond the second. */
+  /** Coral heads are not drawn beyond this distance (m). */
   headsShownWithin: 140,
-  coralsShownWithin: 65,
+  /**
+   * How every other coral is drawn: in squares so wide, each kind by its own models as far as
+   * `nearWithin` metres, and from there on by a few low shapes for all the kinds together
+   * (coral-from-afar.ts). Seen from over the sea, through its moving surface and in a picture of
+   * half the screen's dots, they change places at that share of the distance. The small ones are
+   * let go first, and beyond the last distance there is only what the ground is painted with
+   * (reef-map.ts).
+   */
+  drawing: {
+    side: 12,
+    /** Near the eye each square is drawn in parts this wide, so that only what is really close has the finest shapes. */
+    nearSide: 6,
+    nearWithin: 12,
+    shareFromAboveSea: 1,
+    shownWithin: 65,
+    smallUnder: 0.75,
+    smallShownWithin: 34,
+  },
 
   /** Coral heads are looked for within this distance of home, to east and west and to north and south. */
   headsWithin: 150,
   /**
-   * Beyond that square, all round the atoll (the reef off home was laid out first, and is left
-   * as it was): heads in the gardens' deep basins, corals on the flat-topped heads behind the
-   * crest, and corals on the reef's high ground. The search covers a square this far from the
+   * Beyond that square, all round the atoll (the heads off home were laid out first, and are left
+   * as they were): heads in the gardens' deep basins. The search covers a square this far from the
    * atoll's centre each way; `tries` are places looked at, and `most` the most kept. (Few, by the
-   * reef off home's measure: a head with its corals is some forty thousand triangles, and from
-   * a basin in the east the eye looks back at the whole islet, which is the dearest view there
-   * is. A basin's heads carry `coverShare` of the corals a head off home does.)
+   * reef off home's measure: from a basin in the east the eye looks back at the whole islet,
+   * which is the dearest view there is. A basin's heads carry `coverShare` of the corals a head
+   * off home does.)
    */
   roundTheAtoll: {
     reach: 375,
     basinHeads: { tries: 50000, most: 14, coverShare: 0.5 },
-    onStripHeads: { tries: 40000, most: 800 },
-    onHighGround: { tries: 50000, most: 1000, shallowest: -1.5, deepest: -8 },
   },
   /**
-   * Stands of coral on the reef's high ground, all round the atoll: how many are looked for and
-   * kept, how wide, and how deep they grow.
+   * The cover of coral on the reef's high ground, all round the atoll (coral-cover.ts).
    */
-  stands: { tries: 60000, most: 1300, radii: [2, 6.5], shallowest: -1.4, deepest: -13 },
+  cover: {
+    shallowest: -1.3,
+    deepest: -15,
+    /**
+     * None of it reaches higher than this: the lowest troughs lie over it, so that it is drawn once,
+     * into the picture of what is under the sea (sea/sea-reach.ts), and not onto the screen too.
+     */
+    highestTop: -1.03,
+    /** No coral is squashed flatter than this to keep under that. */
+    flattest: 0.4,
+    /** It is laid square by square, so wide (m). */
+    square: 6,
+    /** The metres from one patch to the next: the broad ones, what makes their edges ragged, and the finest. */
+    patches: { broad: 13, ragged: 4.6, fine: 1.7 },
+    /** Where the patterns come to the first there is no coral, and at the second as much as there is anywhere. */
+    grows: [0.36, 0.66],
+    /** The same in the lagoon, where it stands in patches with sand between. */
+    growsInLagoon: [0.58, 0.86],
+    /** It begins on ground that is this much rock, and is all there at the second. */
+    rockFrom: [0.25, 0.75],
+    /** One kind, or one of its colours, leads over patches so wide; how much it leads; and the share that has the colour that leads. */
+    kindsPatch: 11,
+    kindsLead: 9,
+    tintLeads: 0.7,
+    /** Two corals stand no nearer than this share of their radii together: they touch and crowd. */
+    crowding: 0.74,
+    squash: [0.75, 1.15],
+    /** Some tables stand up to so much (m) higher than others, one over another. */
+    tablesRaised: 0.3,
+    /** From the greatest colonies down: how many are tried for in a square metre of the richest ground, and their sizes. */
+    layers: [
+      { tries: 0.16, sizes: { table: [1.4, 2.4], brain: [1.3, 2.7], stag: [1.3, 2.1] } },
+      {
+        tries: 0.95,
+        sizes: {
+          table: [0.7, 1.7],
+          brain: [0.6, 1.6],
+          stag: [0.7, 1.4],
+          bush: [0.6, 1.5],
+          knob: [0.5, 1.2],
+        },
+      },
+    ],
+    /** The small ones between them and out beyond; and the share of those that are clams. */
+    small: { tries: 0.55, sizes: [0.3, 0.8], beyond: 0.08, clams: 0.03 },
+  },
   /**
    * The map of how high the heads stand, for the water and the ground: dots a side, and the metres
    * it covers about the atoll's centre, which is the whole reef to where coral stops. (It covered
@@ -226,6 +286,6 @@ export const reefConfig = {
    * edge, the rock painted round it must not be cut off in a straight line: `roundTheAtoll.reach`
    * keeps heads clear of it.
    */
-  mapSize: 512,
+  mapSize: 1024,
   mapSpan: 768,
 } as const;

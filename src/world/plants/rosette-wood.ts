@@ -1,4 +1,5 @@
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
+import { BARK_STRIP_IS_LONG } from './leaf-atlas';
 import type { SprigPlace } from './leaf-masses';
 import type { PlantShape } from './plant-shape';
 
@@ -15,6 +16,10 @@ const TWIG_TURNS_UP_OVER = 0.38;
  * under its roof of leaves: what shows of a bush's wood is what stands under its skirts.
  */
 const UNDER_THE_ROOF_ABOVE = 0.3;
+/** How much darker a shrub's wood is on the side turned in and down, and how far down that side faces (as against in). */
+const DARK_UNDERNEATH = { by: 0.62, down: 0.7 };
+/** A shrub's stems and branches have so many sides, seen at arm's length; its twigs, and a tree's, three. */
+const SIDES_OF_A_BOWED_STEM = 5;
 export interface Wood {
   twigGroups: { round: number; up: number };
   branchGroups: number;
@@ -22,6 +27,8 @@ export interface Wood {
   thick: { stem: number; branch: number; twig: number; tip: number };
   /** Its colour, as a multiple of the atlas's bark, which is a tan. */
   shade: Triple;
+  /** And that of the last stretch of a twig, still green under the leaves it carries. As the rest if left out. */
+  youngShade?: Triple;
   /** A stem enters the ground this far below it, and this share of the way in towards the mound's foot. */
   rootedBelow: number;
   footInwards: number;
@@ -55,6 +62,13 @@ export interface Wood {
 function ofItsOwn([x, y, z]: Triple, which: number): number {
   const mixed = Math.sin(x * 12.9898 + y * 51.431 + z * 78.233 + which * 37.719) * 43758.5453;
   return mixed - Math.floor(mixed);
+}
+
+/** Which stretch of the strip of bark a length of wood shows: as much of it as it is long, from a place of its own. */
+function barkOf(from: Triple, to: Triple): { barkStart: number; barkSpan: number } {
+  const long = lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+  const barkSpan = Math.min(0.95, long / BARK_STRIP_IS_LONG);
+  return { barkStart: ofItsOwn(from, 12) * (1 - barkSpan), barkSpan };
 }
 
 const midway = (a: Triple, b: Triple, share: number): Triple => [
@@ -107,7 +121,7 @@ export function growWoodUnder(
   const up = Math.round(wood.twigGroups.up * Math.sqrt(grown));
   const roundTheFoot = ([x, , z]: Triple) => Math.atan2(z - foot[2], x - foot[0]) / FULL_TURN + 0.5;
   const upFromTheFoot = ([x, y, z]: Triple) =>
-    Math.atan2(y - foot[1], Math.hypot(x - foot[0], z - foot[2])) / (FULL_TURN / 4);
+    Math.atan2(y - foot[1], lengthOfSides(x - foot[0], z - foot[2])) / (FULL_TURN / 4);
   const stem = (from: Triple, to: Triple, fromRadius: number, toRadius: number) => {
     // (its rings square to its own way: level, a branch that ran nearly level was a flat ribbon)
     const runs: Triple = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
@@ -116,12 +130,22 @@ export function growWoodUnder(
       to,
       fromRadius,
       toRadius,
-      barkStart: 0,
-      barkSpan: 0.05,
+      ...barkOf(from, to),
       shade: wood.shade,
       sides: 3,
       runs: { atFoot: runs, atTop: runs },
     };
+  };
+
+  /** The way from a point of the bush's wood in to its middle, and down. */
+  const inAndDown = ([x, , z]: Triple): Triple => {
+    const inwards = lengthOfSides(foot[0] - x, foot[2] - z) || 1;
+    const length = lengthOfSides(1, DARK_UNDERNEATH.down);
+    return [
+      (foot[0] - x) / inwards / length,
+      -DARK_UNDERNEATH.down / length,
+      (foot[2] - z) / inwards / length,
+    ];
   };
 
   // Wood along a curve from `from` to `to`, drawn towards `towards` on its way, in so many
@@ -134,6 +158,7 @@ export function growWoodUnder(
     toRadius: number,
     pieces: number,
     also: Partial<Parameters<PlantShape['addStem']>[0]>,
+    endsShaded: Triple = wood.shade,
   ) => {
     const at = (share: number): Triple => {
       const a = (1 - share) * (1 - share);
@@ -158,18 +183,18 @@ export function growWoodUnder(
         to: at(ends),
         fromRadius: fromRadius + (toRadius - fromRadius) * begins,
         toRadius: fromRadius + (toRadius - fromRadius) * ends,
-        barkStart: 0,
-        barkSpan: 0.05,
-        shade: wood.shade,
+        ...barkOf(at(begins), at(ends)),
+        shade: ends === 1 ? endsShaded : wood.shade,
         sides: 3,
         runs: { atFoot: runsAt(begins), atTop: runsAt(ends) },
+        darkTowards: { way: inAndDown(at((begins + ends) / 2)), by: DARK_UNDERNEATH.by },
         ...also,
       });
     }
   };
   /** A point for a curve from `from` to `to` to be drawn towards: off their middle by the wood's bow, each its own way, and a little up. */
   const bowsTowards = (from: Triple, to: Triple, bows: number): Triple => {
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const length = lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     const [x, y, z] = midway(from, to, 0.5);
     return [
       x + (ofItsOwn(to, 9) - 0.5) * 2 * bows * length,
@@ -222,7 +247,7 @@ export function growWoodUnder(
           crook.leaveOver * ofItsOwn(tip, 0),
         );
         const aside =
-          Math.hypot(tip[0] - leavesAt[0], tip[1] - leavesAt[1], tip[2] - leavesAt[2]) *
+          lengthOfSides(tip[0] - leavesAt[0], tip[1] - leavesAt[1], tip[2] - leavesAt[2]) *
           crook.by *
           2;
         const straight = midway(leavesAt, tip, 0.35 + 0.3 * ofItsOwn(tip, 1));
@@ -237,7 +262,7 @@ export function growWoodUnder(
       }
       // It comes up into its rosette along the rosette's own stalk: straight from the fork, a
       // bush's twigs were "a bundle of skewers".
-      const length = Math.hypot(tip[0] - fork[0], tip[1] - fork[1], tip[2] - fork[2]);
+      const length = lengthOfSides(tip[0] - fork[0], tip[1] - fork[1], tip[2] - fork[2]);
       const knee: Triple = [
         tip[0] - faces[0] * length * TWIG_TURNS_UP_OVER,
         tip[1] - faces[1] * length * TWIG_TURNS_UP_OVER,
@@ -248,9 +273,16 @@ export function growWoodUnder(
         // more of a bush's triangles near the eye, for a curve that could not be told from this;
         // and in one where the roof of leaves is over it, seen through a gap if at all)
         const isUnderTheRoof = upFromTheFoot(centre) > UNDER_THE_ROOF_ABOVE;
-        bowed(fork, knee, tip, wood.thick.twig, wood.thick.tip, isUnderTheRoof ? 1 : 2, {
-          opensFrom: tip,
-        });
+        bowed(
+          fork,
+          knee,
+          tip,
+          wood.thick.twig,
+          wood.thick.tip,
+          isUnderTheRoof ? 1 : 2,
+          { opensFrom: tip },
+          isUnderTheRoof ? midway(wood.shade, wood.youngShade ?? wood.shade, 0.6) : wood.youngShade,
+        );
         continue;
       }
       shrub.addStem({ ...stem(fork, knee, wood.thick.twig, atKnee), opensFrom: tip });
@@ -265,7 +297,7 @@ export function growWoodUnder(
       shrub.addStem({ ...stem(from, to, fromRadius, toRadius), drawnIn: 'the nearer shapes' });
       return;
     }
-    const aside = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) * crook.by * 2;
+    const aside = lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]) * crook.by * 2;
     const straight = midway(from, to, 0.4 + 0.25 * ofItsOwn(to, 5));
     const knee: Triple = [
       straight[0] + (ofItsOwn(to, 6) - 0.5) * aside,
@@ -292,7 +324,7 @@ export function growWoodUnder(
             wood.thick.branch,
             wood.thick.twig,
             isUnderTheRoof ? 1 : 2,
-            { drawnIn: 'the close-up' },
+            { drawnIn: 'the close-up', sides: SIDES_OF_A_BOWED_STEM },
           );
         } else {
           shrub.addStem({
@@ -345,6 +377,7 @@ export function growWoodUnder(
       ];
       bowed(inTheGround, towards, fork, wood.thick.stem, wood.thick.branch, 3, {
         drawnIn: 'the nearer shapes',
+        sides: SIDES_OF_A_BOWED_STEM,
       });
     } else {
       shrub.addStem({

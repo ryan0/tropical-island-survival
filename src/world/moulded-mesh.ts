@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
-import { FULL_TURN, smoothstep, type Triple } from '../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../core/maths';
 import type { Random } from '../core/random';
 
 // What the corals and the crabs are built with: a mesh added to corner by corner, whose triangles
@@ -38,6 +38,8 @@ export interface BranchStop {
   at: Triple;
   radius: number;
   paint: Triple;
+  /** How many times wider than round it is there, along the branch's `broadside`, and as much thinner across. Round if left out. */
+  flattened?: number;
 }
 
 const along = new Vector3();
@@ -47,7 +49,7 @@ const beside = new Vector3();
 /**
  * Lays a branch through its stops, of so many sides, and rounds it off past the last of them by
  * `tipLength` radii, to a point of `tipPaint` if it has one of its own. Its foot is left open: it
- * stands in something.
+ * stands in something. A blade, flatter than round, is widest along `broadside`.
  */
 export function addBranch(
   mesh: MouldedMesh,
@@ -55,22 +57,25 @@ export function addBranch(
   sides: number,
   tipLength: number,
   tipPaint?: Triple,
+  broadside?: Triple,
 ): void {
   let ringBefore = -1;
-  stops.forEach(({ at, radius, paint }, index) => {
+  stops.forEach(({ at, radius, paint, flattened = 1 }, index) => {
     const from = stops[Math.max(0, index - 1)].at;
     const to = stops[Math.min(stops.length - 1, index + 1)].at;
     along.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize();
     // (the same way across at every stop, squared to the branch there, so that it does not twist)
-    if (index === 0)
-      across.set(Math.abs(along.y) > 0.9 ? 1 : 0, Math.abs(along.y) > 0.9 ? 0 : 1, 0);
+    if (index === 0) {
+      if (broadside !== undefined) across.set(...broadside);
+      else across.set(Math.abs(along.y) > 0.9 ? 1 : 0, Math.abs(along.y) > 0.9 ? 0 : 1, 0);
+    }
     across.addScaledVector(along, -across.dot(along)).normalize();
     beside.crossVectors(along, across);
     const ring = mesh.places.length / 3;
     for (let side = 0; side < sides; side++) {
       const angle = (side * FULL_TURN) / sides;
-      const c = Math.cos(angle) * radius;
-      const s = Math.sin(angle) * radius;
+      const c = Math.cos(angle) * radius * flattened;
+      const s = (Math.sin(angle) * radius) / flattened;
       addCorner(
         mesh,
         [
@@ -157,10 +162,10 @@ export function addBall(mesh: MouldedMesh, cuts: number, downTo: number, moulded
   const cornerAt = new Map<string, number>();
   const heights = new Map<number, number>();
   const cornerFor = (x: number, y: number, z: number): number => {
-    const length = Math.hypot(x, y, z);
+    const length = lengthOfSides(x, y, z);
     // (what lies lower is brought up to the lowest it goes, so that its edge is even)
     const dy = Math.max(downTo, y / length);
-    const out = Math.sqrt(1 - dy * dy) / (Math.hypot(x, z) || 1);
+    const out = Math.sqrt(1 - dy * dy) / (lengthOfSides(x, z) || 1);
     const [dx, dz] = [x * out, z * out];
     const key = `${dx.toFixed(4)},${dy.toFixed(4)},${dz.toFixed(4)}`;
     const known = cornerAt.get(key);
@@ -208,7 +213,7 @@ export function waysAllRound(random: Random, count: number, knockedBy: number): 
       y + knock(),
       Math.sin(angle) * out + knock(),
     ];
-    const length = Math.hypot(x2, y2, z2);
+    const length = lengthOfSides(x2, y2, z2);
     return [x2 / length, y2 / length, z2 / length];
   });
 }

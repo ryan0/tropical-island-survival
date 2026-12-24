@@ -5,7 +5,7 @@ import {
   RGBAFormat,
   RepeatWrapping,
 } from 'three';
-import { FULL_TURN, mix, smoothstep, wrap } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, smoothstep, wrap } from '../../core/maths';
 import { within, type Random } from '../../core/random';
 import { coralSurfaceConfig } from './coral-surface-config';
 
@@ -40,7 +40,6 @@ interface Wave {
   down: number;
   /** Where its crests fall, in SIZE-ths of a wave. */
   shift: number;
-  amplitude: number;
 }
 
 function createWaveTable(): WaveTable {
@@ -58,7 +57,7 @@ function randomWave(random: Random, wavesPerTile: number, direction: number): Wa
   let across = Math.round(wavesPerTile * Math.cos(direction));
   const down = Math.round(wavesPerTile * Math.sin(direction));
   if (across === 0 && down === 0) across = 1;
-  return { across, down, shift: Math.floor(random() * SIZE), amplitude: 1 };
+  return { across, down, shift: Math.floor(random() * SIZE) };
 }
 
 /**
@@ -66,12 +65,7 @@ function randomWave(random: Random, wavesPerTile: number, direction: number): Wa
  * those lengths that fits the tile. Where only a few fit, all of them are taken, in every direction
  * there is, so that the broadest patterns, which have the fewest waves to choose from, lean no way.
  */
-function randomWaves(
-  random: Random,
-  count: number,
-  lengths: readonly [number, number],
-  amplitude = 1,
-): Wave[] {
+function randomWaves(random: Random, count: number, lengths: readonly [number, number]): Wave[] {
   const fewestPerTile = SPAN / lengths[1];
   const mostPerTile = SPAN / lengths[0];
   const reach = Math.floor(mostPerTile);
@@ -79,10 +73,10 @@ function randomWaves(
   // Half the waves: a wave and its reverse are the same wave.
   for (let down = 0; down <= reach; down++) {
     for (let across = down === 0 ? 1 : -reach; across <= reach; across++) {
-      const wavesPerTile = Math.hypot(across, down);
+      const wavesPerTile = lengthOfSides(across, down);
       if (wavesPerTile < fewestPerTile || wavesPerTile > mostPerTile) continue;
 
-      fitting.push({ across, down, shift: 0, amplitude });
+      fitting.push({ across, down, shift: 0 });
     }
   }
 
@@ -100,7 +94,6 @@ function sumWaves(waves: readonly Wave[], size: number, { cosine }: WaveTable): 
   const count = waves.length;
   const dotWidth = SIZE / size;
   const stepAcross = Int32Array.from(waves, (wave) => wave.across * dotWidth);
-  const amplitude = Float32Array.from(waves, (wave) => wave.amplitude);
   const rowStart = new Int32Array(count);
   const field = new Float32Array(size * size);
   for (let y = 0, dot = 0; y < size; y++) {
@@ -108,7 +101,7 @@ function sumWaves(waves: readonly Wave[], size: number, { cosine }: WaveTable): 
     for (let x = 0; x < size; x++, dot++) {
       let sum = 0;
       for (let i = 0; i < count; i++) {
-        sum += amplitude[i] * cosine[(rowStart[i] + stepAcross[i] * x) & MASK];
+        sum += cosine[(rowStart[i] + stepAcross[i] * x) & MASK];
       }
       field[dot] = sum;
     }
@@ -178,11 +171,11 @@ function paintBrainRidges(random: Random, table: WaveTable): Float32Array {
   const stepAcross = Int32Array.from(waves, (wave) => wave.across);
   const pointingAcross = Float32Array.from(
     waves,
-    (wave) => wave.across / Math.hypot(wave.across, wave.down),
+    (wave) => wave.across / lengthOfSides(wave.across, wave.down),
   );
   const pointingDown = Float32Array.from(
     waves,
-    (wave) => wave.down / Math.hypot(wave.across, wave.down),
+    (wave) => wave.down / lengthOfSides(wave.across, wave.down),
   );
   const rowStart = new Int32Array(waveCount);
   const { cosine, sine } = table;
@@ -349,31 +342,16 @@ function paintWarts(random: Random, table: WaveTable): Float32Array {
 }
 
 /**
- * Broad soft blotches with ragged edges, and on the highest of the pale ones a patch with a crisp
- * edge (a bite scar, a crust of alga), paler than any soft blotch.
+ * The knobs of a boulder coral, a hand's breadth across: domes packed close, no two of a height, with a
+ * crease where two meet.
  */
-function paintBlotches(random: Random, table: WaveTable): Float32Array {
-  const {
-    broadestWave,
-    octaves,
-    wavesPerOctave,
-    octaveFalloff,
-    softEdge,
-    softShare,
-    crispLevel,
-    crispEdge,
-  } = coralSurfaceConfig.blotches;
-  const waves: Wave[] = [];
-  for (let octave = 0, amplitude = 1; octave < octaves; octave++, amplitude *= octaveFalloff) {
-    const longest = broadestWave / 2 ** octave;
-    waves.push(...randomWaves(random, wavesPerOctave, [longest / 2, longest], amplitude));
-  }
-  const blotches = normalise(sumWaves(waves, broadSize, table)).map((value) => {
-    const soft = softShare * smoothstep(-softEdge, softEdge, value);
-    const crisp = smoothstep(crispLevel - crispEdge, crispLevel + crispEdge, value);
-    return Math.max(soft, crisp);
+function paintKnobs(random: Random, table: WaveTable): Float32Array {
+  const { spacing, radiusShares, roundness, lowestShare } = coralSurfaceConfig.knobs;
+  const heights = enlarge(smoothField(random, 2 * spacing, table), broadSize);
+  return spots(random, spacing, radiusShares).map((fromMiddle, dot) => {
+    const height = mix(lowestShare, 1, smoothstep(-1, 1, heights[dot]));
+    return height * (1 - fromMiddle * fromMiddle) ** roundness;
   });
-  return enlarge(blotches, broadSize);
 }
 
 /**
@@ -392,8 +370,8 @@ function spreadOf(pattern: Float32Array): [number, number] {
 /**
  * Four grey patterns of a coral's surface, one in each channel, each 1 where the surface stands
  * proud and catches the light and 0 in its hollows: red a brain coral's ridges, green a boulder
- * coral's polyps and lumps, blue a cauliflower coral's warts, alpha broad blotches for the shader
- * to tint. The picture wraps both ways and has no direction of its own, so it may be laid on a
+ * coral's polyps and lumps, blue a cauliflower coral's warts, alpha a boulder coral's
+ * knobs. The picture wraps both ways and has no direction of its own, so it may be laid on a
  * coral from any side by where the coral is in the world.
  */
 export function createCoralSurfacePicture(random: Random): CoralSurfacePicture {
@@ -408,7 +386,7 @@ export function createCoralSurfacePicture(random: Random): CoralSurfacePicture {
     paintBrainRidges(random, table),
     paintBoulderSkin(random),
     paintWarts(random, table),
-    paintBlotches(random, table),
+    paintKnobs(random, table),
   ];
 
   const pixels = new Uint8Array(DOTS * 4);

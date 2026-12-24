@@ -1,5 +1,5 @@
 import type { Frustum, Mesh, Scene, ShaderMaterial, Vector3 } from 'three';
-import { FULL_TURN } from '../core/maths';
+import { FULL_TURN, lengthOfSides } from '../core/maths';
 import type { IslandShape } from '../world/island-shape';
 import type { Point } from '../world/landmarks';
 import { seaConfig } from './sea-config';
@@ -53,7 +53,7 @@ function lagoonShoreLength(island: IslandShape): number {
     const direction = (i / SHORE_LENGTH_STEPS) * FULL_TURN;
     const r = island.radius(direction) - island.landWidth(direction);
     const point = { x: Math.cos(direction) * r, z: Math.sin(direction) * r };
-    if (previous !== null) length += Math.hypot(point.x - previous.x, point.z - previous.z);
+    if (previous !== null) length += lengthOfSides(point.x - previous.x, point.z - previous.z);
     previous = point;
   }
   return length;
@@ -71,14 +71,15 @@ function createPiece(
     {
       across: last - first + 1,
       down: rows.length,
+      everyColumn: 1,
+      everyRow: 1,
       pointAt: (column, row) => pointAt(first + column, rows[row]),
       height: seaConfig.level,
       roomForWaves: ROOM_FOR_WAVES,
     },
     material,
   );
-  // After the far sea, which does not write depth.
-  piece.mesh.renderOrder = 6;
+  piece.mesh.renderOrder = waterConfig.drawnBeforeLand.lagoonShoreBand;
   piece.mesh.position.y = seaConfig.level;
   piece.mesh.visible = false;
   return piece;
@@ -124,7 +125,7 @@ export function createLagoonShoreBand(dependencies: LagoonShoreBandDependencies)
     showPiecesInView(view, eye) {
       for (const { mesh, bounds } of pieces) {
         const { center } = bounds;
-        const distance = Math.hypot(eye.x - center.x, eye.y - center.y, eye.z - center.z);
+        const distance = lengthOfSides(eye.x - center.x, eye.y - center.y, eye.z - center.z);
         mesh.visible =
           distance < config.shownWithin + bounds.radius && view.intersectsSphere(bounds);
       }

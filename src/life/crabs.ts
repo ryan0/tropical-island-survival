@@ -1,10 +1,20 @@
-import { Color, Euler, MeshLambertMaterial, Quaternion, type Scene } from 'three';
+import {
+  Color,
+  Euler,
+  InstancedBufferAttribute,
+  MeshLambertMaterial,
+  Quaternion,
+  type BufferGeometry,
+  type InstancedMesh,
+  type Scene,
+} from 'three';
 import { FULL_TURN } from '../core/maths';
 import { within, type Random } from '../core/random';
+import { staysOnLand } from '../sea/under-water-picture';
 import { addInstances, coloursAreSet, createInstancePlacer } from '../world/instances';
 import type { GroundHeight, Point } from '../world/landmarks';
 import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';
-import { createCrabShape } from './crab-shape';
+import { createCrabShape, createCrabShapeFromAfar } from './crab-shape';
 import { lifeConfig } from './life-config';
 
 export interface CrabsDependencies {
@@ -20,6 +30,7 @@ export interface Crabs {
 }
 
 interface Crab {
+  colour: Color;
   x: number;
   z: number;
   /** The direction it last went, as a step of length one. */
@@ -35,19 +46,23 @@ const config = lifeConfig.crabs;
 const TURNS_TRIED = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, FULL_TURN / 2];
 
 export function createCrabs({ scene, random, groundHeight, home }: CrabsDependencies): Crabs {
-  const mesh = addInstances(
-    scene,
-    createCrabShape(),
-    new MeshLambertMaterial({ vertexColors: true }),
-    config.count,
-  );
-  mesh.name = 'crabs';
+  const material = new MeshLambertMaterial({ vertexColors: true });
+  function addCrabs(name: string, shape: BufferGeometry): InstancedMesh {
+    const mesh = addInstances(scene, shape, material, config.count);
+    mesh.name = name;
+    // (room for every crab's colour: three.js would make it for as many as are drawn as the first is set)
+    mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(config.count * 3), 3);
+    staysOnLand(mesh);
+    return mesh;
+  }
+  // Each frame a crab is put in the one or the other, by how far off it is.
+  const near = addCrabs('crabs', createCrabShape());
+  const far = addCrabs('crabs from afar', createCrabShapeFromAfar());
   const [lowestStart, highestStart] = config.startingGround;
   const [lowestWalkable, highestWalkable] = config.walkableGround;
   const fleeWithinSquared = config.fleeWithin * config.fleeWithin;
 
   const crabs: Crab[] = [];
-  const colour = new Color();
   for (let i = 0; i < config.count; i++) {
     const place = mustFindPlace(
       'a crab',
@@ -57,22 +72,21 @@ export function createCrabs({ scene, random, groundHeight, home }: CrabsDependen
       config.startingTries,
       (height) => height > lowestStart && height < highestStart,
     );
+    const secondsToChange = within(random, config.firstRestSeconds);
     crabs.push({
+      colour: new Color().setHSL(
+        within(random, config.hue),
+        within(random, config.saturation),
+        within(random, config.lightness),
+      ),
       x: place.x,
       z: place.z,
       goingX: 1,
       goingZ: 0,
       isScuttling: false,
-      secondsToChange: within(random, config.firstRestSeconds),
+      secondsToChange,
     });
-    colour.setHSL(
-      within(random, config.hue),
-      within(random, config.saturation),
-      within(random, config.lightness),
-    );
-    mesh.setColorAt(i, colour);
   }
-  coloursAreSet(mesh);
 
   const placeInstance = createInstancePlacer();
   const heading = new Euler();
@@ -80,13 +94,13 @@ export function createCrabs({ scene, random, groundHeight, home }: CrabsDependen
 
   return {
     update(time, dt, player) {
-      let nearestSquared = Infinity;
+      near.count = 0;
+      far.count = 0;
       for (let i = 0; i < crabs.length; i++) {
         const crab = crabs[i];
         const fromPlayerX = crab.x - player.x;
         const fromPlayerZ = crab.z - player.z;
         const distanceSquared = fromPlayerX * fromPlayerX + fromPlayerZ * fromPlayerZ;
-        nearestSquared = Math.min(nearestSquared, distanceSquared);
         const isFleeing = distanceSquared < fleeWithinSquared;
         let speed = 0;
         let direction = Math.atan2(crab.goingZ, crab.goingX);
@@ -130,14 +144,21 @@ export function createCrabs({ scene, random, groundHeight, home }: CrabsDependen
           }
         }
 
+        if (distanceSquared > config.seenWithin * config.seenWithin) continue;
+        const mesh = distanceSquared < config.finelyWithin * config.finelyWithin ? near : far;
         const bob = speed > 0 ? config.bob * Math.sin(time * 40 + i) : 0;
         const y = groundHeight(crab.x, crab.z) + bob;
         heading.set(0, Math.atan2(crab.goingX, crab.goingZ), 0);
         facing.setFromEuler(heading);
-        placeInstance(mesh, i, crab.x, y, crab.z, facing, 1, 1, 1);
+        placeInstance(mesh, mesh.count, crab.x, y, crab.z, facing, 1, 1, 1);
+        mesh.setColorAt(mesh.count, crab.colour);
+        mesh.count++;
       }
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.visible = nearestSquared < config.seenWithin * config.seenWithin;
+      for (const mesh of [near, far]) {
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+        coloursAreSet(mesh);
+      }
     },
   };
 }

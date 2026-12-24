@@ -7,23 +7,40 @@ export const beachFindsConfig = {
   reachFromHome: 75,
   clearOfRocks: 0.1,
   triesEach: 600,
+  /** The largest reaches this far from its middle; beyond so many metres none is over three dots of a phone's screen. */
+  reach: 0.2,
+  shownWithin: 32,
+  /** They are drawn by squares of ground this many metres a side, each only while it is near enough and in view. */
+  cellSize: 16,
 
   starfish: {
-    count: 40,
+    // (forty of them, all a bright orange, were a picture book's beach: one cast up fades to tan)
+    count: 14,
     size: [0.8, 1.4],
-    hue: [0.0, 0.08],
-    saturation: 0.85,
-    lightness: [0.4, 0.55],
+    hue: [0.035, 0.09],
+    saturation: [0.2, 0.5],
+    lightness: [0.42, 0.62],
   },
   shells: {
-    count: 120,
-    size: [0.6, 1.3],
-    hue: [0.06, 0.12],
-    saturation: [0.1, 0.4],
-    lightness: [0.75, 0.92],
+    cockles: {
+      count: 70,
+      size: [0.55, 1.25],
+      /** How far its middle is above the sand, for one of size one (m). */
+      lift: -0.002,
+      hue: [0.03, 0.11],
+      saturation: [0.12, 0.45],
+      lightness: [0.72, 0.88],
+    },
+    spired: {
+      count: 50,
+      size: [0.5, 1.2],
+      lift: 0.007,
+      hue: [0.06, 0.1],
+      saturation: [0.15, 0.4],
+      lightness: [0.56, 0.8],
+    },
   },
   pebbles: {
-    // (fewer, of more sides each: the same triangles)
     count: 150,
     size: [0.4, 1.3],
     /**

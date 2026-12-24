@@ -1,5 +1,6 @@
 import type { IslandRadius } from '../world/landmarks';
 import { seaConfig } from './sea-config';
+import { lengthOfSides } from '../core/maths';
 
 // How far the sea's surface ever goes from its still level, at a place: for the picture of what is
 // under the sea (under-water-picture.ts). What lies deeper than the surface ever goes is always
@@ -20,7 +21,7 @@ export interface SeaReach {
 
 export function createSeaReach(islandRadius: IslandRadius): SeaReach {
   const isWithinOuterShore = (x: number, z: number) =>
-    Math.hypot(x, z) < islandRadius(Math.atan2(z, x)) - INSIDE_OUTER_SHORE;
+    lengthOfSides(x, z) < islandRadius(Math.atan2(z, x)) - INSIDE_OUTER_SHORE;
   return {
     alwaysUnder: (x, z) =>
       isWithinOuterShore(x, z) ? config.alwaysUnderSea.inLagoon : config.alwaysUnderSea.elsewhere,

@@ -1,5 +1,4 @@
-import { Color, DoubleSide, Euler, MeshLambertMaterial, Quaternion, type Scene } from 'three';
-import { smoothstep } from '../core/maths';
+import { Euler, Quaternion, type Scene } from 'three';
 import { within, type Random, type Range } from '../core/random';
 import { staysUnderTheSea } from '../sea/under-water-picture';
 import { addInstances, createInstancePlacer } from '../world/instances';
@@ -11,8 +10,10 @@ import {
   squareAround,
   type Place,
 } from '../world/placing';
+import { fishKinds } from './fish-kinds';
 import { createFishModel } from './fish-model';
 import { lifeConfig } from './life-config';
+import { lengthOfSides } from '../core/maths';
 
 export interface FishDependencies {
   scene: Scene;
@@ -25,7 +26,7 @@ export interface FishDependencies {
 
 export interface Fish {
   /** Only the fish within `seenWithin` of the viewer are drawn. */
-  update(time: number, viewer: Point, seenWithin: number): void;
+  update(time: number, viewer: Point, seenWithin: number, isEyeAboveSea: boolean): void;
 }
 
 /** A school's middle travels a loop round a spot; its fish circle the middle. */
@@ -62,16 +63,6 @@ const SECONDS_AHEAD = 0.2;
 const KEPT_WHEN_OUT_OF_DEPTH = 0.25;
 const GROUND_IF_STILL_TOO_SHALLOW = -0.9;
 
-// Greys, for each fish's own colour to tint: a darker back, a pale belly, a dark eye and a pale
-// stripe along the side.
-function paint(x: number, y: number, part: number): number {
-  if (part !== 0) return 0.9;
-  if (Math.hypot(x - 0.36, y - 0.03) < 0.035) return 0.06;
-  return (
-    1.3 - 0.75 * smoothstep(-0.12, 0.12, y) + 0.35 * smoothstep(0.035, 0.0, Math.abs(y - 0.01))
-  );
-}
-
 function isBetween(height: number, [lowest, highest]: Range): boolean {
   return height > lowest && height < highest;
 }
@@ -81,12 +72,9 @@ export function createFish(dependencies: FishDependencies): Fish {
   const { homeSchools, roamingParties, byThePier } = config;
   const fishCount =
     homeSchools.count * homeSchools.fishInEach + roamingParties.count * roamingParties.fishInEach;
-  const mesh = addInstances(
-    scene,
-    createFishModel(config.bodyDepth, paint),
-    new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }),
-    fishCount,
-  );
+  const { shape, shapeFromAbove, material, swimming } = createFishModel(fishKinds.goatfish);
+  const mesh = addInstances(scene, shape, material, fishCount);
+  mesh.name = 'goatfish';
   staysUnderTheSea(mesh);
 
   const placeByThePier = findPlace(
@@ -175,7 +163,6 @@ export function createFish(dependencies: FishDependencies): Fish {
   }
 
   const fish: OneFish[] = [];
-  const colour = new Color();
   const schoolCount = homeSchools.count + roamingParties.count;
   for (let index = 0; index < schoolCount; index++) {
     const roams = index >= homeSchools.count;
@@ -183,11 +170,6 @@ export function createFish(dependencies: FishDependencies): Fish {
     const school = roams ? roamingParty() : homeSchool(index);
 
     for (let i = 0; i < kind.fishInEach; i++) {
-      const isMainKind = random() < config.shareOfMainKind;
-      const hue = config.hues[(isMainKind ? index : index + 1) % config.hues.length];
-      colour.setHSL(hue + within(random, config.hueSpread), config.saturation, config.lightness);
-      mesh.setColorAt(fish.length, colour);
-
       const phase = within(random, ANY_DIRECTION);
       const circle = within(random, kind.circle);
       const pace = within(random, config.circlingPace) * (random() < 0.5 ? 1 : -1);
@@ -196,11 +178,6 @@ export function createFish(dependencies: FishDependencies): Fish {
       fish.push({ school, phase, circle, pace, paceVariation, length });
     }
   }
-  if (mesh.instanceColor === null) throw new Error('a school of fish with no colours');
-  // (each fish's own colour: those drawn are the first of the mesh's, whichever fish they are)
-  const colourOfEach = Float32Array.from(mesh.instanceColor.array);
-  const coloursDrawn = mesh.instanceColor;
-
   const placeInstance = createInstancePlacer();
   const heading = new Euler();
   const facing = new Quaternion();
@@ -216,15 +193,17 @@ export function createFish(dependencies: FishDependencies): Fish {
   }
 
   return {
-    update(time, viewer, seenWithin) {
+    update(time, viewer, seenWithin, isEyeAboveSea) {
+      swimming.value = time;
+      mesh.geometry = isEyeAboveSea ? shapeFromAbove : shape;
+      const drawnWithin = Math.min(config.shownWithin, seenWithin);
       let shown = 0;
-      for (let i = 0; i < fish.length; i++) {
-        const one = fish[i];
+      for (const one of fish) {
         const { school } = one;
         findSpot(one, time);
         let x = spot.x;
         let z = spot.z;
-        if (Math.hypot(x - viewer.x, z - viewer.z) > seenWithin) continue;
+        if (lengthOfSides(x - viewer.x, z - viewer.z) > drawnWithin) continue;
         findSpot(one, time + SECONDS_AHEAD);
         let aheadX = spot.x;
         let aheadZ = spot.z;
@@ -242,21 +221,14 @@ export function createFish(dependencies: FishDependencies): Fish {
         const lowest = ground + config.clearOfGround;
         const room = Math.max(0, config.belowSurface - lowest);
         const y = lowest + room * (0.5 + 0.4 * Math.sin(time * 0.7 + one.phase * 3));
-        const wiggle = 0.14 * Math.sin(time * 9 + one.phase);
+        const wiggle = 0.05 * Math.sin(time * 9 + one.phase);
         heading.set(0, Math.atan2(-(aheadZ - z), aheadX - x) + wiggle, 0);
         facing.setFromEuler(heading);
         placeInstance(mesh, shown, x, y, z, facing, one.length, one.length, one.length);
-        coloursDrawn.setXYZ(
-          shown,
-          colourOfEach[i * 3],
-          colourOfEach[i * 3 + 1],
-          colourOfEach[i * 3 + 2],
-        );
         shown++;
       }
       mesh.count = shown;
       mesh.instanceMatrix.needsUpdate = true;
-      coloursDrawn.needsUpdate = true;
     },
   };
 }

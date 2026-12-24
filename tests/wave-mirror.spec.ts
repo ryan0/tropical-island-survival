@@ -98,12 +98,10 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
     }
     gl.uniform1i(uniform(unit === 0 ? 'uSeaFloor' : 'uBreakTimes'), unit);
   });
-  // (and the arc the breaker's own mesh covers, in which alone a wave throws a lip)
-  gl.uniform2f(uniform('uBreakerArc'), hooks.breakerArc.middle, hooks.breakerArc.halfWidth);
+  gl.uniform2f(uniform('uSwellStrengths'), hooks.swellStrengths.x, hooks.swellStrengths.y);
   // (a line reaches from up the beach out across the whole reef to the drop-off)
   const metresBetweenSamples = 1;
   const metresUpTheBeach = 8;
-  const breakingLipOff = 2;
   const pixels = new Uint8Array(samples * 4);
   const differences: number[] = [];
 
@@ -116,9 +114,7 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
     gl.uniform1f(uniform('uT'), waveTime);
     gl.uniform1f(uniform('uR0'), firstRadius);
     gl.uniform1f(uniform('uDr'), metresBetweenSamples);
-    // A breaking wave's front is the breaker's own mesh's, and the program knows it only from
-    // above, so the standing up is switched off in both.
-    gl.uniform1f(uniform('uDebugMode'), breakingLipOff);
+    gl.uniform1f(uniform('uDebugMode'), 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.readPixels(0, 0, samples, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 
@@ -127,12 +123,7 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
       const inShader = (red / 255 + green / 65025 + blue / 16581375) * 8 - 4;
       const radius = firstRadius + i * metresBetweenSamples;
       const programTime = waveTime + programIsAhead;
-      const inProgram = hooks.waveHeight(
-        Math.cos(th) * radius,
-        Math.sin(th) * radius,
-        programTime,
-        true,
-      );
+      const inProgram = hooks.waveHeight(Math.cos(th) * radius, Math.sin(th) * radius, programTime);
       differences.push(Math.abs(inShader - inProgram));
     }
   }

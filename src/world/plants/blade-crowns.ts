@@ -1,6 +1,7 @@
 import type { Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { addLeafStrip, type ShapeLevels, type LeafRow, type Triangles } from './plant-triangles';
+import { lengthOfSides } from '../../core/maths';
 
 /**
  * A crown of sword-shaped leaves, each one a real strip of surface: it springs from the middle,
@@ -103,7 +104,7 @@ function addBlade(
     const nx = dx * ce * t * 0.9;
     const ny = 0.75 + 0.3 * se;
     const nz = dz * ce * t * 0.9;
-    const nl = Math.hypot(nx, ny, nz);
+    const nl = lengthOfSides(nx, ny, nz);
     const normalX = nx / nl;
     const normalY = ny / nl;
     const normalZ = nz / nl;

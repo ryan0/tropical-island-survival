@@ -3,6 +3,7 @@ import { createCanvas } from '../../core/canvas';
 import { createRandomStreams, type Random } from '../../core/random';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { FROND_CUTOFF } from './palm-pictures';
+import { lengthOfSides } from '../../core/maths';
 
 // The picture a palm's frond wears once it has fallen (things-on-the-ground.ts): one frond, its
 // foot on the left. A living frond's leaflets are an even comb, and a dead frond that wore the
@@ -78,7 +79,9 @@ const LONG_DEAD: Fallen = {
   // (its leaflets from its very foot, as its picture has been since it was chosen blind)
   stalk: 0,
   runsFrom: [98, 83, 56],
-  runsTo: [74, 68, 60],
+  // (browner than it looks out in the sun: in a grove's shade, where the light is the sky's, a truer
+  // grey was "steel blue to navy")
+  runsTo: [84, 71, 52],
   aFew: [66, 49, 34],
   aFewShare: 0.1,
   turnsTowardsItsEnd: 0,
@@ -171,7 +174,7 @@ function paintLeaflet(
   const tipX = x + (length * Math.cos(angle)) / METRES_A_DOT.along;
   const tipY = ribY + (side * length * Math.sin(angle)) / METRES_A_DOT.across;
   // Its middle line, bowed to one side; and half its width, which tapers to its point.
-  const reach = Math.hypot(tipX - x, tipY - ribY);
+  const reach = lengthOfSides(tipX - x, tipY - ribY);
   const bowX = (-(tipY - ribY) / reach) * bend * reach;
   const bowY = ((tipX - x) / reach) * bend * reach;
   const STEPS = 6;

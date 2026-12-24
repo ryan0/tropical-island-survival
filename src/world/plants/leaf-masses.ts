@@ -1,4 +1,4 @@
-import { FULL_TURN, smoothstep, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
 import type { AtlasRegion } from './leaf-atlas';
 import type { Corner, Shade, ShapeLevels, Shut, Triangles } from './plant-triangles';
@@ -87,6 +87,14 @@ export interface LeafMass {
    */
   outlines?: readonly SprigOutline[];
   /**
+   * For a tree: from afar a card bears two sprigs side by side, its picture's upper two, and not
+   * one sprig enlarged, so that its leaves are seen at nearly their own size on fewer cards.
+   * (Crowns of single sprigs drawn larger were blotches from the water, a tree of leaves a pace
+   * long.) A kind that flowers has its flower in one of the lower two. A mass inside another,
+   * seen only between the outer one's leaves, has fewer. Single sprigs if left out.
+   */
+  fromAfar?: 'pairs of sprigs' | 'fewer pairs of sprigs';
+  /**
    * Whether its cups are cut to the outline of eight corners and not of four: two fifths of
    * the square where the other is three, for twice a cup's few triangles. For a plant that fills
    * the view, cup over cup.
@@ -118,12 +126,20 @@ interface Sprig {
   size: number;
   /** The corner of the sprig's cell of the atlas. */
   cell: readonly [u: number, v: number];
+  /** How many cells across its card shows, from that one on, and how many times as wide as high it is: one unless it says. */
+  cellsAcross?: 1 | 2;
   /** What its card is cut to. */
   outline: SprigOutline;
   shade: Shade;
   /** The normal it is lit with: the ball's surface where it sits, tipped up. */
   litAs: Triple;
 }
+
+const cross = (a: Triple, b: Triple): Triple => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
 
 const LOOSE_SHELL: readonly [number, number] = [0.72, 1.08];
 
@@ -134,6 +150,42 @@ const WHOLE_SQUARE: readonly OutlinePoint[] = [
   [-1, 1],
 ];
 const NOT_CUT: SprigOutline = { four: WHOLE_SQUARE, eight: WHOLE_SQUARE };
+
+/** The upper two of the atlas's sprigs as one card: which cells it shows, and the oblong that holds both. */
+function twoSideBySide(
+  outlines: LeafMass['outlines'],
+): Pick<Sprig, 'cell' | 'cellsAcross' | 'outline'> {
+  const [left, right] = [0, 1].map((which) => (outlines?.[which] ?? NOT_CUT).four);
+  const ups = [...left, ...right].map(([, y]) => y);
+  const [lowest, highest] = [Math.min(...ups), Math.max(...ups)];
+  // (across the two cells from -1 to 1: each cell's own -1 to 1 is half of that)
+  const from = (Math.min(...left.map(([x]) => x)) - 1) / 2;
+  const to = (Math.max(...right.map(([x]) => x)) + 1) / 2;
+  const four: OutlinePoint[] = [
+    [from, lowest],
+    [to, lowest],
+    [to, highest],
+    [from, highest],
+  ];
+  return { cell: [0, 0.5], cellsAcross: 2, outline: { four, eight: four } };
+}
+
+/**
+ * A sprig with its card turned, in its own plane, until its picture runs across round the mass and
+ * not in and out of it. (A card as wide as two, turned any way, stood out of a crown at its ends:
+ * the crown was larger and more ragged than the one that takes its place nearer to.)
+ */
+function laidRoundTheMass(sprig: Sprig, { centre, radii }: LeafMass): Sprig {
+  const faces = cross(sprig.across, sprig.along);
+  const outOfTheMass = [0, 1, 2].map(
+    (axis) => (sprig.centre[axis] - centre[axis]) / radii[axis] ** 2,
+  ) as [number, number, number];
+  const round = cross(faces, outOfTheMass);
+  const length = lengthOfSides(...round);
+  if (length < 0.05) return sprig;
+  const across: Triple = [round[0] / length, round[1] / length, round[2] / length];
+  return { ...sprig, across, along: cross(faces, across) };
+}
 
 /** Which of the atlas's four sprigs a cell is, counted across the picture from its top left. */
 const pictureOf = ([u, v]: Sprig['cell']): number =>
@@ -175,12 +227,12 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   let nx = dx + (random() - 0.5) * 0.9;
   let ny = y + (random() - 0.5) * 0.9 + 0.25;
   let nz = dz + (random() - 0.5) * 0.9;
-  const nl = Math.hypot(nx, ny, nz) || 1;
+  const nl = lengthOfSides(nx, ny, nz) || 1;
   const towardsSky = mass.facesSky ?? 0;
   nx = (nx / nl) * (1 - towardsSky);
   ny = (ny / nl) * (1 - towardsSky) + towardsSky;
   nz = (nz / nl) * (1 - towardsSky);
-  const turned = Math.hypot(nx, ny, nz) || 1;
+  const turned = lengthOfSides(nx, ny, nz) || 1;
   nx /= turned;
   ny /= turned;
   nz /= turned;
@@ -188,7 +240,7 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   let tx = nz;
   const ty = 0;
   let tz = -nx;
-  let tl = Math.hypot(tx, tz);
+  let tl = lengthOfSides(tx, tz);
   if (tl < 0.05) {
     tx = 1;
     tz = 0;
@@ -250,12 +302,12 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
 function createCardCorners(sprig: Sprig, size: number): [Corner, Corner, Corner, Corner] {
   const [px, py, pz] = sprig.centre;
   const [u0, v0] = sprig.cell;
-  const { shade, across, along, outline } = sprig;
+  const { shade, across, along, outline, cellsAcross = 1 } = sprig;
   const corner = ([x, y]: OutlinePoint): Corner => [
-    px + (across[0] * x + along[0] * y) * size,
-    py + (across[1] * x + along[1] * y) * size,
-    pz + (across[2] * x + along[2] * y) * size,
-    u0 + (x + 1) * 0.25,
+    px + (across[0] * x * cellsAcross + along[0] * y) * size,
+    py + (across[1] * x * cellsAcross + along[1] * y) * size,
+    pz + (across[2] * x * cellsAcross + along[2] * y) * size,
+    u0 + (x + 1) * 0.25 * cellsAcross,
     v0 + (y + 1) * 0.25,
     ...sprig.litAs,
     shade,
@@ -360,6 +412,17 @@ const SIMPLER = { every: 3, larger: 1.6, folds: 0.25 };
 // (And since the simpler shape takes over from 22 m: every second cup, folded so that it is
 // never seen edge on, less enlarged and less darkened.)
 const SIMPLER_CUPS = { every: 2, larger: 1.3, shade: 0.9, folds: 0.4 };
+/** Of a mass whose cards bear two sprigs each from afar: in the simpler shape, and in the shape for the furthest. */
+const PAIRS = {
+  'pairs of sprigs': {
+    simpler: { ...SIMPLER_CUPS, every: 3, larger: 1.03 },
+    farther: { ...SIMPLER_CUPS, every: 6, larger: 1.27 },
+  },
+  'fewer pairs of sprigs': {
+    simpler: { ...SIMPLER_CUPS, every: 5, larger: 1.08 },
+    farther: { ...SIMPLER_CUPS, every: 10, larger: 1.45 },
+  },
+};
 // (the inner sprigs are placed by a stream of their own, so that the shapes made before there
 // were any, and after them in the same stream, stay as they were)
 const innerStreams = createRandomStreams(564738291);
@@ -506,12 +569,13 @@ function addCardThatOpens(
  * the one shape can take the other's place with nothing seen to change.
  */
 export function addLeafMass(
-  { full, simpler, closeUp }: ShapeLevels,
+  { full, simpler, farther, closeUp }: ShapeLevels,
   random: Random,
   mass: LeafMass,
   region: AtlasRegion | undefined,
 ): SprigPlace[] {
   const places: SprigPlace[] = [];
+  const pair = mass.fromAfar === undefined ? null : twoSideBySide(mass.outlines);
   const cupOutline = ({ outline }: Sprig) =>
     mass.cupsCutClosely === true ? outline.eight : outline.four;
   for (let i = 0; i < mass.sprigs; i++) {
@@ -537,9 +601,22 @@ export function addLeafMass(
     if (cupped === undefined) {
       if (i % SIMPLER.every === 0)
         addFoldedCard(simpler, sprig, sprig.size * SIMPLER.larger, SIMPLER.folds, region);
-    } else if (i % SIMPLER_CUPS.every === 0) {
-      const shaded = { ...sprig, shade: darkened(sprig.shade, SIMPLER_CUPS.shade) };
-      addFoldedCard(simpler, shaded, sprig.size * SIMPLER_CUPS.larger, SIMPLER_CUPS.folds, region);
+    } else {
+      const drawIn = (
+        into: Triangles | null,
+        { every, larger, shade, folds }: typeof SIMPLER_CUPS,
+      ) => {
+        if (into === null || i % every !== 0) return;
+        const turned = pair === null ? sprig : { ...laidRoundTheMass(sprig, mass), ...pair };
+        const shaded = { ...turned, shade: darkened(sprig.shade, shade) };
+        addFoldedCard(into, shaded, sprig.size * larger, folds, region);
+      };
+      if (mass.fromAfar === undefined) {
+        drawIn(simpler, SIMPLER_CUPS);
+      } else {
+        drawIn(simpler, PAIRS[mass.fromAfar].simpler);
+        drawIn(farther, PAIRS[mass.fromAfar].farther);
+      }
     }
     if (closeUp !== null) {
       // (a standing cup is the same close up; a card that is no cup, carried by its own wood,

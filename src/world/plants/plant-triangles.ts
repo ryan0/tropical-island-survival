@@ -1,6 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { Triple } from '../../core/maths';
 import { ATLAS_REGIONS, type AtlasRegion } from './leaf-atlas';
+import { lengthOfSides } from '../../core/maths';
 
 // The plants are made of loose triangles, every corner with its own texture coordinates, normal
 // and colour.
@@ -75,7 +76,16 @@ export interface Triangles {
 export interface ShapeLevels {
   full: Triangles;
   simpler: Triangles;
+  /** For a kind seen from across the water: the shape for the furthest of it. */
+  farther: Triangles | null;
   closeUp: Triangles | null;
+}
+
+/** Whether two of a triangle's corners are in one place, so that it has nothing to draw. */
+function isALine(a: Corner, b: Corner, c: Corner): boolean {
+  const areOne = (p: Corner, q: Corner) =>
+    lengthOfSides(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6;
+  return areOne(a, b) || areOne(b, c) || areOne(c, a);
 }
 
 export function createTriangles(): Triangles {
@@ -119,6 +129,12 @@ export function createTriangles(): Triangles {
 
   return {
     add(a, b, c, region) {
+      // (a leaf's last length and a ball's end rows close to a point, and half their triangles
+      // are lines: they count in the shape's reach, and are not drawn)
+      if (isALine(a, b, c)) {
+        [a, b, c].forEach(reachTo);
+        return;
+      }
       addCorner(a, region);
       addCorner(b, region);
       addCorner(c, region);

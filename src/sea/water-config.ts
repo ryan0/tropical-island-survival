@@ -10,6 +10,77 @@ export interface RowStretch {
 
 export const waterConfig = {
   /**
+   * Where each sheet stands in the order things are drawn (three.js's renderOrder): the sea is solid and
+   * comes before the land, the plants and the sky, so that the card colours none of what it hides. (Drawn
+   * after them, as it was until 23 December 2026, all the ground under the waves was coloured first
+   * and then covered: a tenth to a fifth of a frame at the shore.) The wave mesh covers the edges of the far
+   * sea and the lagoon, and the breaker's the edge of the hole the wave mesh leaves for it.
+   */
+  drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoon: -2, lagoonShoreBand: -1 },
+  /**
+   * But where plants stand before the eye they hide the sea, and it comes after them all (sea-drawn-when.ts):
+   * so much later in that order, which is after the ground and before the sky. Plants are looked for so many metres
+   * ahead, along the middle of the view and out towards its edges (as shares of half its width); and so great a share
+   * of those spots is enough.
+   */
+  seaDrawnWhen: {
+    afterLandBy: 8,
+    plantsLookedFor: {
+      metresAhead: [4, 10, 25, 60, 100],
+      acrossTheView: [-0.7, 0, 0.7],
+      enough: 0.25,
+    },
+  },
+  /**
+   * Which part of the view any of the sea shows in past the land (sea-in-view.ts): asked only while the
+   * sea is drawn after the land.
+   */
+  seaInView: {
+    // So many sectors to a full turn: a phone held upright sees about five of them, a desktop's screen twelve.
+    sectors: 48,
+    // How far over the still sea the sheet lies that the card is asked about (m), and how far out it goes.
+    sheetOverSea: 0.4,
+    reach: 2500,
+    // The highest a wave stands over the still sea, and how near to a planted shore one does (m).
+    highestWave: { height: 3, noNearerThan: 60 },
+    // The eye must stand so far over the still sea (m), well over the sheet; look no more steeply than
+    // that its view's top and bottom rows go this far over the ground for a metre along the way it
+    // looks; and not lean its head by more than this (of a metre to its right, so much is up).
+    eyeAtLeast: 1.5,
+    steepest: 0.35,
+    leansAtMost: 0.02,
+    // After the plants, and before the sea as it is drawn after them.
+    drawnInTurn: 3,
+    // So many answers running that none of a sector shows, and it counts as hidden; one that some does,
+    // and it no longer does. An answer holds for so many frames.
+    unseenTimesRunning: 8,
+    answersHoldFor: 10,
+    // An eye that goes further than this in one frame (m, radians) is somewhere else, and all is asked
+    // afresh; and one that turns by less than this stands still.
+    leapsOver: { metres: 1.5, turning: 0.35 },
+    standsStillUnder: 0.0005,
+    // A phone's card is a frame or two behind the program: so many askings may wait at once.
+    askingsAtMost: 96,
+    // The sea is drawn this much further to either side than it shows, as a share of the view's width.
+    toSpare: 0.03,
+    // The sheet's colour where it stands in the sea's place, as shares of the sky's at the horizon.
+    seaBesideSky: [0.35, 0.62, 0.72],
+  },
+
+  /**
+   * From this wind (0 to 1) small waves stand up on the lagoon's beaches, in a mesh of their own
+   * (`lagoonShoreBand`), and the sea's shader is built with what a high wind raises.
+   */
+  highWindFrom: 0.705,
+  /**
+   * On a plain day the sea's shader is built without the night, a calm and a wake: from this wind on. (No lower
+   * than GLASSY_BELOW_WIND in water.frag.glsl, or the sun's image on glassy water would go at once.)
+   */
+  plainDayFromWind: 0.4,
+  /** White horses begin at this wind: no lower than `highWindFrom`. */
+  whiteHorsesFromWind: 0.74,
+
+  /**
    * The things standing in the surf that the water draws foam round: how many of the biggest
    * (water.frag.glsl declares as many), in how many groups of neighbours, and how far beyond a
    * thing's edge its foam reaches: so many metres, and so much more for each metre of its radius.
@@ -21,7 +92,26 @@ export const waterConfig = {
    * far as the camera sees (stage.ts), with an edge of so many sides. (It was a square, and from
    * high up the horizon had a corner in it.)
    */
-  farSea: { radius: 6800, sides: 64 },
+  /** The sea that no wave moves the mesh of: the far sea and the lagoon (flat-sea.ts). */
+  flatSea: {
+    /** Columns round the atoll. */
+    columns: 320,
+    /** Both go on this far under the wave mesh's edges, so that nothing shows between: at its inner edge and its outer. */
+    underWaveMesh: { upTheBeach: 8.6, shortOfOuterEdge: 4 },
+    farSea: {
+      /** Out to the horizon: from anywhere round the atoll it ends inside the sky's dome (sky-dome.ts). */
+      radius: 6400,
+      /** Its rows, so many metres out from the wave mesh, that no triangle near the eye is a sliver. */
+      rowsBeyondWaveMesh: [1200, 260, 60],
+    },
+    lagoon: {
+      /** Ground this far above the sea hides it from every side (m): it is looked for every so many metres, from the ocean's side. */
+      hiddenByGroundAbove: 0.6,
+      lookedForEvery: 1,
+      goesOnUnderShore: 1.5,
+      rowsAtShareOfReach: [1, 0.8, 0.5, 0.2, 0],
+    },
+  },
 
   waveMesh: {
     /** The ring is cut round the atoll into this many sectors... */
@@ -45,26 +135,27 @@ export const waterConfig = {
      * out over the last `swellFadesOver` metres before the outer edge.
      */
     rows: {
-      outerEdge: 262,
-      swellFadesOver: 33,
-      /** Out at sea each gap is the one before divided by `shrinkFactor`, down to the least... */
+      outerEdge: 802,
+      swellFadesOver: 260,
+      /** The open sea, whose long swell needs few rows: so far apart, in as far as `to`. */
+      farOut: { to: 262, spacing: 9 },
+      /** From there each gap is the one before divided by `shrinkFactor`, down to the least... */
       openSea: { firstSpacing: 4.8, shrinkFactor: 1.1, leastSpacing: 0.8 },
       /** ...as far as here, where the stretches begin. */
       stretchesFrom: 168,
       stretches: [
-        // where the waves stand up and break, on the upper fore reef and the crest's outer edge
-        // (the rows further in are spaced on from its last row: 0.568 leaves them where they were tuned)
-        { to: 134, spacing: 0.568 },
-        // the crest: white water
-        { to: 118, spacing: 0.7 },
+        // where the waves stand up and break: the crest itself is the breaker's own mesh's
+        { to: 118, spacing: 1 },
         // the gardens
         { to: 45, spacing: 1.1 },
         // the shallows
-        { to: 7, spacing: 0.8 },
-        { to: 1.6, spacing: 0.2 },
-        // the waterline
-        { to: -1.6, spacing: 0.1 },
-        { to: -4, spacing: 0.3 },
+        { to: 13, spacing: 0.8 },
+        // the shore, where what is left of the waves stands up again: their fronts are a foot long
+        // (with the rows no closer than those, the crests had teeth)
+        { to: 7, spacing: 0.6 },
+        { to: -1.6, spacing: 0.4 },
+        // up the sand, where there is only the last of a wave
+        { to: -4, spacing: 0.4 },
         { to: -9, spacing: 1 },
       ] satisfies RowStretch[],
       innerEdge: -9,
@@ -72,17 +163,32 @@ export const waterConfig = {
 
     /**
      * ...and each sector across into tiles, at these distances along the reef, from the open sea
-     * inwards: the crest and all outside it; the gardens; the shallows and the beach. A tile out of
+     * inwards: the open sea; the reef's crest and its slope; the gardens; the shallows and the beach. A tile out of
      * view is not drawn, and each is drawn as finely as its own distance from the eye calls for:
      * from the beach the break, 150 m off, is not drawn at its finest, and from the reef the
      * waterline is not. (The mesh's vertex shader is the dearest thing in the scene: on the phone,
      * whole sectors at their finest cost ten frames a second of sixty.)
      */
-    cutAcrossAt: [118, 45],
-    /** Each tile exists at three levels of detail: every point, every 2nd, every 4th each way. */
-    detailStrides: [1, 2, 4],
-    /** A tile shows the finest while the nearest of its probe points is this near the camera... */
-    finestDetailWithin: 60,
+    cutAcrossAt: [262, 118, 45],
+    /**
+     * Each tile exists at three levels of detail: every so many of its columns, and of its rows.
+     * The open sea's tiles, the first, need few of either: the swell there is 70 to 120 m long.
+     */
+    detail: [
+      { columns: 1, rows: 1 },
+      { columns: 2, rows: 2 },
+      { columns: 4, rows: 4 },
+    ],
+    detailFarOut: [
+      { columns: 2, rows: 1 },
+      { columns: 4, rows: 1 },
+      { columns: 4, rows: 2 },
+    ],
+    /**
+     * A tile shows the finest while the nearest of its probe points is this near the camera (60 m until the breaking
+     * waves, on the reef and on the shore, had strips of their own)...
+     */
+    finestDetailWithin: 35,
     /** ...and the next this near. */
     middleDetailWithin: 220,
 
@@ -93,8 +199,6 @@ export const waterConfig = {
   },
 
   lagoonShoreBand: {
-    /** It is shown only while the wind is stronger than this: in a high wind. */
-    shownAboveWind: 0.705,
     /**
      * A piece is drawn only while the eye is within this distance of its bounds. water.frag.glsl
      * leaves the gap for the band in the flat sea within the same distance: change them together.

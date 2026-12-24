@@ -1,4 +1,4 @@
-// The water's vertex shader: it moves the wave mesh (uIsFlatSheet 0) by the wave model and passes the far sea (uIsFlatSheet 1)
+// The water's vertex shader: it moves the wave mesh (IS_FLAT_SHEET 0) by the wave model and passes the far sea (IS_FLAT_SHEET 1)
 // through untouched. The colouring is water.frag.glsl's, as for all water.
 //
 // Needs the wave model's defines (see waves.glsl), which water-materials.ts writes.
@@ -9,28 +9,44 @@
 
 uniform float uTime;    // seconds on the clock the waves run by
 uniform float uSeaLevel;   // the height of the still sea surface
-uniform float uIsFlatSheet;     // 1 for the far sea, which stays flat; 0 for the wave mesh
 uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NOTES.md)
 
-varying vec3 vWaterPosition;      // this point's position in the world
-varying vec3 vWaterNormal;      // the surface's normal
-varying vec3 vWaveState;   // the wave model here: (foam 0..1, metres off the beach, height above still water)
-varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
-varying float vTornEdge;   // how near the torn top of a breaking wave's white mass: here never (torn-edge.glsl)
-varying vec2 vWhiteMass;   // the white mass a landed lip throws up: here never (water.frag.glsl)
+centroid varying vec3 vWaterPosition;      // this point's position in the world
+centroid varying vec3 vWaterNormal;      // the surface's normal
+centroid varying vec3 vWaveState;   // the wave model here: (foam being made 0..1, metres off the beach, height above still water)
+centroid varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
+#ifdef WATER_STANDS_STEEP
+centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
+centroid varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
+centroid varying vec4 vWaveAhead;    // the big wave coming in on this water: (metres from here to its crest; its height in
+                       // metres; how far it has turned white, 0..1; how well its crest is followed, 0..1)
+// A broken wave of each swell: (how white it is here, 0..1; metres behind its crest; its height in metres; metres along the
+// reef to where its crest is).
+centroid varying vec4 vMainBore;
+centroid varying vec4 vOtherBore;
+#endif
 
 #include "waves"
+#ifdef WATER_STANDS_STEEP
+#include "crest-place"
+uniform float uBreakerShown;    // 1 while the breaker's own mesh is drawn
+#endif
 
-// The surface's slope is measured between points this many metres apart.
-const float SLOPE_STEP = 0.10;
-
-// Where the wave model moves the point p (x, z) of the still surface to: up by the wave's height, and towards the
-// shore, which is towards the atoll's centre, by its push.
-vec3 movedPoint(vec2 p) {
-  vec4 wave = waveF(p, uTime);
-  vec2 towardsShore = -normalize(p);
-  return vec3(p.x + towardsShore.x * wave.y, uSeaLevel + wave.x, p.y + towardsShore.y * wave.y);
-}
+// The surface's slope, and how a crest lies, are measured between points this many metres apart: about as far as the
+// mesh's own corners near the shore. (When a wave comes in is read from a picture that tells it, half a minute in, to a
+// thirtieth of a second, which is 7 cm of a wave. Over 10 cm most of the slope was that: it leapt from ring to ring of
+// the mesh, and the edge of a small wave's white water was long spikes at the islet's horns.)
+const float SLOPE_STEP = 0.5;
+#ifdef WATER_STANDS_STEEP
+const float FAR_OUTSIDE_STRIP = -1000.0;
+// Where the breaker's mesh and this one lie on each other this one counts as this much lower (metres), and lower still
+// for each metre it is from the eye, for the depth of things far off is known less finely; and no line of sight is
+// taken as flatter than this.
+const float OVERLAP_COUNTS_LOWER = 0.25;
+const float OVERLAP_LOWER_WITH_DISTANCE = 0.0006;
+const float OVERLAP_FLATTEST_SIGHT = 0.08;
+const float OVERLAP_LOWER_OF_DEPTH = 0.5;
+#endif
 
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -39,33 +55,76 @@ void main() {
   vWaveState = vec3(0.0, 200.0, 0.0);
   // (the flat sea has no far side to be seen through)
   vWaterBehind = 100.0;
-  vTornEdge = 0.0;
-  vWhiteMass = vec2(0.0);
-  if (uIsFlatSheet < 0.5) {
+  #ifdef WATER_STANDS_STEEP
+  vWaterAtRest = wp.xz;
+  vec2 outwards = normalize(wp.xz);
+  float towards = atan(wp.z, wp.x);
+  float onShore = 1.0 - step(islandR(towards) + SHORE_STRIP_WITHIN, length(wp.xz));
+  vec4 crestPlace = crestPlaceAt(outwards, towards, onShore);
+  float behindCrest = length(wp.xz) - crestPlace.x;
+  // (Left out only where the breaker's mesh is sure to be: that one goes on until there is hardly a crest to follow,
+  // and the two lie on each other there. Where this one was left out as soon, a sliver of neither showed.)
+  // (A corner with no crest to follow counts as far outside the strip, and not as on its edge: a triangle from it to a
+  // corner within the strip was left out nearly whole, and from the air, where triangles are 20 m wide, a dark wedge
+  // of bare floor went round the reef with each wave.)
+  float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
+  float insideStrip = min(behindCrest + ofBreak(STRIPS_AHEAD, onShore), ofBreak(STRIPS_BEHIND, onShore) - behindCrest);
+  vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
+  vMainBore = vec4(0.0);
+  vOtherBore = vec4(0.0);
+  vWaveAhead = vec4(0.0);
+  #endif
+  if (IS_FLAT_SHEET < 0.5) {
     vec2 p = wp.xz;
-    // (movedPoint's sums, written out again because vWaveState needs the rest of what the wave model returns, and a
-    // function may hand back nothing but its value)
-    vec4 wave = waveF(p, uTime);
-    vec2 towardsShore = -normalize(p);
-    vec3 moved = vec3(p.x + towardsShore.x * wave.y, uSeaLevel + wave.x, p.y + towardsShore.y * wave.y);
-    vec3 movedAlongX = movedPoint(p + vec2(SLOPE_STEP, 0.0));
-    vec3 movedAlongZ = movedPoint(p + vec2(0.0, SLOPE_STEP));
+    float th = atan(p.y, p.x);
+    vec4 shore = shoreRoundAbout(p, th);
+    vec4 atWaterline = waterlineAt(th);
+    vec2 stepOut = p / max(length(p), 1e-3) * SLOPE_STEP;
+    vec4 wave = waveByShore(p, uTime, th, shore, atWaterline);
+    vec4 alongX = waveByShore(p + vec2(SLOPE_STEP, 0.0), uTime, th, shoreFurtherOut(shore, stepOut.x), atWaterline);
+    vec4 alongZ = waveByShore(p + vec2(0.0, SLOPE_STEP), uTime, th, shoreFurtherOut(shore, stepOut.y), atWaterline);
 
-    // The hard limit: a water vertex stays inside a small box around its rest position. If the GPU returns anything
-    // outside it (huge, infinite or not-a-number), the vertex is simply left at rest, so no triangle can ever be
-    // stretched across the scene.
-    vec3 rest = vec3(p.x, uSeaLevel, p.y);
-    vec3 displacement = moved - rest;
-    vec3 limited = clamp(displacement, vec3(-12.0, -2.5, -12.0), vec3(12.0, 4.0, 12.0));
-    vec3 excess = abs(limited - displacement);
-    float isWithinLimit = (excess.x + excess.y + excess.z < 1e-5) ? 1.0 : 0.0;
-    wp.xyz = isWithinLimit > 0.5 ? rest + limited : rest;
-    vWaterNormal = isWithinLimit > 0.5 ? normalize(cross(movedAlongZ - moved, movedAlongX - moved)) : vec3(0.0, 1.0, 0.0);
+    // The hard limit: the water stays within a few metres of its still level. If the GPU returns anything outside
+    // that (huge, infinite or not-a-number), the vertex is simply left at rest, so no triangle can ever be stretched
+    // across the scene.
+    float limited = clamp(wave.x, -2.5, 5.0);
+    float isWithinLimit = (abs(limited - wave.x) < 1e-5) ? 1.0 : 0.0;
+    wp.y = isWithinLimit > 0.5 ? uSeaLevel + limited : uSeaLevel;
+    vWaterNormal = isWithinLimit > 0.5
+      ? normalize(vec3(wave.x - alongX.x, SLOPE_STEP, wave.x - alongZ.x)) : vec3(0.0, 1.0, 0.0);
     vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(wave.x) : 100.0;
     // (a vertex left at rest is drawn as plain water, out past the surf)
-    float foam = min(wave.z + foamLeftBehind(p, uTime), 1.0);
-    vWaveState = isWithinLimit > 0.5 ? vec3(foam, wave.w, wave.x) : vec3(0.0, 60.0, 0.0);
+    vWaveState = isWithinLimit > 0.5 ? vec3(foamBeingMade(wave.y), shore.y, wave.x) : vec3(0.0, 60.0, 0.0);
+    #ifdef WATER_STANDS_STEEP
+    vec2 alongReef = vec2(-outwards.y, outwards.x);
+    vec2 heights = heightsOfBoth(wave.y);
+    vec2 byMainCrest = squareToCrest(behindBoresCrest(wave.z),
+      vec2(behindBoresCrest(alongX.z), behindBoresCrest(alongZ.z)), SLOPE_STEP, alongReef);
+    vec2 byOtherCrest = squareToCrest(behindBoresCrest(wave.w),
+      vec2(behindBoresCrest(alongX.w), behindBoresCrest(alongZ.w)), SLOPE_STEP, alongReef);
+    vMainBore = vec4(boreIsWhite(wave.z) * isWithinLimit, byMainCrest.x, heights.x, byMainCrest.y);
+    vOtherBore = vec4(boreIsWhite(wave.w) * isWithinLimit, byOtherCrest.x, heights.y, byOtherCrest.y);
+    vWaveAhead = vec4(-behindCrest, heights.x, mainTurnedWhite(wave.y), crestPlace.w * isWithinLimit);
+    #endif
   }
   vWaterPosition = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;
+  #ifdef WATER_STANDS_STEEP
+  // Where the two overlap the breaker's is the one seen: at one height, now the one showed and now the other, and from
+  // high up the strip's edges flickered. This one is drawn where it lies, but is tested as if it lay behind.
+  vec3 fromEye = wp.xyz - cameraPosition;
+  float away = max(length(fromEye), 0.1);
+  // (wherever the breaker's is drawn, and so also where a wave is being let go and both are, whole)
+  float liesUnderBreaker = clamp(insideStrip + 1.0, 0.0, 1.0) * uBreakerShown
+    * smoothstep(0.5 * HELD_TO_BE_DRAWN, HELD_TO_BE_DRAWN, crestPlace.w);
+  // (But no lower than a share of the way to the floor: over a hand's depth of water it lay behind the reef just outside
+  // the breaker's edge, and a wedge of bare reef flashed there for a thirtieth of a second as each wave ran in.)
+  float deepHere = max(texture2D(uSeaFloor, wp.xz / SEA_PICTURE_SPAN + 0.5).z + wp.y - uSeaLevel, 0.0);
+  float countsLower = min(OVERLAP_COUNTS_LOWER + OVERLAP_LOWER_WITH_DISTANCE * away, OVERLAP_LOWER_OF_DEPTH * deepHere)
+    * liesUnderBreaker;
+  float countsFurther = countsLower / max(abs(fromEye.y) / away, OVERLAP_FLATTEST_SIGHT);
+  vec4 tested = projectionMatrix * viewMatrix * vec4(wp.xyz + fromEye / away * countsFurther, 1.0);
+  // (not for a corner beside the eye or behind it, whose depth is nobody's)
+  gl_Position.z = mix(gl_Position.z, tested.z / max(tested.w, 0.1) * gl_Position.w, step(1.0, gl_Position.w));
+  #endif
 }

@@ -1,21 +1,25 @@
 // Small wind waves coming ashore on the lagoon's beaches. water.frag.glsl draws them on the water,
 // terrain-colour.glsl draws what they do on the sand, and in a high wind lagoon-shore-band.vert.glsl gives them real
 // height; all three must agree, so all three use this.
-//   light air: none (the lagoon's edge only laps)
+//   no wind: none (the lagoon's edge only laps)
+//   light air: ripples a finger or two high, a thread of white where they turn over
 //   medium wind: small ones, flat, drawn by shading and foam alone
 //   high wind: 2.3 times the size, with real height, coming in sets, running further up the sand
 //
 // Needs from outside: the chunk "noise" (shaders/shared/noise.glsl) and the uniform uWind (the wind's strength, 0 to
 // 1), both from the includer, and the define LAGOON_WIND_DIRECTION. Gives WIND_DIR, LW_T, LAGOON_WAVES_FROM_WIND,
-// lagHi, lagEx, lagExposure, lagWave and lagFoam. It runs in a vertex shader too, so the vertex-shader rules apply (docs/DEVICE_NOTES.md).
+// lagHi, lagEx, lagExposure, lagWave, lagSecondsInADot and lagFoam. It runs in a vertex shader too, so the vertex-shader rules apply (docs/DEVICE_NOTES.md).
 
 // the way the wind blows (level, unit length)
 const vec2 WIND_DIR = LAGOON_WIND_DIRECTION;
 // seconds between waves
 const float LW_T = 2.1;
-// The waves come from this wind up (and are as big as a medium wind's by 0.66): below it lagExposure is nothing,
-// and whoever draws them need work nothing out.
-const float LAGOON_WAVES_FROM_WIND = 0.4;
+// The waves come from this wind up: below it lagExposure is nothing, and whoever draws them need work nothing out.
+const float LAGOON_WAVES_FROM_WIND = 0.04;
+// They are ripples up to the first of these winds, and a medium wind's waves by the second. A ripple is so much of one.
+const vec2 LAGOON_WAVES_GROW = vec2(0.4, 0.66);
+const float LAGOON_RIPPLES = 0.30;
+const float LAGOON_RIPPLES_BY_WIND = 0.22;
 
 // 0 up to a medium wind, 1 in a high one
 float lagHi() {
@@ -30,9 +34,11 @@ float lagEx(vec2 p) {
   return mix(0.6, facingTheWind, smoothstep(40.0, 80.0, r));
 }
 
-// How strong the waves are on the shore near p: 0 in light airs, lagEx in a medium wind, 2.3 times that in a high one.
+// How strong the waves are on the shore near p: 0 with no wind, lagEx in a medium wind, 2.3 times that in a high one.
 float lagExposure(vec2 p) {
-  return lagEx(p) * (smoothstep(LAGOON_WAVES_FROM_WIND, 0.66, uWind) + 1.3 * lagHi());
+  float ripples = LAGOON_RIPPLES * smoothstep(LAGOON_WAVES_FROM_WIND, LAGOON_RIPPLES_BY_WIND, uWind);
+  float waves = smoothstep(LAGOON_WAVES_GROW.x, LAGOON_WAVES_GROW.y, uWind);
+  return lagEx(p) * (mix(ripples, 1.0, waves) + 1.3 * lagHi());
 }
 
 // p = the place, depth = the depth of still water there (0 or less on the sand above the water's edge), t = the time.
@@ -63,10 +69,19 @@ vec3 lagWave(vec2 p, float depth, float t) {
   return vec3((wavesGoneBy - wave) * LW_T, thisStretch * setSize.x, nextStretch * setSize.y);
 }
 
+// The front of a wave's foam comes in over so many dots.
+const float LAG_FRONT_DOTS = 1.6;
+
+// How long a crest takes over a dot that takes in so many metres of a beach (which falls 1 in 7), at that depth.
+float lagSecondsInADot(float depth, float metresInADot) {
+  return metresInADot * 0.33 / sqrt(clamp(depth, 0.0, 0.69) + 0.04);
+}
+
 // The foam a broken wave of the given size leaves, sinceCrest seconds after its crest passed: white at once, lace
-// within a second (a bigger wave's lasts a little longer).
-float lagFoam(float sinceCrest, float size) {
+// within a second (a bigger wave's lasts a little longer). At once is within a dot or two, which a crest takes
+// secondsInADot to cross: white from one dot to the next, a wave's front was a flight of steps.
+float lagFoam(float sinceCrest, float size, float secondsInADot) {
   float white = 1.0 - smoothstep(0.0, 0.3, sinceCrest);
   float lace = 0.8 * exp(-sinceCrest / (0.7 + 0.25 * min(size, 2.0)));
-  return smoothstep(0.06, 0.28, size) * max(white, lace);
+  return smoothstep(0.06, 0.28, size) * max(white, lace) * smoothstep(0.0, LAG_FRONT_DOTS * max(secondsInADot, 0.001), sinceCrest);
 }

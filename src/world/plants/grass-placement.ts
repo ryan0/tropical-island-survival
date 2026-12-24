@@ -1,4 +1,4 @@
-import { FULL_TURN, mix, type Rgb } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Rgb } from '../../core/maths';
 import type { Random } from '../../core/random';
 import {
   layerEdgeWander,
@@ -8,14 +8,12 @@ import {
   turfLushness,
 } from '../ground-patterns';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
-import type { IsInRock } from '../rocks/rocks';
 import { grassConfig, type RandomAmount, type TuftKind } from './grass-config';
 
 // Where the grass grows. On land it is scattered over the whole ring, thickest round home, in
 // tufts on the sand and gravel (the ground itself is no lawn: terrain-colour.glsl), by the turf's
 // broad patterns, which the ground's low plants go by too: mostly short tufts with the odd tall
-// clump, grass with seed heads among it, and dune grass on the sand below. Sea grass grows in
-// beds on the lagoon floor.
+// clump, grass with seed heads among it, and dune grass on the sand below.
 // Everything takes its numbers from the grass's one stream in a fixed order, so changing what one
 // tuft draws, or whether it draws at all, moves every tuft after it.
 
@@ -31,19 +29,11 @@ export interface Tuft extends GroundSpot {
   colour: Rgb;
 }
 
-export interface SeaGrassSpot {
-  x: number;
-  z: number;
-  /** The height of the lagoon floor there. */
-  floor: number;
-}
-
 export interface GrassPlacementDependencies {
   random: Random;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
   sandbank: Point;
-  isInRock: IsInRock;
   /** Whether the grove of tall trees stands over a point: no grass grows in its shade. */
   isUnderGrove: (x: number, z: number) => boolean;
 }
@@ -168,7 +158,7 @@ function offer(placer: TuftPlacer, x: number, z: number): void {
   const ground = placer.groundHeight(x, z);
   if (ground < land.lowestGround || ground > land.highestGround) return;
   const { hut } = placer.landmarks;
-  if (Math.hypot(x - hut.x, z - hut.z) < land.clearOfHut) return;
+  if (lengthOfSides(x - hut.x, z - hut.z) < land.clearOfHut) return;
 
   const spot = { x, z, ground };
   const edge = ground + layerEdgeWander(x, z);
@@ -201,30 +191,4 @@ export function placeTufts(dependencies: GrassPlacementDependencies): Record<Tuf
     );
   }
   return placer.tufts;
-}
-
-/** High in the middle of a bed of sea grass, falling away towards its edges. */
-function seaGrassBeds(x: number, z: number): number {
-  return (
-    Math.sin(x * 0.05 + 2 + 1.3 * Math.sin(z * 0.04)) *
-    Math.sin(z * 0.06 + 1.1 * Math.sin(x * 0.07))
-  );
-}
-
-/** Spots for sea grass on the lagoon floor round home, in beds that thin towards their edges. */
-export function placeSeaGrass(dependencies: GrassPlacementDependencies): SeaGrassSpot[] {
-  const { random, groundHeight, landmarks, isInRock } = dependencies;
-  const { home } = landmarks;
-  const config = grassConfig.seaGrass;
-  const spots: SeaGrassSpot[] = [];
-  for (let tries = 0; tries < config.tries && spots.length < config.most; tries++) {
-    const x = home.x + (random() * 2 - 1) * config.reachFromHome;
-    const z = home.z + (random() * 2 - 1) * config.reachFromHome;
-    const floor = groundHeight(x, z);
-    if (floor > config.shallowestFloor || floor < config.deepestFloor) continue;
-    if (seaGrassBeds(x, z) < drawAmount(random, config.bedThreshold)) continue;
-    if (isInRock(x, z, config.clearOfRocks)) continue;
-    spots.push({ x, z, floor });
-  }
-  return spots;
 }
