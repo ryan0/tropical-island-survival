@@ -236,6 +236,15 @@ export const grassConfig = {
     leastOutsideAPatch: 0.18,
     /** The red and the blue of each tuft of turf or seed heads vary by this. */
     tint: { least: 0.95, spread: 0.1 },
+    /**
+     * And by its spot (plant-health.ts): greener and yellower patches a dozen paces across, and one
+     * tuft in four gone to straw. (All one green, turf across a clearing was "a painted carpet".)
+     */
+    healthDiffers: {
+      warmth: 0.13,
+      lightness: 0.14,
+      ailing: { share: 0.25, tint: [1.16, 1.05, 0.86] },
+    },
   },
 
   /** Every tuft on land. */

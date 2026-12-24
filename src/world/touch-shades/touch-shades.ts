@@ -29,7 +29,7 @@ import vertexShader from './touch-shades.vert.glsl';
 // cards are one still mesh, drawn once, and cost the ground's own shader nothing.
 //
 // This owns the dark at the foot of every hard thing that lies or stands on the ground: nuts,
-// lumps, stumps, wood, and the trunks of palms and trees. The shade under low leaves and tussocks
+// lumps, stumps, wood, the beach's finds, and the trunks of palms and trees. The shade under low leaves and tussocks
 // and round the rocks is the tree-cover map's (tree-cover-map.ts), and so is the litter at a
 // trunk's foot: its dots are too coarse for a line at the bark.
 
@@ -39,6 +39,8 @@ export interface TouchingThing {
   matrix: Matrix4;
   /** The height in the model that is level with the ground: it is set so far into it. */
   groundAt: number;
+  /** This share of its shade is drawn, the same for all of one model: all of it unless said. */
+  shareOfShade?: number;
 }
 
 export interface TouchShadesDependencies {
@@ -90,7 +92,7 @@ export function createTouchShades(dependencies: TouchShadesDependencies): void {
   const place = new Vector3();
 
   const foot = palmFoot();
-  const things = [
+  const things: TouchingThing[] = [
     ...dependencies.things,
     ...palmFeet.map(({ x, z, radius }) => ({
       shape: foot,
@@ -102,14 +104,14 @@ export function createTouchShades(dependencies: TouchShadesDependencies): void {
   const rows = Math.ceil(shapes.size / inARow);
   const sheet = new Uint8Array(across * inARow * down * rows);
   const shades = new Map<BufferGeometry, ShadeOfModel>();
-  for (const [shape, { matrix, groundAt }] of shapes) {
+  for (const [shape, { matrix, groundAt, shareOfShade = 1 }] of shapes) {
     const { shade, extent } = shadeUnder(shape, groundAt, scale.setFromMatrixScale(matrix).x);
     const column = shades.size % inARow;
     const row = Math.floor(shades.size / inARow);
     for (let dot = 0; dot < shade.length; dot++) {
       const x = column * across + (dot % across);
       const y = row * down + Math.floor(dot / across);
-      sheet[y * across * inARow + x] = Math.round(255 * shade[dot]);
+      sheet[y * across * inARow + x] = Math.round(255 * shade[dot] * shareOfShade);
     }
     shades.set(shape, { extent, row, column });
   }

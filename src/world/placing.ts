@@ -17,6 +17,13 @@ export function squareAround(centre: Point, reach: number): Area {
   return { x: [centre.x - reach, centre.x + reach], z: [centre.z - reach, centre.z + reach] };
 }
 
+/** A spot from so near to so far from another, as likely on any piece of that ground as on the next. */
+export function spotBeside(random: Random, { x, z }: Point, [nearest, furthest]: Range): Point {
+  const way = within(random, ANY_DIRECTION);
+  const away = Math.sqrt(within(random, [nearest * nearest, furthest * furthest]));
+  return { x: x + away * Math.cos(way), z: z + away * Math.sin(way) };
+}
+
 /** Tries points at random in the area until one suits; null when none of `tries` does. */
 export function findPlace(
   random: Random,

@@ -115,19 +115,26 @@ function layLagoonGroups(placer: RockPlacer): void {
 
 /** One ledge always lies a little way east of home. */
 const FIRST_LEDGE = 1.25;
-const SANDY_GREY_BEACHROCK: Rgb = [0.44, 0.42, 0.37];
-const DARK_BEACHROCK: Rgb = [0.27, 0.27, 0.27];
+const SANDY_GREY_BEACHROCK: Rgb = [0.43, 0.42, 0.395];
+const DARK_BEACHROCK: Rgb = [0.4, 0.39, 0.36];
 
-/** One slab of a ledge, lying along the shore, often with a broken-off piece just seaward of it. */
+/**
+ * One slab of a ledge, lying along the shore, often with a broken-off piece just seaward of it.
+ * `isTurnedAbout`: laid end for end, as every second one is, and a piece the other way from its
+ * slab: there are two shapes to a dozen slabs, and two of one shape lying the same way side by
+ * side were seen at once to be copies.
+ */
 function laySlab(
   placer: RockPlacer,
   direction: number,
   distance: number,
   size: number,
   colour: Rgb,
+  isTurnedAbout: boolean,
 ): void {
   const { random } = placer;
-  const heading = -direction + QUARTER_TURN;
+  const alongTheShore = -direction + QUARTER_TURN;
+  const heading = alongTheShore + (isTurnedAbout ? Math.PI : 0);
   const x = Math.cos(direction) * distance;
   const z = Math.sin(direction) * distance;
   placer.placeIfClear({ kind: 'slab', x, z, size, heading, colour });
@@ -136,7 +143,14 @@ function laySlab(
   const pieceX = Math.cos(direction) * (distance + size * 0.9 + random());
   const pieceZ = Math.sin(direction) * (distance + size * 0.9 + random());
   const pieceSize = size * (0.3 + random() * 0.3);
-  placer.placeIfClear({ kind: 'slab', x: pieceX, z: pieceZ, size: pieceSize, heading, colour });
+  placer.placeIfClear({
+    kind: 'slab',
+    x: pieceX,
+    z: pieceZ,
+    size: pieceSize,
+    heading: heading + Math.PI,
+    colour,
+  });
 }
 
 /** Ledges of beachrock along the waterline: each stretch a row of slabs, dark or sandy grey. */
@@ -155,7 +169,7 @@ function layBeachrockLedges(placer: RockPlacer): void {
       const height = 0.1 + random() * 0.35;
       const direction = start + along;
       const distance = placer.oceanBeachDistance(direction, height);
-      if (distance !== null) laySlab(placer, direction, distance, size, colour);
+      if (distance !== null) laySlab(placer, direction, distance, size, colour, i % 2 === 1);
       along += (size * 1.5 + random() * 1.5) / METRES_PER_RADIAN;
     }
   });

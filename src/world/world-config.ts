@@ -11,6 +11,8 @@ export const worldConfig = {
   hasCamp: false as boolean,
 
   // Everything placed by hand sits on the home islet and is measured from its ocean beach.
+  /** The last high tides leave wrack, shells, coral, sticks and nuts on ocean sand between these heights. */
+  tidesLine: [0.72, 1.02],
   landmarks: {
     homeX: 0,
     /** The beach is taken to be where the ground, coming in from the sea, reaches this height. */
@@ -28,6 +30,8 @@ export const worldConfig = {
     pierLength: 20,
     /** The lagoon path ends where the ground, going north, drops below this height. */
     lagoonPathEndsAt: 0.7,
+    /** The two long stretches of path each go round by this much to one side (m): straight, they read from the air as a road. */
+    pathsBendBy: 2.6,
     /** Plants are scattered thickly within the first distance of home, thinning to this share by the second. */
     nearHomeWithin: 70,
     farFromHomeBeyond: 170,

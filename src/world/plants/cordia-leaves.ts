@@ -48,6 +48,7 @@ const CORDIA_LEAF: RosetteLeaf = {
   laidOpen: { rises: [0.3, 0.0], bendsBack: 0.25, narrower: 0.85, shades: [1.3, 0.55] },
   fold: 0.12,
   facesAcross: { atMidrib: -0.05, atEdge: 0.2 },
+  differs: { sways: 0.1, rolls: 0.45, waves: 0.18 },
   yellowed: { share: 0.04, tint: [1.3, 1.05, 0.5] },
 };
 

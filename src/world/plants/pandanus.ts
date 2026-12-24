@@ -89,7 +89,7 @@ function frameOf(shape: PandanusShape): TreeFrame {
     wanders: 0.26,
     forks: { runsOn: 0.5, closesTo: 0.3, beginsInside: 1.7 },
     // (its rings a finger apart)
-    bark: { roundTrunk: 2, roundLimb: 1, metresAlong: 0.3, limbSides: 7 },
+    bark: { round: 2, metresAlong: 0.3, limbSides: 7 },
   };
 }
 

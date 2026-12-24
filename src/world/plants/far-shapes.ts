@@ -102,14 +102,15 @@ export interface FarPlant {
  * A mound's skin as leaves: mottled light and dark in clumps so many metres across, and ragged
  * at its outline, where the clumps stand against the sky. (Smooth, a far shore's bushes were
  * "dark green balls", 22 December 2026; and with clumps three quarters of a metre across they
- * still were, since many a bush is only twice that.) `raggedBy` is how far in from its outline it
+ * still were, since many a bush is only twice that.) It is the dark gaps between them that are
+ * eaten away there: with the clumps in the light eaten, every far bush had a black rim. `raggedBy` is how far in from its outline it
  * is eaten, and `between` which of the noise's values are a dark gap and a clump in the light.
  */
 const CLUMPS = {
-  across: 0.26,
+  across: 0.2,
   between: [0.3, 0.7],
-  darkest: 0.38,
-  lightest: 1.75,
+  darkest: 0.55,
+  lightest: 1.55,
   raggedBy: 0.75,
 } as const;
 
@@ -149,7 +150,7 @@ function inClumpsOfLeaves(material: MeshLambertMaterial, cameraPosition: IUnifor
         [
           '#include <color_fragment>',
           `float clump = smoothstep( ${CLUMPS.between[0].toFixed(2)}, ${CLUMPS.between[1].toFixed(2)}, clumps( vOnMound / ${CLUMPS.across.toFixed(2)} ) );`,
-          `if ( vSquareOn < ${CLUMPS.raggedBy.toFixed(2)} * clump ) discard;`,
+          `if ( vSquareOn < ${CLUMPS.raggedBy.toFixed(2)} * ( 1.0 - clump ) ) discard;`,
           `diffuseColor.rgb *= mix( ${CLUMPS.darkest.toFixed(2)}, ${CLUMPS.lightest.toFixed(2)}, clump );`,
         ].join('\n'),
       );

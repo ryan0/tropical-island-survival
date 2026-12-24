@@ -1,680 +1,13 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
+import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { palmsConfig } from './palms-config';
-import {
-  addBallTriangles,
-  addLeafStrip,
-  createTriangles,
-  type Corner,
-  type LeafRow,
-  type Triangles,
-} from './plant-triangles';
+import type { PlantModel } from './plant-shape';
+import { addBallTriangles, createTriangles, type Corner } from './plant-triangles';
 
 // Things lying on the ground under the trees, and things washed up on the beach.
 
-// A fallen palm frond, dried out: the same feather picture as the fronds on the trees. Its midrib
-// is a stiff bow, so it lies on its foot and its tip with its middle held off the ground, and its
-// leaflets hang from the rib to the sand either side; at its foot is the stalk, bare of leaflets.
-// (Flat on the ground with its rib a hand high, it was a comb pressed into the sand.)
-// (On 7 December 2026 it was given its own rib and leaflets near the eye three ways: over the
-// sheet, "a fish skeleton of matchsticks"; in the sheet's place, forty-four a side, "a ladder
-// of planks"; and eighty-four fine ones, which a fresh judge shown both blind passed over for the
-// sheet in five pairs of five: "too sparse and too straight... a pencil-thin bright rib, where
-// the photos show a broad grey board". Whoever tries again: as many leaflets as the picture has,
-// lying on the sand, on a rib as broad as a hand. What blind choices did take was a picture of
-// its own for the sheet (dead-frond-picture.ts; four pairs of five) and the sheet rolled over on
-// one side with its rib lower (five of five). Slumped lower still, on a broad grey rib and
-// greyer, it was passed over in all five: "faint grey ladder shapes that almost vanish into the
-// ground". docs/ROADMAP.md, "The fourth sitting".)
-const FROND = {
-  lengths: 7,
-  long: 3.6,
-  /** How far its tip lies to one side of the line of its foot (m). */
-  swings: 0.5,
-  halfWidth: 0.75,
-  /** How high its rib stands at its highest, two fifths of the way along (m). */
-  arch: 0.2,
-  /** A leaflet's middle, as a share of the way out to its tip. */
-  leafletsMiddle: 0.55,
-  // It lies rolled over on one side. That side's leaflets lie along the sand, spread so much
-  // wider, their middles at so much of the rib's height; the other side's stand off the rib,
-  // stiff, their middles so far above it (m, where they are longest) and their tips in the air,
-  // at so much of the rib's height. (Even on both sides, it "arches clear of the sand like a
-  // bridge and is a complete, symmetrical feather".)
-  liesOver: { spreads: 1.1, lyingMiddle: 0.3, standsUp: 0.09, tipInTheAir: 0.6 },
-  /** The stalk: how long, and half its width at its foot and where the leaflets begin (m). */
-  stalk: { long: 0.6, halfWide: [0.038, 0.018] },
-  /** Half the width of the rib in the picture, as a share of one frond's band of it. */
-  ribInPicture: 0.006,
-};
-
-/** Where a frond's rib is at a share of the way along it, and how far its leaflets reach there. */
-function alongAFallenFrond(t: number, arch: number): { rib: Triple; reach: number } {
-  return {
-    rib: [FROND.long * t, 0.03 + arch * Math.sin(Math.PI * t ** 0.75), FROND.swings * t * t],
-    reach: FROND.halfWidth * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * t))),
-  };
-}
-
-/**
- * Where a fallen frond's leaflets are at `side` of its rib (-1 and 1 are the two sides' tips, 0
- * the rib): how high, and how far out.
- */
-function acrossAFallenFrond(
-  side: number,
-  ribHeight: number,
-  reach: number,
-): { height: number; out: number } {
-  const { spreads, lyingMiddle, standsUp, tipInTheAir } = FROND.liesOver;
-  const isTip = Math.abs(side) === 1;
-  if (side === 0) return { height: ribHeight, out: 0 };
-  if (side < 0) {
-    return {
-      height: isTip ? 0.02 : Math.max(0.03, ribHeight * lyingMiddle),
-      out: side * reach * spreads,
-    };
-  }
-  return {
-    height: isTip
-      ? 0.04 + ribHeight * tipInTheAir
-      : ribHeight + (standsUp * reach) / FROND.halfWidth,
-    out: side * reach,
-  };
-}
-
-/** A fallen palm frond near the eye. */
-export function fallenFrond(): BufferGeometry {
-  const frond = createTriangles();
-  const out = FROND.leafletsMiddle;
-  let previous: Corner[] | null = null;
-  for (let j = 0; j <= FROND.lengths; j++) {
-    const t = j / FROND.lengths;
-    const { rib, reach } = alongAFallenFrond(t, FROND.arch);
-    const [x, y, z] = rib;
-    // From one side's tips over the rib to the other's: five corners across.
-    const row: Corner[] = [-1, -out, 0, out, 1].map((side) => {
-      const leaflets = acrossAFallenFrond(side, y, reach);
-      return [
-        x,
-        leaflets.height,
-        z + leaflets.out,
-        t,
-        0.5 + side / 2,
-        0,
-        1,
-        0.45 * side * (Math.abs(side) === 1 ? 0.5 : 1),
-      ];
-    });
-    if (previous !== null) {
-      for (let across = 0; across < row.length - 1; across++) {
-        frond.add(previous[across], previous[across + 1], row[across + 1]);
-        frond.add(previous[across], row[across + 1], row[across]);
-      }
-    }
-    previous = row;
-  }
-  // The stalk, read from the rib's own line in the picture.
-  const { long, halfWide } = FROND.stalk;
-  const ribAt = (side: number) => 0.5 + side * FROND.ribInPicture;
-  const stalkAt = (x: number, half: number, side: number, height: number): Corner => [
-    x,
-    height,
-    side * half,
-    0.01,
-    ribAt(side),
-    0,
-    1,
-    0,
-  ];
-  for (const [from, to, halfFrom, halfTo, highFrom, highTo] of [
-    [-long, -long / 2, halfWide[0], (halfWide[0] + halfWide[1]) / 2, 0.03, 0.035],
-    [-long / 2, 0, (halfWide[0] + halfWide[1]) / 2, halfWide[1], 0.035, 0.03],
-  ]) {
-    const a = stalkAt(from, halfFrom, -1, highFrom);
-    const b = stalkAt(from, halfFrom, 1, highFrom);
-    const c = stalkAt(to, halfTo, -1, highTo);
-    const d = stalkAt(to, halfTo, 1, highTo);
-    frond.add(a, b, d);
-    frond.add(a, d, c);
-  }
-  return frond.geometry();
-}
-
-/** The same frond from further off: its leaflets as one sheet either side of the rib. */
-export function fallenFrondFromAfar(): BufferGeometry {
-  const SEGMENTS = 4;
-  const frond = createTriangles();
-  let previous: LeafRow | null = null;
-  for (let j = 0; j <= SEGMENTS; j++) {
-    const t = j / SEGMENTS;
-    const { rib, reach } = alongAFallenFrond(t, FROND.arch);
-    const [x, y, z] = rib;
-    const lying = acrossAFallenFrond(-1, y, reach);
-    const standing = acrossAFallenFrond(1, y, reach);
-    const row: LeafRow = [
-      [x, lying.height, z + lying.out, t, 0, 0, 1, 0.3],
-      [x, y, z, t, 0.5, 0, 1, 0],
-      [x, standing.height, z + standing.out, t, 1, 0, 1, -0.3],
-    ];
-    if (previous !== null) addLeafStrip(frond, previous, row);
-    previous = row;
-  }
-  return frond.geometry();
-}
-
-/** From the foot up. The lowest two spread into roots, lobed five times round. */
-const STUMP_RINGS = [
-  { height: -0.3, radius: 0.62, roots: 0.25 },
-  { height: 0.06, radius: 0.43, roots: 0.1 },
-  { height: 0.24, radius: 0.34, roots: 0 },
-  { height: 0.52, radius: 0.3, roots: 0 },
-  { height: 0.82, radius: 0.285, roots: 0 },
-] as const;
-// Where a trunk broke: splinters of pale wood round the rim, and its soft heart rotted out and
-// dark, a hand below them. (A flat lid of pale wood, it was a tin's.)
-// (wood long in the weather is grey-tan: orange, a fallen trunk's end was "sawn, from a lumber
-// yard")
-const BROKEN_WOOD: Triple = [0.94, 0.86, 0.74];
-const ROTTED_HEART: Triple = [0.4, 0.35, 0.3];
-// (a little below: a hand below, a stump was "a sack with a cup for a top")
-const HEART_BELOW_RIM = 0.05;
-// Round it stands the trunk's hard outer wood, this share of its thickness deep, and lower on its inner side by
-// this much (m): a palm rots from the middle, and leaves a shell.
-const SHELL = { inner: 0.8, lower: 0.012 } as const;
-// The foot a fallen palm was torn out by: a blunt mass of dead roots, dark with the soil in it.
-const TORN_ROOTS: readonly [rim: Triple, middle: Triple] = [
-  [0.4, 0.36, 0.32],
-  [0.25, 0.23, 0.21],
-];
-const ROOTS_STAND_OUT = 0.36;
-// (a blunt mass, and not a cone: most of its width stands nearly as far out as its middle)
-const ROOT_BALL = { inner: 0.68, lower: 0.26 } as const;
-// The bark's picture is laid along a palm's trunk so many times a metre, and round a stump so
-// many times, as shares of how often the palms' material repeats it (palms-config.ts).
-const STUMP_BARK = {
-  alongAMetre: 1 / palmsConfig.bark.metresAlong / palmsConfig.bark.timesAlong,
-  round: 12 / palmsConfig.bark.timesRound,
-};
-
-/** How far a trunk's broken rim stands above or below its ring, at an angle round it. */
-function splintered(th: number): number {
-  // (a slanting break with a ragged edge: two great teeth were "a V-shaped notch", many even
-  // ones a crown, and a few straight-sided ones a polygon. Its fibres part one by one: waves
-  // too short for the sides to follow come out as splinters of every length.)
-  return (
-    0.13 * Math.sin(th + 1) +
-    0.022 * Math.sin(th * 5) +
-    0.018 * Math.sin(th * 11 + 2) +
-    0.016 * Math.sin(th * 17 + 4)
-  );
-}
-
-/**
- * A trunk's end: from its rim in to its middle, each in its own colour (a break's splintered rim
- * and rotted heart; a torn foot's roots).
- */
-function addEnd(
-  triangles: Triangles,
-  rim: readonly Corner[],
-  middle: Triple,
-  facing: Triple,
-  [atRim, atMiddle]: readonly [Triple, Triple] = [BROKEN_WOOD, ROTTED_HEART],
-  shell: { inner: number; lower: number } = SHELL,
-): void {
-  // (It reads the bark's picture across itself, for the grain of torn wood: one plain spot of
-  // it, an end was a sheet of paper.)
-  const grain = (x: number, y: number, z: number): [number, number] => [
-    (x + y) * STUMP_BARK.alongAMetre * 2,
-    (z * 3) / palmsConfig.bark.timesRound,
-  ];
-  // (the shell's inner edge: in towards the middle, and down into the trunk)
-  const down = unitTowards(rim, middle);
-  const inside = rim.map(([x, y, z]): Triple => [
-    middle[0] + (x - middle[0]) * shell.inner + down[0] * shell.lower,
-    middle[1] + (y - middle[1]) * shell.inner + down[1] * shell.lower,
-    middle[2] + (z - middle[2]) * shell.inner + down[2] * shell.lower,
-  ]);
-  const between: Triple = [0, 1, 2].map((part) => 0.4 * atRim[part] + 0.6 * atMiddle[part]) as [
-    number,
-    number,
-    number,
-  ];
-  const corner = (at: Triple, colour: Triple): Corner => [
-    ...at,
-    ...grain(...at),
-    ...facing,
-    colour,
-  ];
-  for (let a = 0; a < rim.length - 1; a++) {
-    const [x0, y0, z0] = rim[a];
-    const [x1, y1, z1] = rim[a + 1];
-    const [outer, nextOuter] = [corner([x0, y0, z0], atRim), corner([x1, y1, z1], atRim)];
-    const [inner, nextInner] = [corner(inside[a], between), corner(inside[a + 1], between)];
-    triangles.add(inner, nextOuter, outer);
-    triangles.add(inner, nextInner, nextOuter);
-    triangles.add(corner(middle, atMiddle), nextInner, inner);
-  }
-}
-
-/** The way from the middle of a trunk's rim down to the middle of its broken heart, one long (none if they are one). */
-function unitTowards(rim: readonly Corner[], middle: Triple): Triple {
-  const sides = rim.length - 1;
-  const centre = [0, 1, 2].map(
-    (axis) =>
-      rim.slice(0, sides).reduce((sum, corner) => sum + (corner[axis] as number), 0) / sides,
-  );
-  const [x, y, z] = [middle[0] - centre[0], middle[1] - centre[1], middle[2] - centre[2]];
-  const length = lengthOfSides(x, y, z) || 1;
-  return [x / length, y / length, z / length];
-}
-
-/**
- * A palm stump: the swollen foot of a trunk, roots spreading into the ground, snapped off
- * unevenly at hip height, broken wood showing in the break.
- */
-export function stump(): BufferGeometry {
-  const SIDES = 30;
-  const TOP = STUMP_RINGS.length - 1;
-  const triangles = createTriangles();
-  const rings = STUMP_RINGS.map(({ height, radius, roots }, j) => {
-    const ring: Corner[] = [];
-    for (let a = 0; a <= SIDES; a++) {
-      const th = (a / SIDES) * FULL_TURN;
-      const lump = 1 + 0.1 * Math.sin(th * 3 + j) + roots * Math.sin(th * 5);
-      // Dark at the foot; above, the bark's own picture, a little lighter one side than the other.
-      const shade = j < 2 ? 0.62 : 0.92 + 0.08 * Math.sin(th * 3 + j * 2);
-      ring.push([
-        Math.cos(th) * radius * lump,
-        height + (j === TOP ? splintered(th) : 0),
-        Math.sin(th) * radius * lump,
-        // (the palm's bark, whose length runs across its picture: palms-config.ts, `bark`)
-        height * STUMP_BARK.alongAMetre,
-        (a / SIDES) * STUMP_BARK.round,
-        Math.cos(th),
-        0.25,
-        Math.sin(th),
-        shade,
-      ]);
-    }
-    return ring;
-  });
-
-  for (let j = 0; j < TOP; j++) {
-    for (let a = 0; a < SIDES; a++) {
-      triangles.add(rings[j][a], rings[j + 1][a + 1], rings[j][a + 1]);
-      triangles.add(rings[j][a], rings[j + 1][a], rings[j + 1][a + 1]);
-    }
-  }
-  addEnd(triangles, rings[TOP], [0, STUMP_RINGS[TOP].height - HEART_BELOW_RIM, 0], [0, 1, 0]);
-  return triangles.geometry();
-}
-
-// A palm's trunk where it fell: a length of it lying along the ground, sunk a little into the
-// sand, the foot it stood on swollen and torn out at one end and a break at the other.
-const FALLEN_TRUNK = {
-  sides: 24,
-  /** Along it from its foot: how far (m), its radius there (m), and how far its middle lies off a straight line. */
-  rings: [
-    { along: -2.3, radius: 0.3, aside: 0 },
-    { along: -2.0, radius: 0.22, aside: 0.02 },
-    { along: -1.0, radius: 0.175, aside: 0.07 },
-    { along: 0.2, radius: 0.16, aside: 0.09 },
-    { along: 1.4, radius: 0.15, aside: 0.05 },
-    { along: 2.3, radius: 0.145, aside: 0 },
-  ],
-  /** How much of its thickness is under the sand, as a share of its radius at each place. */
-  sunk: 0.62,
-};
-
-export function fallenTrunk(): BufferGeometry {
-  const { sides, rings: places, sunk } = FALLEN_TRUNK;
-  const LAST = places.length - 1;
-  const triangles = createTriangles();
-  const round = Math.round((FULL_TURN * 0.16) / 0.17) / palmsConfig.bark.timesRound;
-  const rings = places.map(({ along, radius, aside }, j) => {
-    const ring: Corner[] = [];
-    for (let a = 0; a <= sides; a++) {
-      const th = (a / sides) * FULL_TURN;
-      const up = Math.sin(th);
-      const across = Math.cos(th);
-      const broken = j === LAST ? splintered(th) : 0;
-      // (a trunk is not turned on a lathe: it swells and narrows a little along and round it)
-      const lumpy =
-        radius *
-        (1 + 0.05 * Math.sin(th * 3 + j * 1.7) + 0.03 * Math.sin(th * 2 - j)) *
-        // (its foot is a knot of roots)
-        (j === 0 ? 1 + 0.14 * Math.sin(th * 5) : 1);
-      // Darker where it lies on the ground, and at the foot it was torn out by.
-      const shade = (0.62 + 0.38 * (up * 0.5 + 0.5)) * (j === 0 ? 0.7 : 1);
-      ring.push([
-        along + broken,
-        radius * (1 - sunk) + up * lumpy,
-        aside + across * lumpy,
-        along * STUMP_BARK.alongAMetre,
-        (a / sides) * round,
-        0,
-        up,
-        across,
-        shade,
-      ]);
-    }
-    return ring;
-  });
-  for (let j = 0; j < LAST; j++) {
-    for (let a = 0; a < sides; a++) {
-      triangles.add(rings[j][a], rings[j + 1][a + 1], rings[j][a + 1]);
-      triangles.add(rings[j][a], rings[j + 1][a], rings[j + 1][a + 1]);
-    }
-  }
-  const endOf = (j: number): Triple => [
-    places[j].along,
-    places[j].radius * (1 - sunk),
-    places[j].aside,
-  ];
-  const [footX, footY, footZ] = endOf(0);
-  addEnd(
-    triangles,
-    [...rings[0]].reverse(),
-    [footX - ROOTS_STAND_OUT, footY, footZ],
-    [-0.8, 0.6, 0],
-    TORN_ROOTS,
-    ROOT_BALL,
-  );
-  const [endX, endY, endZ] = endOf(LAST);
-  addEnd(triangles, rings[LAST], [endX - HEART_BELOW_RIM * 1.3, endY, endZ], [0.8, 0.6, 0]);
-  return triangles.geometry();
-}
-
 /** The ground's level in a model: every thing is planted with its origin so far under the ground (plants.ts). */
 export const GROUND_IN_A_MODEL = 0.08;
-
-// Wood the sea and the sun have bleached, built by a rule as round wood on a curve: the dead
-// bush is, and driftwood was until it became scans of real branches (driftwood.ts).
-const DRIFTWOOD = {
-  ground: GROUND_IN_A_MODEL,
-  /** The bark's picture is laid so many times a metre along it and so many times round it. */
-  // (twice round: its picture is of a branch's own grain, and once round a limb each crack was
-  // twice as wide as it was long)
-  bark: { alongAMetre: 1.6, round: 2 },
-  /** Bleached: what the bark's colour is multiplied by on its top, and how much of that its underside keeps. */
-  silver: 1.3,
-  underside: 0.62,
-  /** Where it broke: the wood's colour at the rim and at the heart, as multiples of the bark's. */
-  // (its heart not much darker than its rim: darker, and turned from the sun, an end was "a black
-  // notch")
-  broken: [
-    [1.05, 0.98, 0.9],
-    [0.82, 0.77, 0.7],
-  ] as readonly [Triple, Triple],
-} as const;
-
-interface WoodPlace {
-  at: Triple;
-  radius: number;
-}
-
-/**
- * A run of places with so many more put between each two, on a curve through them all: wood
- * bends, and a limb laid straight from place to place had "sharp elbows".
- */
-function curved(places: readonly WoodPlace[], between: number): WoodPlace[] {
-  const run: WoodPlace[] = [];
-  const last = places.length - 1;
-  for (let span = 0; span < last; span++) {
-    const before = places[Math.max(0, span - 1)].at;
-    const from = places[span];
-    const to = places[span + 1];
-    const after = places[Math.min(last, span + 2)].at;
-    for (let step = 0; step <= between; step++) {
-      const t = step / (between + 1);
-      // (the curve of Catmull and Rom, which passes through every place it is given)
-      const along = (axis: 0 | 1 | 2): number =>
-        0.5 *
-        (2 * from.at[axis] +
-          (to.at[axis] - before[axis]) * t +
-          (2 * before[axis] - 5 * from.at[axis] + 4 * to.at[axis] - after[axis]) * t * t +
-          (3 * from.at[axis] - before[axis] - 3 * to.at[axis] + after[axis]) * t * t * t);
-      const at: Triple = [along(0), along(1), along(2)];
-      run.push({ at, radius: from.radius + (to.radius - from.radius) * t });
-    }
-  }
-  run.push(places[last]);
-  return run;
-}
-
-/** A length of round wood along a run of places, each ring square to the way it runs there. */
-function addRoundWood(
-  triangles: Triangles,
-  places: readonly WoodPlace[],
-  sides: number,
-  alongAtStart: number,
-  hasRaggedEnds = false,
-): Corner[][] {
-  const { bark, silver, underside } = DRIFTWOOD;
-  let along = alongAtStart;
-  const rings = places.map(({ at, radius }, j) => {
-    const before = places[Math.max(0, j - 1)].at;
-    const after = places[Math.min(places.length - 1, j + 1)].at;
-    const runs: Triple = [after[0] - before[0], after[1] - before[1], after[2] - before[2]];
-    const length = lengthOfSides(...runs) || 1;
-    const [rx, ry, rz] = [runs[0] / length, runs[1] / length, runs[2] / length];
-    // (two ways square to its run: one level, one as nearly up as may be)
-    const levelLength = lengthOfSides(rz, rx) || 1;
-    const level: Triple = [rz / levelLength, 0, -rx / levelLength];
-    const up: Triple = [
-      ry * level[2] - rz * level[1],
-      rz * level[0] - rx * level[2],
-      rx * level[1] - ry * level[0],
-    ];
-    if (j > 0) along += lengthOfSides(at[0] - before[0], at[1] - before[1], at[2] - before[2]);
-    const ring: Corner[] = [];
-    for (let a = 0; a <= sides; a++) {
-      const th = (a / sides) * FULL_TURN;
-      const out: Triple = [
-        Math.cos(th) * level[0] + Math.sin(th) * up[0],
-        Math.cos(th) * level[1] + Math.sin(th) * up[1],
-        Math.cos(th) * level[2] + Math.sin(th) * up[2],
-      ];
-      // (not turned on a lathe: it swells and narrows a little round it)
-      // (by a seventh, and its ridges winding round it along its length: by less it was "a pipe")
-      const lumpy =
-        radius * (1 + 0.13 * Math.sin(th * 3 + j * 0.9) + 0.06 * Math.sin(th * 2 - j * 1.7 + 1));
-      // (and where it broke it is not sawn: its rim runs on and back by as much as its thickness)
-      const isAnEnd = hasRaggedEnds && (j === 0 || j === places.length - 1);
-      const ragged = isAnEnd
-        ? radius * (0.7 * Math.sin(th * 2 + j) + 0.4 * Math.sin(th * 5 + 1)) * (j === 0 ? -1 : 1)
-        : 0;
-      ring.push([
-        at[0] + out[0] * lumpy + rx * ragged,
-        at[1] + out[1] * lumpy + ry * ragged,
-        at[2] + out[2] * lumpy + rz * ragged,
-        (a / sides) * bark.round,
-        along * bark.alongAMetre,
-        ...out,
-        silver * (underside + (1 - underside) * (out[1] * 0.5 + 0.5)),
-      ]);
-    }
-    return ring;
-  });
-  for (let j = 0; j < rings.length - 1; j++) {
-    for (let a = 0; a < sides; a++) {
-      triangles.add(rings[j][a], rings[j][a + 1], rings[j + 1][a + 1]);
-      triangles.add(rings[j][a], rings[j + 1][a + 1], rings[j + 1][a]);
-    }
-  }
-  return rings;
-}
-
-// A dead bush: the bare, bleached frame of a shrub the salt or a dry year has killed, still
-// standing at the hedge's front and in the scrub. A few stems lean out of the sand, each forking
-// twice into crooked twigs. Like the driftwood it is silver wood, and built as that is.
-const DEAD_BUSH = {
-  stems: 4,
-  /** A stem's length (m) and its radius at the ground; each fork's branches are so much shorter and thinner. */
-  stemLength: [0.5, 0.8] as const,
-  stemRadius: 0.028,
-  shorter: 0.68,
-  thinner: 0.62,
-  /** How far a stem leans out from upright, and how far a branch turns from the wood it leaves (radians). */
-  stemLeans: [0.3, 0.85] as const,
-  forkTurns: 0.75,
-  /** It forks so many times, into so many at each. */
-  forks: 3,
-  branchesAtAFork: [2, 3] as const,
-  /** From afar it forks once, and its wood has fewer sides. */
-  forksFromAfar: 1,
-} as const;
-
-function deadBushOf(random: Random, isNear: boolean): BufferGeometry {
-  const triangles = createTriangles();
-  const { ground } = DRIFTWOOD;
-  const forks = isNear ? DEAD_BUSH.forks : DEAD_BUSH.forksFromAfar;
-  const grow = (from: Triple, way: Triple, length: number, radius: number, fork: number): void => {
-    // (crooked: it turns a little half way along)
-    const kneeAside = 0.14 * length;
-    const knee: Triple = [
-      from[0] + way[0] * length * 0.5 + (random() - 0.5) * kneeAside,
-      from[1] + way[1] * length * 0.5 + random() * kneeAside * 0.5,
-      from[2] + way[2] * length * 0.5 + (random() - 0.5) * kneeAside,
-    ];
-    const to: Triple = [
-      from[0] + way[0] * length,
-      Math.max(ground + radius, from[1] + way[1] * length),
-      from[2] + way[2] * length,
-    ];
-    const isLast = fork === DEAD_BUSH.forks;
-    if (fork <= forks) {
-      const wood = [
-        { at: from, radius },
-        { at: knee, radius: radius * 0.85 },
-        { at: to, radius: radius * (isLast ? 0.3 : DEAD_BUSH.thinner) },
-      ];
-      // (near the eye its stems and their first branches bend: its twigs are too thin to tell)
-      addRoundWood(
-        triangles,
-        isNear && fork <= 1 ? curved(wood, 1) : wood,
-        fork === 0 && isNear ? 5 : 3,
-        fork,
-      );
-    }
-    if (isLast) return;
-    const [fewest, most] = DEAD_BUSH.branchesAtAFork;
-    const branches = fewest + Math.floor(random() * (most - fewest + 1));
-    for (let branch = 0; branch < branches; branch++) {
-      const turn = (branch / branches + random() * 0.4) * FULL_TURN;
-      const by = DEAD_BUSH.forkTurns * (0.5 + 0.7 * random());
-      // (a way square to the wood, turned about it; then the wood's own way leant towards that, and a little up)
-      const level: Triple = [way[2], 0, -way[0]];
-      const levelLength = lengthOfSides(level[0], level[2]) || 1;
-      const side: Triple = [level[0] / levelLength, 0, level[2] / levelLength];
-      const other: Triple = [
-        way[1] * side[2] - way[2] * side[1],
-        way[2] * side[0] - way[0] * side[2],
-        way[0] * side[1] - way[1] * side[0],
-      ];
-      const out: Triple = [
-        way[0] * Math.cos(by) +
-          (side[0] * Math.cos(turn) + other[0] * Math.sin(turn)) * Math.sin(by),
-        way[1] * Math.cos(by) +
-          (side[1] * Math.cos(turn) + other[1] * Math.sin(turn)) * Math.sin(by) +
-          0.12,
-        way[2] * Math.cos(by) +
-          (side[2] * Math.cos(turn) + other[2] * Math.sin(turn)) * Math.sin(by),
-      ];
-      const outLength = lengthOfSides(...out);
-      // (the same draws whether or not the branch is drawn, so that both shapes are the one bush)
-      grow(
-        to,
-        [out[0] / outLength, out[1] / outLength, out[2] / outLength],
-        length * DEAD_BUSH.shorter * (0.8 + 0.4 * random()),
-        radius * DEAD_BUSH.thinner,
-        fork + 1,
-      );
-    }
-  };
-  for (let stem = 0; stem < DEAD_BUSH.stems; stem++) {
-    const round = (stem / DEAD_BUSH.stems + random() * 0.2) * FULL_TURN;
-    const [least, most] = DEAD_BUSH.stemLeans;
-    const leans = least + random() * (most - least);
-    const [shortest, longest] = DEAD_BUSH.stemLength;
-    grow(
-      [Math.cos(round) * 0.08, ground - 0.04, Math.sin(round) * 0.08],
-      [Math.sin(leans) * Math.cos(round), Math.cos(leans), Math.sin(leans) * Math.sin(round)],
-      shortest + random() * (longest - shortest),
-      DEAD_BUSH.stemRadius,
-      0,
-    );
-  }
-  return triangles.geometry();
-}
-
-/** A dead bush: near the eye, and from further off. Both from one run of random numbers each, begun alike. */
-export function deadBush(createRandom: () => Random): {
-  full: BufferGeometry;
-  simpler: BufferGeometry;
-} {
-  return { full: deadBushOf(createRandom(), true), simpler: deadBushOf(createRandom(), false) };
-}
-
-// A lump of coral rock washed up on the beach: pale, knobbly and pitted, lying low with a third of
-// it in the sand, and dark where it meets the sand. (A smooth ball of seven sides standing on the
-// sand with no shade under it was "a faceted shape that floats".)
-const LUMP = {
-  /** How far its knobs stand out, as a share of its radius; and how flat it lies. */
-  knobs: 0.3,
-  squash: 0.58,
-  /** How high its middle is above the sand, as a share of its squashed radius. */
-  middleStandsAt: 0.32,
-  /** Its shade where it meets the sand, and how far up it that has faded out (a share of its height). */
-  atTheSand: { shade: 0.5, fadesBy: 0.45 },
-  /** How dark its pits are, and how much of it they take. */
-  pits: { shade: 0.72, share: 0.22 },
-};
-
-function washedUpLump(segments: number, rings: number): BufferGeometry {
-  const { knobs, squash, middleStandsAt, atTheSand, pits } = LUMP;
-  const triangles = createTriangles();
-  const corners: Corner[] = [];
-  const top = squash * (1 + middleStandsAt);
-  for (let ring = 0; ring <= rings; ring++) {
-    for (let segment = 0; segment <= segments; segment++) {
-      const th = (segment / segments) * FULL_TURN;
-      const ph = (ring / rings) * Math.PI;
-      const nx = Math.sin(ph) * Math.cos(th);
-      const ny = Math.cos(ph);
-      const nz = Math.sin(ph) * Math.sin(th);
-      const r =
-        1 +
-        knobs *
-          (Math.sin(th * 3 + ph * 4) * 0.45 +
-            Math.sin(th * 5 - ph * 3 + 1) * 0.3 +
-            Math.sin(th * 2 - ph * 5 + 2) * 0.25);
-      const height = ny * r * squash + squash * middleStandsAt;
-      const pitted = Math.sin(th * 7 + ph * 9) * Math.sin(th * 4 - ph * 6 + 1) > 1 - 2 * pits.share;
-      const shade =
-        (atTheSand.shade +
-          (1 - atTheSand.shade) * Math.min(1, Math.max(0, height / (top * atTheSand.fadesBy)))) *
-        (0.9 + 0.1 * ny) *
-        (pitted ? pits.shade : 1);
-      corners.push([nx * r, height, nz * r, 0, 0, nx, ny * 0.8 + 0.2, nz, shade]);
-    }
-  }
-  addBallTriangles(corners, segments, rings, (a, b, c) => {
-    triangles.add(a, b, c);
-  });
-  return triangles.geometry();
-}
-
-/** A lump of coral rock near the eye. */
-export function coralLump(): BufferGeometry {
-  return washedUpLump(11, 8);
-}
-
-/** The same lump from further off. */
-export function coralLumpFromAfar(): BufferGeometry {
-  return washedUpLump(6, 4);
-}
 
 // A fallen coconut in its husk, lying on its side: half as long again as it is thick, three-sided
 // with rounded ridges, fat at the end it hung by and drawn to a blunt point at the other; its husk's
@@ -742,4 +75,120 @@ function nutOf(round: number, along: number): BufferGeometry {
     triangles.add(a, c, b);
   });
   return triangles.geometry();
+}
+
+// An old nut's husk, open at the end it hung by: the nut is gone out of it, or a crab has been at
+// it, its skin has weathered off, and its fibre stands in tufts round the hole
+// (reference-photos/islet-plants/coconut-weathered-husk-peeling-on-sand-florida.jpg).
+const OPEN_HUSK = {
+  round: 12,
+  roundFromAfar: 6,
+  /** Its outline from its closed end to its open one: how far along (its half length is 1), and how thick. */
+  outline: [
+    [-0.86, 0],
+    [-0.74, 0.34],
+    [-0.42, 0.62],
+    [0.02, 0.76],
+    [0.42, 0.7],
+    [0.66, 0.58],
+  ] as const,
+  /** Every other one of these is left out from afar. */
+  fromAfar: [0, 2, 4, 5],
+  /** How far its rim is torn, along it; the tufts of fibre that stand in it, and how long. */
+  torn: 0.3,
+  tufts: 30,
+  tuftsLong: 0.42,
+  /** The hollow: how deep, how wide at its floor, and how dark. */
+  floorAt: 0.1,
+  floorWide: 0.4,
+  dark: 0.2,
+  /** It lies tipped, its open end up by so much (radians). */
+  tipped: 0.42,
+  restsAt: 0.52,
+};
+
+function openHusk(random: Random, isNear: boolean): BufferGeometry {
+  const { round, roundFromAfar, outline, fromAfar, torn, tufts, tuftsLong } = OPEN_HUSK;
+  const sides = isNear ? round : roundFromAfar;
+  const rows = outline.filter((_, row) => isNear || fromAfar.includes(row));
+  const triangles = createTriangles();
+  const [c, s] = [Math.cos(OPEN_HUSK.tipped), Math.sin(OPEN_HUSK.tipped)];
+  const place = (along: number, across: number, th: number): Triple => {
+    const ridged = across * (1 + 0.1 * Math.cos(th * 3));
+    const [up, aside] = [Math.sin(th) * ridged, Math.cos(th) * ridged];
+    return [along * c - up * s, along * s + up * c + OPEN_HUSK.restsAt, aside];
+  };
+  const rim = Array.from({ length: sides }, () => torn * (random() - 0.5));
+  const row = (
+    along: (side: number) => number,
+    across: number,
+    light: number,
+    outwards: number,
+  ): Corner[] =>
+    Array.from({ length: sides + 1 }, (_, side): Corner => {
+      const th = (side / sides) * FULL_TURN;
+      const at = place(along(side % sides), across, th);
+      const up = Math.sin(th) * outwards;
+      return [
+        ...at,
+        (side / sides) * NUT.huskRound,
+        at[0] * 0.5 + 0.5,
+        -up * s,
+        up * c * 0.85 + 0.25,
+        Math.cos(th) * outwards,
+        // (dark underneath, as a whole nut is)
+        light * (outwards > 0 ? 0.45 + 0.55 * (Math.sin(th) * 0.5 + 0.5) : 1),
+      ];
+    });
+  const last = rows.length - 1;
+  const [rimAt, rimAcross] = rows[last];
+  const laid = rows.map(([along, across], index) =>
+    row((side) => along + (index === last ? rim[side] : 0), across, 1, 1),
+  );
+  laid.push(row((side) => rimAt + rim[side] * 0.8 - 0.03, rimAcross * 0.8, 0.8, -0.5));
+  laid.push(row(() => OPEN_HUSK.floorAt, OPEN_HUSK.floorWide, OPEN_HUSK.dark, -0.3));
+  for (let index = 1; index < laid.length; index++) {
+    for (let side = 0; side < sides; side++) {
+      const [a, b] = [laid[index - 1][side], laid[index - 1][side + 1]];
+      const [d, e] = [laid[index][side], laid[index][side + 1]];
+      triangles.add(a, e, b);
+      triangles.add(a, d, e);
+    }
+  }
+  const floor = laid[laid.length - 1];
+  const heart: Corner = [...place(OPEN_HUSK.floorAt, 0, 0), 0, 0, c, s, 0, OPEN_HUSK.dark * 0.7];
+  for (let side = 0; side < sides; side++) triangles.add(floor[side], heart, floor[side + 1]);
+  if (!isNear) return triangles.geometry();
+  for (let tuft = 0; tuft < tufts; tuft++) {
+    const side = Math.floor(random() * sides);
+    const th = ((side + random()) / sides) * FULL_TURN;
+    const half = 0.03 + 0.04 * random();
+    const long = tuftsLong * (0.3 + 0.7 * random());
+    const light = 0.75 + 0.5 * random();
+    const corner = (atTurn: number, along: number, across: number): Corner => [
+      ...place(along, across, atTurn),
+      (atTurn / FULL_TURN) * NUT.huskRound,
+      along * 0.5 + 0.5,
+      0,
+      1,
+      0,
+      light,
+    ];
+    const foot = rimAt + rim[side] - 0.12;
+    const a = corner(th - half, foot, rimAcross * 1.03);
+    const b = corner(th + half, foot, rimAcross * 1.0);
+    const tip = corner(
+      th + half * (random() * 6 - 3),
+      foot + long,
+      rimAcross * (0.7 + 0.75 * random()),
+    );
+    triangles.add(a, b, tip);
+    triangles.add(a, tip, b);
+  }
+  return triangles.geometry();
+}
+
+/** An old husk, open and empty, near the eye and from further off. */
+export function emptyHusk(createRandom: () => Random): PlantModel {
+  return { full: openHusk(createRandom(), true), simpler: openHusk(createRandom(), false) };
 }

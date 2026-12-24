@@ -17,6 +17,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type Page } from '@playwright/test';
+// (glTF Transform's own simplifier, which comes with it)
+import { MeshoptSimplifier } from 'meshoptimizer';
 import { packScannedShape, type ScannedShape } from '../../src/world/plants/scanned-shape.ts';
 import { writeCredits } from '../credits.ts';
 import { scans, scanSources, type ScanRecipe, type ScanSource } from './scan-recipes.ts';
@@ -128,6 +130,106 @@ function cutDown(
   if (!existsSync(welded)) run('weld', source, welded);
   run('simplify', welded, cut, '--ratio', String(keeps), '--error', String(movedAtMost));
   return meshOf(cut, piece);
+}
+
+/** A mesh cut down to about so many triangles whatever its picture's seams, corners in one place being made one. */
+async function cutAcrossSeams(mesh: Mesh, triangles: number): Promise<Mesh> {
+  await MeshoptSimplifier.ready;
+  const firstAt = new Map<string, number>();
+  const oneOf = Array.from({ length: mesh.positions.length / 3 }, (_, corner) => {
+    const place = mesh.positions
+      .slice(corner * 3, corner * 3 + 3)
+      .map((part) => part.toFixed(3))
+      .join(' ');
+    const first = firstAt.get(place) ?? corner;
+    firstAt.set(place, first);
+    return first;
+  });
+  const [cut] = MeshoptSimplifier.simplify(
+    new Uint32Array(mesh.triangles.map((corner) => oneOf[corner])),
+    new Float32Array(mesh.positions),
+    3,
+    triangles * 3,
+    1,
+    ['Permissive'],
+  );
+  // (each of its triangles then has corners of its own, which go on with the picture as the scan's
+  // own triangle beside its middle has it: read at corners from either side of a seam, a triangle
+  // showed all that lies between them in the picture, and the stick went dark)
+  const within = trianglesOf(mesh);
+  const laid: Mesh = { positions: [], normals: [], uvs: [], triangles: [] };
+  for (let at = 0; at < cut.length; at += 3) {
+    const corners = [cut[at], cut[at + 1], cut[at + 2]];
+    const places = corners.map((corner) => placeOf(mesh.positions, corner));
+    const middle = middleOf(places);
+    const faces = crossed(minus(places[1], places[0]), minus(places[2], places[0]));
+    const length = Math.hypot(...faces) || 1;
+    let nearest = within[0];
+    let least = Infinity;
+    for (const one of within) {
+      const turnedAway = 1 - dot(faces, one.faces) / length;
+      const far = Math.hypot(...minus(one.middle, middle)) * (1 + 2 * turnedAway);
+      if (far >= least) continue;
+      least = far;
+      nearest = one;
+    }
+    corners.forEach((corner, which) => {
+      laid.positions.push(...places[which]);
+      laid.normals.push(...placeOf(mesh.normals, corner));
+      laid.uvs.push(...nearest.pictureAt(places[which]));
+      laid.triangles.push(laid.triangles.length);
+    });
+  }
+  return laid;
+}
+
+const placeOf = (from: number[], corner: number): Triple => [
+  from[corner * 3],
+  from[corner * 3 + 1],
+  from[corner * 3 + 2],
+];
+const minus = (a: Triple, b: Triple): Triple => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: Triple, b: Triple): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const crossed = (a: Triple, b: Triple): Triple => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const middleOf = ([a, b, c]: Triple[]): Triple => [
+  (a[0] + b[0] + c[0]) / 3,
+  (a[1] + b[1] + c[1]) / 3,
+  (a[2] + b[2] + c[2]) / 3,
+];
+
+/**
+ * A mesh's triangles, but for its slivers: each one's middle, the way it faces (of length one), and
+ * where in the picture a place beside it would be read if the triangle went on so far.
+ */
+function trianglesOf({ positions, uvs, triangles }: Mesh) {
+  const all = Array.from({ length: triangles.length / 3 }, (_, at) => {
+    const corners = triangles.slice(at * 3, at * 3 + 3);
+    const places = corners.map((corner) => placeOf(positions, corner));
+    const [along, aside] = [minus(places[1], places[0]), minus(places[2], places[0])];
+    const across = crossed(along, aside);
+    const twiceItsArea = Math.hypot(...across);
+    const faces = across.map((part) => part / (twiceItsArea || 1)) as Triple;
+    const [from, first, second] = corners.map((corner) => uvs.slice(corner * 2, corner * 2 + 2));
+    const pictureAt = (place: Triple): [number, number] => {
+      const beside = minus(place, places[0]);
+      const alongShare = dot(crossed(beside, aside), faces) / twiceItsArea;
+      const asideShare = dot(crossed(along, beside), faces) / twiceItsArea;
+      return [0, 1].map(
+        (part) =>
+          from[part] +
+          (first[part] - from[part]) * alongShare +
+          (second[part] - from[part]) * asideShare,
+      ) as [number, number];
+    };
+    return { middle: middleOf(places), faces, twiceItsArea, pictureAt };
+  });
+  const areas = all.map((one) => one.twiceItsArea).sort((a, b) => a - b);
+  const aSliver = areas[Math.floor(areas.length / 2)] * 0.3;
+  return all.filter((one) => one.twiceItsArea > aSliver);
 }
 
 // ---- laying it on the ground ----
@@ -342,6 +444,9 @@ async function cutScan(page: Page, scan: ScanRecipe): Promise<void> {
         `${scan.name}-afar.scan`,
         cutDown(model, work, 'afar', piece, afar, movedAtMost),
       ]);
+    }
+    if (scan.afarAcrossSeams !== undefined) {
+      shapes.push([`${scan.name}-afar.scan`, await cutAcrossSeams(nearMesh, scan.afarAcrossSeams)]);
     }
     for (const [file, mesh] of shapes) {
       const packed = packScannedShape(laid(mesh, lie));

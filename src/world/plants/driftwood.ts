@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry } from 'three';
+import type { PlantModel } from './plant-shape';
 import type { ScannedShape } from './scanned-shape';
 import type { Scan } from './scans';
 import { GROUND_IN_A_MODEL } from './things-on-the-ground';
@@ -200,17 +201,7 @@ function driftwoodOf(
   return geometry;
 }
 
-/** A piece of driftwood near the eye. */
-export function driftwood(scan: Scan, piece: DriftwoodPiece): BufferGeometry {
-  return driftwoodOf(scan.near, scan.near, piece);
-}
-
-/** The same from further off, and for its shadow: the scan cut down further. */
-export function driftwoodFromAfar(scan: Scan, piece: DriftwoodPiece): BufferGeometry {
-  return driftwoodOf(scan.afar, scan.near, piece);
-}
-
-/** A stick of driftwood, which has the one shape. */
-export function driftwoodStick(shape: ScannedShape, piece: DriftwoodPiece): BufferGeometry {
-  return driftwoodOf(shape, shape, piece);
+/** A piece of driftwood near the eye, and from further off and for its shadow: the scan cut down further. */
+export function driftwood({ near, afar }: Scan, piece: DriftwoodPiece): PlantModel {
+  return { full: driftwoodOf(near, near, piece), simpler: driftwoodOf(afar, near, piece) };
 }

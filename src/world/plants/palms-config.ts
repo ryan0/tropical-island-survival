@@ -40,6 +40,16 @@ export interface KindChance {
   below: number;
 }
 
+/**
+ * How palms come in groups: so many stand on a spot of their own, and every one after them from so
+ * near to so far from one of those, and no nearer than `apart` to any (m).
+ */
+export interface PalmGroups {
+  groups: number;
+  within: readonly [nearest: number, furthest: number];
+  apart: number;
+}
+
 export interface TrunkDetail {
   segmentsAlong: number;
   segmentsRound: number;
@@ -70,8 +80,14 @@ export const palmsConfig = {
   tries: 60000,
   /** They grow on ground between these heights. */
   ground: [1.5, 8],
-  /** No two palms stand closer than this. */
+  /** No two palms stand closer than this, but for those of a group. */
   apart: 2.7,
+  /**
+   * They rise in twos to fives from nearly one foot, as nuts come up where they fell, each bending
+   * away from the rest by up to half `leansOutWithin` to either side; with open ground between the
+   * groups. (Each on a spot of its own they were spaced as in an orchard.)
+   */
+  gathers: { groups: 78, within: [1.3, 3.6], apart: 1.25, leansOutWithin: 1.4 },
   /** No palm stands this near the hut, the footpaths or a rock. */
   clearOfHut: 6,
   clearOfPaths: 2.2,
@@ -93,7 +109,7 @@ export const palmsConfig = {
    */
   noneUnderGrove: 0.25,
   saltFront: 5,
-  shareInSaltFront: 0.4,
+  shareInSaltFront: 0.8,
 
   /**
    * Of the palms of home's own shore, this share are left standing in a gap between two stands
@@ -105,8 +121,8 @@ export const palmsConfig = {
   beachBelow: 2.7,
   // Palms at the edge of the beach mostly lean out over it; inland they grow tall to reach the light.
   kindsOnTheBeach: [
-    { kind: 'leaning', below: 0.55 },
-    { kind: 'young', below: 0.75 },
+    { kind: 'leaning', below: 0.62 },
+    { kind: 'young', below: 0.67 },
     { kind: 'ordinary', below: 0.9 },
     { kind: 'tall', below: 1 },
   ] satisfies readonly KindChance[],
@@ -209,11 +225,11 @@ export const palmsConfig = {
   foot: {
     spreads: 0.4,
     spreadsWithin: 0.3,
-    tucksIn: 0.15,
+    tucksIn: 0,
     tucksInWithin: 0.06,
     lopsidedBy: 0.2,
-    knobs: 5,
-    knobbedBy: 0.05,
+    knobs: 6,
+    knobbedBy: 0.075,
     knobbedWithin: 0.14,
     leansAtMost: 0.36,
   },
@@ -222,8 +238,9 @@ export const palmsConfig = {
     // (round enough that a trunk at arm's length has no corners: drawn for the palms at hand)
     closeUp: {
       segmentsAlong: 14,
-      // (enough that a knob of its root band is not a corner)
-      segmentsRound: 16,
+      // (enough that a knob of its root band is not a corner: of sixteen, a foot met the sand in
+      // straight cuts)
+      segmentsRound: 26,
       // (the upper ones for a leaning palm, which turns upward in its first metre)
       ringsAtItsFoot: [0, 0.04, 0.09, 0.16, 0.26, 0.4, 0.62, 0.9, 1.3],
       coconutSegmentsRound: 6,
@@ -428,7 +445,16 @@ export const palmsConfig = {
      * this share of its fronds.
      */
     fromPalmToPalm: {
-      droop: 0.34,
+      droop: 0.5,
+      /** How far a crown is tipped off level, whichever way, at most (radians): held level, two palms side by side were one palm twice. */
+      tipped: 0.2,
+      /**
+       * How far the trade wind has swept a crown, from the least to the most: each frond is turned
+       * towards the lee by so much (radians, for one square to the wind), and pitched up or down by
+       * `lifts` of that as it stands to windward or to leeward.
+       */
+      swept: [0.1, 0.5],
+      lifts: 0.4,
       deepGreen: [0.98, 0.945, 1.015],
       yellowGreen: [1.11, 1.01, 0.9],
       thinCrowns: 0.3,
@@ -448,6 +474,7 @@ export const palmsConfig = {
     tries: 60000,
     ground: [1.2, 8],
     apart: 2.3,
+    gathers: { groups: 66, within: [1.3, 3.6], apart: 1.25 },
     /** A spot is planted with this chance beside home, and with every chance on the narrow arms furthest from it. */
     plantedNearHome: 0.05,
     shareInSaltFront: 1,
@@ -478,11 +505,15 @@ export const palmsConfig = {
     fromAGrownPalm: [1.6, 7.5],
     apart: 1.7,
     ground: [1.5, 8],
+    /** None comes up nearer the open beach than this many metres behind its back: alone on the sand in front of the hedge, as tall as a man, one had "no reason to be there". */
+    behindOceanBeach: 5,
     clearOfHut: 5.5,
     clearOfPaths: 1.6,
     clearOfRocks: 0.4,
     fronds: 7,
-    size: { from: 0.28, range: 0.38 },
+    size: { from: 0.2, range: 0.46 },
+    /** At 1 as many are of any size as of the next; higher, the fewer are large. */
+    fewAreWellGrown: 1.7,
     pitch: { from: 0.8, range: 0.55 },
     arch: { from: 0.75, range: 0.35 },
     brightness: { from: 0.88, range: 0.24 },
@@ -497,7 +528,7 @@ export const palmsConfig = {
   reach: 13,
   trunksReach: 23,
   /** Palms are drawn with their simpler shapes from this distance on, and their fronds simpler yet from the second. */
-  simplerBeyond: 31,
+  simplerBeyond: 28,
   acrossTheLagoonBeyond: 75,
   /** And simplest from here on, where a frond is some 25 dots of a phone's screen long. */
   onTheFarShoreBeyond: 150,

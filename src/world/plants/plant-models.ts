@@ -23,28 +23,26 @@ import {
   pandanusRoots,
   pandanusWood,
 } from './pandanus';
+import { noni } from './noni';
 import type { PlantModel } from './plant-shape';
+import { arrowroot } from './arrowroot';
+import { createCoralLump } from '../rocks/rock-shapes';
 import { atollFern } from './atoll-fern';
+import { bayCedar } from './bay-cedar';
 import { coconutSprout, sproutedNut } from './coconut-sprouts';
-import { driftwood, driftwoodFromAfar, driftwoodStick } from './driftwood';
+import { fallenTrunk, lowStump, tallStump } from './broken-palms';
+import { deadBush } from './dead-bush';
+import { dryFrond, freshFrond } from './fallen-frond';
+import { driftwood } from './driftwood';
 import type { PlantScans } from './scans';
+import { seaPurslane } from './sea-purslane';
 import { spiderLily } from './spider-lily';
 import { createFallenPisoniaLeaf, createPisoniaSpray } from './pisonia-leaves';
 import { createCordiaSpray } from './cordia-leaves';
 import { createHeliotropeRosette } from './heliotrope-leaves';
 import { createNaupakaRosette } from './naupaka-leaves';
 import { outlinesOfSprigs } from './sprig-outlines';
-import {
-  coconut,
-  coconutFromAfar,
-  coralLump,
-  coralLumpFromAfar,
-  deadBush,
-  fallenFrond,
-  fallenFrondFromAfar,
-  fallenTrunk,
-  stump,
-} from './things-on-the-ground';
+import { coconut, coconutFromAfar, emptyHusk } from './things-on-the-ground';
 
 export type { PlantModel } from './plant-shape';
 
@@ -83,9 +81,12 @@ export interface PlantModels {
   screwPineOldStems: PlantModel;
   screwPineOldRoots: PlantModel;
   fallenFrond: PlantModel;
+  freshFrond: PlantModel;
   vineMat: PlantModel;
   peaMat: PlantModel;
   stump: PlantModel;
+  /** One snapped higher up, with a tongue of its wood standing: the larger of them. */
+  stumpTall: PlantModel;
   fallenTrunk: PlantModel;
   coralLump: PlantModel;
   driftwood: PlantModel;
@@ -96,6 +97,8 @@ export interface PlantModels {
   deadBush: PlantModel;
   fallenLeaf: PlantModel;
   coconut: PlantModel;
+  /** A nut's husk that lies open and empty: the larger of the fallen nuts. */
+  emptyHusk: PlantModel;
   treeHeliotrope: PlantModel;
   /** Its trunk and limbs, drawn with its bark on its own. */
   treeHeliotropeWood: PlantModel;
@@ -106,9 +109,20 @@ export interface PlantModels {
   groveTreeOld: PlantModel;
   groveTreeOldWood: PlantModel;
   beachSunflower: PlantModel;
+  arrowroot: PlantModel;
+  bayCedar: PlantModel;
+  seaPurslane: PlantModel;
+  /** A mat of another shape, so that no two side by side are the same one turned. */
+  otherSeaPurslane: PlantModel;
+  noni: PlantModel;
 }
 
 const SHAPE_SEED = 987654321;
+const ARROWROOT_SEED = 246801357;
+const BAY_CEDAR_SEED = 579246813;
+const SEA_PURSLANE_SEED = 681357924;
+const OTHER_SEA_PURSLANE_SEED = 792468135;
+const NONI_SEED = 813579246;
 // A kind reworked against its photographs gets a stream of its own, so that its shape can change
 // and no other's does.
 const HEDGE_SEED = 135792468;
@@ -124,6 +138,10 @@ const SPROUT_SEED = 864209753;
 const SUNFLOWER_SEED = 531975864;
 const SCRUB_SEED = 753186429;
 const DEAD_BUSH_SEED = 642097531;
+const STUMP_SEED = 409753186;
+const HUSK_SEED = 753186204;
+const FRESH_FROND_SEED = 975318420;
+const FALLEN_TRUNK_SEED = 753186420;
 const HELIOTROPE_SEED = 318642975;
 const GROVE_SEED = 642975318;
 const GROVE_OLD_SEED = 186429753;
@@ -209,25 +227,22 @@ export function createPlantModels(scans: PlantScans): PlantModels {
     screwPineOldLeaves: pandanusOldLeaves(createShapeRandom(PANDANUS_OLD_SEED)),
     screwPineOldStems: pandanusOldWood(),
     screwPineOldRoots: pandanusOldRoots(),
-    fallenFrond: { full: fallenFrond(), simpler: fallenFrondFromAfar() },
+    fallenFrond: dryFrond(),
+    freshFrond: freshFrond(createShapeRandom(FRESH_FROND_SEED)),
     vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(createShapeRandom(CREEPER_SEED))),
-    stump: onlyShape(stump()),
-    fallenTrunk: onlyShape(fallenTrunk()),
-    coralLump: { full: coralLump(), simpler: coralLumpFromAfar() },
-    driftwood: {
-      full: driftwood(scans.driftwoodLimb, 'limb'),
-      simpler: driftwoodFromAfar(scans.driftwoodLimb, 'limb'),
-    },
-    driftwoodLog: {
-      full: driftwood(scans.driftwoodLog, 'log'),
-      simpler: driftwoodFromAfar(scans.driftwoodLog, 'log'),
-    },
-    driftwoodStickBroken: onlyShape(driftwoodStick(scans.driftwoodSticks.broken, 'brokenStick')),
-    driftwoodStickCrooked: onlyShape(driftwoodStick(scans.driftwoodSticks.crooked, 'crookedStick')),
-    driftwoodStickForked: onlyShape(driftwoodStick(scans.driftwoodSticks.forked, 'forkedStick')),
+    stump: lowStump(() => createShapeRandom(STUMP_SEED)),
+    stumpTall: tallStump(() => createShapeRandom(STUMP_SEED + 1)),
+    fallenTrunk: fallenTrunk(() => createShapeRandom(FALLEN_TRUNK_SEED)),
+    coralLump: createCoralLump(),
+    driftwood: driftwood(scans.driftwoodLimb, 'limb'),
+    driftwoodLog: driftwood(scans.driftwoodLog, 'log'),
+    driftwoodStickBroken: driftwood(scans.driftwoodSticks.broken, 'brokenStick'),
+    driftwoodStickCrooked: driftwood(scans.driftwoodSticks.crooked, 'crookedStick'),
+    driftwoodStickForked: driftwood(scans.driftwoodSticks.forked, 'forkedStick'),
     deadBush: deadBush(() => createShapeRandom(DEAD_BUSH_SEED)),
     fallenLeaf: onlyShape(createFallenPisoniaLeaf()),
     coconut: { full: coconut(), simpler: coconutFromAfar() },
+    emptyHusk: emptyHusk(() => createShapeRandom(HUSK_SEED)),
     // (the kinds added since come last, so that the older ones keep the shapes they had)
     treeHeliotrope: inPlaceOf(
       DRAWN_BY_THE_OLD_HELIOTROPE,
@@ -240,5 +255,10 @@ export function createPlantModels(scans: PlantScans): PlantModels {
     groveTreeOld: groveTreeOld(createShapeRandom(GROVE_OLD_SEED), pisonia),
     groveTreeOldWood: groveTreeOldWood(),
     beachSunflower: beachSunflower(createShapeRandom(SUNFLOWER_SEED)),
+    arrowroot: arrowroot(() => createShapeRandom(ARROWROOT_SEED)),
+    bayCedar: bayCedar(() => createShapeRandom(BAY_CEDAR_SEED)),
+    seaPurslane: seaPurslane(() => createShapeRandom(SEA_PURSLANE_SEED)),
+    otherSeaPurslane: seaPurslane(() => createShapeRandom(OTHER_SEA_PURSLANE_SEED)),
+    noni: noni(() => createShapeRandom(NONI_SEED)),
   };
 }

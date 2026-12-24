@@ -16,6 +16,8 @@ const TWIG_TURNS_UP_OVER = 0.38;
  * under its roof of leaves: what shows of a bush's wood is what stands under its skirts.
  */
 const UNDER_THE_ROOF_ABOVE = 0.3;
+/** And a tree's twigs that climb more steeply than this from the end of their limb are above the rest of its crown. */
+const UNDER_A_CROWNS_TOP_ABOVE = 0.28;
 /** How much darker a shrub's wood is on the side turned in and down, and how far down that side faces (as against in). */
 const DARK_UNDERNEATH = { by: 0.62, down: 0.7 };
 /** A shrub's stems and branches have so many sides, seen at arm's length; its twigs, and a tree's, three. */
@@ -256,6 +258,15 @@ export function growWoodUnder(
           straight[1] + (ofItsOwn(tip, 3) - 0.5) * aside,
           straight[2] + (ofItsOwn(tip, 4) - 0.5) * aside,
         ];
+        // (a twig that climbs to the crown's top has the crown between it and an eye underneath,
+        // and is one straight length: a third of the twigs, and an eighth of a near crown's triangles)
+        if (upFromTheFoot(centre) > UNDER_A_CROWNS_TOP_ABOVE) {
+          shrub.addStem({
+            ...stem(leavesAt, tip, wood.thick.twig, wood.thick.tip),
+            opensFrom: tip,
+          });
+          continue;
+        }
         shrub.addStem({ ...stem(leavesAt, knee, wood.thick.twig, atKnee), opensFrom: tip });
         shrub.addStem({ ...stem(knee, tip, atKnee, wood.thick.tip), opensFrom: tip });
         continue;
@@ -350,14 +361,16 @@ export function growWoodUnder(
     if (wood.stemsShowFromAfar === true) {
       // From afar, a stem is one plain length to its fork and one on into the middle of its head.
       const intoItsHead = meanOf(group);
-      shrub.addStem({
-        ...stem(inTheGround, fork, wood.thick.stem, wood.thick.branch),
-        drawnIn: 'the simpler shape',
-      });
-      shrub.addStem({
-        ...stem(fork, intoItsHead, wood.thick.branch, wood.thick.twig),
-        drawnIn: 'the simpler shape',
-      });
+      for (const drawnIn of ['the simpler shape', 'the furthest shape'] as const) {
+        shrub.addStem({
+          ...stem(inTheGround, fork, wood.thick.stem, wood.thick.branch),
+          drawnIn,
+        });
+        shrub.addStem({
+          ...stem(fork, intoItsHead, wood.thick.branch, wood.thick.twig),
+          drawnIn,
+        });
+      }
     }
     if (wood.branchesFromAfar === true) {
       fromAfar(inTheGround, fork, wood.thick.stem, wood.thick.branch);

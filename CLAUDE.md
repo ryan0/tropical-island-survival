@@ -61,7 +61,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   the beach, a hedge the salt cuts into a ramp where the sea beats hardest, its young in a skirt at its feet,
   a belt of silver heliotrope and pandanus, a grove of tall pale-trunked trees east of home, a fringe at the
   lagoon. A spot knows its belt by
-  how far it lies behind the back of each beach (`src/world/islet-zones.ts`), each kind has its rule
+  how far it lies behind the back of each beach (`src/world/islet-zones.ts`), each kind has its rule, and stands in groups by one more
+  (`gathers` in `plants-config.ts`; `docs/DECISIONS.md`, 226 to 230)
   (`src/world/plants/plants.ts`), every plant asks one register for room, the largest first, so that none
   stands through another (`src/world/standing-room.ts`; `tools/look/standing-count.ts` counts what breaks its
   rule, and none is the bar: a crown's reach is measured from its model, so a change to a crown is counted
@@ -106,6 +107,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`docs/ROADMAP.md`, "The fourth sitting"). A finer shape added near the eye is put to the same helper the
   other way about, and kept only where it is picked over what it replaces: critics' words alone rebuilt a
   fallen frond three times before a blind choice of five pairs took it out (`docs/DECISIONS.md`, 43).
+- Every stone is carved ahead of time from a recipe (`tools/rocks/`; `src/world/rocks/shapes/`), near shape and far from one set of corners, with the sky
+  each corner sees baked in; sand laps up its foot by the ground's own height (`docs/DECISIONS.md`, 231).
 - The player has no body to see yet, but the world is marked by him: prints in dry sand
   (`src/player/footprints.ts`), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
   `src/shaders/shared/wake-shape.glsl`, gives the sea's surface its slope and the floor its light) and his own

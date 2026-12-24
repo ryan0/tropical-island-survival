@@ -87,6 +87,11 @@ export interface ScanRecipe {
    * `afar` it has the one shape, and no `<name>-afar.scan`.
    */
   keeps: { near: number; afar?: number; movedAtMost: number };
+  /**
+   * For a scan whose picture's seams will not let it be cut far enough down: so many triangles for
+   * the shape from afar, its corners merged across the seams.
+   */
+  afarAcrossSeams?: number;
   /** Its picture's side (dots). */
   pictureSide: number;
   /**
@@ -120,11 +125,12 @@ export interface ScanRecipe {
 // warmer and darker was taken in three pairs of five ("too brown and too dark against the white
 // sand... a fresh brown log"), and paler and warm in one ("cream-yellow, soft and flat... a bone").
 // So the cool silver stands, with only a floor under its darks: its broken ends were "jagged
-// black teeth" to every judge.
+// black teeth" to every judge. (And at 58 they were still black beside white sand: in every
+// photograph a broken end is as grey as the limb.)
 const SEA_BLEACHED = {
   lightness: 126,
   contrast: 1.5,
-  darkest: 58,
+  darkest: 84,
   colourKept: 0.05,
   silver: [0.985, 0.992, 1.0],
 } as const;
@@ -142,12 +148,13 @@ const DRIFTWOOD = {
 } as const;
 
 // Sticks: a seventh of each one's triangles, which is as far as it will cut (its picture's
-// seams run its whole length, and a corner on a seam stays); the one shape, for a stick is
-// not seen from far; and one picture between the three, as their model has.
+// seams run its whole length, and a corner on a seam stays), and a sixth of that from some steps
+// off, its seams given up; and one picture between the three, as their model has.
 const STICKS = {
   from: 'dryBranches',
   picture: 'driftwood-sticks',
   keeps: { near: 0.14, movedAtMost: 0.01 },
+  afarAcrossSeams: 130,
   pictureSide: 512,
   shadeInItsHollows: 0.6,
   bleached: SEA_BLEACHED,
@@ -158,5 +165,6 @@ export const scans: ScanRecipe[] = [
   { name: 'driftwood-log', from: 'deadStump', ...DRIFTWOOD },
   { name: 'driftwood-stick-broken', piece: 0, ...STICKS },
   { name: 'driftwood-stick-crooked', piece: 1, ...STICKS },
-  { name: 'driftwood-stick-forked', piece: 2, ...STICKS },
+  // (one of its limbs went at the others' count)
+  { name: 'driftwood-stick-forked', piece: 2, ...STICKS, afarAcrossSeams: 230 },
 ];
