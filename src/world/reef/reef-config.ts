@@ -164,15 +164,18 @@ export const reefConfig = {
         [0.44, 0.5, 0.43],
       ],
     },
-    /** Giant clam: two fat ribbed shells a little open, the fleshy lips between them vivid. */
+    /** Giant clam, sunk in the rock to its lips (giant-clam-shape.ts). */
     clam: { shapes: 3, tall: 0.4, leansTo: 0.9, tints: [[0.74, 0.7, 0.62]] },
   } satisfies Record<CoralKind, CoralKindConfig>,
 
-  /** The colour of the lips of each of the clam's models. */
-  clamLips: [
-    [0.15, 0.45, 1.3],
-    [0.2, 1.0, 0.75],
-    [0.75, 0.3, 1.2],
+  /**
+   * The colour of the mantle of each of the clam's models: dark blues and browns, as the photographs
+   * have them. (Vivid all over they were a smear of paint on a stone.)
+   */
+  clamMantles: [
+    [0.12, 0.3, 0.78],
+    [0.2, 0.52, 0.5],
+    [0.46, 0.36, 0.26],
   ],
 
   /**

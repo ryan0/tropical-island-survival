@@ -13,7 +13,7 @@ import { createTriangles, type Corner, type Triangles } from './plant-triangles'
 // Where things are in its picture, as three.js reads one (across from the left, up from the
 // foot): a stretch of leaf across the whole of its upper half, the veins running across it; and
 // in the empty quarter at its lower right, the white of a petal, painted there (`withItsPetals`).
-const IN_THE_PICTURE = {
+export const IN_THE_PICTURE = {
   /** A leaf reads this stretch from end to end and back, along its length; and these rows from edge to edge. */
   leafAlong: [0.02, 0.98],
   leafAcross: [0.54, 0.96],

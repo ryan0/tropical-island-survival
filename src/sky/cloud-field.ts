@@ -191,10 +191,11 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
     const tower = smoothstep(0.95 - 0.35 * cover, 1.06 - 0.32 * cover, towerMap) * (1 - lane);
     // Fair-weather cumulus stand in a row along the horizon even when it is clear overhead. They
     // thin out with distance, or the horizon would be one bank of cloud; the towers do not.
-    const coverThere = Math.max(cover, horizonCover * smoothstep(...horizonRowFrom, far));
+    const rowOut = smoothstep(...horizonRowFrom, far);
+    const coverThere = Math.max(cover, horizonCover * rowOut);
     // (the row is broken but goes all the way round: where the map of cumulus has a clear
-    // stretch, the map of heights stands in for it)
-    const rowMap = Math.max(cumulusMap, 0.95 * heightMap * smoothstep(...horizonRowFrom, far));
+    // stretch, the map of heights stands in for it; and low cumulus gather about a tower's foot)
+    const rowMap = Math.max(cumulusMap, 0.95 * Math.max(heightMap, towerMap) * rowOut);
     const cumulus =
       smoothstep(0.78 - 0.44 * coverThere, 1 - 0.24 * coverThere, rowMap) *
       smoothstep(0, 0.12, coverThere) *
@@ -206,9 +207,9 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
     const towerShare = smoothstep(0.12, 0.5, tower);
 
     const topsOfTower =
-      (towerTops[0] + towerTops[1] * heightMap) * (0.5 + 0.5 * smoothstep(0.3, 1, tower));
+      (towerTops[0] + towerTops[1] * heightMap) * (0.36 + 0.64 * smoothstep(0.2, 1, tower));
 
-    weatherHere.cloud = Math.max(cumulus, smoothstep(0, 0.7, tower) * 0.86);
+    weatherHere.cloud = Math.max(cumulus, smoothstep(0, 0.7, tower) * 0.66);
     weatherHere.tops =
       cloudBase +
       (cumulusTops[0] + cumulusTops[1] * heightMap) * (1 - towerShare) +

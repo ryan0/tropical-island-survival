@@ -38,7 +38,7 @@ const float STEP_TO_SUN_GROWTH = 1.8;
 const float CLOUD_OPACITY = 16.0;
 const float SUNLIGHT_OPACITY = 5.0;
 // How much of the light gets into the creases between a cloud's fine lumps.
-const float CREASE_LIGHT = 0.72;
+const float CREASE_LIGHT = 0.5;
 // The light that has bounced about inside a cloud, beside the straight beam's; and what share of it at sunset.
 const float BOUNCED_LIGHT = 0.76;
 const float BOUNCED_AT_SUNSET = 0.4;
@@ -125,8 +125,8 @@ void main() {
           float bouncedLight = bounces * exp(-depthTowardsSun * 0.22);
           // (and less of any light gets into the creases between a cloud's lumps, which the walk towards the sun
           // is too coarse to find: it is they that make a cauliflower of it)
-          // (far off they are finer than the picture's dots, and were a crumble)
-          float creasesShow = 1.0 - smoothstep(12.0, 30.0, stepStart);
+          // (cloudAt says which lumps are large enough to see from here; furthest off, none are)
+          float creasesShow = 1.0 - smoothstep(60.0, 95.0, stepStart);
           float outOfCrease = 1.0 - (1.0 - CREASE_LIGHT) * creasesShow * (1.0 - smoothstep(0.15, 0.6, cloudHere.z));
           float sunlit = max(straightBeam, bouncedLight) * forwardScatter * outOfCrease;
           float skylit = (0.5 + 0.5 * cloudHere.y) * outOfCrease;

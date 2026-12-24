@@ -15,6 +15,7 @@ import {
 } from './branching-coral-shapes';
 import { addBall, createMouldedMesh, lobesOver, times, type Moulded } from '../moulded-mesh';
 import { finishedCoral, type Surface } from './coral-mesh';
+import { giantClam } from './giant-clam-shape';
 import { lumpyField } from './painted-shapes';
 import { reefConfig, type CoralKind } from './reef-config';
 import { tableCoral } from './table-coral-shape';
@@ -41,7 +42,6 @@ const FINE_SKINNED: Surface = [0, 1, 0];
 const WARTY: Surface = [0, 0, 1];
 /** A table's top is packed with branchlets, several times as far apart as warts (coral-colour.glsl). */
 const BRANCHLETS: Surface = [0, 0, 2];
-const SMOOTH: Surface = [0, 0, 0];
 /** Old dead coral rock, pitted and crusted: a little of the skin and of the warts. */
 const WEATHERED: Surface = [0, 0.35, 0.35];
 
@@ -186,32 +186,15 @@ function boulderCoral(random: Random, boulder: Boulder, cuts: number): BufferGeo
 /** How finely each is cut: near the eye, some way off and, for a head, far off. */
 const HEAD_CUTS = { closeUp: 22, usual: 12, fromAfar: 5 };
 const BOULDER_CUTS = { closeUp: 15, usual: 8 };
-const CLAM_CUTS = 7;
 /** And the many small mounds, cushions and lumps of rubble. */
 const SMALL_CUTS = 3;
-
-/** Giant clam: two fat ribbed shells a little open, the fleshy lips between them in a vivid colour. */
-function giantClam(lip: Triple, cuts: number): BufferGeometry {
-  const mesh = createMouldedMesh();
-  addBall(mesh, cuts, -0.5, (dx, dy, dz) => {
-    const [x, y, z] = [dx * 0.5, dy * 0.5, dz * 0.5];
-    const rib = 1 + 0.07 * Math.sin(x * 26);
-    const place: Triple = [x * 1.25, y * 0.62 * rib + 0.12, z * 0.8 * rib];
-    // How far from the wavy slit along the top, in widths of the slit, which opens upwards.
-    const fromSlit =
-      Math.abs(place[2] - 0.05 * Math.sin(place[0] * 16)) / (0.05 + 0.1 * Math.max(0, place[1]));
-    if (place[1] > 0.2 && fromSlit < 1.3) return { place, paint: times(lip, 1.2 - 0.5 * fromSlit) };
-    return { place, paint: times([1, 1, 1], 0.75 + 0.3 * Math.sin(place[0] * 26)) };
-  });
-  return finishedCoral(mesh, SMOOTH);
-}
 
 /**
  * Every coral model. Each has a stream of chance of its own, by its name, so that a model's finer
  * and simpler shapes are the same coral, and changing one changes no other.
  */
 export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind, CoralShapes> {
-  const { kinds, clamLips } = reefConfig;
+  const { kinds, clamMantles } = reefConfig;
   const models = (
     kind: CoralKind,
     make: (random: Random, index: number) => BufferGeometry,
@@ -262,7 +245,7 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
       ),
     },
     clam: {
-      shapes: clamLips.map((lip) => giantClam(lip, CLAM_CUTS)),
+      shapes: clamMantles.map((mantle) => giantClam(mantle)),
     },
   };
 }

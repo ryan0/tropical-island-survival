@@ -1242,7 +1242,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       parts: [
         { model: models.coconutSprout, ...lily },
         // (the nut: weathered grey, as one that has lain long enough to sprout is)
-        { model: models.sproutedNut, material: husk, tint: [0.9, 0.88, 0.86] },
+        { model: models.sproutedNut, material: husk, tint: [0.74, 0.78, 0.86] },
       ],
       sizeAt({ x, z, height }) {
         if (isOffGround(height, kinds.sproutedNut.ground)) return 0;
