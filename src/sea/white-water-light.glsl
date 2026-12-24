@@ -22,9 +22,9 @@ const vec2 GRAIN_FROM_BEHIND = vec2(0.75, 1.1);
 // (And its hollows are darker than any white in the sun, and greyer, for that sky is no noon's blue: this is their colour, and
 // light runs so much further down to reach it. By the blue of the sunlit white's hollows alone, it was a sheet of blue paint.
 // All of it has so much of the light sky round the sun.)
-const vec3 WHITE_WATER_BELOW_FROM_BEHIND = vec3(0.32, 0.40, 0.47);
+const vec3 WHITE_WATER_BELOW_FROM_BEHIND = vec3(0.34, 0.43, 0.52);
 const float HOLLOWS_FROM_BEHIND = 0.40;
-const float SKY_FROM_BEHIND = 0.10;
+const float SKY_FROM_BEHIND = 0.20;
 const vec2 SUN_STANDS_BEHIND = vec2(0.0, 0.95);
 const vec2 SUN_IS_HIGH = vec2(0.10, 0.48);
 

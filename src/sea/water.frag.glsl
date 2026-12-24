@@ -659,6 +659,9 @@ const vec2 LIP_WHITENS = vec2(0.35, 0.80);
 // The lip of a small wave on the shore is a sheet of clear water, with this share of that white, and all of it only at its edge.
 // (White all down, in water so clear, its threads were a comb.)
 const float SHORE_LIP_IS_GLASS = 0.85;
+// (And its patterns change so many times sooner on the way down it, for it falls less than half a metre: at the reef's measure
+// none of them changed at all, and it was a row of even bars.)
+const float SHORE_LIP_CHANGES_SOONER = 8.0;
 // (in tatters: by so much sooner and later with its lumps, and with the fine threads that are drawn out down it. By the
 // lumps alone the first of the white was a ring.)
 const vec2 LIP_TATTERS = vec2(0.6, 0.9);
@@ -1557,7 +1560,8 @@ void main() {
   #ifdef WATER_IS_BREAKER
   // (The lip's lumps and grooves: they start from its tip and go with it.)
   float lipDrawnOut = LIP_THREADS_UNEVEN * noise(vec2(directionFromCentre * LIP_THREADS_UNEVEN_ROUND, 0.5));
-  vec3 onLip = vec3(directionFromCentre, vLip.y, lipDrawnOut);
+  float downLip = vLip.y * mix(1.0, SHORE_LIP_CHANGES_SOONER, ofShore(metresOffBeach));
+  vec3 onLip = vec3(directionFromCentre, downLip, lipDrawnOut);
   vec3 onLipStepX = dFdx(onLip);
   vec3 onLipStepY = dFdy(onLip);
   underLip = smoothstep(0.0, 1.0, -vLip.z) * awayFromSeam;

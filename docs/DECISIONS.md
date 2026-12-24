@@ -950,6 +950,8 @@ the git tag `build-78`.
     plain green glass, so it has most of it. The last of the wave is lace, thinner than a big wave's by a little: by a quarter, it was a grey film. Its rolling puffs start lower on the wave than the reef's
     (`SHORE_ROLLERS_START_TO`), for one stands beside these waves and sees the near edge of the white, which was cut out as with a knife; lower still, and the top of the heap is a bare stripe. *Gaps in that edge, as the reef's
     foot has (153), did nothing for it.*
+    Its falling lip was a row of even bars to every judge. Finer threads and bunches of threads were tried and were bars still; each pattern drawn by itself showed why: they are laid by the metre down the lip, at the reef's measure, and
+    over the half metre that a shore wave's lip falls not one of them changed. They change eight times as soon there (`SHORE_LIP_CHANGES_SOONER`).
 157. **A sheet of water reads the picture under it only a little towards the picture's edge** (24 December 2026; `READS_TOWARDS_EDGE` in `water.frag.glsl`). At the foot of the screen the wash bent its reading past the edge of the
     under-water picture, which repeats its last row there: a line of chevrons mirrored along the bottom of the view.
 158. **Left out, or left alone** (24 December 2026). *A rounder tube for the heaviest waves:* thrown further and with a thinner lip, shape 5 hardly changed and its tip tore. How open a tube looks goes by how slowly the lip peels along the crest, which is
@@ -957,4 +959,5 @@ the git tag `build-78`.
     twenty-five with several pages drawing at once, and it was there before that evening's work. Leaving dots out at the end of the shader and not at its start did not change that, and was taken back.
     *Wider gaps at the foot of the reef's wave* (153), for its last second, when the foot is a straight line again: they opened brown holes in the middle of the white.
     *What the blind rounds said* of 152 to 157 against the build before them, each round by a fresh helper: twelve pairs, seven for the new and four for the old, whose reasons were taken; twelve more, eight and three,
-    the three all of the shore; ten of the shore, five and four, which is no preference; and, the shade at dusk made grey, ten late in the day, all ten for the new.
+    the three all of the shore; ten of the shore, five and four, which is no preference; and, the shade at dusk made grey, ten late in the day, all ten for the new. (It was made a little lighter after that, at that judge's word, and the shore's
+    lip mended: neither was put to a blind round.)
