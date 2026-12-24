@@ -102,6 +102,11 @@ const vec3 GREY_SAND = vec3(0.706, 0.71, 0.712);
 // 198 to 238.)
 const vec3 GROVE_SAND = vec3(0.955, 0.95, 0.94);
 const vec3 DEEP_SHADE_STAIN = vec3(0.80, 0.76, 0.70);
+// And where several crowns close overhead, years of leaves deep, the sand that shows between them is stained by them: as
+// clean as the open sand, it was cut-outs of white paper on a brown carpet. (Not under a palm by itself, where the
+// photographs have white sand among the fronds.)
+const vec3 SAND_AMONG_LITTER = vec3(0.72, 0.665, 0.59);
+const vec2 CROWNS_CLOSE = vec2(0.45, 0.95);
 const vec3 UNDER_A_SHRUB = vec3(0.46, 0.47, 0.45);
 // Soil. Where litter has lain and rotted longest the sand has turned to a dark crumb of humus (measured on the
 // humus-stained sand at Fakarava: a fifth to two fifths as light as the clean sand beside it, and nearly grey).
@@ -666,7 +671,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
 
     #ifdef SWASH_KEPT
     if (lagoonSide < 0.99) {
-      vec3 withSwash = sandWithSwash(sand, xz, height, roundTheShore, xz / max(length(xz), 1e-3), normalize(toCamera),
+      // (Below the still sea that reading is of the floor's own picture: the grains have gone by there, or it drew a line.)
+      float grainsOfWetSand = isSeaFloor ? 0.0 : (bedFinely.b - 0.5) * smoothstep(0.0, 0.05, height);
+      vec3 withSwash = sandWithSwash(sand, grainsOfWetSand, xz, height, roundTheShore, xz / max(length(xz), 1e-3), normalize(toCamera),
         towardsSun, uDaylight);
       float drawnBySwash = (1.0 - lagoonSide) * smoothstep(WETTED_FROM, WETTED_FROM + 0.2, height);
       sand = mix(sand, withSwash, drawnBySwash);
@@ -785,6 +792,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       // and what falls rots where it lies.
       vec3 ground = sand * mix(vec3(1.0), GROVE_SAND, max(inland, 0.6 * backOfBeach));
       ground *= mix(vec3(1.0), DEEP_SHADE_STAIN, deepShade * inland);
+      ground *= mix(vec3(1.0), SAND_AMONG_LITTER, smoothstep(CROWNS_CLOSE.x, CROWNS_CLOSE.y, deepShade + 0.5 * patchy) * inland * offPath);
 
       // Soil, in small patches where the litter has rotted longest. Its edge is a crumb's: dark over pale in
       // specks and tongues, by the ground's fine noise, never a line.

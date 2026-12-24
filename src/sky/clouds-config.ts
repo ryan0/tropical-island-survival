@@ -46,12 +46,20 @@ export const cloudsConfig = {
   shapeRepeat: 6,
   shapeStretch: [0.3, 0.75],
   /** How sharply a cloud's edge goes from clear air to full cloud. */
-  edgeSharpness: 4,
+  edgeSharpness: 8,
   /**
    * How high the tops of fair-weather cumulus stand above their bases (km): the least, and how
    * much more where the weather map has them grow tallest. They are wider than they are tall.
    */
   cumulusTops: [0.35, 1.1],
+  /**
+   * And the great ones, which start to count as such between the two heights below. (At up to 6.4 km
+   * they stood taller than wide: posts and blocks of flats along the horizon.)
+   */
+  towerTops: [2.0, 1.6],
+  isTowerBetween: [1.9, 2.6],
+  /** No cloud reaches higher than this (km): the walks through them end there. */
+  highestTop: 4.5,
   /**
    * However clear it is overhead, a trade-wind sea has a row of small cumulus along its horizon:
    * from the first of these distances (km) to the second the field comes up to at least this cover.

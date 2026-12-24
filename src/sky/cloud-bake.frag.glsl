@@ -12,7 +12,7 @@
 // Needs
 //   uLightDirection   the unit vector towards the sun (towards the moon at night)
 //   uPictureSize      the size of the picture, in dots
-// the cloud field (cloud-field.glsl) with its own uniforms and defines (among them EARTH_CURVE and CLOUD_BASE),
+// the cloud field (cloud-field.glsl) with its own uniforms and defines (among them EARTH_CURVE, CLOUD_BASE and HIGHEST_TOP),
 // hash from the noise chunk, and distanceUpTo (distance-up-to.glsl).
 
 uniform vec3 uLightDirection;
@@ -24,8 +24,7 @@ uniform vec2 uPictureSize;
 #include "distance-up-to"
 #include "sky-picture-layout"
 
-// The highest any cloud's top reaches; the walk gives up this far out.
-const float CLOUD_LAYER_TOP = 7.2;
+// The walk gives up this far out.
 const float FURTHEST_WALKED = 105.0;
 // The walk out: this many steps, each walked in this many parts where cloud may be.
 const int STEPS_OUT = 64;
@@ -81,7 +80,7 @@ void main() {
   // Where the line of sight enters the cloud layer and where it leaves it (or gives up, FURTHEST_WALKED out).
   float curve = (1.0 - direction.y * direction.y) * EARTH_CURVE;
   float entersAt = distanceUpTo(CLOUD_BASE, direction.y, curve);
-  float leavesAt = min(distanceUpTo(CLOUD_LAYER_TOP, direction.y, curve), FURTHEST_WALKED);
+  float leavesAt = min(distanceUpTo(HIGHEST_TOP, direction.y, curve), FURTHEST_WALKED);
 
   // STEPS_OUT steps, each a fixed fraction longer than the last (far cloud is small on the screen and needs no
   // finer); where the weather map says cloud may be, each is walked in PARTS_OF_A_STEP. The walk starts at a

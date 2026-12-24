@@ -38,7 +38,7 @@ const HELIOTROPE_LEAF: RosetteLeaf = {
   lengths: [0.45, 1],
   bendsBack: [0.05, 0.55],
   shades: [1.12, 0.94],
-  laidOpen: { rises: [0.5, 0.1], bendsBack: 0.25 },
+  laidOpen: { rises: [0.5, 0.1], bendsBack: 0.25, narrower: 0.74, shades: [1.3, 0.72] },
   fold: 0.22,
   facesAcross: { atMidrib: -0.08, atEdge: 0.3 },
   // (few: a twentieth of the crown's dots were bright yellow, and the photographs have next to none)

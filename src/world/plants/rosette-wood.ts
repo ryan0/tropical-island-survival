@@ -15,6 +15,10 @@ const TWIG_TURNS_UP_OVER = 0.38;
  * under its roof of leaves: what shows of a bush's wood is what stands under its skirts.
  */
 const UNDER_THE_ROOF_ABOVE = 0.3;
+/** How much darker a shrub's wood is on the side turned in and down, and how far down that side faces (as against in). */
+const DARK_UNDERNEATH = { by: 0.62, down: 0.7 };
+/** A shrub's stems and branches have so many sides, seen at arm's length; its twigs, and a tree's, three. */
+const SIDES_OF_A_BOWED_STEM = 5;
 export interface Wood {
   twigGroups: { round: number; up: number };
   branchGroups: number;
@@ -124,6 +128,17 @@ export function growWoodUnder(
     };
   };
 
+  /** The way from a point of the bush's wood in to its middle, and down. */
+  const inAndDown = ([x, , z]: Triple): Triple => {
+    const inwards = Math.hypot(foot[0] - x, foot[2] - z) || 1;
+    const length = Math.hypot(1, DARK_UNDERNEATH.down);
+    return [
+      (foot[0] - x) / inwards / length,
+      -DARK_UNDERNEATH.down / length,
+      (foot[2] - z) / inwards / length,
+    ];
+  };
+
   // Wood along a curve from `from` to `to`, drawn towards `towards` on its way, in so many
   // pieces that meet ring to ring.
   const bowed = (
@@ -163,6 +178,7 @@ export function growWoodUnder(
         shade: wood.shade,
         sides: 3,
         runs: { atFoot: runsAt(begins), atTop: runsAt(ends) },
+        darkTowards: { way: inAndDown(at((begins + ends) / 2)), by: DARK_UNDERNEATH.by },
         ...also,
       });
     }
@@ -292,7 +308,7 @@ export function growWoodUnder(
             wood.thick.branch,
             wood.thick.twig,
             isUnderTheRoof ? 1 : 2,
-            { drawnIn: 'the close-up' },
+            { drawnIn: 'the close-up', sides: SIDES_OF_A_BOWED_STEM },
           );
         } else {
           shrub.addStem({
@@ -345,6 +361,7 @@ export function growWoodUnder(
       ];
       bowed(inTheGround, towards, fork, wood.thick.stem, wood.thick.branch, 3, {
         drawnIn: 'the nearer shapes',
+        sides: SIDES_OF_A_BOWED_STEM,
       });
     } else {
       shrub.addStem({

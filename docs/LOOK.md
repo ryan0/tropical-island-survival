@@ -612,6 +612,9 @@ with a bright wall across from it, and the floor between as light as the sand; s
 a faint pink one. Shade on our sand was suspected of being too dark and measured right: 77 to 96 of 255 against 72 to
 99 in the photographs. What lies in a tree's shade has only a quarter of the relief the sun gives it.
 
+*Wet sand (measured 24 December 2026):* beside the same sand dry it has 0.86, 0.84 and 0.80 of the red, the green and the blue: darker,
+and hardly warmer. On a white beach it is grey-beige; tan wet sand belongs to a tan beach.
+
 *Rejected:* tide lines that read as contour lines; hollows as soft grey ovals (smudges), and with an even rim all
 round (craters); large shells all salmon pink; one pebble per cell ("polka dots"); rocks made of noise
 ("crumpled dark paper"); relief strong enough to read as dirt; ground cover as blotches of noise, and as lawn;
@@ -624,6 +627,9 @@ broadleaf trees; patchy sun-bleached turf.
 
 *Approved:* palms in four trunk shapes, a shrub hedge, scrub, broadleaf trees, screw pines, ground rosettes,
 vines, fallen fronds and stumps. All sway with the wind.
+
+*Shade (measured 24 December 2026):* the middle tones of a bush in a tree's shade are 67 to 104 of 255 in the photographs, its trunks 88 to 108: no
+leaf there is black. A fern in a grove has 1.1 to 1.3 times as much green as red, and a third to two thirds as much blue as green.
 
 *Rejected:* lawn-like grass; bushes that were faceted balls wrapped in a leaf picture ("circular"); fronds folded
 so steeply that they read as bare ribs.
@@ -775,6 +781,9 @@ dark creases between them, crisp edges; a broken row of small cumulus along the 
 cloud broken into ripples; at sunset the clouds' bodies slate and only their edges burning. A fresh judge took them
 over the old in five pairs of five. (The test pictures draw the sky from a picture 1024 dots wide and the page from
 one of 4096: clouds are judged on the page, or with the harness set to the page's width.)
+
+*Clouds again (24 December 2026):* a great cloud over the sea is wider than it is tall, on a flat base. Still to mend: small ones that
+come up in pairs as twin domes.
 
 *Night (19 November 2026):* a full moon that rises out of the sea in the east as the sun
 sets, pale in the dusk with a path of glitter under it, crosses the sky at an even pace, stands high over the

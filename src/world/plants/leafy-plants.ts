@@ -42,9 +42,11 @@ const NAUPAKA_WOOD: Wood = {
   forksAt: { branch: 0.36, twig: 0.7 },
   // (stout: half as thick, its stems were wire)
   thick: { stem: 0.042, branch: 0.025, twig: 0.013, tip: 0.008 },
-  // (a pale tan-grey: darker, it was "chocolate rods")
-  shade: [0.92, 0.98, 1.02],
-  rootedBelow: 0.12,
+  // (a grey-brown, dark on its underside: one pale tan all round, it was "flat, pale yellow stakes",
+  // and all of it darker, "chocolate rods")
+  shade: [0.8, 0.78, 0.8],
+  // (deep, for a bush on the lagoon's slope: its stems' cut ends showed on the lower side)
+  rootedBelow: 0.4,
   footInwards: 0.3,
   twigsTurnUp: true,
   bows: 0.16,
@@ -167,6 +169,7 @@ const YOUNG_NAUPAKA_WOOD: Wood = {
   branchGroups: 2,
   thick: { stem: 0.026, branch: 0.018, twig: 0.011, tip: 0.008 },
   shade: [0.74, 0.74, 0.62],
+  rootedBelow: 0.12,
 };
 
 /** A young naupaka: a dozen rosettes low on the sand, on a foot of stems. */
@@ -277,7 +280,7 @@ const SCRUB_WOOD: Wood = {
   forksAt: { branch: 0.5, twig: 0.76 },
   thick: { stem: 0.06, branch: 0.03, twig: 0.014, tip: 0.008 },
   shade: NAUPAKA_WOOD.shade,
-  rootedBelow: 0.15,
+  rootedBelow: 0.4,
   footInwards: 0.5,
   twigsTurnUp: true,
   bows: 0.2,

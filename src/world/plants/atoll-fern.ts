@@ -22,19 +22,21 @@ const FERN = {
   /** So many fronds to a plant near the eye, and so many of them further off. */
   // (more and smaller fronds on shorter stalks: with eleven on stalks as long as a forearm it
   // stood "on thin black stilts above the litter")
-  fronds: 16,
-  frondsFromAfar: 8,
+  // (and fewer and longer again, leaning every way: sixteen that stood up from one tight foot were
+  // a bouquet, and so was each of its neighbours)
+  fronds: 12,
+  frondsFromAfar: 7,
   /** A frond's length (m); its width is this share of that, as in its picture. */
-  length: [0.36, 0.74],
+  length: [0.38, 0.9],
   breadth: 0.64,
   /** Its stalk: how long (m), and half its width. */
-  stalk: [0.06, 0.24],
+  stalk: [0.08, 0.26],
   stalkHalfWidth: 0.004,
   /** The fronds rise from within this far of the plant's middle (m). */
-  footAcross: 0.3,
+  footAcross: 0.42,
   /** How far a stalk leans out from upright, and how far the frond has bent over beyond that by its tip (radians). */
-  leans: [0.05, 0.55],
-  bendsOver: [0.3, 0.95],
+  leans: [0.12, 1.0],
+  bendsOver: [0.35, 1.05],
   /** So many lengths to a frond's blade, near the eye and further off. */
   pieces: [3, 2],
   /** Its two halves stand this far up from flat about the midrib (radians): a shallow trough. */

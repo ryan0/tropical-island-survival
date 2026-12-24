@@ -97,6 +97,45 @@ export interface LightInTheOpen {
   fromTheSand: number;
 }
 
+/** The colour of the light under leaves: some has come through them, and is greener for it. */
+const THROUGH_LEAVES: Rgb = [0.88, 1, 0.72];
+/** And the share of it that wood has, through which none comes. */
+const WOOD_HAS = 0.35;
+
+/**
+ * Has no leaf of a material darker than one lit by `share` of the lamp's full light, wherever it
+ * faces and whatever stands over it: the light that comes through the leaves above and up off the
+ * pale ground, which in a real thicket's shade leaves every leaf a green that can be seen. A leaf
+ * in the sun is as it was. (By the sky's light alone, a bush under a tree was a black hole with a
+ * few green rosettes in it: 18 of 255 in its middle tones, where photographs have 67 to 104.)
+ */
+export function neverBlackInShade(
+  material: MeshLambertMaterial,
+  share: number,
+): MeshLambertMaterial {
+  const patchBefore = material.onBeforeCompile.bind(material);
+  const keyBefore = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${keyBefore()}, never darker than ${share}`;
+  material.onBeforeCompile = (shader, renderer) => {
+    patchBefore(shader, renderer);
+    if (!shader.fragmentShader.includes(THE_SUNS_LIGHT)) {
+      throw new Error("three.js's Lambert shader no longer works out the sun's light as expected");
+    }
+    shader.fragmentShader = shader.fragmentShader.replace(
+      THE_SUNS_LIGHT,
+      [
+        THE_SUNS_LIGHT,
+        '#if NUM_DIR_LIGHTS > 0',
+        // (a leaf is told from the bush's wood, which wears the same picture, by how green it is)
+        ` float isLeaf = mix( ${WOOD_HAS.toFixed(2)}, 1.0, smoothstep( 0.05, 0.3, 1.0 - diffuseColor.r / max( diffuseColor.g, 0.001 ) ) );`,
+        ` reflectedLight.directDiffuse = max( reflectedLight.directDiffuse, BRDF_Diffuse_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color * isLeaf * vec3( ${THROUGH_LEAVES.map((part) => (Math.PI * share * part).toFixed(3)).join(', ')} ) );`,
+        '#endif',
+      ].join('\n'),
+    );
+  };
+  return material;
+}
+
 /** How a waxed leaf shines (`shiningAsWaxDoes`). */
 export interface Gloss {
   /** How much of the sun's light its upper side shines back where it faces half way between sun and eye. */

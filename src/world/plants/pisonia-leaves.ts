@@ -33,7 +33,7 @@ const PISONIA_LEAF: RosetteLeaf = {
   alongAShoot: { from: -0.5, to: 0.3, splay: 2.3, twig: [0.62, 0.6, 0.52] },
   bendsBack: [0.1, 0.75],
   shades: [1.1, 0.95],
-  laidOpen: { rises: [0.3, 0.02], bendsBack: 0.25 },
+  laidOpen: { rises: [0.3, 0.02], bendsBack: 0.25, narrower: 0.85, shades: [1.3, 0.55] },
   fold: 0.16,
   facesAcross: { atMidrib: -0.06, atEdge: 0.24 },
   yellowed: { share: 0.06, tint: [1.3, 1.05, 0.55] },

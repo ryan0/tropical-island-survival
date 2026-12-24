@@ -78,7 +78,9 @@ const LONG_DEAD: Fallen = {
   // (its leaflets from its very foot, as its picture has been since it was chosen blind)
   stalk: 0,
   runsFrom: [98, 83, 56],
-  runsTo: [74, 68, 60],
+  // (browner than it looks out in the sun: in a grove's shade, where the light is the sky's, a truer
+  // grey was "steel blue to navy")
+  runsTo: [84, 71, 52],
   aFew: [66, 49, 34],
   aFewShare: 0.1,
   turnsTowardsItsEnd: 0,

@@ -8,9 +8,19 @@ export interface BarkLaying {
   mean: number;
   /**
    * The picture read again broadly (so many times its usual laying, across it and down it) and
-   * blurred, for a trunk's lighter and darker stretches, mixed in by its share.
+   * blurred, for a trunk's lighter and darker stretches, mixed in by its share. A bark that is
+   * even in its picture has none to speak of (Pisonia's strays by a sixtieth over a hand's
+   * breadth, and its trunks were putty): `deepened` is how many times further from the mean it is
+   * drawn, and `stain` what the darkest stretches are multiplied by besides, the green of what
+   * grows on old bark in the shade.
    */
-  broad: { across: number; down: number; share: number };
+  broad: {
+    across: number;
+    down: number;
+    share: number;
+    deepened?: number;
+    stain?: readonly [red: number, green: number, blue: number];
+  };
   /**
    * A palm's rings are drawn a little closer here and wider there: moved across the picture by
    * up to this share of its width, over so much of it. None if left out.
@@ -74,6 +84,16 @@ export function barkLaidWithoutRepeating(
           'vec4 texelColor = texture2D( map, vUv );',
           // (read before anything is decided by them: docs/DEVICE_NOTES.md)
           `float broadBark = dot( texture2D( map, vUv * vec2( ${broad.across.toFixed(3)}, ${broad.down.toFixed(3)} ) + 0.37, 5.0 ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
+          ...(broad.deepened === undefined
+            ? []
+            : [
+                `broadBark = clamp( 1.0 + ${broad.deepened.toFixed(1)} * ( broadBark - 1.0 ), 0.5, 1.3 );`,
+              ]),
+          ...(broad.stain === undefined
+            ? []
+            : [
+                `texelColor.rgb *= mix( vec3( 1.0 ), vec3( ${broad.stain.join(', ')} ), smoothstep( 0.95, 0.6, broadBark ) );`,
+              ]),
           `texelColor.rgb *= mix( 1.0, broadBark, ${broad.share.toFixed(2)} );`,
           ...(hasNuts
             ? [`texelColor.rgb = mix( texelColor.rgb, vec3( ${mean.toFixed(4)} ), vIsNut );`]

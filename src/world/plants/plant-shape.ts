@@ -108,6 +108,12 @@ export interface Stem {
   barkStart: number;
   /** How bright its bark is beside the plant's leaves, or its colour: 1 if left out. */
   shade?: Shade;
+  /**
+   * Its side that faces this way (a direction, one long) is darker by this share, and the rest by
+   * degrees round it. For wood under a roof of leaves: the light in there comes from no side, and
+   * a stem lit by it alone was one flat tone from edge to edge, a ribbon.
+   */
+  darkTowards?: { way: Triple; by: number };
   /** A trunk thick enough to be walked up to wants more sides than a twig's five. */
   sides?: number;
   /**
@@ -390,12 +396,24 @@ function addStem(
         tiltedBy === 0 || ringRuns === undefined
           ? square
           : facing(square, turned, ringRuns, tiltedBy);
+      const { darkTowards } = stem;
+      const all =
+        darkTowards === undefined
+          ? lit
+          : lit *
+            (1 -
+              darkTowards.by *
+                (0.5 +
+                  0.5 *
+                    (faces[0] * darkTowards.way[0] +
+                      faces[1] * darkTowards.way[1] +
+                      faces[2] * darkTowards.way[2])));
       const shaded: Shade =
-        lit === 1
+        all === 1
           ? shade
           : typeof shade === 'number'
-            ? shade * lit
-            : [shade[0] * lit, shade[1] * lit, shade[2] * lit];
+            ? shade * all
+            : [shade[0] * all, shade[1] * all, shade[2] * all];
       return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shaded];
     };
     // A number from 0 to 1 that is the ridge's own at an angle round the stem, one for each

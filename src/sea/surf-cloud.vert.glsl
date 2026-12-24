@@ -107,6 +107,14 @@ const vec2 ROLLERS_STAND_ON_WHITE = vec2(0.50, 0.95);
 const vec2 ROLLERS_WIDE_AT_LEAST = vec2(0.75, 0.40);
 // (nor lower than so many; both on the reef, and on the shore)
 const vec2 ROLLERS_HIGH_AT_LEAST = vec2(0.20, 0.11);
+// Far off few of them are drawn (cloudLevels in sea-config.ts), and each stood by itself on the white water's edge, like
+// trees on a hill: between so many metres from the eye they come to lie so much lower, so many times as wide, and with
+// their middles so much further down, in their own radii. A few then make one uneven edge: most of them low and very
+// wide, and one here and there higher and less so. (All alike, the edge was a ribbon's.)
+const vec2 ROLLERS_FAR = vec2(45.0, 110.0);
+const vec2 FAR_ROLLERS_LOW = vec2(0.50, 0.95);
+const vec2 FAR_ROLLERS_WIDE = vec2(5.0, 2.4);
+const float FAR_ROLLERS_SINK = 0.40;
 // As a wave runs up the sand they go, between so many metres off the beach. (Standing to the last, they were a rope of tufts
 // along the water's edge.)
 const vec2 ROLLERS_END_OFF_BEACH = vec2(0.6, 3.0);
@@ -296,6 +304,10 @@ void main() {
   float height = mix(rollerHeight, burstHeight, isBurst);
   float radius = max(mix(rollerRadius, burstRadius, isBurst) * waveHeight,
     (1.0 - isBurst) * mix(ofBreak(ROLLERS_HIGH_AT_LEAST, onShore), FROTH_AT_LEAST, isFroth));
+  float farRoller = (1.0 - isBurst) * (1.0 - isFroth) * smoothstep(ROLLERS_FAR.x, ROLLERS_FAR.y, distance(cameraPosition.xz, p));
+  float ownFar = ownNumber(ownNow, 3.0);
+  ownFar *= ownFar;
+  height -= farRoller * FAR_ROLLERS_SINK * radius;
   // (scattered along the crest, too)
   vec2 along = vec2(-heading.y, heading.x);
   p += along * (ownNumber(own, 7.0) - 0.5) * waveHeight * 0.8 * (1.0 - isFroth);
@@ -311,7 +323,7 @@ void main() {
   float thick = mix(rollerThick, burstThick, isBurst) * isWithinLimit
     * smoothstep(PUFFS_FADE.x, PUFFS_FADE.y, distance(cameraPosition, middle) / mix(1.0, SHORE_PUFFS_NEARER, onShore));
   // (one that cannot be seen is drawn as a point, which costs nothing)
-  float size = radius * step(0.004, thick);
+  float size = radius * mix(1.0, mix(FAR_ROLLERS_LOW.x, FAR_ROLLERS_LOW.y, ownFar), farRoller) * step(0.004, thick);
   vec4 inView = viewMatrix * vec4(middle, 1.0);
   // (no two alike: each is turned a little its own way, and half of them are drawn the other way about)
   // (A roller's puff is another at each life. A burst's has but the one: it changed its picture in the air.)
@@ -321,7 +333,7 @@ void main() {
   float mirrored = ownNumber(own, 10.0) < 0.5 ? -1.0 : 1.0;
   vec2 turnedBy = vec2(cos(turned), sin(turned));
   vec2 corner = vec2(aPuff.x * turnedBy.x - aPuff.y * turnedBy.y, aPuff.x * turnedBy.y + aPuff.y * turnedBy.x);
-  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE, isFroth) * mix(1.0, JETS_WIDE, isThrown), (1.0 - isBurst) * (1.0 - isFroth) * ofBreak(ROLLERS_WIDE_AT_LEAST, onShore) * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
+  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE, isFroth) * mix(1.0, JETS_WIDE, isThrown), (1.0 - isBurst) * (1.0 - isFroth) * ofBreak(ROLLERS_WIDE_AT_LEAST, onShore) * (0.7 + 0.6 * ownNumber(own, 11.0))) * mix(1.0, mix(FAR_ROLLERS_WIDE.x, FAR_ROLLERS_WIDE.y, ownFar), farRoller) * step(0.004, thick);
   // (It is wide along the crest, whichever way that runs on the screen. Drawn out level, a low bore that came towards the
   // eye, or was seen from above, was combed across with long white strokes.)
   vec3 crestInView = (viewMatrix * vec4(along.x, 0.0, along.y, 0.0)).xyz;

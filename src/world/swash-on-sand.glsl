@@ -68,7 +68,11 @@ const float SHINE_SINKS = 0.022;
 
 const vec3 SHEET_TINT = vec3(0.955, 0.965, 0.96);
 const vec3 SHINING_SAND = vec3(0.93, 0.92, 0.905);
-const vec3 WET_SAND = vec3(0.885, 0.835, 0.775);
+// (Measured: beside itself dry, a photograph's wet sand has so much of the red, the green and the blue: the same sand, darker.
+// With a quarter of the blue taken out it was another sand, tan beside white.)
+const vec3 WET_SAND = vec3(0.865, 0.840, 0.805);
+// Packed flat it is still grains, light and dark, and nothing else is on it close to.
+const float WET_GRAINS = 0.55;
 // Froth where the sun is on it and where it is not (against sand that is nearly white, it is by its shade that it is told).
 const vec3 FROTH = vec3(0.81, 0.825, 0.84);
 const vec3 FROTH_SHADED = vec3(0.46, 0.50, 0.56);
@@ -129,11 +133,12 @@ float mirrors(float cosine) {
   return 0.02 + 0.98 * squared * squared * slant;
 }
 
-// The beach's sand at xz, `height` above the still sea, with the swash on it. roundTheShore: the direction from the
+// The beach's sand at xz, `height` above the still sea, with the swash on it. grain: how light its grains are here, about 0.
+// roundTheShore: the direction from the
 // centre, 0 to 1. outwards: the way out to sea. towardsEye: of length 1. towardsSun: the level way to it. daylight: 0
 // to 1.
-vec3 sandWithSwash(vec3 sand, vec2 xz, float height, float roundTheShore, vec2 outwards, vec3 towardsEye, vec2 towardsSun,
-                   float daylight) {
+vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float roundTheShore, vec2 outwards, vec3 towardsEye,
+                   vec2 towardsSun, float daylight) {
   vec4 sheet = swashRow(roundTheShore, SWASH_ROW_OF_SHEET, vec4(0.0, 0.0, 0.0, 1.0));
   vec4 next = swashRow(roundTheShore, SWASH_ROW_OF_NEXT_SHEET, vec4(0.0, 0.0, 0.0, 1.0));
   vec4 before = swashRow(roundTheShore, SWASH_ROW_OF_TRACE, vec4(0.0, 0.0, 1.0, 0.0));
@@ -175,7 +180,7 @@ vec3 sandWithSwash(vec3 sand, vec2 xz, float height, float roundTheShore, vec2 o
   // The sand: dark and flat as far up as the largest waves come, shining where the last sheets have just been.
   float wetEdge = sheetEdgeAt(alongTheEdge * 0.5, before.w, 0.0);
   float wet = 1.0 - smoothstep(-0.015, 0.02 + 0.3 * soft, height - wetEdge);
-  sand *= mix(vec3(1.0), WET_SAND, wet);
+  sand *= mix(vec3(1.0), WET_SAND, wet) * (1.0 + WET_GRAINS * grain * wet);
   wettedBySwash = wet;
   float agoHighest = (on - 1.0) * SHEET_SLIDES_FOR_ONE * sqrt(max(reach, 1e-4));
   vec2 trace = max(traceOfSheet(alongTheEdge, height, reach, on < 1.0 ? -1.0 : agoHighest, number, soft),

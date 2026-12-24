@@ -44,6 +44,7 @@ import {
   inShadeOfLeaves,
   lightLeavesInTheOpen,
   lightLeavesFromBothSides,
+  neverBlackInShade,
   shiningAsWaxDoes,
   type Gloss,
 } from './leaf-light';
@@ -449,7 +450,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       );
       const lit =
         inTheOpen === null
-          ? lightLeavesFromBothSides(plain, named(name), null, undersideGives)
+          ? neverBlackInShade(
+              lightLeavesFromBothSides(plain, named(name), null, undersideGives),
+              plantsConfig.leastLightOnALeaf.ofABush,
+            )
           : lightLeavesInTheOpen(plain, named(name), {
               through: inTheOpen,
               undersideGives,
@@ -521,10 +525,13 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const picture = new CanvasTexture(withPlainPatch(tonedPicture(leaf, 512, 256, tone)));
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     const shapes = Array.from({ length: ROSETTE_SHAPES }, (_, which) => createShape(which, false));
-    const litFromBothSides = lightLeavesFromBothSides(
-      new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
-      name,
-      through,
+    const litFromBothSides = neverBlackInShade(
+      lightLeavesFromBothSides(
+        new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
+        name,
+        through,
+      ),
+      plantsConfig.leastLightOnALeaf.ofABush,
     );
     // (a crown's leaves near the eye are lit as the same crown's further off are)
     const lit =
@@ -666,10 +673,13 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   pandanusLeafPicture.wrapS = RepeatWrapping;
   pandanusLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
   const pandanusLeaves = bearingFruitOnSome(
-    lightLeavesFromBothSides(
-      new MeshLambertMaterial({ map: pandanusLeafPicture, side: DoubleSide, vertexColors: true }),
-      'pandanus leaves',
-      plantsConfig.pandanus.through,
+    neverBlackInShade(
+      lightLeavesFromBothSides(
+        new MeshLambertMaterial({ map: pandanusLeafPicture, side: DoubleSide, vertexColors: true }),
+        'pandanus leaves',
+        plantsConfig.pandanus.through,
+      ),
+      plantsConfig.leastLightOnALeaf.pale,
     ),
     plantsConfig.pandanus.bearFruit,
   );
@@ -789,6 +799,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     photograph: HTMLImageElement,
     tone: Rgb,
     name: string,
+    leastLight: number,
     blueOfGreen = 0,
     softened: { by: number; rows: readonly [number, number] } | null = null,
   ): Pick<PlantPart, 'material' | 'shadowMaterial'> {
@@ -805,16 +816,19 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return {
-      material: lightLeavesFromBothSides(
-        smoothEdged(
-          new MeshLambertMaterial({
-            map: picture,
-            alphaTest: LEAF_CUTOFF,
-            side: DoubleSide,
-            vertexColors: true,
-          }),
+      material: neverBlackInShade(
+        lightLeavesFromBothSides(
+          smoothEdged(
+            new MeshLambertMaterial({
+              map: picture,
+              alphaTest: LEAF_CUTOFF,
+              side: DoubleSide,
+              vertexColors: true,
+            }),
+          ),
+          name,
         ),
-        name,
+        leastLight,
       ),
       shadowMaterial: new MeshDepthMaterial({
         depthPacking: RGBADepthPacking,
@@ -828,11 +842,17 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     photographs.crinum,
     plantsConfig.tones.crinum,
     'spider lily',
+    plantsConfig.leastLightOnALeaf.pale,
     plantsConfig.blueOfGreen.crinum,
     plantsConfig.softened.crinum,
   );
   // The atoll fern's: one whole frond.
-  const fern = cutOutLook(photographs.atollFern, plantsConfig.tones.atollFern, 'atoll fern');
+  const fern = cutOutLook(
+    photographs.atollFern,
+    plantsConfig.tones.atollFern,
+    'atoll fern',
+    plantsConfig.leastLightOnALeaf.fern,
+  );
   // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.
   const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, dependencies.uniforms);
   // A frond on the ground is dead, and wears a dead frond's own picture.

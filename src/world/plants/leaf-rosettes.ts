@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import type { Triple } from '../../core/maths';
+import { FULL_TURN, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
 
 // A rosette of a plant's own leaves round a twig's end, for the rosettes within a few metres of
@@ -50,8 +50,16 @@ export interface RosetteLeaf {
    * back by this share of what it is, so that the picture holds every leaf at its whole length.
    * (Looked at down its stalk as it stands, a cup's leaves are foreshortened to "clover", and
    * its picture was of another plant than the leaves near the eye.)
+   * Laid so, broad leaves that stood one behind another lie edge to edge, all of one tone, and a
+   * whorl a few steps off was one leaf of many lobes, a maple's: so a kind may have them so much
+   * `narrower` there, and as light as `shades` says, the lower ones in the upper ones' shade.
    */
-  laidOpen: { rises: readonly [inner: number, outer: number]; bendsBack: number };
+  laidOpen: {
+    rises: readonly [inner: number, outer: number];
+    bendsBack: number;
+    narrower?: number;
+    shades?: readonly [inner: number, outer: number];
+  };
   /** How far a leaf's edges stand above its midrib, as a share of its half width: it is folded like a boat, a little. */
   fold: number;
   /**
@@ -294,6 +302,12 @@ export function createRosette(
 ): BufferGeometry {
   const rises = isLaidOpen ? kind.laidOpen.rises : kind.rises;
   const bends = isLaidOpen ? kind.laidOpen.bendsBack : 1;
+  const shades = isLaidOpen ? (kind.laidOpen.shades ?? kind.shades) : kind.shades;
+  const wide = isLaidOpen ? (kind.laidOpen.narrower ?? 1) : 1;
+  const drawnKind =
+    wide === 1
+      ? kind
+      : { ...kind, outline: kind.outline.map(([along, edge]) => [along, edge * wide] as const) };
   const random = rosetteStreams(`${kind.name}, ${which}`);
   const gathered: Gathered = { positions: [], uvs: [], normals: [], colours: [] };
   const shoot = kind.alongAShoot;
@@ -302,7 +316,7 @@ export function createRosette(
     const mixed = ([inner, outer]: readonly [number, number]) => inner + (outer - inner) * outward;
     const toOneSide = leaf % 2 === 0 ? 1 : -1;
     addLeaf(
-      kind,
+      drawnKind,
       gathered,
       // (along a shoot, each to a side of its own and any way from nearly along it to as far
       // round as the splay: evenly fanned, a spray was "a hand", a schefflera's leaf)
@@ -313,7 +327,7 @@ export function createRosette(
       mixed(kind.lengths) * (0.8 + random() * 0.4),
       mixed(kind.bendsBack) * (0.5 + random()) * bends,
       // (the young leaves in the middle are the lightest: pale, tight, standing up)
-      mixed(kind.shades) + (random() - 0.5) * 0.08,
+      mixed(shades) + (random() - 0.5) * 0.08,
       outward > 0.6 && random() < kind.yellowed.share ? kind.yellowed.tint : GREEN,
       shoot === undefined ? undefined : [shoot.to + (shoot.from - shoot.to) * outward, 0, 0],
     );
@@ -349,7 +363,48 @@ export function createFallenLeaf(kind: RosetteLeaf, curls: number): BufferGeomet
   return shape;
 }
 
-/** A bead, a berry or a bud: eight faces of one colour, each lit as it faces. */
+/**
+ * A berry as it is seen from a step away: five sides, a top and a bottom, lit as a ball is and
+ * darker underneath. (Of eight flat faces, as a bead is, a white one was a square in the air.)
+ */
+export function addBerry(
+  gathered: Gathered,
+  [x, y, z]: Triple,
+  radius: number,
+  colour: Triple,
+  readAt: readonly [u: number, v: number],
+): void {
+  const RINGS = [
+    [1, 0],
+    [0.45, 0.89],
+    [-0.45, 0.89],
+    [-1, 0],
+  ] as const;
+  const SIDES = 5;
+  const corner = (ring: number, side: number): readonly [Triple, Triple] => {
+    const [up, out] = RINGS[ring];
+    const round = ((side + (ring === 2 ? 0.5 : 0)) / SIDES) * FULL_TURN;
+    const lit = 0.72 + 0.28 * up;
+    return [
+      [x + Math.cos(round) * out * radius, y + up * radius, z + Math.sin(round) * out * radius],
+      [colour[0] * lit, colour[1] * lit, colour[2] * lit],
+    ];
+  };
+  const face = (...corners: readonly (readonly [Triple, Triple])[]) => {
+    const middle = [0, 1, 2].map(
+      (axis) => corners.reduce((sum, [at]) => sum + at[axis], 0) / corners.length,
+    );
+    addPlain(gathered, corners, [middle[0] - x, middle[1] - y, middle[2] - z], readAt);
+  };
+  for (let side = 0; side < SIDES; side++) {
+    face(corner(0, 0), corner(1, side + 1), corner(1, side));
+    face(corner(1, side), corner(1, side + 1), corner(2, side));
+    face(corner(1, side + 1), corner(2, side + 1), corner(2, side));
+    face(corner(2, side), corner(2, side + 1), corner(3, 0));
+  }
+}
+
+/** A bead or a bud: eight faces of one colour, each lit as it faces. */
 export function addBead(
   gathered: Gathered,
   [x, y, z]: Triple,

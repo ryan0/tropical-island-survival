@@ -204,7 +204,8 @@ export const plantsConfig = {
     // among the browns; at 0.8 0.98 0.74 still "one saturated green", bright in deep shade)
     fallenLeafStillGreen: [0.86, 0.96, 0.72],
     // (its photograph is pale, with the sky's blue on its bloom: a mid green in shade)
-    atollFern: [0.52, 0.54, 0.34],
+    // (measured in the grove it was half as green again beside its red as the plant's photograph, with a third of its blue)
+    atollFern: [0.68, 0.6, 0.44],
     // (pale and a little grey: measured against two photographs of the tree in sun)
     heliotropeLeaf: [0.92, 0.96, 1],
     // (a soft light green: its photograph is in open shade and bright)
@@ -273,6 +274,12 @@ export const plantsConfig = {
    * the plant's shaded side was as light as its lit one).
    */
   sandsLightOnALeafInTheOpen: 0.28,
+  /**
+   * And no leaf of a bush, a fern, a lily or a pandanus is darker than one with this share of the lamp's
+   * full light (leaf-light.ts, `neverBlackInShade`): the light through the leaves above it and off
+   * the pale ground. The lilies and the pandanus are `pale`: at a bush's share they glowed.
+   */
+  leastLightOnALeaf: { ofABush: 0.34, pale: 0.1, fern: 0.18 },
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
   /**
@@ -295,8 +302,14 @@ export const plantsConfig = {
     // were bone in the sun and a cold blue-grey out of it.)
     pisonia: {
       tone: [0.78, 0.76, 0.72],
-      lightened: 1,
-      broad: { across: 0.27, down: 0.19, share: 0.7 },
+      lightened: 1.08,
+      broad: {
+        across: 0.27,
+        down: 0.19,
+        share: 0.7,
+        deepened: 7,
+        stain: [0.86, 0.94, 0.8],
+      },
       evened: 0,
     },
     // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)

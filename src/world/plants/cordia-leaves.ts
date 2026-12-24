@@ -45,7 +45,8 @@ const CORDIA_LEAF: RosetteLeaf = {
   alongAShoot: { from: -0.55, to: 0.3, splay: 2.2, twig: [0.5, 0.5, 0.46] },
   bendsBack: [0.15, 0.8],
   shades: [1.1, 0.95],
-  laidOpen: { rises: [0.3, 0.0], bendsBack: 0.25 },
+  // (its crown's leaves all of one tone were folded paper: the older ones lie in the younger ones' shade)
+  laidOpen: { rises: [0.3, 0.0], bendsBack: 0.25, narrower: 0.85, shades: [1.3, 0.55] },
   fold: 0.12,
   facesAcross: { atMidrib: -0.05, atEdge: 0.2 },
   yellowed: { share: 0.04, tint: [1.3, 1.05, 0.5] },

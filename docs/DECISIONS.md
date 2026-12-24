@@ -993,3 +993,22 @@ the git tag `build-78`.
     lip comes down along a steeper line, and a heavy wave's open end is rounder. At 4.2 s it gained little more.
     *Measured and left alone:* the parts of the sea's mirror, each a hundredth of a frame or less; the picture under the sea; a far floor fitted to 0.6 m (0.3 is in). *A trap:* a wind below nought, which no weather
     gives, blacks out the sea and the clouds.
+167. **No leaf is black in the shade** (24 December 2026, by night; `neverBlackInShade` in `leaf-light.ts`, `leastLightOnALeaf` in `plants-config.ts`). A bush under a tree was
+    "a black hole with a few green rosettes in it", the first fault on a fresh critic's list of the whole scene: 18 of 255 in its middle tones where photographs have 67 to 104. A leaf now has at least a
+    share of the lamp's full light, wherever it faces and whatever stands over it, as light that has come through the leaves above and is greener for it. At one share for every kind the pale plants glowed and
+    the bushes' wood was lit as leaves are: so a bush has 0.34, a fern 0.18, the lilies and the pandanus 0.1, and wood, told from leaf by its colour, a third. *A blind round of eight pairs:* seven and a tie.
+168. **The surf far off lies low and wide** (`ROLLERS_FAR` and the numbers under it, `surf-cloud.vert.glsl`). Few puffs are drawn there, and each stood by itself on the white's edge "like trees on a hill". From 45 to 110 m they
+    come to lie lower and several times as wide, most of them flat and one here and there higher. *Six of eight pairs;* the two lost were for an edge too smooth, and it was made rougher after them.
+169. **Clouds are wider than they are tall, with firmer edges** (`towerTops`, `edgeSharpness` in `clouds-config.ts`). The great ones rose to 6.4 km and stood along the horizon as posts and blocks of flats. *Eight of eight.*
+    The tools that draw views on the card now draw the page's own sky, 4096 dots wide; some of what had been called blurred was the tests' sky, a quarter of that.
+170. **Wet sand is the same sand, darker** (`WET_SAND` in `swash-on-sand.glsl`). It had a quarter of the blue taken out and was "another beach's sand", peach beside white: measured in the photographs it has 0.86, 0.84 and 0.80 of
+    the dry sand's red, green and blue. And it has grains. *Eight pairs:* the new one in seven and a tie. The judge would have it shine more at dusk.
+171. **A crown's far cards have narrower leaves, and a heliotrope's rosette is a whorl** (`laidOpen` in `leaf-rosettes.ts`). Drawn on a card, broad leaves ran together into "lobed leaves like a fig's". They are 0.74 to 0.85 as wide there, the inner
+    ones lighter and the outer darker, so that dark shows between. *Eight pairs of eight,* the plainest result of the night. It costs nothing: a card's leaves cover less.
+172. **The grove's floor and trunks** (24 December 2026). *Ferns:* twelve long fronds that lean every way, paler and yellower, where there were sixteen in a tight upright bunch; the photograph's green is 1.1 to 1.3 of its red
+    and ours was 1.9. *Trunks:* Pisonia's bark picture is nearly even, so its strays from the mean are drawn seven times as far, with a stain in the darkest (`deepened` and `stain` in `bark-laying.ts`). *The sand among the litter* is
+    stained where several crowns close over it (`SAND_AMONG_LITTER`), not under a palm by itself, where the photographs have it white. *Nine pairs of nine.* The judge's reservations: the stained sand has no grain of its own, the stains on a trunk are
+    soft where a real one's are crisp, and a real frond has fewer, broader lobes on a stalk that shows. And a dead frond's weathered end is browner: a true grey was "steel blue to navy" in the sky's light.
+173. **The hedge at arm's length** (24 December 2026; `darkTowards` in `plant-shape.ts`, `addBerry` in `leaf-rosettes.ts`). *Its stems* were "flat pale yellow stakes": three-sided, and lit by a light that comes from no side. They have five sides, the one turned in and
+    down darker, a grey-brown, and are rooted deep enough for a bush on a slope. *Its berries* were eight-faced beads twice a pea's size, which showed as pale squares in the air; *its flowers* half as long again as real ones and square-ended. Both were taken at first for
+    sun flecks with the shadows' dots showing at their edges, and then for scraps: drawn at four times the size they were plain at once.
