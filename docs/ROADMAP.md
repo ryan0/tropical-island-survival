@@ -21,7 +21,7 @@ the end of "The breaking wave, rebuilt"), with two faults he saw on the way mend
 
 **What to do first:** (1) *his five rough readings on the phone again* (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", its last table), and how long the start
 now takes there. (2) *Breaking waves of every shape*: his eye on them (the debug panel's `waves: soft` to `waves: heavy` hold each shape), and his ear on the surf (145). The reef's shapes were gone through against his photographs of the evening of 23 December (133 to 138), from the side and from behind as well, and the shore's
-waves built after them (139 to 142), and both three times more by a fresh critic's list (143, 144, and 146 to 158). Left of those lists: the shore's landed white begins in patches with a clear edge, and grows from
+waves built after them (139 to 142), and both three times more by a fresh critic's list (143, 144, and 146 to 159). Left of those lists: the shore's landed white begins in patches with a clear edge, and grows from
 nothing to a third of the view in half a second; between waves the water ends on the sand by a fade of colour and not at an edge; the sky lies on the big wave's face in flat patches, and that face is murky, its ripples running several ways
 near the crest; the foot of the reef's wave is a straight line in its last second, and hardly any foam runs ahead of it over the flat; the light and shade in the white are soft stains and not the shadows of lumps; shapes 4 and 5 are alike from in
 front, and 5 is no round barrel (158: his choice). (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
