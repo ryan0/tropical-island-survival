@@ -1,7 +1,9 @@
 // Times whole frames on this machine's own graphics card, builds against each other.
 //
-//   node tools/look/card-time.ts '<views>' <name>=<index.html> <name>=<index.html> ... [--turns 8] [--sideways]
+//   node tools/look/card-time.ts '<views>' <name>=<index.html> <name>=<index.html> ... [--turns 8] [--sideways] [--at 20]
 //
+// (--at: the moment on the waves' clock. What a breaking wave costs is timed while one breaks: off home on
+// the reef at 59.6, on the beach there at 50.)
 // <views> is JSON, as frame-by-kind.ts takes it: [{ "name": "hedge",
 // "pose": [7.2, 1.7, 154.6, 0, -0.25], "aboveGround": true }, ...]. Give the first build twice, under
 // two names: what it differs from itself by is what the figures are worth (a tenth, at the worst).
@@ -53,6 +55,7 @@ const { values, positionals } = parseArgs({
   options: {
     turns: { type: 'string', default: '8' },
     sideways: { type: 'boolean', default: false },
+    at: { type: 'string', default: '20' },
   },
 });
 const [viewsAsJson, ...named] = positionals;
@@ -129,7 +132,12 @@ for (const each of named) {
   builds.push({ name, page });
 }
 for (const { name, pose, aboveGround } of views) {
-  const moment = { waveTime: 20, wind: 0.66, cloudCover: 0.2, sun: { dayPhase: 0.42 } };
+  const moment = {
+    waveTime: Number(values.at),
+    wind: 0.66,
+    cloudCover: 0.2,
+    sun: { dayPhase: 0.42 },
+  };
   const view: ReferenceView = {
     name,
     shows: 'a view whose frames are timed',

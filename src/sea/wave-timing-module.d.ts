@@ -108,7 +108,18 @@ declare module 'virtual:wave-timing' {
     steepening: number,
   ): number;
   export function whiteWaterHeight(breakerHeight: number, sinceBreaking: number): number;
-  export function shoreBreakAt(depthAtBeach: number): number;
+  export function shoreStageOf(sinceBreaking: number, lipFall: number): number;
+  export function shoreBreakerHeight(runsInHigh: number, canPlunge: number): number;
+  export function shoreBreakingDepth(shoreBreaker: number): number;
+  export function shoreWaveHeight(
+    runsInHigh: number,
+    shoreBreaker: number,
+    depthAtBeach: number,
+  ): number;
+  export function offBeachWhereDeep(depth: number): number;
+  export function sinceShoreBreaking(breaksIn: number, depthAtBeach: number, speed: number): number;
+  export function shoreBreaksLate(th: number, wavesGoneBy: number, canPlunge: number): number;
+  export function shoreWaveIsWhite(shoreStage: number, canPlunge: number): number;
   export function highestCarried(depthAtBeach: number): number;
   export function whiteRunsOn(): number;
   export function depthWhiteFeels(depth: number, depthFurtherOut: number): number;

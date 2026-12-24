@@ -58,22 +58,22 @@ float waterBehindWave(float aboveStillSea) {
   return max(WATER_BEHIND_AT_REST - WATER_BEHIND_THINS * max(aboveStillSea, 0.0), 0.3);
 }
 
-// shore.glsl's beach: s metres off it the sea is BEACH_CURVE_DEPTH * ((1 + s / BEACH_CURVE_LENGTH)^2 - 1) deep. The
-// model reads the curve backwards, from the depth to how far off the beach a point is. (Both numbers are
-// shore.glsl's: keep them the same.)
-const float BEACH_CURVE_LENGTH = 55.0;
-const float BEACH_CURVE_DEPTH = 5.0;
+// How far off the beach a point is where the shore, as the swash feels it, is so high (wave-timing/wave-shape.glsl).
 float offBeachOf(float shoreHeight) {
-  return BEACH_CURVE_LENGTH * (sqrt(max(1.0 - shoreHeight / BEACH_CURVE_DEPTH, 0.04)) - 1.0);
+  return offBeachWhereDeep(-shoreHeight);
 }
 
 // What waveOfTrain is asked for (`part`). The sea's own shader asks for the surface; the breaker's mesh also asks how
-// the wave's breaking stands, and with it the same sums give the picture of the foam what is being made.
+// the wave's breaking stands, on the reef or, a second time, on the shore.
 const float THE_SURFACE = 0.0;
 const float THE_BREAKING = 1.0;
+const float THE_SHORE_BREAKING = 2.0;
 
 // A wave a hand high makes this share of the foam that one of half a metre and more does.
 const float LOW_WAVE_FOAMS = 0.56;
+
+// The small wave that breaks on the sand is white so much less far behind its crest: as far, it drew a white carpet after it.
+const float SHORE_WAVE_LEAVES = 0.15;
 
 // The foam on a wave begins and ends over so many metres at the least: the sea's mesh knows it at its corners only,
 // whose rows lie 1.1 m apart. A sharper edge stood still between two rows and then leapt to the next, and the white
@@ -173,6 +173,7 @@ float heavinessHeld() {
 //                   its trough; how white its bore is, with the metres behind its crest and half ROUND_THE_CREST more)
 //   THE_BREAKING    (the stage of its breaking at its crest; how far the breaker's own mesh may shape it, 0 to 1; the
 //                   wave's height, from trough to crest; how heavy it breaks, 0 to 1: timing.glsl)
+//   THE_SHORE_BREAKING   (the same of its second breaking, on the sand)
 //   turns          its crests gone by here, whole and part: a crest is due at a whole number and a half
 //   fullSize       its size here, before sets
 //   period, variety, canPlunge   the swell's own numbers (see SWELL)
@@ -224,11 +225,16 @@ vec4 waveOfTrain(
 
   // How high it is: grown by the shallowing water, then fallen in to white water; and at the beach, where what is
   // left of it stands up again, no higher than the water can carry.
-  float shoreBreak = shoreBreakAt(depthAtBeach);
-  float carried = highestCarried(depthAtBeach);
-  float whiteHeight = min(whiteWaterHeight(breakerHeight, brokeAgo) * (1.0 + 1.6 * shoreBreak), carried);
+  float runsInHigh = whiteWaterHeight(breakerHeight, brokeAgo);
+  float shoreBreaker = shoreBreakerHeight(runsInHigh, canPlunge);
+  float whiteHeight = shoreWaveHeight(runsInHigh, shoreBreaker, depthAtBeach);
   float height = mix(shoaledHeight(waveSize, depth, breakerHeight), whiteHeight, broken) * gate;
-  float whiteWater = whiteWaterAt(broken, height, min(depthForWhite, depthAtBeach));
+  // (White by the reef's breaking while it stands high for its water as it crossed the flat; then by the shore's.)
+  float shoreBrokeAgo = crestSinceBreaking(
+    sinceShoreBreaking(shoreBreakingDepth(shoreBreaker), depthAtBeach, speed), sinceCrest) - shoreBreaksLate(th, floor(turns), canPlunge);
+  float shoreStage = shoreStageOf(shoreBrokeAgo, lipFallSeconds(shoreBreaker));
+  float whiteWater = max(whiteWaterAt(broken, runsInHigh * gate, min(depthForWhite, depthAtBeach)),
+    broken * shoreWaveIsWhite(shoreStage, canPlunge));
 
   // The same for the swell's usual wave, by its breaking at this very point: it changes evenly from wave to wave.
   float usualBreakingDepth = breakingDepthOf(usualSize);
@@ -236,12 +242,12 @@ vec4 waveOfTrain(
   float usualBrokeAgo =
     sinceCrossing(sinceCrossings.x, sinceCrossings.y, sinceCrossings.z, sinceCrossings.w, usualBreakingDepth);
   float usualBroken = brokenAt(stageOf(usualBrokeAgo, lipFallSeconds(usualBreakerHeight)));
-  float usualWhiteHeight = min(whiteWaterHeight(usualBreakerHeight, usualBrokeAgo) * (1.0 + 0.6 * shoreBreak), carried);
+  float usualWhiteHeight = min(whiteWaterHeight(usualBreakerHeight, usualBrokeAgo), highestCarried(depthAtBeach));
   float usualHeight = mix(shoaledHeight(usualSize, depth, usualBreakerHeight), usualWhiteHeight, usualBroken) * gate;
 
   // Its shape.
   float halfLength = crestHalfLength(height, depth, wavelength);
-  float steepened = max(steepening * (1.0 - broken), shoreBreak);
+  float steepened = mix(steepening, steepeningAt(shoreStage), broken);
   float frontLength = frontLengthOf(halfLength, height, steepened, whiteWater);
   float backLength = backLengthOf(halfLength, height, steepened, whiteWater);
   float reaches = reachOfWave(turns);
@@ -256,16 +262,18 @@ vec4 waveOfTrain(
   float heaviness = uDebugMode < -0.5 ? heavinessHeld()
     : heavinessOf(surfSimilarity(shoalsIn, breakingDepth, breakerHeight, period), breakerHeight, th, floor(turns), variety);
   float shallowEnough = shallowEnoughFor(breakingDepth, depth);
-  float isShaped = canPlunge * followed * gate * shallowEnough * (abs(uDebugMode - 2.0) < 0.5 ? 0.0 : 1.0);
+  float mayBeShaped = canPlunge * gate * (abs(uDebugMode - 2.0) < 0.5 ? 0.0 : 1.0);
+  float isShaped = mayBeShaped * followed * shallowEnough;
   float plunging = smoothstep(0.5, 1.0, fallsClear(heaviness)) * isShaped;
   // (where its white goes down its own face, the water ahead stays clear until it is down)
   float isDown = mix(1.0, smoothstep(ROLLER_IS_DOWN.x, ROLLER_IS_DOWN.y, crestStage), isShaped * (1.0 - fallsClear(heaviness)));
 
   // The foam being made just here: on the front of white water and a little behind it; where a crest spills, from its
   // top down its front, but for a wave the breaker's mesh shapes, whose white is the mesh's to draw; and where a lip lands. (What lies on the water after is the foam picture's: foam-picture.ts.)
+  float breaksOnShore = broken * steepeningAt(shoreStage);
   float edgeOver = 0.5 * max(frontLength, FOAM_EDGE_AT_LEAST);
   float onItsFront = smoothstep(-1.9 * frontLength - edgeOver, -1.9 * frontLength + edgeOver, fromCrest)
-    * (1.0 - smoothstep(0.5 * height, 0.8 + 3.0 * height, fromCrest)) * mix(isDown, 1.0, smoothstep(-0.3, 0.2, fromCrest));
+    * (1.0 - smoothstep(0.5 * height, 0.8 + 3.0 * height * mix(1.0, SHORE_WAVE_LEAVES, breaksOnShore), fromCrest)) * mix(isDown, 1.0, smoothstep(-0.3, 0.2, fromCrest));
   float spills = smoothstep(-0.4, 0.8, crestStage);
   float crestFrontOver = 0.5 * max(0.8 * frontLength * spills + 0.05, FOAM_EDGE_AT_LEAST);
   float crestBackOver = 0.5 * max(0.3 + 0.9 * height, FOAM_EDGE_AT_LEAST);
@@ -289,8 +297,10 @@ vec4 waveOfTrain(
   vec4 theSurface = vec4(surface, withTurned(shareWithMetres(foam, height, NO_WAVE_SO_HIGH), turnedWhite, NO_WAVE_SO_HIGH), stands,
     shareWithMetres(whiteAsBore, fromCrest + 0.5 * ROUND_THE_CREST, ROUND_THE_CREST));
   vec4 theBreaking = vec4(crestStage, isShaped, height, heaviness);
+  float shoreHeaviness = uDebugMode < -0.5 ? heavinessHeld() : shoreHeavinessOf(th, floor(turns), variety);
+  vec4 theShoreBreaking = vec4(shoreStage, mayBeShaped * broken, height, shoreHeaviness);
   // (chosen by arithmetic, not by branching: docs/DEVICE_NOTES.md)
-  return mix(theSurface, theBreaking, step(0.5, part));
+  return mix(mix(theSurface, theBreaking, step(0.5, part)), theShoreBreaking, step(1.5, part));
 }
 
 // How much of the swell reaches a spot: it dies away over the last of the wave mesh, far out at sea

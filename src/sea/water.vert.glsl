@@ -58,7 +58,9 @@ void main() {
   #ifdef WATER_STANDS_STEEP
   vWaterAtRest = wp.xz;
   vec2 outwards = normalize(wp.xz);
-  vec4 crestPlace = crestPlaceAt(outwards, atan(wp.z, wp.x));
+  float towards = atan(wp.z, wp.x);
+  float onShore = 1.0 - step(islandR(towards) + SHORE_STRIP_WITHIN, length(wp.xz));
+  vec4 crestPlace = crestPlaceAt(outwards, towards, onShore);
   float behindCrest = length(wp.xz) - crestPlace.x;
   // (Left out only where the breaker's mesh is sure to be: that one goes on until there is hardly a crest to follow,
   // and the two lie on each other there. Where this one was left out as soon, a sliver of neither showed.)
@@ -66,7 +68,7 @@ void main() {
   // corner within the strip was left out nearly whole, and from the air, where triangles are 20 m wide, a dark wedge
   // of bare floor went round the reef with each wave.)
   float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
-  float insideStrip = min(behindCrest + STRIP_AHEAD, STRIP_BEHIND - behindCrest);
+  float insideStrip = min(behindCrest + ofBreak(STRIPS_AHEAD, onShore), ofBreak(STRIPS_BEHIND, onShore) - behindCrest);
   vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
   vMainBore = vec4(0.0);
   vOtherBore = vec4(0.0);

@@ -24,6 +24,7 @@ import {
   depthWhiteFeels,
   frontLengthOf,
   highestCarried,
+  offBeachWhereDeep,
   lipFallSeconds,
   fallsClear,
   heavinessOf,
@@ -33,7 +34,13 @@ import {
   secondsSinceCrest,
   shoaledHeight,
   shoalingSeconds,
-  shoreBreakAt,
+  shoreBreakerHeight,
+  shoreBreakingDepth,
+  shoreBreaksLate,
+  shoreStageOf,
+  shoreWaveHeight,
+  shoreWaveIsWhite,
+  sinceShoreBreaking,
   sinceCrossing,
   sizeOfWave,
   stageOf,
@@ -91,11 +98,6 @@ const CHANNELS = 4;
 // The wave mesh starts this far up the ocean beach. Inside it lie the land and the lagoon, whose
 // water is still: the far sea draws it.
 const WAVE_MESH_STARTS_UP_THE_BEACH = 9;
-
-// shore.glsl's beach: s metres off it the sea is 5((1 + s / 55)² - 1) deep. The model reads the
-// curve backwards, from the depth to how far off the beach a point is.
-const BEACH_CURVE_LENGTH = 55;
-const BEACH_CURVE_DEPTH = 5;
 
 // Where the crests of the two swells cross they stand up higher (waves.glsl).
 const CROSSING_STANDS = 0.3;
@@ -216,29 +218,35 @@ export function createWaveModel(
     const steepening = steepeningAt(crestStage);
     const broken = brokenAt(crestStage);
 
-    const shoreBreak = shoreBreakAt(depthAtBeach);
-    const carried = highestCarried(depthAtBeach);
-    const whiteHeight = Math.min(
-      whiteWaterHeight(breakerHeight, brokeAgo) * (1 + 1.6 * shoreBreak),
-      carried,
-    );
+    const runsInHigh = whiteWaterHeight(breakerHeight, brokeAgo);
+    const shoreBreaker = shoreBreakerHeight(runsInHigh, swell.canPlunge);
+    const whiteHeight = shoreWaveHeight(runsInHigh, shoreBreaker, depthAtBeach);
     const height = mix(shoaledHeight(waveSize, depth, breakerHeight), whiteHeight, broken) * gate;
-    const whiteWater = whiteWaterAt(broken, height, Math.min(depthForWhite, depthAtBeach));
+    const shoreBrokeAgo =
+      crestSinceBreaking(
+        sinceShoreBreaking(shoreBreakingDepth(shoreBreaker), depthAtBeach, speed),
+        sinceCrest,
+      ) - shoreBreaksLate(th, Math.floor(turns), swell.canPlunge);
+    const shoreStage = shoreStageOf(shoreBrokeAgo, lipFallSeconds(shoreBreaker));
+    const whiteWater = Math.max(
+      whiteWaterAt(broken, runsInHigh * gate, Math.min(depthForWhite, depthAtBeach)),
+      broken * shoreWaveIsWhite(shoreStage, swell.canPlunge),
+    );
 
     const usualBreakingDepth = breakingDepthOf(usualSize);
     const usualBreakerHeight = breakerHeightOf(usualBreakingDepth);
     const usualBrokeAgo = sinceCrossing(since0, since1, since2, since3, usualBreakingDepth);
     const usualBroken = brokenAt(stageOf(usualBrokeAgo, lipFallSeconds(usualBreakerHeight)));
     const usualWhiteHeight = Math.min(
-      whiteWaterHeight(usualBreakerHeight, usualBrokeAgo) * (1 + 0.6 * shoreBreak),
-      carried,
+      whiteWaterHeight(usualBreakerHeight, usualBrokeAgo),
+      highestCarried(depthAtBeach),
     );
     const usualHeight =
       mix(shoaledHeight(usualSize, depth, usualBreakerHeight), usualWhiteHeight, usualBroken) *
       gate;
 
     const halfLength = crestHalfLength(height, depth, wavelength);
-    const steepened = Math.max(steepening * (1 - broken), shoreBreak);
+    const steepened = mix(steepening, steepeningAt(shoreStage), broken);
     const frontLength = frontLengthOf(halfLength, height, steepened, whiteWater);
     const backLength = backLengthOf(halfLength, height, steepened, whiteWater);
     const reaches = reachOfWave(turns);
@@ -302,8 +310,7 @@ export function createWaveModel(
       }
 
       const ground = island.shoreHeight(x, z);
-      const offBeach =
-        BEACH_CURVE_LENGTH * (Math.sqrt(Math.max(1 - ground / BEACH_CURVE_DEPTH, 0.04)) - 1);
+      const offBeach = offBeachWhereDeep(-ground);
 
       // The sea floor at the waterline in this direction, which the swash goes by; then here.
       const waterlineX = Math.cos(th) * shoreline;

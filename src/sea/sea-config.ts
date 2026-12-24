@@ -35,6 +35,23 @@ export interface Swell {
   canPlunge: 0 | 1;
 }
 
+/** One of the breaker's strips (`seaConfig.breaker.strips`). */
+export interface BreakerStrip {
+  columnsApart: number;
+  reachFromLine: number;
+  levels: readonly { everyColumn: number; everyRow: number | readonly number[]; within: number }[];
+  cloudLevels: readonly { everyCluster: number; within: number }[];
+}
+
+/** How the crest is looked for about one of the lines the waves break on (`seaConfig.crestPicture.breaks`). */
+export interface CrestsOfBreak {
+  moments: number;
+  secondsBefore: number;
+  secondsAfter: number;
+  steadyFor: number;
+  lookedFor: { from: number; to: number };
+}
+
 // The rows of the breaker's strip that its coarser cuts keep. Its two ends are kept whole, the water ahead of the
 // foot (up to 10) and that behind the top (from 48): thinned there, a roller lost its lobes and white dashes
 // stood before its foot. Between them, on the face and the lip, two rows in three can go and nobody sees it.
@@ -165,27 +182,40 @@ export const seaConfig = {
     /** Dots across, one for each direction round the atoll: about a metre apart on the reef's edge. */
     directions: 2048,
     /**
-     * Dots down, one for each moment from `secondsBefore` the swell crosses the line its waves break
-     * on to `secondsAfter`. It must hold a wave for one and a half of the main swell's periods after
-     * that: the breaker's mesh follows it for the first half, and the cloud of its white water the
-     * rest of the way in.
-     */
-    moments: 280,
-    secondsBefore: 7,
-    secondsAfter: 17.5,
-    /**
-     * A direction in which the swell does not come steadily in, over this many seconds after it
+     * For each of the two lines the waves break on, the reef's and the shore's (crest-place.glsl):
+     *
+     * Dots down, one for each of its `moments` from `secondsBefore` the swell crosses the line to
+     * `secondsAfter`. On the reef it must hold a wave for one and a half of the main swell's periods
+     * after that: the breaker's mesh follows it for the first half, and the cloud of its white water
+     * the rest of the way in.
+     *
+     * A direction in which the swell does not come steadily in, for `steadyFor` seconds after it
      * crosses the line, has no crest the breaker's mesh could follow.
+     *
+     * The crest is looked for `from` so far outside the line `to` so far inside it (metres).
      */
-    steadyFor: 7,
+    breaks: {
+      reef: {
+        moments: 280,
+        secondsBefore: 7,
+        secondsAfter: 17.5,
+        steadyFor: 7,
+        lookedFor: { from: 60, to: 110 },
+      },
+      shore: {
+        moments: 92,
+        secondsBefore: 4.2,
+        secondsAfter: 5,
+        steadyFor: 3.2,
+        lookedFor: { from: 40, to: 20 },
+      },
+    },
     /**
      * The breaker's mesh lets go of a crest on the way to a direction in which there is none to
      * follow: from so many radians off it is not held at all, to so many, where it is held whole.
      */
     followedFrom: [0.04, 0.12],
-    /** The crest is looked for from so far outside that line to so far inside it, at steps this long (metres). */
-    lookedForFrom: 60,
-    lookedForTo: 110,
+    /** The crest is looked for at steps this long (metres). */
     lookedForEvery: 0.5,
   },
 
@@ -257,44 +287,63 @@ export const seaConfig = {
 
   /** The breaker's own mesh (breaker.ts). */
   breaker: {
-    /** Its columns are this far apart along the crest (metres). */
-    columnsApart: 0.4,
     /** It is cut into pieces of this many columns; a piece out of view is not drawn. */
     columnsInAPiece: 64,
     /** Rows across the strip, from ahead of the wave to behind it. */
     rows: 61,
     /**
-     * Each piece exists at several levels of detail, the finest first, shown while the eye is
+     * The cloud over its white water (surf-cloud.vert.glsl): a cluster of puffs at every so many of
+     * its columns, so many that lie on the roller and so many that the landing lip throws up; and
+     * further off at every so many of those.
+     */
+    cloud: { everyColumns: 3, rollers: 7, bursts: 7 },
+    /**
+     * There is a strip of it for each of the two lines the waves break on, with columns so far
+     * `columnsApart` along the crest (metres), which is never further than `reachFromLine` from the
+     * line.
+     *
+     * Each piece exists at several `levels` of detail, the finest first, shown while the eye is
      * within so many metres of it: every so many of its columns, and every so many of its rows or
      * those named. (The finest follows puffs of white water a stride across; with columns twice as
      * far apart they were peaks with straight sides. But no triangle should be smaller than a few
      * dots of the screen, for the card colours at least four dots for each.)
      */
-    levels: [
-      { everyColumn: 1, everyRow: 1, within: 20 },
-      { everyColumn: 1, everyRow: ROWS_ENDS_WHOLE, within: 45 },
-      { everyColumn: 2, everyRow: ROWS_ENDS_WHOLE, within: 80 },
-      { everyColumn: 4, everyRow: ROWS_FAR_OFF, within: 200 },
-      { everyColumn: 8, everyRow: ROWS_FAR_OFF, within: Infinity },
-    ],
-    /**
-     * The cloud over its white water (surf-cloud.vert.glsl): a cluster of puffs at every so many of
-     * its columns, so many that lie on the roller and so many that the landing lip throws up; and
-     * further off at every so many of those.
-     */
-    cloud: {
-      everyColumns: 3,
-      rollers: 7,
-      bursts: 7,
-      levels: [
-        { everyCluster: 1, within: 45 },
-        { everyCluster: 2, within: 80 },
-        { everyCluster: 4, within: 200 },
-        { everyCluster: 8, within: Infinity },
-      ],
-    },
-    /** The crest it draws is never further than this from the line the waves break on (metres). */
-    reachFromLine: 75,
+    strips: {
+      reef: {
+        columnsApart: 0.4,
+        reachFromLine: 75,
+        levels: [
+          { everyColumn: 1, everyRow: 1, within: 20 },
+          { everyColumn: 1, everyRow: ROWS_ENDS_WHOLE, within: 45 },
+          { everyColumn: 2, everyRow: ROWS_ENDS_WHOLE, within: 80 },
+          { everyColumn: 4, everyRow: ROWS_FAR_OFF, within: 200 },
+          { everyColumn: 8, everyRow: ROWS_FAR_OFF, within: Infinity },
+        ],
+        cloudLevels: [
+          { everyCluster: 1, within: 45 },
+          { everyCluster: 2, within: 80 },
+          { everyCluster: 4, within: 200 },
+          { everyCluster: 8, within: Infinity },
+        ],
+      },
+      shore: {
+        columnsApart: 0.2,
+        reachFromLine: 30,
+        levels: [
+          { everyColumn: 1, everyRow: 1, within: 9 },
+          { everyColumn: 1, everyRow: ROWS_ENDS_WHOLE, within: 20 },
+          { everyColumn: 2, everyRow: ROWS_ENDS_WHOLE, within: 40 },
+          { everyColumn: 4, everyRow: ROWS_FAR_OFF, within: 100 },
+          { everyColumn: 8, everyRow: ROWS_FAR_OFF, within: Infinity },
+        ],
+        cloudLevels: [
+          { everyCluster: 1, within: 20 },
+          { everyCluster: 2, within: 40 },
+          { everyCluster: 4, within: 100 },
+          { everyCluster: 8, within: Infinity },
+        ],
+      },
+    } satisfies Record<string, BreakerStrip>,
   },
 
   /**
@@ -313,6 +362,12 @@ export const seaConfig = {
    * (Where a wave really breaks is the sea floor's to say: sea-floor-pictures.ts.)
    */
   reefBreak: 150,
+
+  /**
+   * About where what is left of it breaks again, on the sand: metres off the beach. Where a wave
+   * really does is by its own height (wave-timing/wave-shape.glsl).
+   */
+  shoreBreak: 8,
 
   /** Out at sea a longer, slower swell that the reef's wave model does not carry: its height. */
   longSwell: 0.5,

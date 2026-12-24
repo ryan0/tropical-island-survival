@@ -211,7 +211,12 @@ uniforms.uBreakTimes.value = seaFloor.breaks;
 uniforms.uFloorHeight.value = createFloorHeightPicture(renderer);
 uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloorHeight.value);
 uniforms.uShoreRound.value = createShoreRoundPicture();
-const crests = createCrestPicture(seaFloor, breakLineFromCentre);
+const breakLines = {
+  reef: breakLineFromCentre,
+  shore: (direction: number) =>
+    island.radius(direction) + island.offshoreOfReef(seaConfig.shoreBreak, direction),
+};
+const crests = createCrestPicture(seaFloor, breakLines);
 uniforms.uCrests.value = crests.texture;
 uniforms.uBreakerShapes.value = createBreakerShapes().texture;
 uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
@@ -250,8 +255,8 @@ const breaker = createBreaker({
   createMaterial: waterMaterials.create,
   uniforms,
   breakerDefines: waterMaterials.breakerDefines,
-  crestFollowed: seaFloor.crestFollowed,
-  breakLineFromCentre,
+  breakLines,
+  crestFollowed: { reef: seaFloor.crestFollowed, shore: crests.shoreCrestFollowed },
   uBreakerShown: uniforms.uBreakerShown,
 });
 

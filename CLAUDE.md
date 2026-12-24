@@ -20,7 +20,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`). Along a crest
   a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), in any shape from soft to
   heavy by one number (`heavinessOf` in `timing.glsl`; 130), and the
-  sea's mesh leaves that strip out; the ripples on its face go with the water, up and out with the lip
+  sea's mesh leaves that strip out; the ocean's beaches have a second such strip at the shore's size, by the same shader (`onShore`; 139 to 142); the ripples on its face go with the water, up and out with the lip
   (`src/sea/breaker-shapes.ts`; `docs/DECISIONS.md`, 73); a cloud of puffs that end in drops stands on the white
   water and hangs along the lip's edge (`src/sea/surf-cloud.vert.glsl`), and both are lit by one picture of billows
   (`src/sea/billows.glsl`; 74 to 88, and `docs/ROADMAP.md` has what ties the wave to one swell); and the foam lying on the sea is a picture made each frame from the last one

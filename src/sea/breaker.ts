@@ -11,7 +11,8 @@ import {
 } from 'three';
 import { FULL_TURN, HALF_TURN, wrap } from '../core/maths';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
-import { seaConfig } from './sea-config';
+import type { BreakLines } from './crest-picture';
+import { seaConfig, type BreakerStrip } from './sea-config';
 import { waterConfig } from './water-config';
 import cloudFragmentShader from './surf-cloud.frag.glsl';
 import cloudVertexShader from './surf-cloud.vert.glsl';
@@ -19,7 +20,8 @@ import type { WaterSheet } from './water-materials';
 
 // The breaker's own mesh: a ribbon round the reef that keeps to the crest of the groundswell's
 // wave as it comes in, breaks and runs on, and is the sea along that strip: the sea's own mesh
-// leaves it out (crest-place.glsl). It has a lip with two sides (breaker.vert.glsl). It lies only
+// leaves it out (crest-place.glsl). It has a lip with two sides (breaker.vert.glsl). A second and
+// narrower one lies along the beach, where what is left of the wave breaks again. It lies only
 // along the stretches of reef on which there is one crest to follow (crest-rays.ts), whichever way
 // the swell comes from. It is cut into pieces, so that those out of view are not drawn, and each piece exists at several levels of detail, chosen by how near
 // it is to the eye.
@@ -37,10 +39,10 @@ export interface BreakerDependencies {
   /** The uniforms every shader shares, and the defines breaker-front.glsl needs: for the cloud. */
   uniforms: Record<string, IUniform>;
   breakerDefines: Readonly<Record<string, string>>;
-  /** How well it can follow a crest in a direction, 0 to 1 (crest-rays.ts). */
-  crestFollowed: (direction: number) => number;
-  /** How far from the atoll's centre the line its waves break on lies, in a direction. */
-  breakLineFromCentre: (direction: number) => number;
+  /** The lines its waves break on, on the reef and on the sand. */
+  breakLines: BreakLines;
+  /** How well it can follow a crest to each of them in a direction, 0 to 1 (crest-rays.ts). */
+  crestFollowed: Readonly<Record<keyof BreakLines, (direction: number) => number>>;
   /** Set to 1 while the mesh is drawn, and the sea leaves out its strip. */
   uBreakerShown: { value: number };
 }
@@ -62,6 +64,7 @@ interface Piece {
   /** Their shapes at each level of detail, the finest first. */
   shapes: readonly BufferGeometry[];
   cloudShapes: readonly BufferGeometry[];
+  ofStrip: BreakerStrip;
   /** Points along its stretch of the line the waves break on: it is as near as the nearest. */
   probes: readonly Vector3[];
 }
@@ -80,6 +83,10 @@ const PUFF_TRIANGLES = [0, 1, 2, 0, 2, 3];
 // roller this much (surf-cloud.vert.glsl).
 const BURSTS_NUMBERED_FROM = 2;
 const EARLIER_WAVE_NUMBERED_FROM = 4;
+// The rows of the strip along the shore are numbered from here, and its cloud's height is this one
+// (crest-place.glsl's `onShore`).
+const SHORE_ROWS_NUMBERED_FROM = 2;
+const CLOUD_ON_SHORE = 1;
 // Numbers that never fall into step with one another, for each puff's own.
 const GOLDEN_SHARE = 0.618034;
 
@@ -102,18 +109,26 @@ function shapeOf(
 function strip(
   directions: readonly number[],
   { everyColumn, everyRow }: { everyColumn: number; everyRow: number | readonly number[] },
+  isOnShore: boolean,
 ): BufferGeometry {
   const down = config.rows;
   const grid = gridWithWholeEdges({ across: directions.length, down, everyColumn, everyRow });
   const corners = grid.corners.map(({ column, row }) => ({
     direction: directions[column],
-    row: row / (down - 1),
+    row: row / (down - 1) + (isOnShore ? SHORE_ROWS_NUMBERED_FROM : 0),
   }));
   return shapeOf(corners, grid.triangleCorners);
 }
 
-/** The puffs of the cloud over a stretch of the crest: some for the roller and some for the burst at every step. */
-function cloudOf(directions: readonly number[], everyCluster: number): BufferGeometry {
+/**
+ * The puffs of the cloud over a stretch of the crest: some for the roller and some for the burst at every step.
+ * (On the shore there are none for an earlier wave: there it has run out before the next one comes.)
+ */
+function cloudOf(
+  directions: readonly number[],
+  everyCluster: number,
+  isOnShore: boolean,
+): BufferGeometry {
   const { everyColumns, rollers, bursts } = config.cloud;
   const places: number[] = [];
   const puffs: number[] = [];
@@ -121,7 +136,7 @@ function cloudOf(directions: readonly number[], everyCluster: number): BufferGeo
   let puff = 0;
   const add = (direction: number, number: number, own: number) => {
     for (const [across, up] of PUFF_CORNERS) {
-      places.push(Math.cos(direction), 0, Math.sin(direction));
+      places.push(Math.cos(direction), isOnShore ? CLOUD_ON_SHORE : 0, Math.sin(direction));
       puffs.push(across, up, number, own);
     }
     triangleCorners.push(...PUFF_TRIANGLES.map((corner) => corner + 4 * puff));
@@ -139,7 +154,7 @@ function cloudOf(directions: readonly number[], everyCluster: number): BufferGeo
       const which = rollers + i;
       add(placeOf(which), BURSTS_NUMBERED_FROM + (i + 0.5) / bursts, own(which));
     }
-    for (const numberedFrom of [EARLIER_WAVE_NUMBERED_FROM, 0]) {
+    for (const numberedFrom of isOnShore ? [0] : [EARLIER_WAVE_NUMBERED_FROM, 0]) {
       for (let i = 0; i < rollers; i++) {
         add(placeOf(i), numberedFrom + 1 - (i + 0.5) / rollers, own(i));
       }
@@ -157,12 +172,13 @@ function levelAt(distance: number, levels: readonly { within: number }[]): numbe
 }
 
 /**
- * The stretches of reef along which the swell has a crest to follow, each as the directions of its
- * columns, which are `columnsApart` metres apart along the line the waves break on.
+ * The stretches of reef, or of the shore, along which the swell has a crest to follow, each as the
+ * directions of its columns, `columnsApart` metres apart along the line the waves break on.
  */
 function stretchesFollowed(
   crestFollowed: (direction: number) => number,
   breakLineFromCentre: (direction: number) => number,
+  columnsApart: number,
 ): number[][] {
   const stretches: number[][] = [];
   let stretch: number[] = [];
@@ -177,7 +193,7 @@ function stretchesFollowed(
   while (direction < from + FULL_TURN) {
     if (crestFollowed(direction) > 0) stretch.push(direction);
     else endStretch();
-    direction += config.columnsApart / breakLineFromCentre(direction);
+    direction += columnsApart / breakLineFromCentre(direction);
   }
   // (Followed all the way round, it closes on itself.)
   if (stretch.length > 0 && crestFollowed(from) > 0) stretch.push(from + FULL_TURN);
@@ -195,14 +211,8 @@ function piecesOf(stretch: readonly number[]): number[][] {
 }
 
 export function createBreaker(dependencies: BreakerDependencies): Breaker {
-  const { scene, createMaterial, crestFollowed, breakLineFromCentre, uBreakerShown } = dependencies;
+  const { scene, createMaterial, crestFollowed, breakLines, uBreakerShown } = dependencies;
   const { uniforms, breakerDefines } = dependencies;
-  const stretches = stretchesFollowed(crestFollowed, breakLineFromCentre);
-
-  const onLine = (towards: number) =>
-    new Vector3(Math.cos(towards), 0, Math.sin(towards)).multiplyScalar(
-      breakLineFromCentre(towards),
-    );
   const material = createMaterial('breaker');
   const cloudMaterial = new ShaderMaterial({
     uniforms: { ...uniforms },
@@ -219,29 +229,52 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
   group.add(clouds);
   scene.add(group);
   const pieces: Piece[] = [];
-  for (const ofPiece of stretches.flatMap(piecesOf)) {
-    const ends = [ofPiece[0], ofPiece[ofPiece.length - 1]].map(onLine);
-    const middle = onLine(ofPiece[Math.floor(ofPiece.length / 2)]);
-    // The shader moves the piece's corners to the crest, which is never far from the line the
-    // waves break on: the piece is in view if a ball round its stretch of that line is.
-    const bounds = new Sphere(middle, middle.distanceTo(ends[0]) + config.reachFromLine);
-    const shapes = config.levels.map((level) => strip(ofPiece, level));
-    const cloudShapes = config.cloud.levels.map(({ everyCluster }) =>
-      cloudOf(ofPiece, everyCluster),
+  let columns = 0;
+  for (const where of ['reef', 'shore'] as const) {
+    const ofStrip = config.strips[where];
+    const isOnShore = where === 'shore';
+    const breakLineFromCentre = breakLines[where];
+    const onLine = (towards: number) =>
+      new Vector3(Math.cos(towards), 0, Math.sin(towards)).multiplyScalar(
+        breakLineFromCentre(towards),
+      );
+    const stretches = stretchesFollowed(
+      crestFollowed[where],
+      breakLineFromCentre,
+      ofStrip.columnsApart,
     );
-    for (const shape of [...shapes, ...cloudShapes]) shape.boundingSphere = bounds;
-    const mesh = new Mesh(shapes[0], material);
-    mesh.renderOrder = waterConfig.drawnBeforeLand.breaker;
-    const cloud = new Mesh(cloudShapes[0], cloudMaterial);
-    // After the sea and before the spray's own sprites, which are drawn at 7.
-    cloud.renderOrder = 6.5;
-    group.add(mesh);
-    clouds.add(cloud);
-    pieces.push({ mesh, cloud, shapes, cloudShapes, probes: [ends[0], middle, ends[1]] });
+    columns += stretches.flat().length;
+    for (const ofPiece of stretches.flatMap(piecesOf)) {
+      const ends = [ofPiece[0], ofPiece[ofPiece.length - 1]].map(onLine);
+      const middle = onLine(ofPiece[Math.floor(ofPiece.length / 2)]);
+      // The shader moves the piece's corners to the crest, which is never far from the line the
+      // waves break on: the piece is in view if a ball round its stretch of that line is.
+      const bounds = new Sphere(middle, middle.distanceTo(ends[0]) + ofStrip.reachFromLine);
+      const shapes = ofStrip.levels.map((level) => strip(ofPiece, level, isOnShore));
+      const cloudShapes = ofStrip.cloudLevels.map(({ everyCluster }) =>
+        cloudOf(ofPiece, everyCluster, isOnShore),
+      );
+      for (const shape of [...shapes, ...cloudShapes]) shape.boundingSphere = bounds;
+      const mesh = new Mesh(shapes[0], material);
+      mesh.renderOrder = waterConfig.drawnBeforeLand.breaker;
+      const cloud = new Mesh(cloudShapes[0], cloudMaterial);
+      // After the sea and before the spray's own sprites, which are drawn at 7.
+      cloud.renderOrder = 6.5;
+      group.add(mesh);
+      clouds.add(cloud);
+      pieces.push({
+        mesh,
+        cloud,
+        shapes,
+        cloudShapes,
+        ofStrip,
+        probes: [ends[0], middle, ends[1]],
+      });
+    }
   }
 
   return {
-    description: `${stretches.flat().length * config.rows} vertices in ${pieces.length} pieces, ${stretches.length} stretches of reef`,
+    description: `${columns * config.rows} vertices in ${pieces.length} pieces`,
     get isShown() {
       return group.visible;
     },
@@ -255,11 +288,11 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     },
 
     chooseDetail(eye) {
-      for (const { mesh, cloud, shapes, cloudShapes, probes } of pieces) {
+      for (const { mesh, cloud, shapes, cloudShapes, ofStrip, probes } of pieces) {
         let nearest = Infinity;
         for (const probe of probes) nearest = Math.min(nearest, eye.distanceTo(probe));
-        mesh.geometry = shapes[levelAt(nearest, config.levels)];
-        cloud.geometry = cloudShapes[levelAt(nearest, config.cloud.levels)];
+        mesh.geometry = shapes[levelAt(nearest, ofStrip.levels)];
+        cloud.geometry = cloudShapes[levelAt(nearest, ofStrip.cloudLevels)];
       }
     },
   };

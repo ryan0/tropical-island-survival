@@ -1,5 +1,5 @@
 import { FULL_TURN, smoothstep, wrap } from '../core/maths';
-import { seaConfig } from './sea-config';
+import { seaConfig, type CrestsOfBreak } from './sea-config';
 
 // The main swell looked at along rays: straight lines in to the atoll's centre, one for each of the
 // directions the crest picture has across (crest-picture.ts). Along most of them the swell arrives
@@ -7,13 +7,14 @@ import { seaConfig } from './sea-config';
 // round a mound or round the lee of the atoll from both sides. There the breaker's own mesh has no
 // crest to follow, and so no wave throws a lip.
 
-const { directions, secondsBefore, steadyFor, followedFrom } = seaConfig.crestPicture;
-const { lookedForFrom, lookedForTo, lookedForEvery } = seaConfig.crestPicture;
+const { directions, followedFrom, lookedForEvery } = seaConfig.crestPicture;
 // A swell whose arrival runs back by more than this many seconds, somewhere along a ray, has no one crest there.
 const RUNS_BACK = 0.02;
 
-/** Steps along a ray, from `lookedForFrom` metres outside the line the waves break on, inwards. */
-export const STEPS_ALONG_RAY = Math.round((lookedForFrom + lookedForTo) / lookedForEvery);
+/** Steps along a ray, from the furthest the crest is looked for outside the line the waves break on, inwards. */
+export function stepsAlongRay({ lookedFor }: CrestsOfBreak): number {
+  return Math.round((lookedFor.from + lookedFor.to) / lookedForEvery);
+}
 
 export type ArrivalAt = (x: number, z: number) => number;
 export type BreakLineFromCentre = (direction: number) => number;
@@ -31,15 +32,18 @@ export function followAlongRay(
   arrivalAt: ArrivalAt,
   direction: number,
   line: number,
+  crests: CrestsOfBreak,
   sinceLine: Float32Array,
 ): boolean {
+  const { secondsBefore, steadyFor, lookedFor } = crests;
   const outX = Math.cos(direction);
   const outZ = Math.sin(direction);
   const arrivalAtLine = arrivalAt(outX * line, outZ * line);
   let latest = -Infinity;
   let hasOneCrest = true;
-  for (let step = 0; step <= STEPS_ALONG_RAY; step++) {
-    const fromCentre = line + lookedForFrom - step * lookedForEvery;
+  const steps = stepsAlongRay(crests);
+  for (let step = 0; step <= steps; step++) {
+    const fromCentre = line + lookedFor.from - step * lookedForEvery;
     const since = arrivalAt(outX * fromCentre, outZ * fromCentre) - arrivalAtLine;
     // (Further in, among the gardens' mounds, it may run back: the breaker's mesh has let go by then.)
     const mustBeSteady = latest > -secondsBefore && latest < steadyFor;
@@ -57,12 +61,14 @@ export function followAlongRay(
 export function howWellFollowed(
   arrivalAt: ArrivalAt,
   breakLineFromCentre: BreakLineFromCentre,
+  crests: CrestsOfBreak,
 ): Float32Array {
-  const sinceLine = new Float32Array(STEPS_ALONG_RAY + 1);
+  const sinceLine = new Float32Array(stepsAlongRay(crests) + 1);
   const raysToLost = new Float32Array(directions).fill(directions);
   for (let ray = 0; ray < directions; ray++) {
     const direction = directionOfRay(ray);
-    if (!followAlongRay(arrivalAt, direction, breakLineFromCentre(direction), sinceLine)) {
+    const line = breakLineFromCentre(direction);
+    if (!followAlongRay(arrivalAt, direction, line, crests, sinceLine)) {
       raysToLost[ray] = 0;
     }
   }

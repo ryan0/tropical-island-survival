@@ -8,8 +8,14 @@ import {
   RGBAFormat,
 } from 'three';
 import { FULL_TURN, wrap } from '../core/maths';
-import { directionOfRay, followAlongRay, STEPS_ALONG_RAY } from './crest-rays';
-import { seaConfig } from './sea-config';
+import {
+  directionOfRay,
+  followAlongRay,
+  howWellFollowed,
+  stepsAlongRay,
+  type BreakLineFromCentre,
+} from './crest-rays';
+import { seaConfig, type CrestsOfBreak } from './sea-config';
 import type { SeaFloorPictures } from './sea-floor-pictures';
 
 // The crest picture: where the main swell's crest lies, for the breaker's own mesh, which has to
@@ -23,6 +29,10 @@ import type { SeaFloorPictures } from './sea-floor-pictures';
 // holds how far outside that line the crest then lies (red, metres: negative once it is inside),
 // the way the swell is travelling there (green and blue, of unit length), and whether there is
 // one answer at all (alpha, 1 or 0: crest-rays.ts).
+//
+// Below that is the same again for the line on which what is left of the waves breaks on the sand
+// (`seaConfig.shoreBreak`). There the alpha says how well the crest can be followed, 0 to 1; the
+// reef's is in the sea floor's picture.
 
 export interface CrestPicture {
   readonly texture: DataTexture;
@@ -32,26 +42,41 @@ export interface CrestPicture {
    * Metres, negative once the crest is inside the line; undefined where no crest can be found.
    */
   crestOutsideLine: (direction: number, time: number) => number | undefined;
+  /** How well the crest that breaks on the sand can be followed in a direction, 0 to 1. */
+  shoreCrestFollowed: (direction: number) => number;
 }
 
-const { directions, moments, secondsBefore, secondsAfter } = seaConfig.crestPicture;
-const { lookedForFrom, lookedForEvery } = seaConfig.crestPicture;
+/** How far from the atoll's centre the lines the waves break on lie, in a direction. */
+export type BreakLines = Readonly<
+  Record<keyof typeof seaConfig.crestPicture.breaks, BreakLineFromCentre>
+>;
+
+const { directions, lookedForEvery, breaks } = seaConfig.crestPicture;
 const { period } = seaConfig.swells[0];
 const CHANNELS = 4;
 // The swell's heading is its arrival's steepest way up, measured between points this far apart.
 const HEADING_MEASURED_OVER = 2;
 
 /**
- * @param breakLineFromCentre How far from the atoll's centre the line its waves break on lies, in a direction.
+ * Where the reef's part of the picture begins and ends down it, and then the shore's, as shares of its height:
+ * from the middle of the first row of dots to the middle of the last, so that neither is read into the other.
  */
-export function createCrestPicture(
-  seaFloor: SeaFloorPictures,
-  breakLineFromCentre: (direction: number) => number,
-): CrestPicture {
-  const { mainArrivalAt: arrivalAt } = seaFloor;
+export function crestBands(): number[] {
+  const { reef, shore } = breaks;
+  const rows = reef.moments + shore.moments;
+  return [0.5, reef.moments - 0.5, reef.moments + 0.5, rows - 0.5].map((row) => row / rows);
+}
+
+/** One line's part of the picture, and when the swell crosses that line in each of its directions. */
+function crestsAbout(
+  { mainArrivalAt: arrivalAt }: SeaFloorPictures,
+  breakLineFromCentre: BreakLineFromCentre,
+  crests: CrestsOfBreak,
+): { values: Float32Array; arrivalsAtLine: Float32Array } {
+  const { moments, secondsBefore, secondsAfter, lookedFor } = crests;
+  const steps = stepsAlongRay(crests);
   const values = new Float32Array(directions * moments * CHANNELS);
-  const sinceLine = new Float32Array(STEPS_ALONG_RAY + 1);
-  /** When the swell crosses the line its waves break on, in each of the picture's directions. */
+  const sinceLine = new Float32Array(steps + 1);
   const arrivalsAtLine = new Float32Array(directions);
 
   for (let column = 0; column < directions; column++) {
@@ -61,15 +86,15 @@ export function createCrestPicture(
     const line = breakLineFromCentre(direction);
     arrivalsAtLine[column] = arrivalAt(outX * line, outZ * line);
 
-    const hasOneCrest = followAlongRay(arrivalAt, direction, line, sinceLine);
+    const hasOneCrest = followAlongRay(arrivalAt, direction, line, crests, sinceLine);
     let step = 0;
     for (let row = 0; row < moments; row++) {
-      const moment = -secondsBefore + ((row + 0.5) / moments) * (secondsBefore + secondsAfter);
-      while (step < STEPS_ALONG_RAY - 1 && sinceLine[step + 1] < moment) step++;
+      const moment = -secondsBefore + (row / (moments - 1)) * (secondsBefore + secondsAfter);
+      while (step < steps - 1 && sinceLine[step + 1] < moment) step++;
       const within = sinceLine[step] <= moment && moment <= sinceLine[step + 1];
       const stride = sinceLine[step + 1] - sinceLine[step];
       const part = within && stride > 1e-6 ? (moment - sinceLine[step]) / stride : 0;
-      const outsideLine = lookedForFrom - (step + part) * lookedForEvery;
+      const outsideLine = lookedFor.from - (step + part) * lookedForEvery;
 
       const x = outX * (line + outsideLine);
       const z = outZ * (line + outsideLine);
@@ -86,23 +111,49 @@ export function createCrestPicture(
       values[dot + 3] = within && hasOneCrest ? 1 : 0;
     }
   }
+  return { values, arrivalsAtLine };
+}
+
+export function createCrestPicture(
+  seaFloor: SeaFloorPictures,
+  breakLines: BreakLines,
+): CrestPicture {
+  const { moments, secondsBefore, secondsAfter } = breaks.reef;
+  const { values: onReef, arrivalsAtLine } = crestsAbout(seaFloor, breakLines.reef, breaks.reef);
+  const { values: onShore } = crestsAbout(seaFloor, breakLines.shore, breaks.shore);
+  const followedOnShore = howWellFollowed(seaFloor.mainArrivalAt, breakLines.shore, breaks.shore);
+  for (let dot = 0; dot < onShore.length / CHANNELS; dot++) {
+    onShore[dot * CHANNELS + 3] *= followedOnShore[dot % directions];
+  }
+  const values = new Float32Array(onReef.length + onShore.length);
+  values.set(onReef);
+  values.set(onShore, onReef.length);
 
   const halves = new Uint16Array(values.length);
   for (let i = 0; i < values.length; i++) halves[i] = DataUtils.toHalfFloat(values[i]);
-  const texture = new DataTexture(halves, directions, moments, RGBAFormat, HalfFloatType);
+  const texture = new DataTexture(
+    halves,
+    directions,
+    values.length / CHANNELS / directions,
+    RGBAFormat,
+    HalfFloatType,
+  );
   // (round the atoll it joins up with itself)
   texture.wrapS = RepeatWrapping;
   texture.wrapT = ClampToEdgeWrapping;
   texture.minFilter = texture.magFilter = LinearFilter;
   texture.needsUpdate = true;
+  const columnOf = (direction: number) =>
+    wrap(Math.floor((direction / FULL_TURN + 0.5) * directions), directions);
   return {
     texture,
+    shoreCrestFollowed: (direction) => followedOnShore[columnOf(direction)],
     crestOutsideLine(direction, time) {
       // The dot for this direction and for the crest nearest the line now (breaker.vert.glsl).
-      const column = wrap(Math.floor((direction / FULL_TURN + 0.5) * directions), directions);
+      const column = columnOf(direction);
       const sinceCrossing = wrap(time - arrivalsAtLine[column] + period / 2, period) - period / 2;
-      const row = Math.floor(
-        ((sinceCrossing + secondsBefore) / (secondsBefore + secondsAfter)) * moments,
+      const row = Math.round(
+        ((sinceCrossing + secondsBefore) / (secondsBefore + secondsAfter)) * (moments - 1),
       );
       if (row < 0 || row >= moments) return undefined;
       const dot = (row * directions + column) * CHANNELS;

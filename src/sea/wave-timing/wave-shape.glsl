@@ -63,15 +63,66 @@ float whiteWaterHeight(float breakerHeight, float sinceBreaking) {
   return min(carriesOn + 0.75 * breakerHeight * exp(-max(sinceBreaking - 0.4, 0.0) / TUMBLES_DOWN_OVER), breakerHeight);
 }
 
-// The shore break: where the sand rises to the beach what is left of the wave stands up again, up to three times as
-// high as it crossed the flat, until the water is too shallow to carry it and it breaks on the sand. This is how far
-// that has gone: 0 out on the flat, 1 in the last metre or two.
-float shoreBreakAt(float depthAtBeach) {
-  return 1.0 - smoothstep(0.35, 1.3, depthAtBeach);
+// ---- The shore break ----
+
+// The wave that broke on the reef crosses the flat as a low green swell. Where the sand rises to the beach it stands up
+// again, to so many times that height and no higher than this (metres), and breaks once more, on the sand: a small wave
+// with a breaking of its own, told in stages as the reef's is. (It was the reef's bore still, and so was white from its
+// foot to its back wherever it stood: a bolster rolled up the beach.)
+// (The short waves the wind raises have little water behind them, and hardly grow.)
+const float SHORE_WAVE_GROWS = 1.8;
+const float SHORE_WINDSWELL_GROWS = 1.1;
+const float SHORE_WAVE_AT_MOST = 0.95;
+float shoreBreakerHeight(float runsInHigh, float canPlunge) {
+  return min((canPlunge > 0.5 ? SHORE_WAVE_GROWS : SHORE_WINDSWELL_GROWS) * runsInHigh, SHORE_WAVE_AT_MOST);
 }
-// The highest wave water that shallow can carry.
+// The highest wave water that shallow can carry; and the depth in which a wave so high breaks, which is the other way about.
+const float CARRIES_BY_DEPTH = 0.72;
+const float CARRIES_AT_LEAST = 0.04;
 float highestCarried(float depthAtBeach) {
-  return 0.72 * depthAtBeach + 0.04;
+  return CARRIES_BY_DEPTH * depthAtBeach + CARRIES_AT_LEAST;
+}
+float shoreBreakingDepth(float shoreBreaker) {
+  return max(shoreBreaker - CARRIES_AT_LEAST, 0.05) / CARRIES_BY_DEPTH;
+}
+// It grows to that over the last so many metres of depth before.
+const float SHORE_WAVE_GROWS_OVER = 0.9;
+float shoreWaveHeight(float runsInHigh, float shoreBreaker, float depthAtBeach) {
+  float breaksIn = shoreBreakingDepth(shoreBreaker);
+  float grown = 1.0 - smoothstep(breaksIn, breaksIn + SHORE_WAVE_GROWS_OVER, depthAtBeach);
+  return min(mix(runsInHigh, shoreBreaker, grown), highestCarried(depthAtBeach));
+}
+
+// shore.glsl's beach: s metres off it the sea is BEACH_CURVE_DEPTH * ((1 + s / BEACH_CURVE_LENGTH)^2 - 1) deep. The
+// waves read the curve backwards: how far off the beach it is so deep. (Both numbers are shore.glsl's: keep them the same.)
+const float BEACH_CURVE_LENGTH = 55.0;
+const float BEACH_CURVE_DEPTH = 5.0;
+float offBeachWhereDeep(float depth) {
+  return BEACH_CURVE_LENGTH * (sqrt(max(1.0 + depth / BEACH_CURVE_DEPTH, 0.04)) - 1.0);
+}
+
+// How many seconds ago a wave that breaks in water `breaksIn` deep did, on its way to where the beach is `depthAtBeach`
+// deep; `speed` is its own there. Negative: it has that long still to go.
+float sinceShoreBreaking(float breaksIn, float depthAtBeach, float speed) {
+  return (offBeachWhereDeep(breaksIn) - offBeachWhereDeep(depthAtBeach)) / speed;
+}
+
+// It does not go over all along at once: it starts in places a few metres apart, others with every wave, and spreads
+// from them. By how many seconds this wave breaks sooner or later in this direction than the depth has it.
+// (The wind's short waves are the more uneven: some of a crest is white before the rest, and some runs up the sand clear.)
+const float SHORE_WAVE_STARTS = 0.42;
+const float SHORE_WINDSWELL_STARTS = 1.5;
+float shoreBreaksLate(float th, float wavesGoneBy, float canPlunge) {
+  float starts = sin(th * 97.0 + wavesGoneBy * 4.3 + 1.7 * sin(th * 41.0 - wavesGoneBy * 1.9));
+  float unevenly = sin(th * 263.0 - wavesGoneBy * 2.7);
+  return (canPlunge > 0.5 ? SHORE_WAVE_STARTS : SHORE_WINDSWELL_STARTS) * (0.7 * starts + 0.3 * unevenly);
+}
+
+// How far it has turned white, 0 to 1, by the stage of that breaking: one that can throw a lip when that has landed, as on
+// the reef; the wind's short waves crumble, from the first and slowly.
+const float SHORE_WINDSWELL_WHITENS_IN = 2.6;
+float shoreWaveIsWhite(float shoreStage, float canPlunge) {
+  return canPlunge > 0.5 ? smoothstep(0.8, 1.7, shoreStage) : smoothstep(0.0, SHORE_WINDSWELL_WHITENS_IN, shoreStage);
 }
 
 // White water tumbles on for a while where the water deepens: it loses its height slowly. So of the depth it feels

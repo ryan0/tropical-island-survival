@@ -2,15 +2,26 @@
 // break on. The breaker's own mesh keeps to it (breaker.vert.glsl), and the sea's mesh leaves out the strip that the
 // breaker's draws (water.vert.glsl), so both must find the same crest: this is the one place that finds it.
 //
-// Needs the wave model (waves.glsl) and uTime; MAIN_SWELL_TOWARDS, MAIN_SWELL_PERIOD, MAIN_SWELL_VARIETY,
-// BREAK_LINE_ALONG, CREST_SECONDS_BEFORE and CREST_SECONDS_AFTER (water-materials.ts).
+// Its waves break twice, on the reef and, what is left of them, on the sand, and there is such a line, and a strip, for
+// each. `onShore` says which is asked for: 0 the reef's, 1 the shore's.
+//
+// Needs the wave model (waves.glsl) and uTime; MAIN_SWELL_TOWARDS, MAIN_SWELL_PERIOD, MAIN_SWELL_VARIETY; and
+// BREAK_LINES_ALONG, CREST_SECONDS_BEFORE, CREST_SECONDS_AFTER, each (the reef's, the shore's), and CREST_BANDS
+// (water-materials.ts).
 
 uniform sampler2D uCrests;    // where the main swell's crest lies (crest-picture.ts)
 
 // The strip round the crest that is the breaker's own mesh's to draw: so many metres ahead of the crest, towards the
 // shore, and so many behind it. Within it the sea's mesh leaves the sea out.
-const float STRIP_AHEAD = 9.0;
-const float STRIP_BEHIND = 11.0;
+const vec2 STRIPS_AHEAD = vec2(9.0, 4.5);
+const vec2 STRIPS_BEHIND = vec2(11.0, 4.5);
+// The shore's strip is never further off the beach than this, nor the reef's nearer.
+const float SHORE_STRIP_WITHIN = 30.0;
+// A wave on the shore is so much smaller than one on the reef: what is laid out in metres along it lies closer by this.
+const float SHORE_WAVE_SMALLER = 2.4;
+float ofBreak(vec2 ofReefAndShore, float onShore) {
+  return mix(ofReefAndShore.x, ofReefAndShore.y, onShore);
+}
 // Half the swell's period either side of the line the waves break on, the crest that is followed changes from one wave
 // to the next. How well it is held there, 0 to 1: it is let go over the last of that time, this share of it.
 const float CREST_LET_GO_OVER = 0.45;
@@ -22,7 +33,7 @@ const float HELD_TO_BE_DRAWN = 0.13;
 const float HELD_TO_BE_LEFT_OUT = 0.31;
 const vec2 HELD_TO_STAND = vec2(0.34, 0.95);
 
-// The picture is left over its last so many seconds.
+// The picture is come into over its first so many seconds, and left over its last.
 const float CREST_LEFT_OVER = 1.5;
 
 // The swell's crests gone by on the line its waves break on, whole and part, in this direction.
@@ -33,29 +44,34 @@ float turnsOnBreakLine(vec2 outwards, float lineFromCentre) {
   return (uTime - arrivalAtLine) / MAIN_SWELL_PERIOD + 0.5;
 }
 
-float breakLineFromCentre(float th) {
-  return islandR(th) + offshoreOfReef(BREAK_LINE_ALONG, th);
+float breakLineFromCentre(float th, float onShore) {
+  return islandR(th) + offshoreOfReef(ofBreak(BREAK_LINES_ALONG, onShore), th);
 }
 
 // The crest nearest that line (`wavesAgo` 0), or the one of the wave before it, which runs in as white water (1):
 // (how far from the atoll's centre it lies, in metres; the way the wave travels there, of unit length (x, z); whether
 // there is a crest there to be found, 0 to 1).
-vec4 crestOfWave(vec2 outwards, float th, float wavesAgo) {
-  float lineFromCentre = breakLineFromCentre(th);
+vec4 crestOfWave(vec2 outwards, float th, float wavesAgo, float onShore) {
+  float lineFromCentre = breakLineFromCentre(th, onShore);
   float turns = turnsOnBreakLine(outwards, lineFromCentre);
   float sinceCrossing = secondsSinceCrest(turns - wavesAgo, MAIN_SWELL_PERIOD, th, MAIN_SWELL_VARIETY)
     + wavesAgo * MAIN_SWELL_PERIOD;
-  float momentInPicture = (sinceCrossing + CREST_SECONDS_BEFORE) / (CREST_SECONDS_BEFORE + CREST_SECONDS_AFTER);
-  vec4 crest = texture2D(uCrests, vec2(th / FULL_TURN + 0.5, momentInPicture));
-  float followed = texture2D(uSeaFloor, outwards * lineFromCentre / SEA_PICTURE_SPAN + 0.5).w;
-  float isThere = crest.w * followed
-    * (1.0 - smoothstep(CREST_SECONDS_AFTER - CREST_LEFT_OVER, CREST_SECONDS_AFTER, sinceCrossing));
+  float before = ofBreak(CREST_SECONDS_BEFORE, onShore);
+  float after = ofBreak(CREST_SECONDS_AFTER, onShore);
+  float moment = clamp((sinceCrossing + before) / (before + after), 0.0, 1.0);
+  // (the two lie one below the other in the picture)
+  float inPicture = mix(ofBreak(CREST_BANDS.xz, onShore), ofBreak(CREST_BANDS.yw, onShore), moment);
+  vec4 crest = texture2D(uCrests, vec2(th / FULL_TURN + 0.5, inPicture));
+  // (how well the shore's can be followed is in the picture itself)
+  float followed = mix(texture2D(uSeaFloor, outwards * lineFromCentre / SEA_PICTURE_SPAN + 0.5).w, 1.0, onShore);
+  float isThere = crest.w * followed * smoothstep(-before, CREST_LEFT_OVER - before, sinceCrossing)
+    * (1.0 - smoothstep(after - CREST_LEFT_OVER, after, sinceCrossing));
   return vec4(lineFromCentre + crest.x, crest.yz / max(length(crest.yz), 1e-4), isThere);
 }
 
 // The crest the breaker's mesh keeps to: the same of the crest nearest the line, but at last how well it is held to,
 // 0 to 1.
-vec4 crestPlaceAt(vec2 outwards, float th) {
-  float beforeItChanges = 1.0 - abs(fract(turnsOnBreakLine(outwards, breakLineFromCentre(th))) - 0.5) * 2.0;
-  return crestOfWave(outwards, th, 0.0) * vec4(1.0, 1.0, 1.0, min(beforeItChanges / CREST_LET_GO_OVER, 1.0));
+vec4 crestPlaceAt(vec2 outwards, float th, float onShore) {
+  float beforeItChanges = 1.0 - abs(fract(turnsOnBreakLine(outwards, breakLineFromCentre(th, onShore))) - 0.5) * 2.0;
+  return crestOfWave(outwards, th, 0.0, onShore) * vec4(1.0, 1.0, 1.0, min(beforeItChanges / CREST_LET_GO_OVER, 1.0));
 }

@@ -7,8 +7,8 @@
 // RULES (docs/DEVICE_NOTES.md) as for waves.glsl.
 
 // (the stage of its breaking at its crest; how far the breaker's mesh may shape it, 0 to 1; its height from trough to
-// crest; how heavy it breaks, 0 to 1)
-vec4 breakingAt(vec2 p, float t) {
+// crest; how heavy it breaks, 0 to 1). `onShore` 1: of its second breaking, on the sand (crest-place.glsl).
+vec4 breakingAt(vec2 p, float t, float onShore) {
   float th = atan(p.y, p.x);
   float ground = shoreH(p.x, p.y);
   float offBeach = offBeachOf(ground);
@@ -18,5 +18,5 @@ vec4 breakingAt(vec2 p, float t) {
     * alongShoreSwing(th, t, MAIN_SWELL_VARIETY);
   float turns = (t - dot(p, MAIN_SWELL_TOWARDS) / OPEN_SEA_SPEED - seaFloor.x) / MAIN_SWELL_PERIOD + 0.5;
   return waveOfTrain(turns, fullSize, MAIN_SWELL_PERIOD, MAIN_SWELL_VARIETY, MAIN_SWELL_CAN_PLUNGE, seaFloor.w, th,
-    seaFloor.z, seaFloor.z, sinceCrossings, siteAt(seaFloor.z, ground, offBeach), THE_BREAKING);
+    seaFloor.z, seaFloor.z, sinceCrossings, siteAt(seaFloor.z, ground, offBeach), mix(THE_BREAKING, THE_SHORE_BREAKING, onShore));
 }

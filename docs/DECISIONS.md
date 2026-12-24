@@ -885,3 +885,19 @@ the git tag `build-78`.
 138. **White water has the light and shade that photographs measure** (23 December 2026; `docs/LOOK.md`, "White water, measured"). Ours was half as varied as
     the real thing and never dark enough. The variety is now in the cloud, whose puffs stand in clumps of light and shade; the same change made to the solid mass under it did nothing that
     could be seen, for the cloud covers it. And the foam left lying behind a wave is never quite opaque (`LYING_FOAM_AT_MOST`), so that its lace shows at once.
+139. **The shore break is a breaking of its own, drawn by the reef's strip at the shore's size** (23 December 2026; `onShore` in `crest-place.glsl`, `strips` in
+    `sea-config.ts`). Ryan: "our smaller wave breaking on shore are technically just a smaller version of the larger and they too at times should curl/barrel".
+    It was a ramp of white painted dot by dot on the sea's mesh. Now a second mesh of the same shader follows the crest along the ocean's beaches, 9 m deep
+    where the reef's is 20, with its columns 20 cm apart; everything in the shader that is a length goes by the wave's height or by `ofBreak`, reef or shore.
+    The wave has a second stage of breaking, from where it meets water too shallow for it (`shoreStageOf`), and a heaviness of its own, softer than the reef's with more chance in it
+    (`shoreHeavinessOf`): mostly it crumbles or folds, and now and then throws a small barrel. *First* only the colouring of the old ramp was changed: it stayed a white bolster.
+140. **The wind's short waves come ashore as a hand's height of torn white** (23 December 2026; `SHORE_WINDSWELL_...` in `wave-shape.glsl`, `SMALL_BORE_...` in
+    `water.frag.glsl`). They hardly grow over the shallows, whiten in patches along the crest, and have lumps half the size. Every width in the shader of a bore was made for a wave
+    a metre high: on these it was a slug, two metres of white, ending in a block. *What is drawn at another size is gone through length by length.*
+141. **The sea under the sand is not coloured** (23 December 2026; `LAND_COVERS_FROM` in `water.frag.glsl`). Both the sea's mesh and the shore's strip reach some metres up the beach, under
+    the sand, which is drawn after them and hides them: to an eye on the beach, up to half the screen was coloured as water and never seen. The new strip had cost a quarter
+    of the frame there, and fewer triangles, fewer pieces and a narrower strip each saved nothing; colouring the strip in one flat colour showed at once where it went. With what
+    lies under the sand left out, the view out from the beach costs what it did before the shore had a strip, and the view down at one's feet less.
+    Along the beach it costs this card 9 in a hundred more between waves, and a quarter more for the two seconds that one breaks at one's feet.
+142. **Until a lip is thrown, its rows are lit as the sea is** (23 December 2026; `facesOut` in `breaker.vert.glsl`). They stand together at the crest as a rim a finger high,
+    and it faced the eye and mirrored dark water: a pencil line along the crest, which looked like a crack in the mesh and was none.

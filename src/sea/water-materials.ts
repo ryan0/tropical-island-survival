@@ -5,6 +5,7 @@ import { reefConfig } from '../world/reef/reef-config';
 import { breakerPath, breakerShapesOnScale } from './breaker-shapes';
 import breakerVertexShader from './breaker.vert.glsl';
 import bandVertexShader from './lagoon-shore-band.vert.glsl';
+import { crestBands } from './crest-picture';
 import { foamPictureDefines } from './foam-picture';
 import { GENTLE_FLOOR_SPAN } from './gentle-floor-picture';
 import { seaConfig } from './sea-config';
@@ -129,6 +130,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   const { uniforms, windDirection } = dependencies;
   const meshRows = waterConfig.waveMesh.rows;
   const [mainSwell] = seaConfig.swells;
+  const { reef: crestsOnReef, shore: crestsOnShore } = seaConfig.crestPicture.breaks;
   const waveDefines = {
     SWELLS: swellsDefine(),
     MAIN_SWELL_TOWARDS: glslVec2(...mainSwell.towards),
@@ -136,9 +138,10 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     MAIN_SWELL_SIZE: glslFloat(mainSwell.size),
     MAIN_SWELL_VARIETY: glslFloat(mainSwell.variety),
     MAIN_SWELL_CAN_PLUNGE: glslFloat(mainSwell.canPlunge),
-    BREAK_LINE_ALONG: glslFloat(seaConfig.reefBreak),
-    CREST_SECONDS_BEFORE: glslFloat(seaConfig.crestPicture.secondsBefore),
-    CREST_SECONDS_AFTER: glslFloat(seaConfig.crestPicture.secondsAfter),
+    BREAK_LINES_ALONG: glslVec2(seaConfig.reefBreak, seaConfig.shoreBreak),
+    CREST_SECONDS_BEFORE: glslVec2(crestsOnReef.secondsBefore, crestsOnShore.secondsBefore),
+    CREST_SECONDS_AFTER: glslVec2(crestsOnReef.secondsAfter, crestsOnShore.secondsAfter),
+    CREST_BANDS: `vec4(${crestBands().map(glslFloat).join(',')})`,
     SEA_PICTURE_SPAN: glslFloat(seaConfig.floorPicture.span),
     FLOOR_HEIGHT_SPAN: glslFloat(seaConfig.floorHeightPicture.span),
     SHORE_ROUND_FROM: glslFloat(seaConfig.shoreRoundPicture.radiusKeptFrom),

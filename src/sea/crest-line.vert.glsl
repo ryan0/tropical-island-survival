@@ -25,7 +25,7 @@ const float ABOVE_THE_WATER = 0.12;
 void main() {
   vec2 outwards = position.xz;
   float th = atan(outwards.y, outwards.x);
-  vec4 crest = crestPlaceAt(outwards, th);
+  vec4 crest = crestPlaceAt(outwards, th, 0.0);
 
   // The strip lies across the crest, along the way the swell is travelling.
   vec2 p = outwards * crest.x + crest.yz * position.y * HALF_WIDTH;

@@ -149,10 +149,18 @@ float lipFallSeconds(float breakerHeight) {
 const float SECONDS_A_STAGE_BEFORE = 1.7;
 const float SECONDS_A_STAGE_AFTER = 1.2;
 float secondsAStageAfter() { return SECONDS_A_STAGE_AFTER; }
+float stageBy(float sinceBreaking, float lipFall, float before, float after) {
+  return min(sinceBreaking, 0.0) / before + clamp(sinceBreaking, 0.0, lipFall) / lipFall
+    + max(sinceBreaking - lipFall, 0.0) / after;
+}
 float stageOf(float sinceBreaking, float lipFall) {
-  return min(sinceBreaking, 0.0) / SECONDS_A_STAGE_BEFORE
-    + clamp(sinceBreaking, 0.0, lipFall) / lipFall
-    + max(sinceBreaking - lipFall, 0.0) / SECONDS_A_STAGE_AFTER;
+  return stageBy(sinceBreaking, lipFall, SECONDS_A_STAGE_BEFORE, SECONDS_A_STAGE_AFTER);
+}
+// (The small wave that breaks on the sand is as much quicker about it as small things fall sooner.)
+const float SHORE_SECONDS_A_STAGE_BEFORE = 1.0;
+const float SHORE_SECONDS_A_STAGE_AFTER = 0.80;
+float shoreStageOf(float sinceBreaking, float lipFall) {
+  return stageBy(sinceBreaking, lipFall, SHORE_SECONDS_A_STAGE_BEFORE, SHORE_SECONDS_A_STAGE_AFTER);
 }
 
 // A wave that crumbles does not go white all along its crest at once: it starts in places and spreads from them. This is
@@ -214,13 +222,23 @@ const float SMALL_WAVES_SOFTER = 0.14;
 // 36 m long and 13, which lie elsewhere for the next: by up to so much either way.
 const float CHANCE_BY_WAVE = 0.20;
 const float CHANCE_ALONG_CREST = 0.22;
-float heavinessOf(float similarity, float breakerHeight, float th, float wavesGoneBy, float variety) {
-  float byFloor = HEAVIER_BY_DOUBLING * log2(max(similarity, 0.05) / SOFT_BELOW);
-  float small = SMALL_WAVES_SOFTER * (1.0 - smoothstep(0.5, 1.5, breakerHeight));
+float heavierByChance(float th, float wavesGoneBy, float variety) {
   float ofThisWave = 0.6 * sin(wavesGoneBy * 2.4 + variety) + 0.4 * sin(wavesGoneBy * 5.3 + 1.7);
   float ofThisStretch = 0.65 * sin(th * 47.0 + wavesGoneBy * 2.9 + 1.3 * sin(th * 19.0 - wavesGoneBy * 1.1))
     + 0.35 * sin(th * 127.0 - wavesGoneBy * 4.1);
-  return clamp(byFloor - small + CHANCE_BY_WAVE * ofThisWave + CHANCE_ALONG_CREST * ofThisStretch, 0.0, 1.0);
+  return CHANCE_BY_WAVE * ofThisWave + CHANCE_ALONG_CREST * ofThisStretch;
+}
+float heavinessOf(float similarity, float breakerHeight, float th, float wavesGoneBy, float variety) {
+  float byFloor = HEAVIER_BY_DOUBLING * log2(max(similarity, 0.05) / SOFT_BELOW);
+  float small = SMALL_WAVES_SOFTER * (1.0 - smoothstep(0.5, 1.5, breakerHeight));
+  return clamp(byFloor - small + heavierByChance(th, wavesGoneBy, variety), 0.0, 1.0);
+}
+// The small wave that breaks on the sand is mostly a soft one, and curls over here and there: chance has more of a say in
+// it, for the sand lies steeper here than there, and the last wave runs back under it or does not.
+const float SHORE_WAVE_WEIGHS = 0.27;
+const float SHORE_CHANCE = 1.35;
+float shoreHeavinessOf(float th, float wavesGoneBy, float variety) {
+  return clamp(SHORE_WAVE_WEIGHS + SHORE_CHANCE * heavierByChance(th, wavesGoneBy, variety), 0.0, 1.0);
 }
 
 // How much of a lip a wave so heavy throws, 0 to 1; and whether it falls clear, to the foot of the wave (1), or its

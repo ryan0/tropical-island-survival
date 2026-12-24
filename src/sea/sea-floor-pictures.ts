@@ -463,7 +463,11 @@ export function createSeaFloorPictures(
   const secondArrival = arrivalTimes(depth, secondSwell.towards, openSeaSpeed, breakLineFromCentre);
   const breakValues = timesSinceCrossing(depth, mainArrival);
   const mainArrivalAt = readBetweenDots(mainArrival);
-  const followed = howWellFollowed(mainArrivalAt, breakLineFromCentre);
+  const followed = howWellFollowed(
+    mainArrivalAt,
+    breakLineFromCentre,
+    seaConfig.crestPicture.breaks.reef,
+  );
   const crestFollowed = (direction: number) =>
     followed[wrap(Math.floor((direction / FULL_TURN + 0.5) * followed.length), followed.length)];
 

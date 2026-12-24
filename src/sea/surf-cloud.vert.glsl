@@ -13,7 +13,8 @@
 // roller's puffs twice, for the wave at the reef and for the one before it (from EARLIER_WAVES_FROM up): as the one
 // becomes the other each puff of the first is where its twin of the second takes over.
 //
-// position: (x, z) is the unit vector outwards from the atoll's centre, y nothing. aPuff: (the corner's place on the
+// position: (x, z) is the unit vector outwards from the atoll's centre, y whether the wave breaks on the reef (0) or on
+// the sand (1: crest-place.glsl). aPuff: (the corner's place on the
 // puff, -1 to 1 across and up; the puff's number, evenly from 0 to 1 over its kind, the bursts' one more; a number of
 // its own, 0 to 1).
 // Needs what breaker.vert.glsl needs of the wave (waves, crest-place, breaker-state, breaker-front).
@@ -89,9 +90,9 @@ const float PUFFS_UNDER_LIP = 0.40;
 // that only thinned with it were left hanging before it, a ladder of white bars on clear water.)
 const vec2 ROLLERS_STAND_ON_WHITE = vec2(0.50, 0.95);
 // On a low bore they are no narrower than this many metres either side, or there would be gaps between them.
-const float ROLLER_WIDE_AT_LEAST = 0.75;
-// (nor lower than so many)
-const float ROLLER_HIGH_AT_LEAST = 0.20;
+const vec2 ROLLERS_WIDE_AT_LEAST = vec2(0.75, 0.24);
+// (nor lower than so many; both on the reef, and on the shore)
+const vec2 ROLLERS_HIGH_AT_LEAST = vec2(0.20, 0.07);
 // A wave this low is too thin to stand in its own shade, and one this high does.
 const vec2 SHADES_ITSELF_FROM = vec2(0.4, 1.3);
 // The burst: thrown up between these stages of the wave's breaking (a stage after the landing is 1.2 s), it goes up at
@@ -132,6 +133,8 @@ const float MIST_THICK = 0.17;
 const float MIST_WIDE = 2.4;
 const float MIST_IS_DROPS = 0.8;
 const float SOFT_WAVES_MIST = 0.5;
+// (A wave as high as a knee has next to none: there it was patches of dots over the clear water behind.)
+const float SHORE_MIST = 0.25;
 // The picture (surf-puffs.ts): so many puffs side by side, the first of them billows, the rest thrown up from a point at
 // their foot. So many of the burst's puffs are of those.
 const float PUFFS_IN_PICTURE = 8.0;
@@ -143,6 +146,8 @@ const float PUFFS_TURN = 0.45;
 const vec4 SKY_LIGHTS_FROM = vec4(0.45, 0.10, 0.10, 0.25);
 // Near the eye a puff is gone: one an arm's length away is a wall.
 const vec2 PUFFS_FADE = vec2(1.5, 6.0);
+// (the small ones on the shore, so much nearer)
+const float SHORE_PUFFS_NEARER = 0.4;
 
 // One of a puff's own numbers, 0 to 1, from the one it was given.
 float ownNumber(float own, float which) {
@@ -152,17 +157,19 @@ float ownNumber(float own, float which) {
 void main() {
   vec2 outwards = position.xz;
   float th = atan(outwards.y, outwards.x);
+  float onShore = position.y;
   float wavesAgo = step(EARLIER_WAVES_FROM, aPuff.z);
   float isBurst = step(BURSTS_FROM, aPuff.z) - wavesAgo;
   float number = aPuff.z - 2.0 * isBurst - 4.0 * wavesAgo;
   float own = aPuff.w;
 
-  vec4 crestPlace = crestOfWave(outwards, th, wavesAgo);
-  float held = (1.0 - wavesAgo) * crestPlaceAt(outwards, th).w;
+  vec4 crestPlace = crestOfWave(outwards, th, wavesAgo, onShore);
+  float held = (1.0 - wavesAgo) * crestPlaceAt(outwards, th, onShore).w;
   vec2 heading = crestPlace.yz;
   vec2 crestPoint = outwards * crestPlace.x;
-  vec4 breaking = breakingAt(crestPoint, uTime);
-  float alongCrest = th * crestPlace.x;
+  vec4 breaking = breakingAt(crestPoint, uTime, onShore);
+  float smaller = 1.0 / mix(1.0, SHORE_WAVE_SMALLER, onShore);
+  float alongCrest = th * crestPlace.x / smaller;
   float heaviness = heavinessHere(breaking.w, heading);
   float clear = fallsClear(heaviness);
   // (as the mesh has it, which breaks a little sooner here than there: by the whole wave's stage the burst was before the lip)
@@ -196,7 +203,7 @@ void main() {
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
   float depthThere = depthForWhiteAt(crestPoint, texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z);
-  float howWhite = whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere);
+  float howWhite = mix(whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere), shoreWaveIsWhite(crestStage, MAIN_SWELL_CAN_PLUNGE), onShore);
   float ofWhiteWater = howWhite * smoothstep(ROLLERS_STAND_ON_WHITE.x, ROLLERS_STAND_ON_WHITE.y, howWhite)
     * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;
   float rollerRadius = mix(ROLLER_RADIUS.x, ROLLER_RADIUS.y, ownNumber(ownNow, 2.0) * ownNumber(ownNow, 2.0)) * (0.75 + 0.5 * ofLife);
@@ -238,7 +245,7 @@ void main() {
     * mix(BURST_SWELLS.x, 1.0, smoothstep(0.0, BURST_SWELLS.y, since));
   vec2 lipLands = frontPoint(LIP_TIP, 1.0, heaviness).xy;
   float burstAhead = mix(lipLands.x + BURST_BEYOND_LIP, BURST_DRIFTS_TO, ageOfBurst) + BURST_SCATTERS * (ownNumber(own, 6.0) - 0.5);
-  vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight + WIND_BLOWS * uWind * BURST_BLOWN * since * since;
+  vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight + WIND_BLOWS * uWind * BURST_BLOWN * smaller * since * since;
   float footLevel = crestLevel - waveHeight;
   float burstHeight = footLevel + (lipLands.y + 0.5 * burstRadius + max(upBy, 0.0)) * waveHeight;
   float burstThick = stoodUp * clear * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst));
@@ -249,10 +256,10 @@ void main() {
   float mistsAge = ofMistsLife * MIST_LASTS;
   float mistUp = clump * mix(MIST_RISES.x, MIST_RISES.y, higher * higher) * mistsAge - MIST_FALLS * mistsAge * mistsAge;
   float mistRadius = mix(MIST_RADIUS.x, MIST_RADIUS.y, sqrt(ofMistsLife)) * (0.6 + 0.8 * ownSize);
-  vec2 mistPlace = crestPoint - heading * mix(MIST_LEFT_BEHIND.x, MIST_LEFT_BEHIND.y, ownNumber(own, 6.0)) * mistsAge
-    + WIND_BLOWS * uWind * BURST_BLOWN * mistsAge * mistsAge;
+  vec2 mistPlace = crestPoint - heading * mix(MIST_LEFT_BEHIND.x, MIST_LEFT_BEHIND.y, ownNumber(own, 6.0)) * smaller * mistsAge
+    + WIND_BLOWS * uWind * BURST_BLOWN * smaller * mistsAge * mistsAge;
   float mistHeight = crestLevel + (mistUp - 0.1 * mistRadius) * waveHeight;
-  float mistThick = MIST_THICK * breaking.y * isHeld * mix(SOFT_WAVES_MIST, 1.0, throwsLip(heaviness))
+  float mistThick = MIST_THICK * mix(1.0, SHORE_MIST, onShore) * breaking.y * isHeld * mix(SOFT_WAVES_MIST, 1.0, throwsLip(heaviness))
     * smoothstep(0.0, 0.08, ofMistsLife) * (1.0 - smoothstep(0.35, 1.0, ofMistsLife)) * mix(0.35, 1.5, ownNumber(own, 13.0));
   burstPlace = mix(burstPlace, mistPlace, isMist);
   burstHeight = mix(burstHeight, mistHeight, isMist);
@@ -263,7 +270,7 @@ void main() {
   vec2 p = mix(rollerPlace, burstPlace, isBurst);
   float height = mix(rollerHeight, burstHeight, isBurst);
   float radius = max(mix(rollerRadius, burstRadius, isBurst) * waveHeight,
-    (1.0 - isBurst) * mix(ROLLER_HIGH_AT_LEAST, FROTH_AT_LEAST, isFroth));
+    (1.0 - isBurst) * mix(ofBreak(ROLLERS_HIGH_AT_LEAST, onShore), FROTH_AT_LEAST, isFroth));
   // (scattered along the crest, too)
   vec2 along = vec2(-heading.y, heading.x);
   p += along * (ownNumber(own, 7.0) - 0.5) * waveHeight * 0.8 * (1.0 - isFroth);
@@ -277,7 +284,7 @@ void main() {
   vec3 middle = isWithinLimit > 0.5 ? rest + limited : rest;
 
   float thick = mix(rollerThick, burstThick, isBurst) * isWithinLimit
-    * smoothstep(PUFFS_FADE.x, PUFFS_FADE.y, distance(cameraPosition, middle));
+    * smoothstep(PUFFS_FADE.x, PUFFS_FADE.y, distance(cameraPosition, middle) / mix(1.0, SHORE_PUFFS_NEARER, onShore));
   // (one that cannot be seen is drawn as a point, which costs nothing)
   float size = radius * step(0.004, thick);
   vec4 inView = viewMatrix * vec4(middle, 1.0);
@@ -289,7 +296,7 @@ void main() {
   float mirrored = ownNumber(own, 10.0) < 0.5 ? -1.0 : 1.0;
   vec2 turnedBy = vec2(cos(turned), sin(turned));
   vec2 corner = vec2(aPuff.x * turnedBy.x - aPuff.y * turnedBy.y, aPuff.x * turnedBy.y + aPuff.y * turnedBy.x);
-  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE, isFroth), (1.0 - isBurst) * (1.0 - isFroth) * ROLLER_WIDE_AT_LEAST * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
+  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE, isFroth), (1.0 - isBurst) * (1.0 - isFroth) * ofBreak(ROLLERS_WIDE_AT_LEAST, onShore) * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
   // (It is wide along the crest, whichever way that runs on the screen. Drawn out level, a low bore that came towards the
   // eye, or was seen from above, was combed across with long white strokes.)
   vec3 crestInView = (viewMatrix * vec4(along.x, 0.0, along.y, 0.0)).xyz;

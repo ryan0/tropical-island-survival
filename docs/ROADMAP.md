@@ -12,7 +12,7 @@ water's surface*: done, "looking great both on phone and browser". Then speed, w
 at about 40 looking out to sea: a first pass is in ("The sea's surface, and speed", at the end of "The breaking wave, rebuilt").
 (3) *The details of the water*, in his words "where the water meets the shore, water behind the reef, details of the
 foam/mist etc". The ocean's beach is done and he likes it ("The waves on the shore", at the end of "The breaking wave, rebuilt"), and
-the shallows have the photographs' colour (`DECISIONS.md`, 124). Left: a shape of its own for the shore break on the sheltered side, foam and mist.
+the shallows have the photographs' colour (`DECISIONS.md`, 124), and the shore break has a breaking of its own, from soft to a small barrel (139 to 142).
 Speed's second pass is in (120 to 122), and the phone has read it: "much smoother", 45 to 60 looking out, 30 to 40 looking at the island. So a third
 pass went to the island (126 to 129; the evening of 23 December): this machine's card takes 23 in a hundred less looking inland from the beach, 32 less looking
 back from the water, 30 to 48 less with the screen held sideways, and the program a quarter to a third less.
@@ -21,11 +21,12 @@ the end of "The breaking wave, rebuilt"), with two faults he saw on the way mend
 
 **What to do first:** (1) *his five rough readings on the phone again* (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", its last table), and how long the start
 now takes there. (2) *Breaking waves of every shape*: his eye on the reef's (the debug panel's `waves: soft` to `waves: heavy` hold each shape), then the white water and the sound by the
-same number, then the shore. (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
+same number. The reef's shapes were gone through against his photographs of the evening of 23 December (133 to 138), from the side and from behind as well, and the shore's
+waves built after them (139 to 142). (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
 horizontally as well possibly"): the controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 times on this card.
 
 *What is left of speed on the island, in order:* the turf far off (33 thousand triangles looking inland, out to 192 m); the palms' fronds beyond 75 m (40 thousand); the wave
-mesh's finest tiles, drawn at the shore whether or not a wave runs there (38 to 60 thousand); plants before the sea when the eye is among the trees (129); and leaves
+mesh's finest tiles at the shore (half as many rows there since 139, for the strip has the wave's front); plants before the sea when the eye is among the trees (129); and leaves
 drawn for their depth first, which only the phone can judge.
 
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
