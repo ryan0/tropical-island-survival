@@ -13,6 +13,9 @@ const float BILLOWS_SPAN = 8.7;
 const float BILLOWS_TRUE_AT = BILLOWS_SPAN * BILLOWS_ROUND;
 // They roll down the wave's front as it goes, so many metres a second.
 const float BILLOWS_ROLL = 1.5;
+// On the shore, where the waves are so much smaller, the whole picture is so many times as small (a whole number: it has no
+// seam round the atoll).
+const float SHORE_LUMPS_FINER = 2.0;
 
 // On a bore they are drawn out down its front, which falls: its metres ahead of the crest count for so much less there.
 const float BORE_BILLOWS_DOWN_FRONT = 0.9;

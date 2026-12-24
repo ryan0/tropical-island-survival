@@ -200,8 +200,13 @@ void main() {
   // folded the pattern into arcs.)
   float byHeap = isHeld * step(FRONT_LIES.x, partWay) * (1.0 - overItsBack);
   // (As far as it has sunk back to the sea's own surface its rows lie as they do there, and so are its metres: or they
-  // drew the froth out down its front as it sank, into icicles.)
-  float alongHeap = -(partWay < FRONT_LIES.y ? mix(ahead, onFront.w * waveHeight, stoodUp) : ahead);
+  // drew the froth out down its front as it sank, into icicles. How far they lie below the crest counts too: the front of
+  // a low bore is all but upright, and by the metres ahead alone its foot was one row of the picture drawn down it, a comb.
+  // For the same reason the rows where a standing front passes into the sea before it are as much further along as they
+  // have come out and down from the front's own place.)
+  float leavesFront = stoodUp * (1.0 - smoothstep(FRONT_LIES.x, FRONT_LIES.x + leavesOver, partWay));
+  float beyondFront = leavesFront * (max(ahead - onFront.x * waveHeight, 0.0) + max(frontLevel - sea.x, 0.0));
+  float alongHeap = -(partWay < FRONT_LIES.y ? mix(ahead + max(crestLevel - sea.x, 0.0), onFront.w * waveHeight, stoodUp) + beyondFront : ahead);
   vec2 byCrest = squareToCrest(behindBoresCrest(sea.z),
     vec2(behindBoresCrest(seaOutwards.z), behindBoresCrest(seaAlong.z)), SLOPE_STEP, vec2(0.0, 1.0));
   // (The billows go a whole number of times round the atoll, and so lie closer on the shore, nearer to its centre than
@@ -209,7 +214,7 @@ void main() {
   float alongTheSection = mix(boreAlongSection(byCrest.x), alongHeap, byHeap)
     * mix(1.0, BILLOWS_TRUE_AT / crestPlace.x, onShore);
   // (Near its foot a billow only stands out: where one drew the front in, the foot was left before it as a ledge.)
-  float standOut = billowsStandOut(th, alongTheSection, heaviness);
+  float standOut = billowsStandOut(th, alongTheSection, heaviness, onShore);
   standOut = mix(max(standOut, 0.0), standOut, 
     smoothstep(FRONT_LIES.x + BILLOWS_DRAW_IN_FROM.x, FRONT_LIES.x + BILLOWS_DRAW_IN_FROM.y, partWay));
   float outBy = billowing * standOut * waveHeight;

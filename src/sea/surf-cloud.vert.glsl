@@ -50,12 +50,15 @@ const float EARLIER_WAVES_FROM = 3.5;
 // places on the path where one starts (FRONT_LIES has where the front begins and ends).
 const float ROLLER_SECONDS = 1.5;
 const float ROLLER_TUMBLES = 0.16;
-const vec2 ROLLERS_START = vec2(0.13, 1.06);
+// (Many of them at the very crest: it was a ruled line between the bursts.)
+const vec2 ROLLERS_START = vec2(0.13, 1.18);
 // Its radius, in wave heights, from one puff to the next; and how far it stands out of the front, in radii.
 const vec2 ROLLER_RADIUS = vec2(0.38, 0.85);
 // (thinner than a burst's: it blurs the water it lies on)
 const float ROLLER_THICK = 0.8;
 const float ROLLER_STANDS_OUT = 0.22;
+// Where the wave is a low bore, they stand on it as far ahead of its crest as this, in wave heights.
+const float BORE_REACHES = 2.3;
 // The cloud stands in bursts, so many metres along the crest and so many wave heights up, that change so many times a
 // second: in their shade and in their light a puff has so much of its own light.
 const vec2 BURSTS_ACROSS = vec2(1.3, 0.34);
@@ -81,6 +84,9 @@ const vec2 ROLLERS_FROM = vec2(0.10, 0.30);
 const vec2 SOFT_ROLLERS = vec2(0.62, 0.85);
 // It starts as low froth on the crest: its puffs are so large at first, and full size so many stages on.
 const vec2 SOFT_STARTS_LOW = vec2(0.22, 1.10);
+// And they come by degrees, over so many stages, those of a lip that falls clear at once: whole from the first, they were
+// tufts of wool on a crest that was still clear water.
+const vec2 PUFFS_COME_IN = vec2(0.55, 0.06);
 // They stand where the front is this white, and are whole where it is so white. (Under a lip that is not quite clear of
 // the face, only where it is whiter by so much: as smoke they hung in its shade.)
 const vec2 PUFFS_ON_WHITE = vec2(0.08, 0.40);
@@ -145,7 +151,10 @@ const float SHORE_MIST = 0.25;
 // their foot. So many of the burst's puffs are of those.
 const float PUFFS_IN_PICTURE = 8.0;
 const float BILLOWS_IN_PICTURE = 5.0;
-const float BURST_IS_THROWN = 0.5;
+// (nearly all: a billow over the crest, with the sky behind it, was a round dome.)
+const float BURST_IS_THROWN = 0.9;
+// Those are jets: so many times as wide as high.
+const float JETS_WIDE = 0.62;
 // The most a puff is turned either way: its picture has the light in it, and light comes from above.
 const float PUFFS_TURN = 0.45;
 // The sky's light beside the sun's.
@@ -219,11 +228,11 @@ void main() {
   rollerRadius = mix(rollerRadius, mix(FROTH_RADIUS.x, FROTH_RADIUS.y, ownNumber(own, 2.0)), isFroth);
   // (where the wave is the wave model's own low bore, its front is the model's)
   float modelAhead = (FRONT_LIES.y - partWay) / (FRONT_LIES.y - FRONT_LIES.x);
-  vec2 onModel = crestPoint + heading * 1.5 * modelAhead * waveHeight;
+  vec2 onModel = crestPoint + heading * BORE_REACHES * modelAhead * waveHeight;
   float modelHeight = waveF(onModel, uTime).x;
   vec2 rollerPlace = mix(onModel, crestPoint + heading * onFront.x * waveHeight, stoodUp)
     + heading * ROLLER_STANDS_OUT * rollerRadius * waveHeight;
-  float standsOut = mix(billowsStandOut(th, -onFront.w * waveHeight, heaviness) + ROLLER_STANDS_OUT * rollerRadius,
+  float standsOut = mix(billowsStandOut(th, -onFront.w * waveHeight, heaviness, onShore) + ROLLER_STANDS_OUT * rollerRadius,
     -FROTH_HANGS * ownNumber(own, 3.0), isFroth);
   float rollerHeight = mix(modelHeight, crestLevel + (onFront.y - 1.0) * waveHeight, stoodUp) + standsOut * waveHeight;
   // (thick only where the water is well white: over a face half turned they were smoke)
@@ -231,7 +240,7 @@ void main() {
   float climbed = smoothstep(PUFFS_ON_WHITE.x + nearlyClear, PUFFS_ON_WHITE.y + nearlyClear,
     whiteOnFront(crestStage, partWay, frontHeight, ofSplash, heaviness));
   float rollerThick = ROLLER_THICK * mix(SOFT_ROLLERS.y, 1.0, max(clear, 0.6 * landed)) * max(stoodUp * climbed, ofWhiteWater * mix(1.0, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
-    * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(whiteFrom, whiteFrom + 0.06, crestStage + wavesAgo);
+    * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(whiteFrom, whiteFrom + mix(PUFFS_COME_IN.x, PUFFS_COME_IN.y, clear), crestStage + 2.0 * wavesAgo);
   float frothThick = mix(FROTH_THICK.x, FROTH_THICK.y, smoothstep(FROTH_THINS.x, FROTH_THINS.y, crestStage)) * stoodUp * throwsLip(heaviness)
     * smoothstep(FROTH_COMES.x, FROTH_COMES.y, crestStage)
     * (1.0 - smoothstep(FROTH_COMES.z, FROTH_COMES.w, crestStage));
@@ -304,7 +313,7 @@ void main() {
   float mirrored = ownNumber(own, 10.0) < 0.5 ? -1.0 : 1.0;
   vec2 turnedBy = vec2(cos(turned), sin(turned));
   vec2 corner = vec2(aPuff.x * turnedBy.x - aPuff.y * turnedBy.y, aPuff.x * turnedBy.y + aPuff.y * turnedBy.x);
-  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE, isFroth), (1.0 - isBurst) * (1.0 - isFroth) * ofBreak(ROLLERS_WIDE_AT_LEAST, onShore) * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
+  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE, isFroth) * mix(1.0, JETS_WIDE, isThrown), (1.0 - isBurst) * (1.0 - isFroth) * ofBreak(ROLLERS_WIDE_AT_LEAST, onShore) * (0.7 + 0.6 * ownNumber(own, 11.0))) * step(0.004, thick);
   // (It is wide along the crest, whichever way that runs on the screen. Drawn out level, a low bore that came towards the
   // eye, or was seen from above, was combed across with long white strokes.)
   vec3 crestInView = (viewMatrix * vec4(along.x, 0.0, along.y, 0.0)).xyz;

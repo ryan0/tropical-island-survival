@@ -912,3 +912,16 @@ the git tag `build-78`.
     follow the breaking at both the reef and the beach abreast of the player: a thump where a lip lands, which is as strong as the wave is heavy (130); the roar of white water; and the hiss of its froth, which does not carry.
     Nobody here can listen: the page renders its own sound while its waves run, and each octave of it is measured against recordings of a shore break, small spilling waves and storm surf. On the beach the
     octave at 5,600 hertz is now 10 dB stronger than it was, in the forest 3 dB weaker. *How it sounds only Ryan can say.*
+146. **What is drawn on white water is laid along its surface, and by metres that are really there** (24 December 2026). A second fresh critic named the foot of the reef's white water (a comb of pale stripes ending
+    in dark teeth, or a fringe like crochet) and loose white slabs on the reef flat. Each was a pattern read by the wrong measure. *The comb:* a low bore's front is all but upright, and its billows
+    were told by the metres ahead of the crest alone, so 30 cm of height was one row of the picture; how far a place lies below the crest counts now (`alongHeap` in `breaker.vert.glsl`).
+    *The teeth and the crochet:* the foot was broken up by the pattern of the foam on the sea, which is laid from above; it is broken by the white's own froth. *The slabs:* the other swell wraps
+    round the reef's points, and there its crests run in towards the atoll's centre, while their lumps were told apart by their direction from it; they go by their place (`laidByPlace`), and white
+    that is only half formed is torn (`BORE_IS_WHOLE`). The comb took three tries: the path was measured against the slope's true length, down a column of dots, only after two causes named from looking.
+147. **Lumps the size of the wave** (24 December 2026; `SHORE_LUMPS_FINER` in `billows.glsl`). The shore's waves had the reef's lumps on a heap a quarter as high, and so were smooth. Both the mesh and the shader read
+    the picture of billows twice as small there. The heap has its lobes from the moment the lip lands (`LOBES_COME`): its foot was a straight low wall at first, and seen along the wave it was a cut.
+148. **Thin white has light from every side** (24 December 2026; `THIN_WHITE_LIT` in `water.frag.glsl`). The scraps and threads at a heap's foot were lit as if they lay deep in its shade, and were lilac. They
+    are bright, and the foot is lace on clear water. And the puffs are lit by their own clots (`CLOTS` in `surf-cloud.frag.glsl`), which is what gives the big white water heaps and hollows. Baring
+    the mass under them to show its lumps was tried first, and was worse: its top is a smooth line, and the puffs are what break it.
+149. **Over the crest, jets and not billows** (24 December 2026; `BURST_IS_THROWN`, `JETS_WIDE` in `surf-cloud.vert.glsl`). A billow with the sky or the sea behind it is a round dome. Nearly all of the burst is thrown up from a
+    point now, taller than wide, and many of the rolling puffs start at the very crest, which was a ruled line. A soft wave's puffs come in by degrees (`PUFFS_COME_IN`): whole at once they were tufts of wool.

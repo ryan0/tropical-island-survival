@@ -124,12 +124,13 @@ float towerOfMass(float alongCrest, float partWay, float landed) {
 
 // And its foot runs out further here than there, in lobes this many metres across, by so much less or more than the
 // cross-section has it, in wave heights: even, it was the edge of a ribbon.
-const vec2 LOBES_REACH = vec2(-0.35, 0.95);
-// They come as the heap runs on, at these stages of the wave's breaking: as soon as the lip lands they were a flat tongue.
-const vec2 LOBES_COME = vec2(1.3, 2.3);
+const vec2 LOBES_REACH = vec2(-0.75, 0.75);
+// They come as soon as the lip has landed, at these stages of the wave's breaking: later, the splash's foot was a straight
+// low wall at first, and on the shore, seen along the wave, it looked cut off with a knife.
+const vec2 LOBES_COME = vec2(1.02, 1.5);
 // (what is drawn on the front goes out with them: the way along it is so much longer for each metre)
 const float LOBES_LENGTHEN = 0.7;
-const float LOBES_ACROSS = 2.6;
+const float LOBES_ACROSS = 1.8;
 const float LOBES_CHANGE = 0.55;
 float lobeOfMass(float alongCrest, float partWay, float crestStage) {
   float lobeHere = 0.60 * noise(vec2(alongCrest / LOBES_ACROSS, uTime * LOBES_CHANGE + 17.0))
@@ -191,7 +192,7 @@ float chopOnCrest(float alongCrest, float windStrength) {
 // How far white water stands out of its cross-section here, in wave heights. (A roller's lumps are low: it slides down
 // the face and lies on it, where a landed lip is thrown up.)
 const float ROLLER_BILLOWS = 0.80;
-float billowsStandOut(float direction, float alongTheSection, float heaviness) {
+float billowsStandOut(float direction, float alongTheSection, float heaviness, float onShore) {
   return BILLOWS_STAND * mix(ROLLER_BILLOWS, 1.0, fallsClear(heaviness))
-    * (texture2D(uBillows, billowsPlace(direction, alongTheSection)).b - BILLOWS_USUAL);
+    * (texture2D(uBillows, billowsPlace(direction, alongTheSection) * mix(1.0, SHORE_LUMPS_FINER, onShore)).b - BILLOWS_USUAL);
 }
