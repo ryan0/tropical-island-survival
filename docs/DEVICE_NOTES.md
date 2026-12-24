@@ -442,6 +442,24 @@ On this machine's card, against 093b85d, at the phone's size and with three time
 | on the beach, looking inland | -9% | -11% | 599 to 369 |
 | in the grove | -16% | -8% | 387 to 288 |
 
+**Read on the phone with 160 to 223 in (7f584c8, 24 December 2026, midday).** "Overall much better":
+
+| Where | Frames a second | Last read (1096fad, before the shore's own breaking waves) |
+|---|---|---|
+| on the shore, looking out | "3-40": taken as 30 to 40 | about 45 |
+| on the shore, looking inland | 40 to 60, by the angle and how near the shore break he stands | 30 |
+| deeper water, looking out at the waves | 50 to 60 | 55 to 60 |
+| deeper water, looking back at the shore | 45 | 30 to 40 |
+| where the waves break, looking out | about 50 | about 50 |
+| there, looking back at the island | about 33 | about 35 (93f622c) |
+| on the lagoon's shore, looking out or inland | 60 | not read |
+
+**The island is no longer what holds it: the ocean's shore is.** The lagoon's side, with the same plants and no breaking waves, keeps the screen's
+rate both ways; inland it is up by half again. The two that have not gained are the two that look over the breaking strip near at hand: from the
+ocean's beach out, and from the break back over the lagoon. The shore's own strip of breaking waves (139 to 142) came in between the two readings.
+On this machine's card, at twice the phone's dots each way, a frame without that strip is 11% cheaper from the beach looking out and 2% cheaper from
+the break looking back: part of it, then, and not all.
+
 ## New on 22 December 2026 and not yet on the phone
 
 - Every leaf's edge by `alphaToCoverage` (`src/world/plants/smooth-edges.ts`): each cut-out plant's shader takes one

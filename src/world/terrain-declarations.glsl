@@ -32,6 +32,7 @@ uniform vec3 uCameraPosition;         // the camera's position
 uniform vec3 uSunDirection;      // the unit vector towards the sun
 uniform vec3 uMoonDirection;     // and towards the moon
 uniform vec3 uSkyHorizon;         // the sky's colour at the horizon
+uniform float uNight;             // 0 by day to 1 at night
 uniform sampler2D uDetail;          // the detail texture (detail-texture.ts)
 uniform sampler2D uCaustics;        // the caustics texture (caustics-texture.ts)
 uniform sampler2D uCloudShadeMap;   // the map of the clouds' shadows
@@ -90,6 +91,7 @@ uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
 #include "../shaders/shared/lagwave"
 
 #include "../shaders/shared/light-net"
+#include "../shaders/shared/sky-in-water"
 #include "../shaders/shared/light-under-sea"
 #include "../shaders/shared/seen-through-surface"
 #include "../shaders/shared/wake-shape"

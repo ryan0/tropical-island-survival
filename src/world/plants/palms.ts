@@ -579,7 +579,12 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     barkLaidWithoutRepeating(new MeshLambertMaterial({ map: barkPicture, vertexColors: true }), {
       name: 'palm bark',
       mean: barksMean,
-      broad: { across: bark.broad.along, down: bark.broad.round, share: bark.broad.share },
+      broad: {
+        across: bark.broad.along,
+        down: bark.broad.round,
+        blurred: bark.broad.blurred,
+        share: bark.broad.share,
+      },
       ringsVary: bark.ringsVary,
       hasNuts: true,
       offTheGround: bark.offTheGround,

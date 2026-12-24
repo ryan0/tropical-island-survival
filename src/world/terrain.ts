@@ -45,6 +45,7 @@ const SHARED_UNIFORMS = [
   'uUnderWater',
   'uDaylight',
   'uSkyHorizon',
+  'uNight',
   'uDetail',
   'uCaustics',
   'uCloudShadeMap',

@@ -272,7 +272,7 @@ export const palmsConfig = {
      * The picture read again broadly (so many times its usual laying, along and round) and
      * blurred, for the trunk's lighter and darker stretches, mixed in by its share.
      */
-    broad: { along: 0.23, round: 0.4, share: 0.85 },
+    broad: { along: 0.23, round: 0.4, blurred: 5, share: 0.85 },
     /** The rings are moved along the trunk by up to this share of the picture's length, over so much of it. */
     ringsVary: { by: 0.25, over: 0.8 },
     /**

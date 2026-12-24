@@ -312,7 +312,7 @@ export const plantsConfig = {
     heliotrope: {
       tone: [0.96, 0.92, 0.86],
       lightened: 1,
-      broad: { across: 0.31, down: 0.23, share: 0.6 },
+      broad: { across: 0.31, down: 0.23, blurred: 5, share: 0.6 },
       evened: 0,
     },
     // (Pisonia's is pale buff-grey: its photograph is in bright light, nearly white)
@@ -324,6 +324,7 @@ export const plantsConfig = {
       broad: {
         across: 0.27,
         down: 0.19,
+        blurred: 5,
         share: 0.7,
         deepened: 7,
         stain: [0.7, 0.7, 0.63],
@@ -337,14 +338,15 @@ export const plantsConfig = {
     cordia: {
       tone: [0.94, 0.8, 0.92],
       lightened: 1.95,
-      broad: { across: 0.29, down: 0.21, share: 0.6 },
-      evened: 0.5,
+      // (its grain is a centimetre or two across: the broad reading is what is seen from ten paces)
+      broad: { across: 0.41, down: 0.33, blurred: 0, share: 0.8, deepened: 1.7 },
+      evened: 0.62,
     },
     // (a pandanus's stem is a pale grey, and its roots wear the same bark)
     pandanus: {
       tone: [1, 0.9, 0.8],
       lightened: 1.55,
-      broad: { across: 0.33, down: 0.21, share: 0.5 },
+      broad: { across: 0.33, down: 0.21, blurred: 5, share: 0.5 },
       evened: 0,
     },
   },

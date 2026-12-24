@@ -700,7 +700,8 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
 
     // soaked sand is glossy: at a low angle it mirrors the sky a little
     float grazing = 1.0 - clamp(normalize(toCamera).y, 0.0, 1.0);
-    sand = mix(sand, uSkyHorizon * 0.80, soaked * smoothstep(-0.02, 0.06, height) * grazing * grazing * grazing * 0.38);
+    vec3 skyInWetSand = skyInWater(uSkyHorizon, uNight);
+    sand = mix(sand, skyInWetSand * 0.80, soaked * smoothstep(-0.02, 0.06, height) * grazing * grazing * grazing * 0.38);
 
     #ifdef SWASH_KEPT
     if (lagoonSide < 0.99) {
@@ -711,7 +712,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float drawnBySwash = (1.0 - lagoonSide) * smoothstep(WETTED_FROM, WETTED_FROM + 0.2, height);
       sand = mix(sand, withSwash, drawnBySwash);
       // (what the swash has wetted it has washed flat)
-      totalEmissiveRadiance += SKY_IN_WET_SAND * uSkyHorizon * skyInSwash * drawnBySwash;
+      totalEmissiveRadiance += SKY_IN_WET_SAND * skyInWetSand * skyInSwash * drawnBySwash;
       wettedBySwash *= drawnBySwash;
       sunOnSlopes *= 1.0 - wettedBySwash;
     }
@@ -725,7 +726,7 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float belowLap = 1.0 - smoothstep(lapHeight - 0.004, lapHeight + 0.004, height);
       float film = belowLap * smoothstep(-0.32, -0.2, height) * lagoonSide;
       sand = mix(sand, sand * vec3(0.90, 0.94, 0.95), film * 0.8);
-      sand = mix(sand, uSkyHorizon * 0.85, film * grazing * grazing * 0.36);
+      sand = mix(sand, skyInWetSand * 0.85, film * grazing * grazing * 0.36);
       float lace = max(lightNet, turnedLightNet);
       float rimWidth = mix(0.009, 0.02, sheetRunningUp);
       float onRim = exp(-pow((height - lapHeight) / rimWidth, 2.0));

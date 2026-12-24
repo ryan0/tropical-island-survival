@@ -174,6 +174,7 @@ centroid varying vec4 vLip;
 #include "../shaders/shared/lagwave"
 #include "wave-timing/timing"
 #include "../sky/sky-gradient"
+#include "../shaders/shared/sky-in-water"
 #include "../shaders/shared/through-water"
 #include "../shaders/shared/water-veil"
 #include "../shaders/shared/depth-in-sea-picture"
@@ -2045,6 +2046,7 @@ void main() {
   float mirrorSweeps = max(length(dFdx(cloudsMirrored)), length(dFdy(cloudsMirrored)))
     + CLOUDS_RUN_TOGETHER * sqrt(slopesSquared);
   float cloudCopy = log2(max(mirrorSweeps * float(textureSize(uSkyPictureFrom, 0).x) / FULL_TURN, 1.0));
+  skyMirrored = skyInWater(skyMirrored, NIGHT);
   if (fresnel > 0.05 && !isAllWhite) {
     // The clouds, mirrored: the same sky pictures the sky shows, looked up in the mirrored direction. The sky
     // slides each picture by how far the clouds have drifted since it was drawn (sky.frag.glsl); here that is

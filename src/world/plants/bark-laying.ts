@@ -8,7 +8,10 @@ export interface BarkLaying {
   mean: number;
   /**
    * The picture read again broadly (so many times its usual laying, across it and down it) and
-   * blurred, for a trunk's lighter and darker stretches, mixed in by its share. A bark that is
+   * `blurred` by so many halvings of it, for a trunk's lighter and darker stretches, mixed in by
+   * its share. Left sharp (0), it is broad bark over the fine, which is still seen from where the
+   * fine has run together: a trunk of fine bark alone turned to plain skin ten paces off, "a bit
+   * too noticeable when moving closer or further" (Ryan, 24 December 2026). A bark that is
    * even in its picture has none to speak of (Pisonia's strays by a sixtieth over a hand's
    * breadth, and its trunks were putty): `deepened` is how many times further from the mean it is
    * drawn, and `stain` what the darkest stretches are multiplied by besides, the green of what
@@ -17,6 +20,7 @@ export interface BarkLaying {
   broad: {
     across: number;
     down: number;
+    blurred: number;
     share: number;
     deepened?: number;
     stain?: readonly [red: number, green: number, blue: number];
@@ -92,7 +96,7 @@ export function barkLaidWithoutRepeating(
           [
             'vec4 texelColor = texture2D( map, vUv );',
             // (read before anything is decided by them: docs/DEVICE_NOTES.md)
-            `float broadBark = dot( texture2D( map, vUv * vec2( ${broad.across.toFixed(3)}, ${broad.down.toFixed(3)} ) + 0.37, 5.0 ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
+            `float broadBark = dot( texture2D( map, vUv * vec2( ${broad.across.toFixed(3)}, ${broad.down.toFixed(3)} ) + 0.37, ${broad.blurred.toFixed(1)} ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
             ...(broad.deepened === undefined
               ? []
               : [
