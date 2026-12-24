@@ -16,11 +16,12 @@ the shallows have the photographs' colour (`DECISIONS.md`, 124). Left: a shape o
 Speed's second pass is in (120 to 122), and the phone has read it: "much smoother", 45 to 60 looking out, 30 to 40 looking at the island. So a third
 pass went to the island (126 to 129; the evening of 23 December): this machine's card takes 23 in a hundred less looking inland from the beach, 32 less looking
 back from the water, 30 to 48 less with the screen held sideways, and the program a quarter to a third less.
-**The phone has not read that yet.**
+**The phone has not read that yet.** And the reef's waves now break in every shape from soft to heavy (130; "Breaking waves of every shape", at
+the end of "The breaking wave, rebuilt"), with two faults he saw on the way mended (131, 132).
 
 **What to do first:** (1) *his five rough readings on the phone again* (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", its last table), and how long the start
-now takes there. (2) *Breaking waves of every shape, from soft to barrelling*: he has approved the plan ("Breaking waves of every shape", at the end of "The
-breaking wave, rebuilt"), the reef's waves first. (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
+now takes there. (2) *Breaking waves of every shape*: his eye on the reef's (the debug panel's `waves: soft` to `waves: heavy` hold each shape), then the white water and the sound by the
+same number, then the shore. (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
 horizontally as well possibly"): the controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 times on this card.
 
 *What is left of speed on the island, in order:* the turf far off (33 thousand triangles looking inland, out to 192 m); the palms' fronds beyond 75 m (40 thousand); the wave
@@ -1576,7 +1577,7 @@ old (the sea's surface has never read the shadows, and reads its 13 pictures alr
 there to read the phone: the shade worked out at the mesh's corners near the shore. It reads the shadows' picture in one more shader, and that is what
 cost the phone its graphics in November (`DEVICE_NOTES.md`, "Shadows on the Pixel 10").
 
-### Breaking waves of every shape (23 December 2026: a plan, for Ryan's word)
+### Breaking waves of every shape (23 December 2026; the reef's are done)
 
 Ryan: waves break on a scale, "soft/mushy -> heavy/barreling with many different stages between"; ours have "only a shape that is close to the
 heavy/barreling end"; the shape goes by "how steeply the ocean surface rises with some randomness/chaos as well as influence from the wind"; and the
@@ -1605,6 +1606,12 @@ their sources are in `docs/research/breaking-wave-shapes.md`.
 5. **A row in the debug panel** holds every wave at one shape, to look at each against its photographs, in stills and moving.
 
 *In what order:* the number, the shapes and the reef's wave; then the white water and sound; then the shore; his eye between.
+
+*Done (23 December 2026, evening): 1, 2 and 5, the reef's wave* (`DECISIONS.md`, 130; the photographs' readings are in `LOOK.md`, "Waves from soft to heavy").
+A critic who saw only photographs and our pictures said the ends of the scale read rightly and each step from soft to plunging is clear. Its first three faults
+are mended: a small lip that hung and never landed, a fence of white points down the lip, and a soft wave that began as balls of cotton. What it named and is left: 4 and 5
+are too alike from in front; the white water as it runs in is one even mass (that is 3, the next step); a dark, toothed edge at the
+foot of a roller; and no round wall in the hollow of a heavy wave seen from the side.
 
 ## Groundwork for more life (19 November 2026)
 

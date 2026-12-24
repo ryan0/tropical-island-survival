@@ -32,8 +32,11 @@ centroid varying vec4 vOtherBore;
 uniform float uBreakerShown;    // 1 while the breaker's own mesh is drawn
 #endif
 
-// The surface's slope is measured between points this many metres apart.
-const float SLOPE_STEP = 0.10;
+// The surface's slope, and how a crest lies, are measured between points this many metres apart: about as far as the
+// mesh's own corners near the shore. (When a wave comes in is read from a picture that tells it, half a minute in, to a
+// thirtieth of a second, which is 7 cm of a wave. Over 10 cm most of the slope was that: it leapt from ring to ring of
+// the mesh, and the edge of a small wave's white water was long spikes at the islet's horns.)
+const float SLOPE_STEP = 0.5;
 #ifdef WATER_STANDS_STEEP
 const float FAR_OUTSIDE_STRIP = -1000.0;
 // Where the breaker's mesh and this one lie on each other this one counts as this much lower (metres), and lower still

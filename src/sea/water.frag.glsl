@@ -606,8 +606,8 @@ const float LIP_IS_STRANDS = 0.6;
 const float LIP_STRANDS_LIT = 1.4;
 // The white begins this much of the way out along the lip, and is whole by there: thread by thread, each from its own
 // height, and by so much sooner in some places than in others.
-const vec2 LIP_TOP = vec2(0.02, 0.42);
-const float LIP_TOP_THREADS = 0.8;
+const vec2 LIP_TOP = vec2(-0.12, 0.62);
+const float LIP_TOP_THREADS = 0.6;
 const float LIP_TOP_PATCHY = 0.8;
 // (Threads long enough to run over the bend in one piece: the fine ones are foreshortened there to grains of rice. Two
 // sets that do not keep step, so many times round the atoll and so many for each metre down: one alone was a comb.)
@@ -639,7 +639,7 @@ const float LIP_SHEET_PALE = 0.8;
 // How steeply the grooves tilt the water where it bends over.
 const float LIP_GROOVES = 1.1;
 // The hollow under it is in its shade: so much darker.
-const float UNDER_LIP_DARK = 0.45;
+const float UNDER_LIP_DARK = 0.28;
 // Its edge is one bright, ragged line, about so many metres deep, that runs up into the sheet.
 const float LIP_EDGE_DEEP = 0.35;
 // (and no more than the outer part of a lip that has only begun to fall: all of it, it was white tape)
@@ -1621,7 +1621,7 @@ void main() {
     // (Its foot is broken up by the pattern of the foam on the water: a smooth hem, it had a rim of clear water before it.)
     float footBroken = HEAP_FOOT_BROKEN * (0.6 * foamSmall.a + 0.4 * foamFine.a - 0.55) * (1.0 - heaped)
       * smoothstep(0.0, 0.12, heaped);
-    float upToTheCrest = 1.0 - smoothstep(-0.5, 0.5, alongSection);
+    float upToTheCrest = 1.0 - smoothstep(0.2, 1.2, alongSection);
     heaped = mix(heaped, smoothstep(HEAP_WHITE_FROM.x, HEAP_WHITE_FROM.y, heaped + footBroken),
       upToTheCrest * (1.0 - smoothstep(0.7, 1.0, heaped)));
     ofBore = 1.0 - heaped;

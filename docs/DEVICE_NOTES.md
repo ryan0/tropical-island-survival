@@ -81,7 +81,7 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
 - The phone reads a picture in the water's vertex shader without trouble, bytes or half floats, smoothly
   filtered (tried on 15 November 2026 with a picture of mounds in place of the waves).
 - `uDebugMode` (a shared uniform) can switch parts of the water off without recompiling: 1 = waves off, 2 = no falling lip,
-  3 = plain water colour. Handy for narrowing down a bug from screenshots.
+  3 = plain water colour; -1 to -5 = every wave on the reef held at one shape, from soft to heavy. Handy for narrowing down a bug from screenshots.
 - The breaker's own mesh is drawn once, before the sea, which leaves out the strip it draws (`breaker.ts`,
   `crest-place.glsl`; since 22 December 2026: it was drawn twice, depth first). Its vertex shader reads the pictures
   of the front's cross-sections and of the billows. Nothing of it is thrown away: it is all the sea there is there, and

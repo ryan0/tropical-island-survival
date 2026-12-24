@@ -119,19 +119,21 @@ void main() {
   vec2 crestPoint = outwards * crestPlace.x;
   vec4 breaking = breakingAt(crestPoint, uTime);
   float alongCrest = th * crestPlace.x;
-  float crestStage = stageOfLip(breaking.x, alongCrest);
-  float plunging = breaking.y;
+  float heaviness = heavinessHere(breaking.w, heading);
+  float crestStage = stageOfLip(breaking.x, alongCrest, heaviness);
   float waveHeight = max(breaking.z, 0.1);
-  float hollowness = hollownessOf(breaking.w, heading);
+  // (whether it throws a lip, and whether that falls clear or goes down the face as a roller)
+  float throws = throwsLip(heaviness);
+  float clear = fallsClear(heaviness);
 
   // How far the wave stands as a breaker, and its lip has burst into white water.
   float isHeld = smoothstep(HELD_TO_STAND.x, HELD_TO_STAND.y, crestPlace.w);
-  float stoodUp = standsAsBreaker(crestStage) * plunging * isHeld;
-  float landed = landedAt(crestStage);
+  float stoodUp = standsAsBreaker(crestStage) * breaking.y * isHeld;
+  float landed = landedAt(crestStage, heaviness);
 
   // This row on the wave model's own surface. (A clear face rises gently out of the trough far ahead; white water has a
   // blunt foot, and starts there: from the trough it had a pale skirt before it.)
-  float whiteFoot = frontPoint(FRONT_LIES.x, crestStage, hollowness).x + lobeOfMass(alongCrest, FRONT_LIES.x, crestStage);
+  float whiteFoot = frontPoint(FRONT_LIES.x, crestStage, heaviness).x + lobeOfMass(alongCrest, FRONT_LIES.x, crestStage);
   float foot = mix(min(FOOT_AHEAD * waveHeight, FOOT_AHEAD_AT_MOST), min(whiteFoot * waveHeight, FOOT_AHEAD_AT_MOST),
     landed * stoodUp);
   float leavesOver = mix(LEAVES_OVER, WHITE_LEAVES_OVER, landed);
@@ -149,7 +151,7 @@ void main() {
   // And on the front of a wave that has stood up. How far it is there rather than on the surface: by how far the wave
   // has stood up, and less near its foot, where the front leaves the surface.
   float crestLevel = waveByShore(crestPoint, uTime, th, shoreRoundAbout(crestPoint, th), atWaterline).x;
-  vec4 onFront = frontPoint(partWay, crestStage, hollowness);
+  vec4 onFront = frontPoint(partWay, crestStage, heaviness);
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   float frontAhead = onFront.x;
   onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
@@ -166,20 +168,23 @@ void main() {
   float aheadBefore = liesAhead(partWay - PLACES_APART, waveHeight, foot);
   float aheadAfter = liesAhead(partWay + PLACES_APART, waveHeight, foot);
   vec2 alongSea = vec2(aheadAfter - aheadBefore, -seaRisesOutwards * (aheadAfter - aheadBefore));
-  vec2 alongFront = (frontPoint(partWay + PLACES_APART, crestStage, hollowness).xy
-    - frontPoint(partWay - PLACES_APART, crestStage, hollowness).xy) * waveHeight;
+  vec2 alongFront = (frontPoint(partWay + PLACES_APART, crestStage, heaviness).xy
+    - frontPoint(partWay - PLACES_APART, crestStage, heaviness).xy) * waveHeight;
   vec2 alongSection = mix(alongSea, alongFront, ofFront);
   vec2 outOfSection = vec2(alongSection.y, -alongSection.x) / max(length(alongSection), 1e-4);
 
   // The billows of white water: on the mass a landed lip throws up, and on the front and the top of all white water.
   float upTheFront = clamp(onFront.y, 0.0, 1.0);
-  float ofSplash = inTheSplash(frontAhead, crestStage, hollowness);
-  float whiteHere = whiteHasClimbed(crestStage, upTheFront) * ofSplash;
-  float ofMass = ofFront * landed;
+  float ofSplash = inTheSplash(frontAhead, crestStage, heaviness);
+  float whiteHere = whiteOnFront(crestStage, partWay, upTheFront, ofSplash, heaviness);
+  float ofMass = ofFront * max(landed, rollerIsWhite(crestStage, partWay, heaviness) * (1.0 - clear));
   float overItsBack = smoothstep(0.80, 0.93, partWay);
   float onHeap = isHeld * mix(smoothstep(FRONT_LIES.x, FRONT_LIES.x + LEAVES_OVER, partWay),
     smoothstep(FRONT_LIES.x + WHITE_FROM.x, FRONT_LIES.x + WHITE_FROM.y, partWay), landed) * (1.0 - overItsBack);
-  float heapStands = isHeld * brokenAt(crestStage) * smoothstep(0.30, 0.55, waveHeight);
+  // (While the white goes down a soft wave's face, that is all the white it has: by the wave model's reckoning its foot
+  // was white water already.)
+  float rollsDown = stoodUp * (1.0 - clear);
+  float heapStands = isHeld * max(brokenAt(crestStage), rollsDown) * smoothstep(0.30, 0.55, waveHeight);
   float ofWhiteWater = onHeap * heapStands;
   // (Only what is white already stands out: the clear water still at the crest was smooth hills.)
   float billowing = max(ofMass, ofWhiteWater) * whiteHere;
@@ -195,7 +200,7 @@ void main() {
     vec2(behindBoresCrest(seaOutwards.z), behindBoresCrest(seaAlong.z)), SLOPE_STEP, vec2(0.0, 1.0));
   float alongTheSection = mix(boreAlongSection(byCrest.x), alongHeap, byHeap);
   // (Near its foot a billow only stands out: where one drew the front in, the foot was left before it as a ledge.)
-  float standOut = billowsStandOut(th, alongTheSection);
+  float standOut = billowsStandOut(th, alongTheSection, heaviness);
   standOut = mix(max(standOut, 0.0), standOut, 
     smoothstep(FRONT_LIES.x + BILLOWS_DRAW_IN_FROM.x, FRONT_LIES.x + BILLOWS_DRAW_IN_FROM.y, partWay));
   float outBy = billowing * standOut * waveHeight;
@@ -239,17 +244,18 @@ void main() {
   float outAlongLip = 1.0 - clamp(fromTip / (0.5 * (FRONT_LIES.y - lipFrom)), 0.0, 1.0);
   // (As the hollow closes the lip's underside comes out through the sheet before it. It is drawn as that sheet is by
   // then: clear, as it is nearer the crest, it was a green flap there.)
-  float comesThrough = onLip * step(partWay, LIP_TIP) * smoothstep(HOLLOW_CLOSES.x, HOLLOW_CLOSES.y, crestStage);
+  float comesThrough = clear * onLip * step(partWay, LIP_TIP) * smoothstep(HOLLOW_CLOSES.x, HOLLOW_CLOSES.y, crestStage);
   outAlongLip = max(outAlongLip, UNDERSIDE_AS_SHEET * comesThrough);
   float lipFall = clamp(crestStage, 0.0, 1.0);
   // (sooner where the wind blows it down)
   float blownDown = LIP_BLOWN_WHITE * max(windWith(heading), 0.0);
   float lipWhitens = onLip * smoothstep(0.32, 0.92, lipFall * (0.62 + 0.56 * outAlongLip + blownDown));
   float edgeWhitens = LIP_EDGE_WHITE * onLip * smoothstep(0.02, 0.22, lipFall) * smoothstep(0.55, 0.9, outAlongLip);
-  lipWhitens = max(lipWhitens, edgeWhitens);
+  lipWhitens = max(lipWhitens, edgeWhitens) * throws;
   float behindTheTip = clamp((partWay - LIP_TIP) / (FRONT_LIES.y - LIP_TIP), 0.0, 1.0);
   float massWhitens = smoothstep(1.0 + 0.2 * behindTheTip, SHAPE_BURST_FORMED_BY + 0.35 * behindTheTip, crestStage);
-  float foam = max(max(lipWhitens, massWhitens * ofSplash) * ofFront, foamBeingMade(sea.y));
+  float whitens = mix(whiteHere, massWhitens * ofSplash, clear);
+  float foam = max(max(lipWhitens, whitens) * ofFront, foamBeingMade(sea.y) * mix(1.0, whiteHere, rollsDown * step(partWay, FRONT_LIES.y)));
   vWaveState = vec3(foam, shore.y, height);
 
   float upTheSea = partWay < FRONT_LIES.y ? clamp(1.0 - (crestLevel - sea.x) / waveHeight, 0.0, 1.0) : 1.0;
@@ -268,19 +274,19 @@ void main() {
 
   float lipLong = mix(LIP_LONG.x, LIP_LONG.y, lipFall) * waveHeight;
   float overCrest = max(partWay - FRONT_LIES.y, 0.0) / (1.0 - FRONT_LIES.y) * STRIP_BEHIND;
-  float isLip = stoodUp * smoothstep(0.02, 0.18, lipFall) * (1.0 - whiteHere)
+  float isLip = stoodUp * throws * smoothstep(0.02, 0.18, lipFall) * (1.0 - whiteHere)
     * (partWay < FRONT_LIES.y ? onLip : 1.0 - smoothstep(0.0, LIP_OVER_CREST * waveHeight, overCrest));
   float lipTears = smoothstep(LIP_TEARS.x, LIP_TEARS.y, crestStage) * (1.0 - smoothstep(LIP_TEARS.z, LIP_TEARS.w, crestStage))
     * smoothstep(0.7, 0.95, isLip);
   // (Below 0 where the lip hangs over the face, by how far it is under it: it stands in its shade there.)
-  float lipReaches = frontPoint(LIP_TIP, crestStage, hollowness).x;
-  float underLip = stoodUp * (1.0 - onLip) * step(partWay, lipFrom) * smoothstep(0.08, 0.45, lipFall)
+  float lipReaches = frontPoint(LIP_TIP, crestStage, heaviness).x;
+  float underLip = stoodUp * throws * (1.0 - onLip) * step(partWay, lipFrom) * smoothstep(0.08, 0.45, lipFall)
     * (1.0 - smoothstep(lipReaches - UNDER_LIP_FADES.x, lipReaches + UNDER_LIP_FADES.y, onFront.x)) * (1.0 - whiteHere);
   vLip = vec4(outAlongLip, (1.0 - outAlongLip) * lipLong + overCrest, isLip - underLip, lipTears);
 
   float bodyBehind = CREST_THICK + BODY_WIDENS * (1.0 - upTheFront);
   // (where the lip bends over the crest the whole wave is behind it: it thins to a sheet on its way out)
-  float isSheet = onLip * smoothstep(0.0, 0.3, lipFall) * smoothstep(LIP_THINS.x, LIP_THINS.y, outAlongLip);
+  float isSheet = throws * onLip * smoothstep(0.0, 0.3, lipFall) * smoothstep(LIP_THINS.x, LIP_THINS.y, outAlongLip);
   float behindFront = waveHeight * mix(bodyBehind, LIP_SHEET, isSheet);
   vWaterBehind = mix(waterBehindWave(height), behindFront, smoothstep(0.2, 0.9, ofFront));
 }

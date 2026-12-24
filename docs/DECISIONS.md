@@ -844,3 +844,25 @@ the git tag `build-78`.
     It was built in the belief that the sheet under the land was what made views inland slower after 120, and *that was wrong*: it changed nothing there. What did,
     found by switching one thing at a time in one page: **water seen between leaves is coloured first and then covered.** Sea first is still the better
     order in every view but among the trees, where plants first would save this card a seventh. When the order of drawing changes, time the views away from the thing as well.
+130. **One number says how heavy a wave breaks, and five shapes lie along it** (23 December 2026; `heavinessOf` in `wave-timing/timing.glsl`, `SHAPES` in
+    `breaker-shapes.ts`). Ryan: "currently in deep water we only have a shape that is close to the heavy/barreling end". The number goes from 0, soft, to 1,
+    heavy: from how steeply the floor rises for a wave of that length and height, a little softer for a small wave, then the wind, then chance, a share for
+    each wave and a share for each stretch of its crest. The picture of shapes holds soft, crumbling, plunging, barrelling and heavy side by side, and the
+    shader mixes the nearest two. Of a hundred places round the reef 11 now break soft, 23 crumbling, 36 plunging, 22 barrelling and 9 heavy; off home, where
+    the reef is steeper, 5, 30, 40, 19 and 6. It costs this machine's card 1 to 2 in a hundred. The debug panel holds every wave at any one of them.
+    *What it taught:* (a) shapes can only be mixed where the same thing happens in both at the same stage: with one's lip landing sooner than the next one's, the shape
+    between folded through itself, so every lip lands at stage 1 and how long that takes is `stageOfLip`'s. (b) The mesh and the cloud over it must ask one
+    rule when the white begins (`whitensFrom`, `whiteOnFront`): with two, puffs hung as smoke before a clear face. (c) What a wave does where its lip lands must start
+    from where *that* lip lands: the splash was thrown from one place for all, and a small lip's hung as mist over clear water. (d) A small lip goes white
+    from where it strikes, upwards: white all over at once, it hung on the face as a ruled curtain first.
+131. **What the water has carried off evens out and is forgotten** (23 December 2026; `CARRIED_SPREADS`, `CARRIED_FORGOTTEN` in `foam-picture.frag.glsl`). Ryan: "stretched
+    and oily in appearance". The ripples lie where the water has carried them, and the foam picture adds that up from frame to frame. Nothing took
+    any of it back, so two places a stride apart came to differ by metres, and the ripples between them were drawn out: after five minutes of play a
+    twelfth of the reef's water had them twice as long as they should be, or more, and a fresh page never showed it. Each place now takes on some
+    of its neighbours' and loses a little with time, and after five minutes there is none. *Whatever adds up over time is looked at after minutes, not
+    seconds.*
+132. **The sea's slope is measured over half a metre** (23 December 2026; `SLOPE_STEP` in `water.vert.glsl`). Ryan saw long white spikes where waves meet the shore at the islet's
+    horn. How far a point lies behind a crest is divided by how steeply that changes, and that was read over 10 cm, from a picture of arrival times in half
+    floats: 30 s in, those come in steps of a thirtieth of a second, 7 cm of a wave. So most of what was read was the step, a new one for each ring
+    of the mesh, and each ring was a spike. Two causes named from reading the shader came first, and were wrong; drawing the distance, the raw one and what it is
+    divided by, each by itself, showed it at once.

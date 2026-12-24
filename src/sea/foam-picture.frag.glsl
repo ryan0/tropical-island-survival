@@ -4,7 +4,7 @@
 // how far the water has carried that foam since it was made, along the shore and outwards, in metres (blue, alpha).
 // The dots themselves stay where they are: what is carried is the lace the foam is drawn in, by the sea's shader. So
 // nothing is smeared by being moved again and again, and where one part of the water goes faster than its neighbour the
-// lace between them is drawn out into streaks, as foam on the sea is.
+// lace between them is drawn out into streaks, as foam on the sea is. The sea's ripples are read by it too.
 //
 // Needs the wave model's defines (see waves.glsl), those of foam-picture-place.glsl, and FOAM_DOTS (across, down).
 
@@ -33,6 +33,12 @@ const float BUBBLES_SPREAD = 0.35;
 const float FRONT_CARRIES = 0.45;
 // What was carried is let go as new foam is made.
 const float CARRIED_LET_GO = 9.0;
+// And water draws its neighbours along: how far it was carried evens out by so much a step with the dots round it, and
+// is forgotten by so much a second. (Each spot by itself, a wave's crest carried it a little further than the trough let it
+// back, by its own depth, for as long as the game ran: within minutes two sides of a rock's rim were metres apart, and the
+// ripples between them were drawn out like combed hair: docs/DECISIONS.md, 131.)
+const float CARRIED_SPREADS = 0.5;
+const float CARRIED_FORGOTTEN = 0.07;
 
 // The foam that the groundswell's last two waves left here, for a dot that holds none of its own yet: how thick, by
 // how long ago each went by and how white it was then.
@@ -89,11 +95,13 @@ void main() {
   float patches = smoothstep(0.35, 0.65, noise(p / FOAM_PATCHES_ACROSS + 3.7));
   foam *= exp(-uStep * mix(FOAM_GOES.x, FOAM_GOES.y, patches) * mix(1.0, THICK_FOAM_GOES, smoothstep(0.6, 0.95, foam)));
   vec2 aDot = 1.0 / FOAM_DOTS;
-  float bubblesRound = 0.25 * (texture2D(uFoamBefore, onPicture + vec2(aDot.x, 0.0)).g
-    + texture2D(uFoamBefore, onPicture - vec2(aDot.x, 0.0)).g + texture2D(uFoamBefore, onPicture + vec2(0.0, aDot.y)).g
-    + texture2D(uFoamBefore, onPicture - vec2(0.0, aDot.y)).g);
-  bubbles = mix(bubbles, bubblesRound, BUBBLES_SPREAD * wasHeld * min(uStep * 60.0, 1.0));
+  vec4 allRound = 0.25 * (texture2D(uFoamBefore, onPicture + vec2(aDot.x, 0.0))
+    + texture2D(uFoamBefore, onPicture - vec2(aDot.x, 0.0)) + texture2D(uFoamBefore, onPicture + vec2(0.0, aDot.y))
+    + texture2D(uFoamBefore, onPicture - vec2(0.0, aDot.y)));
+  float spreads = wasHeld * min(uStep * 60.0, 1.0);
+  bubbles = mix(bubbles, allRound.g, BUBBLES_SPREAD * spreads);
   bubbles *= exp(-uStep * BUBBLES_GO);
+  carried = mix(carried, allRound.ba, CARRIED_SPREADS * spreads) * exp(-uStep * CARRIED_FORGOTTEN);
 
   // The water carries it: towards the shore under a crest and back under a trough, by how high the water stands for
   // its depth; and on the front of white water along with that.

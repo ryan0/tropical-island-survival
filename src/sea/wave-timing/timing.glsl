@@ -182,9 +182,46 @@ float brokenAt(float crestStage) {
   return smoothstep(0.8, 1.7, crestStage);
 }
 
-// Whether a wave throws a lip (1) or crumbles (0), by the seconds its last shoaling takes (shoalingSeconds).
-float plungingFor(float shoaling) {
-  return 1.0 - smoothstep(1.5, 4.0, shoaling);
+// ---- How heavy a wave breaks ----
+
+// Waves break on a scale from soft to heavy, 0 to 1, which breaker-shapes.ts gives its shapes: at 0 the crest spills down
+// a sloping face; at a quarter it throws a small lip, which lands high up and crumbles on down; at a half the lip falls to
+// the foot; at three quarters there is an open tube behind it; and at 1 a thick ledge of water goes over whole.
+//
+// What sets it first is how abruptly the floor rises under the wave, for how steep the wave is: the rise along the wave's
+// own way over the square root of its height for its length in deep water (the surf similarity: docs/research/
+// breaking-wave-shapes.md). A wave is DEEP_LENGTH metres long there for each second and second of its period.
+const float DEEP_LENGTH = 1.56;
+float surfSimilarity(float shoaling, float breakingDepth, float breakerHeight, float period) {
+  float rise = LAST_SHOALING / max(swellSpeed(breakingDepth) * shoaling, 0.1);
+  return rise * period * sqrt(DEEP_LENGTH / max(breakerHeight, 0.05));
+}
+// It is soft below the first of these, and each doubling takes it so much further up the scale.
+const float SOFT_BELOW = 0.68;
+const float HEAVIER_BY_DOUBLING = 0.38;
+// A small wave has less behind it: softer by so much, for one under half a metre.
+const float SMALL_WAVES_SOFTER = 0.14;
+// And the rest is chance. Each wave is a little heavier or softer than the last, and each is so by stretches of its crest,
+// 36 m long and 13, which lie elsewhere for the next: by up to so much either way.
+const float CHANCE_BY_WAVE = 0.20;
+const float CHANCE_ALONG_CREST = 0.22;
+float heavinessOf(float similarity, float breakerHeight, float th, float wavesGoneBy, float variety) {
+  float byFloor = HEAVIER_BY_DOUBLING * log2(max(similarity, 0.05) / SOFT_BELOW);
+  float small = SMALL_WAVES_SOFTER * (1.0 - smoothstep(0.5, 1.5, breakerHeight));
+  float ofThisWave = 0.6 * sin(wavesGoneBy * 2.4 + variety) + 0.4 * sin(wavesGoneBy * 5.3 + 1.7);
+  float ofThisStretch = 0.65 * sin(th * 47.0 + wavesGoneBy * 2.9 + 1.3 * sin(th * 19.0 - wavesGoneBy * 1.1))
+    + 0.35 * sin(th * 127.0 - wavesGoneBy * 4.1);
+  return clamp(byFloor - small + CHANCE_BY_WAVE * ofThisWave + CHANCE_ALONG_CREST * ofThisStretch, 0.0, 1.0);
+}
+
+// How much of a lip a wave so heavy throws, 0 to 1; and whether it falls clear, to the foot of the wave (1), or its
+// white goes down the wave's own face as a roller (0). (That is soon decided: a wave between the two was half white from
+// the foot up, as a lace on clear water.)
+float throwsLip(float heaviness) {
+  return smoothstep(0.06, 0.26, heaviness);
+}
+float fallsClear(float heaviness) {
+  return smoothstep(0.36, 0.43, heaviness);
 }
 
 // The whole of a wave goes by the stage its crest has reached, and so holds its shape as it travels. This is how long

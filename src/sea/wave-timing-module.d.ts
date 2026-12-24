@@ -43,7 +43,21 @@ declare module 'virtual:wave-timing' {
   export function steepeningAt(stage: number): number;
   export function standsAsBreaker(crestStage: number): number;
   export function brokenAt(crestStage: number): number;
-  export function plungingFor(shoaling: number): number;
+  export function surfSimilarity(
+    shoaling: number,
+    breakingDepth: number,
+    breakerHeight: number,
+    period: number,
+  ): number;
+  export function heavinessOf(
+    similarity: number,
+    breakerHeight: number,
+    th: number,
+    wavesGoneBy: number,
+    variety: number,
+  ): number;
+  export function throwsLip(heaviness: number): number;
+  export function fallsClear(heaviness: number): number;
   export function crumblesLate(th: number, wavesGoneBy: number, canPlunge: number): number;
   export function crestSinceBreaking(sinceBreakingHere: number, sinceCrest: number): number;
   export function beachRises(): number;

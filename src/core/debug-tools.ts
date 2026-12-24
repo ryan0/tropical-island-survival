@@ -158,6 +158,11 @@ export function debugSwitches(
     { label: 'plain water colour', ...waterDebug(3) },
     { label: 'sea floor pictures', ...waterDebug(4) },
     { label: 'breaking crests', set: crestLine.show, isOn: () => crestLine.isShown },
+    // Every wave on the reef breaks in the one shape, from soft to heavy (heavinessHeld in src/sea/waves.glsl).
+    ...['soft', 'crumbling', 'plunging', 'barrelling', 'heavy'].map((shape, place) => ({
+      label: `waves: ${shape}`,
+      ...waterDebug(-1 - place),
+    })),
   ];
 }
 

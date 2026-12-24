@@ -12,7 +12,7 @@ import type { Plugin } from 'vite';
 // The whole of GLSL that can be turned into JavaScript here: float functions of float arguments,
 // and float constants.
 const NOT_CONVERTED = /\b(vec[234]|mat[234]|int|bool|uniform|varying|out|inout)\b/;
-const MATHS_FUNCTIONS = /\b(sin|cos|exp|sqrt|abs|min|max|pow|floor)\(/g;
+const MATHS_FUNCTIONS = /\b(sin|cos|exp|sqrt|abs|min|max|pow|log2|floor)\(/g;
 // GLSL's own functions that JavaScript's Math has not, as GLSL defines them.
 const GLSL_FUNCTIONS = `
 function clamp(x,least,most){return Math.min(Math.max(x,least),most);}

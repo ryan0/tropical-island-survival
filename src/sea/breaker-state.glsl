@@ -6,8 +6,8 @@
 // MAIN_SWELL_CAN_PLUNGE (water-materials.ts).
 // RULES (docs/DEVICE_NOTES.md) as for waves.glsl.
 
-// (the stage of its breaking at its crest; how much of a lip it throws, 0 to 1; its height from trough to crest; the
-// height it breaks at)
+// (the stage of its breaking at its crest; how far the breaker's mesh may shape it, 0 to 1; its height from trough to
+// crest; how heavy it breaks, 0 to 1)
 vec4 breakingAt(vec2 p, float t) {
   float th = atan(p.y, p.x);
   float ground = shoreH(p.x, p.y);

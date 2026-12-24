@@ -21,7 +21,8 @@
 // with the program's.
 //
 // Needs from outside:
-//   uDebugMode    a uniform, declared by the includer: 1 switches the waves off, 2 the falling lip
+//   uDebugMode    a uniform, declared by the includer: 1 switches the waves off, 2 the breaker's shapes; -1 to -5 hold
+//                 every wave at one of them, from soft to heavy
 //   SEA_PICTURE_SPAN, OPEN_SEA_SPEED   defines: the pictures' span in metres, and a swell's speed in the open sea
 //   WAVE_MESH_FADES_FROM, WAVE_MESH_ENDS   defines: where the wave mesh ends, in metres along the reef, and where
 //                 the swell begins to fade towards that
@@ -159,11 +160,19 @@ vec2 squareToCrest(float behindCrest, vec2 behindAtThose, float apart, vec2 alon
 // As one sees it from before it, a wave has turned to white water between these stages of its breaking.
 const vec2 TURNS_WHITE_IN = vec2(1.0, 1.5);
 
+// The white that rolls down a soft wave's face is at its foot between these stages.
+const vec2 ROLLER_IS_DOWN = vec2(1.9, 2.9);
+
+// The one heaviness the debug panel holds every wave at (uDebugMode).
+float heavinessHeld() {
+  return clamp((-uDebugMode - 1.0) / 4.0, 0.0, 1.0);
+}
+
 // One swell at one spot. Returns, as `part` asks:
 //   THE_SURFACE     (height; foam being made, 0..1, with the wave's height and how far it has turned white; how high the wave itself stands here over
 //                   its trough; how white its bore is, with the metres behind its crest and half ROUND_THE_CREST more)
-//   THE_BREAKING    (the stage of its breaking at its crest; how much of a lip it throws, 0 to 1; the wave's height,
-//                   from trough to crest; the height it breaks at)
+//   THE_BREAKING    (the stage of its breaking at its crest; how far the breaker's own mesh may shape it, 0 to 1; the
+//                   wave's height, from trough to crest; how heavy it breaks, 0 to 1: timing.glsl)
 //   turns          its crests gone by here, whole and part: a crest is due at a whole number and a half
 //   fullSize       its size here, before sets
 //   period, variety, canPlunge   the swell's own numbers (see SWELL)
@@ -241,24 +250,28 @@ vec4 waveOfTrain(
     - troughUnder(usualHeight, crestHalfLength(usualHeight, depth, wavelength), wavelength)
     - suckedDown(fromCrest, height, frontLength, steepened * (1.0 - whiteWater)) * reaches;
 
-  // A wave that meets a sudden shallow throws a lip; one that shoals gently crumbles. (uDebugMode 2: no lip.)
+  // How heavy it breaks, and whether it is the breaker's own mesh that draws it so.
   float shoalsIn =
     shoalingSeconds(sinceCrossings.x, sinceCrossings.y, sinceCrossings.z, sinceCrossings.w, breakingDepth);
-  float plunging = plungingFor(shoalsIn) * canPlunge * followed * gate
-    * (abs(uDebugMode - 2.0) < 0.5 ? 0.0 : 1.0);
+  float heaviness = uDebugMode < -0.5 ? heavinessHeld()
+    : heavinessOf(surfSimilarity(shoalsIn, breakingDepth, breakerHeight, period), breakerHeight, th, floor(turns), variety);
+  float isShaped = canPlunge * followed * gate * (abs(uDebugMode - 2.0) < 0.5 ? 0.0 : 1.0);
+  float plunging = smoothstep(0.5, 1.0, fallsClear(heaviness)) * isShaped;
+  // (where its white goes down its own face, the water ahead stays clear until it is down)
+  float isDown = mix(1.0, smoothstep(ROLLER_IS_DOWN.x, ROLLER_IS_DOWN.y, crestStage), isShaped * (1.0 - fallsClear(heaviness)));
 
   // The foam being made just here: on the front of white water and a little behind it; where a crest spills, from its
-  // top down its front; and where a lip lands. (What lies on the water after is the foam picture's: foam-picture.ts.)
+  // top down its front, but for a wave the breaker's mesh shapes, whose white is the mesh's to draw; and where a lip lands. (What lies on the water after is the foam picture's: foam-picture.ts.)
   float edgeOver = 0.5 * max(frontLength, FOAM_EDGE_AT_LEAST);
   float onItsFront = smoothstep(-1.9 * frontLength - edgeOver, -1.9 * frontLength + edgeOver, fromCrest)
-    * (1.0 - smoothstep(0.5 * height, 0.8 + 3.0 * height, fromCrest));
+    * (1.0 - smoothstep(0.5 * height, 0.8 + 3.0 * height, fromCrest)) * mix(isDown, 1.0, smoothstep(-0.3, 0.2, fromCrest));
   float spills = smoothstep(-0.4, 0.8, crestStage);
   float crestFrontOver = 0.5 * max(0.8 * frontLength * spills + 0.05, FOAM_EDGE_AT_LEAST);
   float crestBackOver = 0.5 * max(0.3 + 0.9 * height, FOAM_EDGE_AT_LEAST);
   float fromCrestFront = fromCrest + 1.2 * frontLength * spills + 0.03;
   float fromCrestBack = fromCrest - 0.15 - 0.55 * height;
   float onItsCrest = smoothstep(-crestFrontOver, crestFrontOver, fromCrestFront)
-    * (1.0 - smoothstep(-crestBackOver, crestBackOver, fromCrestBack)) * spills * (1.0 - plunging);
+    * (1.0 - smoothstep(-crestBackOver, crestBackOver, fromCrestBack)) * spills * (1.0 - isShaped);
   float fromLanding = (fromCrest + 0.7 * height) / max(0.8 * height, 0.1);
   float landing = plunging * smoothstep(0.85, 1.05, crestStage) * (1.0 - smoothstep(1.8, 2.6, crestStage))
     * exp(-fromLanding * fromLanding);
@@ -274,7 +287,7 @@ vec4 waveOfTrain(
   float turnedWhite = smoothstep(TURNS_WHITE_IN.x, TURNS_WHITE_IN.y, crestStage);
   vec4 theSurface = vec4(surface, withTurned(shareWithMetres(foam, height, NO_WAVE_SO_HIGH), turnedWhite, NO_WAVE_SO_HIGH), stands,
     shareWithMetres(whiteAsBore, fromCrest + 0.5 * ROUND_THE_CREST, ROUND_THE_CREST));
-  vec4 theBreaking = vec4(crestStage, plunging, height, breakerHeight);
+  vec4 theBreaking = vec4(crestStage, isShaped, height, heaviness);
   // (chosen by arithmetic, not by branching: docs/DEVICE_NOTES.md)
   return mix(theSurface, theBreaking, step(0.5, part));
 }

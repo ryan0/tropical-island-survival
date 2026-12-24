@@ -18,7 +18,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   start-up (`src/sea/sea-floor-pictures.ts`), not from a formula of their own, and their sizes and timing are
   written once for shader and program (`src/sea/wave-timing/timing.glsl`). Two swells run: a groundswell that is
   no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`). Along a crest
-  a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), and the
+  a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), in any shape from soft to
+  heavy by one number (`heavinessOf` in `timing.glsl`; 130), and the
   sea's mesh leaves that strip out; the ripples on its face go with the water, up and out with the lip
   (`src/sea/breaker-shapes.ts`; `docs/DECISIONS.md`, 73); a cloud of puffs that end in drops stands on the white
   water and hangs along the lip's edge (`src/sea/surf-cloud.vert.glsl`), and both are lit by one picture of billows

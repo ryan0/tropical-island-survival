@@ -25,7 +25,9 @@ import {
   frontLengthOf,
   highestCarried,
   lipFallSeconds,
-  plungingFor,
+  fallsClear,
+  heavinessOf,
+  surfSimilarity,
   reachOfWave,
   runUpOf,
   secondsSinceCrest,
@@ -245,11 +247,15 @@ export function createWaveModel(
 
     // What the spray wants to know: where a lip is in the air, ahead of the crest; where it has
     // landed; and the front of white water.
-    const plunging =
-      plungingFor(shoalingSeconds(since0, since1, since2, since3, breakingDepth)) *
-      swell.canPlunge *
-      followed *
-      gate;
+    const shoalsIn = shoalingSeconds(since0, since1, since2, since3, breakingDepth);
+    const heaviness = heavinessOf(
+      surfSimilarity(shoalsIn, breakingDepth, breakerHeight, period),
+      breakerHeight,
+      th,
+      Math.floor(turns),
+      variety,
+    );
+    const plunging = fallsClear(heaviness) * swell.canPlunge * followed * gate;
     const bigEnough = smoothstep(0.05, 0.3, height);
     const inHeights = fromCrest / Math.max(height, 0.2);
     const underTheLip = smoothstep(-1.1, -0.4, inHeights) * (1 - smoothstep(0.1, 0.4, inHeights));

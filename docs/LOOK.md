@@ -259,6 +259,25 @@ No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
 - A wave's face is darker and bluer than its top, and its glow comes in patches. The ripples climb it slower and slower
   and go out with the lip; they never run over the top of a wave that is about to break.
 
+### Waves from soft to heavy (photographs, 23 December 2026)
+
+*References,* in `reference-photos/waves/breaker-types/`, with who took each and its licence in `sources.md` there. H is the wave's height. How far down
+the white reaches was measured on the pictures, to within 0.15 H; the slopes are judged by eye, for hardly any picture looks along a crest.
+
+| Shape | The face, a third, half and three quarters up | The crest | The white |
+|---|---|---|---|
+| Soft | 25, 35, 45 degrees | round | starts at the crest, often in patches; 0.2 to 0.5 H down at first, then all of it; hugs the face, 0.1 H thick |
+| Crumbling | 30, 45, 70 | sharp, and feathers first | a small thin lip, clear, that lands 0.35 to 0.6 H down, in a low white roll |
+| Plunging | 35, 55, 90 | sharp | a curtain with clear streaks right down to the foot, and a splash before it 0.7 H high |
+| Barrelling, heavy | past upright | a thick lip | thrown clear, a lit teal wall behind it, a burst as high as the wave and higher |
+
+- From soft to plunging it is the crest that changes first: it sharpens and feathers while the lower face hardly alters.
+- A plunge that has closed and a soft wave that has broken both are white to the foot. What tells them apart is how far the white stands off the face, and the burst.
+- *Rejected on the way:* a small lip that whitens all over at once (a ruled curtain); the first white of a soft wave as separate balls; mist on the
+  water ahead of a lip that has not landed; the lip's white starting in one row of points part of the way down (a fence); the hollow under a lip nearly black.
+- *Still short of the photographs, by a critic who saw only them and ours:* barrelling and heavy are too alike from in front; from the side the hollow is
+  flat, with no round wall; run-out white water is one even mass with a smooth top, where theirs has clumps, hollows and dark water between.
+
 ## The lagoon shore
 
 *References:* a lagoon with sand islets from the air; a gentle shore where clear water thins to nothing over

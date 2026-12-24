@@ -29,7 +29,7 @@ interface SceneHooks {
   breakerFrontPoint(
     partWay: number,
     crestStage: number,
-    hollowness: number,
+    heaviness: number,
   ): readonly [number, number];
   /** How many plants stand, and how many pairs of them break the rule of space (world/standing-room.ts). */
   standing(): { standing: number; clashes: number };
@@ -65,7 +65,7 @@ export interface HookedSystems {
   breakerFrontPoint: (
     partWay: number,
     crestStage: number,
-    hollowness: number,
+    heaviness: number,
   ) => readonly [number, number];
   standing: () => { standing: number; clashes: number };
   /** Sets the clock the waves run by. */

@@ -73,6 +73,15 @@ const vec2 FROTH_THINS = vec2(0.35, 0.75);
 const vec4 FROTH_COMES = vec4(0.04, 0.34, 0.94, 1.0);
 // A bore this high, in metres, begins to have them, and one this high has them all.
 const vec2 ROLLERS_FROM = vec2(0.10, 0.30);
+// While a soft wave's white goes down its face it has little air in it: its puffs are so large, and so thick, beside those
+// of a landed lip.
+const vec2 SOFT_ROLLERS = vec2(0.62, 0.85);
+// It starts as low froth on the crest: its puffs are so large at first, and full size so many stages on.
+const vec2 SOFT_STARTS_LOW = vec2(0.22, 1.10);
+// They stand where the front is this white, and are whole where it is so white. (Under a lip that is not quite clear of
+// the face, only where it is whiter by so much: as smoke they hung in its shade.)
+const vec2 PUFFS_ON_WHITE = vec2(0.08, 0.40);
+const float PUFFS_UNDER_LIP = 0.40;
 // And they stand on white water alone: from where the wave is this white to where it is so much so. (As a bore dies the
 // water's shader draws it in to a line and then not at all, BORE_WHITE_FROM and BORE_SPREADS in water.frag.glsl: puffs
 // that only thinned with it were left hanging before it, a ladder of white bars on clear water.)
@@ -90,14 +99,18 @@ const vec2 BURST_THROWN = vec2(0.92, 1.18);
 const float BURST_LASTS = 2.3;
 const vec2 BURST_RISES = vec2(0.70, 1.50);
 const float BURST_FALLS = 0.62;
+// A wave that just plunges throws it so much as high, and the heaviest so much.
+const vec2 BURST_BY_WEIGHT = vec2(0.70, 1.25);
 // It is thrown higher here than there, by these shares, in clumps so many metres along the crest.
 const vec2 BURST_CLUMPS = vec2(0.55, 1.25);
 const float CLUMPS_ACROSS = 5.0;
 const vec2 BURST_RADIUS = vec2(0.30, 0.74);
 // It swells to that from this share of it, over so much of a stage: whole at once, the first of it was a ball.
 const vec2 BURST_SWELLS = vec2(0.6, 0.20);
-// It starts so far ahead of the crest and drifts back over it, in wave heights.
-const vec2 BURST_AHEAD = vec2(1.05, 0.45);
+// It starts so far beyond where the lip's tip lands, and drifts back to so far ahead of the crest, in wave heights. (Every
+// wave's from one place, far out, a small lip's hung as mist over clear water.)
+const float BURST_BEYOND_LIP = 0.15;
+const float BURST_DRIFTS_TO = 0.45;
 const float BURST_SCATTERS = 0.35;
 // And the wind takes it: a high one carries it so many metres downwind within a stage, and four times as far in two.
 const float BURST_BLOWN = 2.6;
@@ -131,12 +144,15 @@ void main() {
   vec2 heading = crestPlace.yz;
   vec2 crestPoint = outwards * crestPlace.x;
   vec4 breaking = breakingAt(crestPoint, uTime);
-  float crestStage = breaking.x;
+  float alongCrest = th * crestPlace.x;
+  float heaviness = heavinessHere(breaking.w, heading);
+  float clear = fallsClear(heaviness);
+  // (as the mesh has it, which breaks a little sooner here than there: by the whole wave's stage the burst was before the lip)
+  float crestStage = stageOfLip(breaking.x, alongCrest, heaviness);
   float waveHeight = max(breaking.z, 0.1);
   float isHeld = smoothstep(HELD_TO_STAND.x, HELD_TO_STAND.y, held);
   float stoodUp = standsAsBreaker(crestStage) * breaking.y * isHeld;
-  float landed = landedAt(crestStage);
-  float alongCrest = th * crestPlace.x;
+  float landed = landedAt(crestStage, heaviness);
   float crestLevel = waveF(crestPoint, uTime).x;
 
   // A roller's puff: on the front, a little further down it at each moment of its life.
@@ -145,14 +161,19 @@ void main() {
   float ownNow = fract(own + 0.618 * floor(lifeNow));
   // (as many low as high: at its top they hide the solid water's edge, at its foot the line where it meets the sea)
   float startsAt = mix(ROLLERS_START.x, ROLLERS_START.y, max(number, 1e-3) + 0.12 * (ownNumber(ownNow, 1.0) - 0.5));
-  float partWay = clamp(startsAt - ROLLER_TUMBLES * ofLife, FRONT_LIES.x + 0.03, FRONT_LIES.y - 0.01);
-  float isFroth = (1.0 - wavesAgo) * (1.0 - isBurst) * (1.0 - step(1.0, crestStage));
+  // (while a soft wave's white goes down its face they ride on it, and gather at its toe, where it boils)
+  float onRoller = (1.0 - clear) * (1.0 - landed) * stoodUp;
+  // (at first a small lip's hang along its edge: its hollow is still there behind that, and the toe is up in it)
+  float whiteFrom = whitensFrom(heaviness);
+  float lipIsThere = throwsLip(heaviness) * (1.0 - smoothstep(0.0, SHAPE_LIP_FILLS_IN, crestStage - whiteFrom));
+  float lowest = mix(FRONT_LIES.x + 0.03, mix(ROLLER_TOE + ROLLER_TOE_WIDE, LIP_TIP, lipIsThere), onRoller);
+  float partWay = clamp(startsAt - ROLLER_TUMBLES * ofLife, lowest, FRONT_LIES.y - 0.01);
+  // (the froth hangs on the lip until it lands; a roller, which has none, has its puffs from the first)
+  float isFroth = (1.0 - wavesAgo) * (1.0 - isBurst) * (1.0 - step(whiteFrom, crestStage));
   float ownBack = ownNumber(own, 1.0);
   partWay = mix(partWay, LIP_TIP + FROTH_BACK * ownBack * ownBack, isFroth);
-  float stageHere = mix(crestStage, stageOfLip(crestStage, alongCrest), isFroth);
-  float hollowness = hollownessOf(breaking.w, heading);
-  vec4 onFront = frontPoint(partWay, stageHere, hollowness);
-  float ofSplash = mix(1.0, inTheSplash(onFront.x, crestStage, hollowness), stoodUp);
+  vec4 onFront = frontPoint(partWay, crestStage, heaviness);
+  float ofSplash = mix(1.0, inTheSplash(onFront.x, crestStage, heaviness), stoodUp);
   float frontHeight = onFront.y;
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   onFront.xw += lobeOfMass(alongCrest, partWay, crestStage) * vec2(1.0, LOBES_LENGTHEN);
@@ -161,6 +182,8 @@ void main() {
   float ofWhiteWater = howWhite * smoothstep(ROLLERS_STAND_ON_WHITE.x, ROLLERS_STAND_ON_WHITE.y, howWhite)
     * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;
   float rollerRadius = mix(ROLLER_RADIUS.x, ROLLER_RADIUS.y, ownNumber(ownNow, 2.0) * ownNumber(ownNow, 2.0)) * (0.75 + 0.5 * ofLife);
+  rollerRadius *= mix(SOFT_ROLLERS.x * mix(SOFT_STARTS_LOW.x, 1.0, smoothstep(0.0, SOFT_STARTS_LOW.y, crestStage - whiteFrom)),
+    1.0, max(clear, landed));
   rollerRadius = mix(rollerRadius, mix(FROTH_RADIUS.x, FROTH_RADIUS.y, ownNumber(own, 2.0)), isFroth);
   // (where the wave is the wave model's own low bore, its front is the model's)
   float modelAhead = (FRONT_LIES.y - partWay) / (FRONT_LIES.y - FRONT_LIES.x);
@@ -168,14 +191,17 @@ void main() {
   float modelHeight = waveF(onModel, uTime).x;
   vec2 rollerPlace = mix(onModel, crestPoint + heading * onFront.x * waveHeight, stoodUp)
     + heading * ROLLER_STANDS_OUT * rollerRadius * waveHeight;
-  float standsOut = mix(billowsStandOut(th, -onFront.w * waveHeight) + ROLLER_STANDS_OUT * rollerRadius,
+  float standsOut = mix(billowsStandOut(th, -onFront.w * waveHeight, heaviness) + ROLLER_STANDS_OUT * rollerRadius,
     -FROTH_HANGS * ownNumber(own, 3.0), isFroth);
   float rollerHeight = mix(modelHeight, crestLevel + (onFront.y - 1.0) * waveHeight, stoodUp) + standsOut * waveHeight;
-  float climbed = whiteHasClimbed(crestStage, frontHeight) * ofSplash;
-  float rollerThick = ROLLER_THICK * max(stoodUp * climbed, ofWhiteWater * mix(1.0, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
-    * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(1.0, 1.06, crestStage + wavesAgo);
-  float frothThick = mix(FROTH_THICK.x, FROTH_THICK.y, smoothstep(FROTH_THINS.x, FROTH_THINS.y, stageHere)) * stoodUp
-    * smoothstep(FROTH_COMES.x, FROTH_COMES.y, stageHere)
+  // (thick only where the water is well white: over a face half turned they were smoke)
+  float nearlyClear = PUFFS_UNDER_LIP * 4.0 * clear * (1.0 - clear);
+  float climbed = smoothstep(PUFFS_ON_WHITE.x + nearlyClear, PUFFS_ON_WHITE.y + nearlyClear,
+    whiteOnFront(crestStage, partWay, frontHeight, ofSplash, heaviness));
+  float rollerThick = ROLLER_THICK * mix(SOFT_ROLLERS.y, 1.0, max(clear, 0.6 * landed)) * max(stoodUp * climbed, ofWhiteWater * mix(1.0, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
+    * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(whiteFrom, whiteFrom + 0.06, crestStage + wavesAgo);
+  float frothThick = mix(FROTH_THICK.x, FROTH_THICK.y, smoothstep(FROTH_THINS.x, FROTH_THINS.y, crestStage)) * stoodUp * throwsLip(heaviness)
+    * smoothstep(FROTH_COMES.x, FROTH_COMES.y, crestStage)
     * (1.0 - smoothstep(FROTH_COMES.z, FROTH_COMES.w, crestStage));
   rollerThick = mix(rollerThick, frothThick, isFroth);
 
@@ -184,18 +210,20 @@ void main() {
   float since = max(crestStage - thrownAt, 0.0);
   // (more of it goes high than stays low: the roller's puffs lie there)
   float higher = sqrt(ownNumber(own, 4.0));
+  float thrownHard = mix(BURST_BY_WEIGHT.x, BURST_BY_WEIGHT.y, smoothstep(0.4, 1.0, heaviness));
   float clump = mix(BURST_CLUMPS.x, BURST_CLUMPS.y,
     smoothstep(0.2, 0.8, noise(vec2(alongCrest / CLUMPS_ACROSS, floor(uTime / MAIN_SWELL_PERIOD)))));
-  float upBy = clump * mix(BURST_RISES.x, BURST_RISES.y, higher) * since - BURST_FALLS * since * since;
+  float upBy = clump * thrownHard * mix(BURST_RISES.x, BURST_RISES.y, higher) * since - BURST_FALLS * since * since;
   float ageOfBurst = clamp(since / BURST_LASTS, 0.0, 1.0);
   float ownSize = ownNumber(own, 5.0);
   float burstRadius = mix(BURST_RADIUS.x, BURST_RADIUS.y, sqrt(ageOfBurst)) * (0.55 + 0.75 * ownSize * ownSize)
     * mix(BURST_SWELLS.x, 1.0, smoothstep(0.0, BURST_SWELLS.y, since));
-  float burstAhead = mix(BURST_AHEAD.x, BURST_AHEAD.y, ageOfBurst) + BURST_SCATTERS * (ownNumber(own, 6.0) - 0.5);
+  vec2 lipLands = frontPoint(LIP_TIP, 1.0, heaviness).xy;
+  float burstAhead = mix(lipLands.x + BURST_BEYOND_LIP, BURST_DRIFTS_TO, ageOfBurst) + BURST_SCATTERS * (ownNumber(own, 6.0) - 0.5);
   vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight + WIND_BLOWS * uWind * BURST_BLOWN * since * since;
-  float footLevel = waveF(crestPoint + heading * BURST_AHEAD.x * waveHeight, uTime).x;
-  float burstHeight = footLevel + (0.5 * burstRadius + max(upBy, 0.0)) * waveHeight;
-  float burstThick = stoodUp * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst));
+  float footLevel = crestLevel - waveHeight;
+  float burstHeight = footLevel + (lipLands.y + 0.5 * burstRadius + max(upBy, 0.0)) * waveHeight;
+  float burstThick = stoodUp * clear * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst));
 
   vec2 p = mix(rollerPlace, burstPlace, isBurst);
   float height = mix(rollerHeight, burstHeight, isBurst);

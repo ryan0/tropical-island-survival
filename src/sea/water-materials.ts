@@ -2,7 +2,7 @@ import { DoubleSide, ShaderMaterial, type IUniform, type Material } from 'three'
 import { glslFloat, glslVec2 } from '../shaders/defines';
 import { skyConfig } from '../sky/sky-config';
 import { reefConfig } from '../world/reef/reef-config';
-import { breakerPath } from './breaker-shapes';
+import { breakerPath, breakerShapesOnScale } from './breaker-shapes';
 import breakerVertexShader from './breaker.vert.glsl';
 import bandVertexShader from './lagoon-shore-band.vert.glsl';
 import { foamPictureDefines } from './foam-picture';
@@ -150,12 +150,15 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   // (for the breaker's own mesh and the cloud its white water throws up)
   const shapeDefines = {
     SHAPE_PLACES: glslFloat(seaConfig.breakerShapes.places),
+    SHAPES_ON_SCALE: glslFloat(breakerShapesOnScale),
     SHAPE_FIRST_STAGE: glslFloat(seaConfig.breakerShapes.firstStage),
     SHAPE_LAST_STAGE: glslFloat(seaConfig.breakerShapes.lastStage),
     SHAPE_FACE_ENDS: glslFloat(breakerPath.faceEnds),
     SHAPE_UNDERSIDE_ENDS: glslFloat(breakerPath.undersideEnds),
     SHAPE_TIP_ENDS: glslFloat(breakerPath.tipEnds),
     SHAPE_BURST_FORMED_BY: glslFloat(breakerPath.burstFormedBy),
+    SHAPE_ROLLER_DOWN_BY: glslFloat(breakerPath.rollerDownBy),
+    SHAPE_LIP_FILLS_IN: glslFloat(breakerPath.lipFillsIn),
     WIND_BLOWS: glslVec2(windDirection[0], windDirection[1]),
   };
   const defines = {

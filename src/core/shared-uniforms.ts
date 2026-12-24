@@ -43,7 +43,8 @@ export type SharedUniforms = Record<string, IUniform> &
     uUnderWaterColour: { value: Color };
     /**
      * A debug switch: 0 normal, 1 waves off, 2 no falling lip, 3 plain water colour, 4 the sea
-     * floor's pictures drawn on the water, 5 the sea drained (SEA_DRAINED), to see its floor.
+     * floor's pictures drawn on the water, 5 the sea drained (SEA_DRAINED), to see its floor; -1 to
+     * -5 every wave on the reef held at one shape, from soft to heavy.
      */
     uDebugMode: { value: number };
     /** The detail texture. */
