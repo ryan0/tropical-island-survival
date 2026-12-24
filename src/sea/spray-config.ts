@@ -122,16 +122,6 @@ export const sprayConfig = {
     puffChance: 0.3,
   },
 
-  /** How much is breaking near the camera, which sets how loud the surf is. */
-  surfSound: {
-    /** A lip landing counts this many times as much as a bore. */
-    landingLipWeight: 2,
-    /** The surf is at its loudest when the spots sampled add up to this much breaking. */
-    loudestAt: 14,
-    /** How quickly the sound follows: the share of the way a second. */
-    easing: 3,
-  },
-
   /**
    * Bubbles, seen from under water, where breaking water would throw spray above it: where a lip
    * lands it drives a billowing cloud of them down into the water, and behind white water a

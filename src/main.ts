@@ -42,6 +42,7 @@ import { createFootprints } from './player/footprints';
 import { createPlayer, type PlayerFrame } from './player/player';
 import { seaConfig } from './sea/sea-config';
 import { createSpray, type SprayFrame } from './sea/spray';
+import { createSurfHeard } from './sea/surf-heard';
 import { createUnderWater, type UnderWaterFrame } from './sea/under-water';
 import { createWake } from './sea/wake';
 import {
@@ -443,7 +444,14 @@ const spray = createSpray({
   islandRadius: island.radius,
   offshoreOfReef: island.offshoreOfReef,
   obstacles: rocksInSurf,
-  hearSurf: audio.setSurfBreaking,
+});
+const surfHeard = createSurfHeard({
+  camera,
+  random: randomStream('surf heard'),
+  waves,
+  islandRadius: island.radius,
+  offshoreOfReef: island.offshoreOfReef,
+  hear: audio.hearSurf,
 });
 
 // ---- the page's controls ----
@@ -807,6 +815,7 @@ function frame(now: number): void {
   sprayFrame.pixelRatio = renderer.getPixelRatio();
   sprayFrame.viewHeight = view.height;
   spray.update(sprayFrame);
+  surfHeard.update(sprayFrame);
 
   glareFrame.sunElevation = light.sunElevation;
   glareFrame.night = light.night;

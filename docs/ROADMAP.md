@@ -20,9 +20,9 @@ back from the water, 30 to 48 less with the screen held sideways, and the progra
 the end of "The breaking wave, rebuilt"), with two faults he saw on the way mended (131, 132).
 
 **What to do first:** (1) *his five rough readings on the phone again* (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", its last table), and how long the start
-now takes there. (2) *Breaking waves of every shape*: his eye on the reef's (the debug panel's `waves: soft` to `waves: heavy` hold each shape), then the white water and the sound by the
-same number. The reef's shapes were gone through against his photographs of the evening of 23 December (133 to 138), from the side and from behind as well, and the shore's
-waves built after them (139 to 142). (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
+now takes there. (2) *Breaking waves of every shape*: his eye on them (the debug panel's `waves: soft` to `waves: heavy` hold each shape), and his ear on the surf (145). The reef's shapes were gone through against his photographs of the evening of 23 December (133 to 138), from the side and from behind as well, and the shore's
+waves built after them (139 to 142), and both once more by a fresh critic's list (143, 144). Left of that list: the big white water has soft stains where real heaps have
+hollows; the foot of the reef's is ragged by the dot; and a landed shore wave's end can show a straight edge from the side. (3) *Later, at his word: the phone held sideways* ("we will later want to accomodate phone held
 horizontally as well possibly"): the controls, the panel and the view's width; its frames are dearer, 1.3 to 1.8 times on this card.
 
 *What is left of speed on the island, in order:* the turf far off (33 thousand triangles looking inland, out to 192 m); the palms' fronds beyond 75 m (40 thousand); the wave

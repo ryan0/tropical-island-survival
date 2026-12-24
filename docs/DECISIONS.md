@@ -901,3 +901,14 @@ the git tag `build-78`.
     Along the beach it costs this card 9 in a hundred more between waves, and a quarter more for the two seconds that one breaks at one's feet.
 142. **Until a lip is thrown, its rows are lit as the sea is** (23 December 2026; `facesOut` in `breaker.vert.glsl`). They stand together at the crest as a rim a finger high,
     and it faced the eye and mirrored dark water: a pencil line along the crest, which looked like a crack in the mesh and was none.
+143. **Only foam that is drawn hides the floor** (23 December 2026; `FOAMY_WATER_HIDES` in `water.frag.glsl`). Water was made all but opaque, in its own dark green, wherever the wave model
+    *expected* foam, before any was drawn: every edge of white water had a dark rim, and every hole in its lace was filled with paint. A fresh critic, shown our pictures beside
+    the photographs, named the rims and slabs first ("polystyrene"). The water without its foam, drawn by itself, showed it at once. Now such water is a little cloudy and the lace lies on clear water.
+    With it, for the same critic: small waves are torn lace on the reef flat as well as on the beach; the shore's white begins and ends through the pattern of its froth, not at full
+    thickness (`SHORE_WHITE_BEGINS_TORN`); and whatever is white has foam, for at the foot of the reef's white water some of it had none and was a row of black teeth.
+144. **The mist hangs on the crest, and the bursts stand apart** (23 December 2026; `MIST_...`, `CLUMPS_STAND_APART` in `surf-cloud.vert.glsl`). Left behind by metres, the mist was three balls
+    of dots over unbroken water; it is wider, thinner and lower now, and starts nearer. Bursts all of a height were a clipped hedge: a few are now tall, with long low stretches between.
+145. **What is heard of the surf is the waves near by** (23 December 2026; `sea/surf-heard.ts`, `audio.ts`). The sound was one noise, set by the reef alone, and as loud at the reef as in the forest. Now three parts
+    follow the breaking at both the reef and the beach abreast of the player: a thump where a lip lands, which is as strong as the wave is heavy (130); the roar of white water; and the hiss of its froth, which does not carry.
+    Nobody here can listen: the page renders its own sound while its waves run, and each octave of it is measured against recordings of a shore break, small spilling waves and storm surf. On the beach the
+    octave at 5,600 hertz is now 10 dB stronger than it was, in the forest 3 dB weaker. *How it sounds only Ryan can say.*

@@ -257,6 +257,7 @@ const vec2 LACE_SEEN_FROM = vec2(60.0, 220.0);
 const float LACE_SOFTENS = 0.3;
 // The white mass hides all that is behind it from the second of these, 0 to 1, and nothing at the first.
 const vec2 SOLID_WHITE = vec2(0.5, 0.9);
+const float FOAMY_WATER_HIDES = 0.35;
 // Fresh foam closes over the holes of its lace from this much of it, 0 to 1 (on the sand sheet; off it, from a little less).
 const float FOAM_COVERS_FROM = 0.86;
 // The waves' foam is worked out only where there is this much of it, 0 to 1: near the eye, and from far off, where thin foam
@@ -570,13 +571,16 @@ const float SHORE_LUMPS_STRAY = 5.0;
 const float SHORE_LUMPS_RUN_IN = 1.9;
 const float SHORE_LIES_AT = 168.0;   // (about how far the ocean's beaches are from the atoll's centre)
 const vec2 SHORE_WAVE_TORN = vec2(0.35, 0.80);
-const vec2 SHORE_WAVE_GAPS = vec2(0.42, 0.62);
+const vec2 SHORE_WAVE_GAPS = vec2(0.44, 0.68);
 // (behind its crest its heap opens between these, in metres, by so much more)
 const vec2 SHORE_HEAP_OPENS = vec2(0.0, 2.0);
 const float SHORE_HEAP_OPENS_BY = 0.25;
 // (and is so much more in its own shade there)
 const float SHORE_HEAP_HOLLOWS = 1.2;
+const float SHORE_WHITE_BEGINS_TORN = 1.3;
 const float SHORE_WAVE_GAPS_AT_LAST = 0.22;
+// (it runs out of water between so many metres off the beach)
+const vec2 SHORE_RUNS_OUT = vec2(-0.5, 2.5);
 // And its foot keeps so much of the bulges a big wave's has, which are as large as it is.
 const float SHORE_WAVE_BULGES = 0.4;
 // Its grain is coarser for its size than a big wave's: it is tilted by so much more and its hollows are so much darker.
@@ -1652,6 +1656,11 @@ void main() {
     onBillowsStepY *= finer;
     #ifdef WATER_IS_BREAKER
     float heaped = clamp(vWhiteMass.x, 0.0, 1.0) * awayFromSeam;
+    // (Where a shore wave begins to whiten, and where its white ends, it is threads and holes: whole from the first, each
+    // patch was a sticker with square ends.)
+    float frothHere = 0.6 * foamSmall.a + 0.4 * foamFine.a;
+    heaped = mix(heaped, smoothstep(0.0, 0.3, heaped - SHORE_WHITE_BEGINS_TORN * (1.0 - heaped) * (1.0 - frothHere)),
+      ofShore(metresOffBeach));
     #else
     float heaped = 0.0;
     #endif
@@ -1667,7 +1676,9 @@ void main() {
       onBillowsStepX * MASS_FROTH_FINER, onBillowsStepY * MASS_FROTH_FINER);
     vec4 massGrain = texture2DGradEXT(uBillows, onBillows * MASS_GRAIN_FINER + vec2(uTime * 0.05, 0.61),
       onBillowsStepX * MASS_GRAIN_FINER, onBillowsStepY * MASS_GRAIN_FINER);
-    float torn = ofShore(metresOffBeach) * (1.0 - boreIsLarge(bore)) * ofBore;
+    // (and the last of any wave, as it runs out of water at the beach)
+    float runsOut = 1.0 - smoothstep(SHORE_RUNS_OUT.x, SHORE_RUNS_OUT.y, metresOffBeach);
+    float torn = max(1.0 - boreIsLarge(bore), runsOut) * ofBore;
     float hasBillows = max(heaped, smoothstep(BORE_HAS_BILLOWS.x, BORE_HAS_BILLOWS.y, bore.z));
     // (the slope of the heap: along the shore, and along the cross-section)
     massSlope = ((massPuffs.rg - 0.5) * hasBillows * MASS_BILLOWS_TILT + (massFroth.rg - 0.5) * mix(1.0, MASS_FROTH_TILT, hasBillows)
@@ -1696,7 +1707,7 @@ void main() {
     // front, where the clear water shows, and lace behind.)
     float fromTheCrest = bore.y < 0.0 ? -bore.y / boreFoot : bore.y / (2.0 * boreHeapedBehind(bore));
     float whiteLeft = max(mainWhite, otherWhite);
-    float gapsBelow = mix(SHORE_WAVE_GAPS.x, SHORE_WAVE_GAPS.y, clamp(fromTheCrest, 0.0, 1.0)) + SHORE_WAVE_GAPS_AT_LAST * (1.0 - whiteLeft);
+    float gapsBelow = mix(SHORE_WAVE_GAPS.x, SHORE_WAVE_GAPS.y, clamp(fromTheCrest, 0.0, 1.0)) + SHORE_WAVE_GAPS_AT_LAST * max(1.0 - whiteLeft, runsOut);
     float gaps = smoothstep(-0.13, 0.11, 0.55 * massFroth.a + 0.45 * massGrain.a - gapsBelow);
     boreWhite = mix(boreWhite, boreHere * smoothstep(0.0, 0.35, whiteLeft) * gaps, torn);
     // (And the heap of a shore wave is no deeper than a hand behind its crest, and opens into lace there: as solid as the
@@ -1706,15 +1717,15 @@ void main() {
     heaped *= mix(1.0, smoothstep(-0.13, 0.11, 0.55 * massFroth.a + 0.45 * massGrain.a - opensBy), behindCrest);
     whiteMass = max(heaped, boreWhite);
     heapGrain = HEAP_GRAIN_SHADES * (0.6 * massGrain.a + 0.4 * massFroth.a - 0.5) * (heaped * (1.0 + SHORE_HEAP_HOLLOWS * behindCrest) + SHORE_WAVE_HOLLOWS * torn)
-      - SHORE_WAVE_DIMMER * max(torn, heaped * behindCrest);
+      - SHORE_WAVE_DIMMER * max(torn, heaped * ofShore(metresOffBeach));
     massHeightsUp = mix(smoothstep(-0.35, boreFoot + 0.2, behindFoot), heapHeightsUp, heaped);
     // (Ahead of its crest there is nothing but that: in the lace of the foam that lies on the sea, which the bore is just
     // now taking along, its foot was drawn out into teeth.)
     float aheadOfCrest = (1.0 - smoothstep(-0.6, 0.4, bore.y)) * boreHere * smoothstep(0.02, 0.22, bore.x) * ofBore;
     waveFoam = mix(waveFoam, max(whiteMass, foamLyingHere), aheadOfCrest);
-    // (Behind it, that foam is what shows it white. A small wave on the shore leaves next to none: it is white by itself, or
-    // it ran up the beach with a bare blue front, and was white only where a rock had foam round it.)
-    waveFoam = max(waveFoam, whiteMass * ofShore(metresOffBeach));
+    // (And whatever is white is foam: where the wave model had none yet, it was bare dark water. On the shore a small wave ran up
+    // the beach with a blue front, and at the foot of the reef's white water there was a row of black teeth.)
+    waveFoam = max(waveFoam, whiteMass);
   }
   #endif
 
@@ -2252,8 +2263,9 @@ void main() {
     * smoothstep(0.0, 0.4, waterDepth);
   // (a wave the light comes through still hides what is behind it)
   opacity = max(opacity, lightThrough * 0.95);
-  // water with foam on it or bubbles in it is cloudy: it hides the sea floor and the light playing on it
-  opacity = max(opacity, smoothstep(0.03, 0.5, waveFoam) * 0.86 * smoothstep(0.06, 0.4, waterDepth));
+  // Water with foam on it has bubbles in it and is a little cloudy. (Only a little: what hides the floor is the foam that is
+  // drawn, below. Made all but opaque wherever foam might be, it was a dark green rim round all that is white, and filled every hole in it.)
+  opacity = max(opacity, FOAMY_WATER_HIDES * smoothstep(0.1, 0.8, waveFoam) * smoothstep(0.06, 0.4, waterDepth));
 
   // ---- The clouds' shadows ----
 

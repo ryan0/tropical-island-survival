@@ -90,9 +90,12 @@ const float PUFFS_UNDER_LIP = 0.40;
 // that only thinned with it were left hanging before it, a ladder of white bars on clear water.)
 const vec2 ROLLERS_STAND_ON_WHITE = vec2(0.50, 0.95);
 // On a low bore they are no narrower than this many metres either side, or there would be gaps between them.
-const vec2 ROLLERS_WIDE_AT_LEAST = vec2(0.75, 0.24);
+const vec2 ROLLERS_WIDE_AT_LEAST = vec2(0.75, 0.40);
 // (nor lower than so many; both on the reef, and on the shore)
-const vec2 ROLLERS_HIGH_AT_LEAST = vec2(0.20, 0.07);
+const vec2 ROLLERS_HIGH_AT_LEAST = vec2(0.20, 0.11);
+// As a wave runs up the sand they go, between so many metres off the beach. (Standing to the last, they were a rope of tufts
+// along the water's edge.)
+const vec2 ROLLERS_END_OFF_BEACH = vec2(0.6, 3.0);
 // A wave this low is too thin to stand in its own shade, and one this high does.
 const vec2 SHADES_ITSELF_FROM = vec2(0.4, 1.3);
 // The burst: thrown up between these stages of the wave's breaking (a stage after the landing is 1.2 s), it goes up at
@@ -105,8 +108,11 @@ const float BURST_FALLS = 0.62;
 // A wave that just plunges throws it so much as high, and the heaviest so much.
 const vec2 BURST_BY_WEIGHT = vec2(0.70, 1.25);
 // It is thrown higher here than there, by these shares, in clumps so many metres along the crest.
-const vec2 BURST_CLUMPS = vec2(0.55, 1.25);
+// And those clumps are themselves high in a few places and low for long stretches between: every one as high as the next,
+// they were a clipped hedge.
+const vec2 BURST_CLUMPS = vec2(0.35, 1.60);
 const float CLUMPS_ACROSS = 5.0;
+const float CLUMPS_STAND_APART = 23.0;
 const vec2 BURST_RADIUS = vec2(0.30, 0.74);
 // It swells to that from this share of it, over so much of a stage: whole at once, the first of it was a ball.
 const vec2 BURST_SWELLS = vec2(0.6, 0.20);
@@ -124,13 +130,13 @@ const float BURST_BLOWN = 2.6;
 const float BURST_IS_MIST = 0.45;
 const vec2 MIST_LEAVES = vec2(-0.22, 1.90);
 const float MIST_LASTS = 1.35;
-const vec2 MIST_LEFT_BEHIND = vec2(1.2, 4.2);
-const vec2 MIST_RISES = vec2(-0.05, 0.62);
+const vec2 MIST_LEFT_BEHIND = vec2(0.3, 2.6);
+const vec2 MIST_RISES = vec2(-0.05, 0.40);
 const float MIST_FALLS = 0.30;
 const vec2 MIST_RADIUS = vec2(0.10, 0.50);
-const float MIST_THICK = 0.17;
+const float MIST_THICK = 0.11;
 // (a veil along the crest: so many times as wide as high)
-const float MIST_WIDE = 2.4;
+const float MIST_WIDE = 3.4;
 const float MIST_IS_DROPS = 0.8;
 const float SOFT_WAVES_MIST = 0.5;
 // (A wave as high as a knee has next to none: there it was patches of dots over the clear water behind.)
@@ -205,7 +211,8 @@ void main() {
   float depthThere = depthForWhiteAt(crestPoint, texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z);
   float howWhite = mix(whiteWaterAt(brokenAt(crestStage), waveHeight, depthThere), shoreWaveIsWhite(crestStage, MAIN_SWELL_CAN_PLUNGE), onShore);
   float ofWhiteWater = howWhite * smoothstep(ROLLERS_STAND_ON_WHITE.x, ROLLERS_STAND_ON_WHITE.y, howWhite)
-    * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w;
+    * smoothstep(ROLLERS_FROM.x, ROLLERS_FROM.y, waveHeight) * crestPlace.w
+    * mix(1.0, smoothstep(ROLLERS_END_OFF_BEACH.x, ROLLERS_END_OFF_BEACH.y, crestPlace.x - islandR(th)), onShore);
   float rollerRadius = mix(ROLLER_RADIUS.x, ROLLER_RADIUS.y, ownNumber(ownNow, 2.0) * ownNumber(ownNow, 2.0)) * (0.75 + 0.5 * ofLife);
   rollerRadius *= mix(SOFT_ROLLERS.x * mix(SOFT_STARTS_LOW.x, 1.0, smoothstep(0.0, SOFT_STARTS_LOW.y, crestStage - whiteFrom)),
     1.0, max(clear, landed));
@@ -236,8 +243,9 @@ void main() {
   // (more of it goes high than stays low: the roller's puffs lie there)
   float higher = sqrt(ownNumber(own, 4.0));
   float thrownHard = mix(BURST_BY_WEIGHT.x, BURST_BY_WEIGHT.y, smoothstep(0.4, 1.0, heaviness));
-  float clump = mix(BURST_CLUMPS.x, BURST_CLUMPS.y,
-    smoothstep(0.2, 0.8, noise(vec2(alongCrest / CLUMPS_ACROSS, floor(uTime / MAIN_SWELL_PERIOD)))));
+  float thisWave = floor(uTime / MAIN_SWELL_PERIOD);
+  float clump = mix(BURST_CLUMPS.x, BURST_CLUMPS.y, smoothstep(0.25, 0.85, noise(vec2(alongCrest / CLUMPS_ACROSS, thisWave)))
+    * smoothstep(0.15, 0.75, noise(vec2(alongCrest / CLUMPS_STAND_APART, thisWave + 0.5))));
   float upBy = clump * thrownHard * mix(BURST_RISES.x, BURST_RISES.y, higher) * since - BURST_FALLS * since * since;
   float ageOfBurst = clamp(since / BURST_LASTS, 0.0, 1.0);
   float ownSize = ownNumber(own, 5.0);
