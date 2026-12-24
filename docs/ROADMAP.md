@@ -11,14 +11,13 @@ wave as well as the smaller waves, lapping on shore, and ocean/water rendering i
 water's surface*: done, "looking great both on phone and browser". Then speed, which he asked for next, for the phone was
 at about 40 looking out to sea: a first pass is in ("The sea's surface, and speed", at the end of "The breaking wave, rebuilt").
 (3) *The details of the water*, in his words "where the water meets the shore, water behind the reef, details of the
-foam/mist etc". The ocean's beach and the lagoon's ripples in a light wind are done and wait for his eye ("The waves on the shore", at the end of
-"The breaking wave, rebuilt"). Left: a shape of its own for the shore break on the sheltered side, the strong cyan behind the reef, foam and mist.
-**What to do first:** his notes on the shore; then speed, which is still the task. He read the phone after the first pass: about 42 on the shore looking out, and as low as 30
-looking back at the shore from the water (`DEVICE_NOTES.md`, "What the sea costs the Pixel 10", has the readings, what they
-rule out, and the three recordings he is to make next). They will say which part of the sea's shader after the mirror costs at least 8 ms;
-mend that. Beside it: the draws looking back at the shore, the breaker's 3 ms from a shore where it is a few dots tall, and the
-program's own 9.5 ms a frame. Then a brief plan with him for (3). What crawled under water, seen from the beach, is mended
-(`DECISIONS.md`, 110) and waits for his eye.
+foam/mist etc". The ocean's beach is done and he likes it ("The waves on the shore", at the end of "The breaking wave, rebuilt"), and
+the shallows have the photographs' colour (`DECISIONS.md`, 124). Left: a shape of its own for the shore break on the sheltered side, foam and mist.
+Speed's second pass is in (120 to 122: a frame takes this machine's card 18 to 45 in a hundred less); **the phone has not read it yet.**
+
+**What to do first:** (1) *his three recordings on the phone, on this build,* from the same spots as before (`DEVICE_NOTES.md`, "What the sea costs the
+Pixel 10"), and how long the start now takes there. (2) *Breaking waves of every shape, from soft to barrelling,* which he asked for on 23 December: the plan is
+in "Breaking waves of every shape", at the end of "The breaking wave, rebuilt", and waits for his word.
 
 **In hand (6 December 2026, evening): every plant against photographs, kind by kind.** Ryan, of what follows
 the belts: "first we need to go through all of our vegetation and do several rounds getting closer to the
@@ -1568,6 +1567,36 @@ pale green with ripples all the way; the wave throws up no drops; a lens of flat
 old (the sea's surface has never read the shadows, and reads its 13 pictures already), but white water shows it where blue did not. A way to try, with Ryan
 there to read the phone: the shade worked out at the mesh's corners near the shore. It reads the shadows' picture in one more shader, and that is what
 cost the phone its graphics in November (`DEVICE_NOTES.md`, "Shadows on the Pixel 10").
+
+### Breaking waves of every shape (23 December 2026: a plan, for Ryan's word)
+
+Ryan: waves break on a scale, "soft/mushy -> heavy/barreling with many different stages between"; ours have "only a shape that is close to the
+heavy/barreling end"; the shape goes by "how steeply the ocean surface rises with some randomness/chaos as well as influence from the wind"; and the
+waves on the shore "are technically just a smaller version of the larger and they too at times should curl/barrel", though mostly softer. The numbers and
+their sources are in `docs/research/breaking-wave-shapes.md`.
+
+*What was found on the way:*
+- **Our shapes begin at the wrong end.** `breaker-shapes.ts` has two, plain and hollow, and in both the face stands upright under the crest and a full lip falls
+  to the foot. A soft wave is not a smaller number in either: its face slopes at 30 to 45 degrees, no lip leaves it, and its white starts at the crest and runs down.
+- **Our reef is steep nearly all round.** Where waves of 1.2 to 1.7 m break the floor rises about 1 in 7 (a tenth of the reef is steeper than 1 in 2, a tenth gentler than 1 in 12),
+  and the flat behind is half a metre deep. By the laboratory's rule for a reef (the depth on the flat over the wave's height: under 1.8 it throws a lip, up to
+  2.7 it spills) it should throw a lip almost always. Off home the rise goes from 1 in 3 to 1 in 15 within a hundred metres, which is a real wave's
+  reason to be heavy here and softer there, and nothing uses it: `plungingFor` calls all of it a full lip.
+- The shelf on the north side is 1 to 2.3 m deep: there small waves should spill, or pass over.
+
+*The design:*
+1. **One number, how heavy a wave breaks, 0 to 1,** worked out once for shader and program (`wave-timing/`), for each wave and place along its crest: from the
+   floor's rise along the wave's own way, the wave's height and period, and the depth of the shelf behind; then the wind (with the wave, sooner and softer; against
+   it, later and hollower); then chance, a share for each wave and a share for each stretch of 10 to 40 m of crest. So one wave may throw a tube at a
+   point of the reef and crumble on the shoulders either side.
+2. **Five shapes on that scale, and everything between:** soft, crumbling, plunging, barrelling, heavy. The picture of shapes grows from two wide to five; the shader reads
+   the two nearest and mixes, as now, so it costs the phone nothing more.
+3. **The white water goes by the same number:** where it starts, how high it is thrown, how much cloud and spray, how long it lasts, how loud it is.
+4. **The shore's waves ask the same number.** Mostly it says soft or crumbling, and the sea's own mesh can draw that. For one that curls, the breaker's mesh is needed a
+   second time, on a short strip of beach near the eye. That is the one part that costs the phone, and is measured before it is kept.
+5. **A row in the debug panel** holds every wave at one shape, to look at each against its photographs, in stills and moving.
+
+*In what order:* the number, the shapes and the reef's wave; then the white water and sound; then the shore; his eye between.
 
 ## Groundwork for more life (19 November 2026)
 

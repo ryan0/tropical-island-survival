@@ -813,3 +813,14 @@ the git tag `build-78`.
 123. **Light on shallow sand goes by the water over it, and not by the wave's sheet** (23 December 2026; `SMALL_NET_*` in `swash-on-sand.glsl`). The small net of light was
     the sheet's: it slid with it, stood still wherever the sheet came to rest under the sea, and ended there at a hard line. Now it shows wherever water
     lies on the sand, comes in by degrees with its depth, and its two layers drift each its own way.
+124. **Shallow water is green before it is blue** (23 December 2026; `DEEP_GATHERS`, `GLOW_COMES_IN` in `water-veil.glsl`). Ryan: "get our shallows
+    closer to the reference photos". Two blue lights were there whole in the first metre of water: the deep's own, and the glow of what hangs in
+    it. Both now gather with depth, the blue slowest, so that the shallows turned and the channel and the open sea kept their blue. Turning
+    the glow's colour alone was tried first: it matched the sand, and made the deep channel and dark coral emerald. *What is left of the blue in the middle
+    distance is the sky mirrored there*, and stays: with no mirror our water keeps the photographs' hue to the horizon, but the mirror is
+    the law's, and photographs like these may be taken through a filter that takes it away, which an eye has not (`LOOK.md`, "The shallows' colour").
+125. **The screen is cleared to a colour between the sky's and the sea's** (23 December 2026; `BETWEEN_SKY_AND_SEA` in `main.ts`). Now and then this machine's card
+    leaves one of a dot's four samples unwritten along an edge, the horizon's or a wave's back, for one frame: about one picture in fifteen just after a page starts or the eye leaps of the
+    eye, in the builds before 120 and after it alike, and none in a thousand with the eye still or moved within one page. Cleared to pink, the thread was pink; cleared
+    to black, a dark line on the sea. In the new colour the same thread is 15 of 255 off its neighbours where it was 30. Why the card does it is not known,
+    nor whether the phone does. A picture that needs a colour of its own behind it sets it (`under-water-picture.ts`, `clouds.ts`).

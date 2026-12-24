@@ -144,6 +144,22 @@ them and their licences), gathered on 17 November 2026 for the water's colour. W
   light comes through it, it brightens to cyan. Fine lines run up the face along its curve. The lip is a
   translucent sheet that whitens as it falls.
 
+### The shallows' colour (23 December 2026)
+
+Measured in four of those photographs, taken from a person's height over water on coral sand (Malapascua, the Maldives, a boat in Bacuit bay,
+a swimmer's at Rangiroa), by how far under the horizon the water lies. The hue is OKLCH's: 200 is turquoise, 230 sky blue, 250 blue.
+
+| | photographs | ours before | ours now |
+|---|---|---|---|
+| sand under a few metres, near | 187 to 205 | 221 | 206 |
+| dark coral and grass there | 182 to 218 | 212 | 190 |
+| the deep channel, from 18 m up | (no pair) | 228 | 216 |
+| looking along, 45 dots under the horizon | 199 to 229 | 231 to 235 | 222 to 227 |
+| looking along, 180 dots under | 176 to 202 | 217 to 222 | 203 to 208 |
+
+Near the eye and from above, ours now lies among the photographs. In the middle distance it is still bluer than three of the four, and about half as strong
+again in colour: that is the sky our water mirrors there (`DECISIONS.md`, 124).
+
 ## The water's surface (photos)
 
 *References,* in `reference-photos/water-surface/`: five photos Ryan sent on 17 November 2026, with two

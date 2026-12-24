@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Color, Vector3 } from 'three';
 import { createAudio } from './audio/audio';
 import { createAutomaticQuality } from './core/automatic-quality';
 import {
@@ -699,6 +699,8 @@ const frameRecorded: FrameRecorded = {
   eye: camera.position,
   look: eyeLooks,
 };
+const clearedTo = new Color();
+const BETWEEN_SKY_AND_SEA = 0.65;
 const seaAsSeen: SeaAsSeen = { isEyeUnderWater: false, wind: 0, showsDebugColours: false };
 const underWaterPictureFrame: UnderWaterPictureFrame = {
   isCameraUnderWater: false,
@@ -835,6 +837,11 @@ function frame(now: number): void {
   // work it out again at each: `scene.autoUpdate`, below).
   if (!scene.autoUpdate) scene.updateMatrixWorld();
   underWaterPicture.update(underWaterPictureFrame);
+  // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
+  // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a
+  // dark thread on the sea for one frame. Between the sky's colour and the sea's it is not seen.
+  clearedTo.copy(uniforms.uSkyHorizon.value).multiplyScalar(BETWEEN_SKY_AND_SEA);
+  renderer.setClearColor(clearedTo, 1);
   renderer.render(scene, camera);
   const programSeconds = (performance.now() - begunAt) / 1000;
   frameMeter.update(realSeconds, programSeconds);

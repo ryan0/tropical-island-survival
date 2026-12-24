@@ -18,9 +18,13 @@
 // water took of it on its way down and up again: the red within a metre or two, the green over ten, the blue last. (All
 // three are light itself, and not the numbers of a screen. The first rule was a painted ramp, aqua over sand through
 // turquoise to a blue with no red in it: a wave's face and the churned water behind it looked dyed.)
+// (The deep's own light gathers with depth, so much of it a metre: all of it over a metre of water made the shallows sky
+// blue. In photographs of water over coral sand their hue is 190 to 205 almost out to the horizon; ours was 220 to 238.
+// docs/LOOK.md, "The shallows' colour".)
 const vec3 LIGHT_OF_THE_DEEP = vec3(0.006, 0.026, 0.078);
-const vec3 LIGHT_OFF_THE_FLOOR = vec3(0.26, 0.42, 0.37);
-const vec3 TAKEN_THERE_AND_BACK = vec3(0.85, 0.18, 0.095);
+const float DEEP_GATHERS = 0.3;
+const vec3 LIGHT_OFF_THE_FLOOR = vec3(0.30, 0.44, 0.325);
+const vec3 TAKEN_THERE_AND_BACK = vec3(0.74, 0.17, 0.11);
 // What the water's colour is multiplied by when the sun is at the horizon (full daylight leaves it as it is),
 // and the share of it that goes with the night.
 const vec3 LOW_SUN_WATER_TINT = vec3(0.54, 0.53, 0.56);
@@ -32,10 +36,10 @@ const float HIDES_BY_METRES = 8.0;
 // this depth (m, from where the sea's tint begins), and is this colour for a white thing.
 const float GREYED_BY_DEPTH = 0.5;
 const vec3 GREY_UNDER_WATER = vec3(1.04, 1.04, 1.02);
-// And the water's own glow lies in front of it: its colour, how fast it comes in with depth (a metre), and how
-// bright it is beside the water's own colour in the same light.
-const vec3 GLOW_OF_THE_WATER = vec3(0.0, 0.075, 0.13);
-const float GLOW_COMES_IN = 0.9;
+// And the water's own glow lies in front of it: its colour, how fast it comes in with depth (a metre; the blue slowest,
+// as above), and how bright it is beside the water's own colour in the same light.
+const vec3 GLOW_OF_THE_WATER = vec3(0.0, 0.078, 0.125);
+const vec3 GLOW_COMES_IN = vec3(0.9, 0.9, 0.28);
 const float GLOW_IN_FULL_LIGHT = 1.12;
 
 // Light as a screen's numbers, which is how all colours here are kept.
@@ -47,7 +51,7 @@ vec3 asOnScreen(vec3 light) {
 // through the water at a slant: a lagoon is one colour from the beach and from above it.) offTheFloor: how much of the
 // floor's light gets here, 1 on level water. scattered: light sent back by what hangs in the water.
 vec3 waterBodyColour(float metres, float offTheFloor, vec3 scattered) {
-  return asOnScreen(LIGHT_OF_THE_DEEP + scattered
+  return asOnScreen(LIGHT_OF_THE_DEEP * (1.0 - exp(-metres * DEEP_GATHERS)) + scattered
     + offTheFloor * LIGHT_OFF_THE_FLOOR * exp(-metres * TAKEN_THERE_AND_BACK));
 }
 

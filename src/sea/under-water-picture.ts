@@ -2,6 +2,7 @@ import {
   Box3,
   InstancedMesh,
   type BufferAttribute,
+  Color,
   LinearFilter,
   LinearMipmapLinearFilter,
   MirroredRepeatWrapping,
@@ -68,6 +69,8 @@ const X_IN_MATRIX = 12;
 const HEIGHT_IN_MATRIX = 13;
 const Z_IN_MATRIX = 14;
 const NUMBERS_IN_A_MATRIX = 16;
+
+const NOTHING_THERE = new Color(0);
 
 type InstancesInASquare = Pick<InstancedMesh, 'geometry' | 'instanceMatrix' | 'count' | 'position'>;
 
@@ -443,8 +446,7 @@ export function createUnderWaterPicture(
       const shadowsAreDue = renderer.shadowMap.needsUpdate;
       renderer.shadowMap.needsUpdate = false;
       // (Nothing there is as good as the deepest water: the surface hides it.)
-      const clearAlpha = renderer.getClearAlpha();
-      renderer.setClearAlpha(1);
+      renderer.setClearColor(NOTHING_THERE, 1);
       waterMaterials.show(false);
       intoSeaPicture.begin(eyeOverSea, eyeOverRaisingLevel, uniforms.uRaisingShare.value);
       camera.layers.disable(NOT_IN_PICTURE);
@@ -467,7 +469,6 @@ export function createUnderWaterPicture(
       backing.updateMatrixWorld();
       intoSeaPicture.end();
       waterMaterials.show(true);
-      renderer.setClearAlpha(clearAlpha);
       renderer.shadowMap.needsUpdate = shadowsAreDue;
     },
   };
