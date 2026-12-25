@@ -42,6 +42,8 @@ export function createSea({ scene, uniforms, island }: SeaDependencies): Sea {
 - No module-level mutable state. Two calls to a factory give two independent systems.
 - Fixed configuration may be an imported constant. Anything that changes at run time is passed in.
 - A system asks for the narrowest thing it needs: the wind's strength, not the whole weather system.
+- What a frame is drawn for is told to every system as one object, the `Moment` (`src/core/moment.ts`): each asks for the
+  fields it reads (`Pick<Moment, 'dt' | 'daylight'>`), and only a system told something else has an interface of its own.
 - Debug hooks are one module that receives the systems. Nothing reaches for `window`.
 
 ## Names

@@ -1,4 +1,4 @@
-import { Vector3, type PerspectiveCamera, type Scene } from 'three';
+import { Vector3 } from 'three';
 import type { Moment } from '../core/moment';
 import { DEBUG_COLOURS, type SharedUniforms } from '../core/shared-uniforms';
 import type { IslandShape } from '../world/island-shape';
@@ -8,16 +8,11 @@ import { createSeaDrawnWhen, type SeaDrawnWhenDependencies } from './sea-drawn-w
 import type { SeaInView } from './sea-in-view';
 import type { SeaAsSeen } from './water-materials';
 
-export interface SeaForTheEyeDependencies {
+export interface SeaForTheEyeDependencies extends SeaDrawnWhenDependencies {
   sea: Sea;
-  /** Everything there is, with every sheet of the sea in it. */
-  scene: Scene;
-  camera: PerspectiveCamera;
   uniforms: SharedUniforms;
   island: IslandShape;
   seaInView: SeaInView;
-  /** Whether plants stand about a spot. */
-  isPlanted: SeaDrawnWhenDependencies['isPlanted'];
   /** Whether anyone's wake is on the water, at so many seconds since the island was built. */
   isWakeSeenAt: (sinceStart: number) => boolean;
 }
@@ -34,9 +29,9 @@ export interface SeaForTheEye {
 
 /** Makes the sea ready for the eye that is about to see it: what of it is drawn, when, by which shader, and its pictures. */
 export function createSeaForTheEye(dependencies: SeaForTheEyeDependencies): SeaForTheEye {
-  const { sea, scene, camera, uniforms, island, seaInView, isPlanted, isWakeSeenAt } = dependencies;
+  const { sea, camera, uniforms, island, seaInView, isWakeSeenAt } = dependencies;
   const behindLand = createBehindLand(island);
-  const seaDrawnWhen = createSeaDrawnWhen({ scene, camera, isPlanted });
+  const seaDrawnWhen = createSeaDrawnWhen(dependencies);
   const looks = new Vector3();
   const asSeen: SeaAsSeen = {
     isEyeUnderWater: false,
