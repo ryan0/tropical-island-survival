@@ -1,8 +1,7 @@
 import { BufferGeometry, Euler, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
 import { FULL_TURN, type Triple } from '../core/maths';
 
-// The animals, the flowers and the beach finds are put together from a few simple shapes, each
-// moved into place and then joined into one model.
+// A few simple shapes, each to be moved into place and then joined with others into one model.
 
 const UNMOVED: Triple = [0, 0, 0];
 const FULL_SIZE: Triple = [1, 1, 1];
@@ -57,7 +56,7 @@ export function merged(shapes: BufferGeometry[]): BufferGeometry {
 }
 
 /** `positions` is x, y, z for each corner; `cornerOrder` takes them three at a time as triangles. */
-export function shapeFrom(positions: number[], cornerOrder: number[]): BufferGeometry {
+function shapeFrom(positions: number[], cornerOrder: number[]): BufferGeometry {
   const shape = new BufferGeometry();
   shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
   shape.setIndex(cornerOrder);

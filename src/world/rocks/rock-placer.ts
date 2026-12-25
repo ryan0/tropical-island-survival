@@ -42,7 +42,7 @@ export interface RockPlacement {
 /** The least, and how much more may be added to it at random. */
 type Spread = readonly [least: number, more: number];
 
-export interface Rock extends Point {
+interface Rock extends Point {
   kind: RockKind;
   /** About how far it reaches from its middle; each rock is stretched a little differently. */
   size: number;

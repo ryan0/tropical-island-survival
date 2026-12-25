@@ -38,7 +38,7 @@ export const noCorals = (): PlacedCorals =>
   ofEachKind((kind) => Array.from({ length: coralKinds[kind].shapes }, () => []));
 
 /** A coral as it is offered a place, before it is stood there. */
-export interface OfferedCoral {
+interface OfferedCoral {
   x: number;
   /** About how high its foot is: enough to say whether it fits under the surface. */
   y: number;
