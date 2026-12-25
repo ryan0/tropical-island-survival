@@ -8,26 +8,30 @@ import { describeRun, type BuildToMeasure, type Run } from './run.ts';
 // them as they were built, and writes what was measured into a folder git ignores.
 
 export const READINGS_FOLDER = 'phone-readings';
+const WORKING_FILES: BuildToMeasure = {
+  name: 'the working files, as they are now',
+  address: '/',
+};
 /** Where a built page is looked for: the last build, the builds the checks keep, and whatever is put into the readings' folder. */
 const BUILDS_FOLDERS = [
-  'dist',
-  'node_modules/.cache/reference-builds',
-  `${READINGS_FOLDER}/builds`,
+  { folder: 'dist', called: 'the last build here' },
+  { folder: 'node_modules/.cache/reference-builds', called: 'the last one merged' },
+  { folder: `${READINGS_FOLDER}/builds`, called: 'put there' },
 ];
 const BUILDS_ADDRESS = '/phone/builds';
 const LONGEST_RUN = 4_000_000;
 
 function buildsIn(root: string): (BuildToMeasure & { file: string })[] {
-  return BUILDS_FOLDERS.flatMap((folder) => {
+  return BUILDS_FOLDERS.flatMap(({ folder, called }) => {
     const at = path.join(root, folder);
     if (!existsSync(at)) return [];
     return readdirSync(at)
       .filter((file) => file.endsWith('.html') && file !== 'measure.html')
       .map((file) => {
-        const built = statSync(path.join(at, file)).mtime.toLocaleString('en-GB');
+        const builtAt = statSync(path.join(at, file)).mtime.toLocaleString('en-GB');
+        const name = path.basename(file, '.html').slice(0, 20);
         return {
-          name:
-            folder === 'dist' ? `the last build here, ${built}` : `${file.slice(0, 12)}, ${built}`,
+          name: `${called}${name === 'index' ? '' : `: ${name}`}, ${builtAt}`,
           address: `${BUILDS_ADDRESS}/${path.basename(folder)}/${file}`,
           file: path.join(at, file),
         };
@@ -67,7 +71,17 @@ export function servePhonesReadings({ config, middlewares }: ViteDevServer): voi
       return;
     }
     response.setHeader('Content-Type', 'application/json');
-    response.end(JSON.stringify(builds.map(({ name, address }) => ({ name, address }))));
+    const offered = builds.map(({ name, address }) => ({ name, address }));
+    // (the first is what is measured if nothing is chosen: the last build, or the working files where there is none)
+    const isLastBuild = ({ address: at }: BuildToMeasure) =>
+      at.startsWith(`${BUILDS_ADDRESS}/dist/`);
+    response.end(
+      JSON.stringify([
+        ...offered.filter(isLastBuild),
+        WORKING_FILES,
+        ...offered.filter((each) => !isLastBuild(each)),
+      ]),
+    );
   });
 
   middlewares.use('/phone/readings', (request, response, next) => {

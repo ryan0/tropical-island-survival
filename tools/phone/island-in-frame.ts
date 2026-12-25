@@ -40,6 +40,11 @@ interface IslandWindow {
   };
 }
 
+export interface Counts {
+  draws: number;
+  triangles: number;
+}
+
 export interface Island {
   readonly gl: WebGL2RenderingContext;
   /** How long the page took from being asked for to its first frame drawn. */
@@ -55,8 +60,8 @@ export interface Island {
   chooseWeather(): string[];
   /** Draws so many times the page's own dots each way. */
   drawLarger(times: number): void;
-  /** What one whole frame draws, its shadows and the picture under the sea with it. */
-  countFrame(): { draws: number; triangles: number };
+  /** What a whole frame draws, the picture under the sea with it: the middle one of a few, for now and then the shadows are drawn afresh. */
+  countFrame(): Counts;
   /** Puts a condition on or takes it off again; says which switches the build does not have. */
   set(condition: Condition, isOn: boolean): string[];
   close(): void;
@@ -67,6 +72,7 @@ const CLOUDS = 'few clouds';
 const WIND_KM_PER_HOUR = '19';
 const LONG_PRESS_MILLISECONDS = 1600;
 const STEP = 1000 / 60;
+const FRAMES_COUNTED = 5;
 // A phone on the home network fetches the working files one by one; and the island is some seconds in the building.
 const LONGEST_WAIT_TO_OPEN = 120_000;
 
@@ -220,12 +226,19 @@ export async function openIsland(frame: HTMLIFrameElement, address: string): Pro
     },
 
     countFrame() {
+      const counted: Counts[] = [];
       renderer.info.autoReset = false;
-      renderer.info.reset();
-      drawFrame(STEP);
-      const { calls, triangles } = renderer.info.render;
+      while (counted.length < FRAMES_COUNTED) {
+        renderer.info.reset();
+        drawFrame(STEP);
+        counted.push({
+          draws: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+        });
+      }
       renderer.info.autoReset = true;
-      return { draws: calls, triangles };
+      counted.sort((a, b) => a.triangles - b.triangles);
+      return counted[Math.floor(FRAMES_COUNTED / 2)];
     },
 
     set(condition, isOn) {

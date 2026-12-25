@@ -4,6 +4,7 @@ import { openIsland, type Island } from './island-in-frame.ts';
 import { keepScreenLit } from './keep-awake.ts';
 import { keep, lastRunKept, send } from './kept-run.ts';
 import { AS_IT_IS, CONDITIONS, PLACES } from './places.ts';
+import { measurePrices } from './prices.ts';
 import {
   describeRun,
   describeStep,
@@ -68,8 +69,7 @@ async function buildsOffered(): Promise<BuildToMeasure[]> {
   try {
     const answer = await fetch('/phone/builds');
     if (!answer.ok) return [beside];
-    const builds = (await answer.json()) as BuildToMeasure[];
-    return [...builds, { name: 'the working files, as they are now', address: '/' }];
+    return (await answer.json()) as BuildToMeasure[];
   } catch {
     return [beside];
   }
@@ -109,9 +109,9 @@ async function takeStep(
 
   const missing = opened.set(condition, true);
   opened.goTo(place, FIRST_MOMENT + MOMENTS_APART * nth);
-  const { draws, triangles } = opened.countFrame();
   const at = (performance.now() - since) / 1000;
   const played = await playFor(opened, SECONDS_TO_SETTLE, SECONDS_PLAYED, refresh);
+  const { draws, triangles } = opened.countFrame();
   const flatOut = await drawFlatOut(opened, FRAMES_FLAT_OUT);
   let flatOutLarger = null;
   if (condition === AS_IT_IS && !opened.isContextLost) {
@@ -139,7 +139,9 @@ async function takeSteps(run: Run): Promise<void> {
   let opened: Island | null = null;
   let opening = -1;
   let nth = 0;
+  begin(run, 'the screen and the graphics card by themselves');
   run.refresh ??= await measureRefresh();
+  run.prices ??= measurePrices();
   while (run.done < run.steps.length) {
     const step = run.steps[run.done];
     if (opened === null || step.opening !== opening) {
@@ -218,6 +220,7 @@ function newRun(builds: BuildToMeasure[]): Run {
     openings: [],
     readings: [],
     device: null,
+    prices: null,
     refresh: null,
     underWay: null,
     troubles: [],
@@ -272,7 +275,7 @@ if (last !== null && last.underWay !== null) {
   goOn.hidden = false;
   goOn.addEventListener('click', () => {
     // (not to be ended by the same step again)
-    if (!last.underWay?.startsWith('opening')) last.done++;
+    if (last.underWay === describeStep(last, last.steps[last.done])) last.done++;
     void measure(last);
   });
   void send(last);

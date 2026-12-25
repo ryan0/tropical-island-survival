@@ -1,6 +1,7 @@
 import type { Device } from './device.ts';
 import type { FlatOut, Played } from './frames.ts';
 import { AS_IT_IS } from './places.ts';
+import { PRICES_IN_WORDS, type Prices } from './prices.ts';
 
 // One run of the measuring page: what is to be done, how far it has got, what it has found, and
 // that in words. It is plain data, for it is kept between two loads of the page and sent to the
@@ -51,6 +52,8 @@ export interface Run {
   openings: Opening[];
   readings: Reading[];
   device: Device | null;
+  /** What the graphics card charges for each kind of work by itself. */
+  prices: Prices | null;
   /** One refresh of the screen, in milliseconds, with nothing drawn. */
   refresh: number | null;
   /** What is being done now. Still there when the page is opened again, it says what ended it. */
@@ -90,11 +93,19 @@ export function describeStep(run: Run, step: Step): string {
   return `${build}${step.place}${step.condition === AS_IT_IS.name ? '' : `, ${step.condition}`}`;
 }
 
+/** The builds of a comparison, for short. */
+const LETTERS = ['A', 'B'];
+/** A step's name for a line of the table: a condition's stands under the place it was tried at. */
+function shortName(run: Run, { build, place, condition }: Step): string {
+  if (condition !== AS_IT_IS.name) return `  ${condition}`;
+  return run.builds.length > 1 ? `${LETTERS[build]}: ${place}` : place;
+}
+
 const one = (value: number | null) => (value === null ? '-' : value.toFixed(1));
 const whole = (value: number) => value.toFixed(0);
-const NAME = 32;
+const NAME = 30;
 const columns = (name: string, cells: string[]) =>
-  name.slice(0, NAME).padEnd(NAME) + cells.map((cell) => cell.padStart(7)).join('');
+  name.padEnd(NAME) + cells.map((cell) => cell.padStart(7)).join('');
 const meanOf = (list: readonly number[]) => list.reduce((sum, each) => sum + each, 0) / list.length;
 
 /** What of a frame goes by the dots, and what does not (ms), from the frames at two sizes. */
@@ -124,6 +135,12 @@ function readingInCells(reading: Reading): string[] {
   ];
 }
 
+function describePrices(prices: Prices): string[] {
+  return Object.entries(PRICES_IN_WORDS).map(
+    ([name, words]) => `${prices[name as keyof Prices].toFixed(2).padStart(9)} ${words}`,
+  );
+}
+
 const HEADINGS = [
   'a sec',
   'late%',
@@ -150,7 +167,7 @@ function compareTheTwo(run: Run): string[] {
       .map((reading) => [reading.flatOut.frame, 1000 / reading.played.rate]);
   return [
     '',
-    `${run.builds[1].name} against ${run.builds[0].name} (in brackets, how far apart the two goes at one build were)`,
+    'B against A (in brackets, how far apart the two goes at one build were)',
     ...names.flatMap((place) => {
       const [before, after] = [middles(place, 0), middles(place, 1)];
       if (before.length === 0 || after.length === 0) return [];
@@ -185,7 +202,7 @@ export function describeRun(run: Run): string {
   }
   for (const { build, label, milliseconds, missing } of run.openings) {
     lines.push(
-      `opened ${run.builds[build].name} (${label}) in ${(milliseconds / 1000).toFixed(1)} s` +
+      `${run.builds.length > 1 ? `${LETTERS[build]} is ` : ''}${run.builds[build].name} (${label}): opened in ${(milliseconds / 1000).toFixed(1)} s` +
         (missing.length > 0 ? `; its menu has not ${missing.join(' nor ')}` : ''),
     );
   }
@@ -193,12 +210,13 @@ export function describeRun(run: Run): string {
   if (run.underWay !== null) lines.push(`(it was at: ${run.underWay})`);
   lines.push('', columns('', HEADINGS));
   for (const reading of run.readings) {
-    lines.push(columns(describeStep(run, reading), readingInCells(reading)));
+    lines.push(columns(shortName(run, reading), readingInCells(reading)));
     if (reading.missing.length > 0)
       lines.push(`   (this build has no switch ${reading.missing.join(', ')})`);
     if (reading.played.pauses > 0) lines.push(`   (${reading.played.pauses} pauses left out)`);
   }
   if (run.builds.length === 2) lines.push(...compareTheTwo(run));
   lines.push('', ...WHAT_THEY_SAY);
+  if (run.prices !== null) lines.push('', 'What the card charges:', ...describePrices(run.prices));
   return lines.join('\n');
 }
