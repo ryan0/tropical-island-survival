@@ -145,7 +145,9 @@ the git tag `build-78`.
     the aim is to simplify and improve on it. Every change is compared with the last merged build and shown
     before and after; a refactor is expected to show no difference, an improvement the difference it meant.
     The checks fail only on what is broken, and Ryan's merge is what accepts a change. Nothing about the
-    reference is kept in the repository.
+    reference is kept in the repository. (Since 25 December 2026 one page draws five views in turn, the same
+    five in both builds, for a page takes longer to open than a view to draw; and all that the reference
+    answers is kept on the machine until he merges: `tests/scene-page.ts`, `tests/reference-answers.ts`.)
 28. **GitHub: public repository, no licence for now.** GitHub Actions builds and publishes to GitHub Pages so any
     build opens on the phone; a dev server on the home network is the faster loop at home.
 29. **Reference photos stay out of the repository.** Most are other people's. `reference-photos/` is ignored by

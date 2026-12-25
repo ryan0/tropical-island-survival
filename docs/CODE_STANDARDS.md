@@ -115,6 +115,9 @@ written from the config. Text substitution into shader source (`{{NAME}}`) is no
 ## Tooling
 
 - Prettier formats; ESLint with the strict TypeScript rules lints. Neither is argued with in review.
+- `npm run unused` lists files, exports and packages that nothing uses, and `npm run repeated` lines written twice.
+  Neither is one of the checks: they are looked at when a piece of work is tidied. A file that is only read by
+  other tools, and never run by hand, is named in `knip.json`, or it is taken for a tool.
 - Checks run in GitHub Actions on every branch: types, lint, build, shader compile, the wave model's mirror test,
   and every reference view drawn without an error. A branch is ready when they pass and its changes have been
   reviewed against the last merged build (`npm run compare`).
