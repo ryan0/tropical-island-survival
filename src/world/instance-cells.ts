@@ -9,14 +9,7 @@ import {
   type Material,
   type Scene,
 } from 'three';
-import {
-  createGoes,
-  DISSOLVES_OVER,
-  dissolvingByStipple,
-  drawnWholeForNow,
-  GOES_ATTRIBUTE,
-  setGoes,
-} from './dissolving';
+import { createGoes, DISSOLVES_OVER, dissolves, drawnWholeForNow, setGoes } from './dissolving';
 import { lengthOfSides, mix, smoothstep } from '../core/maths';
 import { gatherInstances, type GatheredInstances, type ShadowsBox } from './gathered-instances';
 import { drawnInTurn } from './nearest-first';
@@ -673,39 +666,20 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
           simplerOnlyCasts = onlyCasts;
         }
         if (block !== null) {
-          // Each of the square's shapes that comes and goes by degrees carries how far gone it
-          // is: in a list of attributes of its own, the shape's own being every square's.
-          const goes = {
-            full: createGoes(),
-            simpler: simplerMesh === null ? null : createGoes(),
-            farther: fartherMesh === null ? null : createGoes(),
+          // Each of the square's shapes that comes and goes by degrees carries how far gone it is.
+          const comesAndGoesBy = (mesh: InstancedMesh) => {
+            const goes = createGoes();
+            for (const each of dissolves(mesh, goes, dotsOfView)) stippled.add(each);
+            return goes;
           };
-          full.geometry.attributes = { ...full.geometry.attributes, [GOES_ATTRIBUTE]: goes.full };
-          dissolvingByStipple(full.material, dotsOfView);
-          for (const each of [full.material].flat()) stippled.add(each);
-          if (simplerMesh !== null && goes.simpler !== null) {
-            simplerMesh.geometry.attributes = {
-              ...simplerMesh.geometry.attributes,
-              [GOES_ATTRIBUTE]: goes.simpler,
-            };
-            dissolvingByStipple(simplerMesh.material, dotsOfView);
-            for (const each of [simplerMesh.material].flat()) stippled.add(each);
-          }
-          if (fartherMesh !== null && goes.farther !== null) {
-            fartherMesh.geometry.attributes = {
-              ...fartherMesh.geometry.attributes,
-              [GOES_ATTRIBUTE]: goes.farther,
-            };
-          }
+          const goes = {
+            full: comesAndGoesBy(full),
+            simpler: simplerMesh && comesAndGoesBy(simplerMesh),
+            farther: fartherMesh && comesAndGoesBy(fartherMesh),
+          };
           let turning: Turning | null = null;
           if (changesShapeIn !== undefined) {
-            const goesOfCloseUp = closeUpMesh === null ? null : createGoes();
-            if (closeUpMesh !== null && goesOfCloseUp !== null) {
-              closeUpMesh.geometry.attributes = {
-                ...closeUpMesh.geometry.attributes,
-                [GOES_ATTRIBUTE]: goesOfCloseUp,
-              };
-            }
+            const goesOfCloseUp = closeUpMesh && comesAndGoesBy(closeUpMesh);
             const [standsAs, turnsInto, done] = [FULL, FULL, 0];
             turning = { takes: changesShapeIn, standsAs, turnsInto, done, goesOfCloseUp };
           }

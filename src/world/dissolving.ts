@@ -1,4 +1,4 @@
-import { InstancedBufferAttribute, type IUniform, type Material } from 'three';
+import { InstancedBufferAttribute, type IUniform, type Material, type Mesh } from 'three';
 
 // A square of plants changes its shape, or comes and goes, over a few metres of the eye's way
 // and not in one frame (instance-cells.ts): while it does, a shape is drawn through a stipple
@@ -69,7 +69,7 @@ const isDrawnWholeForNow = (material: Material) => drawnWhole.has(material);
  * its shortcuts with, and since 7 December 2026 that is every shader a square is drawn with.
  * `dotsOfView` is the shared uniform of the screen's middle and its dots to a radian.
  */
-export function dissolvingByStipple(material: Material | Material[], dotsOfView: IUniform): void {
+function dissolvingByStipple(material: Material | Material[], dotsOfView: IUniform): void {
   for (const each of Array.isArray(material) ? material : [material]) {
     if (dissolving.has(each)) continue;
     dissolving.add(each);
@@ -140,6 +140,32 @@ export function materialWhilePartGone(material: Material, dotsOfView: IUniform):
   if (!isCutOut(material)) return twinOf(material, dotsOfView);
   dissolvingByStipple(material, dotsOfView);
   return material;
+}
+
+/** The twins that some materials have: for whoever changes them all, or has their shaders built. */
+export const twinsOf = (materials: Material | Material[]): Material[] =>
+  [materials].flat().flatMap((each) => twins.get(each) ?? []);
+
+/** What a mesh wears while it is whole and while it is part gone, by what says how far gone it is. */
+const worn = new WeakMap<
+  InstancedBufferAttribute,
+  { mesh: Mesh; whole: Mesh['material']; partGone: Mesh['material'] }
+>();
+
+/** Has a mesh drawn as far gone as `goes` says (`setGoes`), a thing it alone has. Gives what it wears while part gone. */
+export function dissolves(
+  mesh: Mesh,
+  goes: InstancedBufferAttribute,
+  dotsOfView: IUniform,
+): Material[] {
+  // (in a list of attributes of its own: the shape's own may be shared)
+  mesh.geometry.attributes = { ...mesh.geometry.attributes, [GOES]: goes };
+  const whole = mesh.material;
+  const partGone = Array.isArray(whole)
+    ? whole.map((each) => materialWhilePartGone(each, dotsOfView))
+    : materialWhilePartGone(whole, dotsOfView);
+  worn.set(goes, { mesh, whole, partGone });
+  return [partGone].flat();
 }
 
 /**
@@ -278,4 +304,6 @@ export function setGoes(
   if (held[0] === says) return;
   held[0] = says;
   goes.needsUpdate = true;
+  const wears = worn.get(goes);
+  if (wears !== undefined) wears.mesh.material = says === 0 ? wears.whole : wears.partGone;
 }

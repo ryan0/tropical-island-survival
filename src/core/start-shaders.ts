@@ -1,4 +1,5 @@
 import type { Camera, InstancedMesh, Material, Mesh, Object3D, Scene, WebGLRenderer } from 'three';
+import { twinsOf } from '../world/dissolving';
 
 /** Set, `compile` asks the graphics driver for shaders and waits for none (tools/three-patches-plugin.ts). */
 type PatchedRenderer = WebGLRenderer & { onlyStartsShaders?: boolean };
@@ -36,10 +37,17 @@ export function startShaders(
   const things = oneOfEachSort(scene).filter((thing) =>
     [(thing as Mesh).material].flat().some(isWanted),
   );
+  // (and as each is drawn while it is part gone, if that is with another material: nothing is, yet,
+  // so those are asked for last)
+  const partGone = things.flatMap((thing) =>
+    twinsOf((thing as Mesh).material).map(
+      (material) => Object.create(thing, { material: { value: material } }) as Object3D,
+    ),
+  );
   // (the scene in all but what `compile` goes through for its materials)
   const sceneOfThem = Object.create(scene) as Scene;
   sceneOfThem.traverse = (visit) => {
-    things.forEach(visit);
+    [...things, ...partGone].forEach(visit);
   };
   const patched: PatchedRenderer = renderer;
   patched.onlyStartsShaders = true;

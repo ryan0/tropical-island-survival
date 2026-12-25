@@ -21,6 +21,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { SharedUniforms } from '../core/shared-uniforms';
+import { twinsOf } from '../world/dissolving';
 import type { Terrain } from '../world/terrain';
 import { seaConfig } from './sea-config';
 import { projectionAcross } from './sea-in-view';
@@ -157,7 +158,7 @@ export function staysOnLand(thing: Object3D): void {
  * ground or the water, which tell which way they face from one dot to the next.)
  */
 function colourInsideEdges(material: Material | Material[]): void {
-  for (const each of Array.isArray(material) ? material : [material]) {
+  for (const each of [material, twinsOf(material)].flat(2)) {
     if (each.defines?.COLOURED_INSIDE_EDGES !== undefined) continue;
     each.defines = { ...each.defines, COLOURED_INSIDE_EDGES: '' };
     each.needsUpdate = true;
