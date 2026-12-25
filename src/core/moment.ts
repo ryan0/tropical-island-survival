@@ -20,6 +20,8 @@ export interface Moment {
   readonly cameraPosition: Vector3;
   /** For tests: a pose the camera takes whatever the player does: x, y, z, yaw, pitch. */
   cameraOverride: readonly [number, number, number, number, number] | undefined;
+  /** For tests: the groundswell while the clock stands still, as a share of an ordinary day's. */
+  groundswellOverride: number | undefined;
   /** How far the waves an eye afloat rides have lifted it, in metres: nought for one that stands or flies. */
   eyeLiftedByWaves: number;
   isCameraUnderWater: boolean;
@@ -61,6 +63,7 @@ export function createMoment(
     isClockStopped: false,
     cameraPosition: camera.position,
     cameraOverride: undefined,
+    groundswellOverride: undefined,
     eyeLiftedByWaves: 0,
     isCameraUnderWater: false,
     viewWidth: 0,

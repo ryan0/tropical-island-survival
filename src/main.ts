@@ -34,7 +34,7 @@ import { reopenWhenContextIsLost } from './core/lost-context';
 import { createRandomStreams } from './core/random';
 import { drawSolidFirst } from './core/solid-first';
 import { createShaderStarter } from './core/start-shaders';
-import { createSharedUniforms, DEBUG_COLOURS, SEA_DRAINED } from './core/shared-uniforms';
+import { createSharedUniforms, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
 import { pixelsPerMetreAtAMetre } from './core/maths';
@@ -53,14 +53,12 @@ import { createSurfHeard } from './sea/surf-heard';
 import { createUnderWater } from './sea/under-water';
 import { createWake } from './sea/wake';
 import { createUnderWaterPicture } from './sea/under-water-picture';
-import { createBehindLand } from './sea/behind-land';
 import { createSea } from './sea/sea';
 import { waterConfig } from './sea/water-config';
-import type { SeaAsSeen } from './sea/water-materials';
 import { frontPoint } from './sea/breaker-shapes';
 import { waveShaderSource } from './sea/sea-defines';
-import { createSeaDrawnWhen } from './sea/sea-drawn-when';
 import { createSeaInView } from './sea/sea-in-view';
+import { createSeaForTheEye } from './sea/sea-for-the-eye';
 import { swashDefines } from './sea/swash-picture';
 import { surfPuffsFile } from './sea/surf-puffs';
 import { createCausticsTexture } from './shaders/caustics-texture';
@@ -636,7 +634,17 @@ testHooks.install({
 
 // ---- the frame loop ----
 const moment = createMoment(camera, uniforms, day.light);
-const behindLand = createBehindLand(island);
+const seaForTheEye = createSeaForTheEye({
+  sea,
+  scene,
+  camera,
+  uniforms,
+  island,
+  seaInView,
+  isPlanted: (x, z) =>
+    isletZones.behindOceanBeach(x, z) > 0 && isletZones.behindLagoonBeach(x, z) > 0,
+  isWakeSeenAt: (sinceStart) => wake.isSeenAt(sinceStart),
+});
 const eyeLooks = new Vector3();
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
 const shapesChosenFrom = new Vector3();
@@ -654,13 +662,6 @@ const frameRecorded: FrameRecorded = {
   look: eyeLooks,
 };
 const clearedTo = new Color();
-const seaAsSeen: SeaAsSeen = {
-  isEyeUnderWater: false,
-  wind: 0,
-  showsDebugColours: false,
-  hasNight: false,
-  hasWake: false,
-};
 const clock = createClock(moment, uniforms.uTime);
 
 function frame(now: number): void {
@@ -673,6 +674,7 @@ function frame(now: number): void {
   view.update(moment);
 
   moment.cameraOverride = testHooks.cameraPose();
+  moment.groundswellOverride = testHooks.groundswell();
   player.update(moment);
   footprints.update();
   wake.update(sinceStart, dt);
@@ -710,30 +712,11 @@ function frame(now: number): void {
   surfHeard.update(moment);
   sunGlare.update(moment);
 
-  camera.getWorldDirection(eyeLooks);
-  seaDrawnWhen.choose(camera.position, eyeLooks);
-  const { isCameraUnderWater, isSeaDrained, wind } = moment;
-  seaInView.update(seaDrawnWhen.isAfterLand && !isCameraUnderWater && !isSeaDrained);
-  behindLand.lookFrom(camera.position, !isCameraUnderWater);
-  water.update(moment, seaInView.within, behindLand);
-  if (isClockStopped) sea.state.set(testHooks.groundswell(), wind);
-  else sea.state.update(dt, wind);
-  seaAsSeen.isEyeUnderWater = isCameraUnderWater;
-  seaAsSeen.wind = wind;
-  seaAsSeen.showsDebugColours = DEBUG_COLOURS.includes(uniforms.uDebugMode.value);
-  seaAsSeen.hasNight = uniforms.uNight.value > 0;
-  seaAsSeen.hasWake = wake.isSeenAt(sinceStart);
-  sea.materials.suit(seaAsSeen);
-  sea.drawSwash?.();
-
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
-  breaker.chooseDetail(shapesChosenFrom, seaInView, behindLand);
-  sea.foamPicture?.update(camera);
-  if (breaker.isAnyInView) {
-    sea.crestState?.update(camera.position, isClockStopped ? 0 : realSeconds);
-  }
+  seaForTheEye.update(moment, shapesChosenFrom);
+
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
   instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);
@@ -745,7 +728,7 @@ function frame(now: number): void {
   // Where everything is, worked out once for the frame's two drawings (the scene is told not to
   // work it out again at each: `scene.autoUpdate`, below).
   scene.updateMatrixWorld();
-  underWaterPicture.update(moment, seaInView, behindLand);
+  underWaterPicture.update(moment, seaInView, seaForTheEye.behindLand);
   // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
   // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a
   // dark thread on the sea for one frame. Between the sky's colour and the sea's it is not seen.
@@ -768,7 +751,7 @@ function frame(now: number): void {
       waves.spot.fallingLip,
       waves.spot.landingLip,
     );
-    frameRecorded.isEyeUnderWater = isCameraUnderWater;
+    frameRecorded.isEyeUnderWater = moment.isCameraUnderWater;
     frameRecorded.draws = renderer.info.render.calls;
     frameRecorded.triangles = renderer.info.render.triangles;
     frameRecorded.shadersBuilt = shadersBuiltSoFar(renderer);
@@ -776,12 +759,6 @@ function frame(now: number): void {
   }
   requestAnimationFrame(frame);
 }
-const seaDrawnWhen = createSeaDrawnWhen({
-  scene,
-  camera,
-  isPlanted: (x, z) =>
-    isletZones.behindOceanBeach(x, z) > 0 && isletZones.behindLagoonBeach(x, z) > 0,
-});
 sortScene();
 instanceCells.sortThoseMadeLater((square) => {
   underWaterPicture.sortSquare(square);
