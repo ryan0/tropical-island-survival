@@ -5,7 +5,7 @@ import { glslFloat, glslVec3 } from '../../shaders/defines';
 import { withColouring } from '../../shaders/sunlight-under-water';
 import colourShader from './coral-colour.glsl';
 import { coralSurfaceConfig } from './coral-surface-config';
-import type { ReefRockTile } from '../terrain';
+import type { ReefRockTile } from '../terrain-materials';
 import type { CoralSurfacePicture } from './coral-surface-picture';
 import declarations from './coral-declarations.glsl';
 

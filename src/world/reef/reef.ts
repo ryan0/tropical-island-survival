@@ -17,7 +17,7 @@ import { heightOverTriangles } from '../height-over-triangles';
 import type { InstanceCells, SharedSquares } from '../instance-cells';
 import type { GroundHeight, Landmarks } from '../landmarks';
 import type { IsInRock } from '../rocks/rocks';
-import type { ReefRockTile } from '../terrain';
+import type { ReefRockTile } from '../terrain-materials';
 import { worldConfig } from '../world-config';
 import { createCoralShapes, type CoralShapes } from './coral-shapes';
 import { CORAL_KINDS, reefConfig, type CoralKind } from './reef-config';

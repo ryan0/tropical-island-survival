@@ -158,7 +158,7 @@ export const worldConfig = {
      */
     tileSide: 80,
     /**
-     * Ground so far above the still sea (m) is dry land, with a shader of its own (terrain.ts): no lower than
+     * Ground so far above the still sea (m) is dry land, with a shader of its own (terrain-materials.ts): no lower than
      * WETTED_TO in terrain-colour.glsl, above which nothing wets the sand.
      */
     dryLandAbove: 1,

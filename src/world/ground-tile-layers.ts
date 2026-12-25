@@ -12,7 +12,7 @@ import { DataTexture2DArray, type Texture } from 'three';
 // It is WebGL 2's kind of picture. Where a browser has only WebGL 1 the first four stay four, and the
 // other two are not read: loose sand is level there, and the sea leaves what the trees drop.
 
-/** Which layer each tile is. The ground's shader is told the same numbers (terrain.ts). */
+/** Which layer each tile is. The ground's shader is told the same numbers (terrain-materials.ts). */
 export const GROUND_TILE_LAYERS = {
   gravel: 0,
   litter: 1,

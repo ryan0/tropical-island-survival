@@ -1,6 +1,6 @@
 // How far a point on the ground is from the nearest footpath, in metres.
-// Needs the define TERRAIN_FOOTPATHS, written by footpathStatements in terrain.ts: one statement for each stretch of
-// path, `nearest = min(nearest, distanceToSegment(p, from, to));`.
+// Needs the define TERRAIN_FOOTPATHS, written by footpathStatements in terrain-materials.ts: one statement for each stretch
+// of path, `nearest = min(nearest, distanceToSegment(p, from, to));`.
 
 float distanceToSegment(vec2 p, vec2 a, vec2 b) {
   vec2 pa = p - a;
