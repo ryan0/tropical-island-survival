@@ -211,7 +211,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   /** The defines that say what can now be met, and whether each is set. */
   const met = {
     WATER_SEEN_FROM_BELOW: false,
-    WATER_IN_HIGH_WIND: false,
+    WATER_HAS_WHITECAPS: false,
     WATER_SHOWS_DEBUG_COLOURS: false,
     WATER_ON_A_PLAIN_DAY: false,
   };
@@ -226,11 +226,10 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   }
   function suit(seen: SeaAsSeen): void {
     const { isEyeUnderWater, wind, showsDebugColours } = seen;
-    const isWindHigh = wind > waterConfig.highWindFrom;
-    const isPlainDay =
-      !seen.hasNight && !seen.hasWake && !isWindHigh && wind >= waterConfig.plainDayFromWind;
+    const hasWhitecaps = wind > waterConfig.whiteHorsesFromWind;
+    const isPlainDay = !seen.hasNight && !seen.hasWake && hasWhitecaps;
     setMet('WATER_SEEN_FROM_BELOW', isEyeUnderWater);
-    setMet('WATER_IN_HIGH_WIND', !isEyeUnderWater && isWindHigh);
+    setMet('WATER_HAS_WHITECAPS', !isEyeUnderWater && hasWhitecaps);
     setMet('WATER_SHOWS_DEBUG_COLOURS', !isEyeUnderWater && showsDebugColours);
     setMet('WATER_ON_A_PLAIN_DAY', !isEyeUnderWater && isPlainDay);
   }
@@ -257,7 +256,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
       for (const seen of [
         { ...fromAbove, isEyeUnderWater: true },
         { ...fromAbove, wind: 1 },
-        { ...fromAbove, wind: waterConfig.plainDayFromWind, hasNight: false, hasWake: false },
+        { ...fromAbove, wind: 1, hasNight: false, hasWake: false },
         fromAbove,
       ]) {
         suit(seen);

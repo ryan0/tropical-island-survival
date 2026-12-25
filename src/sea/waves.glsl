@@ -438,12 +438,20 @@ vec3 chopOf(vec2 p, float t, vec4 longOnes, vec4 shortOnes) {
   vec4 onShort = bent.x * CHOP_SHORT_X + bent.y * CHOP_SHORT_Z - t * CHOP_SHORT_PACE;
   vec4 longCos = cos(onLong);
   vec4 shortCos = cos(onShort);
-  vec4 longFalls = longOnes * sin(onLong) * (1.0 + 4.0 * CHOP_PEAKED * longCos);
-  vec4 shortFalls = shortOnes * sin(onShort) * (1.0 + 4.0 * CHOP_PEAKED * shortCos);
-  float height = dot(longOnes, longCos + CHOP_PEAKED * (2.0 * longCos * longCos - 1.0))
-    + dot(shortOnes, shortCos + CHOP_PEAKED * (2.0 * shortCos * shortCos - 1.0));
-  return vec3(height, -dot(longFalls, CHOP_LONG_X) - dot(shortFalls, CHOP_SHORT_X),
-    -dot(longFalls, CHOP_LONG_Z) - dot(shortFalls, CHOP_SHORT_Z));
+  vec4 longSin = sin(onLong);
+  vec4 shortSin = sin(onShort);
+  // (twice as many turns: what makes a crest narrow, and what makes it lean)
+  vec4 longTwice = 2.0 * longCos * longCos - 1.0;
+  vec4 shortTwice = 2.0 * shortCos * shortCos - 1.0;
+  vec4 longFalls = longOnes * (longSin * (1.0 + 4.0 * CHOP_PEAKED * longCos) - 2.0 * CHOP_LEANS * longTwice);
+  vec4 shortFalls = shortOnes * (shortSin * (1.0 + 4.0 * CHOP_PEAKED * shortCos) - 2.0 * CHOP_LEANS * shortTwice);
+  float height = dot(longOnes, longCos + CHOP_PEAKED * longTwice + 2.0 * CHOP_LEANS * longSin * longCos)
+    + dot(shortOnes, shortCos + CHOP_PEAKED * shortTwice + 2.0 * CHOP_LEANS * shortSin * shortCos);
+  // Where crests meet the water heaps up higher and steeper than the sum of them, and where troughs meet it lies the flatter.
+  float inTypicalHeights = height / sqrt(0.5 * (dot(longOnes, longOnes) + dot(shortOnes, shortOnes)) + 1e-4);
+  float heapsUp = CHOP_HEAPS_UP * clamp(inTypicalHeights, -CHOP_HEAPS_WITHIN, CHOP_HEAPS_WITHIN);
+  return vec3(height * (1.0 + heapsUp), -(1.0 + 2.0 * heapsUp) * vec2(
+    dot(longFalls, CHOP_LONG_X) + dot(shortFalls, CHOP_SHORT_X), dot(longFalls, CHOP_LONG_Z) + dot(shortFalls, CHOP_SHORT_Z)));
 }
 
 // The chop at p at time t. shore: shoreRoundAbout's. away: how far from the eye, in metres: a mesh is the coarser the

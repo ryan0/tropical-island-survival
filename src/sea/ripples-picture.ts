@@ -30,6 +30,7 @@ const {
   size: SIZE,
   crestsAcross: [FEWEST_CRESTS, MOST_CRESTS],
   runWithWind: RUN_WITH_WIND,
+  shorterAreLower: SHORTER_ARE_LOWER,
   slopesHeld: SLOPES_HELD,
   mostAnisotropy: MOST_ANISOTROPY,
 } = seaConfig.ripplesPicture;
@@ -108,9 +109,9 @@ function raiseWaves(random: Random): Sea {
       if (crests < FEWEST_CRESTS || crests > MOST_CRESTS) continue;
       const withWind = Math.max(0.5 + (0.5 * across) / crests, 0) ** RUN_WITH_WIND;
       const comesIn = Math.min((crests / FEWEST_CRESTS - 1) / LONGEST_COME_IN, 1);
-      // (every length as steep as the next: the height goes by the length, and there are as many more trains
-      // of a length as it is shorter)
-      const high = (withWind * comesIn) / (crests * crests);
+      // (by the square every length would be as steep as the next, for there are as many more trains of a length
+      // as it is shorter)
+      const high = (withWind * comesIn) / crests ** SHORTER_ARE_LOWER;
       const [chanceA, chanceB] = twoByChance(random);
       // The train and its mirror image, which together are real.
       for (const side of [1, -1]) {

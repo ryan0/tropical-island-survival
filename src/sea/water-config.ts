@@ -69,16 +69,15 @@ export const waterConfig = {
 
   /**
    * From this wind (0 to 1) small waves stand up on the lagoon's beaches, in a mesh of their own
-   * (`lagoonShoreBand`), and the sea's shader is built with what a high wind raises.
+   * (`lagoonShoreBand`).
    */
   highWindFrom: 0.705,
   /**
-   * On a plain day the sea's shader is built without the night, a calm and a wake: from this wind on. (No lower
-   * than GLASSY_BELOW_WIND in water.frag.glsl, or the sun's image on glassy water would go at once.)
+   * White horses begin at this wind, and from it on the sea's shader is built with them, and on a
+   * plain day without the night, a calm and a wake. (No lower than GLASSY_BELOW_WIND in
+   * water.frag.glsl, or the sun's image on glassy water would go at once.)
    */
-  plainDayFromWind: 0.4,
-  /** White horses begin at this wind: no lower than `highWindFrom`. */
-  whiteHorsesFromWind: 0.74,
+  whiteHorsesFromWind: 0.55,
 
   /**
    * The things standing in the surf that the water draws foam round: how many of the biggest

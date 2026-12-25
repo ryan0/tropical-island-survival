@@ -139,6 +139,13 @@ export const seaConfig = {
     bendsFrom: [0.4, 2.1] as const,
     /** A wave's crest is narrow and high and its trough broad and shallow: by this much of its second harmonic. */
     peaked: 0.25,
+    /** And its front is steeper than its back: by this much of the same harmonic, a quarter of a wave on. */
+    leans: 0.14,
+    /**
+     * Where crests meet the water heaps up higher than the sum of them, and where troughs meet it lies
+     * flatter: by this share for each typical height it stands over the still sea, up to so many.
+     */
+    heapsUp: { by: 0.13, within: 3 },
   },
 
   /**
@@ -274,13 +281,16 @@ export const seaConfig = {
   /**
    * The picture of the ripples the wind raises (ripples-picture.ts). `crestsAcross`: the longest and
    * the shortest trains, in crests to the picture's width. `runWithWind`: how closely they keep to the
-   * wind's way (0: as many against it as with it). `slopesHeld`: the steepest slope it holds, against
-   * the typical one.
+   * wind's way (0: as many against it as with it). `shorterAreLower`: a train's height falls with its
+   * length by this power of it; 2 has every length as steep as the next, and more leaves the short
+   * ones lower, for as steep as the long they stood like grain. `slopesHeld`: the steepest slope it
+   * holds, against the typical one.
    */
   ripplesPicture: {
     size: 512,
-    crestsAcross: [5, 72],
-    runWithWind: 1,
+    crestsAcross: [5, 90],
+    runWithWind: 3,
+    shorterAreLower: 2.5,
     slopesHeld: 2.8,
     mostAnisotropy: 4,
   },

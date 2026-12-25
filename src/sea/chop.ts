@@ -68,7 +68,7 @@ export function createChop(
     [`${name}_SHOWN_WITHIN`]: four(from, (train) => train.shownWithin),
   });
   const now = trains.map(() => 0);
-  const { bentBy, bends, bendsFrom, peaked } = config;
+  const { bentBy, bends, bendsFrom, peaked, leans, heapsUp } = config;
 
   return {
     defines: {
@@ -78,6 +78,9 @@ export function createChop(
       CHOP_BENDS: `vec2(${bends.map(glslFloat).join(',')})`,
       CHOP_BENDS_FROM: `vec2(${bendsFrom.map(glslFloat).join(',')})`,
       CHOP_PEAKED: glslFloat(peaked),
+      CHOP_LEANS: glslFloat(leans),
+      CHOP_HEAPS_UP: glslFloat(heapsUp.by),
+      CHOP_HEAPS_WITHIN: glslFloat(heapsUp.within),
     },
 
     raise(wind) {
@@ -93,13 +96,20 @@ export function createChop(
       const bentX = x + bentBy * Math.sin(z * bends[0] + bendsFrom[0]);
       const bentZ = z + bentBy * Math.sin(x * bends[1] + bendsFrom[1]);
       let height = 0;
+      let squares = 0;
       for (let i = 0; i < trains.length; i++) {
         const { alongX, alongZ, pace, sheltered } = trains[i];
-        const cosine = Math.cos(bentX * alongX + bentZ * alongZ - time * pace);
-        const crest = cosine + peaked * (2 * cosine * cosine - 1);
-        height += now[i] * mix(sheltered, 1, open) * crest;
+        const turned = bentX * alongX + bentZ * alongZ - time * pace;
+        const cosine = Math.cos(turned);
+        const crest =
+          cosine + peaked * (2 * cosine * cosine - 1) + 2 * leans * Math.sin(turned) * cosine;
+        const high = now[i] * mix(sheltered, 1, open);
+        height += high * crest;
+        squares += high * high;
       }
-      return stands * height;
+      const inTypicalHeights = height / Math.sqrt(0.5 * squares + 1e-4);
+      const heaps = heapsUp.by * clamp(inTypicalHeights, -heapsUp.within, heapsUp.within);
+      return stands * height * (1 + heaps);
     },
   };
 }
