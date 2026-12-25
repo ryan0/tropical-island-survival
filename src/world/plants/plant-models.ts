@@ -2,7 +2,9 @@ import type { BufferGeometry } from 'three';
 import { randomFrom } from '../../core/random';
 import { beachCreeper, beachPea } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
-import { beachShrub, beachSunflower, scrubBush, youngBeachShrub } from './leafy-plants';
+import { beachShrub, youngBeachShrub } from './naupaka-bush';
+import { beachSunflower } from './beach-sunflower';
+import { scrubBush } from './scrub-bush';
 import {
   broadleafTree,
   broadleafTreeOld,

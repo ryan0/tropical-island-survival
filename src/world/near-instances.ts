@@ -36,7 +36,7 @@ export interface NearShape {
    * grows it goes by this share, so that what the pool holds furthest off is nothing yet.
    * Several pools may write to the one: it is then the least of theirs. It slides as the eye
    * goes and never leaps (`slideReach`), so what gives way where the shape has grown may go by
-   * it too (a tuft's cards, grass-shapes.ts).
+   * it too (a tuft's cards, grass-in-the-wind.ts).
    */
   reachShare?: { value: number };
 }

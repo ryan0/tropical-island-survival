@@ -79,7 +79,7 @@ export function naupakaKinds(dependencies: KindDependencies): PlantKind[] {
     // lagoon fringe's: a hedge spreads by them, and its edge thins out through them. (Without
     // them it ended "abruptly... a hard leafy skirt" on bare sand, "potted bushes on swept
     // sand". Kept to the bushes' feet, none a step out on the open sand, and all of one even
-    // green, they lost five blind pairs of five with their light: leafy-plants.ts.)
+    // green, they lost five blind pairs of five with their light: naupaka-bush.ts.)
     {
       name: 'youngBeachShrub',
       crownKind: 'shrub',

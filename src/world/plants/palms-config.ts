@@ -560,7 +560,7 @@ export const palmsConfig = {
     sunComesRound: 0.2,
     lightInItsShade: 0.1,
     /**
-     * A frond is glossy, and mirrors the sky (leaf-light.ts, `skyOnItsLeaves`). In photographs a
+     * A frond is glossy, and mirrors the sky (leaf-shine.ts, `skyOnItsLeaves`). In photographs a
      * crown has 0.5 to 0.9 as much blue as red; ours had 0.45, and was the olive for it.
      */
     skyOnIt: { squarely: 0.05, atAGlance: 0.2 },

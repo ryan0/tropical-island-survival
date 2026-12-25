@@ -167,7 +167,7 @@ export const looksConfig = {
   /** How far the sun's light, scattered among a crown's leaves, comes round a leaf turned from it (leaf-light.ts). */
   sunComesRoundALeafInACrown: 0.4,
 
-  /** How much of the sky a leaf's skin throws back, for every leaf there is (leaf-light.ts, `skyOnItsLeaves`). */
+  /** How much of the sky a leaf's skin throws back, for every leaf there is (leaf-shine.ts, `skyOnItsLeaves`). */
   skyOnALeaf: {
     inTheOpen: { squarely: 0.11, atAGlance: 0.35 },
     /** In a tree's crown, looked up into, most of the sky is hidden by the leaves above. */

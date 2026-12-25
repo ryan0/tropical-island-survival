@@ -13,9 +13,8 @@ import {
   lightLeavesFromBothSides,
   lightLeavesInTheOpen,
   neverBlackInShade,
-  skyOnItsLeaves,
-  type SkyOnALeaf,
 } from '../leaf-light';
+import { skyOnItsLeaves, type SkyOnALeaf } from '../leaf-shine';
 import type { KindDependencies, LeafyLook } from '../plant-kind';
 import { looksConfig } from './looks-config';
 import { plantsConfig } from '../plants-config';

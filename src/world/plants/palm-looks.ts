@@ -8,7 +8,8 @@ import {
 } from 'three';
 import { changeShader } from '../../core/changed-shaders';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
-import { inShadeOfLeaves, lightLeavesFromBothSides, skyOnItsLeaves } from './leaf-light';
+import { inShadeOfLeaves, lightLeavesFromBothSides } from './leaf-light';
+import { skyOnItsLeaves } from './leaf-shine';
 import { plantPicture } from './looks/plant-picture';
 import { FROND_CUTOFF, oneFrondOfThePicture } from './palm-pictures';
 import { frondBlown, trunksOfTheirOwn, trunksShadowMaterial } from './palms-in-the-wind';

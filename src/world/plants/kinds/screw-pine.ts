@@ -1,7 +1,8 @@
 import { between } from '../../../core/maths';
 import { DoubleSide, MeshLambertMaterial } from 'three';
 import { hedgeEnds, inBelt } from '../growing-places';
-import { lightLeavesFromBothSides, neverBlackInShade, skyOnItsLeaves } from '../leaf-light';
+import { lightLeavesFromBothSides, neverBlackInShade } from '../leaf-light';
+import { skyOnItsLeaves } from '../leaf-shine';
 import { plantPicture } from '../looks/plant-picture';
 import { asPandanusLeaves } from '../pandanus-leaf-picture';
 import { bearingFruitOnSome } from '../pandanus-fruit';

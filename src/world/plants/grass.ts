@@ -22,13 +22,9 @@ import { bladesInItsColours } from './grass-blades';
 import { grassConfig, TUFT_KINDS, type TuftKind } from './grass-config';
 import { drawTussockOnCards, roomOfTussock } from './grass-pictures';
 import { placeTufts, type Tuft } from './grass-placement';
-import {
-  cardDirections,
-  createSwayingBlades,
-  createSwayingMaterial,
-  createTussock,
-  createTussocksCards,
-} from './grass-shapes';
+import { cardDirections, createTussocksCards } from './grass-cards';
+import { createSwayingBlades, createSwayingMaterial } from './grass-in-the-wind';
+import { createTussock } from './grass-tussock';
 
 // Grass: short turf, taller grass with seed heads and dune grass, all on land (what grows in the
 // lagoon is world/sea-plants'). Every tuft is a few crossed cards bearing a picture of its kind,

@@ -3,7 +3,7 @@ import { cutOutLook } from '../looks/cut-out-look';
 import { tonedWhole } from '../looks/plant-picture';
 import type { KindDependencies, PlantKind } from '../plant-kind';
 import { looksConfig } from '../looks/looks-config';
-import { withItsRunnerAndFlower } from '../sea-purslane';
+import { withItsRunnerAndFlower } from '../sea-purslane-picture';
 
 /**
  * Sea purslane: mats on the sand at the lagoon's edge, a little above where the water comes, and

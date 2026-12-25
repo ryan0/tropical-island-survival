@@ -12,7 +12,7 @@ import {
 } from './wood-in-rings';
 
 // The wood that carries rosettes of leaves: for the shrubs whose every twig ends in one
-// (leafy-plants.ts) and for the crowns of the trees that grow so (rosette-tree.ts).
+// (naupaka-bush.ts) and for the crowns of the trees that grow so (rosette-tree.ts).
 
 /** Where a limb ends, and the size of the mass of leaves it carries. */
 export type Limb = readonly [x: number, y: number, z: number, size: number];

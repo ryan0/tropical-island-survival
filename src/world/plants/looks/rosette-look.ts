@@ -7,10 +7,8 @@ import {
   lightLeavesFromBothSides,
   neverBlackInShade,
   petalsKeepTheirOwnColour,
-  shiningAsWaxDoes,
-  skyOnItsLeaves,
-  type Gloss,
 } from '../leaf-light';
+import { shiningAsWaxDoes, skyOnItsLeaves, type Gloss } from '../leaf-shine';
 import { readsPlainPatch, withPlainPatch } from '../plain-patch';
 import { ROSETTE_SHAPES } from '../leaf-rosettes';
 import { tonedPicture, withItsVeinsDeepened } from '../photographs';
