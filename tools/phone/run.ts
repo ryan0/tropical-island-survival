@@ -43,6 +43,8 @@ export interface Opening {
 
 export interface Run {
   id: string;
+  /** By the clock on the wall (ms): a run gone on with is as old as it is. */
+  begunAt: number;
   builds: BuildToMeasure[];
   steps: Step[];
   /** How many of the steps are behind it. */

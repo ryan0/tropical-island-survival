@@ -79,8 +79,7 @@ export async function takeSteps(
   frame: HTMLIFrameElement,
   { about, found }: Listener,
 ): Promise<void> {
-  const begunAt = performance.now();
-  const secondsIn = () => (performance.now() - begunAt) / 1000;
+  const secondsIn = () => (Date.now() - run.begunAt) / 1000;
   about('the screen and the graphics card by themselves', false);
   const refresh = (run.refresh ??= await measureRefresh());
   run.prices ??= measurePrices();

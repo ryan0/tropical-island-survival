@@ -12,8 +12,9 @@ npm run dev:phone
 prints a code to scan for the page itself, and a second for **the measuring page** (`measure.html`). Hold the
 phone as you play, press a button, and leave it alone until it says it is done:
 
-- **compare … with …** (about five minutes): the working files, or the last build made here, against the last build
-  merged, at four places, in turns. This is the first thing to read.
+- **compare … with …** (about five minutes): the working files, or `dist/` if it was built since they last changed,
+  against the last build merged, at four places, in turns. This is the first thing to read. (It is offered
+  once `npm run check` or `npm run compare` has built the merged one.)
 - **measure …, place by place** (about four): one build at eight places, and at the first of them the frame
   drawn without this and without that.
 - *choose what is measured*: any two builds (the reference build, those in `dist/`, those put in

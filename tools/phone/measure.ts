@@ -66,6 +66,7 @@ function newRun(
 ): Run {
   return {
     id: new Date().toISOString().slice(0, 19).replaceAll(':', '-'),
+    begunAt: Date.now(),
     builds: toMeasure,
     steps: toMeasure.length === 2 ? stepsForTwo(places) : stepsForOne(places, conditions),
     done: 0,

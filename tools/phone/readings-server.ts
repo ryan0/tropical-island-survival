@@ -11,11 +11,13 @@ import type { BuildToMeasure, Run } from './run.ts';
 
 export const READINGS_FOLDER = 'phone-readings';
 const WORKING_FILES: BuildToMeasure = {
-  name: 'the working files, as they are now',
+  name: 'the working files',
   address: '/',
 };
 const BUILDS_ADDRESS = '/phone/builds';
 const LONGEST_RUN = 4_000_000;
+const COMMIT = /^[0-9a-f]{40}$/;
+const WHEN = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } as const;
 
 interface BuiltPage extends BuildToMeasure {
   file: string;
@@ -31,9 +33,10 @@ function builtPagesIn(root: string, folder: string, called: string): BuiltPage[]
     .map((name) => {
       const file = path.join(at, name);
       const { mtime } = statSync(file);
-      const itsOwn = name === 'index.html' ? '' : `: ${path.basename(name, '.html').slice(0, 20)}`;
+      const itsOwn = path.basename(name, '.html');
+      const told = COMMIT.test(itsOwn) ? itsOwn.slice(0, 7) : itsOwn;
       return {
-        name: `${called}${itsOwn}, ${mtime.toLocaleString('en-GB')}`,
+        name: `${called}${itsOwn === 'index' ? '' : ` ${told}`} (${mtime.toLocaleString('en-GB', WHEN)})`,
         address: `${BUILDS_ADDRESS}/${path.basename(folder)}/${name}`,
         file,
         builtAt: mtime.getTime(),
@@ -44,9 +47,15 @@ function builtPagesIn(root: string, folder: string, called: string): BuiltPage[]
 
 function findBuiltPages(root: string) {
   const here = builtPagesIn(root, 'dist', 'the last build here');
-  const merged = builtPagesIn(root, 'node_modules/.cache/reference-builds', 'the last one merged');
-  const putThere = builtPagesIn(root, `${READINGS_FOLDER}/builds`, 'put there');
+  const merged = builtPagesIn(root, 'node_modules/.cache/reference-builds', 'the last one merged,');
+  const putThere = builtPagesIn(root, `${READINGS_FOLDER}/builds`, 'the one put there,');
   return { here, merged, putThere };
+}
+
+function lastChanged(root: string): number {
+  const source = path.join(root, 'src');
+  const files = readdirSync(source, { recursive: true, encoding: 'utf8' });
+  return Math.max(...files.map((name) => statSync(path.join(source, name)).mtimeMs));
 }
 
 function buildsServed(root: string): BuildsOffered {
@@ -55,7 +64,12 @@ function buildsServed(root: string): BuildsOffered {
   return {
     all: [...here.map(told), WORKING_FILES, ...merged.map(told), ...putThere.map(told)],
     before: merged.map(told).at(0) ?? null,
-    now: here.map(told).at(0) ?? WORKING_FILES,
+    // (a build made since the files were last changed is them, and stays so if they are changed meanwhile)
+    now:
+      here
+        .filter(({ builtAt }) => builtAt > lastChanged(root))
+        .map(told)
+        .at(0) ?? WORKING_FILES,
   };
 }
 

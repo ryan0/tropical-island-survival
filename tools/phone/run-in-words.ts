@@ -43,6 +43,7 @@ const WHAT_THEY_SAY = [
   'As played: frames a second; late ones in a hundred; the wait one in twenty is longer than; what the',
   'program spent on a frame; what the card did, where it tells. Flat out, with no ceiling: a whole frame,',
   "the program's share, and what goes by the number of dots. Then draws, and thousands of triangles. All in ms.",
+  '(A figure below nothing is noise, and says how much of it there is.)',
 ];
 
 function readingInCells(reading: Reading): string[] {
