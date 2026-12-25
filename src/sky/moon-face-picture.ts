@@ -1,14 +1,14 @@
-import { ClampToEdgeWrapping, DataTexture, LinearFilter, RGBAFormat } from 'three';
+import type { DataTexture } from 'three';
 import { lengthOfSides, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
-import { createLumps } from './lumps';
+import { createGreyPicture } from './grey-picture';
+import { createLumps, type Lumps } from './lumps';
 import { skyConfig } from './sky-config';
 
 // The full moon's face as a picture made once at start-up, which the dome reads inside the moon's
 // disc (sky.frag.glsl), its north towards the sky's pole. Across it, the disc from the limb on the
 // left to the limb by Mare Crisium on the right, as the eye sees it with north up; up it, south to
-// north. In it, how bright the face is, 1 at its brightest. No mipmaps: it is read inside the
-// moon's branch.
+// north. In it, how bright the face is, 1 at its brightest.
 //
 // The seas are laid out as the real ones, from their places on the moon (latitude north and
 // longitude east, degrees: the east limb is Crisium's) and their sizes, seen square on; with them
@@ -165,8 +165,6 @@ function tychoRaysAt(place: Direction): number {
   return RAYS_FAINTER * light * smoothstep(1.5, 4, distance);
 }
 
-type Lumps = ReturnType<typeof createLumps>;
-
 /**
  * How much of a sea a place is in: 0 none, 1 a usual sea. The seas' soft outlines wander, so that
  * none is a plain circle; where two overlap they are one sea; inside, their grey varies.
@@ -224,25 +222,12 @@ function placeAt(column: number, row: number, size: number): Direction {
 export function createMoonFacePicture(random: Random): DataTexture {
   const size = config.facePictureSize;
   const lumps = createLumps(random);
-  const dots = new Uint8Array(size * size * 4);
-  for (let row = 0; row < size; row++) {
-    for (let column = 0; column < size; column++) {
-      const place = placeAt(column, row, size);
-      const sea = seaAt(place, lumps);
-      const ground =
-        highlandsAt(place, lumps) * (1 - config.seasDarker * sea) +
-        config.raysBrighter * craterLightAt(place);
-      const value = Math.round(255 * Math.min(1, ground));
-      const dot = (row * size + column) * 4;
-      dots[dot] = value;
-      dots[dot + 1] = value;
-      dots[dot + 2] = value;
-      dots[dot + 3] = 255;
-    }
-  }
-  const picture = new DataTexture(dots, size, size, RGBAFormat);
-  picture.wrapS = picture.wrapT = ClampToEdgeWrapping;
-  picture.minFilter = picture.magFilter = LinearFilter;
-  picture.needsUpdate = true;
-  return picture;
+  return createGreyPicture(size, size, (column, row) => {
+    const place = placeAt(column, row, size);
+    const sea = seaAt(place, lumps);
+    const ground =
+      highlandsAt(place, lumps) * (1 - config.seasDarker * sea) +
+      config.raysBrighter * craterLightAt(place);
+    return Math.min(1, ground);
+  });
 }
