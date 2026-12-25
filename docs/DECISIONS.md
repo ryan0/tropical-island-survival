@@ -487,7 +487,7 @@ the git tag `build-78`.
     that follows the player, and from 40 m up and higher its corner stood in the horizon. The disc reaches 6.8 km, just
     short of where the camera stops seeing.
 65. **A palm's crown is dark at its heart, and its trunk ends in a knot of nuts and old frond stubs** (22 December 2026;
-    `fronds.heart`, `coconuts` and `oldFrondStubs` in `palms-config.ts`, `src/world/plants/crown-knot.ts`). Judge after
+    `heart` in `palm-fronds-config.ts`, `coconuts` and `oldFrondStubs` in `palms-config.ts`, `src/world/plants/crown-knot.ts`). Judge after
     judge called the crowns too olive. Measured, their green was right (1.06 to 1.21 of green to red; nine photographs
     0.99 to 1.30) and their depth was not: a crown's darkest third was 0.46 as light as its lightest, where the
     photographs have 0.36. Only the sun's shadows darkened it, so the sky lit its heart as fully as its tips. A frond is

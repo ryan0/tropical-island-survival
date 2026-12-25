@@ -13,6 +13,7 @@ import { skyOnItsLeaves } from './leaf-shine';
 import { plantPicture } from './looks/plant-picture';
 import { FROND_CUTOFF, oneFrondOfThePicture } from './palm-pictures';
 import { frondBlown, trunksOfTheirOwn, trunksShadowMaterial } from './palms-in-the-wind';
+import { frondsConfig } from './palm-fronds-config';
 import { palmsConfig } from './palms-config';
 import { tonedPicture, type PlantPhotographs } from './photographs';
 import { rootStubsPicture, wearingRootStubs } from './root-stubs';
@@ -23,7 +24,7 @@ import { blownBy } from './wind-in-plants';
 
 /** The crown's heart has little of the sky, so a frond is darker towards its foot (uv.x runs along it). */
 function shadeOfTheHeart(): string {
-  const { light, within } = palmsConfig.fronds.heart;
+  const { light, within } = frondsConfig.heart;
   return [
     '#include <color_vertex>',
     '#ifdef USE_INSTANCING_COLOR',
@@ -51,12 +52,9 @@ function createFrondMaterial(
   });
   // A frond is thin: sunlight on its upper side glows through, yellow-green, when you look up at it from below.
   return inShadeOfLeaves(
-    skyOnItsLeaves(
-      lightLeavesFromBothSides(material, [0.46, 0.59, 0.36]),
-      palmsConfig.fronds.skyOnIt,
-    ),
-    palmsConfig.fronds.lightInItsShade,
-    palmsConfig.fronds.sunComesRound,
+    skyOnItsLeaves(lightLeavesFromBothSides(material, [0.46, 0.59, 0.36]), frondsConfig.skyOnIt),
+    frondsConfig.lightInItsShade,
+    frondsConfig.sunComesRound,
   );
 }
 
