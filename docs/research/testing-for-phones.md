@@ -58,7 +58,7 @@ opens the page as phones with less to give would, by software, and fails if they
 | Pictures a shader reads, numbers handed from corner to dot, numbers told to it, the size of a picture | **Yes** [tried] | The page is told the phone's limits in place of this card's, and every shader it builds is counted against them |
 | What the phone's browser does not offer (extensions) | **Yes** [tried] | Withheld from the page |
 | Losing the graphics context | **Yes** [tried]: the page says so in words, and stops | `WEBGL_lose_context` |
-| A slower processor | Roughly: `--slower 4` | Chrome's own throttle. It sleeps between the page's steps; a phone's slow memory and small caches are not in it |
+| A slower processor | Roughly: `--slower 4` [tried: the page opened in 48 s for 20, on a busy machine] | Chrome's own throttle. It sleeps between the page's steps; a phone's slow memory and small caches are not in it |
 | How much memory the page asks for | **Yes** [tried] | Every picture and list of corners the page makes is added up |
 | How much a phone allows | **No** | Safari ends a page over a limit it does not publish, with no warning to the page [WebKit bug 300782] |
 | Half precision | By writing the shaders anew: `--half <folder>` [tried] | See below |
