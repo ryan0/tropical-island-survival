@@ -3,7 +3,8 @@ import { distanceBetween, mixed } from '../../core/triples';
 import type { Bough } from './boughs';
 import { acrossIt, barkWhere, lieOfTheBark, type LieOfTheBark } from './lie-of-the-bark';
 import { createPlantShape, type PlantModel, type PlantShape } from './plant-shape';
-import type { DrawnIn, Stem } from './plant-stems';
+import type { DrawnIn } from './plant-stems';
+import type { Ridges, RidgesOfAStem } from './trunk-ridges';
 import {
   alongACurve,
   fewerRings,
@@ -16,33 +17,15 @@ import { createWoodJoins, type JoinedRun } from './wood-joins';
 // Runs of wood: curved tubes that wear a bark of their own picture. Trunks, limbs and roots are laid
 // of them (tree-frames.ts, pisonia-wood.ts, pandanus-wood.ts), each run in every shape its tree has.
 
-/**
- * A trunk's ridges where its roots leave it: so many, the first so far round, standing out by
- * this share of its thickness at each of a run's points; and how far one may fall short of
- * another, as a share of its reach (all alike if left out).
- */
-export interface Flutes {
-  count: number;
-  turn: number;
+/** A trunk's ridges along a run (trunk-ridges.ts). */
+export interface Flutes extends Ridges {
+  /** How far they stand out at each of the run's points, as a share of the trunk's thickness there. */
   by: readonly number[];
-  uneven?: number;
-  /** How much narrower a ridge is for each share of the trunk's thickness it stands out by (not at all if left out). */
-  narrows?: number;
-  tapers?: number;
-  /** How far round the trunk a ridge may turn aside for each such share (radians; not at all if left out). */
-  wanders?: number;
   /**
    * For a stem that stands in a clump: the way out of the clump from it, level (x and z), and
    * the share of their reach its ridges keep the other way, where its neighbours stand.
    */
   facesOut?: { x: number; z: number; least: number };
-  /**
-   * The share the trunk takes of a foot's darkening: its stain towards the ground, the dark of
-   * its nooks and its roots' stain (all of it if left out). Pale bark shows a shade that dark
-   * bark hides: with all of it, a pale tree's bottom was "a bit unnaturally dark" (8
-   * December 2026), "dipped in grey paint".
-   */
-  darkened?: number;
 }
 
 /** A run of wood, as it is told of. */
@@ -57,7 +40,7 @@ interface RunOfWood {
   leaves?: WoodItLeaves;
   /** For thin wood seen only from near (a root): fewer lengths to a stretch, and none of it from afar. */
   thin?: { lengthsAtMost: number };
-  /** For a trunk's foot: its ridges (plant-stems.ts, `flutes`), and how far they stand out at each point. */
+  /** For a trunk's foot: its ridges. */
   flutes?: Flutes;
   /** The bough it is, or is part of, which the wind turns about its joint: none for a trunk. */
   bough?: Bough;
@@ -144,7 +127,7 @@ function ridgesOfALength(
   { points, radii }: Rings,
   at: number,
   beginsRound: number,
-): Stem['flutes'] {
+): RidgesOfAStem {
   return {
     ...flutes,
     atFoot: by[at] ?? 0,

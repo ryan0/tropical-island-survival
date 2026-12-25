@@ -1,13 +1,7 @@
 import type { Triple } from '../../core/maths';
-import { cross, distanceBetween, dot, mixed, unit } from '../../core/triples';
+import { cross, distanceBetween, mixed, squaredTo, unit } from '../../core/triples';
 
 // How bark lies on a run of wood (wood-runs.ts).
-
-/** What is left of `way` when none of it goes along `runs`: square to it, and one long. */
-function squaredTo(runs: Triple, way: Triple): Triple {
-  const along = dot(way, runs);
-  return unit([way[0] - along * runs[0], way[1] - along * runs[1], way[2] - along * runs[2]]);
-}
 
 /**
  * How the bark lies on a run: at each ring of its nearest shape, how much of the bark's picture

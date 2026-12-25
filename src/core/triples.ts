@@ -27,6 +27,12 @@ export const cross = (a: Triple, b: Triple): Triple => [
   a[0] * b[1] - a[1] * b[0],
 ];
 
+/** What is left of `way` when none of it goes along `runs`: square to it, and one long. */
+export function squaredTo(runs: Triple, way: Triple): Triple {
+  const along = dot(way, runs);
+  return unit([way[0] - along * runs[0], way[1] - along * runs[1], way[2] - along * runs[2]]);
+}
+
 /** That share of the way from one to the other, a point or a colour. */
 export const mixed = (from: Triple, to: Triple, share: number): Triple => [
   mix(from[0], to[0], share),
