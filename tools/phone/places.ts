@@ -58,8 +58,9 @@ export const CONDITIONS: readonly Condition[] = [
   { name: 'no shadows', switches: ['no shadows'] },
   { name: 'no plants', switches: ['hide plants'] },
   { name: 'ground in one colour', switches: ['plain ground'] },
-  // What the browser does with the picture after the island has drawn it, which no count of ours sees.
-  { name: 'no colour filter on the page', style: 'canvas { filter: none !important; }' },
+  // What the browser does with the picture after the island has drawn it, which no count of ours sees. (The filter it
+  // once laid over the picture is the shaders' work now: this puts one back, and what it adds is what that saved.)
+  { name: "the browser's filter again", switches: ["the browser's filter over it all"] },
   {
     name: 'nothing laid over the page',
     style: '#glare, #wash, .pill, #joy, #hint { display: none !important; }',

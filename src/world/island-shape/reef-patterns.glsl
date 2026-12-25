@@ -14,17 +14,22 @@ float gardenMounds(float x, float z) {
     + 0.2 * sin(x * 0.027 + 0.5) * sin(z * 0.031 + 1.9);
 }
 
-// The gardens' basins: 1 on the floor of one, 0 outside. A broad pattern of their own, bent out of line, so that
-// some half dozen lie round the atoll; and only within the gardens (`along` is the distance along the reef),
-// clear of the shallows a wader keeps to and of the crest the swell breaks on.
-float gardenBasins(float x, float z, float along) {
+// Where the gardens' basins would lie if the gardens had no end: a broad pattern of their own, bent out of line, so
+// that some half dozen lie round the atoll. 1 on the floor of one, 0 outside.
+float basinPattern(float x, float z) {
   float bentX = x + 22.0 * sin(z * 0.017 + 0.4);
   float bentZ = z + 22.0 * sin(x * 0.015 + 1.7);
   // (their rims wander with a finer pattern, or each would be a rounded square)
   float rim = 0.16 * sin(x * 0.083 + z * 0.041 + 1.2) * sin(z * 0.077 - x * 0.036 + 0.7);
-  return smoothstep(0.35, 0.7, sin(bentX * 0.026 + 2.6) * sin(bentZ * 0.029 + 0.3) + rim)
-    * smoothstep(GARDENS_BEGIN + 6.0, GARDENS_BEGIN + 22.0, along)
-    * (1.0 - smoothstep(CREST_BEGINS - 30.0, CREST_BEGINS - 14.0, along));
+  return smoothstep(0.35, 0.7, sin(bentX * 0.026 + 2.6) * sin(bentZ * 0.029 + 0.3) + rim);
+}
+
+// The gardens' basins: 1 on the floor of one, 0 outside. Only within the gardens (`along` is the distance along the
+// reef), clear of the shallows a wader keeps to and of the crest the swell breaks on.
+float gardenBasins(float x, float z, float along) {
+  float begun = smoothstep(GARDENS_BEGIN + 6.0, GARDENS_BEGIN + 22.0, along);
+  float ended = smoothstep(CREST_BEGINS - 30.0, CREST_BEGINS - 14.0, along);
+  return begun > 0.0 && ended < 1.0 ? basinPattern(x, z) * begun * (1.0 - ended) : 0.0;
 }
 
 // The reef's small bumps, a hand high: 1 on the top of one, -1 in a dip.

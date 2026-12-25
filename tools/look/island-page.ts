@@ -10,7 +10,7 @@ import type { Moment, ReferenceView } from '../../tests/reference-views.ts';
 import { openScenePage, showMoment, takePicture, type ScenePage } from '../../tests/scene-page.ts';
 
 /** As the tests draw: by a program, which any machine can run and which always draws the same. */
-const BY_SOFTWARE = playwrightConfig.use?.launchOptions;
+export const BY_SOFTWARE = playwrightConfig.use?.launchOptions;
 
 /** This machine's own graphics card, which the test browser reaches too, asked rightly. */
 export const ON_THE_CARD: LaunchOptions = {

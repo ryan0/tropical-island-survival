@@ -80,6 +80,8 @@ float dropOffBeginsFor(float edgeWave) {
 // The fan of sand outside the inlet: 1 on it, 0 off it. It widens as it runs out, and is gone by 80 m off the
 // sandbar.
 float inletFan(float direction, float distanceFromCentre, float offshore) {
-  return passChannel(direction, distanceFromCentre, 0.02) * smoothstep(-2.0, 8.0, offshore)
-    * (1.0 - smoothstep(35.0, 80.0, offshore));
+  return offshore < 80.0
+    ? passChannel(direction, distanceFromCentre, 0.02) * smoothstep(-2.0, 8.0, offshore)
+      * (1.0 - smoothstep(35.0, 80.0, offshore))
+    : 0.0;
 }
