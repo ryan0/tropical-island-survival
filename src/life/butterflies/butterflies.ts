@@ -52,6 +52,28 @@ interface Butterfly {
   downAtDaylight: number;
 }
 
+/** A butterfly at one moment. */
+interface Wingbeat {
+  x: number;
+  y: number;
+  z: number;
+  /** The way it flies, as a level step of length one. */
+  headX: number;
+  headZ: number;
+  /** How far its wings are raised (radians), and how far they reach (m). */
+  raised: number;
+  wing: number;
+}
+const createWingbeat = (): Wingbeat => ({
+  x: 0,
+  y: 0,
+  z: 0,
+  headX: 1,
+  headZ: 0,
+  raised: 0,
+  wing: 0,
+});
+
 // A butterfly is drawn pointing at where it will be this much later.
 const SECONDS_AHEAD = 0.1;
 const WINGS = 2;
@@ -80,6 +102,15 @@ function createWings(kinds: readonly number[]): BufferGeometry {
   shape.setAttribute('uv', new BufferAttribute(new Float32Array(inThePicture), 2));
   shape.setIndex(order);
   return shape;
+}
+
+/** Where it wanders about its spot. */
+function findSpot(butterfly: Butterfly, time: number, spot: Point): void {
+  const { x, z, phase, paceVariation } = butterfly;
+  spot.x =
+    x + 3 * Math.sin(0.31 * time * paceVariation + phase) + 1.5 * Math.sin(0.77 * time + phase * 2);
+  spot.z =
+    z + 3 * Math.cos(0.23 * time * paceVariation + phase) + 1.5 * Math.cos(0.6 * time + phase);
 }
 
 export function createButterflies(dependencies: ButterfliesDependencies): Butterflies {
@@ -136,16 +167,48 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
     });
   }
 
-  const spot = { x: 0, z: 0 };
+  const at = createWingbeat();
 
-  function findSpot(butterfly: Butterfly, time: number): void {
-    const { x, z, phase, paceVariation } = butterfly;
-    spot.x =
-      x +
-      3 * Math.sin(0.31 * time * paceVariation + phase) +
-      1.5 * Math.sin(0.77 * time + phase * 2);
-    spot.z =
-      z + 3 * Math.cos(0.23 * time * paceVariation + phase) + 1.5 * Math.cos(0.6 * time + phase);
+  /** Fills in how a butterfly flies at a time; it folds away among the leaves as it goes down for the night. */
+  function findWingbeat(butterfly: Butterfly, time: number, daylight: number): void {
+    const { phase, climb, downAtDaylight } = butterfly;
+    findSpot(butterfly, time + SECONDS_AHEAD, at);
+    const [soonX, soonZ] = [at.x, at.z];
+    findSpot(butterfly, time, at);
+    const [aheadX, aheadZ] = [soonX - at.x, soonZ - at.z];
+    const goes = Math.sqrt(aheadX * aheadX + aheadZ * aheadZ) || 1;
+    at.headX = aheadX / goes;
+    at.headZ = aheadZ / goes;
+    const flies = smoothstep(0, config.goesDownOver, daylight - downAtDaylight);
+    at.wing = butterfly.wing * Math.min(1, 2 * flies);
+    at.y =
+      scrubHeight(at.x, at.z) +
+      flies *
+        (config.lowestFlight +
+          climb * (0.5 + 0.5 * Math.sin(0.4 * time + phase)) +
+          0.15 * Math.sin(5 * time + phase));
+    // It beats its wings in bursts, and between them glides with them half raised.
+    const beats = 0.55 + 0.45 * Math.sin(1.3 * time + 2 * phase);
+    at.raised = 0.4 + 0.95 * beats * Math.sin(time * butterfly.wingPace + phase);
+  }
+
+  /** Writes the corners of one wing: on the right of the way it flies (1), or on the left (-1). */
+  function writeWing(firstCorner: number, side: 1 | -1): void {
+    const { x, y, z, headX, headZ, raised, wing } = at;
+    const [out, up] = [Math.cos(raised), Math.sin(raised)];
+    // (level, and to that side)
+    const [asideX, asideZ] = [-headZ * side, headX * side];
+    for (let corner = 0; corner < CORNERS_OF_A_WING; corner++) {
+      const reaches = corner < 2 ? 0 : wing;
+      const ahead = (corner % 2 === 0 ? -0.5 : 0.5) * wing;
+      positions.setXYZ(
+        firstCorner + corner,
+        x + headX * ahead + asideX * out * reaches,
+        y + up * reaches,
+        z + headZ * ahead + asideZ * out * reaches,
+      );
+      normals.setXYZ(firstCorner + corner, -asideX * up, out, -asideZ * up);
+    }
   }
 
   return {
@@ -153,44 +216,10 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
       mesh.visible = daylight > config.downAtDaylight[0];
       if (!mesh.visible) return;
       for (let i = 0; i < butterflies.length; i++) {
-        const butterfly = butterflies[i];
-        const { phase, downAtDaylight } = butterfly;
-        // (as it goes down it folds away among the leaves, and none is there and then not)
-        const flies = smoothstep(0, config.goesDownOver, daylight - downAtDaylight);
-        const wing = butterfly.wing * Math.min(1, 2 * flies);
-        findSpot(butterfly, time);
-        const { x, z } = spot;
-        findSpot(butterfly, time + SECONDS_AHEAD);
-        const [aheadX, aheadZ] = [spot.x - x, spot.z - z];
-        const goes = Math.sqrt(aheadX * aheadX + aheadZ * aheadZ) || 1;
-        const [headX, headZ] = [aheadX / goes, aheadZ / goes];
-        const y =
-          scrubHeight(x, z) +
-          flies *
-            (config.lowestFlight +
-              butterfly.climb * (0.5 + 0.5 * Math.sin(0.4 * time + phase)) +
-              0.15 * Math.sin(5 * time + phase));
-        // It beats its wings in bursts, and between them glides with them half raised.
-        const beats = 0.55 + 0.45 * Math.sin(1.3 * time + 2 * phase);
-        const raised = 0.4 + 0.95 * beats * Math.sin(time * butterfly.wingPace + phase);
-        const [out, up] = [Math.cos(raised), Math.sin(raised)];
-        for (let each = 0; each < WINGS; each++) {
-          const side = each === 0 ? 1 : -1;
-          // (level and to its right, or its left)
-          const [asideX, asideZ] = [-headZ * side, headX * side];
-          for (let corner = 0; corner < CORNERS_OF_A_WING; corner++) {
-            const reaches = corner < 2 ? 0 : wing;
-            const ahead = (corner % 2 === 0 ? -0.5 : 0.5) * wing;
-            const at = (i * WINGS + each) * CORNERS_OF_A_WING + corner;
-            positions.setXYZ(
-              at,
-              x + headX * ahead + asideX * out * reaches,
-              y + up * reaches,
-              z + headZ * ahead + asideZ * out * reaches,
-            );
-            normals.setXYZ(at, -asideX * up, out, -asideZ * up);
-          }
-        }
+        findWingbeat(butterflies[i], time, daylight);
+        const rightWing = i * WINGS * CORNERS_OF_A_WING;
+        writeWing(rightWing, 1);
+        writeWing(rightWing + CORNERS_OF_A_WING, -1);
       }
       positions.needsUpdate = true;
       normals.needsUpdate = true;
