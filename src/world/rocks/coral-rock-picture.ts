@@ -1,12 +1,7 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RepeatWrapping,
-  RGBAFormat,
-} from 'three';
+import type { DataTexture } from 'three';
 import { createCanvas } from '../../core/canvas';
 import { smoothstep } from '../../core/maths';
+import { repeatingPicture } from '../../core/repeating-picture';
 import { latticeRandom, valueNoise } from '../value-noise';
 
 // The skin of old coral rock, a metre of it, scanned (CREDITS.md): what every rock of the shore is
@@ -98,15 +93,7 @@ export function createCoralRockPicture(scan: HTMLImageElement, maxAnisotropy: nu
     }
   }
 
-  const texture = new DataTexture(pixels, size, size, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.anisotropy = Math.min(MOST_ANISOTROPY, maxAnisotropy);
-  texture.needsUpdate = true;
-  return texture;
+  return repeatingPicture(pixels, size, Math.min(MOST_ANISOTROPY, maxAnisotropy));
 }
 
 /** What the rock's shader multiplies a slope read from the picture by. */

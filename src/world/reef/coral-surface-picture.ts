@@ -1,13 +1,16 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RGBAFormat,
-  RepeatWrapping,
-} from 'three';
-import { FULL_TURN, lengthOfSides, mix, smoothstep, wrap } from '../../core/maths';
-import { within, type Random } from '../../core/random';
+import type { DataTexture } from 'three';
+import { lengthOfSides, mix, smoothstep } from '../../core/maths';
+import type { Random } from '../../core/random';
+import { repeatingPicture } from '../../core/repeating-picture';
 import { coralSurfaceConfig } from './coral-surface-config';
+import { spots } from './coral-surface-spots';
+import {
+  createWaveTable,
+  randomWave,
+  smoothField,
+  type Wave,
+  type WaveTable,
+} from './coral-surface-waves';
 
 export interface CoralSurfacePicture {
   texture: DataTexture;
@@ -17,134 +20,9 @@ export interface CoralSurfacePicture {
   averages: readonly [number, number, number, number];
 }
 
-const {
-  size: SIZE,
-  span: SPAN,
-  tones,
-  stretchBeyond,
-  broadSize,
-  spreadingPasses,
-} = coralSurfaceConfig;
+const { size: SIZE, span: SPAN, tones, stretchBeyond, broadSize } = coralSurfaceConfig;
 const MASK = SIZE - 1;
 const DOTS = SIZE * SIZE;
-
-/** One whole wave of a cosine and of a sine, in SIZE steps. */
-interface WaveTable {
-  cosine: Float32Array;
-  sine: Float32Array;
-}
-
-/** A plane wave that fits the tile a whole number of times each way, so that the picture wraps. */
-interface Wave {
-  across: number;
-  down: number;
-  /** Where its crests fall, in SIZE-ths of a wave. */
-  shift: number;
-}
-
-function createWaveTable(): WaveTable {
-  const cosine = new Float32Array(SIZE);
-  const sine = new Float32Array(SIZE);
-  for (let step = 0; step < SIZE; step++) {
-    cosine[step] = Math.cos((FULL_TURN * step) / SIZE);
-    sine[step] = Math.sin((FULL_TURN * step) / SIZE);
-  }
-  return { cosine, sine };
-}
-
-/** The wave that fits the tile nearest to the number of waves across it and the direction asked for. */
-function randomWave(random: Random, wavesPerTile: number, direction: number): Wave {
-  let across = Math.round(wavesPerTile * Math.cos(direction));
-  const down = Math.round(wavesPerTile * Math.sin(direction));
-  if (across === 0 && down === 0) across = 1;
-  return { across, down, shift: Math.floor(random() * SIZE) };
-}
-
-/**
- * Up to `count` different waves between two lengths in metres, chosen at random from every wave of
- * those lengths that fits the tile. Where only a few fit, all of them are taken, in every direction
- * there is, so that the broadest patterns, which have the fewest waves to choose from, lean no way.
- */
-function randomWaves(random: Random, count: number, lengths: readonly [number, number]): Wave[] {
-  const fewestPerTile = SPAN / lengths[1];
-  const mostPerTile = SPAN / lengths[0];
-  const reach = Math.floor(mostPerTile);
-  const fitting: Wave[] = [];
-  // Half the waves: a wave and its reverse are the same wave.
-  for (let down = 0; down <= reach; down++) {
-    for (let across = down === 0 ? 1 : -reach; across <= reach; across++) {
-      const wavesPerTile = lengthOfSides(across, down);
-      if (wavesPerTile < fewestPerTile || wavesPerTile > mostPerTile) continue;
-
-      fitting.push({ across, down, shift: 0 });
-    }
-  }
-
-  const chosen = Math.min(count, fitting.length);
-  for (let i = 0; i < chosen; i++) {
-    const pick = i + Math.floor(random() * (fitting.length - i));
-    [fitting[i], fitting[pick]] = [fitting[pick], fitting[i]];
-    fitting[i].shift = Math.floor(random() * SIZE);
-  }
-  return fitting.slice(0, chosen);
-}
-
-/** The waves summed, on a grid `size` dots a side (a power of two no larger than the picture). */
-function sumWaves(waves: readonly Wave[], size: number, { cosine }: WaveTable): Float32Array {
-  const count = waves.length;
-  const dotWidth = SIZE / size;
-  const stepAcross = Int32Array.from(waves, (wave) => wave.across * dotWidth);
-  const rowStart = new Int32Array(count);
-  const field = new Float32Array(size * size);
-  for (let y = 0, dot = 0; y < size; y++) {
-    for (let i = 0; i < count; i++) rowStart[i] = waves[i].down * dotWidth * y + waves[i].shift;
-    for (let x = 0; x < size; x++, dot++) {
-      let sum = 0;
-      for (let i = 0; i < count; i++) {
-        sum += cosine[(rowStart[i] + stepAcross[i] * x) & MASK];
-      }
-      field[dot] = sum;
-    }
-  }
-  return field;
-}
-
-/** Scales a field so that its typical value (the root of its mean square) is 1. */
-function normalise(field: Float32Array): Float32Array {
-  let squares = 0;
-  for (const value of field) squares += value * value;
-  const scale = 1 / Math.sqrt(squares / field.length);
-  for (let i = 0; i < field.length; i++) field[i] *= scale;
-  return field;
-}
-
-/** A field painted `size` dots a side, enlarged to the picture's size by blending between its dots. */
-function enlarge(field: Float32Array, size: number): Float32Array {
-  const shrink = size / SIZE;
-  const large = new Float32Array(DOTS);
-  for (let y = 0, dot = 0; y < SIZE; y++) {
-    const top = Math.floor(y * shrink);
-    const down = y * shrink - top;
-    const upperRow = top * size;
-    const lowerRow = ((top + 1) % size) * size;
-    for (let x = 0; x < SIZE; x++, dot++) {
-      const left = Math.floor(x * shrink);
-      const across = x * shrink - left;
-      const right = (left + 1) % size;
-      const upper = mix(field[upperRow + left], field[upperRow + right], across);
-      const lower = mix(field[lowerRow + left], field[lowerRow + right], across);
-      large[dot] = mix(upper, lower, down);
-    }
-  }
-  return large;
-}
-
-/** Smooth random values, typically -1 to 1, in patches about half the given wave long, on the coarse grid. */
-function smoothField(random: Random, waveLength: number, table: WaveTable): Float32Array {
-  return normalise(
-    sumWaves(randomWaves(random, 6, [waveLength / 2, waveLength]), broadSize, table),
-  );
-}
 
 /**
  * A maze of winding ridges of even width, like a brain coral's. It is a sum of waves of one length;
@@ -156,8 +34,8 @@ function smoothField(random: Random, waveLength: number, table: WaveTable): Floa
 function paintBrainRidges(random: Random, table: WaveTable): Float32Array {
   const config = coralSurfaceConfig.brainRidges;
   const { waveCount, steering, valleyEdge, ridgeEdge, crestHighlight, weakestWaves } = config;
-  const leanAcross = enlarge(smoothField(random, config.runLength, table), broadSize);
-  const leanDown = enlarge(smoothField(random, config.runLength, table), broadSize);
+  const leanAcross = smoothField(random, config.runLength, table);
+  const leanDown = smoothField(random, config.runLength, table);
 
   const waves: Wave[] = [];
   const twiceDirectionCos = new Float32Array(waveCount);
@@ -213,107 +91,6 @@ function paintBrainRidges(random: Random, table: WaveTable): Float32Array {
 }
 
 /**
- * Points spread over the tile, one in each square of a grid `squaresAcross` a side, each anywhere in
- * its square; then pushed apart, a few times over, where two are closer than a square's width. In
- * dots, as x, y pairs.
- */
-function scatter(random: Random, squaresAcross: number): Float32Array {
-  const square = SIZE / squaresAcross;
-  let points = new Float32Array(squaresAcross * squaresAcross * 2);
-  for (let row = 0, i = 0; row < squaresAcross; row++) {
-    for (let column = 0; column < squaresAcross; column++, i += 2) {
-      points[i] = (column + random()) * square;
-      points[i + 1] = (row + random()) * square;
-    }
-  }
-
-  for (let pass = 0; pass < spreadingPasses; pass++) {
-    const spread = new Float32Array(points.length);
-    for (let row = 0, i = 0; row < squaresAcross; row++) {
-      for (let column = 0; column < squaresAcross; column++, i += 2) {
-        let pushAcross = 0;
-        let pushDown = 0;
-        for (let down = -1; down <= 1; down++) {
-          const neighbourRow = aroundTheTile(row + down, squaresAcross);
-          for (let across = -1; across <= 1; across++) {
-            const neighbourColumn = aroundTheTile(column + across, squaresAcross);
-            const j = (neighbourRow * squaresAcross + neighbourColumn) * 2;
-            const dx = nearerWayRound(points[i] - points[j]);
-            const dy = nearerWayRound(points[i + 1] - points[j + 1]);
-            const apart = Math.sqrt(dx * dx + dy * dy);
-            if (apart >= square || apart === 0) continue;
-
-            const push = (0.5 * (square - apart)) / apart;
-            pushAcross += dx * push;
-            pushDown += dy * push;
-          }
-        }
-        spread[i] = wrap(points[i] + pushAcross, SIZE);
-        spread[i + 1] = wrap(points[i + 1] + pushDown, SIZE);
-      }
-    }
-    points = spread;
-  }
-  return points;
-}
-
-/** A row or column that may be one off either side of the grid, brought back onto it from the other side. */
-function aroundTheTile(index: number, count: number): number {
-  return index < 0 ? index + count : index >= count ? index - count : index;
-}
-
-/** A difference between two places on the tile, taken the shorter way round. */
-function nearerWayRound(difference: number): number {
-  return difference > SIZE / 2
-    ? difference - SIZE
-    : difference < -SIZE / 2
-      ? difference + SIZE
-      : difference;
-}
-
-/**
- * For every dot, how near it is to the nearest of the points, as a share of that point's own
- * radius: 0 at a point, 1 at its radius or beyond.
- */
-function nearestInRadii(points: Float32Array, radii: Float32Array): Float32Array {
-  const nearestSquared = new Float32Array(DOTS).fill(1);
-  let largestRadius = 0;
-  for (const radius of radii) largestRadius = Math.max(largestRadius, radius);
-  const reach = Math.ceil(largestRadius);
-  for (let i = 0; i < radii.length; i++) {
-    const pointX = points[i * 2];
-    const pointY = points[i * 2 + 1];
-    const inverseRadiusSquared = 1 / (radii[i] * radii[i]);
-    const left = Math.floor(pointX);
-    const top = Math.floor(pointY);
-    for (let y = top - reach; y <= top + reach + 1; y++) {
-      const row = (y & MASK) * SIZE;
-      const dy = y - pointY;
-      for (let x = left - reach; x <= left + reach + 1; x++) {
-        const dx = x - pointX;
-        const shareSquared = (dx * dx + dy * dy) * inverseRadiusSquared;
-        const dot = row + (x & MASK);
-        if (shareSquared < nearestSquared[dot]) nearestSquared[dot] = shareSquared;
-      }
-    }
-  }
-  return nearestSquared.map(Math.sqrt);
-}
-
-/** Round spots about `spacing` metres apart, as in `nearestInRadii`, each of a radius that is a share of that. */
-function spots(
-  random: Random,
-  spacing: number,
-  radiusShares: readonly [number, number],
-): Float32Array {
-  const across = Math.round(SPAN / spacing);
-  const middles = scatter(random, across);
-  const radii = new Float32Array(across * across);
-  for (let i = 0; i < radii.length; i++) radii[i] = within(random, radiusShares) * (SIZE / across);
-  return nearestInRadii(middles, radii);
-}
-
-/**
  * A boulder coral's skin: a honeycomb of shallow polyp pits over close-packed rounded lumps. Each
  * lump is a dome round a point of a scatter, so the hollows between are darkest where three meet.
  */
@@ -334,7 +111,7 @@ function paintBoulderSkin(random: Random): Float32Array {
  */
 function paintWarts(random: Random, table: WaveTable): Float32Array {
   const { spacing, radiusShares, topPower, clumpSize, clumpDepth } = coralSurfaceConfig.warts;
-  const clumps = enlarge(smoothField(random, 2 * clumpSize, table), broadSize);
+  const clumps = smoothField(random, 2 * clumpSize, table);
   return spots(random, spacing, radiusShares).map((share, dot) => {
     const lowered = clumpDepth * smoothstep(1, -1, clumps[dot]);
     return (1 - share * share) ** topPower * (1 - lowered);
@@ -347,7 +124,7 @@ function paintWarts(random: Random, table: WaveTable): Float32Array {
  */
 function paintKnobs(random: Random, table: WaveTable): Float32Array {
   const { spacing, radiusShares, roundness, lowestShare } = coralSurfaceConfig.knobs;
-  const heights = enlarge(smoothField(random, 2 * spacing, table), broadSize);
+  const heights = smoothField(random, 2 * spacing, table);
   return spots(random, spacing, radiusShares).map((fromMiddle, dot) => {
     const height = mix(lowestShare, 1, smoothstep(-1, 1, heights[dot]));
     return height * (1 - fromMiddle * fromMiddle) ** roundness;
@@ -407,14 +184,10 @@ export function createCoralSurfacePicture(random: Random): CoralSurfacePicture {
     sums[channel] = sum;
   });
 
-  const texture = new DataTexture(pixels, SIZE, SIZE, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-
   const average = (channel: number): number => sums[channel] / DOTS / 255;
-  return { texture, span: SPAN, averages: [average(0), average(1), average(2), average(3)] };
+  return {
+    texture: repeatingPicture(pixels, SIZE),
+    span: SPAN,
+    averages: [average(0), average(1), average(2), average(3)],
+  };
 }
