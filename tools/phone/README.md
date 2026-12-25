@@ -37,7 +37,10 @@ again at one and a half times the dots each way, it says how much of a frame goe
 
 In a comparison the number in brackets is how far one build came out from itself. **A difference smaller than that
 says nothing.** The last lines are what the card charges for single things (a sum, a picture read, a corner):
-`tools/look/phone-estimate.ts` is to be given them.
+they say what a change still to be made might save.
+
+`tools/look/phone-estimate.ts` guesses the phone's frame with no phone, and is a quarter off
+(`docs/research/testing-for-phones.md`). Each run's readings belong in `tools/look/phone-readings.ts`, which it learns from.
 
 ## By one command, over a cable
 

@@ -3,8 +3,8 @@ import { createCardBench } from './card-bench.ts';
 // What a device's graphics card charges for each kind of work, by itself: so much for a dot
 // coloured with so many sums, for a picture read, for a corner with so much told to its dots, for
 // a draw, a cut-out card, a change of picture drawn into. The island's frames say what a phone
-// makes of the whole; these say why, and are the figures `tools/look/phone-estimate.ts` reckons a
-// frame from (docs/research/testing-for-phones.md). A few seconds in all.
+// makes of the whole; these say why, and what a change that is still to be made might save. A few
+// seconds in all.
 //
 // Each is the difference between the same drawing with more of a thing and with less, both waited
 // for by reading a dot back, so that what the waiting and the clearing cost falls out.
