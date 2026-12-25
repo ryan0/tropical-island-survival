@@ -409,6 +409,7 @@ export function cutIntoTiles(
     shape.setIndex(tilesOrder);
     // (what three.js goes by to tell whether the tile is in view)
     shape.computeBoundingSphere();
+    shape.computeBoundingBox();
     let shapeFromAfar: BufferGeometry | null = null;
     if (fromAfar.length > 0) {
       shapeFromAfar = new BufferGeometry();

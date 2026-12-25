@@ -51,6 +51,7 @@ import {
   createUnderWaterPicture,
   type UnderWaterPictureFrame,
 } from './sea/under-water-picture';
+import { createBehindLand } from './sea/behind-land';
 import { createWater, type WaterFrame } from './sea/water';
 import { createWaterMaterials, type SeaAsSeen } from './sea/water-materials';
 import { createCrestLine } from './sea/crest-line';
@@ -735,10 +736,12 @@ const glareFrame: SunGlareFrame = {
   viewWidth: 0,
   viewHeight: 0,
 };
+const behindLand = createBehindLand(island);
 const waterFrame: WaterFrame = {
   wind: 0,
   isCameraUnderWater: false,
   seaShowsWithin: seaInView.within,
+  behindLand,
 };
 const eyeLooks = new Vector3();
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
@@ -770,6 +773,7 @@ const underWaterPictureFrame: UnderWaterPictureFrame = {
   isSeaDrained: false,
   seaShows: seaInView,
   eyeLiftedByWaves: 0,
+  behindLand,
 };
 // The turtle and the dolphins break the surface at the height the sea has off the pier's end.
 const waterLevelX = landmarks.pier.x + 2.3;
@@ -884,6 +888,7 @@ function frame(now: number): void {
   camera.getWorldDirection(eyeLooks);
   seaDrawnWhen.choose(camera.position, eyeLooks);
   seaInView.update(seaDrawnWhen.isAfterLand && !underWater.isCameraUnder && !isSeaDrained);
+  behindLand.lookFrom(camera.position, !underWater.isCameraUnder);
   waterFrame.wind = uniforms.uWind.value;
   waterFrame.isCameraUnderWater = underWater.isCameraUnder;
   water.update(waterFrame);
@@ -900,7 +905,7 @@ function frame(now: number): void {
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
-  breaker.chooseDetail(shapesChosenFrom, seaInView);
+  breaker.chooseDetail(shapesChosenFrom, seaInView, behindLand);
   foamPicture?.update(camera);
   if (breaker.isAnyInView) {
     crestState?.update(camera.position, isClockStopped ? 0 : realSeconds);

@@ -8,6 +8,7 @@ import {
 } from 'three';
 import type { IslandShape } from '../world/island-shape';
 import type { Point } from '../world/landmarks';
+import type { BehindLand } from './behind-land';
 import { createFarSea } from './far-sea';
 import { createLagoonMesh } from './lagoon-mesh';
 import { createLagoonShoreBand } from './lagoon-shore-band';
@@ -31,6 +32,8 @@ export interface WaterFrame {
   isCameraUnderWater: boolean;
   /** All that the eye sees in the part of the view any of the sea shows in (sea-in-view.ts). */
   seaShowsWithin: Frustum;
+  /** What of it lies behind the land, from where the eye stands. */
+  behindLand: BehindLand;
 }
 
 export interface Water {
@@ -73,9 +76,9 @@ export function createWater(dependencies: WaterDependencies): Water {
     waveMeshDescription: waveMesh.description,
     bandDescription: band.description,
 
-    update({ wind, isCameraUnderWater, seaShowsWithin }) {
-      waveMesh.showTilesInView(seaShowsWithin, camera.position);
-      lagoon.showTilesInView(seaShowsWithin, camera.position);
+    update({ wind, isCameraUnderWater, seaShowsWithin, behindLand }) {
+      waveMesh.showTilesInView(seaShowsWithin, camera.position, behindLand);
+      lagoon.showTilesInView(seaShowsWithin, camera.position, behindLand);
 
       // The band only in a high wind, and not while the eye is under water.
       if (wind > waterConfig.highWindFrom && !isCameraUnderWater)

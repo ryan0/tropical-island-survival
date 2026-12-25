@@ -68,6 +68,25 @@ export const waterConfig = {
   },
 
   /**
+   * What of the sea the land itself hides from a low eye (behind-land.ts).
+   */
+  behindLand: {
+    // The walls the land counts as: how far over the ring of land each stands, as shares of the way from the ocean's
+    // beach to the lagoon's. (Its highest ground lies between these two nearly everywhere.)
+    wallsStandAt: [0.4, 0.6],
+    // Each in so many stretches round the atoll, along which the ground is asked its height every so many metres.
+    stretches: 240,
+    groundAskedEvery: 0.8,
+    // The ground's triangles may lie this much below its formula (m).
+    groundMayLieLower: 0.35,
+    // So many parts to a turn round the eye.
+    directions: 512,
+    // The highest anything of the sea's stands over the still sea (m): the lagoon's water, the ocean's with its waves,
+    // and the cloud a breaking one throws up.
+    standsUpTo: { lagoon: 0.8, ocean: 3, cloud: 6 },
+  },
+
+  /**
    * From this wind (0 to 1) small waves stand up on the lagoon's beaches, in a mesh of their own
    * (`lagoonShoreBand`).
    */

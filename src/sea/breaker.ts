@@ -11,6 +11,7 @@ import {
   type Scene,
 } from 'three';
 import { FULL_TURN, HALF_TURN, wrap } from '../core/maths';
+import type { BehindLand, Stretch } from './behind-land';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
 import type { BreakLines } from './crest-picture';
 import { seaConfig, type BreakerStrip } from './sea-config';
@@ -19,6 +20,7 @@ import { waterConfig } from './water-config';
 import cloudFragmentShader from './surf-cloud.frag.glsl';
 import cloudVertexShader from './surf-cloud.vert.glsl';
 import type { WaterSheet } from './water-materials';
+import type { Point } from '../world/landmarks';
 
 // The breaker's own mesh: a ribbon round the reef that keeps to the crest of the groundswell's
 // wave as it comes in, breaks and runs on, and is the sea along that strip: the sea's own mesh
@@ -55,10 +57,10 @@ export interface Breaker {
   /** A debug switch: the cloud of puffs over its white water, by itself. */
   showCloud: (isShown: boolean) => void;
   /**
-   * Shows each piece that any of the sea may show at (sea-in-view.ts), and the cloud over it, at the
-   * level of detail its distance from the eye calls for.
+   * Shows each piece that any of the sea may show at (sea-in-view.ts) and that is not behind the land,
+   * and the cloud over it, at the level of detail its distance from the eye calls for.
    */
-  chooseDetail(eye: Vector3, seaShows: SeaShows): void;
+  chooseDetail(eye: Vector3, seaShows: SeaShows, behindLand: BehindLand): void;
   /** Whether any of it, or of its cloud, was shown when its detail was last chosen. */
   readonly isAnyInView: boolean;
   /** Its size, for the debug panel. */
@@ -76,6 +78,13 @@ interface Piece {
   ofStrip: BreakerStrip;
   /** Points along its stretch of the line the waves break on: it is as near as the nearest. */
   probes: readonly Vector3[];
+  lies: WhereItLies;
+}
+
+/** What a piece covers of the sea, as high as its mesh ever stands, and its cloud. */
+interface WhereItLies {
+  mesh: Stretch;
+  cloud: Stretch;
 }
 
 /** Neighbouring pieces, and what is drawn for all of them where every one of them is far off. */
@@ -84,6 +93,7 @@ interface JoinedPieces {
   farOff: Mesh;
   /** None where the cloud is not drawn so far off. */
   cloudFarOff: Mesh | null;
+  lies: WhereItLies;
 }
 
 const config = seaConfig.breaker;
@@ -296,6 +306,23 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
         middle,
         Math.max(middle.distanceTo(start), middle.distanceTo(end)) + ofStrip.reachFromLine,
       );
+    /** (Its outline is seen from the eye as nearly the same by these few points as by all of its columns.) */
+    const whereLies = (ofPiece: readonly number[]): WhereItLies => {
+      const along = [0, 0.25, 0.5, 0.75, 1].map(
+        (part) => ofPiece[Math.round(part * (ofPiece.length - 1))],
+      );
+      const edge = (directions: readonly number[], reach: number): Point[] =>
+        directions.map((towards) => {
+          const fromCentre = breakLineFromCentre(towards) + reach;
+          return { x: Math.cos(towards) * fromCentre, z: Math.sin(towards) * fromCentre };
+        });
+      const outline = [
+        ...edge(along, ofStrip.reachFromLine),
+        ...edge([...along].reverse(), -ofStrip.reachFromLine),
+      ];
+      const { ocean, cloud } = waterConfig.behindLand.standsUpTo;
+      return { mesh: { outline, standsUpTo: ocean }, cloud: { outline, standsUpTo: cloud } };
+    };
     const addMesh = (shape: BufferGeometry) => {
       const mesh = new Mesh(shape, material);
       mesh.renderOrder = waterConfig.drawnBeforeLand.breaker;
@@ -319,7 +346,7 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
       for (const shape of [...shapes, ...cloudShapes]) shape.boundingSphere = bounds;
       const mesh = addMesh(shapes[0]);
       const cloud = addCloud(cloudShapes[0]);
-      return { mesh, cloud, shapes, cloudShapes, ofStrip, probes };
+      return { mesh, cloud, shapes, cloudShapes, ofStrip, probes, lies: whereLies(ofPiece) };
     };
     const coarsest = ofStrip.levels[ofStrip.levels.length - 1];
     const cloudsCoarsest = ofStrip.cloudLevels[ofStrip.cloudLevels.length - 1];
@@ -337,14 +364,20 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
         pieces: piecesOf(together, config.columnsInAPiece).map(addPiece),
         farOff: addMesh(shape),
         cloudFarOff,
+        lies: whereLies(together),
       });
     }
   }
   const pieces = joined.flatMap((together) => together.pieces);
   let isAnyInView = false;
   /** (Within null, nothing is.) */
-  function showIfWithin(mesh: Mesh, within: Frustum | null): void {
-    mesh.visible = within !== null && mayShow(mesh, within);
+  function showIfSeen(
+    mesh: Mesh,
+    lies: Stretch,
+    within: Frustum | null,
+    behindLand: BehindLand,
+  ): void {
+    mesh.visible = within !== null && mayShow(mesh, within) && !behindLand.hides(lies);
     if (mesh.visible) isAnyInView = true;
   }
 
@@ -365,10 +398,10 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     get isAnyInView() {
       return isAnyInView;
     },
-    chooseDetail(eye, seaShows) {
+    chooseDetail(eye, seaShows, behindLand) {
       isAnyInView = false;
       const within = group.visible && seaShows.from < seaShows.to ? seaShows.within : null;
-      for (const { pieces: together, farOff, cloudFarOff } of joined) {
+      for (const { pieces: together, farOff, cloudFarOff, lies: allLie } of joined) {
         let areAllFarOff = true;
         for (const { mesh, cloud, shapes, cloudShapes, ofStrip, probes } of together) {
           let nearest = Infinity;
@@ -382,11 +415,11 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
         }
         const joinedWithin = areAllFarOff ? within : null;
         const eachWithin = areAllFarOff ? null : within;
-        showIfWithin(farOff, joinedWithin);
-        if (cloudFarOff !== null) showIfWithin(cloudFarOff, joinedWithin);
-        for (const { mesh, cloud } of together) {
-          showIfWithin(mesh, eachWithin);
-          showIfWithin(cloud, cloud.visible ? eachWithin : null);
+        showIfSeen(farOff, allLie.mesh, joinedWithin, behindLand);
+        if (cloudFarOff !== null) showIfSeen(cloudFarOff, allLie.cloud, joinedWithin, behindLand);
+        for (const { mesh, cloud, lies } of together) {
+          showIfSeen(mesh, lies.mesh, eachWithin, behindLand);
+          showIfSeen(cloud, lies.cloud, cloud.visible ? eachWithin : null, behindLand);
         }
       }
     },

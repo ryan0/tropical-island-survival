@@ -1,4 +1,5 @@
 import {
+  Box3,
   BufferAttribute,
   Group,
   Mesh,
@@ -26,8 +27,10 @@ import type { GroundTiles } from './ground-tiles/ground-tiles';
 import { sandTileConfig } from './ground-tiles/sand-tile-config';
 import { LEAST_RANK } from './ground-tiles/thing-ranks';
 import type { GroundHeight, Landmarks, Point } from './landmarks';
+import { stretchOfBox, type BehindLand } from '../sea/behind-land';
 import { seaConfig } from '../sea/sea-config';
 import type { SeaReach } from '../sea/sea-reach';
+import { waterConfig } from '../sea/water-config';
 import { swashDefines } from '../sea/swash-picture';
 import { reefConfig } from './reef/reef-config';
 import { createReefCoverPicture } from './reef-cover-picture';
@@ -203,7 +206,7 @@ export interface Terrain {
    * coarser triangles, which that picture, a share of the screen's size, cannot tell from the
    * finer (the sea's floor was a quarter of every frame's triangles).
    */
-  drawWhatSeaReaches(eye: Vector3): void;
+  drawWhatSeaReaches(eye: Vector3, behindLand: BehindLand): void;
   /**
    * For the drawing that follows, onto the screen for an eye under water: leaves out every tile
    * no part of which is within so many metres of the eye, where the water hides it. (All the
@@ -383,6 +386,11 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
       tiles.add(tileFromAfar);
     }
     const { center, radius } = tileShape.boundingSphere ?? { center: new Vector3(), radius: 0 };
+    // (what matters of it in the picture under the sea is no higher than the water)
+    const underWater = stretchOfBox(
+      tileShape.boundingBox ?? new Box3(),
+      waterConfig.behindLand.standsUpTo.ocean,
+    );
     return {
       tile,
       onScreen,
@@ -392,6 +400,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
       tileFromAfar,
       center,
       radius,
+      underWater,
     };
   });
   scene.add(tiles);
@@ -421,16 +430,18 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
         if (eye.distanceTo(center) - radius > hidesBeyond) tile.visible = false;
       }
     },
-    drawWhatSeaReaches(eye) {
+    drawWhatSeaReaches(eye, behindLand) {
       const { coarserBeyond } = worldConfig.terrain;
       for (const each of tilesOfGround) {
         const { tile, cornersClear, corners, tileFromAfar } = each;
+        // (Behind the ring of land there is no water to see it through.)
+        const isHidden = behindLand.hides(each.underWater);
         const isFar =
           tileFromAfar !== null && eye.distanceTo(each.center) - each.radius > coarserBeyond;
         tile.material = materialInSeaPicture;
         tile.geometry.setDrawRange(cornersClear, Infinity);
-        tile.visible = !isFar && corners > cornersClear;
-        if (tileFromAfar !== null) tileFromAfar.visible = isFar;
+        tile.visible = !isFar && !isHidden && corners > cornersClear;
+        if (tileFromAfar !== null) tileFromAfar.visible = isFar && !isHidden;
       }
     },
   };

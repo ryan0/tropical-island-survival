@@ -22,6 +22,7 @@ import {
 } from 'three';
 import type { SharedUniforms } from '../core/shared-uniforms';
 import type { Terrain } from '../world/terrain';
+import type { BehindLand } from './behind-land';
 import { seaConfig } from './sea-config';
 import { projectionAcross } from './sea-in-view';
 import type { SeaReach } from './sea-reach';
@@ -99,6 +100,8 @@ export interface UnderWaterPictureFrame {
    * stands or flies.
    */
   eyeLiftedByWaves: number;
+  /** What of it lies behind the land, from where the eye stands. */
+  behindLand: BehindLand;
 }
 
 export interface UnderWaterPicture {
@@ -428,7 +431,7 @@ export function createUnderWaterPicture(
       });
     },
 
-    update({ isCameraUnderWater, isSeaDrained, seaShows, eyeLiftedByWaves }) {
+    update({ isCameraUnderWater, isSeaDrained, seaShows, eyeLiftedByWaves, behindLand }) {
       const eyeOverSea = camera.position.y - uniforms.uSeaLevel.value;
       // The raising is worked out for a flat sea. A swimmer whom a wave lifts is lifted with the
       // water round him, so for him that sea lies as far under his eye as before, and the floor
@@ -478,7 +481,7 @@ export function createUnderWaterPicture(
       intoSeaPicture.begin(eyeOverSea, eyeOverRaisingLevel, uniforms.uRaisingShare.value);
       camera.layers.disable(NOT_IN_PICTURE);
       camera.layers.disable(CLEAR_OF_SEA);
-      ground.drawWhatSeaReaches(camera.position);
+      ground.drawWhatSeaReaches(camera.position, behindLand);
       // (Only the part of it that will be read, by the camera's view of that part alone, so that three.js
       // leaves out what lies to either side.)
       const firstColumn = Math.floor(seaShows.from * width);
