@@ -2,6 +2,7 @@ import { Fog, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'thre
 import { seaConfig } from '../sea/sea-config';
 import { useWaterAsFog, type IntoSeaPicture } from '../sea/water-as-fog';
 import { handLightOnAsShares } from './light-on-corners';
+import { canvasLosesSamples } from './lost-samples';
 import { readShadowsAsTheIslandDoes } from './shadow-reading';
 import { teachSmoothEdges } from '../world/plants/smooth-edges';
 
@@ -45,7 +46,11 @@ export function createStage(errorMessage: HTMLElement, hint: HTMLElement): Stage
 
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: true });
+    // Where a canvas cannot be trusted with them, the edges are smoothed in a buffer of our own (onto-the-screen.ts).
+    // Not on a phone, whose card keeps a canvas's samples in its own small memory and would have to send ours out and
+    // fetch them back.
+    const isPhone = window.matchMedia('(pointer: coarse)').matches;
+    renderer = new WebGLRenderer({ canvas, antialias: isPhone || !canvasLosesSamples() });
   } catch (error) {
     errorMessage.style.display = 'flex';
     errorMessage.style.whiteSpace = 'pre-line';
