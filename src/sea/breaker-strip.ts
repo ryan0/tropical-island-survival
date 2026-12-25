@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, type Sphere } from 'three';
+import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { wrap } from '../core/maths';
-import { gridWithWholeEdges } from './grid-with-whole-edges';
+import { gridWithWholeEdges, type GridWithWholeEdges } from './grid-with-whole-edges';
 import { breakerConfig } from './breaker-config';
 
 // The two meshes of the breaker, for a stretch of the crest given as the directions of its columns:
@@ -31,36 +32,58 @@ const EARLIER_WAVE_NUMBERED_FROM = 4;
 // A puff's place along the crest is drawn apart from its other number.
 const PLACES_NUMBERED_FROM = 100;
 
-function shapeOf(places: readonly number[], triangleCorners: number[], bounds: Sphere) {
+function shapeOf(places: readonly number[], order: BufferAttribute | number[], bounds: Sphere) {
   const shape = new BufferGeometry();
   shape.setAttribute('position', new BufferAttribute(new Float32Array(places), 3));
-  shape.setIndex(triangleCorners);
+  shape.setIndex(order);
   shape.boundingSphere = bounds;
   return shape;
 }
 
-/** The strip, its rows evenly from 0 to 1 across it, with every so many of its columns and rows. */
-export function stripShape(
-  directions: readonly number[],
-  { everyColumn, everyRow }: { everyColumn: number; everyRow: number | readonly number[] },
-  isOnShore: boolean,
-  bounds: Sphere,
-): BufferGeometry {
-  const down = config.rows;
-  const { corners, triangleCorners } = gridWithWholeEdges({
-    across: directions.length,
-    down,
-    everyColumn,
-    everyRow,
-    isWholeAtEndsOnly: true,
-  });
-  const rowsFrom = isOnShore ? SHORE_ROWS_NUMBERED_FROM : 0;
-  const places = corners.flatMap(({ column, row }) => [
-    Math.cos(directions[column]),
-    row / (down - 1) + rowsFrom,
-    Math.sin(directions[column]),
-  ]);
-  return shapeOf(places, triangleCorners, bounds);
+/** How finely a strip is drawn: every so many of its columns are kept, and of its rows. */
+interface StripDetail {
+  everyColumn: number;
+  everyRow: number | readonly number[];
+}
+
+/** What makes the strips, their rows evenly from 0 to 1 across them. */
+export function createStripMaker() {
+  // (strips of as many columns, as finely drawn, have the order of their triangles in common)
+  const grids = new Map<
+    string,
+    { corners: GridWithWholeEdges['corners']; order: BufferAttribute }
+  >();
+
+  function gridOf(across: number, detail: StripDetail) {
+    const name = [across, detail.everyColumn, detail.everyRow].join();
+    let grid = grids.get(name);
+    if (grid === undefined) {
+      const size = { across, down: config.rows, ...detail, isWholeAtEndsOnly: true };
+      const { corners, triangleCorners } = gridWithWholeEdges(size);
+      const numbers = corners.length > 0xffff ? Uint32Array : Uint16Array;
+      grid = { corners, order: new BufferAttribute(numbers.from(triangleCorners), 1) };
+      grids.set(name, grid);
+    }
+    return grid;
+  }
+
+  return function stripShape(
+    directions: readonly number[],
+    detail: StripDetail,
+    isOnShore: boolean,
+    bounds: Sphere,
+  ): BufferGeometry {
+    const { corners, order } = gridOf(directions.length, detail);
+    const rowsFrom = isOnShore ? SHORE_ROWS_NUMBERED_FROM : 0;
+    const places = corners.flatMap(({ column, row }) => [
+      Math.cos(directions[column]),
+      row / (config.rows - 1) + rowsFrom,
+      Math.sin(directions[column]),
+    ]);
+    const shape = shapeOf(places, order, bounds);
+    letShapeGoOnceSent(shape);
+    return shape;
+  };
 }
 
 /**
@@ -115,5 +138,6 @@ export function cloudShape(
   }
   const shape = shapeOf(places, triangleCorners, bounds);
   shape.setAttribute('aPuff', new BufferAttribute(new Float32Array(puffs), 4));
+  letShapeGoOnceSent(shape);
   return shape;
 }

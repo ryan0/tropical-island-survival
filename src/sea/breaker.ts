@@ -20,7 +20,7 @@ import {
   whereLies,
   type WhereItLies,
 } from './breaker-line';
-import { cloudShape, stripShape } from './breaker-strip';
+import { cloudShape, createStripMaker } from './breaker-strip';
 import type { BreakLines } from './crest-picture';
 import type { SeaInView } from './sea-in-view';
 import cloudFragmentShader from './surf-cloud.frag.glsl';
@@ -149,6 +149,7 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
   const clouds = new Group();
   group.add(clouds);
   scene.add(group);
+  const stripShape = createStripMaker();
   let columns = 0;
 
   function addMesh(shape: BufferGeometry): Mesh {

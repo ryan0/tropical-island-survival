@@ -1,4 +1,5 @@
 import { Box3, Mesh, Vector3, type BufferGeometry, type Group, type Material } from 'three';
+import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { createStillGroup } from '../core/still-group';
 import { stretchOfBox, type BehindLand } from '../sea/behind-land';
 import type { SeaReach } from '../sea/sea-reach';
@@ -121,6 +122,7 @@ export function createTerrainTiles(
 }
 
 function createTileMesh(shape: BufferGeometry, material: Material | Material[]): Mesh {
+  letShapeGoOnceSent(shape);
   const mesh: Mesh = new Mesh(shape, material);
   mesh.matrixAutoUpdate = false;
   // Drawn after the plants, rocks and props: its costly colouring is then skipped wherever they

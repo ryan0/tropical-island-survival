@@ -210,7 +210,7 @@ function measureFeet({ seenToHang, justBeside, footWithin }: Bounds): Hanging[] 
   return hanging;
 }
 
-const { page, close } = await openIsland(values.page, { width: 200, height: 200 });
+const { page, close } = await openIsland(values.page, { width: 200, height: 200 }, undefined, true);
 const corals = await page.evaluate(measureFeet, bounds);
 await close();
 

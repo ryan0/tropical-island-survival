@@ -28,6 +28,7 @@ import {
   type FrameRecorded,
 } from './core/frame-recording';
 import { keepWarnings } from './core/kept-warnings';
+import { letPicturesGoOnceSent } from './core/let-go-once-sent';
 import { reopenWhenContextIsLost } from './core/lost-context';
 import { createRandomStreams } from './core/random';
 import { drawSolidFirst } from './core/solid-first';
@@ -992,6 +993,7 @@ const seaDrawnWhen = createSeaDrawnWhen({
 });
 sortScene();
 shaders.startThoseOfNewThings();
+letPicturesGoOnceSent(scene, uniforms);
 const { whereHeWas } = reopenWhenContextIsLost(canvas, () => ({
   x: camera.position.x,
   z: camera.position.z,

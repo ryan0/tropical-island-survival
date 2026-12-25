@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Mesh, Sphere, Vector3, type ShaderMate
 import type { Point } from '../world/landmarks';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
 import type { RowStretch } from './water-config';
+import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { lengthOfSides } from '../core/maths';
 
 // A strip of water mesh: a grid of points on the still sea, joined into triangles. The wave mesh
@@ -84,6 +85,7 @@ export function createWaterStrip(layout: WaterStripLayout, material: ShaderMater
     radius + layout.roomForWaves,
   );
   shape.boundingSphere = bounds;
+  letShapeGoOnceSent(shape);
   const mesh = new Mesh(shape, material);
   // The frame step decides which strips are drawn.
   mesh.frustumCulled = false;

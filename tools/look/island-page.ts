@@ -45,15 +45,16 @@ export interface OpenIsland extends ScenePage {
   close: () => Promise<void>;
 }
 
-/** Opens a build of the island, in a browser of its own. */
+/** Opens a build of the island, in a browser of its own. (`keepsCopies`: tests/scene-page.ts.) */
 export async function openIsland(
   file: string,
   size: Size,
   launchOptions: LaunchOptions | undefined = BY_SOFTWARE,
+  keepsCopies = false,
 ): Promise<OpenIsland> {
   const browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({ viewport: size });
-  const { page, problems } = await openScenePage(context, path.resolve(file));
+  const { page, problems } = await openScenePage(context, path.resolve(file), keepsCopies);
   return {
     page,
     problems,

@@ -49,6 +49,8 @@ declare global {
     __cloudCover?: number;
     __isAutomaticQualityOff?: boolean;
     __cloudPictureWidth?: number;
+    /** The program keeps its copy of everything it sends the graphics card (let-go-once-sent.ts). */
+    __areCopiesKept?: boolean;
   }
 }
 
@@ -100,6 +102,11 @@ export interface TestHooks {
    */
   shapesChosenFrom(): readonly [x: number, y: number, z: number] | undefined;
   install(systems: HookedSystems): void;
+}
+
+/** Whether a test or a tool, asking before the page was loaded, means to read the shapes that are drawn. */
+export function areCopiesKept(): boolean {
+  return window.__areCopiesKept === true;
 }
 
 export function createTestHooks(): TestHooks {

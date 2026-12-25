@@ -139,7 +139,7 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
 test.describe.configure({ mode: 'default' });
 let scene: ScenePage;
 test.beforeAll(async ({ browser }) => {
-  scene = await openScenePage(await browser.newContext(), builtPage);
+  scene = await openScenePage(await browser.newContext(), builtPage, true);
 });
 test.afterAll(() => scene.page.context().close());
 
