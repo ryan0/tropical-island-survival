@@ -3,11 +3,12 @@ import { FULL_TURN, smoothstep, type Triple } from '../core/maths';
 import {
   addBall,
   addBranch,
+  cornersOf,
   createMouldedMesh,
   finishedMesh,
-  times,
   type MouldedMesh,
 } from '../world/moulded-mesh';
+import { times } from '../world/triples';
 
 // The horned ghost crab of the Pacific's beaches (Ocypode ceratophthalmus), at its own size: a
 // box of a body with square shoulders, carried high on legs that arch over it; one claw much the
@@ -158,8 +159,6 @@ interface LegOfModel {
 function liftedAt(leg: number, side: number): number {
   return (((leg + (side > 0 ? 1 : 0)) % 2) * 0.5 + 0.06 * leg) * FULL_TURN;
 }
-
-const cornersOf = (mesh: MouldedMesh): number => mesh.places.length / 3;
 
 /**
  * The finished model with what its shader moves its legs by (crab-steps.ts): for each corner,

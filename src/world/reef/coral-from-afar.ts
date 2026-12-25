@@ -1,7 +1,8 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
+import { FULL_TURN, goldenTurn, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type RandomStreams } from '../../core/random';
-import { createMouldedMesh, times, type MouldedMesh } from '../moulded-mesh';
+import { addCorner, cornersOf, createMouldedMesh, type MouldedMesh } from '../moulded-mesh';
+import { times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 
 // The corals as they are drawn some way off: by then the kinds that grow as a mound (boulders,
@@ -32,29 +33,28 @@ const SHOULDERED: DomeDetail = [
 const PLAIN: DomeDetail = [{ out: 1, up: -0.1, around: 6, light: 0.6 }];
 /** No dome is a circle, nor level, nor of one shade: by these shares. */
 const DOME_VARIES = { out: 0.16, up: 0.1, light: 0.16 };
+const CLUMP_PAINT: Triple = [1.02, 1, 0.95];
 
 /** Three or so domes grown into one another, of no two sizes: a coral, or several, seen from some way off. */
 function clump(random: Random, domes: readonly Dome[], detail: DomeDetail): BufferGeometry {
   const mesh = createMouldedMesh();
   const varied = (share: number) => 1 + share * (random() * 2 - 1);
   for (const { x, z, radius, height, light } of domes) {
-    const summit = mesh.places.length / 3;
-    mesh.places.push(x, height, z);
-    mesh.paint.push(...times([1.02, 1, 0.95], 1.04 * light));
+    const summit = addCorner(mesh, [x, height, z], times(CLUMP_PAINT, 1.04 * light));
     let inner = { first: summit, around: 0 };
     for (const ring of detail) {
-      const first = mesh.places.length / 3;
+      const first = cornersOf(mesh);
       const turned = random() * FULL_TURN;
       for (let corner = 0; corner < ring.around; corner++) {
         const angle = turned + (corner * FULL_TURN) / ring.around;
         const across = radius * ring.out * varied(DOME_VARIES.out);
-        mesh.places.push(
-          x + Math.cos(angle) * across,
-          height * (ring.up + DOME_VARIES.up * (random() * 2 - 1)),
-          z + Math.sin(angle) * across,
-        );
+        const y = height * (ring.up + DOME_VARIES.up * (random() * 2 - 1));
         const shade = ring.light * light * varied(DOME_VARIES.light);
-        mesh.paint.push(...times([1.02, 1, 0.95], shade));
+        addCorner(
+          mesh,
+          [x + Math.cos(angle) * across, y, z + Math.sin(angle) * across],
+          times(CLUMP_PAINT, shade),
+        );
       }
       if (inner.around === 0) {
         for (let corner = 0; corner < ring.around; corner++) {
@@ -106,9 +106,7 @@ function table(random: Random): BufferGeometry {
     { radius: 0.3, height: 0.44, x: 0.14, z: 0.1, around: 7 },
   ];
   for (const { radius, height, x, z, around } of plates) {
-    const summit = mesh.places.length / 3;
-    mesh.places.push(x, height * 0.94, z);
-    mesh.paint.push(0.86, 0.84, 0.8);
+    const summit = addCorner(mesh, [x, height * 0.94, z], [0.86, 0.84, 0.8]);
     const rings = [
       { out: 0.78, y: height * 0.99, paint: [0.98, 0.96, 0.91] as Triple },
       { out: 1, y: height * 1.02, paint: [1.3, 1.24, 1.2] as Triple },
@@ -119,8 +117,11 @@ function table(random: Random): BufferGeometry {
       for (let corner = 0; corner < around; corner++) {
         const angle = (corner * FULL_TURN) / around;
         const across = radius * out * (ring === 2 ? 1 : reaches[corner]);
-        mesh.places.push(x + Math.cos(angle) * across, y, z + Math.sin(angle) * across);
-        mesh.paint.push(...times(paint, 0.82 + 0.24 * random()));
+        addCorner(
+          mesh,
+          [x + Math.cos(angle) * across, y, z + Math.sin(angle) * across],
+          times(paint, 0.82 + 0.24 * random()),
+        );
       }
     });
     const first = summit + 1;
@@ -156,23 +157,21 @@ const THICKET = {
 function thicket(random: Random): BufferGeometry {
   const mesh = createMouldedMesh();
   const addSpike = (foot: Triple, tip: Triple, thick: number, light: number): void => {
-    const first = mesh.places.length / 3;
+    const first = cornersOf(mesh);
     const turned = random() * FULL_TURN;
     for (let side = 0; side < 3; side++) {
       const round = turned + (side * FULL_TURN) / 3;
-      mesh.places.push(
-        foot[0] + Math.cos(round) * thick,
-        foot[1],
-        foot[2] + Math.sin(round) * thick,
+      addCorner(
+        mesh,
+        [foot[0] + Math.cos(round) * thick, foot[1], foot[2] + Math.sin(round) * thick],
+        times([1, 0.96, 0.92], light),
       );
-      mesh.paint.push(...times([1, 0.96, 0.92], light));
       mesh.triangles.push(first + 3, first + ((side + 1) % 3), first + side);
     }
-    mesh.places.push(...tip);
-    mesh.paint.push(1.25, 1.2, 1.24);
+    addCorner(mesh, tip, [1.25, 1.2, 1.24]);
   };
   for (let stem = 0; stem < THICKET.stems; stem++) {
-    const angle = stem * FULL_TURN * 0.382 + random() * 0.7;
+    const angle = goldenTurn(stem) + random() * 0.7;
     const outwards = Math.sqrt((stem + 0.5) / THICKET.stems);
     const lean = mix(THICKET.leans[0], THICKET.leans[1], outwards) * 0.8;
     const length = within(random, THICKET.lengths);

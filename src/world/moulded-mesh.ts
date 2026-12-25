@@ -1,11 +1,10 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
-import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../core/maths';
-import type { Random } from '../core/random';
+import { FULL_TURN, lengthOfSides, type Triple } from '../core/maths';
 
-// What the corals and the crabs are built with: a mesh added to corner by corner, whose triangles
-// share their corners, so that a thing is round to the light and a corner is worked out once. It
-// is added to in two ways: branches, laid along a path and rounded at the tip; and balls of even
-// triangles, each corner of them moved and painted by a rule.
+// What the corals, the crabs and the beach's shells are built with: a mesh added to corner by
+// corner, whose triangles share their corners, so that a thing is round to the light and a corner is
+// worked out once. Two shapes are ready made: branches, laid along a path and rounded at the tip;
+// and balls of even triangles, each corner of them moved and painted by a rule.
 
 export interface MouldedMesh {
   places: number[];
@@ -17,10 +16,19 @@ export function createMouldedMesh(): MouldedMesh {
   return { places: [], paint: [], triangles: [] };
 }
 
-function addCorner(mesh: MouldedMesh, place: Triple, paint: Triple): number {
+/** How many corners it has: the number of the next one added. */
+export const cornersOf = (mesh: MouldedMesh): number => mesh.places.length / 3;
+
+/** Adds a corner, and gives its number. */
+export function addCorner(mesh: MouldedMesh, place: Triple, paint: Triple): number {
   mesh.places.push(...place);
   mesh.paint.push(...paint);
-  return mesh.places.length / 3 - 1;
+  return cornersOf(mesh) - 1;
+}
+
+/** Adds the two triangles of a square, cut from `b` to `c`: seen from its front, `a`, `b`, `d`, `c` go round against the clock. */
+export function addSquare(mesh: MouldedMesh, a: number, b: number, c: number, d: number): void {
+  mesh.triangles.push(a, b, c, c, b, d);
 }
 
 /** The finished model, painted, and round to the light. */
@@ -71,7 +79,7 @@ export function addBranch(
     }
     across.addScaledVector(along, -across.dot(along)).normalize();
     beside.crossVectors(along, across);
-    const ring = mesh.places.length / 3;
+    const ring = cornersOf(mesh);
     for (let side = 0; side < sides; side++) {
       const angle = (side * FULL_TURN) / sides;
       const c = Math.cos(angle) * radius * flattened;
@@ -89,8 +97,7 @@ export function addBranch(
     if (ringBefore >= 0) {
       for (let side = 0; side < sides; side++) {
         const next = (side + 1) % sides;
-        mesh.triangles.push(ringBefore + side, ringBefore + next, ring + side);
-        mesh.triangles.push(ring + side, ringBefore + next, ring + next);
+        addSquare(mesh, ringBefore + side, ringBefore + next, ring + side, ring + next);
       }
     }
     ringBefore = ring;
@@ -201,74 +208,4 @@ export function addBall(mesh: MouldedMesh, cuts: number, downTo: number, moulded
       }
     }
   }
-}
-
-/** Ways spread evenly over a ball, each knocked a little out of its place by chance. */
-export function waysAllRound(random: Random, count: number, knockedBy: number): Triple[] {
-  const goldenAngle = FULL_TURN / (GOLDEN * GOLDEN);
-  const spacing = Math.sqrt((2 * FULL_TURN) / count);
-  return Array.from({ length: count }, (_, i): Triple => {
-    const y = 1 - (2 * (i + 0.5)) / count;
-    const out = Math.sqrt(1 - y * y);
-    const angle = i * goldenAngle;
-    const knock = () => (random() - 0.5) * 2 * knockedBy * spacing;
-    const [x2, y2, z2] = [
-      Math.cos(angle) * out + knock(),
-      y + knock(),
-      Math.sin(angle) * out + knock(),
-    ];
-    const length = lengthOfSides(x2, y2, z2);
-    return [x2 / length, y2 / length, z2 / length];
-  });
-}
-
-export interface Lobe {
-  /** 0 in the crease between two lobes, 1 at the top of one: round, and steepest at the crease. */
-  risen: number;
-  /** A number from -1 to 1 of this lobe's own. */
-  own: number;
-}
-
-/** How far up a lobe's side, as a share of the way from one lobe to the next, its top begins. */
-const LOBES_TOP_FROM = 0.42;
-/** How far a lobe's own middle is from its furthest crease, in the same measure, and how far it falls by there. */
-const LOBES_REACH = 0.7;
-const FALL_FROM_TOP = 0.45;
-
-/**
- * The skin of a ball cut up into so many lobes, as a boulder coral's is: each part of it belongs
- * to the lobe it lies nearest to, and where two are as near there is a crease.
- */
-export function lobesOver(
-  random: Random,
-  count: number,
-): (x: number, y: number, z: number) => Lobe {
-  const middles = waysAllRound(random, count, 0.32);
-  const owns = middles.map(() => random() * 2 - 1);
-  const spacing = Math.sqrt((2 * FULL_TURN) / count);
-  return (x, y, z) => {
-    let nearest = Infinity;
-    let next = Infinity;
-    let which = 0;
-    for (let i = 0; i < middles.length; i++) {
-      const [mx, my, mz] = middles[i];
-      const away = Math.sqrt((x - mx) ** 2 + (y - my) ** 2 + (z - mz) ** 2);
-      if (away < nearest) {
-        next = nearest;
-        nearest = away;
-        which = i;
-      } else if (away < next) next = away;
-    }
-    const fromMiddle = nearest / (LOBES_REACH * spacing);
-    return {
-      risen:
-        smoothstep(0, LOBES_TOP_FROM, (next - nearest) / spacing) *
-        (1 - FALL_FROM_TOP * Math.min(1, fromMiddle * fromMiddle)),
-      own: owns[which],
-    };
-  };
-}
-
-export function times(paint: Triple, by: number): Triple {
-  return [paint[0] * by, paint[1] * by, paint[2] * by];
 }

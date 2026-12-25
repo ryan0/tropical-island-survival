@@ -1,7 +1,14 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
-import { createMouldedMesh, times, type MouldedMesh } from '../moulded-mesh';
+import {
+  addCorner,
+  addSquare,
+  cornersOf,
+  createMouldedMesh,
+  type MouldedMesh,
+} from '../moulded-mesh';
+import { times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 import { lumpyField, type LumpyField } from './lumpy-field';
 
@@ -92,7 +99,7 @@ function addPlate(
     return { angle, reach: 0.95 + lobes - notch + RAGGED * (random() * 2 - 1) };
   });
   const rings = [...UNDERSIDE, ...UPPER_SIDE];
-  const firstCorner = mesh.places.length / 3;
+  const firstCorner = cornersOf(mesh);
   rings.forEach(([out, up], ring) => {
     const isUpper = ring >= UNDERSIDE.length;
     for (const { angle, reach } of rim) {
@@ -101,13 +108,10 @@ function addPlate(
       const x = Math.cos(angle) * across;
       const z = Math.sin(angle) * across;
       const wave = out * 0.05 * lumps(x * 3, 1, z * 3);
-      mesh.places.push(
-        middle[0] + x,
+      const y =
         ring === 0
           ? -STALK_GOES_DOWN
-          : height * up + wave + (up > 0.5 ? x * tilt[0] + z * tilt[1] : 0),
-        middle[1] + z,
-      );
+          : height * up + wave + (up > 0.5 ? x * tilt[0] + z * tilt[1] : 0);
       const isRim = isUpper && out > PALE_FROM;
       const mottle = 0.9 + 0.22 * lumps(x * 9, 2, z * 9);
       const paint = isRim
@@ -115,18 +119,16 @@ function addPlate(
         : isUpper
           ? times(TOP, mottle * mix(0.86, 1.12, smoothstep(0.3, 0.95, out)))
           : times([1, 0.95, 0.88], mix(0.42, 0.62, out));
-      mesh.paint.push(...paint);
+      addCorner(mesh, [middle[0] + x, y, middle[1] + z], paint);
     }
   });
-  const summit = mesh.places.length / 3;
-  mesh.places.push(middle[0], height * 0.92, middle[1]);
-  mesh.paint.push(...times(TOP, 0.8));
+  const summit = addCorner(mesh, [middle[0], height * 0.92, middle[1]], times(TOP, 0.8));
   for (let side = 0; side < AROUND; side++) {
     const next = (side + 1) % AROUND;
     for (let ring = 0; ring < rings.length - 1; ring++) {
       const a = firstCorner + ring * AROUND;
       const b = a + AROUND;
-      mesh.triangles.push(a + side, b + side, a + next, a + next, b + side, b + next);
+      addSquare(mesh, a + side, b + side, a + next, b + next);
     }
     const last = firstCorner + (rings.length - 1) * AROUND;
     mesh.triangles.push(last + side, summit, last + next);
@@ -138,9 +140,9 @@ function addPlate(
     const up = mix(0.94, 1.02, smoothstep(0.3, 0.9, out));
     return height * up + out * 0.05 * lumps(x * 3, 1, z * 3) + x * tilt[0] + z * tilt[1];
   };
-  const from = mesh.places.length / 3;
+  const from = cornersOf(mesh);
   addBranchlets(mesh, randomOfBranchlets, plate, rim, heightAt);
-  branchlets.push({ from, to: mesh.places.length / 3 });
+  branchlets.push({ from, to: cornersOf(mesh) });
 }
 
 /** Packs a plate's upper side with branchlets that stand up and, towards its rim, lie outwards. */
@@ -166,21 +168,21 @@ function addBranchlets(
     const shade = 0.88 + 0.24 * random();
     const wide = thick * (0.85 + 0.4 * random());
     const turned = random() * FULL_TURN;
-    const first = mesh.places.length / 3;
+    const first = cornersOf(mesh);
     for (let side = 0; side < sides; side++) {
       const round = turned + (side * FULL_TURN) / sides;
       const next = (side + 1) % sides;
       const [wayX, wayZ] = [Math.cos(round) * wide, Math.sin(round) * wide];
-      mesh.places.push(middle[0] + x + wayX, y - 0.008, middle[1] + z + wayZ);
-      mesh.places.push(
+      const footPlace: Triple = [middle[0] + x + wayX, y - 0.008, middle[1] + z + wayZ];
+      const tipPlace: Triple = [
         middle[0] + x + outX * outwards + wayX * blunt,
         y + up,
         middle[1] + z + outZ * outwards + wayZ * blunt,
-      );
-      mesh.paint.push(...times(foot, shade), ...times(tips, shade));
+      ];
+      addCorner(mesh, footPlace, times(foot, shade));
+      addCorner(mesh, tipPlace, times(tips, shade));
       const [low, high, nextLow, nextHigh] = [2 * side, 2 * side + 1, 2 * next, 2 * next + 1];
-      mesh.triangles.push(first + low, first + high, first + nextLow);
-      mesh.triangles.push(first + nextLow, first + high, first + nextHigh);
+      addSquare(mesh, first + low, first + high, first + nextLow, first + nextHigh);
     }
     for (let side = 2; side < sides; side++) {
       mesh.triangles.push(first + 1, first + 2 * side + 1, first + 2 * side - 1);

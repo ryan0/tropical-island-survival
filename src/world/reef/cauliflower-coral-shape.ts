@@ -1,7 +1,15 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
-import { addBall, createMouldedMesh, times, waysAllRound, type MouldedMesh } from '../moulded-mesh';
+import { waysAllRound } from '../lobes';
+import {
+  addBall,
+  addCorner,
+  cornersOf,
+  createMouldedMesh,
+  type MouldedMesh,
+} from '../moulded-mesh';
+import { times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 
 // Cauliflower coral (Pocillopora): a dome of stout blades packed close, each winding along the dome as it
@@ -183,7 +191,7 @@ function addBlade(
   const along = alongAt(turned);
   const aside = summed([upwards, c], [round, -s]);
 
-  const first = mesh.places.length / 3;
+  const first = cornersOf(mesh);
   for (const { at, thick: thickHere, tall } of stations) {
     const winding = winds * Math.sin(at * waves * 0.5 + phase);
     // (the section is turned as the blade winds, to stay square to it)
@@ -194,8 +202,8 @@ function addBlade(
       const alongBy = at * long - by * slope * square;
       const asideBy = winding + by * square;
       const towards = summed([way, 1], [along, alongBy], [aside, asideBy]);
-      mesh.places.push(...outAlong(towards, far * place.out * (place.out > 0.7 ? tall : 1)));
-      mesh.paint.push(...times(place.paint, shade));
+      const out = far * place.out * (place.out > 0.7 ? tall : 1);
+      addCorner(mesh, outAlong(towards, out), times(place.paint, shade));
     }
   }
   const across = section.length;

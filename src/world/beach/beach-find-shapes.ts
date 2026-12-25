@@ -1,16 +1,19 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { addBall, createMouldedMesh, finishedMesh, type MouldedMesh } from '../moulded-mesh';
+import {
+  addBall,
+  addCorner,
+  createMouldedMesh,
+  finishedMesh,
+  type MouldedMesh,
+} from '../moulded-mesh';
 
 // The small things that lie on the beach, which are looked at from a step away with nothing round
 // them but sand. Metres, for one of size one; painted light and dark, for each one's own colour.
 
-function addCorner(mesh: MouldedMesh, place: Triple, light: number): number {
-  mesh.places.push(...place);
-  mesh.paint.push(light, light, light);
-  return mesh.places.length / 3 - 1;
-}
+/** Paint of no colour, so light. */
+const grey = (light: number): Triple => [light, light, light];
 
 /** Joins two rows of as many corners each, one behind the other, by a strip of triangles. */
 function joinRows(mesh: MouldedMesh, first: readonly number[], second: readonly number[]): void {
@@ -49,7 +52,7 @@ const LONGER_BY = 0.13;
 /** A sea star lying flat, its middle at the origin. */
 export function createSeaStar(random: Random): BufferGeometry {
   const mesh = createMouldedMesh();
-  const middle = addCorner(mesh, [0, HIGH.atRoot * 1.05, 0], 1.05);
+  const middle = addCorner(mesh, [0, HIGH.atRoot * 1.05, 0], grey(1.05));
   const roots: number[][] = [];
   for (let arm = 0; arm < ARMS; arm++) {
     const angle = (arm / ARMS) * FULL_TURN;
@@ -81,7 +84,7 @@ export function createSeaStar(random: Random): BufferGeometry {
             high * Math.max(up, web) * (isRidge ? ridge.higher : 1),
             s * out + c * w,
           ],
-          light * (isRidge ? ridge.light : 1),
+          grey(light * (isRidge ? ridge.light : 1)),
         );
       });
       if (before === null) roots.push(across);
@@ -132,12 +135,12 @@ export function createCockle(): BufferGeometry {
           Math.max(0, high * domed * beside * (isFurrow ? furrow.lower : 1)),
           Math.cos(angle) * out - long * 0.5,
         ],
-        light,
+        grey(light),
       );
     }),
   );
   for (let row = 1; row < laid.length; row++) joinRows(mesh, laid[row], laid[row - 1]);
-  const hinge = addCorner(mesh, [0, high * 0.32, -long * 0.53], 0.95);
+  const hinge = addCorner(mesh, [0, high * 0.32, -long * 0.53], grey(0.95));
   for (let k = 0; k < across; k++) mesh.triangles.push(hinge, laid[0][k], laid[0][k + 1]);
   return finishedMesh(mesh);
 }
@@ -168,15 +171,15 @@ export function createSpiredShell(): BufferGeometry {
         mesh,
         [along, Math.sin(angle) * radius, Math.cos(angle) * radius],
         // (dark underneath, where it lies on the sand)
-        (isSeam ? seam.light : 1) * (0.55 + 0.45 * (Math.sin(angle) * 0.5 + 0.5) ** 0.6),
+        grey((isSeam ? seam.light : 1) * (0.55 + 0.45 * (Math.sin(angle) * 0.5 + 0.5) ** 0.6)),
       );
     });
   };
   const laid = Array.from({ length: rounds }, (_, round) => ring(round));
   for (let round = 1; round < laid.length; round++) joinRows(mesh, laid[round], laid[round - 1]);
-  const point = addCorner(mesh, [long * 0.58, 0, 0], 0.85);
+  const point = addCorner(mesh, [long * 0.58, 0, 0], grey(0.85));
   // (dark: as light as its side, seen from its end it was a brown button. Deeper in, the sand showed in it.)
-  const mouth = addCorner(mesh, [-long * 0.41, 0, 0], 0.3);
+  const mouth = addCorner(mesh, [-long * 0.41, 0, 0], grey(0.3));
   for (let k = 0; k < sides; k++) {
     mesh.triangles.push(laid[rounds - 1][k + 1], laid[rounds - 1][k], point);
     mesh.triangles.push(laid[0][k], laid[0][k + 1], mouth);
@@ -215,7 +218,7 @@ export function createPebble(random: Random): BufferGeometry {
         y * radius * PEBBLE.flattened[1],
         z * radius * PEBBLE.flattened[2],
       ],
-      paint: [light, light, light],
+      paint: grey(light),
     };
   });
   return finishedMesh(mesh);

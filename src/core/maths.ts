@@ -7,6 +7,12 @@ export type Rgb = readonly [red: number, green: number, blue: number];
 export const FULL_TURN = Math.PI * 2;
 export const HALF_TURN = Math.PI;
 
+/**
+ * Which way the nth of many things stands from their middle, each turned by the golden angle from the
+ * one before: however many there are, they are spread evenly and none stands behind another.
+ */
+export const goldenTurn = (nth: number): number => nth * FULL_TURN * 0.382;
+
 export function clamp(value: number, low: number, high: number): number {
   return value < low ? low : value > high ? high : value;
 }

@@ -10,7 +10,9 @@ import {
   STAGHORN_FURTHER,
   STAGHORN_NEAR,
 } from './branching-coral-shapes';
-import { addBall, createMouldedMesh, lobesOver, times, type Moulded } from '../moulded-mesh';
+import { lobesOver } from '../lobes';
+import { addBall, createMouldedMesh, type Moulded } from '../moulded-mesh';
+import { between, times } from '../triples';
 import {
   BLADES_FURTHER,
   BLADES_NEAR,
@@ -122,23 +124,14 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
     const turf = otherLumps(x * 5, y * 5, z * 5);
     const rock = (0.84 + 0.2 * otherLumps(x * 9, y * 9, z * 9)) * mix(0.72, 1, risen);
     const dead = crust > 0.3 ? PINK_CRUST : turf > 0.45 ? ALGAL_TURF : DEAD_TOP;
-    const paint: Triple = [
-      mix(dead[0] * rock, LIVING_SIDE[0] * side, isLiving),
-      mix(dead[1] * rock, LIVING_SIDE[1] * side, isLiving),
-      mix(dead[2] * rock, LIVING_SIDE[2] * side, isLiving),
-    ];
+    const paint = between(times(dead, rock), times(LIVING_SIDE, side), isLiving);
     return { place, paint };
   };
   const mesh = createMouldedMesh();
   addBall(mesh, cuts, HEAD_SKIRT.downTo, moulded);
-  return finishedCoral(mesh, (x, _y, z) => {
-    const isLiving = smoothstep(0.66, 0.9, lengthOfSides(x, z));
-    return [
-      mix(WEATHERED[0], KNOBBED[0], isLiving),
-      mix(WEATHERED[1], KNOBBED[1], isLiving),
-      mix(WEATHERED[2], KNOBBED[2], isLiving),
-    ];
-  });
+  return finishedCoral(mesh, (x, _y, z) =>
+    between(WEATHERED, KNOBBED, smoothstep(0.66, 0.9, lengthOfSides(x, z))),
+  );
 }
 
 /** A piece of broken dead coral, for the rubble that lies round the foot of a head: knobbed, and worn. */

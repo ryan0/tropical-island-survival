@@ -1,14 +1,9 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
+import { FULL_TURN, goldenTurn, mix, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
-import {
-  addBall,
-  addBranch,
-  createMouldedMesh,
-  times,
-  waysAllRound,
-  type BranchStop,
-} from '../moulded-mesh';
+import { waysAllRound } from '../lobes';
+import { addBall, addBranch, createMouldedMesh, type BranchStop } from '../moulded-mesh';
+import { between, times, towards } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 import { lumpyField } from './lumpy-field';
 
@@ -17,15 +12,6 @@ import { lumpyField } from './lumpy-field';
 
 /** An Acropora grows at its tips, which have no colour of their own yet: near white, a little violet. */
 const GROWING_TIP: Triple = [1.5, 1.42, 1.56];
-
-function towards(from: Triple, way: Triple, length: number): Triple {
-  const size = lengthOfSides(...way);
-  return [
-    from[0] + (way[0] / size) * length,
-    from[1] + (way[1] / size) * length,
-    from[2] + (way[2] / size) * length,
-  ];
-}
 
 /**
  * How finely a cushion of branches is laid. Of those in a stand of coral only the nearest are
@@ -216,7 +202,7 @@ export function staghornCoral(
   const { foot, tip } = STAGHORN.radius;
   for (let stem = 0; stem < STAGHORN.stems; stem++) {
     const isLaid = isEveryBranchLaid || stem % 3 !== 1;
-    const angle = stem * FULL_TURN * 0.382 + random() * 0.7;
+    const angle = goldenTurn(stem) + random() * 0.7;
     const outwards = Math.sqrt((stem + 0.5) / STAGHORN.stems);
     const lean = mix(STAGHORN.leans[0], STAGHORN.leans[1], outwards);
     const length = within(random, STAGHORN.lengths);
@@ -239,7 +225,7 @@ export function staghornCoral(
     const at = (share: number): Triple => {
       const [from, to, along] =
         share < 0.5 ? [root, middle, share * 2] : [middle, end, share * 2 - 1];
-      return [mix(from[0], to[0], along), mix(from[1], to[1], along), mix(from[2], to[2], along)];
+      return between(from, to, along);
     };
     const stops: BranchStop[] = [
       { at: root, radius: foot * thicker, paint: times([1, 0.95, 0.9], 0.45) },
@@ -287,11 +273,7 @@ export function staghornCoral(
       );
       if (!hasNubs || !isForked) return;
       for (const nub of nubs) {
-        const nubFoot: Triple = [
-          mix(from[0], sideTip[0], nub.from),
-          mix(from[1], sideTip[1], nub.from),
-          mix(from[2], sideTip[2], nub.from),
-        ];
+        const nubFoot = between(from, sideTip, nub.from);
         const nubWay: Triple = [
           Math.cos(nub.around) + way[0] * 0.5,
           0.7,

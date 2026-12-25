@@ -2,11 +2,12 @@ import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { FULL_TURN, lengthOfSides, type Rgb, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { GroundHeight } from '../landmarks';
+import { times } from '../triples';
 
 // Everything in the camp is one model, made a triangle at a time with a colour painted on each
 // corner. Colours are red, green and blue from 0 to 1.
 
-export interface Pole {
+interface Pole {
   startRadius: number;
   endRadius: number;
   colour: Rgb;
@@ -36,10 +37,6 @@ const POLE_SEGMENTS = 4;
 const TURN_BETWEEN_POLE_SIDES = FULL_TURN / POLE_SIDES;
 const LEAFLETS_DOWN_EACH_SIDE = 11;
 const BOTH_SIDES = [-1, 1] as const;
-
-export function shade(colour: Rgb, brightness: number): Rgb {
-  return [colour[0] * brightness, colour[1] * brightness, colour[2] * brightness];
-}
 
 function cross(a: Triple, b: Triple): Triple {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -91,14 +88,14 @@ export function createCampModel(random: Random, groundHeight: GroundHeight): Cam
 
     for (let i = 0; i < POLE_SEGMENTS; i++) {
       for (let k = 0; k < POLE_SIDES; k++) {
-        const sideColour = shade(colour, 0.85 + 0.3 * random());
+        const sideColour = times(colour, 0.85 + 0.3 * random());
         const next = (k + 1) % POLE_SIDES;
         triangle(rings[i][k], rings[i + 1][k], rings[i + 1][next], sideColour);
         triangle(rings[i][k], rings[i + 1][next], rings[i][next], sideColour);
       }
     }
     // The cut ends show paler wood.
-    const endColour = shade(colour, 1.15);
+    const endColour = times(colour, 1.15);
     const startRing = rings[0];
     const endRing = rings[POLE_SEGMENTS];
     for (let k = 1; k < POLE_SIDES - 1; k++) {
@@ -131,7 +128,7 @@ export function createCampModel(random: Random, groundHeight: GroundHeight): Cam
       const from = i / LEAFLETS_DOWN_EACH_SIDE;
       // Broad leaflets that overlap the next: a roof, not a net.
       const to = (i + 1.25) / LEAFLETS_DOWN_EACH_SIDE;
-      const pairColour = shade(colour, 0.7 + 0.5 * random());
+      const pairColour = times(colour, 0.7 + 0.5 * random());
       for (const side of BOTH_SIDES) {
         // Leaflets sweep back towards the tip and droop at their ends.
         const sweep = 0.1 + 0.08 * random();
