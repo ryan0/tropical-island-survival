@@ -1,4 +1,6 @@
 import { DataTexture, LinearFilter, LuminanceFormat, RepeatWrapping } from 'three';
+import { toByte } from '../core/maths';
+import { randomFrom } from '../core/random';
 import { worldConfig } from './world-config';
 
 // The noise the ground's patterns are made of, as a picture. The ground's colouring asks for noise
@@ -10,15 +12,6 @@ import { worldConfig } from './world-config';
 const config = worldConfig.groundNoise;
 // A number of its own, so that nothing else's pattern moves.
 const SEED = 20261119;
-
-/** A stream of numbers at random, 0 up to 1, the same every time from the same seed. */
-function numbersFrom(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 
 /** The smooth step that carries the slope, too, on across a cell's edge (as noise.glsl's does). */
 function fade(t: number): number {
@@ -33,7 +26,7 @@ function fade(t: number): number {
  */
 export function createGroundNoise(): DataTexture {
   const { period, dotsACell } = config;
-  const random = numbersFrom(SEED);
+  const random = randomFrom(SEED);
   // A slope at each corner of the grid of cells, as gradient noise has.
   const slopes = new Float32Array(period * period * 2);
   for (let i = 0; i < slopes.length; i++) slopes[i] = random() * 2 - 1;
@@ -58,7 +51,7 @@ export function createGroundNoise(): DataTexture {
       const farEdge = far + (farNext - far) * fade(across);
       const value = nearEdge + (farEdge - nearEdge) * fade(down);
       // (centred on a half, as noise.glsl's is)
-      dots[y * size + x] = Math.round(255 * Math.max(0, Math.min(1, value * 0.75 + 0.5)));
+      dots[y * size + x] = toByte(value * 0.75 + 0.5);
     }
   }
   const picture = new DataTexture(dots, size, size, LuminanceFormat);

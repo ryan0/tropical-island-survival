@@ -7,7 +7,7 @@ import {
   type Matrix3,
   type Scene,
 } from 'three';
-import { mix, smoothstep } from '../core/maths';
+import { FULL_TURN, mix, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
 import type { SharedUniforms } from '../core/shared-uniforms';
 import { glslFloat, glslVec2, glslVec3 } from '../shaders/defines';
@@ -41,7 +41,7 @@ const config = skyConfig.stars;
 const COLOUR_CLASSES: readonly StarColourClass[] = ['B', 'A', 'F', 'G', 'K', 'M'];
 // A magnitude's ratio of light.
 const LIGHT_RATIO_OF_A_MAGNITUDE = 2.512;
-// Inside the dome (sky-dome.ts), whose radius is 3000: anything nearer hides a star.
+// Well inside the dome (sky-dome.ts); anything nearer than this hides a star.
 const STAR_DISTANCE = 2800;
 // A star's point is this many spreads wide: its spot is all but gone at the point's edge.
 const SPREADS_ACROSS = 6;
@@ -59,7 +59,7 @@ function randomGalacticDirection(random: Random, into: Float32Array, index: numb
   const extraInPlane = config.crowdingInMilkyWay - 1;
   for (;;) {
     const up = 2 * random() - 1;
-    const around = 2 * Math.PI * random();
+    const around = FULL_TURN * random();
     const latitude = Math.asin(up) / config.crowdingWidth;
     const chance = (1 + extraInPlane * Math.exp(-latitude * latitude)) / (1 + extraInPlane);
     if (random() < chance) {

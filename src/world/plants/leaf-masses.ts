@@ -1,7 +1,23 @@
-import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, smoothstep, type Triple, GOLDEN_ANGLE } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
+import { cross } from '../../core/triples';
 import type { AtlasRegion } from './leaf-atlas';
-import type { Corner, Shade, ShapeLevels, Shut, Triangles } from './plant-triangles';
+import type { Shade, ShapeLevels, Triangles } from './plant-triangles';
+import {
+  addCardThatDrawsIn,
+  addCardThatOpens,
+  addFoldedCard,
+  addSprigCard,
+  addSprigCup,
+  addStandingCup,
+  asCounted,
+  countWhole,
+  createCardCorners,
+  cupCorners,
+  NOT_CUT,
+  WHOLE_SQUARE,
+  type Sprig,
+} from './sprig-cards';
 import type { OutlinePoint, SprigOutline } from './sprig-outlines';
 
 /**
@@ -31,7 +47,7 @@ export interface LeafMass {
   /**
    * For a plant whose inside is its own bare wood: from a few steps that wood is too thin to
    * see, and the plant was seen through, its leaves a shell hung in the air against the sky
-   * ("the floating leaves is still noticeable": Ryan, 7 December 2026). A layer of flat, darker
+   * ("the floating leaves is still noticeable", 7 December 2026). A layer of flat, darker
    * sprigs well inside the first, in the nearer shapes: so many for each outer one, at so much
    * of the mass's reach, coloured by so much and so much larger. (From afar a bush has a dark heart
    * in their place: plant-shape.ts.) As the eye comes near they draw in to a sprig's own size: larger,
@@ -55,11 +71,11 @@ export interface LeafMass {
    * How far in and out of the ball's surface its sprigs are set, as shares of the ball's reach:
    * a loose crown's lie anywhere through the outer third of it. A plant whose leaves make one
    * closed roof has them all near the surface: set looser, the ones furthest out stood off the
-   * bush with nothing under them ("floating leaves": Ryan, 7 December 2026).
+   * bush with nothing under them ("floating leaves", 7 December 2026).
    */
   shell?: readonly [inner: number, outer: number];
   /**
-   * For a mass whose nearest sprigs are drawn as their own leaves (plants.ts, `sprigAsLeaves`):
+   * For a mass whose nearest sprigs are drawn as their own leaves (plant-kind.ts, `sprigAsLeaves`):
    * close up, as the eye comes near, each cup sinks under those leaves: it lies so much flatter
    * (a share of how far its corners stand up) and is so much smaller. The leaves are drawn
    * over the cup, which bears their picture and is lit as part of the bush's round, and they
@@ -121,41 +137,7 @@ export interface SprigPlace {
   swings?: { runs: Triple; lever: number };
 }
 
-/** One sprig of a leaf mass, before it is drawn at its size. */
-interface Sprig {
-  centre: Triple;
-  /** Where it would be if its crown had no hollows. */
-  centreWithoutHollows: Triple;
-  /** Half the card, across and along, at size 1. */
-  across: Triple;
-  along: Triple;
-  size: number;
-  /** The corner of the sprig's cell of the atlas. */
-  cell: readonly [u: number, v: number];
-  /** How many cells across its card shows, from that one on, and how many times as wide as high it is: one unless it says. */
-  cellsAcross?: 1 | 2;
-  /** What its card is cut to. */
-  outline: SprigOutline;
-  shade: Shade;
-  /** The normal it is lit with: the ball's surface where it sits, tipped up. */
-  litAs: Triple;
-}
-
-const cross = (a: Triple, b: Triple): Triple => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-
 const LOOSE_SHELL: readonly [number, number] = [0.72, 1.08];
-
-const WHOLE_SQUARE: readonly OutlinePoint[] = [
-  [-1, -1],
-  [1, -1],
-  [1, 1],
-  [-1, 1],
-];
-const NOT_CUT: SprigOutline = { four: WHOLE_SQUARE, eight: WHOLE_SQUARE };
 
 /** The upper two of the atlas's sprigs as one card: which cells it shows, and the oblong that holds both. */
 function twoSideBySide(
@@ -221,7 +203,7 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   // so that no two line up.
   const y = 1 - ((i + 0.5) / sprigs) * (1 + low);
   const r = Math.sqrt(Math.max(0, 1 - y * y));
-  const ph = i * 2.39996 + cx * 3;
+  const ph = i * GOLDEN_ANGLE + cx * 3;
   const dx = r * Math.cos(ph);
   const dz = r * Math.sin(ph);
   const [innermost, outermost] = mass.shell ?? LOOSE_SHELL;
@@ -304,108 +286,6 @@ function placeSprig(random: Random, mass: LeafMass, i: number): Sprig {
   };
 }
 
-/** The four corners of a sprig's flat card, at a size. */
-function createCardCorners(sprig: Sprig, size: number): [Corner, Corner, Corner, Corner] {
-  const [px, py, pz] = sprig.centre;
-  const [u0, v0] = sprig.cell;
-  const { shade, across, along, outline, cellsAcross = 1 } = sprig;
-  const corner = ([x, y]: OutlinePoint): Corner => [
-    px + (across[0] * x * cellsAcross + along[0] * y) * size,
-    py + (across[1] * x * cellsAcross + along[1] * y) * size,
-    pz + (across[2] * x * cellsAcross + along[2] * y) * size,
-    u0 + (x + 1) * 0.25 * cellsAcross,
-    v0 + (y + 1) * 0.25,
-    ...sprig.litAs,
-    shade,
-  ];
-  const [a, b, c, d] = outline.four;
-  return [corner(a), corner(b), corner(c), corner(d)];
-}
-
-/** A sprig as it counts in its plant's reach and height: uncut, and not drawn into a hollow. */
-const asCounted = (sprig: Sprig): Sprig => ({
-  ...sprig,
-  centre: sprig.centreWithoutHollows,
-  outline: NOT_CUT,
-});
-
-/**
- * Counts the corners a card has uncut in a shape's reach and height: the plants were planted by
- * those, and stand where they stood.
- */
-function countWhole(triangles: Triangles, uncut: readonly Corner[]): void {
-  for (const corner of uncut) triangles.reachTo(corner);
-}
-
-function addSprigCard(
-  triangles: Triangles,
-  sprig: Sprig,
-  size: number,
-  region: AtlasRegion | undefined,
-): void {
-  const [a, b, c, d] = createCardCorners(sprig, size);
-  triangles.add(a, b, c, region);
-  triangles.add(a, c, d, region);
-}
-
-/**
- * The corners of a sprig's card folded along one diagonal, two of them lifted and two let down
- * by `folds` of its half width: the two triangles of a flat card, facing two ways. A flat card
- * seen edge on is a line: a bush of them from beside it was streaks with the sky between, where
- * the cups they take over from are a full bank (a blind critic picked the hedge of cards out
- * for that, from 26 m).
- */
-function foldedCorners(
-  sprig: Sprig,
-  size: number,
-  folds: number,
-): [Corner, Corner, Corner, Corner] {
-  const [ax, ay, az] = sprig.across;
-  const [ex, ey, ez] = sprig.along;
-  const lift = folds * size;
-  const out: Triple = [
-    (ay * ez - az * ey) * lift,
-    (az * ex - ax * ez) * lift,
-    (ax * ey - ay * ex) * lift,
-  ];
-  const lifted = (corner: Corner, by: number): Corner => [
-    corner[0] + out[0] * by,
-    corner[1] + out[1] * by,
-    corner[2] + out[2] * by,
-    corner[3],
-    corner[4],
-    corner[5],
-    corner[6],
-    corner[7],
-    corner[8],
-  ];
-  // (the fold runs through the card's middle, let down as far as the two corners on it: a
-  // corner cut short of the square's is lifted by its share of the way out to it)
-  const share = ([x]: OutlinePoint) => 2 * Math.abs(x) - 1;
-  const [a, b, c, d] = createCardCorners(sprig, size);
-  const { four } = sprig.outline;
-  return [lifted(a, share(four[0])), lifted(b, -1), lifted(c, share(four[2])), lifted(d, -1)];
-}
-
-function addFoldedCard(
-  triangles: Triangles,
-  sprig: Sprig,
-  size: number,
-  folds: number,
-  region: AtlasRegion | undefined,
-): void {
-  const [a, b, c, d] = foldedCorners(sprig, size, folds);
-  // (folded along the diagonal between the two corners let down)
-  triangles.add(a, b, d, region);
-  triangles.add(b, c, d, region);
-  countWhole(triangles, foldedCorners(asCounted(sprig), size, folds));
-}
-
-// Close up a sprig is a cup of leaves: its card's middle sunk and its four corners raised, so
-// that it has an inside and an outside, and is never the edge of a card.
-const CUP_DEPTH = 0.42;
-/** How far the light a corner is lit by leans in towards the cup's middle. */
-const CUP_LIGHT_LEANS = 0.55;
 // Close up there is a second layer of sprigs inside the first, so many for each of the outer
 // ones, so much further in and so much darker: what is seen between the outer leaves is leaves.
 const INNER_SPRIGS = { share: 0.5, radii: 0.88, shade: 0.62 };
@@ -444,159 +324,6 @@ const darkened = (shade: Shade, by: Shade): Shade => {
   const [a, b] = [shade, by].map((of): Triple => (typeof of === 'number' ? [of, of, of] : of));
   return [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
 };
-
-function addSprigCup(triangles: Triangles, sprig: Sprig, region: AtlasRegion | undefined): void {
-  const { size } = sprig;
-  const [px, py, pz] = sprig.centre;
-  const [u0, v0] = sprig.cell;
-  const [ax, ay, az] = sprig.across;
-  const [ex, ey, ez] = sprig.along;
-  // The way the card faces: out from the plant.
-  const ox = ay * ez - az * ey;
-  const oy = az * ex - ax * ez;
-  const oz = ax * ey - ay * ex;
-  const { shade } = sprig;
-  const lift = CUP_DEPTH * size;
-  const corner = (across: -1 | 1, along: -1 | 1): Corner => [
-    px + (ax * across + ex * along) * size + ox * lift,
-    py + (ay * across + ey * along) * size + oy * lift,
-    pz + (az * across + ez * along) * size + oz * lift,
-    u0 + (across + 1) * 0.25,
-    v0 + (along + 1) * 0.25,
-    sprig.litAs[0] - (ax * across + ex * along) * CUP_LIGHT_LEANS,
-    sprig.litAs[1] - (ay * across + ey * along) * CUP_LIGHT_LEANS,
-    sprig.litAs[2] - (az * across + ez * along) * CUP_LIGHT_LEANS,
-    shade,
-  ];
-  // Shut, it is the flat card of the full shape: its corners not raised, and lit as the card is.
-  const shut = (across: -1 | 1, along: -1 | 1): Shut => [
-    px + (ax * across + ex * along) * size,
-    py + (ay * across + ey * along) * size,
-    pz + (az * across + ez * along) * size,
-    ...sprig.litAs,
-  ];
-  const middle: Corner = [px, py, pz, u0 + 0.25, v0 + 0.25, ...sprig.litAs, shade];
-  const shutMiddle: Shut = [px, py, pz, ...sprig.litAs];
-  const corners = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
-  const shuts = [shut(-1, -1), shut(1, -1), shut(1, 1), shut(-1, 1)];
-  for (let from = 0; from < 4; from++) {
-    const to = (from + 1) % 4;
-    triangles.addOpening(
-      middle,
-      corners[from],
-      corners[to],
-      region,
-      shutMiddle,
-      shuts[from],
-      shuts[to],
-    );
-  }
-}
-
-/**
- * The corners of an outline on a sprig's standing cup, which is its card's middle where its twig
- * ends and its four sides folded up round that, so far that a leaf lying along the middle of a
- * side stands at `steepness` and is as long as it was on the flat card. A side rises evenly from
- * the middle to the square's edge: a place on it stands as high as it is far out, across or
- * along, whichever is the more. The folds between the sides are the square's diagonals, where
- * an outline has a corner.
- */
-function cupCorners(
-  { centre, cell, across, along, litAs, size, shade }: Sprig,
-  outline: readonly OutlinePoint[],
-  steepness: number,
-  { smaller, flatter } = { smaller: 1, flatter: 1 },
-): Corner[] {
-  const [px, py, pz] = centre;
-  const [u0, v0] = cell;
-  const [ax, ay, az] = across;
-  const [ex, ey, ez] = along;
-  const ox = ay * ez - az * ey;
-  const oy = az * ex - ax * ez;
-  const oz = ax * ey - ay * ex;
-  const out = Math.cos(steepness) * size;
-  const up = Math.sin(steepness) * size;
-  return outline.map(([x, y]) => {
-    const rises = up * flatter * Math.max(Math.abs(x), Math.abs(y));
-    return [
-      px + ((ax * x + ex * y) * out + ox * rises) * smaller,
-      py + ((ay * x + ey * y) * out + oy * rises) * smaller,
-      pz + ((az * x + ez * y) * out + oz * rises) * smaller,
-      u0 + (x + 1) * 0.25,
-      v0 + (y + 1) * 0.25,
-      litAs[0] - (ax * x + ex * y) * CUP_LIGHT_LEANS,
-      litAs[1] - (ay * x + ey * y) * CUP_LIGHT_LEANS,
-      litAs[2] - (az * x + ez * y) * CUP_LIGHT_LEANS,
-      shade,
-    ];
-  });
-}
-
-/** A sprig as a standing cup, cut to an outline (`cupCorners`). */
-function addStandingCup(
-  triangles: Triangles,
-  sprig: Sprig,
-  outline: readonly OutlinePoint[],
-  steepness: number,
-  region: AtlasRegion | undefined,
-  sinksUnder?: LeafMass['cupSinksUnder'],
-): void {
-  const { centre, cell, litAs, shade } = sprig;
-  const middle: Corner = [...centre, cell[0] + 0.25, cell[1] + 0.25, ...litAs, shade];
-  const corners = cupCorners(sprig, outline, steepness);
-  if (sinksUnder === undefined) {
-    for (let from = 0; from < corners.length; from++) {
-      triangles.add(middle, corners[from], corners[(from + 1) % corners.length], region);
-    }
-    return;
-  }
-  const drawnIn = cupCorners(sprig, outline, steepness, sinksUnder);
-  const whole = (at: Corner): Shut => [at[0], at[1], at[2], at[5], at[6], at[7]];
-  for (let from = 0; from < corners.length; from++) {
-    const to = (from + 1) % corners.length;
-    triangles.addOpening(
-      middle,
-      drawnIn[from],
-      drawnIn[to],
-      region,
-      whole(middle),
-      whole(corners[from]),
-      whole(corners[to]),
-    );
-  }
-}
-
-/** A sprig's flat card that is so many times as large when shut, and its own size open. */
-function addCardThatDrawsIn(
-  triangles: Triangles,
-  sprig: Sprig,
-  larger: number,
-  region: AtlasRegion | undefined,
-): void {
-  const open = createCardCorners(sprig, sprig.size);
-  const shut = createCardCorners(sprig, sprig.size * larger).map((at): Shut => [
-    at[0],
-    at[1],
-    at[2],
-    at[5],
-    at[6],
-    at[7],
-  ]);
-  triangles.addOpening(open[0], open[1], open[2], region, shut[0], shut[1], shut[2]);
-  triangles.addOpening(open[0], open[2], open[3], region, shut[0], shut[2], shut[3]);
-}
-
-/** A sprig's flat card that is there only close up: shut, it is a point at the sprig's middle. */
-function addCardThatOpens(
-  triangles: Triangles,
-  sprig: Sprig,
-  region: AtlasRegion | undefined,
-): void {
-  const gone: Shut = [...sprig.centre, ...sprig.litAs];
-  const card = createCardCorners(sprig, sprig.size);
-  triangles.addOpening(card[0], card[1], card[2], region, gone, gone, gone);
-  triangles.addOpening(card[0], card[2], card[3], region, gone, gone, gone);
-}
 
 /**
  * Further away, every third sprig is drawn, larger. Close up each is a cup over a second layer

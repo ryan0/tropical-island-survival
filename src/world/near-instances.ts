@@ -9,8 +9,10 @@ import {
   type Scene,
 } from 'three';
 import type { InstanceCells, InstanceKind } from './instance-cells';
+import { sendFirst, showFirst } from './instances';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
+import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { lengthOfSides } from '../core/maths';
 
 // A shape too fine to be drawn for every one of a kind (a tussock's every blade) is drawn for
@@ -36,7 +38,7 @@ export interface NearShape {
    * grows it goes by this share, so that what the pool holds furthest off is nothing yet.
    * Several pools may write to the one: it is then the least of theirs. It slides as the eye
    * goes and never leaps (`slideReach`), so what gives way where the shape has grown may go by
-   * it too (a tuft's cards, grass-shapes.ts).
+   * it too (a tuft's cards, grass-in-the-wind.ts).
    */
   reachShare?: { value: number };
 }
@@ -346,11 +348,9 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       if (pool.feet !== null) giveOne(pool.feet, i, drawn);
       drawn++;
     }
-    mesh.count = drawn;
-    if (pool.swings !== null) pool.swings.drawn.needsUpdate = true;
-    if (pool.feet !== null) pool.feet.drawn.needsUpdate = true;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true;
+    showFirst(mesh, drawn);
+    if (drawn > 0 && pool.swings !== null) sendFirst(pool.swings.drawn, drawn);
+    if (drawn > 0 && pool.feet !== null) sendFirst(pool.feet.drawn, drawn);
   }
 
   function addPool(
@@ -380,6 +380,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       else others.push(instance);
     }
     const corners = withCornersShared(shape);
+    letShapeGoOnceSent(corners);
     // (its own list of attributes: what each of its instances has is this pool's alone)
     const drawn = new BufferGeometry();
     drawn.attributes = { ...corners.attributes };
@@ -401,6 +402,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
     }
     mesh.count = 0;
+    mesh.visible = false;
     mesh.name = `${instancesOf.name}, near`;
     mesh.receiveShadow = receivesShadow;
     // (its instances are wherever the eye is: three.js cannot know its bounds)

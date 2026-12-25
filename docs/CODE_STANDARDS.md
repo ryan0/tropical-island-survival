@@ -42,6 +42,8 @@ export function createSea({ scene, uniforms, island }: SeaDependencies): Sea {
 - No module-level mutable state. Two calls to a factory give two independent systems.
 - Fixed configuration may be an imported constant. Anything that changes at run time is passed in.
 - A system asks for the narrowest thing it needs: the wind's strength, not the whole weather system.
+- What a frame is drawn for is told to every system as one object, the `Moment` (`src/core/moment.ts`): each asks for the
+  fields it reads (`Pick<Moment, 'dt' | 'daylight'>`), and only a system told something else has an interface of its own.
 - Debug hooks are one module that receives the systems. Nothing reaches for `window`.
 
 ## Names
@@ -102,6 +104,10 @@ written from the config. Text substitution into shader source (`{{NAME}}`) is no
   in force and both ask it. (On 20 November 2026 the surface was given a way to bend what is under it while
   two older rules, in two other files, still moved the ground and its markings: rocks slid over the ground.)
 
+- **A shader of our own that draws onto the screen ends with `onTheScreen`**, once (`shaders/shared/on-the-screen.glsl`):
+  `addedOnTheScreen` where it adds light to what is behind it, `multipliedOnTheScreen` where it shades it. One that
+  draws into a picture to be read later has none of them. three.js's own materials get it with their fog. Without it
+  a thing is paler and greyer than all that stands round it.
 - One statement per line, one declaration per line. Name intermediate values instead of nesting.
 - Laid out like the TypeScript: spaces round operators, two-space indent, a blank line between functions and
   between the stages of a long one, a digit on both sides of a decimal point (`0.5`, `2.0`).

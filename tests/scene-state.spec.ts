@@ -120,7 +120,7 @@ async function letTheCrabsWalkThenStandBesideOne(page: Page): Promise<void> {
 }
 
 async function watchTheScene(context: BrowserContext, file: string): Promise<SceneStates> {
-  const { page, problems } = await openScenePage(context, file);
+  const { page, problems } = await openScenePage(context, file, true);
   const moments: Record<string, string[]> = {};
   const look = async (name: string) => {
     moments[name] = await page.evaluate(describeScene);

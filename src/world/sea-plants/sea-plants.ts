@@ -89,6 +89,7 @@ export function addSeaPlants(dependencies: SeaPlantsDependencies): void {
       cellSize: drawnInSquares,
       shownWithin,
       shareFromAboveSea,
+      isMadeWhenNear: true,
       simpler:
         simpler === undefined || simplerBeyond === null
           ? null

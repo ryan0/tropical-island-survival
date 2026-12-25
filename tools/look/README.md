@@ -17,6 +17,7 @@ Each tool's opening lines say how it is run and what misleads.
 |---|---|
 | **Is it the same, or what has changed?** | |
 | Do two builds draw the same pictures, dot for dot? What a tidying must prove | `same-pictures.ts` (on this machine's card, some 250 pictures in a minute) |
+| Do two builds ask the same of the graphics card in every frame of a walk, a swim, a flight and a few leaps? What a change to what is made, sorted or picked out for a frame must prove, and no still can | `same-draws.ts` (some thirteen hundred frames in a minute, for it draws none) |
 | What do the tests' views look like, before and after? | `npm run compare`, and not a tool here |
 | **What does it look like?** | |
 | What do the look's views show, in one build? | `draw-views.ts`; the views are in `look-views.ts`, in groups: `colour`, `evening`, `weather`, `underWater`, `ground`, `reef`, `seaFloor`, `waterDepth`, `steepFloor`, `pairs`, `flyRound`, `ripples`, `nightSky` |
@@ -38,6 +39,7 @@ Each tool's opening lines say how it is run and what misleads.
 | How many triangles and draws, in all? | `frame-counts.ts`, with the debug panel's switches on if asked |
 | Which kinds draw them, into which picture, and how many times over does each cover the screen? | `frame-by-kind.ts` |
 | How long does the program take over a frame, and in which functions? | `program-time.ts`: build against build, and not what a frame costs the phone |
+| How long is the start, what takes it, and how long does the page stand still? | `start-time.ts`: `--against` opens other builds in turns with the first (`docs/research/the-start.md`) |
 | How long does this machine's card take over a frame, build against build? | `card-time.ts`: which way a change goes and whether it is large, not what the phone will show. `--larger 3` draws three times the dots each way: a desktop's card colours a phone's few in no time, and what a shader costs shows only so. Needs an NVIDIA card (it asks `nvidia-smi` for the memory's clock) |
 | How many instructions is a shader, how many numbers does it hold at once, and which are made early and used late? | `shader-registers.ts` (`docs/DECISIONS.md`, 265). Needs an NVIDIA card |
 | **Does anything stand wrong?** | |
@@ -115,7 +117,7 @@ A still cannot show one thing sliding over another: rocks once slid over the gro
 picture here showed it. `--later 0.6` draws each view a second time, that many seconds on; lay the two side by
 side, or take their difference (`ffmpeg ... blend=all_mode=difference`): what stands on the floor and the
 floor's own markings must move together, and with the surface's bend set to nought for one build (`BENDS`,
-`water.frag.glsl`) must not move at all.
+`src/sea/water-colour/what-is-behind.glsl`) must not move at all.
 
 A board's figure for a row is the average of its photographs. Where they differ in kind (the sea at sunset
 under storm cloud, in a pink calm, under an orange sky) the average is a colour none of them has, and the
@@ -159,7 +161,7 @@ HEAD`, with `node_modules` linked into it) in which three things are changed and
    gl_FragColor.rgb = vec3( fract( eyeInWorld.xz + fromEyeInWorld.xz ), 0.0 );
    ```
 
-2. `src/sea/water.frag.glsl`, as the last line of `main`: the surface shows only what it reads from behind
+2. `src/sea/water.frag.glsl`, as the last line of `colourTheWater`: the surface shows only what it reads from behind
    itself, and marks itself in blue.
 
    ```glsl

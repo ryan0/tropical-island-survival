@@ -4,7 +4,7 @@
 //
 // Needs the attributes position (the speck's home in the box) and aSeed (its own number, 0 up to 1); the shared
 // uniforms uTime, uCameraPosition, uDaylight and uNight; uSurfaceHeight and uPixelsPerMetre from
-// under-water-specks.ts, and the defines it writes from the config (sea-config.ts, `specks`): SPECK_BOX, EDGE_FADE,
+// under-water-specks.ts, and the defines it writes from the config (under-water-config.ts, `specks`): SPECK_BOX, EDGE_FADE,
 // DRIFT, WANDER, WANDER_PACE, SINKING, SIZE, SIZED_NO_NEARER_THAN, FADES_NEAR, FADES_FAR, CLEAR_OF_SURFACE,
 // FADES_UNDER_SURFACE, MOST_OPACITY, SPECK_COLOUR, LIGHT_AT_SUNSET and LIGHT_AT_NIGHT.
 // Hands under-water-specks.frag.glsl the speck's colour as vColour and its opacity as vOpacity.

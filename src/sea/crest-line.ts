@@ -19,7 +19,7 @@ export interface CrestLineDependencies {
   scene: Scene;
   /** The uniforms every shader shares. */
   uniforms: Record<string, IUniform>;
-  /** The wave model's defines, as the water's shaders have them (water-materials.ts). */
+  /** The wave model's defines, as the water's shaders have them (sea-defines.ts). */
   waveDefines: Readonly<Record<string, string>>;
 }
 

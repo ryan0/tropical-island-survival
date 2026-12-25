@@ -1,13 +1,8 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RGBAFormat,
-  RepeatWrapping,
-} from 'three';
-import { FULL_TURN, clamp, mix, smoothstep, wrap } from '../core/maths';
+import type { DataTexture } from 'three';
+import { FULL_TURN, mix, smoothstep, toByte, wrap } from '../core/maths';
 import type { Random } from '../core/random';
-import { seaConfig } from './sea-config';
+import { repeatingPicture } from '../shaders/repeating-picture';
+import { breakerConfig } from './breaker-config';
 
 // The billows of white water, as one small repeating picture: water churned over and over, in lumps
 // of every size from a stride to a hand, each broken up by the next smaller and parted by narrow
@@ -23,7 +18,12 @@ import { seaConfig } from './sea-config';
 //   blue         the height of its larger lumps alone, which a mesh's corners can follow
 //   alpha        how open to the sky a place is: 0 deep in a crease, 1 on a lump's top
 
-const { size: SIZE, layers: LAYERS, folds: FOLDS, steepest: STEEPEST } = seaConfig.billowsPicture;
+const {
+  size: SIZE,
+  layers: LAYERS,
+  folds: FOLDS,
+  steepest: STEEPEST,
+} = breakerConfig.billowsPicture;
 // How many of the layers, the largest first, a mesh's corners follow. (Its columns lie 0.4 m apart:
 // the second layer's lumps were two columns wide, and stood as tents with straight sides.)
 const LAYERS_IN_THE_MESH = 1;
@@ -95,10 +95,6 @@ function createKnobs(random: Random, across: number, down: number): Noise {
   };
 }
 
-function toByte(value: number): number {
-  return Math.round(255 * clamp(value, 0, 1));
-}
-
 export function createBillowsPicture(random: Random): DataTexture {
   const layers = LAYERS.map(({ across, down, weight, crease }, layer) => {
     const noise = createNoise(random, across, down);
@@ -155,11 +151,5 @@ export function createBillowsPicture(random: Random): DataTexture {
     }
   }
 
-  const texture = new DataTexture(pixels, SIZE, SIZE, RGBAFormat);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-  return texture;
+  return repeatingPicture(pixels, SIZE);
 }

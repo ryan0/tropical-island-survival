@@ -6,6 +6,10 @@ export type Rgb = readonly [red: number, green: number, blue: number];
 /** A full turn, in radians. */
 export const FULL_TURN = Math.PI * 2;
 export const HALF_TURN = Math.PI;
+export const RADIANS_IN_A_DEGREE = Math.PI / 180;
+
+/** The golden angle (radians): each of many turned by it from the last, no two line up. */
+export const GOLDEN_ANGLE = 2.39996;
 
 /**
  * Which way the nth of many things stands from their middle, each turned by the golden angle from the
@@ -15,6 +19,11 @@ export const goldenTurn = (nth: number): number => nth * FULL_TURN * 0.382;
 
 export function clamp(value: number, low: number, high: number): number {
   return value < low ? low : value > high ? high : value;
+}
+
+/** A share, 0 to 1, as a picture of bytes holds it. */
+export function toByte(share: number): number {
+  return Math.round(255 * clamp(share, 0, 1));
 }
 
 /** 0 at `from`, 1 at `to`, easing in and out between. `from` may be the larger of the two. */
@@ -36,6 +45,10 @@ export function lengthOfSides(x: number, y: number, z = 0): number {
 export function mix(from: number, to: number, share: number): number {
   return from + (to - from) * share;
 }
+
+/** `share` of the way through a range. */
+export const between = ([from, to]: readonly [number, number], share: number): number =>
+  mix(from, to, share);
 
 /** The colour that share of the way from one to another. */
 export const mixedColours = (from: Rgb, to: Rgb, share: number): Rgb => [

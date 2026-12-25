@@ -6,6 +6,7 @@ import {
   type Scene,
   type ShaderMaterial,
 } from 'three';
+import type { Moment } from '../core/moment';
 import type { IslandShape } from '../world/island-shape';
 import type { Point } from '../world/landmarks';
 import type { BehindLand } from './behind-land';
@@ -26,16 +27,6 @@ export interface WaterDependencies {
   createMaterial: (sheet: WaterSheet) => ShaderMaterial;
 }
 
-export interface WaterFrame {
-  /** The wind's strength, 0 to 1. */
-  wind: number;
-  isCameraUnderWater: boolean;
-  /** All that the eye sees in the part of the view any of the sea shows in (sea-in-view.ts). */
-  seaShowsWithin: Frustum;
-  /** What of it lies behind the land, from where the eye stands. */
-  behindLand: BehindLand;
-}
-
 export interface Water {
   farSea: Mesh;
   /** Every tile of the lagoon. */
@@ -50,7 +41,15 @@ export interface Water {
   /** The sizes of the wave mesh and the lagoon shore band, for the debug panel. */
   waveMeshDescription: string;
   bandDescription: string;
-  update(frame: WaterFrame): void;
+  /**
+   * `seaShowsWithin`: all that the eye sees in the part of the view any of the sea shows in
+   * (sea-in-view.ts). `behindLand`: what of it lies behind the land, from where the eye stands.
+   */
+  update(
+    moment: Pick<Moment, 'wind' | 'isCameraUnderWater'>,
+    seaShowsWithin: Frustum,
+    behindLand: BehindLand,
+  ): void;
 }
 
 /**
@@ -76,7 +75,7 @@ export function createWater(dependencies: WaterDependencies): Water {
     waveMeshDescription: waveMesh.description,
     bandDescription: band.description,
 
-    update({ wind, isCameraUnderWater, seaShowsWithin, behindLand }) {
+    update({ wind, isCameraUnderWater }, seaShowsWithin, behindLand) {
       waveMesh.showTilesInView(seaShowsWithin, camera.position, behindLand);
       lagoon.showTilesInView(seaShowsWithin, camera.position, behindLand);
 

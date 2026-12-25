@@ -36,16 +36,18 @@ function footOf(model: BufferGeometry): Foot {
   const corners = model.index?.array;
   if (corners === undefined) throw new Error('a coral whose triangles do not share corners');
 
-  const isOpen = new Map<string, boolean>();
-  const nameOf = (a: number, b: number) => (a < b ? `${a},${b}` : `${b},${a}`);
+  // (an edge is known by one number, made of its two corners': made of text, the names took most of the time)
+  const cornersInAll = places.length / 3;
+  const isOpen = new Map<number, boolean>();
   for (let i = 0; i < corners.length; i++) {
-    const next = i % 3 === 2 ? i - 2 : i + 1;
-    const edge = nameOf(corners[i], corners[next]);
+    const a = corners[i];
+    const b = corners[i % 3 === 2 ? i - 2 : i + 1];
+    const edge = Math.min(a, b) * cornersInAll + Math.max(a, b);
     isOpen.set(edge, !isOpen.has(edge));
   }
   const open = new Set<number>();
   for (const [edge, isAlone] of isOpen) {
-    if (isAlone) for (const corner of edge.split(',')) open.add(Number(corner) * 3);
+    if (isAlone) open.add(Math.floor(edge / cornersInAll) * 3).add((edge % cornersInAll) * 3);
   }
   const lowest = Math.min(...Array.from(open, (corner) => places[corner + 1]));
   const foot: Foot = { reach: 0, height: -Infinity };

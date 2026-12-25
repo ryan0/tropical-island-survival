@@ -1,5 +1,6 @@
 import type { Color } from 'three';
 import { mix, smoothstep, type Rgb } from '../../core/maths';
+import { ofItsOwn } from '../../core/random';
 
 // No two plants of a kind are one green. A plant's own cast is worked out from the spot it stands
 // at, so that it draws no random number and nothing moves for it, and costs the graphics card
@@ -20,12 +21,6 @@ export interface HealthDiffers {
  * many metres across, and the rest its own.
  */
 const SHARED_WITH_ITS_PATCH = { share: 0.45, metres: 17 };
-
-/** A number from 0 to 1 that is a spot's own, one for each `which`. */
-function ofItsOwn(x: number, z: number, which: number): number {
-  const mixed = Math.sin(x * 12.9898 + z * 78.233 + which * 37.719) * 43758.5453;
-  return mixed - Math.floor(mixed);
-}
 
 /** The cast of the ground round a spot, -1 to 1, slowly from place to place. */
 function ofItsPatch(x: number, z: number): number {

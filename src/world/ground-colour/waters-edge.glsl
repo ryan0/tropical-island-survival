@@ -35,7 +35,7 @@ if (isByWatersEdge) {
   float lapUnevenness = 0.02 * (groundNoise(xz * 0.9) - 0.5);
   float lapHeight = 0.035 + slowLap + quickLap + lapUnevenness;
 
-  // From a medium wind up, small waves break on the lagoon's beaches (lagwave.glsl; water.frag.glsl draws them on the
+  // From a medium wind up, small waves break on the lagoon's beaches (lagwave.glsl; sea/water-colour/lagoon-shore-waves.glsl draws them on the
   // water). Each runs up the sand as a sheet with a foaming edge, a hand or two high, and slides back before the next:
   // then lapHeight is that sheet's edge, and the sand is wet as high as the biggest of them reach.
   float shoreWaves = lagoonSide > 0.01 ? lagExposure(xz) : 0.0;

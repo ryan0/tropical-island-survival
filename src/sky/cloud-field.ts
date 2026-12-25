@@ -3,21 +3,14 @@
 // camera, which dims the sun's lamp and its glare. The two must change together.
 // Distances are kilometres.
 
-import { lengthOfSides, mix, smoothstep, wrap } from '../core/maths';
-import { NOISE_PICTURE_WIDTH, NOISE_TILE } from './cloud-noise';
+import { clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
+import type { CloudMoment } from './cloud-moment';
+import {
+  createShapeNoiseReader,
+  createWeatherMapReader,
+  WEATHER_CHANNEL,
+} from './cloud-pictures-read';
 import { cloudsConfig } from './clouds-config';
-
-/** Where the cloud field has got to at one moment. */
-export interface CloudMoment {
-  /** How cloudy it is: 0 is a clear sky, 1 the full field of cumulus and towers. */
-  cloudCover: number;
-  /**
-   * The field's two clocks, in seconds at the usual breeze: how far it has drifted with the wind,
-   * and how far its clouds have boiled (changed shape).
-   */
-  drift: number;
-  boil: number;
-}
 
 export interface CloudField {
   /**
@@ -53,9 +46,6 @@ const {
   horizonCover,
   horizonRowFrom,
   shadowDensity,
-  noiseSize,
-  noiseSlicesAcross,
-  weatherMapSize,
   weatherMapSpan,
 } = cloudsConfig;
 const tradeWind = cloudsConfig.drift;
@@ -69,26 +59,6 @@ function laneAlong(bearing: number): Lane {
 }
 const SUNSET_LANE = laneAlong(cloudsConfig.sunsetBearing);
 const SUNRISE_LANE = laneAlong(cloudsConfig.sunriseBearing);
-
-const WEATHER_CHANNEL = { cumulus: 0, towers: 1, height: 2 } as const;
-
-function mustBeSquarePicture(pixels: Uint8Array, side: number, name: string): void {
-  if (pixels.length !== side * side * 4) {
-    throw new Error(`the ${name} is not the ${side} dots square that the cloud field reads`);
-  }
-}
-
-/** Four neighbouring dots blended: `fx` of the way along each row, `fy` from row to row. */
-function blend(
-  first0: number,
-  first1: number,
-  second0: number,
-  second1: number,
-  fx: number,
-  fy: number,
-): number {
-  return (first0 * (1 - fx) + first1 * fx) * (1 - fy) + (second0 * (1 - fx) + second1 * fx) * fy;
-}
 
 /** Where (x, z) lies in the cloud field, which drifts with the wind. */
 function fieldX(x: number, moment: CloudMoment): number {
@@ -111,67 +81,11 @@ function distanceUpTo(height: number, rise: number, curve: number): number {
 }
 
 export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Array): CloudField {
-  mustBeSquarePicture(noisePixels, NOISE_PICTURE_WIDTH, 'cloud noise');
-  mustBeSquarePicture(weatherPixels, weatherMapSize, 'weather map');
+  const readWeatherMap = createWeatherMapReader(weatherPixels);
+  const readShapeNoise = createShapeNoiseReader(noisePixels);
 
   // What findWeather found: how much cloud grows over the spot (0..1), and how high its tops reach.
   const weatherHere = { cloud: 0, tops: 0 };
-
-  // The weather map read between its dots as the graphics card reads it, repeating. 0..1.
-  function readWeatherMap(u: number, v: number, channel: number): number {
-    const x = u * weatherMapSize - 0.5;
-    const y = v * weatherMapSize - 0.5;
-    const left = Math.floor(x);
-    const top = Math.floor(y);
-    const x0 = wrap(left, weatherMapSize);
-    const x1 = wrap(left + 1, weatherMapSize);
-    const row0 = wrap(top, weatherMapSize) * weatherMapSize;
-    const row1 = wrap(top + 1, weatherMapSize) * weatherMapSize;
-    const dots = blend(
-      weatherPixels[(row0 + x0) * 4 + channel],
-      weatherPixels[(row0 + x1) * 4 + channel],
-      weatherPixels[(row1 + x0) * 4 + channel],
-      weatherPixels[(row1 + x1) * 4 + channel],
-      x - left,
-      y - top,
-    );
-    return dots / 255;
-  }
-
-  // Dots x0 and x0 + 1 of rows y0 and y0 + 1 of one slice, blended. The tile starts one dot in,
-  // so its border holds x0 = -1 and x0 + 1 = noiseSize.
-  function readSlice(slice: number, x0: number, y0: number, fx: number, fy: number): number {
-    const tileRow = Math.floor(slice / noiseSlicesAcross);
-    const tileColumn = slice % noiseSlicesAcross;
-    const dot =
-      (tileRow * NOISE_TILE + y0 + 1) * NOISE_PICTURE_WIDTH + tileColumn * NOISE_TILE + x0 + 1;
-    const thisRow = dot * 4;
-    const nextRow = (dot + NOISE_PICTURE_WIDTH) * 4;
-    return blend(
-      noisePixels[thisRow],
-      noisePixels[thisRow + 4],
-      noisePixels[nextRow],
-      noisePixels[nextRow + 4],
-      fx,
-      fy,
-    );
-  }
-
-  // The shape noise at a point of its cube, which repeats every 1 each way: x and y lie within a
-  // slice, z runs through the slices. 0..1.
-  function readShapeNoise(x: number, y: number, z: number): number {
-    const u = (x - Math.floor(x)) * noiseSize - 0.5;
-    const v = (y - Math.floor(y)) * noiseSize - 0.5;
-    const depth = (z - Math.floor(z)) * noiseSize;
-    const z0 = Math.floor(depth) % noiseSize;
-    const z1 = (z0 + 1) % noiseSize;
-    const fz = depth - Math.floor(depth);
-    const x0 = Math.floor(u);
-    const y0 = Math.floor(v);
-    const fx = u - x0;
-    const fy = v - y0;
-    return (readSlice(z0, x0, y0, fx, fy) * (1 - fz) + readSlice(z1, x0, y0, fx, fy) * fz) / 255;
-  }
 
   function findWeather(x: number, z: number, moment: CloudMoment): void {
     const u = fieldX(x, moment) / weatherMapSpan;
@@ -237,7 +151,7 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
         ((moment.boil * shapeRise) % 1),
     );
     const aboveThreshold = (shape - (1 - fullness)) / Math.max(fullness, 0.05);
-    return Math.max(0, Math.min(1, aboveThreshold * edgeSharpness));
+    return clamp(aboveThreshold * edgeSharpness, 0, 1);
   }
 
   return {

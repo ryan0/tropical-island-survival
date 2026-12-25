@@ -4,6 +4,7 @@ import {
   Matrix4,
   MeshLambertMaterial,
   Vector3,
+  type BufferAttribute,
   type BufferGeometry,
   type Material,
   type Quaternion,
@@ -34,9 +35,23 @@ export function whiteMaterial(side: Side = FrontSide): MeshLambertMaterial {
   return new MeshLambertMaterial({ color: 0xffffff, side });
 }
 
-/** For when every copy has its colour: three.js sends them on only when told. */
-export function coloursAreSet(mesh: InstancedMesh): void {
-  if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true;
+/** Has only the first so many instances' share of an attribute sent to the graphics card. */
+export function sendFirst(attribute: BufferAttribute, count: number): void {
+  attribute.updateRange.offset = 0;
+  attribute.updateRange.count = count * attribute.itemSize;
+  attribute.needsUpdate = true;
+}
+
+/**
+ * Has a mesh draw the first so many of its instances, and those alone sent. A mesh with none is not
+ * shown: three.js would send all it might hold and take up its shader, to draw nothing.
+ */
+export function showFirst(mesh: InstancedMesh, count: number): void {
+  mesh.count = count;
+  mesh.visible = count > 0;
+  if (count === 0) return;
+  sendFirst(mesh.instanceMatrix, count);
+  if (mesh.instanceColor !== null) sendFirst(mesh.instanceColor, count);
 }
 
 export type PlaceInstance = (

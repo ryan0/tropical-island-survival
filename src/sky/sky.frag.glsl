@@ -1,5 +1,5 @@
 // The sky dome: the gradient, the sun, the moon, the Milky Way, shooting stars, and the clouds looked up in two sky
-// pictures (clouds.ts, cloud-bake.frag.glsl). The stars are drawn over it (stars.ts).
+// pictures (sky-pictures.ts, cloud-bake.frag.glsl). The stars are drawn over it (stars.ts).
 //
 // Needs the defines
 //   EARTH_CURVE, SLIDE_HEIGHT, HALF_A_DOT    for reading the sky pictures (sky-picture.glsl)
@@ -10,7 +10,7 @@
 //   MILKY_WAY_REACHES, MILKY_WAY_COLOUR, MILKY_WAY_LOST_TO_MOONLIGHT    the Milky Way's picture's layout, its
 //                    colour at its brightest, and how much of it a full moon washes out
 // the varying vViewDirection from sky.vert.glsl, hash from the noise chunk, lookUpSkyPicture (sky-picture.glsl),
-// and skyGradient and sunsBroadGlow (sky-gradient.glsl).
+// skyGradient and sunsBroadGlow (sky-gradient.glsl), and the night sky's parts (night-sky.glsl).
 
 // Seconds on the clock.
 uniform float uTime;
@@ -51,20 +51,11 @@ varying vec3 vViewDirection;
 #include "../shaders/shared/noise"
 #include "sky-picture"
 #include "sky-gradient"
+#include "night-sky"
+#include "clouds-over-sky"
 #include "../shaders/shared/through-water"
 #include "../shaders/shared/on-the-screen"
 
-// The colours of the sky's parts (the gradient's are in sky-gradient.glsl).
-const vec3 SHOOTING_STAR_COLOUR = vec3(1.0, 0.95, 0.8);
-const vec3 MOON_COLOUR = vec3(0.92, 0.95, 1.0);
-// The moon's disc: how wide its soft edge is, and how much darker its limb is than its middle.
-const float MOON_EDGE = 0.003;
-const float MOON_LIMB_DARKER = 0.16;
-// The disc is drawn in full from this far into the night (uNight, 0 day to 1 night).
-const float MOON_SHOWS_BY_NIGHT = 0.2;
-const vec3 MOON_GLOW_COLOUR = vec3(0.20, 0.26, 0.42);
-// What a full moon's light adds to the air of the sky towards the moon; less away from it.
-const vec3 MOONLIT_AIR = vec3(0.020, 0.030, 0.062);
 // The low sun's light on a cloud's lower parts, as a share of its light on the top.
 const vec3 LOW_SUN_ON_CLOUD = vec3(0.95, 0.66, 0.58);
 
@@ -95,62 +86,18 @@ void main() {
   // of that: the moon shone whole through a bank of cloud low down.)
   vec3 beyond = (uSunColour * 1.5 + 0.3 - sky) * smoothstep(0.034, 0.026, fromSun);
 
-  // The night sky: the Milky Way, shooting stars and the moon. (The stars are drawn over the dome: stars.ts.)
+  // The night sky (night-sky.glsl). The stars are drawn over the dome: stars.ts.
   if (uNight > 0.004) {
-    // The Milky Way: its picture is laid out in the galaxy's frame, which turns with the stars; across it, the
-    // galactic longitude; up it, the sine of the galactic latitude. A full moon up all but washes it out.
-    vec3 inGalaxy = direction * uSkyTurn;
-    float alongGalaxy = atan(inGalaxy.y, inGalaxy.x + 1e-6) / FULL_TURN + 0.5;
-    float acrossGalaxy = 0.5 + 0.5 * inGalaxy.z / MILKY_WAY_REACHES;
-    float milkyWayGlow = texture2D(uMilkyWay, vec2(alongGalaxy, acrossGalaxy)).r;
     float moonUp = smoothstep(MOON_UP.x, MOON_UP.y, uMoonDirection.y);
-    float clearOfHorizon = smoothstep(0.0, 0.25, direction.y);
-    float milkyWayShows = uNight * clearOfHorizon * (1.0 - MILKY_WAY_LOST_TO_MOONLIGHT * moonUp);
-    beyond += MILKY_WAY_COLOUR * milkyWayGlow * milkyWayShows;
-
-    // Shooting stars: a new one every 1/0.12 s, seen only for the first sixth of that (age 0 to 1).
-    float shootingStarClock = uTime * 0.12;
-    float shootingStar = floor(shootingStarClock);
-    float age = fract(shootingStarClock) * 6.0;
-    float startX = hash(vec2(shootingStar, 1.0)) - 0.5;
-    float startY = 0.45 + 0.4 * hash(vec2(shootingStar, 2.0));
-    float startZ = hash(vec2(shootingStar, 3.0)) - 0.5;
-    vec3 startsAt = normalize(vec3(startX, startY, startZ));
-    float travelX = hash(vec2(shootingStar, 4.0)) - 0.5;
-    float travelZ = hash(vec2(shootingStar, 5.0)) - 0.5;
-    vec3 travels = normalize(vec3(travelX, -0.25, travelZ));
-    vec3 head = normalize(startsAt + travels * age * 0.35);
-    vec3 fromHead = direction - head;
-    float behindHead = dot(fromHead, -travels);
-    float offTrail = length(cross(fromHead, travels));
-    float trailWidth = smoothstep(0.0045, 0.0, offTrail);
-    float trailLength = smoothstep(0.13, 0.0, behindHead);
-    float trail = trailWidth * trailLength * step(0.0, behindHead) * step(age, 1.0);
-    beyond += trail * uNight * SHOOTING_STAR_COLOUR * 1.6;
-
-    // The moon: its glow, and its disc. The disc is as wide as the sun's, as the real one is; it is paler towards
-    // the middle than at the limb, with the seas of the real moon's face (moon-face-picture.ts). Its north points
-    // to the sky's pole, as the real one's does: it rises tipped over and stands upright in the south.
+    beyond += milkyWay(direction, moonUp);
+    beyond += shootingStar(direction);
     float fromMoon = angleBetween(direction, uMoonDirection);
-    sky += uNight * MOON_GLOW_COLOUR * exp(-fromMoon * 8.0);
-    // (And a full moon lights the air of the whole sky a little, most towards itself: a moonlit sky is a deep
-    // blue, not black. The old band of noise had lit most of it by accident.)
-    sky += uNight * moonUp * MOONLIT_AIR * (0.45 + 0.55 * exp(-fromMoon * 1.1));
-    if (fromMoon < MOON_RADIUS) {
-      // (the moon never stands near the pole, so its north is never too short to normalise)
-      vec3 northOnMoon = normalize(SKY_POLE - uMoonDirection * dot(SKY_POLE, uMoonDirection));
-      vec3 rightOnMoon = cross(uMoonDirection, northOnMoon);
-      vec2 onDisc = vec2(dot(direction, rightOnMoon), dot(direction, northOnMoon)) / MOON_RADIUS;
-      float ground = texture2D(uMoonFace, 0.5 + 0.5 * onDisc).r;
-      float towardsLimb = dot(onDisc, onDisc);
-      vec3 face = MOON_COLOUR * ground * (1.0 - MOON_LIMB_DARKER * towardsLimb);
-      // (it shows before the night has quite come: a full moon is up in the dusk)
-      float moonShows = smoothstep(0.0, MOON_SHOWS_BY_NIGHT, uNight);
-      beyond = mix(beyond, face - sky, moonShows * smoothstep(MOON_RADIUS, MOON_RADIUS - MOON_EDGE, fromMoon));
-    }
+    sky += moonsGlow(fromMoon);
+    sky += moonlitAir(fromMoon, moonUp);
+    if (fromMoon < MOON_RADIUS) beyond = mix(beyond, moonsFace(direction) - sky, moonsDisc(fromMoon));
   }
 
-  // The clouds: looked up in the two sky pictures the sky is sliding between (clouds.ts), each shifted to where
+  // The clouds: looked up in the two sky pictures the sky is sliding between (sky-pictures.ts), each shifted to where
   // its clouds have drifted to by now.
   float clearOfCloud = 1.0;
   if (direction.y > -0.012) {
@@ -160,12 +107,7 @@ void main() {
     // The low sun's light is redder and weaker on a cloud's lower parts than on its top.
     float fullSunlight = clamp(uDaylight * 2.2 + smoothstep(0.04, 0.26, asin(aboveHorizon)), 0.0, 1.0);
     vec3 cloudInSun = uCloudInSun * mix(LOW_SUN_ON_CLOUD, vec3(1.0), fullSunlight);
-    // (the sky shows where the clouds do not hide it, and through cloud lost in haze, which takes its colour)
-    float skyShows = 1.0 - clouds.a + clouds.b;
-    // (red was divided by 2.3 to fit in the picture)
-    vec3 sunlitCloud = cloudInSun * clouds.r * mix(2.4, 1.85, uDaylight);
-    vec3 shadedCloud = uCloudInShade * clouds.g * 0.82;
-    sky = sky * skyShows + sunlitCloud + shadedCloud;
+    sky = cloudsOverSky(sky, clouds, cloudInSun);
     clearOfCloud = 1.0 - clouds.a;
   }
   sky += beyond * clearOfCloud;

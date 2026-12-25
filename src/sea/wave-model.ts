@@ -66,6 +66,7 @@ import type { IslandShape } from '../world/island-shape';
 import { seaConfig, type Swell } from './sea-config';
 import type { Chop } from './chop';
 import type { SeaFloorPictures } from './sea-floor-pictures';
+import { createReadBetweenDots } from './read-between-dots';
 import { waterConfig } from './water-config';
 
 /** What the wave model found at the spot it was last asked about. */
@@ -108,7 +109,6 @@ const { swells, level } = seaConfig;
 // The swell fades out over the last of the wave mesh (waves.glsl's swellReaching).
 const meshEnds = waterConfig.waveMesh.rows.outerEdge;
 const meshFadesFrom = meshEnds - waterConfig.waveMesh.rows.swellFadesOver;
-const CHANNELS = 4;
 
 // Where the crests of the two swells cross they stand up higher (waves.glsl).
 const CROSSING_STANDS = 0.3;
@@ -163,39 +163,8 @@ export function createWaveModel(
   // How high each swell's wave stands over its trough here.
   const standing = [0, 0];
 
-  // Reading a picture between its dots, as a texture is read: the four dots round the point,
-  // each weighed by how near it is. `lookAt` finds them; `read` weighs one of the picture's numbers.
-  const { size, span, floorValues, breakValues, openSeaSpeed } = seaFloor;
-  const corners = [0, 0, 0, 0];
-  const weights = [0, 0, 0, 0];
-  function lookAt(x: number, z: number): void {
-    const column = (x / span + 0.5) * size - 0.5;
-    const row = (z / span + 0.5) * size - 0.5;
-    const column0 = Math.floor(column);
-    const row0 = Math.floor(row);
-    const alongRow = column - column0;
-    const alongColumn = row - row0;
-    const left = clamp(column0, 0, size - 1);
-    const right = clamp(column0 + 1, 0, size - 1);
-    const near = clamp(row0, 0, size - 1) * size;
-    const far = clamp(row0 + 1, 0, size - 1) * size;
-    corners[0] = near + left;
-    corners[1] = near + right;
-    corners[2] = far + left;
-    corners[3] = far + right;
-    weights[0] = (1 - alongRow) * (1 - alongColumn);
-    weights[1] = alongRow * (1 - alongColumn);
-    weights[2] = (1 - alongRow) * alongColumn;
-    weights[3] = alongRow * alongColumn;
-  }
-  function read(values: Float32Array, channel: number): number {
-    return (
-      values[corners[0] * CHANNELS + channel] * weights[0] +
-      values[corners[1] * CHANNELS + channel] * weights[1] +
-      values[corners[2] * CHANNELS + channel] * weights[2] +
-      values[corners[3] * CHANNELS + channel] * weights[3]
-    );
-  }
+  const { floorValues, breakValues, openSeaSpeed } = seaFloor;
+  const { lookAt, read } = createReadBetweenDots(seaFloor);
 
   // One swell's wave at the spot, as far as it has been worked out.
   const wave = {
@@ -382,6 +351,26 @@ export function createWaveModel(
   }
 
   const strengthOf = (index: number) => (index === 0 ? swellStrengths.x : swellStrengths.y);
+
+  /** How big a swell is at the spot before its waves come in sets. `reaching` is what swellReaching says. */
+  function sizeBeforeSets(swell: Swell, index: number, reaching: number, time: number): number {
+    const { th } = site;
+    const [towardsX, towardsZ] = swell.towards;
+    return (
+      swell.size *
+      strengthOf(index) *
+      reaching *
+      comesRoundTo(-(Math.cos(th) * towardsX + Math.sin(th) * towardsZ)) *
+      alongShoreSwing(th, time, swell.variety)
+    );
+  }
+
+  /** When a swell reaches (x, z), in seconds. `delay` is how far it has fallen behind one in the open sea (sea-floor-pictures.ts). */
+  function arrivalOf(swell: Swell, x: number, z: number, delay: number): number {
+    const [towardsX, towardsZ] = swell.towards;
+    return (x * towardsX + z * towardsZ) / openSeaSpeed + delay;
+  }
+
   // Each swell's crests gone by at the spot.
   const turnsHere = [0, 0];
 
@@ -419,23 +408,20 @@ export function createWaveModel(
       site.speed = swellSpeed(site.depth);
       findSite(x, z, ground, offBeach);
 
-      const swellStrength = swellReaching(offBeach, th);
+      const reaching = swellReaching(offBeach, th);
       let surface = 0;
       let runUp = 0;
       let edge = 0;
       for (let i = 0; i < swells.length; i++) {
         const swell = swells[i];
-        const [towardsX, towardsZ] = swell.towards;
-        const fullSize =
-          swell.size *
-          strengthOf(i) *
-          swellStrength *
-          comesRoundTo(-(Math.cos(th) * towardsX + Math.sin(th) * towardsZ)) *
-          alongShoreSwing(th, time, swell.variety);
-        const arrival = (x * towardsX + z * towardsZ) / openSeaSpeed + (i === 0 ? delay0 : delay1);
-        const arrivalAtWaterline =
-          (waterlineX * towardsX + waterlineZ * towardsZ) / openSeaSpeed +
-          (i === 0 ? delayAtWaterline0 : delayAtWaterline1);
+        const fullSize = sizeBeforeSets(swell, i, reaching, time);
+        const arrival = arrivalOf(swell, x, z, i === 0 ? delay0 : delay1);
+        const arrivalAtWaterline = arrivalOf(
+          swell,
+          waterlineX,
+          waterlineZ,
+          i === 0 ? delayAtWaterline0 : delayAtWaterline1,
+        );
         const turns = (time - arrival) / swell.period + 0.5;
         surface = addSwell(surface, swell, i, turns, fullSize);
         const fullReach = swell.runUp * fullSize;
@@ -472,8 +458,7 @@ export function createWaveModel(
       let isByAFront = false;
       for (let i = 0; i < swells.length; i++) {
         const swell = swells[i];
-        const [towardsX, towardsZ] = swell.towards;
-        const arrival = (x * towardsX + z * towardsZ) / openSeaSpeed + read(floorValues, i);
+        const arrival = arrivalOf(swell, x, z, read(floorValues, i));
         const turns = (time - arrival) / swell.period + 0.5;
         findCrest(swell, turns);
         const isClear = isClearOfFront(swell.size * strengthOf(i));
@@ -485,18 +470,12 @@ export function createWaveModel(
       const ground = island.shoreHeight(x, z);
       const offBeach = offBeachWhereDeep(-ground);
       findSite(x, z, ground, offBeach);
-      const swellStrength = swellReaching(offBeach, th);
+      const reaching = swellReaching(offBeach, th);
       for (let i = 0; i < swells.length; i++) {
         const turns = turnsHere[i];
         if (Number.isNaN(turns)) continue;
         const swell = swells[i];
-        const [towardsX, towardsZ] = swell.towards;
-        const fullSize =
-          swell.size *
-          strengthOf(i) *
-          swellStrength *
-          comesRoundTo(-(Math.cos(th) * towardsX + Math.sin(th) * towardsZ)) *
-          alongShoreSwing(th, time, swell.variety);
+        const fullSize = sizeBeforeSets(swell, i, reaching, time);
         findCrest(swell, turns);
         const waveSize = findStage(swell, turns, fullSize);
         if (wave.crestStage <= NOTHING_BREAKS_BEFORE_STAGE) continue;

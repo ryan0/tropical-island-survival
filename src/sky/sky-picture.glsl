@@ -1,11 +1,11 @@
-// Looking up a sky picture (clouds.ts, cloud-bake.frag.glsl): what the clouds show in a direction. The dome reads it
+// Looking up a sky picture (sky-pictures.ts, cloud-bake.frag.glsl): what the clouds show in a direction. The dome reads it
 // for every dot of sky (sky.frag.glsl), and the stars for each star (stars.vert.glsl), so that cloud hides them.
 //
 // Needs the defines
 //   EARTH_CURVE      1/(2R) for the small earth the clouds sit on
 //   SLIDE_HEIGHT     the height (km) whose drift a sky picture is slid by, as the pictures are drawn with
 //   HALF_A_DOT       half a dot of a sky picture, across and up
-// The pictures have no mipmaps, so they may be read anywhere, inside a branch or in a vertex shader.
+// It reads them at their own size and not their mipmaps, so it may be asked anywhere, inside a branch or in a vertex shader.
 
 #include "../shaders/shared/turns"
 #include "distance-up-to"

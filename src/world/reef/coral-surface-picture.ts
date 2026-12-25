@@ -1,7 +1,7 @@
 import type { DataTexture } from 'three';
 import { lengthOfSides, mix, smoothstep } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { repeatingPicture } from '../../core/repeating-picture';
+import { repeatingPicture } from '../../shaders/repeating-picture';
 import { coralSurfaceConfig } from './coral-surface-config';
 import { spots } from './coral-surface-spots';
 import {

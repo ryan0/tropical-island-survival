@@ -1,12 +1,12 @@
 /** A row of buttons of which one is lit: the first to begin with, then whichever was pressed. */
-export interface ChoiceRow {
+interface ChoiceRow {
   label: string;
   choices: readonly (readonly [text: string, value: number | null])[];
   choose(value: number | null): void;
 }
 
 /** A row that holds a control made elsewhere. */
-export interface ControlRow {
+interface ControlRow {
   label: string;
   control: HTMLElement;
 }

@@ -11,11 +11,19 @@ import {
 } from 'three';
 import type { Blown } from './balls-about';
 import { createGoes, dissolves, drawnWholeForNow } from './dissolving';
+import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { lengthOfSides } from '../core/maths';
 import { createStillGroup } from '../core/still-group';
+import { holdsEverything } from '../core/test-hooks';
 import { gatherInstances, type GatheredInstances, type ShadowsBox } from './gathered-instances';
 import { withCornersShared } from './shared-corners';
-import { createSquaresShown, createTurning, type Turning } from './squares-shown';
+import {
+  createSquaresShown,
+  createTurning,
+  type Square,
+  type SquarePlaced,
+  type Turning,
+} from './squares-shown';
 import type { ViewToSpare } from './view-to-spare';
 import { cutHardForNow } from './plants/smooth-edges';
 
@@ -112,11 +120,21 @@ export interface SplitOptions {
    * picture of half the screen's dots, has its finer shapes only of what is within a few metres.
    */
   changesShapeIn?: number;
+  /**
+   * Its squares' meshes are made as the eye first comes near enough to see them (`shownWithin`): for
+   * the corals, whose squares are eighteen thousand, and their meshes were 85 MB of the program's memory.
+   */
+  isMadeWhenNear?: boolean;
 }
 
 export interface InstanceCells {
-  /** Adds the mesh's instances to the scene, square by square. Returns the meshes it made. */
-  split(mesh: InstancedMesh, options: SplitOptions): InstancedMesh[];
+  /** Adds the mesh's instances to the scene, square by square. */
+  split(mesh: InstancedMesh, options: SplitOptions): void;
+  /**
+   * Whoever has sorted all there is in the scene onto layers of its own is told from now on of each
+   * mesh that is made later (`isMadeWhenNear`), before it is first drawn.
+   */
+  sortThoseMadeLater(sort: (mesh: InstancedMesh) => void): void;
   /**
    * Picks the full shape, the simpler shape or nothing for every square, by its distance.
    * `shadowsDue`: the box of the lamp's shadows if the frame about to be drawn draws them afresh,
@@ -169,6 +187,51 @@ const X = 12;
 const Y = 13;
 const Z = 14;
 
+/** The instances by the square of the map each stands in. */
+function byCell(matrices: Float32Array, count: number, cellSize: number): Iterable<number[]> {
+  const instancesByCell = new Map<string, number[]>();
+  for (let i = 0; i < count; i++) {
+    const at = i * NUMBERS_IN_A_MATRIX;
+    const key = `${Math.floor(matrices[at + X] / cellSize)},${Math.floor(matrices[at + Z] / cellSize)}`;
+    const instances = instancesByCell.get(key);
+    if (instances === undefined) instancesByCell.set(key, [i]);
+    else instances.push(i);
+  }
+  return instancesByCell.values();
+}
+
+/** A shape as it is sent to the graphics card: each corner once, and the program's copy let go. */
+function shapeToDraw(shape: BufferGeometry): BufferGeometry {
+  const shared = withCornersShared(shape);
+  letShapeGoOnceSent(shared);
+  return shared;
+}
+
+/** The middle of where some instances stand, and how far from it the furthest does. */
+function roundThem(matrices: Float32Array, instances: readonly number[]) {
+  const middle = new Vector3();
+  for (const instance of instances) {
+    const at = instance * NUMBERS_IN_A_MATRIX;
+    middle.x += matrices[at + X];
+    middle.y += matrices[at + Y];
+    middle.z += matrices[at + Z];
+  }
+  middle.multiplyScalar(1 / instances.length);
+  let radius = 0;
+  for (const instance of instances) {
+    const at = instance * NUMBERS_IN_A_MATRIX;
+    radius = Math.max(
+      radius,
+      lengthOfSides(
+        matrices[at + X] - middle.x,
+        matrices[at + Y] - middle.y,
+        matrices[at + Z] - middle.z,
+      ),
+    );
+  }
+  return { middle, radius };
+}
+
 /** `dotsOfView`: the shared uniform the stipple goes by (dissolving.ts). */
 export function createInstanceCells(scene: Scene, dotsOfView: IUniform): InstanceCells {
   const meshesOfKind: Record<InstanceKind, InstancedMesh[]> = { plants: [], rocks: [], coral: [] };
@@ -183,6 +246,7 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
   /** What each material's picture cuts out below, while the debug switch has it cut nothing out. */
   const cutOutBelow = new Map<Material, number>();
   const layersWhenShown = new Map<InstancedMesh, number>();
+  let sortMadeLater: ((mesh: InstancedMesh) => void) | null = null;
   // (Where each square is in the world is worked out once, as it is made.)
   const squares = createStillGroup();
   squares.name = 'squares';
@@ -267,9 +331,15 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
       });
       (isReached ? inTheSea : onLand).push(own);
     }
+    // (their corners shared here, for both groups to draw the same)
+    const shapes = {
+      full: shapeToDraw(whole.geometry),
+      simpler: { ...simpler, shape: shapeToDraw(simpler.shape) },
+      farther: farther && { ...farther, shape: shapeToDraw(farther.shape) },
+      closeUp: closeUp && { ...closeUp, shape: shapeToDraw(closeUp.shape) },
+    };
     return [inTheSea, onLand].flatMap((plants) => {
       if (plants.length === 0) return [];
-      const shapes = { full: whole.geometry, simpler, farther, closeUp };
       const group = gatherInstances(
         whole,
         { plants, shapes, reach, blown: blown ?? null, shownWithin, dotsOfView },
@@ -282,128 +352,79 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
     });
   }
 
-  return {
-    placesOfEach,
+  /** What makes the meshes of a kind's squares, each from its own instances. */
+  function squareMaker(whole: InstancedMesh, options: SplitOptions) {
+    const { kind, reach, simpler = null, closeUp = null, farther = null } = options;
+    const { shownBeyond = 0, changesShapeIn } = options;
+    const matrices = whole.instanceMatrix.array as Float32Array;
+    const colours =
+      whole.instanceColor === null ? null : (whole.instanceColor.array as Float32Array);
+    const fullShape = shapeToDraw(whole.geometry);
+    const simplerShape = simpler && shapeToDraw(simpler.shape);
+    const closeUpShape = closeUp && shapeToDraw(closeUp.shape);
+    const fartherShape = farther && shapeToDraw(farther.shape);
 
-    split(whole, options) {
-      const { kind, reach, shownWithin = 0, cellSize: side, simpler = null } = options;
-      const { closeUp = null, farther = null, sharedSquares = null } = options;
-      const { shownBeyond = 0, shareFromAboveSea = 1, plantByPlant = null } = options;
-      const { changesShapeIn } = options;
-      if (plantByPlant !== null && simpler !== null) {
-        const meshes = gather(whole, options, simpler, plantByPlant);
-        meshesOfKind[kind].push(...meshes);
-        return meshes;
-      }
-      const cellSize = simpler?.cellSize ?? side ?? sharedSquares?.side ?? USUAL_CELL_SIZE;
-      const matrices = whole.instanceMatrix.array as Float32Array;
-      const colours =
-        whole.instanceColor === null ? null : (whole.instanceColor.array as Float32Array);
-
-      const instancesByCell = new Map<string, number[]>();
-      for (let i = 0; i < whole.count; i++) {
-        const at = i * NUMBERS_IN_A_MATRIX;
-        const key = `${Math.floor(matrices[at + X] / cellSize)},${Math.floor(matrices[at + Z] / cellSize)}`;
-        const instances = instancesByCell.get(key);
-        if (instances === undefined) instancesByCell.set(key, [i]);
-        else instances.push(i);
-      }
-
-      const fullShape = withCornersShared(whole.geometry);
-      const simplerShape = simpler === null ? null : withCornersShared(simpler.shape);
-      const closeUpShape = closeUp === null ? null : withCornersShared(closeUp.shape);
-      const fartherShape = farther === null ? null : withCornersShared(farther.shape);
-      const made: InstancedMesh[] = [];
-      const comesAndGoes = simpler !== null || closeUp !== null || shownWithin !== 0;
-      for (const instances of instancesByCell.values()) {
-        const middle = new Vector3();
-        for (const instance of instances) {
-          const at = instance * NUMBERS_IN_A_MATRIX;
-          middle.x += matrices[at + X];
-          middle.y += matrices[at + Y];
-          middle.z += matrices[at + Z];
+    /** The square's usual mesh, with its instances' places and colours, which its others share. */
+    function makeFull(
+      instances: readonly number[],
+      { middle, radius }: SquarePlaced,
+      parent: Group,
+    ): InstancedMesh {
+      const count = instances.length;
+      const full = addCellMesh(whole, fullShape, count, middle, radius + reach, parent, null);
+      const cellMatrices = full.instanceMatrix.array as Float32Array;
+      instances.forEach((instance, index) => {
+        const from = instance * NUMBERS_IN_A_MATRIX;
+        const to = index * NUMBERS_IN_A_MATRIX;
+        cellMatrices.set(matrices.subarray(from, from + NUMBERS_IN_A_MATRIX), to);
+        // Instances are placed relative to the square's middle.
+        cellMatrices[to + X] -= middle.x;
+        cellMatrices[to + Y] -= middle.y;
+        cellMatrices[to + Z] -= middle.z;
+        if (colours !== null && full.instanceColor !== null) {
+          const cellColours = full.instanceColor.array as Float32Array;
+          cellColours.set(colours.subarray(instance * 3, instance * 3 + 3), index * 3);
         }
-        middle.multiplyScalar(1 / instances.length);
-        let radius = 0;
-        for (const instance of instances) {
-          const at = instance * NUMBERS_IN_A_MATRIX;
-          radius = Math.max(
-            radius,
-            lengthOfSides(
-              matrices[at + X] - middle.x,
-              matrices[at + Y] - middle.y,
-              matrices[at + Z] - middle.z,
-            ),
-          );
-        }
+      });
+      return full;
+    }
 
-        const goesBy = sharedSquares?.at(middle.x, middle.z) ?? { middle, radius };
+    return {
+      still(instances: readonly number[], placed: SquarePlaced): void {
+        adopt(kind, makeFull(instances, placed, squares));
+      },
 
+      thatComesAndGoes(instances: readonly number[], placed: SquarePlaced): Square {
+        const { middle, radius, shownWithin } = placed;
         const count = instances.length;
-        const parent = comesAndGoes ? squaresShown.groupFor(middle, shownWithin) : squares;
-        const full = addCellMesh(whole, fullShape, count, middle, radius + reach, parent, null);
-        const cellMatrices = full.instanceMatrix.array as Float32Array;
-        instances.forEach((instance, index) => {
-          const from = instance * NUMBERS_IN_A_MATRIX;
-          const to = index * NUMBERS_IN_A_MATRIX;
-          cellMatrices.set(matrices.subarray(from, from + NUMBERS_IN_A_MATRIX), to);
-          // Instances are placed relative to the square's middle.
-          cellMatrices[to + X] -= middle.x;
-          cellMatrices[to + Y] -= middle.y;
-          cellMatrices[to + Z] -= middle.z;
-          if (colours !== null && full.instanceColor !== null) {
-            const cellColours = full.instanceColor.array as Float32Array;
-            cellColours.set(colours.subarray(instance * 3, instance * 3 + 3), index * 3);
-          }
-        });
-        made.push(full);
+        const parent = squaresShown.groupFor(middle, shownWithin);
+        const full = makeFull(instances, placed, parent);
+        const addAnother = (
+          shape: BufferGeometry,
+          material?: Material,
+          shadowMaterial?: Material,
+        ): InstancedMesh => {
+          const mesh = addCellMesh(
+            whole,
+            shape,
+            count,
+            middle,
+            radius + reach,
+            parent,
+            full,
+            material,
+            shadowMaterial,
+          );
+          mesh.visible = false;
+          return mesh;
+        };
+        const simplerMesh = simplerShape && addAnother(simplerShape);
+        const closeUpMesh =
+          closeUpShape && addAnother(closeUpShape, closeUp.material, closeUp.shadowMaterial);
+        const fartherMesh = fartherShape && simplerMesh && addAnother(fartherShape);
+        // (the simpler one goes on casting its shadows)
+        if (fartherMesh !== null) fartherMesh.castShadow = false;
 
-        let simplerMesh: InstancedMesh | null = null;
-        if (simplerShape !== null) {
-          simplerMesh = addCellMesh(
-            whole,
-            simplerShape,
-            count,
-            middle,
-            radius + reach,
-            parent,
-            full,
-          );
-          simplerMesh.visible = false;
-          made.push(simplerMesh);
-        }
-        let closeUpMesh: InstancedMesh | null = null;
-        if (closeUp !== null && closeUpShape !== null) {
-          closeUpMesh = addCellMesh(
-            whole,
-            closeUpShape,
-            count,
-            middle,
-            radius + reach,
-            parent,
-            full,
-            closeUp.material,
-            closeUp.shadowMaterial,
-          );
-          closeUpMesh.visible = false;
-          made.push(closeUpMesh);
-        }
-        let fartherMesh: InstancedMesh | null = null;
-        if (fartherShape !== null && simplerMesh !== null) {
-          fartherMesh = addCellMesh(
-            whole,
-            fartherShape,
-            count,
-            middle,
-            radius + reach,
-            parent,
-            full,
-          );
-          fartherMesh.visible = false;
-          // (the simpler one goes on casting its shadows)
-          fartherMesh.castShadow = false;
-          made.push(fartherMesh);
-        }
         // The simpler shape casts the square's shadows, whichever shape is on the screen. Where
         // that is another, the simpler one is brought out for the shadows' drawing alone: on
         // the screen it is told it has no instances, and three.js draws nothing of it. (three.js
@@ -411,56 +432,95 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
         let simplerOnlyCasts: { now: boolean } | null = null;
         if (simplerMesh !== null && whole.castShadow) {
           const onlyCasts = { now: false };
-          const casting = simplerMesh;
           full.castShadow = false;
           if (closeUpMesh !== null) closeUpMesh.castShadow = false;
-          casting.onBeforeRender = () => {
-            if (onlyCasts.now) casting.count = 0;
+          simplerMesh.onBeforeRender = () => {
+            if (onlyCasts.now) simplerMesh.count = 0;
           };
-          casting.onAfterRender = () => {
-            casting.count = count;
+          simplerMesh.onAfterRender = () => {
+            simplerMesh.count = count;
           };
           simplerOnlyCasts = onlyCasts;
         }
-        if (comesAndGoes) {
-          // Each of the square's shapes that comes and goes by degrees carries how far gone it is.
-          const comesAndGoesBy = (mesh: InstancedMesh) => {
-            const goes = createGoes();
-            for (const each of dissolves(mesh, goes, dotsOfView)) stippled.add(each);
-            return goes;
-          };
-          const goes = {
-            full: comesAndGoesBy(full),
-            simpler: simplerMesh && comesAndGoesBy(simplerMesh),
-            farther: fartherMesh && comesAndGoesBy(fartherMesh),
-          };
-          let turning: Turning | null = null;
-          if (changesShapeIn !== undefined) {
-            const goesOfCloseUp = closeUpMesh && comesAndGoesBy(closeUpMesh);
-            turning = createTurning(changesShapeIn, goesOfCloseUp);
-          }
-          squaresShown.add({
-            full,
-            simpler: simplerMesh,
-            closeUp: closeUpMesh,
-            farther: fartherMesh,
-            goes,
-            closeUpWithin: closeUp?.within ?? 0,
-            turning,
-            middle,
-            radius,
-            goesBy,
-            simplerBeyond: simpler?.beyond ?? 0,
-            fartherBeyond: farther?.beyond ?? 0,
-            shownWithin,
-            shownBeyond,
-            shareFromAboveSea,
-            simplerOnlyCasts,
-          });
+
+        // Each of the square's shapes that comes and goes by degrees carries how far gone it is.
+        const comesAndGoesBy = (mesh: InstancedMesh) => {
+          const goes = createGoes();
+          for (const each of dissolves(mesh, goes, dotsOfView)) stippled.add(each);
+          return goes;
+        };
+        const goes = {
+          full: comesAndGoesBy(full),
+          simpler: simplerMesh && comesAndGoesBy(simplerMesh),
+          farther: fartherMesh && comesAndGoesBy(fartherMesh),
+        };
+        let turning: Turning | null = null;
+        if (changesShapeIn !== undefined) {
+          turning = createTurning(changesShapeIn, closeUpMesh && comesAndGoesBy(closeUpMesh));
+        }
+        for (const mesh of [full, simplerMesh, closeUpMesh, fartherMesh]) {
+          if (mesh === null) continue;
+          sortMadeLater?.(mesh);
+          adopt(kind, mesh);
+        }
+        return {
+          ...placed,
+          full,
+          simpler: simplerMesh,
+          closeUp: closeUpMesh,
+          farther: fartherMesh,
+          goes,
+          closeUpWithin: closeUp?.within ?? 0,
+          turning,
+          simplerBeyond: simpler?.beyond ?? 0,
+          fartherBeyond: farther?.beyond ?? 0,
+          shownBeyond,
+          simplerOnlyCasts,
+        };
+      },
+    };
+  }
+
+  function adopt(kind: InstanceKind, mesh: InstancedMesh): void {
+    meshesOfKind[kind].push(mesh);
+    sortOntoLayers(kind, mesh);
+  }
+
+  return {
+    placesOfEach,
+
+    split(whole, options) {
+      const { shownWithin = 0, cellSize: side, simpler = null, closeUp = null } = options;
+      const { sharedSquares = null, shareFromAboveSea = 1, plantByPlant = null } = options;
+      const { kind, isMadeWhenNear = false } = options;
+      if (plantByPlant !== null && simpler !== null) {
+        for (const mesh of gather(whole, options, simpler, plantByPlant)) adopt(kind, mesh);
+        return;
+      }
+      const cellSize = simpler?.cellSize ?? side ?? sharedSquares?.side ?? USUAL_CELL_SIZE;
+      const matrices = whole.instanceMatrix.array as Float32Array;
+      const makeSquare = squareMaker(whole, options);
+      const comesAndGoes = simpler !== null || closeUp !== null || shownWithin !== 0;
+      const mayWait = isMadeWhenNear && shownWithin !== 0 && !holdsEverything();
+      let areAnyMade = false;
+      for (const instances of byCell(matrices, whole.count, cellSize)) {
+        const { middle, radius } = roundThem(matrices, instances);
+        const goesBy = sharedSquares?.at(middle.x, middle.z) ?? { middle, radius };
+        const placed = { middle, radius, goesBy, shownWithin, shareFromAboveSea };
+        if (!comesAndGoes) {
+          makeSquare.still(instances, placed);
+        } else if (mayWait && areAnyMade) {
+          squaresShown.addLater(placed, () => makeSquare.thatComesAndGoes(instances, placed));
+        } else {
+          squaresShown.add(makeSquare.thatComesAndGoes(instances, placed));
+          // (one is made at once, for its shaders to be begun on with all the others)
+          areAnyMade = true;
         }
       }
-      meshesOfKind[kind].push(...made);
-      return made;
+    },
+
+    sortThoseMadeLater(sort) {
+      sortMadeLater = sort;
     },
 
     update(cameraPosition, view, shadowsDue, seconds) {
@@ -527,8 +587,6 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
       return areLeavesCutHard;
     },
     meshesOf: (kind) => meshesOfKind[kind],
-    adopt(kind, mesh) {
-      meshesOfKind[kind].push(mesh);
-    },
+    adopt,
   };
 }

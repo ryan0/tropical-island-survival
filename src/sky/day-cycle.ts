@@ -1,4 +1,4 @@
-import { FULL_TURN } from '../core/maths';
+import { FULL_TURN, wrap } from '../core/maths';
 import { skyConfig } from './sky-config';
 
 export interface DayCycle {
@@ -42,7 +42,7 @@ const NEAR_ENOUGH = 0.001;
 
 /** How far ahead `to` is of `from`, going forward round the day: 0 up to 1. */
 function aheadOf(from: number, to: number): number {
-  return (((to - from) % 1) + 1) % 1;
+  return wrap(to - from, 1);
 }
 
 function sunHeightAt(phase: number): number {

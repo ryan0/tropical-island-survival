@@ -1,4 +1,4 @@
-// Small wind waves coming ashore on the lagoon's beaches. water.frag.glsl draws them on the water,
+// Small wind waves coming ashore on the lagoon's beaches. sea/water-colour/lagoon-shore-waves.glsl draws them on the water,
 // terrain-colour.glsl draws what they do on the sand, and in a high wind lagoon-shore-band.vert.glsl gives them real
 // height; all three must agree, so all three use this.
 //   no wind: none (the lagoon's edge only laps)
@@ -7,11 +7,11 @@
 //   high wind: 2.3 times the size, with real height, coming in sets, running further up the sand
 //
 // Needs from outside: the chunk "noise" (shaders/shared/noise.glsl) and the uniform uWind (the wind's strength, 0 to
-// 1), both from the includer, and the define LAGOON_WIND_DIRECTION. Gives WIND_DIR, LW_T, LAGOON_WAVES_FROM_WIND,
+// 1), both from the includer, and the define WIND_BLOWS. Gives WIND_DIR, LW_T, LAGOON_WAVES_FROM_WIND,
 // lagHi, lagEx, lagExposure, lagWave, lagSecondsInADot and lagFoam. It runs in a vertex shader too, so the vertex-shader rules apply (docs/DEVICE_NOTES.md).
 
 // the way the wind blows (level, unit length)
-const vec2 WIND_DIR = LAGOON_WIND_DIRECTION;
+const vec2 WIND_DIR = WIND_BLOWS;
 // seconds between waves
 const float LW_T = 2.1;
 // The waves come from this wind up: below it lagExposure is nothing, and whoever draws them need work nothing out.

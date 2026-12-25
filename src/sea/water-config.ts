@@ -19,7 +19,7 @@ export const waterConfig = {
   drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoon: -2, lagoonShoreBand: -1 },
   /**
    * The colour the screen is cleared to before a frame, as a share of the sky's at the horizon: between the sky's and
-   * the sea's (main.ts says where it can show). The water has it too wherever the land is sure to cover it.
+   * the sea's (core/onto-the-screen.ts says where it can show). The water has it too wherever the land is sure to cover it.
    */
   clearedToOfHorizon: 0.65,
   /**
@@ -99,7 +99,7 @@ export const waterConfig = {
   /**
    * White horses begin at this wind, and from it on the sea's shader is built with them, and on a
    * plain day without the night, a calm and a wake. (No lower than GLASSY_BELOW_WIND in
-   * water.frag.glsl, or the sun's image on glassy water would go at once.)
+   * water-colour/mirrored-sun-and-moon.glsl, or the sun's image on glassy water would go at once.)
    */
   whiteHorsesFromWind: 0.55,
 
@@ -262,12 +262,12 @@ export const waterConfig = {
 
   lagoonShoreBand: {
     /**
-     * A piece is drawn only while the eye is within this distance of its bounds. water.frag.glsl
+     * A piece is drawn only while the eye is within this distance of its bounds. water-colour/lagoon.glsl
      * leaves the gap for the band in the flat sea within the same distance: change them together.
      */
     shownWithin: 150,
     /**
-     * The rows: closest near the edge, where the waves stand up and break. water.frag.glsl and
+     * The rows: closest near the edge, where the waves stand up and break. water-colour/lagoon.glsl and
      * lagoon-shore-band.vert.glsl expect the band to reach from 2.5 m up the beach to 13 m out.
      */
     rows: {

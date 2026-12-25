@@ -99,6 +99,8 @@ interface Window {
   /** Read once as the page loads: no automatic quality steps; the width of the cloud pictures. */
   __isAutomaticQualityOff?: boolean;
   __cloudPictureWidth?: number;
+  /** And: the program makes all there is at once, and keeps its copy of what it sends the graphics card. */
+  __holdsEverything?: boolean;
   /** Added by the tests (scene-page.ts): the only thing that makes time pass in the page. */
   __runFrames(count: number, millisecondsEach: number): void;
   /** Added by the tests (sound.spec.ts): the page's sound, to be rendered and not played. */

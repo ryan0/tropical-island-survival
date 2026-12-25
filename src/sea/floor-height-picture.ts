@@ -1,15 +1,13 @@
 import {
-  ClampToEdgeWrapping,
-  HalfFloatType,
-  LinearFilter,
   RedFormat,
   RGFormat,
-  WebGLRenderTarget,
   type PixelFormat,
   type WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three';
 import { glslFloat } from '../shaders/defines';
-import { canDrawHalfFloats, drawPictureOnce } from '../shaders/picture-drawn-once';
+import { canDrawHalfFloats, halfFloatTarget } from '../shaders/half-float-pictures';
+import { drawPictureOnce } from '../shaders/picture-drawn-once';
 import bakeShader from './floor-height-picture.frag.glsl';
 import { seaConfig } from './sea-config';
 
@@ -24,19 +22,9 @@ import { seaConfig } from './sea-config';
 
 const config = seaConfig.floorHeightPicture;
 
-/** A picture of that size, not yet drawn: half floats, smoothly filtered and without mipmaps (so that it may be read inside a branch: docs/DEVICE_NOTES.md). */
+/** A picture of that size, not yet drawn. */
 export function newFloorPicture(format: PixelFormat): WebGLRenderTarget {
-  const picture = new WebGLRenderTarget(config.size, config.size, {
-    format,
-    type: HalfFloatType,
-    minFilter: LinearFilter,
-    magFilter: LinearFilter,
-    wrapS: ClampToEdgeWrapping,
-    wrapT: ClampToEdgeWrapping,
-    generateMipmaps: false,
-    depthBuffer: false,
-    stencilBuffer: false,
-  });
+  const picture = halfFloatTarget(config.size, config.size, { format });
   // (three.js 0.128 does not know by itself what the card calls two half floats)
   if (format === RGFormat) picture.texture.internalFormat = 'RG16F';
   return picture;

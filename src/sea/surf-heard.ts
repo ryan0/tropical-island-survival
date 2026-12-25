@@ -1,8 +1,10 @@
 import type { Camera } from 'three';
 import { seaConfig } from './sea-config';
 import { surfHeardConfig } from './surf-heard-config';
+import type { IslandShape } from '../world/island-shape';
 import type { WaveModel } from './wave-model';
 import { lengthOfSides } from '../core/maths';
+import type { Moment } from '../core/moment';
 
 /** What is heard of the breaking waves where the player is, each part from 0 to 1. */
 export interface SurfHeard {
@@ -19,22 +21,12 @@ interface SurfHeardDependencies {
   /** A stream of its own, for the spots it listens at. */
   random: () => number;
   waves: WaveModel;
-  /** How far from the centre the ocean's shoreline lies in a direction. */
-  islandRadius: (direction: number) => number;
-  /** Metres out from the shoreline of a line laid so far out where the reef is at its widest. */
-  offshoreOfReef: (outsideShore: number, direction: number) => number;
+  island: Pick<IslandShape, 'radius' | 'reefFromCentre'>;
   hear: (surf: Readonly<SurfHeard>) => void;
 }
 
-interface HeardFrame {
-  time: number;
-  dt: number;
-  isCameraUnderWater: boolean;
-  isSeaDrained: boolean;
-}
-
 export interface SurfHeardSystem {
-  update: (frame: HeardFrame) => void;
+  update: (moment: Pick<Moment, 'time' | 'dt' | 'isCameraUnderWater' | 'isSeaDrained'>) => void;
 }
 
 const config = surfHeardConfig;
@@ -47,7 +39,7 @@ const carriedOver = (metres: number, halvedAt: number): number => halvedAt / (ha
  * their sound reaches him (audio.ts makes the sound).
  */
 export function createSurfHeard(dependencies: SurfHeardDependencies): SurfHeardSystem {
-  const { camera, random, waves, islandRadius, offshoreOfReef, hear } = dependencies;
+  const { camera, random, waves, island, hear } = dependencies;
   const heard: SurfHeard = { thump: 0, roar: 0, hiss: 0 };
   const now: SurfHeard = { thump: 0, roar: 0, hiss: 0 };
 
@@ -55,14 +47,15 @@ export function createSurfHeard(dependencies: SurfHeardDependencies): SurfHeardS
     const { spots, alongEachWay, fromLine } = config.breaks[where];
     const { x, y, z } = camera.position;
     const cameraDirection = Math.atan2(z, x);
-    const alongInRadians = alongEachWay / islandRadius(cameraDirection);
+    const alongInRadians = alongEachWay / island.radius(cameraDirection);
     const line = where === 'reef' ? seaConfig.reefBreak : seaConfig.shoreBreak;
     for (let i = 0; i < spots; i++) {
       const direction = cameraDirection + (2 * random() - 1) * alongInRadians;
       const outsideShore = line + fromLine[0] + random() * (fromLine[1] - fromLine[0]);
       const fromCentre =
-        islandRadius(direction) +
-        (where === 'reef' ? offshoreOfReef(outsideShore, direction) : outsideShore);
+        where === 'reef'
+          ? island.reefFromCentre(outsideShore, direction)
+          : island.radius(direction) + outsideShore;
       const spotX = Math.cos(direction) * fromCentre;
       const spotZ = Math.sin(direction) * fromCentre;
       if (!waves.breaksAt(spotX, spotZ, time)) continue;

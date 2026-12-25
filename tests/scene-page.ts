@@ -55,15 +55,27 @@ function collectProblems(page: Page): string[] {
   return problems;
 }
 
-export async function openScenePage(context: BrowserContext, file: string): Promise<ScenePage> {
+/**
+ * Opens a build of the page. With `holdsEverything` its program makes all there is at once and keeps the
+ * pictures and shapes it has sent to the graphics card, for a test that reads them (let-go-once-sent.ts).
+ */
+export async function openScenePage(
+  context: BrowserContext,
+  file: string,
+  holdsEverything = false,
+): Promise<ScenePage> {
   const page = await context.newPage();
   const problems = collectProblems(page);
 
   await page.addInitScript(installSteppedClock);
-  await page.addInitScript((cloudPictureWidth) => {
-    window.__isAutomaticQualityOff = true;
-    window.__cloudPictureWidth = cloudPictureWidth;
-  }, CLOUD_PICTURE_WIDTH);
+  await page.addInitScript(
+    ([cloudPictureWidth, holdsEverything]) => {
+      window.__isAutomaticQualityOff = true;
+      window.__cloudPictureWidth = cloudPictureWidth;
+      window.__holdsEverything = holdsEverything;
+    },
+    [CLOUD_PICTURE_WIDTH, holdsEverything] as const,
+  );
 
   await page.goto(pathToFileURL(file).href);
   // The page reads some pictures before it builds the island (src/world/plants/photographs.ts),

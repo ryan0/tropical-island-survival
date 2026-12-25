@@ -100,6 +100,7 @@ export async function takeSteps(
         build: step.build,
         label: island.build,
         milliseconds: island.millisecondsToOpen,
+        start: island.start,
       });
       run.device ??= describeDevice(island.gl);
       island.goTo(placeNamed(run.steps[0].place), FIRST_MOMENT - SECONDS_TO_WARM);

@@ -10,7 +10,7 @@ import type { Moment, ReferenceView } from '../../tests/reference-views.ts';
 import { openScenePage, showMoment, takePicture, type ScenePage } from '../../tests/scene-page.ts';
 
 /** As the tests draw: by a program, which any machine can run and which always draws the same. */
-const BY_SOFTWARE = playwrightConfig.use?.launchOptions;
+export const BY_SOFTWARE = playwrightConfig.use?.launchOptions;
 
 /** This machine's own graphics card, which the test browser reaches too, asked rightly. */
 export const ON_THE_CARD: LaunchOptions = {
@@ -45,15 +45,16 @@ export interface OpenIsland extends ScenePage {
   close: () => Promise<void>;
 }
 
-/** Opens a build of the island, in a browser of its own. */
+/** Opens a build of the island, in a browser of its own. (`holdsEverything`: tests/scene-page.ts.) */
 export async function openIsland(
   file: string,
   size: Size,
   launchOptions: LaunchOptions | undefined = BY_SOFTWARE,
+  holdsEverything = false,
 ): Promise<OpenIsland> {
   const browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({ viewport: size });
-  const { page, problems } = await openScenePage(context, path.resolve(file));
+  const { page, problems } = await openScenePage(context, path.resolve(file), holdsEverything);
   return {
     page,
     problems,

@@ -9,7 +9,7 @@ import { waterConfig } from './water-config';
 
 // The biggest things standing in the surf, round each of which the water's shader draws foam. None of them moves: so how
 // near each spot of the sea is to the edge of one is worked out once, and lies beside the ground's height in the picture
-// that the shader reads for every dot anyway (water.frag.glsl, foamRoundObstacles). (It was once given the things
+// that the shader reads for every dot anyway (foamRoundObstacles in water-colour/functions/reading-pictures.glsl). (It was once given the things
 // themselves, and every dot of water near the beach asked how far off they were: 3% of the frame, looking out from there.)
 
 const { drawnRound, foamReach, foamReachByRadius } = waterConfig.surfObstacles;

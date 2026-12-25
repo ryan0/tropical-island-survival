@@ -465,6 +465,22 @@ ocean's beach out, and from the break back over the lagoon. The shore's own stri
 On this machine's card, at twice the phone's dots each way, a frame without that strip is 11% cheaper from the beach looking out and 2% cheaper from
 the break looking back: part of it, then, and not all.
 
+## New on 25 December 2026, in the evening: made faster, and nothing of it read on the phone
+
+**First, by one tap:** `npm run dev:phone`, scan the second code, press the first button and leave the phone alone. It plays the last
+merged build and this one in turns at five places and says which is quicker and by how much, give or take. Then `say who holds the
+frame` (three minutes): how much of a frame is dots, corners, draws and the program. (`tools/phone/README.md`; from the preview on
+GitHub's pages the same page stands beside the build.) **Ask who holds the frame before anything else is tried for speed.**
+
+What was changed for the phone's sake, and what the desktop's card said of it, is in `DECISIONS.md`, 270 to 279. What only the phone can say:
+
+- The picture's contrast is given in the shaders and not by the browser. The panel's `the browser's filter over it all` puts the old way back.
+- What stands whole is drawn without `discard`, and half as much goes from corner to dot. The panel's `solid things first` draws
+  in another order.
+- The crest's state is drawn a frame ahead, and what is drawn into changes 7 times a frame and not 11.
+- The page holds 337 MB where it held 531 (on the desktop). Whether the phone keeps the page alive longer beside other tabs.
+- Whether its browser gives a lost context back: the page opens itself afresh only then.
+
 ## New on 25 December 2026, by day: the sea's surface, and not yet on the phone
 
 - **The lagoon is a mesh now, moved by the chop** (`src/sea/lagoon-mesh.ts`), where it was a flat sheet. From its shore a frame draws 426 thousand triangles for 378, in 418 draws for 353; swimming in its west 238 for 210, in 220 for 186. This desktop's card takes 2% longer from the shore, 7% swimming and 8% at the inlet, and the same on the

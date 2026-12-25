@@ -33,8 +33,19 @@ export const createTurning = (
   goesOfCloseUp: InstancedBufferAttribute | null,
 ): Turning => ({ takes, standsAs: FULL, turnsInto: FULL, done: 0, goesOfCloseUp });
 
+/** Where a square lies, and how far off it is shown. */
+export interface SquarePlaced {
+  middle: Vector3;
+  radius: number;
+  /** The square by which it comes and goes: itself, or a wider one it shares with others. */
+  goesBy: { middle: Vector3; radius: number };
+  /** 0: however far. */
+  shownWithin: number;
+  shareFromAboveSea: number;
+}
+
 /** One square: its shapes, and the distances each is for. */
-export interface Square {
+export interface Square extends SquarePlaced {
   full: InstancedMesh;
   simpler: InstancedMesh | null;
   closeUp: InstancedMesh | null;
@@ -48,16 +59,9 @@ export interface Square {
   closeUpWithin: number;
   /** For a square whose shapes change places by time: which it stands in, and which it is turning into. */
   turning: Turning | null;
-  middle: Vector3;
-  radius: number;
-  /** The square by which it comes and goes: itself, or a wider one it shares with others. */
-  goesBy: { middle: Vector3; radius: number };
   simplerBeyond: number;
   fartherBeyond: number;
-  /** 0: however far. */
-  shownWithin: number;
   shownBeyond: number;
-  shareFromAboveSea: number;
   /**
    * For a square whose simpler shape casts its shadows: whether that shape is there for the
    * shadows alone, and draws nothing on the screen (the full shape is on it).
@@ -73,6 +77,12 @@ interface Watched extends Square {
   staysUntil: number;
 }
 
+/** A square whose meshes are not made yet: the eye has not been near enough to see it. */
+interface NotYetMade extends SquarePlaced {
+  make: () => Square;
+  staysUntil: number;
+}
+
 /**
  * The squares of one stretch of ground that are shown to one distance, whatever their kinds. A block
  * none of whose squares is near enough to be shown is passed over as one, by three.js as by us.
@@ -83,6 +93,7 @@ interface Block {
   /** Further from its middle than this, none of its squares is shown. */
   reach: number;
   squares: Watched[];
+  notYetMade: NotYetMade[];
   staysUntil: number;
 }
 
@@ -91,6 +102,8 @@ export interface SquaresShown {
   groupFor(middle: Vector3, shownWithin: number): Group;
   /** Has a square, whose meshes are in the group for it, shown by the eye's distance from now on. */
   add(square: Square): void;
+  /** The same for one whose meshes are made, by `make`, only when the eye first comes near enough to see it. */
+  addLater(placed: SquarePlaced, make: () => Square): void;
   /**
    * Once a frame. `areShadowsDue`: whether the frame draws the shadows, for which what casts them
    * with its simpler shape has that brought out. `seconds`: since the frame before.
@@ -155,6 +168,7 @@ export function createSquaresShown(squares: Group): SquaresShown {
       middle: new Vector3((across + 0.5) * BLOCK_SIZE, 0, (down + 0.5) * BLOCK_SIZE),
       reach: 0,
       squares: [],
+      notYetMade: [],
       staysUntil: AT_EVERY_FRAME,
     };
     blocks.set(key, block);
@@ -330,6 +344,28 @@ export function createSquaresShown(squares: Group): SquaresShown {
     return Math.min(staysInSight, staysInTurnFor(distance), stays);
   }
 
+  /** Makes those of a block's squares that the eye has come near enough to see; gives how far it may go before there may be more. */
+  function makeThoseNear(block: Block, eye: Vector3): number {
+    let staysUntil = Infinity;
+    for (let i = block.notYetMade.length - 1; i >= 0; i--) {
+      const square = block.notYetMade[i];
+      if (gone > square.staysUntil) {
+        const { goesBy, shownWithin } = square;
+        const beyondSight = eye.distanceTo(goesBy.middle) - goesBy.radius - shownWithin;
+        if (beyondSight < 0) {
+          block.squares.push(asYetUnseen(square.make()));
+          // (their order is nothing: the last takes its place)
+          block.notYetMade[i] = block.notYetMade[block.notYetMade.length - 1];
+          block.notYetMade.pop();
+          continue;
+        }
+        square.staysUntil = gone + beyondSight - TO_SPARE;
+      }
+      staysUntil = Math.min(staysUntil, square.staysUntil);
+    }
+    return staysUntil;
+  }
+
   function updateBlock(block: Block, eye: Vector3, areShadowsDue: boolean, seconds: number): void {
     const fromReach = eye.distanceTo(block.middle) - block.reach;
     const isNear = fromReach < 0;
@@ -341,6 +377,7 @@ export function createSquaresShown(squares: Group): SquaresShown {
     if (!isNear) return;
 
     const changesBefore = changesOfShown;
+    block.staysUntil = Math.min(block.staysUntil, makeThoseNear(block, eye));
     for (const square of block.squares) {
       if (gone > square.staysUntil) {
         const stays = lookAt(square, eye, areShadowsDue, seconds);
@@ -366,20 +403,32 @@ export function createSquaresShown(squares: Group): SquaresShown {
   const castsWithSimpler = ({ simplerOnlyCasts }: Watched) => simplerOnlyCasts !== null;
   const changesByTime = ({ turning }: Watched) => turning !== null;
 
+  function asYetUnseen(square: Square): Watched {
+    // (a new mesh is shown until it is told otherwise)
+    square.full.visible = false;
+    return { ...square, isInSight: false, staysUntil: AT_EVERY_FRAME };
+  }
+
+  /** The block a square belongs to, which reaches from now on as far as the square is shown. */
+  function blockReaching({ middle, goesBy, shownWithin }: SquarePlaced): Block {
+    const block = blockAt(middle, shownWithin);
+    const shownTo = shownWithin === 0 ? Infinity : shownWithin;
+    block.reach = Math.max(
+      block.reach,
+      block.middle.distanceTo(goesBy.middle) + goesBy.radius + shownTo,
+    );
+    return block;
+  }
+
   return {
     groupFor: (middle, shownWithin) => blockAt(middle, shownWithin).group,
 
     add(square) {
-      const { middle, shownWithin, goesBy } = square;
-      // (a new mesh is shown until it is told otherwise)
-      square.full.visible = false;
-      const block = blockAt(middle, shownWithin);
-      block.squares.push({ ...square, isInSight: false, staysUntil: AT_EVERY_FRAME });
-      const shownTo = shownWithin === 0 ? Infinity : shownWithin;
-      block.reach = Math.max(
-        block.reach,
-        block.middle.distanceTo(goesBy.middle) + goesBy.radius + shownTo,
-      );
+      blockReaching(square).squares.push(asYetUnseen(square));
+    },
+
+    addLater(placed, make) {
+      blockReaching(placed).notYetMade.push({ ...placed, make, staysUntil: AT_EVERY_FRAME });
     },
 
     update(eye, areShadowsDue, seconds) {

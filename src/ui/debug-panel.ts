@@ -94,38 +94,44 @@ export function createDebugPanel(
   describe: () => string[],
   sections: DebugSection[],
 ): DebugPanel {
-  // (A folded section's own element is made when the panel is first opened: till then there is
-  // nothing to show or hide.)
-  const folded = sections.filter((section) => section.shownBy !== undefined);
-  const elementOfFolded = new Map<DebugSection, HTMLElement>();
-  const unfolding: DebugSwitch[] = folded.map((section) => ({
-    label: section.shownBy ?? '',
-    set(on) {
-      const element = elementOfFolded.get(section);
-      if (element !== undefined) element.hidden = !on;
-    },
-  }));
-  const switches = [...sections.flatMap((section) => section.switches ?? []), ...unfolding];
+  // A folded section's switch shows and hides its element, which is made when the panel is first opened.
+  const foldedElements = new Map<DebugSection, HTMLElement>();
+  const unfoldingSwitches = new Map<DebugSection, DebugSwitch>();
+  for (const section of sections) {
+    if (section.shownBy === undefined) continue;
+    unfoldingSwitches.set(section, {
+      label: section.shownBy,
+      set(on) {
+        const element = foldedElements.get(section);
+        if (element !== undefined) element.hidden = !on;
+      },
+    });
+  }
+  const switches = [
+    ...sections.flatMap((section) => section.switches ?? []),
+    ...unfoldingSwitches.values(),
+  ];
   const report = document.createElement('div');
   report.className = 'debug-report';
-  // Whether each switch is on, for those that do not say so themselves.
-  const switchedOn = switches.map(() => false);
-  let switchButtons: HTMLButtonElement[] = [];
+  /** Those that are on, of the switches that do not say so themselves. */
+  const switchedOn = new Set<DebugSwitch>();
+  const switchButtons = new Map<DebugSwitch, HTMLButtonElement>();
   let panel: HTMLElement | null = null;
   let reporting: number | undefined;
 
-  function isOn(index: number): boolean {
-    return switches[index].isOn?.() ?? switchedOn[index];
+  function isOn(one: DebugSwitch): boolean {
+    return one.isOn?.() ?? switchedOn.has(one);
   }
 
   function showWhichAreOn(): void {
-    switchButtons.forEach((element, index) => element.classList.toggle('on', isOn(index)));
+    for (const [one, element] of switchButtons) element.classList.toggle('on', isOn(one));
   }
 
-  function flip(index: number): void {
-    const on = !isOn(index);
-    switchedOn[index] = on;
-    switches[index].set(on);
+  function flip(one: DebugSwitch): void {
+    const on = !isOn(one);
+    if (on) switchedOn.add(one);
+    else switchedOn.delete(one);
+    one.set(on);
     showWhichAreOn();
   }
 
@@ -134,38 +140,48 @@ export function createDebugPanel(
     showWhichAreOn();
   }
 
+  function switchButton(one: DebugSwitch): HTMLButtonElement {
+    const label = one.key === undefined ? one.label : `${one.label} (${one.key.toUpperCase()})`;
+    const element = button('debug-switch', label, () => {
+      flip(one);
+    });
+    switchButtons.set(one, element);
+    return element;
+  }
+
+  function fill(element: HTMLElement, section: DebugSection): void {
+    if (section.heading !== undefined) {
+      const heading = document.createElement('div');
+      heading.className = 'debug-heading';
+      heading.textContent = section.heading;
+      element.append(heading);
+    }
+    // (a section's buttons come before its switches: the one that records the frames is used
+    // with each of the switches under it)
+    for (const { label, run } of section.actions ?? []) {
+      element.append(button('debug-switch', label, run));
+    }
+    for (const one of section.switches ?? []) element.append(switchButton(one));
+    for (const one of section.sliders ?? []) element.append(slider(one));
+  }
+
   function build(): HTMLElement {
     const element = document.createElement('div');
     element.className = 'debug-panel';
-    switchButtons = switches.map(({ label, key }, index) =>
-      button('debug-switch', key === undefined ? label : `${label} (${key.toUpperCase()})`, () => {
-        flip(index);
-      }),
-    );
     element.append(report);
     sections.forEach((section, place) => {
-      // (a folded section is a block of its own, which its switch shows and hides)
-      const into = section.shownBy === undefined ? element : document.createElement('div');
-      if (into !== element) {
-        into.hidden = !isOn(switches.indexOf(unfolding[folded.indexOf(section)]));
-        elementOfFolded.set(section, into);
-        element.append(into);
+      const unfolds = unfoldingSwitches.get(section);
+      if (unfolds === undefined) {
+        fill(element, section);
+      } else {
+        const block = document.createElement('div');
+        block.hidden = !isOn(unfolds);
+        fill(block, section);
+        foldedElements.set(section, block);
+        element.append(block);
       }
-      if (section.heading !== undefined) {
-        const heading = document.createElement('div');
-        heading.className = 'debug-heading';
-        heading.textContent = section.heading;
-        into.append(heading);
-      }
-      // (a section's buttons come before its switches: the one that records the frames is used
-      // with each of the switches under it)
-      for (const { label, run } of section.actions ?? []) {
-        into.append(button('debug-switch', label, run));
-      }
-      for (const one of section.switches ?? []) into.append(switchButtons[switches.indexOf(one)]);
-      for (const one of section.sliders ?? []) into.append(slider(one));
       if (place === 0) {
-        for (const one of unfolding) element.append(switchButtons[switches.indexOf(one)]);
+        for (const one of unfoldingSwitches.values()) element.append(switchButton(one));
       }
     });
     return element;
@@ -173,8 +189,8 @@ export function createDebugPanel(
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-    const index = switches.findIndex(({ key }) => key === event.key.toLowerCase());
-    if (index >= 0) flip(index);
+    const pressed = switches.find(({ key }) => key === event.key.toLowerCase());
+    if (pressed !== undefined) flip(pressed);
   });
 
   return {
@@ -195,7 +211,7 @@ export function createDebugPanel(
       return panel !== null && !panel.hidden;
     },
     get switchesOn() {
-      return switches.filter((_, index) => isOn(index)).map(({ label }) => label);
+      return switches.filter(isOn).map(({ label }) => label);
     },
   };
 }

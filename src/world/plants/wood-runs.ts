@@ -1,0 +1,356 @@
+import { GOLDEN_ANGLE, smoothstep, type Triple } from '../../core/maths';
+import { distanceBetween, mixed } from '../../core/triples';
+import type { Bough } from './boughs';
+import { acrossIt, barkWhere, lieOfTheBark, type LieOfTheBark } from './lie-of-the-bark';
+import { createPlantShape, type PlantModel, type PlantShape } from './plant-shape';
+import type { DrawnIn } from './plant-stems';
+import type { Ridges, RidgesOfAStem } from './trunk-ridges';
+import {
+  alongACurve,
+  fewerRings,
+  headingsAlong,
+  LENGTHS_TO_A_STRETCH_AT_MOST,
+  type Rings,
+} from './wood-along-a-curve';
+import { createWoodJoins, type JoinedRun } from './wood-joins';
+
+// Runs of wood: curved tubes that wear a bark of their own picture. Trunks, limbs and roots are laid
+// of them (tree-frames.ts, pisonia-wood.ts, pandanus-wood.ts), each run in every shape its tree has.
+
+/** A trunk's ridges along a run (trunk-ridges.ts). */
+export interface Flutes extends Ridges {
+  /** How far they stand out at each of the run's points, as a share of the trunk's thickness there. */
+  by: readonly number[];
+  /**
+   * For a stem that stands in a clump: the way out of the clump from it, level (x and z), and
+   * the share of their reach its ridges keep the other way, where its neighbours stand.
+   */
+  facesOut?: { x: number; z: number; least: number };
+}
+
+/** A run of wood, as it is told of. */
+interface RunOfWood {
+  /** It goes through these, as thick at each as `radii` says. */
+  points: readonly Triple[];
+  radii: readonly number[];
+  sides: number;
+  /** Its bark's picture goes so many times round it. */
+  barkRound: number;
+  /** What it springs from: nothing, for a trunk or a root. */
+  leaves?: WoodItLeaves;
+  /** For thin wood seen only from near (a root): fewer lengths to a stretch, and none of it from afar. */
+  thin?: { lengthsAtMost: number };
+  /** For a trunk's foot: its ridges. */
+  flutes?: Flutes;
+  /** The bough it is, or is part of, which the wind turns about its joint: none for a trunk. */
+  bough?: Bough;
+}
+
+interface WoodRuns {
+  wood: PlantShape;
+  /** The wood with its runs in it, each joined to those it meets: asked for when all are told of. */
+  model: () => PlantModel;
+  /** Tells of a run. Gives how its bark lies, for what springs from it. */
+  run: (run: RunOfWood) => LieOfTheBark;
+}
+
+/**
+ * The wood a run springs from: the way that wood runs there, which is the way the run's first
+ * ring faces (its own stood a ledge out of the fork's far side), and that wood's bark, which the
+ * run wears on from the place where it begins, if it goes as many times round. (Limbs begun as
+ * thick as their trunk and each in bark of its own met it in a level line right round the tree at
+ * eye height, "a hard horizontal seam where two barks meet".)
+ */
+export interface WoodItLeaves {
+  runs: Triple;
+  bark: LieOfTheBark;
+  /** Where on that wood it begins, counted in that wood's points. */
+  at: number;
+}
+
+// Wood is stained dark where it stands in the ground, to this much of its light, and lightens
+// to its own over so many metres above it: no tree's foot met the ground with any darkening,
+// and each "sat on the litter".
+const AT_THE_GROUND = 0.64;
+const STAINED_UP_TO = 0.55;
+const stainedAt = (height: number): number => {
+  const up = Math.min(1, Math.max(0, height / STAINED_UP_TO));
+  return AT_THE_GROUND + (1 - AT_THE_GROUND) * up * up * (3 - 2 * up);
+};
+
+// A trunk whose foot is roots has so many corners to each of them, at arm's length and from
+// further off: a root is a hand's breadth wide and a pace long. (With fourteen corners round a
+// foot of five or six ridges, a ridge was two faces and a point, "flat and faceted, with
+// pointed corners at the hem", a dark wedge on the sand.)
+const CORNERS_TO_A_RIDGE = { atArmsLength: 12, afar: 5 };
+
+// (And where it bends, one for so much of its turning (radians), up to so many: with three to a
+// stretch, a trunk that leans one way and then the other did so at three corners, which show as
+// corners against the sky. A limb, thinner and further up, is spared a few of them.)
+const A_LENGTH_TURNS_BY = { atArmsLength: 0.065, ofALimbThere: 0.075, afar: 0.11 };
+
+/**
+ * And at arm's length, of a tree with a shape for that, so many at the least: a limb of six
+ * sides, begun inside a round trunk, left a ledge of the trunk over each of its flats. And more
+ * if it is so thick (m): that is a limb its trunk forks into, at an eye's height.
+ */
+const SIDES_AT_ARMS_LENGTH = { atLeast: 10, thick: 0.15, ofAThickOne: 16 };
+/** A trunk whose foot is roots has so many above them there, where it is round. */
+const SIDES_ABOVE_ITS_ROOTS_AT_ARMS_LENGTH = 24;
+/** The round trunk begins inside the top of its rooted foot, this much thinner, so that no two skins lie in one place. */
+const BEGINS_INSIDE_ITS_FOOT = 0.985;
+/**
+ * A limb is lit as it leans itself only after so many of its thicknesses. (At once, it was brown
+ * from the ground's light down to a level line, and the trunk under it, which leans the other
+ * way, grey from the sky's.)
+ */
+const LIT_ITS_OWN_WAY_AFTER = 4;
+/** In the simpler shape, for twenty paces off and more, a run of wood has this share of its sides, and never fewer than so many. */
+const SIDES_FROM_AFAR = { share: 0.55, atLeast: 4 };
+/** And in the shape for the furthest, seen from across the water, so many whatever it has. */
+const SIDES_FURTHEST_OFF = { trunk: 5, limb: 3 };
+
+/** A run as one of the wood's shapes has it: its rings, and how many corners are round each. */
+interface Laying {
+  rings: Rings;
+  flutes: Flutes | undefined;
+  sides: number;
+  aboveItsRoots: number;
+  drawnIn: DrawnIn;
+  /** The run it is, for its joins to others: none in a shape whose runs are not joined. */
+  joined: JoinedRun | undefined;
+}
+
+/** A trunk's ridges along one of a run's lengths, the one that begins at the ring `at`. */
+function ridgesOfALength(
+  { by, facesOut, ...flutes }: Flutes,
+  { points, radii }: Rings,
+  at: number,
+  beginsRound: number,
+): RidgesOfAStem {
+  return {
+    ...flutes,
+    atFoot: by[at] ?? 0,
+    atTop: by[at + 1] ?? 0,
+    // (a level ring's corner at an angle round it looks that angle less the run's own turn, from
+    // +x towards +z)
+    faces: facesOut && {
+      round: Math.atan2(facesOut.z, facesOut.x) + beginsRound,
+      least: facesOut.least,
+    },
+    before:
+      at === 0
+        ? undefined
+        : {
+            radius: radii[at - 1],
+            by: by[at - 1] ?? 0,
+            away: distanceBetween(points[at - 1], points[at]),
+          },
+    after:
+      at + 2 >= points.length
+        ? undefined
+        : {
+            radius: radii[at + 2],
+            by: by[at + 2] ?? 0,
+            away: distanceBetween(points[at + 1], points[at + 2]),
+          },
+  };
+}
+
+/**
+ * A shape of wood built of runs, each run's bark beginning where the last's left off, so that no
+ * two wear the same stretch.
+ *
+ * `hasFinerFoot` is for a tree whose foot is roots that run out (`narrows` in its trunk's
+ * ridges): the wood has a shape for the trees at arm's length, the same but for more corners to
+ * a root, and from further off a root has as few as any ridge. (With the many in every tree
+ * shown as itself, the feet were a fiftieth more triangles in a frame among the trees.)
+ */
+export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodRuns {
+  // (it has no leaves to place: its stream of random numbers is never drawn from)
+  const wood = createPlantShape(() => 0.5, {
+    inLeafAtlas: false,
+    hasCloseUp: hasFinerFoot,
+    hasFarther: true,
+  });
+  let along = 0;
+  // Every run is told of before any is laid: a trunk's skin turns towards limbs laid after it.
+  const joins = createWoodJoins();
+  const runOfBark = new Map<LieOfTheBark, JoinedRun>();
+  const layings: { bough: Bough | null; layIt: () => void }[] = [];
+  /** Lays a run into some of the wood's shapes. */
+  const lay = (
+    { barkRound, leaves }: RunOfWood,
+    bark: LieOfTheBark,
+    // (where each run's picture begins round it is a way of its own, by where its bark begins:
+    // a pandanus's roots were all "the same board, with the same rows of dark dots")
+    beginsRound: number,
+    { rings, flutes, sides, aboveItsRoots, drawnIn, joined }: Laying,
+  ): void => {
+    const { points, radii, liesAt } = rings;
+    const runsAt = headingsAlong(points, leaves?.runs, flutes !== undefined);
+    const barkAt = runsAt.map((runs, at) => barkWhere(bark, liesAt[at], runs));
+    const litAs = runsAt.map((runs, at): Triple => {
+      const gone = (barkAt[at].taken - barkAt[0].taken) * metresAlong;
+      const itsOwn = smoothstep(0, LIT_ITS_OWN_WAY_AFTER * radii[0], gone);
+      return mixed(bark.litAtFirstAs, runs, itsOwn);
+    });
+    const litAt = ([, height]: Triple) => 1 - (1 - stainedAt(height)) * (flutes?.darkened ?? 1);
+    // (a trunk is round from the first of its lengths that has no ridge at either end)
+    const ridgedBy = (at: number) => flutes?.by[at] ?? 0;
+    const roundFrom =
+      flutes === undefined || aboveItsRoots >= sides
+        ? points.length
+        : points.findIndex((_, at) => at > 0 && ridgedBy(at) === 0 && ridgedBy(at + 1) === 0);
+    const addLength = (at: number, itsSides: number, thinner: number): void => {
+      const [from, to] = [points[at], points[at + 1]];
+      wood.addStem({
+        from,
+        to,
+        fromRadius: radii[at] * thinner,
+        toRadius: radii[at + 1],
+        bark: { atFoot: barkAt[at].taken, atTop: barkAt[at + 1].taken },
+        barkRound,
+        sides: itsSides,
+        join: joined && joins.of(joined, from, to, Math.max(radii[at], radii[at + 1])),
+        lit: { atFoot: litAt(from), atTop: litAt(to) },
+        runs: {
+          atFoot: runsAt[at],
+          atTop: runsAt[at + 1],
+          litAs: { atFoot: litAs[at], atTop: litAs[at + 1] },
+          across: { atFoot: barkAt[at].across, atTop: barkAt[at + 1].across },
+        },
+        flutes: flutes && ridgesOfALength(flutes, rings, at, beginsRound),
+        drawnIn,
+      });
+    };
+    for (let at = 0; at + 1 < points.length; at++) {
+      if (at <= roundFrom) addLength(at, sides, 1);
+      if (at >= roundFrom) {
+        addLength(at, aboveItsRoots, at === roundFrom ? BEGINS_INSIDE_ITS_FOOT : 1);
+      }
+    }
+  };
+  return {
+    wood,
+    model() {
+      for (const { bough, layIt } of layings) {
+        wood.turnWith(bough);
+        layIt();
+      }
+      return wood.model();
+    },
+    run(run) {
+      const { points, radii, sides, barkRound, leaves, thin, flutes, bough } = run;
+      // (a tree with a shape for arm's length has its bends in fewer lengths a few steps off: in as
+      // many, the rounder trunks were 28 thousand triangles more to a frame looking inland)
+      const curveSeen = (aLengthTurnsBy: number): Pick<Laying, 'rings' | 'flutes'> => {
+        const { flutedBy, ...rings } = alongACurve(
+          { points, radii, flutedBy: flutes?.by ?? [], leaves: leaves?.runs },
+          {
+            lengthsAtMost: thin?.lengthsAtMost ?? LENGTHS_TO_A_STRETCH_AT_MOST,
+            aLengthTurnsBy,
+            isKnotty: flutes?.narrows !== undefined,
+          },
+        );
+        return { rings, flutes: flutes && { ...flutes, by: flutedBy } };
+      };
+      const near = curveSeen(
+        flutes === undefined ? A_LENGTH_TURNS_BY.ofALimbThere : A_LENGTH_TURNS_BY.atArmsLength,
+      );
+      const headings = headingsAlong(near.rings.points, leaves?.runs, flutes !== undefined);
+      const beginsRound = along * GOLDEN_ANGLE;
+      const bark = lieOfTheBark(
+        near.rings.points,
+        headings,
+        near.rings.liesAt,
+        leaves === undefined
+          ? { taken: along, across: acrossIt(headings[0], beginsRound), heading: headings[0] }
+          : barkWhere(leaves.bark, leaves.at, headings[0]),
+        metresAlong,
+      );
+      along += bark.taken[bark.taken.length - 1] - bark.taken[0];
+      // (thin wood, a pandanus's many roots, is joined to nothing)
+      const joined =
+        thin === undefined
+          ? joins.add({
+              points: near.rings.points,
+              radii: near.rings.radii,
+              leaves: leaves && runOfBark.get(leaves.bark),
+              bark: { taken: bark.taken, across: bark.across, round: barkRound },
+            })
+          : undefined;
+      if (joined !== undefined) runOfBark.set(bark, joined);
+      const laidLater = (laying: Laying) =>
+        layings.push({
+          bough: bough ?? null,
+          layIt: () => {
+            lay(run, bark, beginsRound, laying);
+          },
+        });
+      // (the simpler shape, for twenty paces off and more, has no corner on every root's crest:
+      // that was six thousand triangles a frame for what is four dots wide. Nor has it every ring
+      // of a foot that is roots: only those more than half the trunk's thickness from the last.)
+      if (thin === undefined) {
+        const kept =
+          flutes?.narrows === undefined ? points.map((_, at) => at) : fewerRings(points, radii);
+        const straight = {
+          rings: {
+            points: kept.map((at) => points[at]),
+            // (a run may have one thickness more than its points: its last, where it closes)
+            radii: [...kept.map((at) => radii[at]), ...radii.slice(points.length)],
+            liesAt: kept,
+          },
+          flutes: flutes && { ...flutes, by: kept.map((at) => flutes.by[at] ?? 0) },
+        };
+        const { atLeast, share } = SIDES_FROM_AFAR;
+        const simpler = Math.min(sides, Math.max(atLeast, Math.round(sides * share)));
+        laidLater({
+          ...straight,
+          sides: simpler,
+          aboveItsRoots: simpler,
+          drawnIn: 'the simpler shape',
+          joined,
+        });
+        const { trunk, limb } = SIDES_FURTHEST_OFF;
+        const furthest = Math.min(sides, flutes === undefined ? limb : trunk);
+        laidLater({
+          ...straight,
+          sides: furthest,
+          aboveItsRoots: furthest,
+          drawnIn: 'the furthest shape',
+          joined: undefined,
+        });
+      }
+      if (!hasFinerFoot) {
+        laidLater({ ...near, sides, aboveItsRoots: sides, drawnIn: 'the nearer shapes', joined });
+        return bark;
+      }
+      // (beyond arm's length a root has a few corners, and its crest still one of them: with
+      // the trunk's own sides, which are no whole number to a ridge, some roots were cut short
+      // and the foot was another foot ten paces on)
+      const roots = flutes?.narrows === undefined ? 0 : flutes.count;
+      laidLater({
+        ...curveSeen(A_LENGTH_TURNS_BY.afar),
+        sides: Math.max(sides, roots * CORNERS_TO_A_RIDGE.afar),
+        aboveItsRoots: sides,
+        drawnIn: 'the full shape',
+        joined,
+      });
+      const { atLeast, thick, ofAThickOne } = SIDES_AT_ARMS_LENGTH;
+      laidLater({
+        ...near,
+        sides: Math.max(
+          sides,
+          atLeast,
+          radii[0] > thick ? ofAThickOne : 0,
+          roots * CORNERS_TO_A_RIDGE.atArmsLength,
+        ),
+        aboveItsRoots: SIDES_ABOVE_ITS_ROOTS_AT_ARMS_LENGTH,
+        drawnIn: 'the close-up',
+        joined,
+      });
+      return bark;
+    },
+  };
+}

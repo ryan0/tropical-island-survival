@@ -29,7 +29,7 @@ const vec2 SMALL_WAVES_CROSS = vec2(0.026, -0.020);
 // it was made fainter, 0.5, when Ryan found the water busy. But what tired him proved to be how the floor moved
 // as he moved, and with no net at all he found no difference; and against the photographs of shallow water
 // over sand ours is the plainer even at 0.8 (tools/look/busyness.ts: 0.9 of their spread of lightness). So it
-// is most of the way back, and far off the ripples now smear it soft: water.frag.glsl.)
+// is most of the way back, and far off the ripples now smear it soft: sea/water-colour/what-is-behind.glsl.)
 const float NET_OF_LIGHT = 0.7;
 const float NET_LEAVES_ALONE = 0.85;
 const float OTHER_NET_COUNTS = 0.55;

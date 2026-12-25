@@ -1,6 +1,7 @@
 import { lengthOfSides } from '../core/maths';
 
-type Place = Readonly<{ x: number; y: number; z: number }>;
+/** Where the player's eye is. */
+export type Eye = Readonly<{ x: number; y: number; z: number }>;
 
 /** No nearer than this is a creature's own way from the eye told: nearer, it has none. */
 const TOO_NEAR_TO_TELL = 0.02;
@@ -10,7 +11,7 @@ const TOO_NEAR_TO_TELL = 0.02;
  * `clearance` (m) where they would touch, and by nothing to be seen a few metres off.
  */
 export function partRoundTheEye(
-  eye: Place,
+  eye: Eye,
   place: { x: number; y: number; z: number },
   clearance: number,
 ): void {

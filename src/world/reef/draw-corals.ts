@@ -94,6 +94,7 @@ export function drawCorals(dependencies: CoralDrawing): void {
         ...inSquares,
         cellSize: coralKinds[kind].nearSide ?? drawing.nearSide,
         shownWithin: nearWithin,
+        isMadeWhenNear: true,
       });
     }
 

@@ -1,16 +1,11 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RGBAFormat,
-  RepeatWrapping,
-} from 'three';
-import { FULL_TURN, lengthOfSides, wrap } from '../core/maths';
+import type { DataTexture } from 'three';
+import { FULL_TURN, lengthOfSides, toByte, wrap } from '../core/maths';
 import type { Random } from '../core/random';
+import { repeatingPicture } from '../shaders/repeating-picture';
 import { seaConfig } from './sea-config';
 
 // The ripples the wind raises, as one small repeating picture that the sea's surface reads at four
-// sizes (water.frag.glsl).
+// sizes (water-colour/functions/reading-ripples.glsl).
 //
 // It is a real sea's: hundreds of trains of waves of every length from a fifth of the picture to a
 // seventieth, each as steep as the next, more of them running with the wind than against it, so that
@@ -147,8 +142,6 @@ function addSlopes(
 const typicalOf = (values: Float32Array) =>
   Math.sqrt(values.reduce((sum, value) => sum + value * value, 0) / DOTS);
 
-const toByte = (value: number) => Math.round(255 * Math.max(0, Math.min(1, value)));
-
 export function createRipplesPicture(random: Random, maxAnisotropy: number): DataTexture {
   const { slopes, slopesLater } = raiseWaves(random);
   const slopeHeld =
@@ -161,15 +154,7 @@ export function createRipplesPicture(random: Random, maxAnisotropy: number): Dat
     pixels[dot * 4 + 3] = toByte(0.5 + (0.5 * slopesLater.imaginary[dot]) / slopeHeld);
   }
 
-  const texture = new DataTexture(pixels, SIZE, SIZE, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
   // (A ripple far off is seen from low down: blurred alike along the view and across it, the sea was a smooth
   // pane from thirty metres out.)
-  texture.anisotropy = Math.min(MOST_ANISOTROPY, maxAnisotropy);
-  texture.needsUpdate = true;
-  return texture;
+  return repeatingPicture(pixels, SIZE, Math.min(MOST_ANISOTROPY, maxAnisotropy));
 }

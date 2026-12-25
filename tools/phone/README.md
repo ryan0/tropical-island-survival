@@ -15,8 +15,12 @@ phone as you play, press a button, and leave it alone until it says it is done:
 - **compare … with …** (about five minutes): the working files, or `dist/` if it was built since they last changed,
   against the last build merged, at four places, in turns. This is the first thing to read. (It is offered
   once `npm run check` or `npm run compare` has built the merged one.)
-- **measure …, place by place** (about four): one build at eight places, and at the first of them the frame
+- **measure …, place by place** (about five): one build at eight places, and at the first of them the frame
   drawn without this and without that.
+- **say who holds the frame** (about three): the same view with less and less asked of the graphics card, so
+  that the results end with how much of a frame is the colouring of dots, how much the corners, and how much the
+  program's own (`src/core/who-holds-the-frame.ts`). The run before does this too; and the debug panel, as played, by
+  its button `record who holds the frame, in turn`.
 - *choose what is measured*: any two builds (the reference build, those in `dist/`, those put in
   `phone-readings/builds/`, or any address), any places, any of the panel's switches one at a time.
 - *play for five minutes first*: a cold phone and a warm one are two phones. The first place is also visited
@@ -70,6 +74,7 @@ cable, and a yes to the question the phone then asks; it says in words which of 
 | `places.ts` | Where it stands and what it can leave out: change these to measure something else |
 | `run.ts`, `take-steps.ts`, `run-in-words.ts` | What a run is, how it is done, how it is told |
 | `island-in-frame.ts`, `frames.ts` | A build opened inside the page, its clock held; the two ways of timing |
+| `watch-the-start.ts` | How long the island took to stand, and what it waited for |
 | `prices.ts`, `card-bench.ts` | What the card charges for single things |
 | `builds.ts`, `readings-server.ts` | Which builds there are to measure; the computer's end |
 | `over-cable.ts`, `phone-on-cable.ts`, `browser-by-wire.ts` | The command for a phone on a cable |

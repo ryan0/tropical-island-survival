@@ -1,4 +1,6 @@
+import { askOnly } from '../../src/core/who-holds-the-frame.ts';
 import type { PlaceToMeasure, Condition } from './places.ts';
+import { watchTheStart, type StartTimes, type WatchedWindow } from './watch-the-start.ts';
 
 // A build of the island opened in a frame of the measuring page, with its clock in our hands: the
 // page asks for its frames through `requestAnimationFrame` and takes the time from
@@ -19,7 +21,7 @@ interface Uniform {
 }
 
 /** As much of the island's page as is asked of it (src/core/test-hooks.ts). */
-interface IslandWindow {
+interface IslandWindow extends WatchedWindow {
   document: Document;
   addEventListener: Window['addEventListener'];
   __clock: HeldClock;
@@ -35,6 +37,7 @@ interface IslandWindow {
     scene: { traverse(visit: (object: { material?: unknown }) => void): void };
     renderer: {
       getContext(): WebGL2RenderingContext;
+      resetState(): void;
       getPixelRatio(): number;
       setPixelRatio(ratio: number): void;
       info: { autoReset: boolean; reset(): void; render: { calls: number; triangles: number } };
@@ -51,6 +54,8 @@ export interface Island {
   readonly gl: WebGL2RenderingContext;
   /** How long the page took from being asked for to its first frame drawn. */
   readonly millisecondsToOpen: number;
+  /** What it waited for meanwhile. */
+  readonly start: StartTimes;
   /** What the page says of itself in its corner: which build it is. */
   readonly build: string;
   readonly isContextLost: boolean;
@@ -119,7 +124,7 @@ async function pageWithOurClock(address: string): Promise<string> {
   const from = head + '<head>'.length;
   return [
     page.slice(0, from),
-    `<base href="${address}"><script>(${takeTheClock.toString()})()</script>`,
+    `<base href="${address}"><script>(${watchTheStart.toString()})();(${takeTheClock.toString()})()</script>`,
     // (the dev server's own script would load the page again whenever a file is saved)
     page.slice(from).replace(/<script type="module" src="\/@vite\/client"><\/script>/, ''),
   ].join('');
@@ -167,6 +172,9 @@ export async function openIsland(frame: HTMLIFrameElement, address: string): Pro
   const gl = renderer.getContext();
   const ownRatio = renderer.getPixelRatio();
   const millisecondsToOpen = performance.now() - askedAt;
+  // (a stretch it stood still for is told of once it is over)
+  await pause(50);
+  const start = { ...page.__start };
 
   let at: PlaceToMeasure | null = null;
   function drawFrame(millisecondsOn: number): number {
@@ -193,10 +201,12 @@ export async function openIsland(frame: HTMLIFrameElement, address: string): Pro
     [...document.querySelectorAll('button')].find(({ textContent }) => textContent === label);
   const style = document.createElement('style');
   document.head.append(style);
+  let askAllAgain: (() => void) | null = null;
 
   return {
     gl,
     millisecondsToOpen,
+    start,
     build: document.querySelector('.build-label')?.textContent ?? 'an unnamed build',
     get isContextLost() {
       return gl.isContextLost();
@@ -231,6 +241,9 @@ export async function openIsland(frame: HTMLIFrameElement, address: string): Pro
 
     set(condition, isOn) {
       style.textContent = isOn ? (condition.style ?? '') : '';
+      askAllAgain?.();
+      askAllAgain =
+        isOn && condition.asksOnly !== undefined ? askOnly(condition.asksOnly, renderer) : null;
       const missing: string[] = [];
       for (const label of condition.switches ?? []) {
         const button = buttonNamed(label);

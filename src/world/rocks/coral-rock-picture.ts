@@ -1,7 +1,7 @@
 import type { DataTexture } from 'three';
 import { createCanvas } from '../../core/canvas';
 import { smoothstep } from '../../core/maths';
-import { repeatingPicture } from '../../core/repeating-picture';
+import { repeatingPicture } from '../../shaders/repeating-picture';
 import { latticeRandom, valueNoise } from '../value-noise';
 
 // The skin of old coral rock, a metre of it, scanned (CREDITS.md): what every rock of the shore is

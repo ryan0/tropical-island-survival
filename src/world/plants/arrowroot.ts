@@ -1,6 +1,6 @@
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, mix, type Triple } from '../../core/maths';
-import { createRandomStreams, type Random } from '../../core/random';
+import { createRandomStreams, type Random, within } from '../../core/random';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
 
@@ -119,9 +119,6 @@ const ARROWROOT = {
   shade: [0.86, 1.02],
 } as const;
 
-const between = ([low, high]: readonly [number, number], random: Random) =>
-  mix(low, high, random());
-
 /** A stalk from the ground to `to`, bowed a little outwards; `sides` 2 is one flat card. */
 function addStalk(
   triangles: Triangles,
@@ -164,20 +161,25 @@ function addStalk(
   }
 }
 
-/** One division of a leaf, from the stalk's top out the way it lies, `length` long. */
+/** How a division of a leaf lies: from the stalk's top out that level way (radians), so long. */
+interface DivisionLies {
+  foot: Triple;
+  way: number;
+  length: number;
+  /** How far the leaf's outer side is tipped down this way (radians). */
+  tipsOut: number;
+  isNear: boolean;
+}
+
 function addDivision(
   triangles: Triangles,
   random: Random,
   division: Division,
-  foot: Triple,
-  way: number,
-  length: number,
-  tipsOut: number,
-  isNear: boolean,
+  { foot, way, length, tipsOut, isNear }: DivisionLies,
 ): void {
   const isMirrored = random() < 0.5 ? -1 : 1;
-  const rises = between(ARROWROOT.rises, random) - tipsOut;
-  const bendsOver = between(ARROWROOT.bendsOver, random);
+  const rises = within(random, ARROWROOT.rises) - tipsOut;
+  const bendsOver = within(random, ARROWROOT.bendsOver);
   const twist = (random() - 0.5) * 0.35;
   const light = 0.92 + 0.16 * random();
   // (each side's lobes hang by their own amount)
@@ -242,7 +244,7 @@ function arrowrootShape(random: Random, isNear: boolean): Triangles {
   LEAVES.forEach(({ stalk, blade }, which) => {
     // (they stand round one another as a plant's leaves do, none over the next)
     const way = which * 2.4 + (random() - 0.5) * 0.7;
-    const leans = between(ARROWROOT.leans, random) * (1 + 0.35 * which);
+    const leans = within(random, ARROWROOT.leans) * (1 + 0.35 * which);
     const from: Triple = [
       Math.cos(way) * ARROWROOT.footAcross * random(),
       0,
@@ -255,19 +257,16 @@ function arrowrootShape(random: Random, isNear: boolean): Triangles {
     ];
     addStalk(triangles, from, to, ARROWROOT.stalkRadius, isNear ? 4 : 2, isNear ? 2 : 1);
     const first = Math.floor(random() * DIVISIONS.length);
-    const tipsOut = between(ARROWROOT.tipsOut, random);
+    const tipsOut = within(random, ARROWROOT.tipsOut);
     ARROWROOT.divisions.forEach(({ round, long }, at) => {
       const standsOff = round + (random() - 0.5) * 2 * ARROWROOT.wanders;
-      addDivision(
-        triangles,
-        random,
-        DIVISIONS[(first + at) % DIVISIONS.length],
-        to,
-        way + standsOff,
-        blade * long * (0.92 + 0.16 * random()),
-        tipsOut * Math.cos(standsOff),
+      addDivision(triangles, random, DIVISIONS[(first + at) % DIVISIONS.length], {
+        foot: to,
+        way: way + standsOff,
+        length: blade * long * (0.92 + 0.16 * random()),
+        tipsOut: tipsOut * Math.cos(standsOff),
         isNear,
-      );
+      });
     });
   });
   return triangles;

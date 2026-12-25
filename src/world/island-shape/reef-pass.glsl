@@ -60,15 +60,22 @@ float passLobeHeight(float acrossLobe, float along) {
   return middle - PASS_LOBE_SIDES_FALL * acrossLobe * acrossLobe;
 }
 
-// The pass through the reef: a flat floor of its own wherever the reef stands above it, with its ridge of coral
-// across; outside, the ground rises to its fan of sand wherever the reef is lower.
-float cutByThePass(float reef, float x, float z, float along) {
-  float besidePass = besideThePass(x, z);
-  float passSide = onThePassSide(x, z);
-  float passFloor = -mix(PASS_DEPTH_INSIDE, PASS_DEPTH_AT_CREST, smoothstep(70.0, 135.0, along))
+// The pass's floor: flat, with its ridge of coral across.
+float passFloor(float x, float z, float along) {
+  return -mix(PASS_DEPTH_INSIDE, PASS_DEPTH_AT_CREST, smoothstep(70.0, 135.0, along))
     + PASS_RIDGE_HEIGHT * passRidge(along) * (0.6 + 0.4 * fallenBlocks(reefLumps(x, z)));
-  float cut = mix(reef, min(reef, passFloor), reefPass(besidePass, along) * passSide);
+}
+
+// The reef on the pass's side of the atoll: cut down to the pass's floor wherever it stands above it; outside, the
+// ground rises to the pass's fan of sand wherever the reef is lower.
+float reefByThePass(float reef, float x, float z, float along) {
+  float besidePass = besideThePass(x, z);
+  float inThePass = reefPass(besidePass, along);
+  float cut = inThePass > 0.0 ? mix(reef, min(reef, passFloor(x, z, along)), inThePass) : reef;
   float passLobe = passLobeHeight(acrossPassLobe(besidePass, along), along);
-  return mix(cut, max(cut, passLobe),
-    smoothstep(FORE_REEF_BEGINS + 1.0, FORE_REEF_BEGINS + 15.0, along) * passSide);
+  return mix(cut, max(cut, passLobe), smoothstep(FORE_REEF_BEGINS + 1.0, FORE_REEF_BEGINS + 15.0, along));
+}
+
+float cutByThePass(float reef, float x, float z, float along) {
+  return onThePassSide(x, z) > 0.0 ? reefByThePass(reef, x, z, along) : reef;
 }

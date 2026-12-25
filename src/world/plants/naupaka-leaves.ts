@@ -1,16 +1,12 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, type Triple, between } from '../../core/maths';
 import type { Random } from '../../core/random';
-import {
-  addBerry,
-  addPetals,
-  createRosette,
-  withItsMidribAndMargin,
-  plainSpotOf,
-  type Gathered,
-  type LeafsLines,
-  type RosetteLeaf,
-} from './leaf-rosettes';
+import { addBerry, addPetals } from './rosette-flowers';
+import { createRosette } from './leaf-rosettes';
+import { withItsMidribAndMargin, type LeafsLines } from './leaf-outline';
+import type { RosetteLeaf } from './rosette-leaf';
+import { plainSpotOf } from './plain-patch';
+import type { Gathered } from './rosette-leaf';
 import { withItsBroadTonesEvened } from './photographs';
 
 // Naupaka's leaf and its rosette (leaf-rosettes.ts builds them), with its flowers and its fruit.
@@ -113,9 +109,6 @@ const BERRY = {
   up: [0.2, 0.36] as const,
   white: [0.95, 0.96, 0.93] as Triple,
 };
-
-const between = ([low, high]: readonly [number, number], share: number) =>
-  low + (high - low) * share;
 
 /** A half-flower in a leaf joint `round` the rosette: its petals fan out and up, away from the middle. */
 function addFlower(gathered: Gathered, round: number, out: number, up: number): void {

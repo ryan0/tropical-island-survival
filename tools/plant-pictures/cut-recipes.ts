@@ -845,7 +845,7 @@ export const sheets: Sheet[] = [
     // along a leaf: seen from underneath on Funafuti, in open shade. Below it the same greyed,
     // for the dead leaves that hang under a head, which are tinted to straw; the rows under
     // that are left clear, and painted white when the picture is read, for what is coloured by
-    // its corners alone (pandanus.ts).
+    // its corners alone (pandanus-leaf-picture.ts).
     name: 'pandanus-leaf',
     size: [512, 256],
     lapsAcross: 32,

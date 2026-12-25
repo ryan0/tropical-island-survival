@@ -40,10 +40,12 @@ each dot times the length of its shader. Each reading then guessed from the othe
 the game's dots and at two and a quarter times as many (which parts what goes by dots from all else), and what the card charges for a sum, a
 picture read, a corner. Two runs of it are worth more than all 22 readings. Put them in `tools/look/phone-readings.ts` in the place of these.
 
-**Seen on the way:** the page's style sheet lays `filter: contrast(1.07) saturate(1.14)` over the whole picture, and the sun's glare over
-that with `mix-blend-mode: screen`; the buttons blur what is behind them (`backdrop-filter`). All are the browser's work, at the screen's full sharpness and not the game's, in no count of
-ours; and any of them keeps the picture from going to the screen by the shortest way. The measuring page has a condition for each
-(`no colour filter on the page`, `nothing laid over the page`). If they cost what they may, the first two can be done in the last shader we have.
+**Seen on the way:** the page's style sheet laid a filter (`contrast(1.07) saturate(1.14)`) over the whole picture, which the shaders have
+taken over since (25 December 2026); the sun's glare still lies over it with `mix-blend-mode: screen`, and the buttons blur what is behind them
+(`backdrop-filter`). All that is the browser's work, at the screen's full sharpness and not the game's, in no count of
+ours; and any of it keeps the picture from going to the screen by the shortest way. The measuring page has a condition for each:
+`the browser's filter again` puts one back, so what it adds is what the change saved, and `nothing laid over the page` takes the glare, the
+buttons and the words away. If the glare costs what it may, it too can be done in the last shader we have.
 
 ## 2. Phones we do not have: what this machine can imitate
 

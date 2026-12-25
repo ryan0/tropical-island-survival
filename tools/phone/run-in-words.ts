@@ -1,7 +1,8 @@
 import type { Device } from './device.ts';
-import { AS_IT_IS } from './places.ts';
+import { AS_IT_IS, WHO_HOLDS_THE_FRAME } from './places.ts';
 import { PRICES_IN_WORDS, type Prices } from './prices.ts';
 import { dotsShare, type Reading, type Run, type Step } from './run.ts';
+import type { StartTimes } from './watch-the-start.ts';
 
 // A run of the measuring page told in words, for a person and for whoever is handed them: on the
 // phone's glass, and in the file beside the figures.
@@ -148,6 +149,31 @@ function compareTheTwo(run: Run): string[] {
   ];
 }
 
+/**
+ * Whose work a frame is: by how much shorter it is with each thing no longer asked of the card. (A driver
+ * leaves out a draw of no corners before it has made ready for it: that work is counted with the corners'.
+ * Where a condition was measured more than once its shortest frame is taken: what disturbs a phone only adds.)
+ */
+function whoHoldsTheFrame(run: Run): string[] {
+  const measured = WHO_HOLDS_THE_FRAME.map(({ name }) =>
+    run.readings.filter(({ condition }) => condition === name),
+  );
+  if (measured.some((readings) => readings.length === 0)) return [];
+  const [whole, oneDot, noCorners, noDraw] = measured.map((readings) =>
+    Math.min(...readings.map(({ flatOut }) => flatOut.frame)),
+  );
+  const line = (what: string, milliseconds: number) =>
+    `${one(milliseconds).padStart(7)}  ${whole > 0 ? String(Math.round((100 * milliseconds) / whole)).padStart(3) : '-'}%  ${what}`;
+  return [
+    '',
+    `Who holds the frame, ${measured[0][0].place} (ms of a frame drawn flat out, ${one(whole)}):`,
+    line('the card, colouring dots', whole - oneDot),
+    line('the card and its driver, by the corners', oneDot - noCorners),
+    line('asking for each draw', noCorners - noDraw),
+    line('all else the program works out and says', noDraw),
+  ];
+}
+
 function describePrices(prices: Prices): string[] {
   return [
     '',
@@ -156,6 +182,13 @@ function describePrices(prices: Prices): string[] {
       ([name, words]) => `${prices[name as keyof Prices].toFixed(3).padStart(9)} ${words}`,
     ),
   ];
+}
+
+function describeStart({ stoodStill, forShaders, forReadBacks }: StartTimes): string {
+  const [still, shaders, readBacks] = [stoodStill, forShaders, forReadBacks].map((time) =>
+    one(time / 1000),
+  );
+  return `stood still for ${still} s at a stretch, waited ${shaders} s for shaders and ${readBacks} s for pictures read back`;
 }
 
 export function describeRun(run: Run): string {
@@ -173,9 +206,9 @@ export function describeRun(run: Run): string {
     ...(refresh === null ? [] : [ceiling(refresh)]),
     ...run.notes,
     ...run.openings.map(
-      ({ build, label, milliseconds }) =>
+      ({ build, label, milliseconds, start }) =>
         `${run.builds.length > 1 ? `${LETTERS[build]} is ` : ''}${run.builds[build].name} (${label}): ` +
-        `opened in ${one(milliseconds / 1000)} s`,
+        `opened in ${one(milliseconds / 1000)} s; ${describeStart(start)}`,
     ),
     ...run.troubles.map((trouble) => `TROUBLE: ${trouble}`),
     ...(run.underWay === null ? [] : [`(it was at: ${run.underWay})`]),
@@ -186,6 +219,7 @@ export function describeRun(run: Run): string {
     ...table(run),
     '',
     ...WHAT_THEY_SAY,
+    ...whoHoldsTheFrame(run),
     ...(prices === null ? [] : describePrices(prices)),
   ].join('\n');
 }

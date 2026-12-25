@@ -1,11 +1,14 @@
 import { Vector3, type PerspectiveCamera, type Scene } from 'three';
 import { lengthOfSides, pixelsPerMetreAtAMetre } from '../core/maths';
+import type { Moment } from '../core/moment';
 import type { Random } from '../core/random';
+import type { IslandShape } from '../world/island-shape';
 import {
   createBubblePlumes,
   type BreakingWaterBursts,
   type BubblePlumeUniforms,
 } from './bubble-plumes';
+import type { BreakLineFromCentre } from './crest-rays';
 import { seaConfig } from './sea-config';
 import { createSprayBursts, type BreakingSpot } from './spray-bursts';
 import { sprayConfig } from './spray-config';
@@ -43,32 +46,27 @@ export interface SprayDependencies {
    * time on the waves' clock; undefined where there is none to find (crest-picture.ts).
    */
   crestOutsideLine: (direction: number, time: number) => number | undefined;
-  /** The distance from the atoll's centre to the outer shoreline, in a direction. */
-  islandRadius: (direction: number) => number;
-  /** How far off the beach, in a direction, a distance along the reef lies. */
-  offshoreOfReef: (along: number, direction: number) => number;
+  island: Pick<IslandShape, 'radius' | 'reefFromCentre'>;
+  /** The line the swell breaks on at the reef. */
+  reefBreakLine: BreakLineFromCentre;
   /** Biggest first. Each draws from `random` in turn, so their order decides where spray flies. */
   obstacles: readonly SurfObstacle[];
 }
 
-export interface SprayFrame {
-  /** The clock the waves run by: stopped when a test stops the waves, so spray follows them. */
-  time: number;
-  dt: number;
-  /** 0 at night to 1 in full day. */
-  daylight: number;
-  /** 0 by day to 1 at night. */
-  night: number;
-  isCameraUnderWater: boolean;
-  /** A debug switch: with the sea drained nothing is thrown. */
-  isSeaDrained: boolean;
-  pixelRatio: number;
-  /** The view's height in CSS pixels. */
-  viewHeight: number;
-}
+type SprayMoment = Pick<
+  Moment,
+  | 'time'
+  | 'dt'
+  | 'daylight'
+  | 'night'
+  | 'isCameraUnderWater'
+  | 'isSeaDrained'
+  | 'pixelRatio'
+  | 'viewHeight'
+>;
 
 export interface Spray {
-  update(frame: SprayFrame): void;
+  update(moment: SprayMoment): void;
   /** A debug switch: whether spray is thrown along the crest too, to see what it costs. */
   throwFromCrest: (isThrown: boolean) => void;
   readonly isThrownFromCrest: boolean;
@@ -80,12 +78,24 @@ export interface Spray {
   readonly looksAtEverySpot: boolean;
 }
 
+/** Where breaking water is looked for in a frame. (Directions are from the atoll's centre.) */
+interface Search {
+  time: number;
+  /** The direction of the camera, and of a spot ahead of it: half the spots lie round each. */
+  beside: number;
+  ahead: number;
+  /** How many spots each spot looked at stands for (spray-config.ts, `aSpotStandsForOneMoreBeyond`). */
+  standsFor: number;
+  /** What a chance comes to in this frame, by how long it is. */
+  frameShare: number;
+}
+
 const config = sprayConfig;
 // A frame of no time would have the water rising infinitely fast.
 const SHORTEST_FRAME = 0.008;
 
 export function createSpray(dependencies: SprayDependencies): Spray {
-  const { scene, camera, random, waves, islandRadius, offshoreOfReef, obstacles } = dependencies;
+  const { scene, camera, random, waves, island, reefBreakLine, obstacles } = dependencies;
   const { randomOnCrest, crestOutsideLine, randomUnderWater, uniforms } = dependencies;
   const facing = new Vector3();
   const droplets = createSprayDroplets(scene, uniforms);
@@ -95,29 +105,47 @@ export function createSpray(dependencies: SprayDependencies): Spray {
   const spot: BreakingSpot = { x: 0, z: 0, surface: 0, inwardX: 0, inwardZ: 0, breakerHeight: 0 };
   // (none for one that was not looked at the frame before)
   const surfaceBefore = obstacles.map((): number | undefined => undefined);
+  const search: Search = { time: 0, beside: 0, ahead: 0, standsFor: 1, frameShare: 0 };
   let isThrownFromCrest = true;
   let looksAtEverySpot = false;
 
-  /**
-   * How many spots each spot looked at stands for, by how far the eye is from the line where
-   * the swell breaks in its direction (spray-config.ts, `aSpotStandsForOneMoreBeyond`).
-   */
+  /** How many spots each spot stands for, by how far the eye is from the line the swell breaks on in its direction. */
   function spotsStoodFor(cameraDistance: number, cameraDirection: number): number {
     if (looksAtEverySpot) return 1;
-    const beyond = config.aSpotStandsForOneMoreBeyond;
-    const breakLine =
-      islandRadius(cameraDirection) + offshoreOfReef(seaConfig.reefBreak, cameraDirection);
-    const fromBreakLine = Math.abs(cameraDistance - breakLine);
+    const fromBreakLine = Math.abs(cameraDistance - reefBreakLine(cameraDirection));
     let standsFor = 1;
-    for (const distance of beyond) if (fromBreakLine > distance) standsFor++;
+    for (const distance of config.aSpotStandsForOneMoreBeyond) {
+      if (fromBreakLine > distance) standsFor++;
+    }
     return standsFor;
+  }
+
+  /** Points the frame's search at the water round the camera, and at the stretch of reef it faces. */
+  function searchFrom({ time, dt }: SprayMoment, cameraDistance: number, cameraDirection: number) {
+    search.time = time;
+    search.frameShare = Math.min(1, dt * config.chanceFrameRate);
+    const { x, z } = camera.position;
+    camera.getWorldDirection(facing);
+    search.beside = cameraDirection;
+    search.ahead = Math.atan2(z + facing.z * config.lookAhead, x + facing.x * config.lookAhead);
+    search.standsFor = spotsStoodFor(cameraDistance, cameraDirection);
+  }
+
+  /** The direction of the next spot: beside the camera and ahead of it in turn. */
+  function directionOfSpot(index: number, draw: Random): number {
+    const isBesideCamera = index % 2 === 1;
+    return (
+      (isBesideCamera ? search.beside : search.ahead) +
+      (draw() - 0.5) * (isBesideCamera ? config.spreadBeside : config.spreadAhead)
+    );
   }
 
   /**
    * Asks the wave model whether water breaks at the spot so far from the atoll's centre in a
    * direction. Where it does, what the model finds goes into `spot` and `waves.spot`.
    */
-  function breaksAtSpot(direction: number, fromCentre: number, time: number): boolean {
+  function breaksAtSpot(direction: number, fromCentre: number): boolean {
+    const { time } = search;
     spot.x = Math.cos(direction) * fromCentre;
     spot.z = Math.sin(direction) * fromCentre;
     if (!waves.breaksAt(spot.x, spot.z, time)) return false;
@@ -132,28 +160,18 @@ export function createSpray(dependencies: SprayDependencies): Spray {
    * Throws spray along the main swell's crest near the camera, where its lip is falling and
    * where it has landed.
    */
-  function throwFromTheCrest(
-    time: number,
-    dt: number,
-    cameraDirection: number,
-    lookDirection: number,
-    standsFor: number,
-    into: BreakingWaterBursts,
-  ): void {
+  function throwFromTheCrest(into: BreakingWaterBursts): void {
+    const { standsFor, frameShare } = search;
     const { onCrest, landingLip, fallingLip } = config;
     const [behind, ahead] = onCrest.aheadOfCrest;
-    const frameShare = Math.min(1, dt * config.chanceFrameRate);
     const spots = Math.round(onCrest.spotsSampled / standsFor);
     for (let i = 0; i < spots; i++) {
-      const isBesideCamera = i % 2 === 1;
-      const direction =
-        (isBesideCamera ? cameraDirection : lookDirection) +
-        (randomOnCrest() - 0.5) * (isBesideCamera ? config.spreadBeside : config.spreadAhead);
+      const direction = directionOfSpot(i, randomOnCrest);
       const aheadOfCrest = behind + randomOnCrest() * (ahead - behind);
-      const outsideLine = crestOutsideLine(direction, time);
+      const outsideLine = crestOutsideLine(direction, search.time);
       if (outsideLine === undefined) continue;
-      const breakLine = islandRadius(direction) + offshoreOfReef(seaConfig.reefBreak, direction);
-      if (!breaksAtSpot(direction, breakLine + outsideLine - aheadOfCrest, time)) continue;
+      const fromCentre = reefBreakLine(direction) + outsideLine - aheadOfCrest;
+      if (!breaksAtSpot(direction, fromCentre)) continue;
       const wave = waves.spot;
       const bursting = Math.max(wave.landingLip, onCrest.tumblingAsLanding * wave.bore);
       for (let stoodFor = 0; stoodFor < standsFor; stoodFor++) {
@@ -173,26 +191,15 @@ export function createSpray(dependencies: SprayDependencies): Spray {
   }
 
   /** Throws spray where waves break on the reef near the camera. */
-  function throwFromTheReef(
-    time: number,
-    dt: number,
-    cameraDirection: number,
-    lookDirection: number,
-    standsFor: number,
-    into: BreakingWaterBursts,
-  ): void {
+  function throwFromTheReef(into: BreakingWaterBursts): void {
+    const { standsFor, frameShare } = search;
     const { landingLip, fallingLip, bore } = config;
-    const frameShare = Math.min(1, dt * config.chanceFrameRate);
     const spots = Math.round(config.spotsSampled / standsFor);
     for (let i = 0; i < spots; i++) {
-      const isBesideCamera = i % 2 === 1;
-      const direction =
-        (isBesideCamera ? cameraDirection : lookDirection) +
-        (random() - 0.5) * (isBesideCamera ? config.spreadBeside : config.spreadAhead);
+      const direction = directionOfSpot(i, random);
       const outsideShore =
         seaConfig.reefBreak - config.insideBreakLine + random() * config.breakingWidth;
-      const fromCentre = islandRadius(direction) + offshoreOfReef(outsideShore, direction);
-      if (!breaksAtSpot(direction, fromCentre, time)) continue;
+      if (!breaksAtSpot(direction, island.reefFromCentre(outsideShore, direction))) continue;
       const wave = waves.spot;
 
       for (let stoodFor = 0; stoodFor < standsFor; stoodFor++) {
@@ -245,45 +252,25 @@ export function createSpray(dependencies: SprayDependencies): Spray {
   }
 
   return {
-    update(frame) {
-      const { time, dt } = frame;
-      const cameraX = camera.position.x;
-      const cameraZ = camera.position.z;
-      const cameraDistance = lengthOfSides(cameraX, cameraZ);
-      const cameraDirection = Math.atan2(cameraZ, cameraX);
-      // Breaking water is looked for round the stretch of reef the camera faces, not only
-      // beside it.
-      camera.getWorldDirection(facing);
-      const lookDirection = Math.atan2(
-        cameraZ + facing.z * config.lookAhead,
-        cameraX + facing.x * config.lookAhead,
-      );
-      const fromShore = Math.abs(cameraDistance - islandRadius(cameraDirection));
-
-      const isSeaThere = !frame.isCameraUnderWater && !frame.isSeaDrained;
-      const isNearShoreline = fromShore < config.nearShoreline;
-      const standsFor = isNearShoreline ? spotsStoodFor(cameraDistance, cameraDirection) : 1;
-      if (isNearShoreline && isSeaThere) {
-        throwFromTheReef(time, dt, cameraDirection, lookDirection, standsFor, bursts);
-        if (isThrownFromCrest) {
-          throwFromTheCrest(time, dt, cameraDirection, lookDirection, standsFor, burstsOnCrest);
-        }
-        throwFromObstacles(time, dt);
-      }
-      // Under the water, breaking water drives bubbles down where above it it would throw spray.
-      const isUnderTheSea = frame.isCameraUnderWater && !frame.isSeaDrained;
-      if (isNearShoreline && isUnderTheSea) {
-        throwFromTheReef(time, dt, cameraDirection, lookDirection, standsFor, plumes);
-        if (isThrownFromCrest) {
-          throwFromTheCrest(time, dt, cameraDirection, lookDirection, standsFor, plumes);
-        }
+    update(moment) {
+      const { time, dt } = moment;
+      const cameraDistance = lengthOfSides(camera.position.x, camera.position.z);
+      const cameraDirection = Math.atan2(camera.position.z, camera.position.x);
+      const fromShore = Math.abs(cameraDistance - island.radius(cameraDirection));
+      if (fromShore < config.nearShoreline && !moment.isSeaDrained) {
+        searchFrom(moment, cameraDistance, cameraDirection);
+        // Under the water, breaking water drives bubbles down where above it it would throw spray.
+        const { isCameraUnderWater } = moment;
+        throwFromTheReef(isCameraUnderWater ? plumes : bursts);
+        if (isThrownFromCrest) throwFromTheCrest(isCameraUnderWater ? plumes : burstsOnCrest);
+        if (!isCameraUnderWater) throwFromObstacles(time, dt);
       }
 
       droplets.move(dt);
       plumes.move(dt, time);
-      const focalLength = pixelsPerMetreAtAMetre(camera.fov, frame.pixelRatio * frame.viewHeight);
+      const focalLength = pixelsPerMetreAtAMetre(camera.fov, moment.pixelRatio * moment.viewHeight);
       droplets.show(focalLength);
-      plumes.show(focalLength, frame.daylight, frame.night);
+      plumes.show(focalLength, moment.daylight, moment.night);
     },
 
     throwFromCrest(isThrown) {

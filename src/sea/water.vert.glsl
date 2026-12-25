@@ -1,7 +1,7 @@
 // The water's vertex shader: it moves the wave mesh by the wave model and the lagoon (WATER_IS_LAGOON) by the wind's chop alone,
 // and passes the far sea (IS_FLAT_SHEET 1) through untouched. The colouring is water.frag.glsl's, as for all water.
 //
-// Needs the wave model's defines (see waves.glsl), which water-materials.ts writes.
+// Needs the wave model's defines (see waves.glsl), which sea-defines.ts writes.
 //
 // Read docs/DEVICE_NOTES.md first: the wave mesh carries position and nothing else, no function here has out or
 // inout parameters, and nothing branches once the position is put together. The block at the end is the hard limit

@@ -9,15 +9,7 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
-import wholePictureShader from '../sky/whole-picture.vert.glsl';
-
-/** Whether the graphics card can draw into pictures of half floats. */
-export function canDrawHalfFloats({ capabilities, extensions }: WebGLRenderer): boolean {
-  return (
-    capabilities.isWebGL2 &&
-    (extensions.has('EXT_color_buffer_float') || extensions.has('EXT_color_buffer_half_float'))
-  );
-}
+import wholePictureShader from './whole-picture.vert.glsl';
 
 export interface PicturePainter {
   /**
@@ -35,6 +27,8 @@ export function createPicturePainter(
     fragmentShader: string;
     defines: Record<string, string>;
     uniforms: Record<string, IUniform>;
+    /** Whether it is laid over what is in the picture, by its alpha. */
+    transparent?: boolean;
   },
 ): PicturePainter {
   const material = new ShaderMaterial({

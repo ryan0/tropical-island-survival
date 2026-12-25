@@ -1,6 +1,6 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
 import { mix, smoothstep } from '../core/maths';
-import type { Random } from '../core/random';
+import { randomFrom, type Random } from '../core/random';
 import { cloudsConfig } from './clouds-config';
 
 // Noise that fills space: a cube stored as its slices laid side by side in one picture, each slice
@@ -26,15 +26,6 @@ const SEED = 91173;
 export const NOISE_TILE = SIZE + 2;
 /** The tiles lie side by side in one square picture, this many dots a side. */
 export const NOISE_PICTURE_WIDTH = NOISE_TILE * SLICES_ACROSS;
-
-/** Each cloud picture has a random stream of its own, so that the clouds are the same each run. */
-export function createCloudRandom(seed: number): Random {
-  let state = seed;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 2 ** 32;
-  };
-}
 
 function inCells(dot: number, cells: number): number {
   return ((dot + 0.5) / SIZE) * cells;
@@ -119,7 +110,7 @@ function softNoise(random: Random, cells: number): Float32Array {
 }
 
 export function createCloudNoise(): CloudPicture {
-  const random = createCloudRandom(SEED);
+  const random = randomFrom(SEED);
   // In this order: each takes the next share of the random stream.
   const bigLumps = lumps(random, 4);
   const middlingLumps = lumps(random, 8);

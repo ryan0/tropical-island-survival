@@ -12,7 +12,7 @@ import type { SharedUniforms } from '../core/shared-uniforms';
 import { glslFloat, glslVec2, glslVec3 } from '../shaders/defines';
 import fragmentShader from './light-shafts.frag.glsl';
 import vertexShader from './light-shafts.vert.glsl';
-import { seaConfig } from './sea-config';
+import { underWaterConfig } from './under-water-config';
 
 // Shafts of sunlight hanging in the water, seen from under it: ripples on the surface gather the
 // sun's light into them. They belong to the world, not to the screen: each hangs from its own spot
@@ -42,11 +42,11 @@ export interface LightShafts {
   update(frame: LightShaftsFrame): void;
 }
 
-const config = seaConfig.lightShafts;
+const config = underWaterConfig.lightShafts;
 
 type Pair = readonly [number, number];
 
-/** One kind of shaft: sea-config.ts says what each number is. */
+/** One kind of shaft: under-water-config.ts says what each number is. */
 interface ShaftKind {
   squareSize: number;
   squaresAcross: number;

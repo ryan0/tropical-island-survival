@@ -48,7 +48,7 @@ export interface PlantPhotographs {
   heliotropeLeaf: HTMLImageElement;
   /** A third of a metre of a tree heliotrope's trunk, upright, lapped into itself both ways. */
   heliotropeBark: HTMLImageElement;
-  /** Half a pandanus's leaf from beside its midrib to its edge, lapped along; the same greyed under it; clear rows under those (pandanus.ts reads it). */
+  /** Half a pandanus's leaf from beside its midrib to its edge, lapped along; the same greyed under it; clear rows under those (pandanus-leaf-picture.ts reads it). */
   pandanusLeaf: HTMLImageElement;
   /** A pandanus's ringed stem, upright, lapped into itself both ways. */
   pandanusBark: HTMLImageElement;
@@ -72,7 +72,7 @@ export interface PlantPhotographs {
   coconutRoots: HTMLImageElement;
   /** A stretch of a weathered coconut's husk, its fibres upright; it runs on into itself across its width (things-on-the-ground.ts lays it round a nut). */
   coconutHusk: HTMLImageElement;
-  /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower, which is not read (spider-lily.ts). */
+  /** A stretch of a spider lily's leaf, its veins running across the upper half; a head of its flowers from above in the lower, which is not read (spider-lily-picture.ts). */
   crinum: HTMLImageElement;
   /** A stretch of a branch the sea and the sun have bleached, its grain and cracks upright; it runs on into itself both ways (things-on-the-ground.ts lays it round a limb and along it). */
   driftwood: HTMLImageElement;

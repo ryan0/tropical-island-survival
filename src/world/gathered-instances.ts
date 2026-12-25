@@ -1,6 +1,5 @@
 import {
   BufferGeometry,
-  type BufferAttribute,
   DynamicDrawUsage,
   Group,
   InstancedBufferAttribute,
@@ -12,8 +11,8 @@ import {
 import { lengthOfSides } from '../core/maths';
 import { ballsAbout, ballsOfOneSize, NUMBERS_IN_A_BALL, type Blown } from './balls-about';
 import { asGoes, DISSOLVES_OVER, GOES_ATTRIBUTE, materialWhilePartGone } from './dissolving';
+import { sendFirst, showFirst } from './instances';
 import { drawnInTurn } from './nearest-first';
-import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
 
 // A kind of thing that stands far apart (trees, shrubs, palms' trunks and crowns, rocks: a few hundred on
@@ -111,13 +110,6 @@ const FARTHER = 2;
 const goneAt = (from: number, distance: number) =>
   Math.min(1, Math.max(0, 1 + (distance - from) / DISSOLVES_OVER));
 
-/** Sends the graphics card only so many of an attribute's instances: those now held. */
-function sendFirst(attribute: BufferAttribute, instances: number): void {
-  attribute.updateRange.offset = 0;
-  attribute.updateRange.count = instances * attribute.itemSize;
-  attribute.needsUpdate = true;
-}
-
 /** Copies so many instances' numbers, `each` of them for one, from one list's place into another's. */
 function copy(
   from: Float32Array,
@@ -151,11 +143,10 @@ export function gatherInstances(
   const colours = whole.instanceColor === null ? null : ofThePlants(whole.instanceColor.array, 3);
 
   function show(shape: BufferGeometry, itsMaterial: Material, comesAndGoes: boolean): Shown {
-    const corners = withCornersShared(shape);
     const own = new BufferGeometry();
-    own.attributes = { ...corners.attributes };
-    own.index = corners.index;
-    own.groups = corners.groups;
+    own.attributes = { ...shape.attributes };
+    own.index = shape.index;
+    own.groups = shape.groups;
     let goes: InstancedBufferAttribute | null = null;
     if (comesAndGoes) {
       goes = new InstancedBufferAttribute(new Float32Array(instances.length), 1);
@@ -261,12 +252,8 @@ export function gatherInstances(
   }
 
   function handOver({ mesh, goes, held }: Shown): void {
-    mesh.count = held;
-    mesh.visible = held > 0;
-    if (held === 0) return;
-    sendFirst(mesh.instanceMatrix, held);
-    if (mesh.instanceColor !== null) sendFirst(mesh.instanceColor, held);
-    if (goes !== null) sendFirst(goes, held);
+    showFirst(mesh, held);
+    if (held > 0 && goes !== null) sendFirst(goes, held);
   }
 
   function sortByDistance(eye: Vector3): void {

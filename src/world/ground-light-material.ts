@@ -8,6 +8,7 @@ import {
   type IUniform,
   type Shader,
 } from 'three';
+import { patched } from '../shaders/patched';
 
 // For what lies on the ground and only changes how much light the ground takes: a footprint, the
 // shade of something that moves. It is a card laid on the ground that multiplies what is drawn there
@@ -20,11 +21,6 @@ const LIGHT_ADDED_UP =
   'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;';
 /** What changes the ground by less than this is not drawn: a card has no outline. */
 const NOTHING_TO_SEE = 0.008;
-
-function changed(shader: string, from: string, to: string): string {
-  if (!shader.includes(from)) throw new Error(`three.js's Lambert shader has no "${from}"`);
-  return shader.replace(from, () => to);
-}
 
 export interface GroundLightShader {
   uniforms: Record<string, IUniform>;
@@ -65,13 +61,13 @@ export function createGroundLightMaterial(shaders: GroundLightShader): MeshLambe
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader =
       vertexDeclarations +
-      changed(
+      patched(
         shader.vertexShader,
         NORMAL_OF_VERTEX,
         `vec3 objectNormal = vec3(0.0, 1.0, 0.0);\n${vertexShader}`,
       );
-    shader.fragmentShader = changed(
-      changed(shader.fragmentShader, 'void main() {', `${fragmentShader}\nvoid main() {`),
+    shader.fragmentShader = patched(
+      patched(shader.fragmentShader, 'void main() {', `${fragmentShader}\nvoid main() {`),
       LIGHT_ADDED_UP,
       `vec3 changes = changedLight(reflectedLight.directDiffuse, reflectedLight.indirectDiffuse);
   vec3 changedBy = abs(changes - 1.0);

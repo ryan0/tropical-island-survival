@@ -1,7 +1,7 @@
 // The cloud field: how much cloud there is at any point of the air (see clouds.ts). Distances in km.
 // cloud-field.ts is the program's copy of these sums: change both together.
 //
-// Needs the defines, written from clouds-config.ts by clouds.ts
+// Needs the defines, written from clouds-config.ts by cloud-field-in-shaders.ts
 //   EARTH_CURVE                 1/(2R) for the small earth the clouds sit on
 //   SUNSET_LANE, SUNRISE_LANE   the bearings (x, z) along which cloud is kept thin
 //   CLOUD_BASE                  the height of the clouds' flat bases (cloud-bake and cloud-shade use it too)
@@ -28,8 +28,8 @@ uniform sampler2D uWeatherMap;
 // x, y: where the island is on the weather map (the whole field drifts with the wind). w: a different grain for
 // each sky picture (cloud-bake only).
 uniform vec4 uFieldPlace;
-// The boil. x, y: how far the shapes have slid against the weather map; z: how far they have risen (not used:
-// see cloudAt); w: how far the fine lumps have risen.
+// The boil. x, y: how far the shapes have slid against the weather map; z: how far they have risen; w: how far
+// the fine lumps have.
 uniform vec4 uBoil;
 // How cloudy it is: 0 clear .. 1 the full field.
 uniform float uCloudCover;

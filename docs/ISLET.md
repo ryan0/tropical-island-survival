@@ -96,7 +96,7 @@ from 15 m behind the ocean beach to 6 m behind the lagoon's (`world-config.ts`, 
 Since 24 December every kind stands in groups by one rule, `gathers` in `plants-config.ts`: so many of it find
 spots of their own, and the rest come up within so many metres of one of those (`DECISIONS.md`, 226 to 230).
 
-Each kind is placed by a rule of its own in `src/world/plants/plants.ts`, by these belts. "Gives" is what a
+Each kind is placed by a rule of its own in `src/world/plants/kinds/`, by these belts. "Gives" is what a
 castaway took from the real plant: nothing can be picked or cut yet.
 
 | Kind (its name in the code) | The real plant | Where it stands | Gives |

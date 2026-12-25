@@ -1,6 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { FULL_TURN, lengthOfSides, type Rgb, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { cross } from '../../core/triples';
 import type { GroundHeight } from '../landmarks';
 import { times } from '../triples';
 
@@ -37,10 +38,6 @@ const POLE_SEGMENTS = 4;
 const TURN_BETWEEN_POLE_SIDES = FULL_TURN / POLE_SIDES;
 const LEAFLETS_DOWN_EACH_SIDE = 11;
 const BOTH_SIDES = [-1, 1] as const;
-
-function cross(a: Triple, b: Triple): Triple {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-}
 
 function divided(vector: Triple, by: number): Triple {
   return [vector[0] / by, vector[1] / by, vector[2] / by];

@@ -1,7 +1,10 @@
 import { Color, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
+import { seaConfig } from '../sea/sea-config';
 import { noWakeSteps, noWakeWays } from '../sea/wake';
 import type { CloudUniforms } from '../sky/clouds';
 import type { SkyLightUniforms } from '../sky/sky-light';
+import { pixelsPerMetreAtAMetre } from './maths';
+import type { Moment } from './moment';
 
 /**
  * The value of `uDebugMode` that drains the sea: no water is drawn, nothing under it is tinted by
@@ -15,7 +18,7 @@ export const DEBUG_COLOURS: readonly number[] = [3, 4];
 /**
  * The share of the fine ripples' slope that bends what is under the water (`uFineRipplesBend`).
  * It was all of it, and then none, when Ryan found the water "a bit busy for eyes" and the fine
- * ripples' bending was the shiver in it: they smear what is under them instead (water.frag.glsl).
+ * ripples' bending was the shiver in it: they smear what is under them instead (what-is-behind.glsl).
  * A quarter is where he set it, with the sliders in hand, the evening of 26 November 2026; the
  * ripples of 23 December are finer, steeper and run faster, and of them a sixteenth does the same. (The
  * other levels he left as designed, at 1: the bending of light at the surface, which is water's
@@ -71,7 +74,7 @@ export type SharedUniforms = Record<string, IUniform> &
     uShoreNow: { value: Texture | null };
     /** Where the main swell's crest lies, once it is made (sea/crest-picture.ts). */
     uCrests: { value: Texture | null };
-    /** The breaking front's cross-sections, once they are made (sea/breaker-shapes.ts). */
+    /** The breaking front's cross-sections, once they are made (sea/breaker-shapes-picture.ts). */
     uBreakerShapes: { value: Texture | null };
     /** The billows of white water, once they are made (sea/billows-picture.ts). */
     uBillows: { value: Texture | null };
@@ -108,7 +111,7 @@ export type SharedUniforms = Record<string, IUniform> &
     uPictureScale: { value: Vector2 };
     /**
      * Levels the debug panel's sliders set, for what only an eye can find the right amount of
-     * (core/debug-tools.ts). How strongly the sea bends light, as a share of what water does:
+     * (debug/seen-through-water.ts). How strongly the sea bends light, as a share of what water does:
      * at 1 what is under it is drawn where it seems to be through water, at nought where it is
      * (shaders/shared/raised-through-surface.glsl). How much the ripples bend it, 1 as designed. The share of the
      * fine ripples' slope that bends what is
@@ -212,4 +215,22 @@ export function createSharedUniforms(
     ...skyLight,
     ...clouds,
   };
+}
+
+/** Tells every shader the moment of the frame about to be drawn: its time, where the eye is, and the dots it is drawn in. */
+export function tellShaders(
+  uniforms: SharedUniforms,
+  moment: Pick<Moment, 'time' | 'cameraPosition' | 'viewWidth' | 'viewHeight' | 'pixelRatio'>,
+  fieldOfView: number,
+): void {
+  const width = moment.viewWidth * moment.pixelRatio;
+  const height = moment.viewHeight * moment.pixelRatio;
+  uniforms.uTime.value = moment.time;
+  uniforms.uSeaLevel.value = seaConfig.level;
+  uniforms.uCameraPosition.value.copy(moment.cameraPosition);
+  uniforms.uDotsOfView.value.set(
+    width / 2,
+    height / 2,
+    pixelsPerMetreAtAMetre(fieldOfView, height),
+  );
 }
