@@ -6,6 +6,7 @@ import {
   type DataTexture,
   type IUniform,
 } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { times } from '../../core/triples';
 import { glslFloat } from '../../shaders/defines';
@@ -174,15 +175,14 @@ const BENDS_AS_IT_SWIMS = `#include <begin_vertex>
 export function createFishModel(kind: FishKind): FishModel {
   const swimming = { value: 0 };
   const material = new MeshLambertMaterial({ map: paintSide(kind), side: DoubleSide });
-  material.onBeforeCompile = (shader) => {
+  changeShader(material, (shader) => {
     shader.uniforms.uSwimming = swimming;
     shader.vertexShader =
       'uniform float uSwimming;\n' +
       patched(shader.vertexShader, '#include <begin_vertex>', BENDS_AS_IT_SWIMS);
     // (three.js darkens the side of a sheet that is turned from the lamp)
     shader.fragmentShader = shader.fragmentShader.replace(/gl_FrontFacing/g, 'true');
-  };
-  material.customProgramCacheKey = () => 'fish';
+  });
   return {
     shape: createShape(kind, IN_FULL),
     shapeFromAbove: createShape(kind, ROUGHLY),

@@ -24,6 +24,7 @@ function changesTo(material: Material): ShaderChange[] | undefined {
 const BEGINS_AS: Partial<Record<string, Shader>> = {
   MeshLambertMaterial: ShaderLib.lambert,
   MeshDepthMaterial: ShaderLib.depth,
+  PointsMaterial: ShaderLib.points,
 };
 
 function textOnceChanged({ type }: Material, changes: readonly ShaderChange[]): string {

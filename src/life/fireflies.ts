@@ -5,8 +5,8 @@ import {
   Points,
   PointsMaterial,
   type Scene,
-  type Shader,
 } from 'three';
+import { changeShader } from '../core/changed-shaders';
 import { within, type Random, type Range } from '../core/random';
 import { staysOnLand } from '../sea/sea-layers';
 import { glslFloat, glslVec3 } from '../shaders/defines';
@@ -59,7 +59,7 @@ varying vec2 vHeart;    // how wide the point is (dots), and how bright
 varying vec2 vGlare;    // and the same of the glare
 varying float vReach;    // half the card's width (dots)
 `;
-  material.onBeforeCompile = (shader: Shader) => {
+  return changeShader(material, (shader) => {
     shader.vertexShader =
       varyings +
       patched(
@@ -92,8 +92,7 @@ varying float vReach;    // half the card's width (dots)
         '#include <fog_fragment>',
         'gl_FragColor.rgb = addedOnTheScreen( gl_FragColor.rgb );',
       );
-  };
-  return material;
+  });
 }
 
 /** A firefly's light, 0 to 1, so many seconds after it began to flash. */

@@ -1,4 +1,5 @@
 import { Mesh, MeshLambertMaterial, Vector2, type IUniform, type Scene } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { FULL_TURN, lengthOfSides, mix, smoothstep, wrap } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { staysUnderTheSea } from '../../sea/sea-layers';
@@ -74,7 +75,7 @@ function createSkin(random: Random, sharpness: number, rowing: IUniform<Vector2>
     map: createTurtlePicture(random, sharpness),
     vertexColors: true,
   });
-  skin.onBeforeCompile = (shader) => {
+  return changeShader(skin, (shader) => {
     shader.uniforms.uRowing = rowing;
     shader.vertexShader =
       ROWS +
@@ -87,9 +88,7 @@ function createSkin(random: Random, sharpness: number, rowing: IUniform<Vector2>
         '#include <begin_vertex>',
         'vec3 transformed = rowed(position - limbRoot()) + limbRoot();',
       );
-  };
-  skin.customProgramCacheKey = () => 'turtle';
-  return skin;
+  });
 }
 
 export function createTurtle({
