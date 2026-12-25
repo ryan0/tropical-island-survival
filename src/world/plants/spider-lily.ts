@@ -246,7 +246,7 @@ function ofItsOwn(way: number, which: number): number {
  * One strap leaf, wearing the stretch of leaf in the lily's picture: `outwards` is its place
  * among the leaves, 0 the innermost to 1 the outermost.
  */
-export function addStrapLeaf(
+function addStrapLeaf(
   triangles: Triangles,
   random: Random,
   strap: StrapLeaf,

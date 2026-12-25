@@ -58,17 +58,6 @@ function uprightCard(direction: number, width: number, height: number): Triple[]
   ];
 }
 
-/** Upright cards crossed at the middle, standing on y = 0, each bearing the whole picture. */
-export function createCrossedCards({ count, width, height }: CrossedCards): BufferGeometry {
-  return createCards(
-    cardDirections(count).map((direction) => ({
-      corners: uprightCard(direction, width, height),
-      left: 0,
-      right: 1,
-    })),
-  );
-}
-
 /** How high over the ground a tussock's lying card is (m): over the sand where that is not quite level. */
 const LYING_CARD_HEIGHT = 0.05;
 

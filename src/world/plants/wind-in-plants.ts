@@ -47,7 +47,7 @@ export const PALMS_SWAY_WITHIN: Reach = [90, 130];
 export const windDrawnAt = (seenAt: string, [whole, none]: Reach) =>
   `1.0 - smoothstep( ${whole.toFixed(1)}, ${none.toFixed(1)}, length( ${seenAt} ) )`;
 
-export const WIND_WORDS = `
+const WIND_WORDS = `
 uniform float uTime, uWind;
 const vec3 THE_WINDS_WAY = vec3( ${THE_WINDS_WAY.map((part) => part.toFixed(2)).join(', ')} );
 // How hard it blows now at a place on the map: its gusts are some forty metres long and go with it.

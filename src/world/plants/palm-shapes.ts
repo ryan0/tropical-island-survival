@@ -224,7 +224,7 @@ function uAtHeight(line: CubicBezierCurve3, height: number): number {
 }
 
 /** One shape of loose triangles made of several, each part with its colour on its corners. */
-export function joinShapes(parts: readonly ColouredShape[]): BufferGeometry {
+function joinShapes(parts: readonly ColouredShape[]): BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];

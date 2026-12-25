@@ -201,5 +201,4 @@ export function createWoodJoins() {
   };
 }
 
-export type WoodJoins = ReturnType<typeof createWoodJoins>;
 export type JoinedRun = Run;
