@@ -4,6 +4,7 @@ import { surfHeardConfig } from './surf-heard-config';
 import type { IslandShape } from '../world/island-shape';
 import type { WaveModel } from './wave-model';
 import { lengthOfSides } from '../core/maths';
+import type { Moment } from '../core/moment';
 
 /** What is heard of the breaking waves where the player is, each part from 0 to 1. */
 export interface SurfHeard {
@@ -24,15 +25,8 @@ interface SurfHeardDependencies {
   hear: (surf: Readonly<SurfHeard>) => void;
 }
 
-interface HeardFrame {
-  time: number;
-  dt: number;
-  isCameraUnderWater: boolean;
-  isSeaDrained: boolean;
-}
-
 export interface SurfHeardSystem {
-  update: (frame: HeardFrame) => void;
+  update: (moment: Pick<Moment, 'time' | 'dt' | 'isCameraUnderWater' | 'isSeaDrained'>) => void;
 }
 
 const config = surfHeardConfig;

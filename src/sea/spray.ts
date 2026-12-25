@@ -1,5 +1,6 @@
 import { Vector3, type PerspectiveCamera, type Scene } from 'three';
 import { lengthOfSides, pixelsPerMetreAtAMetre } from '../core/maths';
+import type { Moment } from '../core/moment';
 import type { Random } from '../core/random';
 import type { IslandShape } from '../world/island-shape';
 import {
@@ -52,24 +53,20 @@ export interface SprayDependencies {
   obstacles: readonly SurfObstacle[];
 }
 
-export interface SprayFrame {
-  /** The clock the waves run by: stopped when a test stops the waves, so spray follows them. */
-  time: number;
-  dt: number;
-  /** 0 at night to 1 in full day. */
-  daylight: number;
-  /** 0 by day to 1 at night. */
-  night: number;
-  isCameraUnderWater: boolean;
-  /** A debug switch: with the sea drained nothing is thrown. */
-  isSeaDrained: boolean;
-  pixelRatio: number;
-  /** The view's height in CSS pixels. */
-  viewHeight: number;
-}
+type SprayMoment = Pick<
+  Moment,
+  | 'time'
+  | 'dt'
+  | 'daylight'
+  | 'night'
+  | 'isCameraUnderWater'
+  | 'isSeaDrained'
+  | 'pixelRatio'
+  | 'viewHeight'
+>;
 
 export interface Spray {
-  update(frame: SprayFrame): void;
+  update(moment: SprayMoment): void;
   /** A debug switch: whether spray is thrown along the crest too, to see what it costs. */
   throwFromCrest: (isThrown: boolean) => void;
   readonly isThrownFromCrest: boolean;
@@ -124,7 +121,7 @@ export function createSpray(dependencies: SprayDependencies): Spray {
   }
 
   /** Points the frame's search at the water round the camera, and at the stretch of reef it faces. */
-  function searchFrom({ time, dt }: SprayFrame, cameraDistance: number, cameraDirection: number) {
+  function searchFrom({ time, dt }: SprayMoment, cameraDistance: number, cameraDirection: number) {
     search.time = time;
     search.frameShare = Math.min(1, dt * config.chanceFrameRate);
     const { x, z } = camera.position;
@@ -255,15 +252,15 @@ export function createSpray(dependencies: SprayDependencies): Spray {
   }
 
   return {
-    update(frame) {
-      const { time, dt } = frame;
+    update(moment) {
+      const { time, dt } = moment;
       const cameraDistance = lengthOfSides(camera.position.x, camera.position.z);
       const cameraDirection = Math.atan2(camera.position.z, camera.position.x);
       const fromShore = Math.abs(cameraDistance - island.radius(cameraDirection));
-      if (fromShore < config.nearShoreline && !frame.isSeaDrained) {
-        searchFrom(frame, cameraDistance, cameraDirection);
+      if (fromShore < config.nearShoreline && !moment.isSeaDrained) {
+        searchFrom(moment, cameraDistance, cameraDirection);
         // Under the water, breaking water drives bubbles down where above it it would throw spray.
-        const { isCameraUnderWater } = frame;
+        const { isCameraUnderWater } = moment;
         throwFromTheReef(isCameraUnderWater ? plumes : bursts);
         if (isThrownFromCrest) throwFromTheCrest(isCameraUnderWater ? plumes : burstsOnCrest);
         if (!isCameraUnderWater) throwFromObstacles(time, dt);
@@ -271,9 +268,9 @@ export function createSpray(dependencies: SprayDependencies): Spray {
 
       droplets.move(dt);
       plumes.move(dt, time);
-      const focalLength = pixelsPerMetreAtAMetre(camera.fov, frame.pixelRatio * frame.viewHeight);
+      const focalLength = pixelsPerMetreAtAMetre(camera.fov, moment.pixelRatio * moment.viewHeight);
       droplets.show(focalLength);
-      plumes.show(focalLength, frame.daylight, frame.night);
+      plumes.show(focalLength, moment.daylight, moment.night);
     },
 
     throwFromCrest(isThrown) {
