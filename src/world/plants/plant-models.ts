@@ -126,7 +126,7 @@ const NONI_SEED = 813579246;
 // A kind reworked against its photographs gets a stream of its own, so that its shape can change
 // and no other's does.
 const HEDGE_SEED = 135792468;
-/** The tall hedge shrub is the low one this many times as large each way (plants.ts draws it at one over this). */
+/** The tall hedge shrub is the low one this many times as large each way (kind-meshes.ts draws it at one over this). */
 export const TALL_HEDGE_GROWN = 1.8;
 // 164 sprigs, eight numbers each.
 const DRAWN_BY_THE_OLD_HEDGE = 1312;

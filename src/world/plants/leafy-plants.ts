@@ -148,7 +148,7 @@ function naupakaMound(
   return { ...shrub.model(), sprigs: everyRosette };
 }
 
-// A young naupaka (the hedge's young: plants.ts) is the low bush's mound a fifth of its size
+// A young naupaka (the hedge's young: kinds/naupaka.ts) is the low bush's mound a fifth of its size
 // each way: a dozen rosettes of the full size, low on the sand, on a foot of stems. (The low
 // bush drawn small has a doll's leaves.) It is too few leaves to have a dark inside, and its
 // low rosettes are hardly darkened; its wood is thinner than a bush's, and a tan to olive brown
@@ -168,7 +168,7 @@ function naupakaMound(
 // bush's shade. (Found by drawing only the fronts of faces, when they went; by taking every
 // shadow away, when they stayed; and by lighting every corner from straight above, when they
 // came to two thirds.) What mended it is light in the shade and not flatter light: the young
-// are drawn with the bush's own pictures lit as a plant in the open is (plants.ts,
+// are drawn with the bush's own pictures lit as a plant in the open is (looks/rosette-look.ts,
 // `lookInTheOpen`; leaf-light.ts, `lightLeavesInTheOpen`), taken in all five pairs of the
 // fourth round.
 const YOUNG_NAUPAKA_GROWN = 0.2;

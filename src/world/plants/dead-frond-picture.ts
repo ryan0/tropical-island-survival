@@ -110,7 +110,7 @@ const LONG_DEAD: Fallen = {
 // One lately fallen: a yellow-green by the rib to a dull yellow, stretch by stretch, every
 // leaflet yellower to its end, and a few gone straw already; its rib green-yellow, brown only
 // where it clasped the trunk. Each frond's own colour then turns it green, yellow or tan
-// (plants.ts). (From a living frond's deep green by the rib, a turned frond was "dark green
+// (kinds/fallen-fronds.ts). (From a living frond's deep green by the rib, a turned frond was "dark green
 // beside rust... a green frond tinted brown".)
 const LATELY_FALLEN: Fallen = {
   name: 'a frond lately fallen',

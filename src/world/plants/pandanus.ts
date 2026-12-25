@@ -11,7 +11,7 @@ import { boughsOf, createWoodRuns, frameWood, type TreeFrame } from './tree-fram
 // thick, ringed branches that fork again, each ending in a head of long sword leaves set in a
 // spiral, the young ones standing and the old arching over and hanging, with a skirt of dead
 // leaves under the head and, on some trees, a fruit the size of a man's head hanging in one. It
-// is three models, each drawn with a picture of its own cut from photographs (plants.ts): its
+// is three models, each drawn with a picture of its own cut from photographs (kinds/screw-pine.ts): its
 // trunk and branches in ringed bark, its roots in theirs, and its leaves, dead leaves and fruit.
 
 /** A shape of pandanus: where each branch ends in a head of leaves, where its trunk forks, which heads each limb from the fork carries, which head bears the fruit, and how far round its roots are turned. */
@@ -371,7 +371,7 @@ const SKIRT = {
 };
 
 // The fruit: a head of wedge-shaped keys, each standing out of it, orange where ripe. It hangs in a low
-// head (a shape says which). (The leaves' material draws it on some trees only: plants.ts.)
+// head (a shape says which). (The leaves' material draws it on some trees only: kinds/screw-pine.ts.)
 const FRUIT = {
   /** Half its width and half its length. */
   radii: [0.105, 0.13],

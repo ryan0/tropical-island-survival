@@ -31,7 +31,7 @@ export interface BenchView {
 
 export interface Bench {
   name: string;
-  /** The name its meshes carry in the scene (src/world/plants/plants.ts). */
+  /** The name its meshes carry in the scene (src/world/plants/plant-kind.ts). */
   kind: string;
   /** The one drawn is the one of its kind nearest this spot (x, z). */
   near: readonly [number, number];
