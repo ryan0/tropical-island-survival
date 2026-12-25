@@ -7,7 +7,7 @@ import {
 } from 'three';
 import { createCanvas } from '../../core/canvas';
 import { smoothstep } from '../../core/maths';
-import { latticeRandom, valueNoise } from './rock-noise';
+import { latticeRandom, valueNoise } from '../value-noise';
 
 // The skin of old coral rock, a metre of it, scanned (CREDITS.md): what every rock of the shore is
 // drawn with. The scan's file holds how light the rock is and, beside it, how high it stands; what

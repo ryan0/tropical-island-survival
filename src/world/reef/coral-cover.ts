@@ -3,7 +3,7 @@ import { within, type Random, type Range } from '../../core/random';
 import { createKeptBySquare } from '../kept-by-square';
 import type { Point } from '../landmarks';
 import { pickByShare, squaresOfFloor, tryPlacesIn, type FloorSquare } from '../placing';
-import { valueNoise } from '../rocks/rock-noise';
+import { valueNoise } from '../value-noise';
 import { coralKinds, type CoralKind, type GreatCoralKind } from './coral-kinds';
 import type { CoralPlacer } from './coral-placer';
 import { reefConfig } from './reef-config';

@@ -5,7 +5,7 @@ import { squaresOfFloor } from '../placing';
 import type { CoverPattern } from '../reef/coral-cover';
 import type { CoralHead } from '../reef/coral-heads';
 import type { ReefZones } from '../reef/reef-layout';
-import { valueNoise } from '../rocks/rock-noise';
+import { valueNoise } from '../value-noise';
 import { worldConfig } from '../world-config';
 import { seaPlantsConfig } from './sea-plants-config';
 

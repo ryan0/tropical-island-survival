@@ -11,7 +11,7 @@ import type { StandingHeight } from '../reef/reef-footing';
 import type { CoralHead } from '../reef/coral-heads';
 import type { ReefZones } from '../reef/reef-layout';
 import { colourOutOfWater } from '../reef/turned-coral';
-import { valueNoise } from '../rocks/rock-noise';
+import { valueNoise } from '../value-noise';
 import type { IsInRock } from '../rocks/rocks';
 import type { GrassBeds } from './grass-beds';
 import { createSeaPlantShapes } from './sea-plant-shapes';

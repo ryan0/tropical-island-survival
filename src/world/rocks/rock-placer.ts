@@ -1,35 +1,31 @@
 import { Color, Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import { FULL_TURN, lengthOfSides, type Rgb, smoothstep } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, type Rgb } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { IslandShape } from '../island-shape';
-import type { Landmarks } from '../landmarks';
+import type { Landmarks, Point } from '../landmarks';
 import { rocksConfig, type RockKind, type RockKindConfig, type RockTint } from './rocks-config';
+import { beachDistance, placeOut, type Shore } from './rocky-shores';
 
-// What the steps of rock-placement.ts lay the rocks with: one rock, a group of them, and the
-// directions and shores to put them on. It gathers up everything put down.
+// What the steps of rock-placement.ts lay the rocks with: one rock, or a group of them, out of the
+// way of what people use. It gathers up everything put down.
 
-export interface PlacedRock {
+interface PlacedRock {
   matrix: Matrix4;
   colour: Color;
 }
 
 /** Every rock of one shape of one kind: they are drawn together. */
-export interface RocksOfOneShape {
+interface RocksOfOneShape {
   kind: RockKind;
   seed: number;
   rocks: PlacedRock[];
 }
 
-export interface RockSpot {
-  x: number;
-  z: number;
+interface RockSpot extends Point {
   radius: number;
 }
 
-export interface RockInSurf {
-  x: number;
-  z: number;
-  radius: number;
+interface RockInSurf extends RockSpot {
   /** The height of the ground it stands on. */
   groundHeight: number;
 }
@@ -45,12 +41,9 @@ export interface RockPlacement {
 
 /** The least, and how much more may be added to it at random. */
 type Spread = readonly [least: number, more: number];
-export type Shore = 'ocean' | 'lagoon';
 
-export interface Rock {
+export interface Rock extends Point {
   kind: RockKind;
-  x: number;
-  z: number;
   /** About how far it reaches from its middle; each rock is stretched a little differently. */
   size: number;
   /** Which way it faces, give or take a little. Any way if not given. */
@@ -76,13 +69,6 @@ export interface RockGroup {
   size: number;
 }
 
-export interface BearingChoice {
-  count: number;
-  /** How far apart they are, at least, from each other and from the directions avoided. */
-  apart: number;
-  avoiding: readonly number[];
-}
-
 export interface RockPlacer {
   random: Random;
   island: IslandShape;
@@ -92,12 +78,6 @@ export interface RockPlacer {
   placeIfClear(rock: Rock): void;
   /** Lays a group, if the beach it lies on is found. */
   layGroup(group: RockGroup): void;
-  /** Up to `count` directions round the atoll that miss the pass, most on rocky stretches. */
-  bearings(choice: BearingChoice): number[];
-  /** How rocky the island is in a direction: 0 is clean beach. */
-  rockiness(direction: number): number;
-  /** How far from the middle the ocean beach is `height` above the sea, coming in from the sea. */
-  oceanBeachDistance(direction: number, height: number): number | null;
   /** Everything put down so far. */
   placement(): RockPlacement;
 }
@@ -149,111 +129,6 @@ const CLEARANCE = { pier: 3, hut: 8, path: 1.6, fire: 3.5 };
  */
 const HOME_BEACH = { west: 10, east: 17, inland: 10, seaward: 9 };
 
-/** A beach is looked for in steps this long, coming in from the sea or up out of the lagoon. */
-const BEACH_SEARCH_STEP = 0.2;
-const OCEAN_SEARCH = { outsideShoreline: 10, insideShoreline: 18 };
-const LAGOON_SEARCH = { inLagoon: 14, onLand: 16 };
-
-/** Directions with more of the pass than this are left bare. */
-const MOST_PASS_GAP = 0.02;
-/** A clean stretch takes about one in twenty-five of the directions offered to it. */
-const CLEAN_STRETCH_TAKES = 0.04;
-const TRIES_PER_BEARING = 7;
-/** A reach is fully rocky within this share of its half-width, fading to clean beach by this. */
-const REACH_FULL_WITHIN = 0.6;
-const REACH_FADES_BY = 1.3;
-
-function spread(random: Random, [least, more]: Spread): number {
-  return least + random() * more;
-}
-
-/** How far apart two directions are, the short way round. */
-function angleBetween(a: number, b: number): number {
-  return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-}
-
-function isNearAny(direction: number, others: readonly number[], within: number): boolean {
-  return others.some((other) => angleBetween(direction, other) < within);
-}
-
-/** How rocky the island is in a direction: 0 is clean beach. */
-function rockiness(direction: number): number {
-  let rockiest = 0;
-  for (const [middle, halfWidth, howRocky] of rocksConfig.reaches) {
-    const fade = smoothstep(
-      halfWidth * REACH_FULL_WITHIN,
-      halfWidth * REACH_FADES_BY,
-      angleBetween(direction, middle),
-    );
-    rockiest = Math.max(rockiest, howRocky * (1 - fade));
-  }
-  return rockiest;
-}
-
-/**
- * Up to `count` directions round the atoll that miss the pass, most of them on rocky stretches.
- */
-function bearings(random: Random, island: IslandShape, choice: BearingChoice): number[] {
-  const { count, apart, avoiding } = choice;
-  const found: number[] = [];
-  for (let tries = 0; found.length < count && tries < count * TRIES_PER_BEARING; tries++) {
-    const direction = random() * FULL_TURN;
-    if (island.passGap(direction) >= MOST_PASS_GAP) continue;
-    const chance = CLEAN_STRETCH_TAKES + (1 - CLEAN_STRETCH_TAKES) * rockiness(direction);
-    if (random() >= chance) continue;
-    if (isNearAny(direction, avoiding, apart) || isNearAny(direction, found, apart)) continue;
-    found.push(direction);
-  }
-  return found;
-}
-
-/**
- * How far from the atoll's middle the ocean beach is `height` above the sea, coming in from the
- * sea.
- */
-function oceanBeachDistance(island: IslandShape, direction: number, height: number): number | null {
-  const cos = Math.cos(direction);
-  const sin = Math.sin(direction);
-  const shoreline = island.radius(direction);
-  const start = shoreline + OCEAN_SEARCH.outsideShoreline;
-  const end = shoreline - OCEAN_SEARCH.insideShoreline;
-  for (let r = start; r > end; r -= BEACH_SEARCH_STEP) {
-    if (island.groundHeight(cos * r, sin * r) >= height) return r;
-  }
-  return null;
-}
-
-/**
- * How far from the atoll's middle the lagoon beach is `height` above the sea, coming up out of
- * the lagoon.
- */
-function lagoonBeachDistance(
-  island: IslandShape,
-  direction: number,
-  height: number,
-): number | null {
-  const cos = Math.cos(direction);
-  const sin = Math.sin(direction);
-  const shoreline = island.radius(direction) - island.landWidth(direction);
-  const start = shoreline - LAGOON_SEARCH.inLagoon;
-  const end = shoreline + LAGOON_SEARCH.onLand;
-  for (let r = start; r < end; r += BEACH_SEARCH_STEP) {
-    if (island.groundHeight(cos * r, sin * r) >= height) return r;
-  }
-  return null;
-}
-
-function beachDistance(
-  island: IslandShape,
-  shore: Shore,
-  direction: number,
-  height: number,
-): number | null {
-  return shore === 'ocean'
-    ? oceanBeachDistance(island, direction, height)
-    : lagoonBeachDistance(island, direction, height);
-}
-
 /**
  * Rocks are kept out of the way of what people use: the pier, the hut, the paths, the fire and
  * the beach in front of home.
@@ -276,6 +151,10 @@ function isOutOfTheWay(landmarks: Landmarks, x: number, z: number, size: number)
     z > homeShoreZ - HOME_BEACH.inland &&
     z < homeShoreZ + HOME_BEACH.seaward
   );
+}
+
+function spread(random: Random, [least, more]: Spread): number {
+  return least + random() * more;
 }
 
 function tinted(random: Random, tint: RockTint): Color {
@@ -377,30 +256,28 @@ export function createRockPlacer(
     const { kind, direction, size } = group;
     const distance = beachDistance(island, group.shore, direction, group.height);
     if (distance === null) return;
-    const middleX = Math.cos(direction) * distance;
-    const middleZ = Math.sin(direction) * distance;
+    const middle = placeOut(direction, distance);
 
-    function placeOut(rockKind: RockKind, towards: number, away: number, rockSize: number): void {
-      const x = middleX + Math.cos(towards) * away;
-      const z = middleZ + Math.sin(towards) * away;
-      placeIfClear({ kind: rockKind, x, z, size: rockSize });
+    function placeBeside(kindOfIt: RockKind, towards: number, away: number, itsSize: number): void {
+      const { x, z } = placeOut(towards, away, middle);
+      placeIfClear({ kind: kindOfIt, x, z, size: itsSize });
     }
 
     for (let i = 0; i < group.big; i++) {
       const towards = random() * FULL_TURN;
       const away = i === 0 ? 0 : size * (0.9 + random() * 0.9);
-      placeOut(kind, towards, away, size * (0.75 + random() * 0.55));
+      placeBeside(kind, towards, away, size * (0.75 + random() * 0.55));
     }
     for (let i = 0; i < group.middling; i++) {
       const towards = random() * FULL_TURN;
       const away = size * (1.0 + random() * 2.4);
-      placeOut(kind, towards, away, size * (0.22 + random() * 0.32));
+      placeBeside(kind, towards, away, size * (0.22 + random() * 0.32));
     }
     // Most cobbles lie close in, and most are small; a few spill far out, or are bigger.
     for (let i = 0; i < group.cobbles; i++) {
       const towards = random() * FULL_TURN;
       const away = size * (0.8 + random() * random() * 5);
-      placeOut('cobble', towards, away, 0.07 + random() * random() * 0.22);
+      placeBeside('cobble', towards, away, 0.07 + random() * random() * 0.22);
     }
   }
 
@@ -410,9 +287,6 @@ export function createRockPlacer(
     place,
     placeIfClear,
     layGroup,
-    bearings: (choice) => bearings(random, island, choice),
-    rockiness,
-    oceanBeachDistance: (direction, height) => oceanBeachDistance(island, direction, height),
     placement: () => ({ shapes: [...shapes.values()], spots, inSurf }),
   };
 }
