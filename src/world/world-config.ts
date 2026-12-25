@@ -164,7 +164,7 @@ export const worldConfig = {
     dryLandAbove: 1,
     /**
      * In the picture of what is under the sea, a tile whose nearest point is further than this
-     * from the eye (m) is drawn in its coarser triangles (terrain-shape.ts).
+     * from the eye (m) is drawn in its coarser triangles (terrain-tiles.ts).
      */
     coarserBeyond: 90,
     /** There, squares are drawn as one where none of their corners is further than this out of one sheet (m). */
