@@ -83,7 +83,10 @@ export interface CoverPattern {
   tone: (x: number, z: number) => number;
 }
 
-/** How thickly coral grows at a place, 0 to 1: nothing on sand, too shallow or too deep. */
+/**
+ * How thickly coral grows at a place, 0 to 1: nothing on sand, too shallow or too deep. Where that would not be
+ * enough whatever the ground is, it is 0 and the ground is not asked after: most places tried are such.
+ */
 function thicknessAt(
   random: Random,
   { x, z }: Point,
@@ -91,6 +94,7 @@ function thicknessAt(
   floor: number,
   isLagoon: boolean,
   { reefHighGround }: ReefZones,
+  isEnough: (thickness: number) => boolean,
 ): number {
   if (floor > shallowest || floor < deepest) return 0;
   const inDepth =
@@ -100,8 +104,11 @@ function thicknessAt(
   if (isLagoon) return rich;
   if (rich <= GROWS_FROM) return 0;
   // (and out over the edge of the high ground, here further and there less)
-  const onRock = reefHighGround(x, z);
-  return rich * smoothstep(cover.rockFrom[0], cover.rockFrom[1], onRock + 0.3 * (random() - 0.5));
+  const edgeWanders = 0.3 * (random() - 0.5);
+  if (!isEnough(rich)) return 0;
+  return (
+    rich * smoothstep(cover.rockFrom[0], cover.rockFrom[1], reefHighGround(x, z) + edgeWanders)
+  );
 }
 
 type SizesOfKinds = Partial<Record<GreatCoralKind, Range>>;
@@ -162,19 +169,22 @@ export function layCover(placer: CoralPlacer, zones: ReefZones): CoverPattern {
 
   function lay(
     triesInASquareMetre: number,
-    /** The share kept of those tried where coral grows so thickly. */
+    /** The share kept of those tried where coral grows so thickly: the more, the thicker. */
     kept: (thickness: number) => number,
     layOne: (place: Point, floor: number, exposure: number) => void,
   ): void {
     tryPlacesIn(squares, cover.square, triesInASquareMetre, random, (place, square) => {
       const { isLagoon, exposure } = square;
       const wanted = random();
-      // (the pattern first: where it says nothing grows, the floor's height need not be worked out)
+      const isEnough = (thickness: number) => wanted < kept(thickness);
+      // (the pattern first: where it says nothing grows, the floor's height need not be worked out. On the ocean's
+      // reef a place draws one more number if its floor is of the right depth, and so the floor must be known.)
       const pattern = richness(place.x, place.z, isLagoon);
-      if (pattern <= (isLagoon ? 0 : GROWS_FROM)) return;
+      if (isLagoon ? !isEnough(pattern) : pattern <= GROWS_FROM) return;
       const floor = groundHeight(place.x, place.z);
-      const thickness = thicknessAt(random, place, pattern, floor, isLagoon, zones);
-      if (wanted < kept(thickness)) layOne(place, floor, exposure);
+      if (isEnough(thicknessAt(random, place, pattern, floor, isLagoon, zones, isEnough))) {
+        layOne(place, floor, exposure);
+      }
     });
   }
 
