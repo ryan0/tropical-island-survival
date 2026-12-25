@@ -1,7 +1,10 @@
 import { Color, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
+import { seaConfig } from '../sea/sea-config';
 import { noWakeSteps, noWakeWays } from '../sea/wake';
 import type { CloudUniforms } from '../sky/clouds';
 import type { SkyLightUniforms } from '../sky/sky-light';
+import { pixelsPerMetreAtAMetre } from './maths';
+import type { Moment } from './moment';
 
 /**
  * The value of `uDebugMode` that drains the sea: no water is drawn, nothing under it is tinted by
@@ -212,4 +215,22 @@ export function createSharedUniforms(
     ...skyLight,
     ...clouds,
   };
+}
+
+/** Tells every shader the moment of the frame about to be drawn: its time, where the eye is, and the dots it is drawn in. */
+export function tellShaders(
+  uniforms: SharedUniforms,
+  moment: Pick<Moment, 'time' | 'cameraPosition' | 'viewWidth' | 'viewHeight' | 'pixelRatio'>,
+  fieldOfView: number,
+): void {
+  const width = moment.viewWidth * moment.pixelRatio;
+  const height = moment.viewHeight * moment.pixelRatio;
+  uniforms.uTime.value = moment.time;
+  uniforms.uSeaLevel.value = seaConfig.level;
+  uniforms.uCameraPosition.value.copy(moment.cameraPosition);
+  uniforms.uDotsOfView.value.set(
+    width / 2,
+    height / 2,
+    pixelsPerMetreAtAMetre(fieldOfView, height),
+  );
 }

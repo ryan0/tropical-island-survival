@@ -28,10 +28,9 @@ import { reopenWhenContextIsLost } from './core/lost-context';
 import { createRandomStreams } from './core/random';
 import { drawSolidFirst } from './core/solid-first';
 import { createShaderStarter } from './core/start-shaders';
-import { createSharedUniforms, SEA_DRAINED } from './core/shared-uniforms';
+import { createSharedUniforms, tellShaders, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
-import { pixelsPerMetreAtAMetre } from './core/maths';
 import { createFrameWatch } from './core/frame-watch';
 import { createMoment } from './core/moment';
 import { createScreen } from './core/onto-the-screen';
@@ -42,7 +41,6 @@ import { whoHoldsTheFrameInTurn } from './core/who-holds-the-frame';
 import { createLife } from './life/life';
 import { createMarks } from './player/marks';
 import { createPlayer } from './player/player';
-import { seaConfig } from './sea/sea-config';
 import { createSpray } from './sea/spray';
 import { createSurfHeard } from './sea/surf-heard';
 import { createUnderWater } from './sea/under-water';
@@ -376,7 +374,7 @@ const player = createPlayer({
   hasCamp,
   waves,
 });
-const { wake, body, ...marks } = createMarks({
+const marks = createMarks({
   scene,
   camera,
   random: randomStream('footprints'),
@@ -580,7 +578,7 @@ const debugPanel = createDebugPanel(
         underWaterPicture,
         seaInView,
         clouds,
-        { wake, body },
+        marks,
       ),
     },
     { heading: WATER_STAGES_HEADING, switches: waterStageSwitches(water) },
@@ -624,7 +622,7 @@ const seaForTheEye = createSeaForTheEye({
   seaInView,
   isPlanted: (x, z) =>
     isletZones.behindOceanBeach(x, z) > 0 && isletZones.behindLagoonBeach(x, z) > 0,
-  isWakeSeenAt: (sinceStart) => wake.isSeenAt(sinceStart),
+  isWakeSeenAt: (sinceStart) => marks.wake.isSeenAt(sinceStart),
 });
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
 const shapesChosenFrom = new Vector3();
@@ -647,14 +645,7 @@ function frame(now: number): void {
 
   // The light of the moment, which most of what follows reads.
   day.update(moment);
-  uniforms.uTime.value = moment.time;
-  uniforms.uSeaLevel.value = seaConfig.level;
-  uniforms.uCameraPosition.value.copy(camera.position);
-  uniforms.uDotsOfView.value.set(
-    (moment.viewWidth * moment.pixelRatio) / 2,
-    (moment.viewHeight * moment.pixelRatio) / 2,
-    pixelsPerMetreAtAMetre(camera.fov, moment.viewHeight * moment.pixelRatio),
-  );
+  tellShaders(uniforms, moment, camera.fov);
   fog.color.copy(uniforms.uSkyHorizon.value);
   skyDome.update(camera.position, day.cycle.phase, moment.pixelRatio);
 
