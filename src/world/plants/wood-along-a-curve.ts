@@ -7,6 +7,9 @@ import { distanceBetween, dot, unit, wayFrom } from '../../core/triples';
 /** A fluted trunk's rings are level from under the ground up to this height in its model (m): two hands over the ground's own, where its roots' backs lie. */
 const A_FOOT_IS_LEVEL_UP_TO = 0.32;
 
+// A run is drawn near to as a curve through its points, each stretch between two of them in so
+// many lengths: one for every so many of its thicknesses, and no more than so many. (Straight
+// from point to point, a limb was "straight tubes broken at kinks".) From afar it is straight.
 const A_LENGTH_IS_SO_MANY_THICKNESSES = 0.9;
 export const LENGTHS_TO_A_STRETCH_AT_MOST = 3;
 

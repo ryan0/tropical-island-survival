@@ -82,15 +82,14 @@ function rootsOf(shape: PandanusShape): PlantModel {
     thickness: number,
     isFromAfar: boolean,
   ) => {
-    run(
-      [within, shoulder, bend, foot],
-      [thickness * 1.5, thickness * 1.1, thickness, thickness * 1.08],
+    run({
+      points: [within, shoulder, bend, foot],
+      radii: [thickness * 1.5, thickness * 1.1, thickness, thickness * 1.08],
       // (round: five-sided, it was a plank)
-      7,
-      1,
-      undefined,
-      { lengthsAtMost: 2 },
-    );
+      sides: 7,
+      barkRound: 1,
+      thin: { lengthsAtMost: 2 },
+    });
     if (!isFromAfar) return;
     // (from afar straight and three-sided)
     wood.addStem({

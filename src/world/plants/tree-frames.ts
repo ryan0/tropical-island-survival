@@ -158,7 +158,7 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
     radii: readonly number[],
     leaves: WoodItLeaves,
     bough?: Bough,
-  ) => run(points, radii, bark.limbSides, bark.round, leaves, undefined, undefined, bough);
+  ) => run({ points, radii, sides: bark.limbSides, barkRound: bark.round, leaves, bough });
   const boughs = boughsOf(frame, limbEnds);
   const trunkAtFork = trunk.radii[trunk.radii.length - 1];
   const belowFork = trunk.points[trunk.points.length - 1];
@@ -206,15 +206,13 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
   // than the wood is thick, each tilted its own way, had a wedge of smeared bark between them)
   const bends =
     trunk.points.length - (distanceBetween(belowFork, trunksEnd.limbsBegin) < trunkAtFork ? 1 : 0);
-  const trunksBark = run(
-    [...trunk.points.slice(0, bends), ...trunksEnd.points],
-    [...trunk.radii.slice(0, bends), ...trunksEnd.radii],
-    trunk.sides,
-    bark.round,
-    undefined,
-    undefined,
-    trunk.flutes,
-  );
+  const trunksBark = run({
+    points: [...trunk.points.slice(0, bends), ...trunksEnd.points],
+    radii: [...trunk.radii.slice(0, bends), ...trunksEnd.radii],
+    sides: trunk.sides,
+    barkRound: bark.round,
+    flutes: trunk.flutes,
+  });
   const trunksWay = wayFrom(belowFork, frame.fork);
   limbs.forEach(({ ends, fork, firstBend }, limb) => {
     const limbAtFork = frame.radii.first[frame.radii.first.length - 1];
