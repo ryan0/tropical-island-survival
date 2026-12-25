@@ -4,20 +4,9 @@
 // Distances are kilometres.
 
 import { lengthOfSides, mix, smoothstep, wrap } from '../core/maths';
+import type { CloudMoment } from './cloud-moment';
 import { NOISE_PICTURE_WIDTH, NOISE_TILE } from './cloud-noise';
 import { cloudsConfig } from './clouds-config';
-
-/** Where the cloud field has got to at one moment. */
-export interface CloudMoment {
-  /** How cloudy it is: 0 is a clear sky, 1 the full field of cumulus and towers. */
-  cloudCover: number;
-  /**
-   * The field's two clocks, in seconds at the usual breeze: how far it has drifted with the wind,
-   * and how far its clouds have boiled (changed shape).
-   */
-  drift: number;
-  boil: number;
-}
 
 export interface CloudField {
   /**

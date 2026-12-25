@@ -1,5 +1,5 @@
 // The sky dome: the gradient, the sun, the moon, the Milky Way, shooting stars, and the clouds looked up in two sky
-// pictures (clouds.ts, cloud-bake.frag.glsl). The stars are drawn over it (stars.ts).
+// pictures (sky-pictures.ts, cloud-bake.frag.glsl). The stars are drawn over it (stars.ts).
 //
 // Needs the defines
 //   EARTH_CURVE, SLIDE_HEIGHT, HALF_A_DOT    for reading the sky pictures (sky-picture.glsl)
@@ -150,7 +150,7 @@ void main() {
     }
   }
 
-  // The clouds: looked up in the two sky pictures the sky is sliding between (clouds.ts), each shifted to where
+  // The clouds: looked up in the two sky pictures the sky is sliding between (sky-pictures.ts), each shifted to where
   // its clouds have drifted to by now.
   float clearOfCloud = 1.0;
   if (direction.y > -0.012) {
