@@ -12,9 +12,19 @@ import { openScenePage, showMoment, takePicture, type ScenePage } from '../../te
 /** As the tests draw: by a program, which any machine can run and which always draws the same. */
 export const BY_SOFTWARE = playwrightConfig.use?.launchOptions;
 
-/** This machine's own graphics card, which the test browser reaches too, asked rightly. */
+/**
+ * This machine's own graphics card, which the test browser reaches too, asked rightly. And with the samples of a
+ * canvas's dots in Chrome's keeping (the last): left in the driver's, as they otherwise are, an edge's were lost in one frame
+ * in thirteen, and one build did not agree with itself (src/core/lost-samples.ts).
+ */
 export const ON_THE_CARD: LaunchOptions = {
-  args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'],
+  args: [
+    '--use-gl=angle',
+    '--use-angle=gl-egl',
+    '--ignore-gpu-blocklist',
+    '--enable-gpu',
+    '--webgl-antialiasing-mode=explicit',
+  ],
 };
 
 /** The option --page: the working files' page (after `npm run build`), unless another is named. */
