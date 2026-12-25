@@ -277,22 +277,25 @@ export function addStem(shapes: ShapeLevels, stem: Stem, region: AtlasRegion | u
     return [...(joined?.at ?? place), ...barkAt, ...faces, shaded];
   };
 
-  /** How far across the bark's picture a side's edge reads. */
-  const acrossTheBark = (edge: number): number =>
-    barkRound === undefined
-      ? 0.1 + 0.1 * acrossTheStrip(edge % sides, sides)
-      : (edge / sides) * barkRound;
+  /**
+   * The corners of an end's ring, and its first again to close it, there at the bark's far edge: two
+   * sides share the corner between them to the last bit. (A hair apart, the sky sparkled through.)
+   */
+  const cornersOf = (end: StemsEnd): Corner[] =>
+    Array.from({ length: sides + 1 }, (_, edge) => {
+      const nth = edge % sides;
+      const across =
+        barkRound === undefined
+          ? 0.1 + 0.1 * acrossTheStrip(nth, sides)
+          : (edge / sides) * barkRound;
+      return cornerOf(end, nth, across);
+    });
+  const atFoot = cornersOf(foot);
+  const atTop = cornersOf(top);
 
   for (let side = 0; side < sides; side++) {
-    // (the next side's first angle worked out the same way, to the last bit: worked out as this
-    // side's plus a turn, the two differed by a hair and the sky sparkled through the join)
-    const next = (side + 1) % sides;
-    const u0 = acrossTheBark(side);
-    const u1 = acrossTheBark(side + 1);
-    const foot0 = cornerOf(foot, side, u0);
-    const foot1 = cornerOf(foot, next, u1);
-    const top1 = cornerOf(top, next, u1);
-    const top0 = cornerOf(top, side, u0);
+    const [foot0, foot1] = [atFoot[side], atFoot[side + 1]];
+    const [top0, top1] = [atTop[side], atTop[side + 1]];
     if (opensFrom !== undefined) {
       const gone: Shut = [...opensFrom, 0, 1, 0];
       shapes.closeUp?.addOpening(foot0, top1, foot1, region, gone, gone, gone);
