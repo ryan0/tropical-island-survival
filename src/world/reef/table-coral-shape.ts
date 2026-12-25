@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
+import { times } from '../../core/triples';
 import {
   addCorner,
   addSquare,
@@ -8,7 +9,6 @@ import {
   createMouldedMesh,
   type MouldedMesh,
 } from '../moulded-mesh';
-import { times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 import { lumpyField, type LumpyField } from './lumpy-field';
 

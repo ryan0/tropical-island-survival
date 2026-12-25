@@ -1,7 +1,7 @@
 import type { Texture } from 'three';
-import { clamp, lengthOfSides, mix, mixedColours, type Rgb, smoothstep } from '../../core/maths';
+import { clamp, lengthOfSides, mix, type Rgb, smoothstep } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { times } from '../../world/triples';
+import { mixed, times } from '../../core/triples';
 import { createSkinPicture } from '../skin-picture';
 
 // The markings of a green turtle, painted from photographs of living ones, which are not shipped: a shell of
@@ -119,10 +119,10 @@ function rimAt(along: number, out: number, fromRim: number): Rgb {
   const plate = Math.floor(place);
   const fromEnds = (Math.min(place - plate, plate + 1 - place) / RIM.plates) * SHELL_LENGTH;
   const streak = chanceAlong(place * 9, plate + 70);
-  const own = mixedColours(SHELL.dark, SHELL.olive, 0.35 + 0.5 * streak);
-  const rimmed = mixedColours(own, SHELL.seam, 0.7 * smoothstep(0.965, 1, out));
+  const own = mixed(SHELL.dark, SHELL.olive, 0.35 + 0.5 * streak);
+  const rimmed = mixed(own, SHELL.seam, 0.7 * smoothstep(0.965, 1, out));
   const fromSeam = Math.min(fromEnds, fromRim);
-  return mixedColours(SHELL.seam, rimmed, smoothstep(0.3, 1.2, fromSeam / SEAM_WIDTH));
+  return mixed(SHELL.seam, rimmed, smoothstep(0.3, 1.2, fromSeam / SEAM_WIDTH));
 }
 
 /** The shell at a place: how far along it, from its front to its tail, and how far out to its rim, 0 to 1. */
@@ -141,9 +141,9 @@ function shellAt(along: number, out: number): Rgb {
   const fan = 0.55 * chanceAlong(turned, number) + 0.45 * chanceAlong(turned * 2.7, number + 200);
   const streaked = smoothstep(0.4, 0.72, fan + 0.42 * (broken - 0.5));
   const lit = streaked * mix(1, 0.5, smoothstep(0.3, 1.1, away / STREAKS.length));
-  const ground = mixedColours(SHELL.dark, SHELL.olive, 0.45 * chanceAlong(x * 11 + z * 6, 300));
-  const own = mixedColours(ground, SHELL.amber, lit);
-  return mixedColours(SHELL.seam, own, smoothstep(0.25, 1.1, fromSeam / SEAM_WIDTH));
+  const ground = mixed(SHELL.dark, SHELL.olive, 0.45 * chanceAlong(x * 11 + z * 6, 300));
+  const own = mixed(ground, SHELL.amber, lit);
+  return mixed(SHELL.seam, own, smoothstep(0.25, 1.1, fromSeam / SEAM_WIDTH));
 }
 
 /** Scales of uneven shape: how near a place is to the edge of its own (0 on it), and a number of that scale's own. */
@@ -174,9 +174,9 @@ function scaleAt(across: number, up: number): { fromEdge: number; own: number } 
 
 function scaled(across: number, up: number, edge: number): Rgb {
   const { fromEdge, own } = scaleAt(across, up);
-  return mixedColours(
+  return mixed(
     SCALES.edge,
-    mixedColours(SCALES.dark, SCALES.warm, own * own),
+    mixed(SCALES.dark, SCALES.warm, own * own),
     smoothstep(edge * 0.55, edge * 1.5, fromEdge),
   );
 }
@@ -187,7 +187,7 @@ function limbAt(along: number, across: number): Rgb {
   const crowded = mix(1.5, 1, smoothstep(0.05, 0.4, along));
   const own = scaled(along * 15, across * 4.2 * crowded, 0.13);
   const edge = Math.min(across, 1 - across);
-  return mixedColours(SCALES.edge, own, smoothstep(0.02, 0.1, edge));
+  return mixed(SCALES.edge, own, smoothstep(0.02, 0.1, edge));
 }
 
 /** Where its eye is, in the head's band, and how large. */
@@ -199,20 +199,20 @@ const HEAD_LONGER = 2.6;
 function headAt(along: number, up: number): Rgb {
   const isHead = smoothstep(0.46, 0.56, along);
   // (its neck is soft skin, grey over the top, in small scales)
-  const skin = mixedColours(SCALES.skin, scaled(along * 38, up * 11, 0.16), 0.55);
-  const neck = mixedColours(SCALES.cream, skin, smoothstep(0.3, 0.62, up));
+  const skin = mixed(SCALES.skin, scaled(along * 38, up * 11, 0.16), 0.55);
+  const neck = mixed(SCALES.cream, skin, smoothstep(0.3, 0.62, up));
   const crown = scaled(along * 15 + 0.3, up * 6.5, 0.12);
   const jaw = 0.4 + 0.05 * Math.sin(along * 40);
-  const head = mixedColours(SCALES.cream, crown, smoothstep(jaw - 0.05, jaw + 0.05, up));
-  const beaked = mixedColours(
+  const head = mixed(SCALES.cream, crown, smoothstep(jaw - 0.05, jaw + 0.05, up));
+  const beaked = mixed(
     head,
     SCALES.warm,
     0.5 * smoothstep(0.95, 1, along) * smoothstep(0.3, 0.5, up),
   );
   const fromEye = lengthOfSides((along - EYE.along) * HEAD_LONGER, up - EYE.up) / EYE.reach;
-  const colour = mixedColours(neck, beaked, isHead);
-  const ringed = mixedColours(colour, SCALES.edge, smoothstep(3, 2.3, fromEye));
-  return mixedColours(ringed, SCALES.eye, smoothstep(2.2, 1.7, fromEye));
+  const colour = mixed(neck, beaked, isHead);
+  const ringed = mixed(colour, SCALES.edge, smoothstep(3, 2.3, fromEye));
+  return mixed(ringed, SCALES.eye, smoothstep(2.2, 1.7, fromEye));
 }
 
 const PAINTED: Record<TurtleBand, (across: number, up: number) => Rgb> = {

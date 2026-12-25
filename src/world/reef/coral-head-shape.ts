@@ -1,9 +1,9 @@
 import type { BufferGeometry } from 'three';
 import { lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { mixed, times } from '../../core/triples';
 import { lobesOver } from '../lobes';
 import { addBall, createMouldedMesh, type Moulded } from '../moulded-mesh';
-import { between, times } from '../triples';
 import { headProfile } from './coral-heads';
 import { finishedCoral, KNOBBED, WEATHERED } from './coral-mesh';
 import { lumpyField } from './lumpy-field';
@@ -73,12 +73,12 @@ export function coralHead(random: Random, cuts: number): BufferGeometry {
     const turf = otherLumps(x * 5, y * 5, z * 5);
     const rock = (0.84 + 0.2 * otherLumps(x * 9, y * 9, z * 9)) * mix(0.72, 1, risen);
     const dead = crust > 0.3 ? PINK_CRUST : turf > 0.45 ? ALGAL_TURF : DEAD_TOP;
-    const paint = between(times(dead, rock), times(LIVING_SIDE, side), isLiving);
+    const paint = mixed(times(dead, rock), times(LIVING_SIDE, side), isLiving);
     return { place, paint };
   };
   const mesh = createMouldedMesh();
   addBall(mesh, cuts, HEAD_SKIRT.downTo, moulded);
   return finishedCoral(mesh, (x, _y, z) =>
-    between(WEATHERED, KNOBBED, smoothstep(0.66, 0.9, lengthOfSides(x, z))),
+    mixed(WEATHERED, KNOBBED, smoothstep(0.66, 0.9, lengthOfSides(x, z))),
   );
 }

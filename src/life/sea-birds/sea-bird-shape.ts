@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import { FULL_TURN, type Triple } from '../../core/maths';
-import { between } from '../../world/triples';
+import { mixed } from '../../core/triples';
 import type { SeaBirdKind } from './sea-bird-kinds';
 
 /** A bird in the making. */
@@ -122,7 +122,7 @@ function addWing(
   let frontBefore = -1;
   let backBefore = -1;
   wing.forEach(({ out, front, back }, index) => {
-    const edge = between(paint.wing, paint.wingEdge, index / (wing.length - 1));
+    const edge = mixed(paint.wing, paint.wingEdge, index / (wing.length - 1));
     const y = WINGS_HEIGHT;
     const frontCorner = corner([front, y, side * out], [FRONT_LEANS, 1, 0], paint.wing, side);
     const backCorner = corner([back, y, side * out], [BACK_LEANS, 1, 0], edge, side);

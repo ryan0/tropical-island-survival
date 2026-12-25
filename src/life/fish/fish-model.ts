@@ -7,9 +7,9 @@ import {
   type IUniform,
 } from 'three';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
+import { times } from '../../core/triples';
 import { glslFloat } from '../../shaders/defines';
 import { patched } from '../../shaders/patched';
-import { times } from '../../world/triples';
 import { createSkinPicture } from '../skin-picture';
 import type { FinStation, FishKind } from './fish-kind';
 

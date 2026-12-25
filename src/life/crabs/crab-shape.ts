@@ -1,5 +1,6 @@
 import { Float32BufferAttribute, type BufferGeometry } from 'three';
 import { FULL_TURN, smoothstep, type Triple } from '../../core/maths';
+import { mixed, times } from '../../core/triples';
 import {
   addBall,
   addBranch,
@@ -8,7 +9,6 @@ import {
   finishedMesh,
   type MouldedMesh,
 } from '../../world/moulded-mesh';
-import { between, times } from '../../world/triples';
 
 // The horned ghost crab of the Pacific's beaches (Ocypode ceratophthalmus), at its own size: a
 // box of a body with square shoulders, carried high on legs that arch over it; one claw much the
@@ -48,7 +48,7 @@ const boxed = (way: number, squareness: number): number =>
 
 /** A place between two joints of a leg, raised a little, for its parts are bowed. */
 function bowed(from: Triple, to: Triple, share: number, raised: number): Triple {
-  const [x, y, z] = between(from, to, share);
+  const [x, y, z] = mixed(from, to, share);
   return [x, y + raised, z];
 }
 
@@ -83,10 +83,10 @@ function addLeg(mesh: MouldedMesh, side: number, leg: Leg): void {
     [
       { at: hip, radius: 0.005, paint: THIGH },
       { at: bowed(hip, knee, 0.5, 0.002), radius: 0.0074, paint: THIGH },
-      { at: between(hip, knee, 0.93), radius: 0.0052, paint: THIGH },
-      { at: between(knee, foot, 0.06), radius: 0.0044, paint: SHIN },
+      { at: mixed(hip, knee, 0.93), radius: 0.0052, paint: THIGH },
+      { at: mixed(knee, foot, 0.06), radius: 0.0044, paint: SHIN },
       { at: bowed(knee, foot, 0.5, 0.003), radius: 0.004, paint: SHIN },
-      { at: between(knee, foot, 0.96), radius: 0.0014, paint: times(CLAW, 0.9) },
+      { at: mixed(knee, foot, 0.96), radius: 0.0014, paint: times(CLAW, 0.9) },
     ],
     5,
     2,
@@ -103,7 +103,7 @@ function addClaw(mesh: MouldedMesh, side: number, size: number): void {
     [
       { at: shoulder, radius: 0.0055, paint: THIGH },
       { at: elbow, radius: 0.0062 * (0.6 + 0.4 * size), paint: SHIN },
-      { at: between(elbow, hand, 0.6), radius: 0.006 * (0.5 + 0.5 * size), paint: CLAW },
+      { at: mixed(elbow, hand, 0.6), radius: 0.006 * (0.5 + 0.5 * size), paint: CLAW },
     ],
     5,
     1,

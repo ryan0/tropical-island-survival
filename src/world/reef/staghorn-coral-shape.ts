@@ -1,8 +1,8 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, goldenTurn, mix, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
+import { mixed, times, towards } from '../../core/triples';
 import { addBranch, createMouldedMesh, type BranchStop } from '../moulded-mesh';
-import { between, times, towards } from '../triples';
 import { finishedCoral, GROWING_TIP, type Surface } from './coral-mesh';
 
 // Staghorn coral (Acropora): a thicket of long slim branches, about a metre across at size 1.
@@ -85,7 +85,7 @@ export function staghornCoral(
     const at = (share: number): Triple => {
       const [from, to, along] =
         share < 0.5 ? [root, middle, share * 2] : [middle, end, share * 2 - 1];
-      return between(from, to, along);
+      return mixed(from, to, along);
     };
     const stops: BranchStop[] = [
       { at: root, radius: foot * thicker, paint: times([1, 0.95, 0.9], 0.45) },
@@ -133,7 +133,7 @@ export function staghornCoral(
       );
       if (!hasNubs || !isForked) return;
       for (const nub of nubs) {
-        const nubFoot = between(from, sideTip, nub.from);
+        const nubFoot = mixed(from, sideTip, nub.from);
         const nubWay: Triple = [
           Math.cos(nub.around) + way[0] * 0.5,
           0.7,

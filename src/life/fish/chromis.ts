@@ -1,5 +1,5 @@
-import { lengthOfSides, mixedColours, smoothstep, type Rgb } from '../../core/maths';
-import { times } from '../../world/triples';
+import { lengthOfSides, smoothstep, type Rgb } from '../../core/maths';
+import { mixed, times } from '../../core/triples';
 import type { FishKind, Station } from './fish-kind';
 import { onAFin, scaleRim, upTheSide, withEye } from './fish-marks';
 
@@ -23,22 +23,18 @@ const FIN: Rgb = [0.24, 0.52, 0.56];
 
 function paintChromis(x: number, y: number): Rgb {
   const up = upTheSide(BODY, x, y);
-  let colour = mixedColours(BELLY, SIDE, smoothstep(0.05, 0.4, up));
-  colour = mixedColours(colour, BACK, smoothstep(0.55, 1, up));
+  let colour = mixed(BELLY, SIDE, smoothstep(0.05, 0.4, up));
+  colour = mixed(colour, BACK, smoothstep(0.55, 1, up));
   colour = times(colour, 1 - 0.26 * scaleRim(x, y, 0.036) * smoothstep(0.36, 0.28, x));
   // (the gill's edge)
   const fromGill = Math.abs(lengthOfSides(x - 0.42, y + 0.01) - 0.17);
   colour = times(colour, 1 - 0.3 * smoothstep(0.012, 0, fromGill) * smoothstep(0.3, 0.24, x));
   const onFin = onAFin(up, x, [-0.28, -0.33]);
   const rays = 0.84 + 0.16 * Math.sin((y - 0.35 * x) * 260);
-  colour = mixedColours(colour, times(FIN, rays), onFin);
+  colour = mixed(colour, times(FIN, rays), onFin);
   // (a line of blue from the eye to the lip)
   const toLip = Math.abs(y - 0.02 - 0.42 * (0.39 - x));
-  colour = mixedColours(
-    colour,
-    [0.2, 0.55, 0.8],
-    smoothstep(0.007, 0, toLip) * smoothstep(0.4, 0.42, x),
-  );
+  colour = mixed(colour, [0.2, 0.55, 0.8], smoothstep(0.007, 0, toLip) * smoothstep(0.4, 0.42, x));
   return withEye(colour, x, y, [0.385, 0.018], 0.036, [0.5, 0.66, 0.66]);
 }
 

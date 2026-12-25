@@ -1,9 +1,9 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, mix, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
+import { times, towards } from '../../core/triples';
 import { waysAllRound } from '../lobes';
 import { addBall, addBranch, createMouldedMesh } from '../moulded-mesh';
-import { times, towards } from '../triples';
 import { finishedCoral, GROWING_TIP, type Surface } from './coral-mesh';
 import { lumpyField } from './lumpy-field';
 

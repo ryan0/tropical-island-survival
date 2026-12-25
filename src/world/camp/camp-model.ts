@@ -1,9 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { FULL_TURN, lengthOfSides, type Rgb, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
-import { cross } from '../../core/triples';
+import { cross, times } from '../../core/triples';
 import type { GroundHeight } from '../landmarks';
-import { times } from '../triples';
 
 // Everything in the camp is one model, made a triangle at a time with a colour painted on each
 // corner. Colours are red, green and blue from 0 to 1.

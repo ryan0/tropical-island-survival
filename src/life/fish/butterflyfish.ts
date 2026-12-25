@@ -1,5 +1,5 @@
-import { mix, mixedColours, smoothstep, type Rgb } from '../../core/maths';
-import { times } from '../../world/triples';
+import { mix, smoothstep, type Rgb } from '../../core/maths';
+import { mixed, times } from '../../core/triples';
 import type { FishKind, Station } from './fish-kind';
 import { BLACK, spot, upTheSide, withEye } from './fish-marks';
 
@@ -31,28 +31,24 @@ function paintButterflyfish(x: number, y: number): Rgb {
   const lines = mix(shoulderLines, flankLines, behindTheBorder);
   const lined =
     smoothstep(0.35, 0.95, lines) * smoothstep(0.33, 0.25, x) * smoothstep(-0.2, -0.13, y);
-  let colour = mixedColours(SNOW, CHEVRON, 0.72 * lined);
+  let colour = mixed(SNOW, CHEVRON, 0.72 * lined);
 
   // The stern is yellow behind a line from the back to the tail's root, with the dark smoked up to it.
   const beforeStern = x + 0.27 - 0.86 * Math.max(y, -0.04);
   const smoked = smoothstep(0.15, 0, beforeStern) * smoothstep(0.02, 0.12, y);
-  colour = mixedColours(colour, times(CHEVRON, 0.7), 0.72 * smoked);
-  colour = mixedColours(colour, STERN_YELLOW, smoothstep(0.012, -0.012, beforeStern));
+  colour = mixed(colour, times(CHEVRON, 0.7), 0.72 * smoked);
+  colour = mixed(colour, STERN_YELLOW, smoothstep(0.012, -0.012, beforeStern));
   // (and the fin under it, by its rim)
   const lowFin = smoothstep(0.02, -0.03, upTheSide(BODY, x, y)) * smoothstep(0.06, 0, x);
-  colour = mixedColours(colour, STERN_YELLOW, lowFin);
-  colour = mixedColours(colour, BLACK, spot(x, y, [-0.205, 0.255], 0.036, 0.62));
-  colour = mixedColours(
-    colour,
-    times(STERN_YELLOW, 0.3),
-    smoothstep(0.008, 0, Math.abs(x + 0.465)) * 0.8,
-  );
+  colour = mixed(colour, STERN_YELLOW, lowFin);
+  colour = mixed(colour, BLACK, spot(x, y, [-0.205, 0.255], 0.036, 0.62));
+  colour = mixed(colour, times(STERN_YELLOW, 0.3), smoothstep(0.008, 0, Math.abs(x + 0.465)) * 0.8);
 
   // The black bar through the eye, narrow above it and broad under it.
   const barMiddle = 0.345 + 0.16 * y;
   const barHalf = mix(0.045, 0.017, smoothstep(-0.05, 0.08, y));
-  colour = mixedColours(colour, SNOUT, smoothstep(0.36, 0.4, x));
-  colour = mixedColours(
+  colour = mixed(colour, SNOUT, smoothstep(0.36, 0.4, x));
+  colour = mixed(
     colour,
     BLACK,
     smoothstep(barHalf + 0.008, barHalf - 0.008, Math.abs(x - barMiddle)),

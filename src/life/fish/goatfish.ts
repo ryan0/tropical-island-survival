@@ -1,5 +1,5 @@
-import { mixedColours, smoothstep, type Rgb } from '../../core/maths';
-import { times } from '../../world/triples';
+import { smoothstep, type Rgb } from '../../core/maths';
+import { mixed, times } from '../../core/triples';
 import type { FishKind, Station } from './fish-kind';
 import { BLACK, onAFin, scaleRim, spot, upTheSide, withEye } from './fish-marks';
 
@@ -23,17 +23,17 @@ const STRIPE: Rgb = [0.72, 0.56, 0.14];
 
 function paintGoatfish(x: number, y: number): Rgb {
   const up = upTheSide(BODY, x, y);
-  let colour = mixedColours(BELLY, SIDE, smoothstep(0.15, 0.5, up));
-  colour = mixedColours(colour, BACK, smoothstep(0.6, 0.95, up));
+  let colour = mixed(BELLY, SIDE, smoothstep(0.15, 0.5, up));
+  colour = mixed(colour, BACK, smoothstep(0.6, 0.95, up));
   colour = times(colour, 1 - 0.13 * scaleRim(x, y, 0.03) * smoothstep(0.34, 0.27, x));
   const fromStripe = Math.abs(y - 0.016) / 0.012;
   const stripe =
     smoothstep(1.5, 0.3, fromStripe) * smoothstep(0.36, 0.3, x) * smoothstep(-0.4, -0.25, x);
-  colour = mixedColours(colour, STRIPE, 0.75 * stripe);
-  colour = mixedColours(colour, BLACK, 0.8 * spot(x, y, [0.1, 0.014], 0.026, 0.5));
+  colour = mixed(colour, STRIPE, 0.75 * stripe);
+  colour = mixed(colour, BLACK, 0.8 * spot(x, y, [0.1, 0.014], 0.026, 0.5));
   const onFin = onAFin(up, x, [-0.32, -0.36]);
   const rays = 0.92 + 0.08 * Math.sin((y - 0.5 * x) * 300);
-  colour = mixedColours(colour, times([0.47, 0.5, 0.48], rays), onFin);
+  colour = mixed(colour, times([0.47, 0.5, 0.48], rays), onFin);
   return withEye(colour, x, y, [0.385, 0.012], 0.024, [0.66, 0.62, 0.5]);
 }
 

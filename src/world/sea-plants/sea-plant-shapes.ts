@@ -1,8 +1,8 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, goldenTurn, mix, type Triple } from '../../core/maths';
 import { within, type Random, type RandomStreams, type Range } from '../../core/random';
+import { mixed, times } from '../../core/triples';
 import { addSquare } from '../moulded-mesh';
-import { between, times } from '../triples';
 import { addLeaf, addLeafCorner, createPlantMesh, finishedPlant } from './plant-mesh';
 import type { SeaPlantKind } from './sea-plants-config';
 
@@ -69,7 +69,7 @@ function seagrass(random: Random, isSimpler: boolean): BufferGeometry {
         const lit = shade * mix(0.72, 1.12, along);
         if (!isOld) return times(SEAGRASS.living, lit);
         const crusted = Math.max(0, (along - 0.45) / 0.55);
-        return times(between(SEAGRASS.old, SEAGRASS.crust, crusted), lit);
+        return times(mixed(SEAGRASS.old, SEAGRASS.crust, crusted), lit);
       };
       addLeaf(mesh, {
         foot,

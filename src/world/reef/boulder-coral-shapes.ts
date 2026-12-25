@@ -1,9 +1,9 @@
 import type { BufferGeometry } from 'three';
 import { mix, smoothstep } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { times } from '../../core/triples';
 import { lobesOver } from '../lobes';
 import { addBall, createMouldedMesh } from '../moulded-mesh';
-import { times } from '../triples';
 import { finishedCoral, FINE_SKINNED, RIDGED, WEATHERED, type Surface } from './coral-mesh';
 import { lumpyField } from './lumpy-field';
 

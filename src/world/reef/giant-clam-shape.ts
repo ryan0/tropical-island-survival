@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { mix, smoothstep, type Triple } from '../../core/maths';
+import { mixed, times } from '../../core/triples';
 import { addCorner, addSquare, createMouldedMesh } from '../moulded-mesh';
-import { between, times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 
 // A giant clam as it is met on a reef: sunk in the rock to its lips, two shells folded into deep
@@ -111,7 +111,7 @@ function sectionOf({ ledges, mantleRows }: ClamDetail): SectionPlace[] {
       paint: (mantle) => {
         if (isEdge) return CLAM.edgeLine;
         const deep = smoothstep(0.55, 1, inwards);
-        return between(mantle, times(CLAM.slit, 0.45), deep);
+        return mixed(mantle, times(CLAM.slit, 0.45), deep);
       },
       surface: isEdge ? CLEAN : SPOTTED,
     });

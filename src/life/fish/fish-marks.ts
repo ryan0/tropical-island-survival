@@ -1,4 +1,5 @@
-import { clamp, lengthOfSides, mix, mixedColours, smoothstep, type Rgb } from '../../core/maths';
+import { clamp, lengthOfSides, mix, smoothstep, type Rgb } from '../../core/maths';
+import { mixed } from '../../core/triples';
 import type { Station } from './fish-kind';
 
 // What the kinds of fish are marked with: each says how much of a mark, or which colour, is at a point of the side.
@@ -47,8 +48,8 @@ export function withEye(
   reach: number,
   ring: Rgb,
 ): Rgb {
-  const ringed = mixedColours(colour, ring, spot(x, y, at, reach));
-  return mixedColours(ringed, BLACK, spot(x, y, at, 0.58 * reach));
+  const ringed = mixed(colour, ring, spot(x, y, at, reach));
+  return mixed(ringed, BLACK, spot(x, y, at, 0.58 * reach));
 }
 
 /** 1 on a fin and 0 on the body: beyond the back's line and the belly's, and on the tail from its root. */

@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
+import { times } from '../../core/triples';
 import { waysAllRound } from '../lobes';
 import {
   addBall,
@@ -9,7 +10,6 @@ import {
   createMouldedMesh,
   type MouldedMesh,
 } from '../moulded-mesh';
-import { times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 
 // Cauliflower coral (Pocillopora): a dome of stout blades packed close, each winding along the dome as it

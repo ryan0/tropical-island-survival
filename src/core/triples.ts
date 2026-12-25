@@ -39,3 +39,15 @@ export const mixed = (from: Triple, to: Triple, share: number): Triple => [
   mix(from[1], to[1], share),
   mix(from[2], to[2], share),
 ];
+
+export const times = ([a, b, c]: Triple, by: number): Triple => [a * by, b * by, c * by];
+
+/** The place so far from another, along a way of any length. */
+export function towards(from: Triple, [x, y, z]: Triple, distance: number): Triple {
+  const length = lengthOfSides(x, y, z);
+  return [
+    from[0] + (x / length) * distance,
+    from[1] + (y / length) * distance,
+    from[2] + (z / length) * distance,
+  ];
+}

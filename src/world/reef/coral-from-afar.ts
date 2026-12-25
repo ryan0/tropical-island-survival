@@ -1,8 +1,8 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, goldenTurn, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type RandomStreams } from '../../core/random';
+import { times } from '../../core/triples';
 import { addCorner, cornersOf, createMouldedMesh, type MouldedMesh } from '../moulded-mesh';
-import { times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 
 // The corals as they are drawn some way off: by then the kinds that grow as a mound (boulders,

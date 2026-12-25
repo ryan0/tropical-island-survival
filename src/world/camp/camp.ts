@@ -1,8 +1,8 @@
 import { DoubleSide, IcosahedronGeometry, Mesh, MeshLambertMaterial, type Scene } from 'three';
 import type { Rgb, Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { times } from '../../core/triples';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
-import { times } from '../triples';
 import { campConfig } from './camp-config';
 import { createCampModel, type CampModel } from './camp-model';
 
