@@ -152,7 +152,7 @@ export function neverBlackInShade(
         ` float isLeaf = mix( ${WOOD_HAS.toFixed(2)}, 1.0, smoothstep( 0.05, 0.3, 1.0 - diffuseColor.r / max( diffuseColor.g, 0.001 ) ) );`,
         '#if defined( USE_COLOR ) && defined( USE_FOG )',
         ` float forADarkCorner = clamp( inversesqrt( max( max( vColor.r, vColor.g ), 0.01 ) ), 1.0, ${MORE_FOR_A_DARK_CORNER_AT_MOST.toFixed(1)} );`,
-        ` isLeaf *= mix( forADarkCorner, 1.0, smoothstep( ${MORE_NEAR_THE_EYE.map((metres) => metres.toFixed(1)).join(', ')}, fogDepth ) );`,
+        ` isLeaf *= mix( forADarkCorner, 1.0, smoothstep( ${MORE_NEAR_THE_EYE.map((metres) => metres.toFixed(1)).join(', ')}, - vPlaceFromEye.z ) );`,
         '#endif',
         ` reflectedLight.directDiffuse = max( reflectedLight.directDiffuse, BRDF_Diffuse_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color * isLeaf * vec3( ${THROUGH_LEAVES.map((part) => (Math.PI * share * part).toFixed(3)).join(', ')} ) );`,
         '#endif',
