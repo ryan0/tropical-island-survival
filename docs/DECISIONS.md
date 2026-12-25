@@ -869,7 +869,7 @@ the git tag `build-78`.
     of the mesh, and each ring was a spike. Two causes named from reading the shader came first, and were wrong; drawing the distance, the raw one and what it is
     divided by, each by itself, showed it at once.
 133. **Beside a passage, a broken wave's white works its way along the crest, and no wave stands up in water too deep for it** (23 December 2026;
-    `whiteSpreads` in `sea-config.ts`, `spreadAlongCrests` in `sea-floor-pictures.ts`, `shallowEnoughFor` in `timing.glsl`). Ryan's picture showed scraps of
+    `whiteSpreads` in `sea-config.ts`, `spreadAlongCrests` in `swell-crossings.ts`, `shallowEnoughFor` in `timing.glsl`). Ryan's picture showed scraps of
     white water and torn mesh alone in the blue. How long ago a wave broke is carried in along each ray by itself: beside the corner of a reef one ray had
     crossed shallow water and its neighbour never had, so a wave seconds into its collapse stood next to one that had not begun. The white now spreads
     along the crest, a third of a second later for each metre, and where the floor falls away the wave is let down.
