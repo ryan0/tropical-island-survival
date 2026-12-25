@@ -7,14 +7,14 @@ import type { StandingRoom } from '../world/standing-room';
 import type { DrawnGround } from '../world/touch-shades/cut-from-ground';
 import { seaConfig } from '../sea/sea-config';
 import { createButterflies } from './butterflies/butterflies';
-import { createChromisClouds } from './fish/chromis-clouds';
 import { createCrabs } from './crabs/crabs';
 import { createDolphins } from './dolphins';
 import { createFireflies } from './fireflies';
+import { createButterflyfish } from './fish/butterflyfish-round-corals';
+import { createSwimmingChromis } from './fish/chromis-swimming';
+import { fishConfig } from './fish/fish-config';
 import { createSwimmingGoatfish } from './fish/goatfish-swimming';
 import { lifeConfig } from './life-config';
-import { createButterflyfish } from './fish/butterflyfish-round-corals';
-import { fishConfig } from './fish/fish-config';
 import type { Eye } from './part-round-the-eye';
 import { createSeaBirds } from './sea-birds/sea-birds';
 import { createTurtle } from './turtle/turtle';
@@ -89,7 +89,7 @@ export function createLife(dependencies: LifeDependencies): Life {
     random: randomStream('reef fish'),
     heads: coralHeads,
   });
-  const chromis = createChromisClouds({
+  const chromis = createSwimmingChromis({
     scene,
     random: randomStream('chromis'),
     groundHeight,
