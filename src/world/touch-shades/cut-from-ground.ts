@@ -13,7 +13,7 @@ export type Level = readonly [x: number, z: number];
 type CardCorner = [along: number, aside: number, height: number];
 
 /** A flat piece of a card, its corners in the order the ground's own are. */
-export type CardPiece = readonly Readonly<CardCorner>[];
+type CardPiece = readonly Readonly<CardCorner>[];
 
 /**
  * The pieces of ground under a card, given one corner of it and its two sides. Where the ground
