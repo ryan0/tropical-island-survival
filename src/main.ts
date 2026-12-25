@@ -63,7 +63,7 @@ import { createRipplesPicture } from './sea/ripples-picture';
 import { frontPoint } from './sea/breaker-shapes';
 import { createBreakerShapesPicture } from './sea/breaker-shapes-picture';
 import { createCrestStatePicture } from './sea/crest-state-picture';
-import { createCrestPicture } from './sea/crest-picture';
+import { createCrestPicture, type BreakLines } from './sea/crest-picture';
 import { createFoamPicture } from './sea/foam-picture';
 import { createFloorHeightPicture } from './sea/floor-height-picture';
 import { createSeaDefines, waveShaderSource } from './sea/sea-defines';
@@ -215,21 +215,17 @@ const skyDome = createSkyDome({
 const sunGlare = createSunGlare(pageElement('glare'), camera);
 
 // ---- the sea ----
-/** How far from the atoll's centre the line its waves break on lies, in a direction. */
-const breakLineFromCentre = (direction: number) =>
-  island.radius(direction) + island.offshoreOfReef(seaConfig.reefBreak, direction);
-const seaFloor = createSeaFloorPictures(island.groundHeight, breakLineFromCentre);
+const breakLines: BreakLines = {
+  reef: (direction) => island.reefFromCentre(seaConfig.reefBreak, direction),
+  shore: (direction) => island.reefFromCentre(seaConfig.shoreBreak, direction),
+};
+const seaFloor = createSeaFloorPictures(island.groundHeight, breakLines.reef);
 uniforms.uSeaFloor.value = seaFloor.floor;
 uniforms.uBreakTimes.value = seaFloor.breaks;
 const floorHeight = createFloorHeightPicture(renderer);
 uniforms.uFloorHeight.value = floorHeight?.texture ?? null;
 uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloorHeight.value);
 uniforms.uShoreRound.value = createShoreRoundPicture();
-const breakLines = {
-  reef: breakLineFromCentre,
-  shore: (direction: number) =>
-    island.radius(direction) + island.offshoreOfReef(seaConfig.shoreBreak, direction),
-};
 const crests = createCrestPicture(seaFloor, breakLines);
 uniforms.uCrests.value = crests.texture;
 uniforms.uBreakerShapes.value = createBreakerShapesPicture();
@@ -499,16 +495,15 @@ const spray = createSpray({
   uniforms,
   waves,
   crestOutsideLine: crests.crestOutsideLine,
-  islandRadius: island.radius,
-  offshoreOfReef: island.offshoreOfReef,
+  island,
+  reefBreakLine: breakLines.reef,
   obstacles: rocksInSurf,
 });
 const surfHeard = createSurfHeard({
   camera,
   random: randomStream('surf heard'),
   waves,
-  islandRadius: island.radius,
-  offshoreOfReef: island.offshoreOfReef,
+  island,
   hear: audio.hearSurf,
 });
 

@@ -34,10 +34,10 @@ export interface IslandShape {
   /**
    * The reef's zones lie at the same distances along the reef all round the atoll, though the reef
    * is narrower round the north: a distance off the ocean beach in a direction as the distance
-   * along the reef, and back.
+   * along the reef; and how far from the atoll's centre a distance along the reef lies there.
    */
   alongReef: (offshore: number, direction: number) => number;
-  offshoreOfReef: (along: number, direction: number) => number;
+  reefFromCentre: (along: number, direction: number) => number;
   /** How wide the ring of land is. */
   landWidth: (direction: number) => number;
   /** How much of the pass through the reef lies in a direction: 0 where there is none. */
@@ -79,7 +79,7 @@ export function createIslandShape(): IslandShape {
     groundHeight: hgt,
     radius: islandR,
     alongReef,
-    offshoreOfReef,
+    reefFromCentre: (along, direction) => islandR(direction) + offshoreOfReef(along, direction),
     landWidth: landW,
     passGap,
     openSea,
