@@ -39,6 +39,7 @@ Each tool's opening lines say how it is run and what misleads.
 | How many triangles and draws, in all? | `frame-counts.ts`, with the debug panel's switches on if asked |
 | Which kinds draw them, into which picture, and how many times over does each cover the screen? | `frame-by-kind.ts` |
 | How long does the program take over a frame, and in which functions? | `program-time.ts`: build against build, and not what a frame costs the phone |
+| How long is the start, what takes it, and how long does the page stand still? | `start-time.ts`: `--against` opens other builds in turns with the first (`docs/research/the-start.md`) |
 | How long does this machine's card take over a frame, build against build? | `card-time.ts`: which way a change goes and whether it is large, not what the phone will show. `--larger 3` draws three times the dots each way: a desktop's card colours a phone's few in no time, and what a shader costs shows only so. Needs an NVIDIA card (it asks `nvidia-smi` for the memory's clock) |
 | How many instructions is a shader, how many numbers does it hold at once, and which are made early and used late? | `shader-registers.ts` (`docs/DECISIONS.md`, 265). Needs an NVIDIA card |
 | **Does anything stand wrong?** | |
