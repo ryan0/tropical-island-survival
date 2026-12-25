@@ -10,7 +10,7 @@ import {
   type Scene,
 } from 'three';
 import type { Blown } from './balls-about';
-import { createGoes, dissolves, drawnWholeForNow } from './dissolving';
+import { createGoes, dissolves, drawnWholeForNow, twinsOf } from './dissolving';
 import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { lengthOfSides } from '../core/maths';
 import { createStillGroup } from '../core/still-group';
@@ -347,7 +347,9 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
       );
       gathered.push(group);
       for (const mesh of group.meshes) placesOfEach.set(mesh, group.places);
-      for (const material of [whole.material].flat()) stippled.add(material);
+      // (a solid one's stipple is in its twin)
+      for (const material of [whole.material, twinsOf(whole.material)].flat(2))
+        stippled.add(material);
       return group.meshes;
     });
   }
