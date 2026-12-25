@@ -9,6 +9,7 @@ import {
 import { FULL_TURN, lengthOfSides, smoothstep, wrap } from '../core/maths';
 import { halfFloatPicture, roundToHalfFloats } from '../shaders/half-float-pictures';
 import type { GroundHeight } from '../world/landmarks';
+import { breakerConfig } from './breaker-config';
 import { howWellFollowed, type ArrivalAt } from './crest-rays';
 import { seaConfig, type Swell } from './sea-config';
 
@@ -448,7 +449,7 @@ export function createSeaFloorPictures(
   const followed = howWellFollowed(
     mainArrivalAt,
     breakLineFromCentre,
-    seaConfig.crestPicture.breaks.reef,
+    breakerConfig.crestPicture.breaks.reef,
   );
   const crestFollowed = (direction: number) =>
     followed[wrap(Math.floor((direction / FULL_TURN + 0.5) * followed.length), followed.length)];

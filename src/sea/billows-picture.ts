@@ -2,7 +2,7 @@ import type { DataTexture } from 'three';
 import { FULL_TURN, mix, smoothstep, toByte, wrap } from '../core/maths';
 import type { Random } from '../core/random';
 import { repeatingPicture } from '../shaders/repeating-picture';
-import { seaConfig } from './sea-config';
+import { breakerConfig } from './breaker-config';
 
 // The billows of white water, as one small repeating picture: water churned over and over, in lumps
 // of every size from a stride to a hand, each broken up by the next smaller and parted by narrow
@@ -18,7 +18,12 @@ import { seaConfig } from './sea-config';
 //   blue         the height of its larger lumps alone, which a mesh's corners can follow
 //   alpha        how open to the sky a place is: 0 deep in a crease, 1 on a lump's top
 
-const { size: SIZE, layers: LAYERS, folds: FOLDS, steepest: STEEPEST } = seaConfig.billowsPicture;
+const {
+  size: SIZE,
+  layers: LAYERS,
+  folds: FOLDS,
+  steepest: STEEPEST,
+} = breakerConfig.billowsPicture;
 // How many of the layers, the largest first, a mesh's corners follow. (Its columns lie 0.4 m apart:
 // the second layer's lumps were two columns wide, and stood as tents with straight sides.)
 const LAYERS_IN_THE_MESH = 1;

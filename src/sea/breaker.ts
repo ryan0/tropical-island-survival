@@ -10,6 +10,7 @@ import {
 } from 'three';
 import { createStillGroup, listThoseShown } from '../core/still-group';
 import type { BehindLand, Stretch } from './behind-land';
+import { breakerConfig, type BreakerStrip } from './breaker-config';
 import {
   boundsOf,
   piecesOf,
@@ -20,7 +21,6 @@ import {
 } from './breaker-line';
 import { cloudShape, stripShape } from './breaker-strip';
 import type { BreakLines } from './crest-picture';
-import { seaConfig, type BreakerStrip } from './sea-config';
 import type { SeaInView } from './sea-in-view';
 import cloudFragmentShader from './surf-cloud.frag.glsl';
 import cloudVertexShader from './surf-cloud.vert.glsl';
@@ -94,7 +94,7 @@ interface JoinedPieces {
   lies: WhereItLies;
 }
 
-const config = seaConfig.breaker;
+const config = breakerConfig.mesh;
 // After the sea and before the spray's own sprites, which are drawn at 7.
 const CLOUD_DRAWN = 6.5;
 

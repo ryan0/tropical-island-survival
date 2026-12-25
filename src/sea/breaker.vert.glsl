@@ -16,7 +16,7 @@
 // more on the shore.
 //
 // Needs the wave model's defines (see waves.glsl) and the MAIN_SWELL ones (crest-place.glsl, breaker-state.glsl), those
-// of breaker-front.glsl, and the shares of the path that breaker-shapes.ts gives out, SHAPE_FACE_ENDS,
+// of breaker-front.glsl, and the shares of the path that breaker-shapes-config.ts gives out, SHAPE_FACE_ENDS,
 // SHAPE_UNDERSIDE_ENDS and SHAPE_TIP_ENDS (water-materials.ts).
 //
 // Read docs/DEVICE_NOTES.md first: no function here has out or inout parameters, there are no loops, and nothing
@@ -26,7 +26,7 @@ uniform float uTime;    // seconds on the clock the waves run by
 uniform float uSeaLevel;   // the height of the still sea surface
 uniform float uWind;    // the wind's strength, 0 (none) to 1 (high)
 uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NOTES.md)
-uniform sampler2D uBreakerShapes;    // the front's cross-sections (breaker-shapes.ts)
+uniform sampler2D uBreakerShapes;    // the front's cross-sections (breaker-shapes-picture.ts)
 uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts)
 
 // (`centroid`: water.frag.glsl says why.)

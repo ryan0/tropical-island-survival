@@ -8,7 +8,7 @@ float uTime;    // that clock, for the wave model: no uniform here, for the stag
 uniform float uSeaLevel;   // the height of the still sea surface
 uniform float uWind;    // the wind's strength, 0 (none) to 1 (high)
 uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NOTES.md)
-uniform sampler2D uBreakerShapes;    // the front's cross-sections (breaker-shapes.ts)
+uniform sampler2D uBreakerShapes;    // the front's cross-sections (breaker-shapes-picture.ts)
 uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts)
 uniform vec3 uCameraPosition;    // (the picture's own camera stands nowhere)
 

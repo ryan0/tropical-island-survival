@@ -60,7 +60,8 @@ import { createCrestLine } from './sea/crest-line';
 import { createBreaker } from './sea/breaker';
 import { createBillowsPicture } from './sea/billows-picture';
 import { createRipplesPicture } from './sea/ripples-picture';
-import { createBreakerShapes, frontPoint } from './sea/breaker-shapes';
+import { frontPoint } from './sea/breaker-shapes';
+import { createBreakerShapesPicture } from './sea/breaker-shapes-picture';
 import { createCrestStatePicture } from './sea/crest-state-picture';
 import { createCrestPicture } from './sea/crest-picture';
 import { createFoamPicture } from './sea/foam-picture';
@@ -230,7 +231,7 @@ const breakLines = {
 };
 const crests = createCrestPicture(seaFloor, breakLines);
 uniforms.uCrests.value = crests.texture;
-uniforms.uBreakerShapes.value = createBreakerShapes().texture;
+uniforms.uBreakerShapes.value = createBreakerShapesPicture();
 uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
 uniforms.uRipples.value = createRipplesPicture(randomStream('ripples'), maxAnisotropy);
 uniforms.uSurfPuffs.value = createSurfPuffsPicture(surfPuffs);

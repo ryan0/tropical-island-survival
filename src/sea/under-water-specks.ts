@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, Points, ShaderMaterial, type Scene } f
 import type { SharedUniforms } from '../core/shared-uniforms';
 import { FULL_TURN } from '../core/maths';
 import { glslFloat, glslVec2, glslVec3 } from '../shaders/defines';
-import { seaConfig } from './sea-config';
+import { underWaterConfig } from './under-water-config';
 import fragmentShader from './under-water-specks.frag.glsl';
 import vertexShader from './under-water-specks.vert.glsl';
 
@@ -28,7 +28,7 @@ export interface UnderWaterSpecks {
   update(frame: UnderWaterSpecksFrame): void;
 }
 
-const config = seaConfig.specks;
+const config = underWaterConfig.specks;
 
 // The golden ratio generalised to three dimensions (the root of x^4 = x + 1), and the golden ratio
 // itself: stepping by their powers spreads the specks evenly through the box, with no clumps and

@@ -727,7 +727,7 @@ the git tag `build-78`.
     churned shallows behind it went from hue 190, a green, to 202, where photographs of shallows have 210. The lagoon and
     the open sea, which the photographs had already set, are nearly as they were.
 106. **The breaking wave's strip is thinned in its middle, and never at its two ends** (23 December 2026; `ROWS_ENDS_WHOLE`
-    in `sea-config.ts`). A card colours at least four dots for each triangle, and the strip had 46 thousand near the break, most
+    in `breaker-config.ts`). A card colours at least four dots for each triangle, and the strip had 46 thousand near the break, most
     under a dot across: it covered a twenty-fifth of the picture and cost half as much as all the rest of the sea. Beyond 20 m two rows
     in three are gone from the face and the lip, and nobody sees it. *Two coarser cuts were picked out by fresh helpers.* Thinned evenly,
     a roller far off lost its lobes; with the rows named by where the wave's shape turns, white dashes stood before its foot. Thinning
@@ -891,7 +891,7 @@ the git tag `build-78`.
     the real thing and never dark enough. The variety is now in the cloud, whose puffs stand in clumps of light and shade; the same change made to the solid mass under it did nothing that
     could be seen, for the cloud covers it. And the foam left lying behind a wave is never quite opaque (`LYING_FOAM_AT_MOST`), so that its lace shows at once.
 139. **The shore break is a breaking of its own, drawn by the reef's strip at the shore's size** (23 December 2026; `onShore` in `crest-place.glsl`, `strips` in
-    `sea-config.ts`). Ryan: "our smaller wave breaking on shore are technically just a smaller version of the larger and they too at times should curl/barrel".
+    `breaker-config.ts`). Ryan: "our smaller wave breaking on shore are technically just a smaller version of the larger and they too at times should curl/barrel".
     It was a ramp of white painted dot by dot on the sea's mesh. Now a second mesh of the same shader follows the crest along the ocean's beaches, 9 m deep
     where the reef's is 20, with its columns 20 cm apart; everything in the shader that is a length goes by the wave's height or by `ofBreak`, reef or shore.
     The wave has a second stage of breaking, from where it meets water too shallow for it (`shoreStageOf`), and a heaviness of its own, softer than the reef's with more chance in it
@@ -971,7 +971,7 @@ the git tag `build-78`.
     from reading were wrong:* the bare toe was not the puffs' (brought in at once and low, they hung as smudges under the lip, and left the crest of the reef's ordinary wave a ruled line), and evening out when each stretch lets go left the steps.
     Each thing that varies along the crest, switched off by itself, showed it in one sheet.
 160. **The breaking waves' strips are thinner far off, and eight pieces are drawn as one there** (24 December 2026;
-    `strips` and `piecesJoinedFarOff` in `sea-config.ts`). Looking back from the deep, the two strips were 56 draws; they are 21, with
+    `strips` and `piecesJoinedFarOff` in `breaker-config.ts`). Looking back from the deep, the two strips were 56 draws; they are 21, with
     under half the corners. *A blind round of twelve pairs:* the cheaper was picked five times and the dearer twice.
 161. **The wave mesh draws its finest within 35 m, not 60** (24 December 2026; `finestDetailWithin`). Its rows were laid so close for the
     breaking crests, and those have strips of their own now. *A blind round of ten pairs:* ten ties. 15 to 40 in a hundred

@@ -71,7 +71,7 @@ export type SharedUniforms = Record<string, IUniform> &
     uShoreNow: { value: Texture | null };
     /** Where the main swell's crest lies, once it is made (sea/crest-picture.ts). */
     uCrests: { value: Texture | null };
-    /** The breaking front's cross-sections, once they are made (sea/breaker-shapes.ts). */
+    /** The breaking front's cross-sections, once they are made (sea/breaker-shapes-picture.ts). */
     uBreakerShapes: { value: Texture | null };
     /** The billows of white water, once they are made (sea/billows-picture.ts). */
     uBillows: { value: Texture | null };

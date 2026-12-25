@@ -130,7 +130,7 @@ const vec2 ROLLERS_STAND_ON_WHITE = vec2(0.50, 0.95);
 const vec2 ROLLERS_WIDE_AT_LEAST = vec2(0.75, 0.40);
 // (nor lower than so many; both on the reef, and on the shore)
 const vec2 ROLLERS_HIGH_AT_LEAST = vec2(0.20, 0.11);
-// Far off few of them are drawn (cloudLevels in sea-config.ts), and each stood by itself on the white water's edge, like
+// Far off few of them are drawn (cloudLevels in breaker-config.ts), and each stood by itself on the white water's edge, like
 // trees on a hill: between so many metres from the eye they come to lie so much lower, so many times as wide, and with
 // their middles so much further down, in their own radii. A few then make one uneven edge: most of them low and very
 // wide, and one here and there higher and less so. (All alike, the edge was a ribbon's.)

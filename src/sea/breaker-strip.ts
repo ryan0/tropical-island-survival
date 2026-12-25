@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, type Sphere } from 'three';
 import { wrap } from '../core/maths';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
-import { seaConfig } from './sea-config';
+import { breakerConfig } from './breaker-config';
 
 // The two meshes of the breaker, for a stretch of the crest given as the directions of its columns:
 // the strip that is the sea there, and the cloud of puffs over its white water. A corner says
@@ -9,7 +9,7 @@ import { seaConfig } from './sea-config';
 // the crest is and how high the wave stands is the shaders' to find (breaker.vert.glsl,
 // surf-cloud.vert.glsl).
 
-const config = seaConfig.breaker;
+const config = breakerConfig.mesh;
 
 // The rows of the strip along the shore are numbered from here, and its cloud's height is this one
 // (crest-place.glsl's `onShore`).

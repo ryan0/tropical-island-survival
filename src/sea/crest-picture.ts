@@ -1,6 +1,7 @@
 import { RepeatWrapping, type DataTexture } from 'three';
 import { FULL_TURN, lengthOfSides, wrap } from '../core/maths';
 import { halfFloatPicture } from '../shaders/half-float-pictures';
+import { breakerConfig, type CrestsOfBreak } from './breaker-config';
 import {
   directionOfRay,
   followAlongRay,
@@ -8,7 +9,7 @@ import {
   stepsAlongRay,
   type BreakLineFromCentre,
 } from './crest-rays';
-import { seaConfig, type CrestsOfBreak } from './sea-config';
+import { seaConfig } from './sea-config';
 import type { SeaFloorPictures } from './sea-floor-pictures';
 
 // The crest picture: where the main swell's crest lies, for the breaker's own mesh, which has to
@@ -41,10 +42,10 @@ export interface CrestPicture {
 
 /** How far from the atoll's centre the lines the waves break on lie, in a direction. */
 export type BreakLines = Readonly<
-  Record<keyof typeof seaConfig.crestPicture.breaks, BreakLineFromCentre>
+  Record<keyof typeof breakerConfig.crestPicture.breaks, BreakLineFromCentre>
 >;
 
-const { directions, lookedForEvery, breaks } = seaConfig.crestPicture;
+const { directions, lookedForEvery, breaks } = breakerConfig.crestPicture;
 const { period } = seaConfig.swells[0];
 const CHANNELS = 4;
 // The swell's heading is its arrival's steepest way up, measured between points this far apart.

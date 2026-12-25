@@ -2,7 +2,8 @@ import { DoubleSide, ShaderMaterial, type IUniform, type Material } from 'three'
 import { glslFloat, glslVec2 } from '../shaders/defines';
 import { skyConfig } from '../sky/sky-config';
 import { reefConfig } from '../world/reef/reef-config';
-import { breakerPath, breakerShapesOnScale } from './breaker-shapes';
+import { breakerConfig } from './breaker-config';
+import { breakerShapesConfig } from './breaker-shapes-config';
 import breakerVertexShader from './breaker.vert.glsl';
 import bandVertexShader from './lagoon-shore-band.vert.glsl';
 import { crestBands } from './crest-picture';
@@ -143,7 +144,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   const { uniforms, windDirection } = dependencies;
   const meshRows = waterConfig.waveMesh.rows;
   const [mainSwell] = seaConfig.swells;
-  const { reef: crestsOnReef, shore: crestsOnShore } = seaConfig.crestPicture.breaks;
+  const { reef: crestsOnReef, shore: crestsOnShore } = breakerConfig.crestPicture.breaks;
   const waveDefines = {
     ...dependencies.chopDefines,
     SWELLS: swellsDefine(),
@@ -165,17 +166,18 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   };
   const band = waterConfig.lagoonShoreBand;
   // (for the breaker's own mesh and the cloud its white water throws up)
+  const { scale, path, timing, picture } = breakerShapesConfig;
   const shapeDefines = {
-    SHAPE_PLACES: glslFloat(seaConfig.breakerShapes.places),
-    SHAPES_ON_SCALE: glslFloat(breakerShapesOnScale),
-    SHAPE_FIRST_STAGE: glslFloat(seaConfig.breakerShapes.firstStage),
-    SHAPE_LAST_STAGE: glslFloat(seaConfig.breakerShapes.lastStage),
-    SHAPE_FACE_ENDS: glslFloat(breakerPath.faceEnds),
-    SHAPE_UNDERSIDE_ENDS: glslFloat(breakerPath.undersideEnds),
-    SHAPE_TIP_ENDS: glslFloat(breakerPath.tipEnds),
-    SHAPE_BURST_FORMED_BY: glslFloat(breakerPath.burstFormedBy),
-    SHAPE_ROLLER_DOWN_BY: glslFloat(breakerPath.rollerDownBy),
-    SHAPE_LIP_FILLS_IN: glslFloat(breakerPath.lipFillsIn),
+    SHAPE_PLACES: glslFloat(picture.places),
+    SHAPES_ON_SCALE: glslFloat(scale.length),
+    SHAPE_FIRST_STAGE: glslFloat(picture.firstStage),
+    SHAPE_LAST_STAGE: glslFloat(picture.lastStage),
+    SHAPE_FACE_ENDS: glslFloat(path.faceEnds),
+    SHAPE_UNDERSIDE_ENDS: glslFloat(path.undersideEnds),
+    SHAPE_TIP_ENDS: glslFloat(path.tipEnds),
+    SHAPE_BURST_FORMED_BY: glslFloat(timing.burstFormedBy),
+    SHAPE_ROLLER_DOWN_BY: glslFloat(timing.rollerDownBy),
+    SHAPE_LIP_FILLS_IN: glslFloat(timing.lipFillsIn),
     WIND_BLOWS: glslVec2(windDirection[0], windDirection[1]),
     ...crestStateDefines,
   };
@@ -210,7 +212,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     SWELL_1_PERIOD: glslFloat(seaConfig.swells[1].period),
     ...foamPictureDefines,
     // (for the breaker's own mesh)
-    BILLOWS_STEEPEST: glslFloat(seaConfig.billowsPicture.steepest),
+    BILLOWS_STEEPEST: glslFloat(breakerConfig.billowsPicture.steepest),
     ...shapeDefines,
   };
 
