@@ -26,8 +26,9 @@
 //   SEA_PICTURE_SPAN, OPEN_SEA_SPEED   defines: the pictures' span in metres, and a swell's speed in the open sea
 //   WAVE_MESH_FADES_FROM, WAVE_MESH_ENDS   defines: where the wave mesh ends, in metres along the reef, and where
 //                 the swell begins to fade towards that
-//   SWELLS        a define: one SWELL(...) for each swell, with its numbers (water-materials.ts)
+//   SWELLS        a define: one SWELL(...) for each swell, with its numbers (sea-defines.ts)
 //   CHOP_...      defines: the trains of the wind's chop, four numbers in each (chop.ts)
+//   WIND_BLOWS    a define: the way the wind blows, of unit length
 //   shoreH, islandR and openSea, from island-shape/shore.glsl (included here)
 // Gives the includer waveF.
 //
@@ -379,7 +380,7 @@ vec2 swashIn(float th, float t, float swellStrength) {
 #undef SWELL
 
 // One swell's part in the sea surface: its size here, and the wave itself (kept in the variable NAME).
-// SWELLS, a define written by water-materials.ts from the sea's config, is one of these for each swell. DELAY is the
+// SWELLS, a define written by sea-defines.ts from the sea's config, is one of these for each swell. DELAY is the
 // channel of the floor picture that holds the swell's delay (x or y), and of uSwellStrengths that says how big it is
 // now; TOWARDS the way it travels. A crest is where the clock and the swell's arrival agree: there `turns` is a whole
 // number and a half.
@@ -493,7 +494,7 @@ float lagoonOffBeach(vec2 p, float th) {
 // sea's, by which the ocean's meshes go.)
 vec4 chopInLagoon(vec2 p, float t, float th, float offBeach, float away) {
   float closedIn = lagoonIsClosedIn(distance(p, LAGOON_INLET), metresInLagoon(islandR(th), length(p)));
-  float raised = lagoonsWindHasRaised(dot(p, CHOP_BLOWN));
+  float raised = lagoonsWindHasRaised(dot(p, WIND_BLOWS));
   vec4 ofLong = mix(CHOP_LONG_SHELTERED, CHOP_LONG_IN_LAGOON * raised, closedIn);
   vec4 ofShort = mix(CHOP_SHORT_SHELTERED, CHOP_SHORT_IN_LAGOON * raised, closedIn);
   vec3 chop = chopWhere(p, t, 0.0, offBeach, ofLong, ofShort, away);

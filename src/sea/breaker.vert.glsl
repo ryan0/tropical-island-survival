@@ -17,7 +17,7 @@
 //
 // Needs the wave model's defines (see waves.glsl) and the MAIN_SWELL ones (crest-place.glsl, breaker-state.glsl), those
 // of breaker-front.glsl, and the shares of the path that breaker-shapes-config.ts gives out, SHAPE_FACE_ENDS,
-// SHAPE_UNDERSIDE_ENDS and SHAPE_TIP_ENDS (water-materials.ts).
+// SHAPE_UNDERSIDE_ENDS and SHAPE_TIP_ENDS (sea-defines.ts).
 //
 // Read docs/DEVICE_NOTES.md first: no function here has out or inout parameters, there are no loops, and nothing
 // branches once the position is put together. The hard limit keeps a bad vertex from being flung away.

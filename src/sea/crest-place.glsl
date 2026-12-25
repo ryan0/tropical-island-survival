@@ -7,7 +7,7 @@
 //
 // Needs the wave model (waves.glsl) and uTime; MAIN_SWELL_TOWARDS, MAIN_SWELL_PERIOD, MAIN_SWELL_VARIETY; and
 // BREAK_LINES_ALONG, CREST_SECONDS_BEFORE, CREST_SECONDS_AFTER, each (the reef's, the shore's), and CREST_BANDS
-// (water-materials.ts).
+// (sea-defines.ts).
 
 #include "held-crest"
 

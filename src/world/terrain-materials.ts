@@ -211,7 +211,7 @@ function definesFor(dependencies: TerrainMaterialsDependencies): Record<string, 
 
     REEF_MAP_SPAN: glslFloat(reefConfig.mapSpan),
     WAKE_STEPS: String(seaConfig.wake.steps),
-    LAGOON_WIND_DIRECTION: glslVec2(windDirection[0], windDirection[1]),
+    WIND_BLOWS: glslVec2(windDirection[0], windDirection[1]),
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
     GROUND_NOISE_PERIOD: glslFloat(worldConfig.groundNoise.period),

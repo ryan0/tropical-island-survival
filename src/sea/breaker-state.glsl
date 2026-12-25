@@ -3,7 +3,7 @@
 // how high the wave stands and how far its breaking has gone.
 //
 // Needs waves.glsl, and the defines MAIN_SWELL_TOWARDS, MAIN_SWELL_PERIOD, MAIN_SWELL_SIZE, MAIN_SWELL_VARIETY and
-// MAIN_SWELL_CAN_PLUNGE (water-materials.ts).
+// MAIN_SWELL_CAN_PLUNGE (sea-defines.ts).
 // RULES (docs/DEVICE_NOTES.md) as for waves.glsl.
 
 // (the stage of its breaking at its crest; how far the breaker's mesh may shape it, 0 to 1; its height from trough to

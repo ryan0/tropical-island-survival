@@ -66,6 +66,7 @@ import { createCrestStatePicture } from './sea/crest-state-picture';
 import { createCrestPicture } from './sea/crest-picture';
 import { createFoamPicture } from './sea/foam-picture';
 import { createFloorHeightPicture } from './sea/floor-height-picture';
+import { createSeaDefines, waveShaderSource } from './sea/sea-defines';
 import { createSeaFloorPictures } from './sea/sea-floor-pictures';
 import { createShoreRoundPicture } from './sea/shore-round-picture';
 import { createSeaDrawnWhen } from './sea/sea-drawn-when';
@@ -241,12 +242,15 @@ const chop = createChop(windDirection(), island.inlet, {
 });
 const seaState = createSeaState(uniforms.uSwellStrengths.value, chop);
 const waves = createWaveModel(island, seaFloor, uniforms.uSwellStrengths.value, chop);
-const waterMaterials = createWaterMaterials({
-  uniforms,
+const seaDefines = createSeaDefines({
   cloudShadeSpan,
   windDirection: windDirection(),
   chopDefines: chop.defines,
   openSeaSpeed: seaFloor.openSeaSpeed,
+});
+const waterMaterials = createWaterMaterials({
+  uniforms,
+  defines: seaDefines.water,
   isPictureSoftened: canPictureBeSoftened(renderer),
   isFoamKept: canDrawHalfFloats(renderer),
 });
@@ -254,17 +258,17 @@ const foamPicture = createFoamPicture({
   renderer,
   uniforms,
   islandRadius: island.radius,
-  waveDefines: waterMaterials.waveDefines,
+  waveDefines: seaDefines.waves,
 });
 const crestState = createCrestStatePicture({
   renderer,
   uniforms,
-  breakerDefines: waterMaterials.breakerDefines,
+  breakerDefines: seaDefines.breaker,
 });
 const drawSwash = createSwashPicture({
   renderer,
   uniforms,
-  waveDefines: waterMaterials.waveDefines,
+  waveDefines: seaDefines.waves,
 });
 const water = createWater({
   scene,
@@ -273,12 +277,12 @@ const water = createWater({
   sandbank: island.sandbank,
   createMaterial: waterMaterials.create,
 });
-const crestLine = createCrestLine({ scene, uniforms, waveDefines: waterMaterials.waveDefines });
+const crestLine = createCrestLine({ scene, uniforms, waveDefines: seaDefines.waves });
 const breaker = createBreaker({
   scene,
   createMaterial: waterMaterials.create,
   uniforms,
-  breakerDefines: waterMaterials.breakerDefines,
+  breakerDefines: seaDefines.breaker,
   breakLines,
   crestFollowed: { reef: seaFloor.crestFollowed, shore: crests.shoreCrestFollowed },
   uBreakerShown: uniforms.uBreakerShown,
@@ -685,7 +689,7 @@ testHooks.install({
   waveHeight: waves.heightAt,
   swellStrengths: uniforms.uSwellStrengths.value,
   chop: { long: uniforms.uChopLong.value, short: uniforms.uChopShort.value },
-  waveShaderSource: waterMaterials.waveShaderSource,
+  waveShaderSource: () => waveShaderSource(seaDefines),
   seaFloor,
   breakerFrontPoint: frontPoint,
   standing: () => standingRoom.count(),

@@ -35,7 +35,7 @@ export interface FoamPictureDependencies {
     uFoamCentre: { value: number };
   };
   islandRadius: IslandRadius;
-  /** The wave model's defines (water-materials.ts). */
+  /** The wave model's defines (sea-defines.ts). */
   waveDefines: Readonly<Record<string, string>>;
 }
 

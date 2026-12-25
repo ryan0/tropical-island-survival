@@ -19,7 +19,7 @@ export interface SwashPictureDependencies {
     uShoreRound: { value: Texture | null };
     uShoreNow: { value: Texture | null };
   };
-  /** The wave model's defines (water-materials.ts). */
+  /** The wave model's defines (sea-defines.ts). */
   waveDefines: Readonly<Record<string, string>>;
 }
 

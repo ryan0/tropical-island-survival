@@ -34,7 +34,7 @@ export interface CrestStatePictureDependencies {
     uCrestStateCentre: { value: number };
     uCrestStateLate: { value: number };
   };
-  /** The defines breaker-front.glsl needs (water-materials.ts). */
+  /** The defines breaker-front.glsl needs (sea-defines.ts). */
   breakerDefines: Readonly<Record<string, string>>;
 }
 

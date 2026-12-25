@@ -55,10 +55,15 @@ const HEADING_MEASURED_OVER = 2;
  * Where the reef's part of the picture begins and ends down it, and then the shore's, as shares of its height:
  * from the middle of the first row of dots to the middle of the last, so that neither is read into the other.
  */
-export function crestBands(): number[] {
+export function crestBands(): [number, number, number, number] {
   const { reef, shore } = breaks;
   const rows = reef.moments + shore.moments;
-  return [0.5, reef.moments - 0.5, reef.moments + 0.5, rows - 0.5].map((row) => row / rows);
+  return [
+    0.5 / rows,
+    (reef.moments - 0.5) / rows,
+    (reef.moments + 0.5) / rows,
+    (rows - 0.5) / rows,
+  ];
 }
 
 /** One line's part of the picture, and when the swell crosses that line in each of its directions. */

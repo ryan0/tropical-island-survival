@@ -3,7 +3,7 @@
 // round the sandbank); this lifts it, on the wind's chop, which the rest of the lagoon has (waves.glsl's chopInLagoon). The
 // colouring is water.frag.glsl's, as for all water.
 //
-// Needs the wave model's defines and LAGOON_WIND_DIRECTION (for lagwave.glsl), which water-materials.ts writes, and
+// Needs the wave model's defines and WIND_BLOWS (for lagwave.glsl), which sea-defines.ts writes, and
 // three.js's cameraPosition.
 //
 // The same rules as water.vert.glsl (docs/DEVICE_NOTES.md): position is the only attribute, no out parameters, no

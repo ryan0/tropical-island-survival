@@ -1,7 +1,7 @@
 import type { Vector4 } from 'three';
 import { lagoonIsClosedIn, lagoonsWindHasRaised } from 'virtual:wave-timing';
 import { FULL_TURN, clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
-import { glslFloat, glslVec2 } from '../shaders/defines';
+import { glslFloat, glslVec2, glslVec4 } from '../shaders/defines';
 import type { Point } from '../world/landmarks';
 import { seaConfig } from './sea-config';
 
@@ -78,11 +78,10 @@ export function createChop(
     };
   });
   type Train = (typeof trains)[number];
-  const four = (from: number, numberOf: (train: Train) => number) =>
-    `vec4(${trains
-      .slice(from, from + TRAINS_AT_A_TIME)
-      .map((train) => glslFloat(numberOf(train)))
-      .join(',')})`;
+  const four = (from: number, numberOf: (train: Train) => number) => {
+    const [a, b, c, d] = trains.slice(from, from + TRAINS_AT_A_TIME).map(numberOf);
+    return glslVec4(a, b, c, d);
+  };
   const definesOf = (name: string, from: number) => ({
     [`${name}_X`]: four(from, (train) => train.alongX),
     [`${name}_Z`]: four(from, (train) => train.alongZ),
@@ -135,14 +134,13 @@ export function createChop(
       ...definesOf('CHOP_LONG', 0),
       ...definesOf('CHOP_SHORT', TRAINS_AT_A_TIME),
       CHOP_BENT_BY: glslFloat(bentBy),
-      CHOP_BENDS: `vec2(${bends.map(glslFloat).join(',')})`,
-      CHOP_BENDS_FROM: `vec2(${bendsFrom.map(glslFloat).join(',')})`,
+      CHOP_BENDS: glslVec2(...bends),
+      CHOP_BENDS_FROM: glslVec2(...bendsFrom),
       CHOP_PEAKED: glslFloat(peaked),
       CHOP_LEANS: glslFloat(leans),
       CHOP_HEAPS_UP: glslFloat(heapsUp.by),
       CHOP_HEAPS_WITHIN: glslFloat(heapsUp.within),
       CHOP_TROUGHS_TAKE: glslFloat(troughsTake),
-      CHOP_BLOWN: glslVec2(windDirection[0], windDirection[1]),
       LAGOON_INLET: glslVec2(inlet.x, inlet.z),
     },
 

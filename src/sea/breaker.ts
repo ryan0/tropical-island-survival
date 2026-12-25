@@ -9,6 +9,7 @@ import {
   type Vector3,
 } from 'three';
 import { createStillGroup, listThoseShown } from '../core/still-group';
+import { switchedOn } from '../shaders/defines';
 import type { BehindLand, Stretch } from './behind-land';
 import { breakerConfig, type BreakerStrip } from './breaker-config';
 import {
@@ -106,7 +107,7 @@ function createCloudMaterial(
     uniforms: { ...uniforms },
     defines: {
       ...breakerDefines,
-      ...(uniforms.uCrestState.value === null ? {} : { CREST_STATE_FROM_PICTURE: '' }),
+      ...switchedOn({ CREST_STATE_FROM_PICTURE: uniforms.uCrestState.value !== null }),
     },
     transparent: true,
     depthWrite: false,
