@@ -499,9 +499,10 @@ export const seaConfig = {
     shareOfScreen: 0.5,
     /**
      * How many samples each of its dots gathers, for the edges of what is drawn into it. With one,
-     * a coral or a fish smaller than a dot was there in one frame and gone in the next.
+     * a coral or a fish smaller than a dot was there in one frame and gone in the next. With two they
+     * blink no more than with four, by count (tools/look/blinks.ts).
      */
-    samples: 4,
+    samples: 2,
     /**
      * How many smaller copies of it are ever read, each half as large as the last: the smallest is the one next softer than
      * MOST_SMEARED_OVER dots by SMEAR_COPYS_DOT asks for (water.frag.glsl).
