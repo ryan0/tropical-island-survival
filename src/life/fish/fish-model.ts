@@ -52,18 +52,20 @@ function litFacing(x: number, y: number, z: number): Triple {
   return [x / long, up / long, z / long];
 }
 
-/** The fish's body and fins, as triangles, with where on the picture of its side each corner is. */
-function createShape(
-  { body: wholeBody, fins, sideFin }: FishKind,
-  { roundTheBody, oneStationIn }: typeof IN_FULL,
-): BufferGeometry {
-  const isRough = oneStationIn > 1;
-  const last = wholeBody.length - 1;
-  const body = wholeBody.filter((_, station) => station % oneStationIn === 0 || station === last);
-  const positions: number[] = [];
-  const facings: number[] = [];
-  const triangles: number[] = [];
+/** A fish in the making. */
+interface FishMesh {
+  positions: number[];
+  facings: number[];
+  /** The numbers of three corners for each triangle. */
+  triangles: number[];
+}
 
+/** Adds the body: a ring of corners at each of its stations, from the nose to the tail. */
+function addBody(
+  { positions, facings, triangles }: FishMesh,
+  body: FishKind['body'],
+  roundTheBody: number,
+): void {
   body.forEach(([x, back, belly, halfWidth], station) => {
     const [aheadX, aheadBack, aheadBelly, aheadWidth] = body[Math.max(0, station - 1)];
     const [behindX, behindBack, behindBelly, behindWidth] =
@@ -93,25 +95,46 @@ function createShape(
       triangles.push(here + corner, ahead + next, here + next);
     }
   });
+}
 
-  function addFin(stations: readonly FinStation[], facing: Triple, footZ = 0, edgeZ = 0): void {
-    const first = positions.length / 3;
-    stations.forEach(([footX, footY, edgeX, edgeY], station) => {
-      positions.push(footX, footY, footZ, edgeX, edgeY, edgeZ);
-      facings.push(...facing, ...facing);
-      if (station === 0) return;
-      const foot = first + 2 * station;
-      triangles.push(foot - 2, foot - 1, foot, foot, foot - 1, foot + 1);
-    });
-  }
+/** Adds a fin; `footZ` and `edgeZ` are how far to the side its foot and its edge stand. */
+function addFin(
+  { positions, facings, triangles }: FishMesh,
+  stations: readonly FinStation[],
+  facing: Triple,
+  footZ = 0,
+  edgeZ = 0,
+): void {
+  const first = positions.length / 3;
+  stations.forEach(([footX, footY, edgeX, edgeY], station) => {
+    positions.push(footX, footY, footZ, edgeX, edgeY, edgeZ);
+    facings.push(...facing, ...facing);
+    if (station === 0) return;
+    const foot = first + 2 * station;
+    triangles.push(foot - 2, foot - 1, foot, foot, foot - 1, foot + 1);
+  });
+}
+
+/** The fish's body and fins, with where on the picture of its side each corner is. */
+function createShape(
+  kind: FishKind,
+  { roundTheBody, oneStationIn }: typeof IN_FULL,
+): BufferGeometry {
+  const { fins, sideFin } = kind;
+  const isRough = oneStationIn > 1;
+  const last = kind.body.length - 1;
+  const body = kind.body.filter((_, station) => station % oneStationIn === 0 || station === last);
+  const mesh: FishMesh = { positions: [], facings: [], triangles: [] };
+  addBody(mesh, body, roundTheBody);
   // (the tail is the last of a kind's fins)
-  for (const fin of isRough ? fins.slice(-1) : fins) addFin(fin, FIN_FACING);
+  for (const fin of isRough ? fins.slice(-1) : fins) addFin(mesh, fin, FIN_FACING);
   const halfWidthThere = 0.85 * Math.max(...body.map(([, , , halfWidth]) => halfWidth));
   for (const side of isRough ? [] : [-1, 1]) {
     const foot = side * halfWidthThere;
-    addFin(sideFin.stations, litFacing(0, 0, side), foot, foot + side * sideFin.standsOut);
+    addFin(mesh, sideFin.stations, litFacing(0, 0, side), foot, foot + side * sideFin.standsOut);
   }
 
+  const { positions, facings, triangles } = mesh;
   const onPicture: number[] = [];
   for (let corner = 0; corner < positions.length; corner += 3) {
     onPicture.push(positions[corner] + 0.5, 0.5 + (0.5 * positions[corner + 1]) / PICTURE_REACH);
