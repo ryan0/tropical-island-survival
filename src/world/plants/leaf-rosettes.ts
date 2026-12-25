@@ -152,9 +152,12 @@ export function plainSpotOf({ width, height }: RosetteLeaf['picture']): readonly
   return [PLAIN_PATCH / 2 / width, 1 - PLAIN_PATCH / 2 / height];
 }
 
-/** Whether a corner reads that patch, asked in a vertex shader: a flower's or a fruit's does. */
-export function readsPlainPatch({ width, height }: { width: number; height: number }): string {
-  return `uv.x < ${(PLAIN_PATCH / width).toFixed(4)} && uv.y > ${(1 - PLAIN_PATCH / height).toFixed(4)}`;
+/** Whether the place in the picture that a shader calls `at` is on that patch: a flower's or a fruit's is. */
+export function readsPlainPatch(
+  { width, height }: { width: number; height: number },
+  at: string,
+): string {
+  return `${at}.x < ${(PLAIN_PATCH / width).toFixed(4)} && ${at}.y > ${(1 - PLAIN_PATCH / height).toFixed(4)}`;
 }
 
 /** A triangle that reads one spot of the picture, coloured at each corner and facing `normal`. */

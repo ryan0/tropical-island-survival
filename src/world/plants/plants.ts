@@ -600,7 +600,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
             through,
           ),
           through,
-          readsPlainPatch(leafPicture),
+          (at) => readsPlainPatch(leafPicture, at),
         ),
         plantsConfig.leastLightOnALeaf.ofABush,
       ),
