@@ -151,22 +151,25 @@ function between(from: Colour, to: Colour, share: number): Colour {
   ];
 }
 
-/**
- * One leaflet from the rib at `x`. `weathered` is how far its stretch of the frond has turned
- * (grey, on a dry frond; yellow, on one lately fallen), and `angleBefore` the angle of the
- * leaflet before it (degrees). Gives the angle it lies at.
- */
+interface Leaflet {
+  /** Where on the rib it springs, and from which side of it (-1 or 1). */
+  x: number;
+  ribY: number;
+  side: number;
+  alongFrond: number;
+  /** How far its stretch of the frond has turned: grey, on a dry frond; yellow, on one lately fallen. */
+  weathered: number;
+  /** The angle the leaflet before it lies at (degrees). */
+  angleBefore: number;
+}
+
+/** Paints one leaflet. Gives the angle it lies at (degrees). */
 function paintLeaflet(
   context: CanvasRenderingContext2D,
   random: Random,
   randomWear: Random,
   fallen: Fallen,
-  x: number,
-  ribY: number,
-  side: number,
-  alongFrond: number,
-  weathered: number,
-  angleBefore: number,
+  { x, ribY, side, alongFrond, weathered, angleBefore }: Leaflet,
 ): number {
   const [few, far] = LEAFLET.outOfLine;
   const inLine = LEAFLET.leaves[0] + (LEAFLET.leaves[1] - LEAFLET.leaves[0]) * alongFrond ** 1.2;
@@ -287,18 +290,14 @@ function paintFallenFrondPicture(fallen: Fallen, maxAnisotropy: number): CanvasT
         stillGone--;
         continue;
       }
-      angleBefore = paintLeaflet(
-        context,
-        random,
-        randomWear,
-        fallen,
+      angleBefore = paintLeaflet(context, random, randomWear, fallen, {
         x,
         ribY,
         side,
-        along,
+        alongFrond: along,
         weathered,
         angleBefore,
-      );
+      });
     }
   }
   // The rib over them: broad and brown at its foot, where it clasped the trunk, straw beyond,

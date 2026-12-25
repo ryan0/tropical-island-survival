@@ -91,18 +91,23 @@ const fernStreams = createRandomStreams(424181207);
 const rgb = ([red, green, blue]: readonly [number, number, number], times: number) =>
   `rgb(${Math.round(red * times)},${Math.round(green * times)},${Math.round(blue * times)})`;
 
-/** One lobe, its middle line from `x`, `y` at an angle that turns by `bends` on its way, `length` dots long. */
+/** A lobe of a frond, in the picture's dots. */
+interface Lobe {
+  from: readonly [x: number, y: number];
+  /** Which way its middle line sets out, and how far that turns on its way (radians). */
+  angle: number;
+  bends: number;
+  length: number;
+  halfWide: number;
+  isAnEnd: boolean;
+  /** The share of the lobe that its spots begin at: 1 for one that has none. */
+  spotsFrom: number;
+}
+
 function paintLobe(
   context: CanvasRenderingContext2D,
   random: Random,
-  [x, y]: readonly [number, number],
-  angle: number,
-  bends: number,
-  length: number,
-  halfWide: number,
-  isAnEnd: boolean,
-  /** The share of the lobe that its spots begin at: 1 for one that has none. */
-  spotsFrom: number,
+  { from: [x, y], angle, bends, length, halfWide, isAnEnd, spotsFrom }: Lobe,
 ): void {
   const STEPS = 28;
   const waves = 2 + random() * 1.5;
@@ -232,32 +237,28 @@ function paintFrond(context: CanvasRenderingContext2D, random: Random, frond: Fr
           lobes.from + (lobes.to - lobes.from) * share + (random() + side * 0.5) * 0.024;
         // (the lowest pair is shorter than the next, and from there on they shorten to the end)
         const reach = (0.8 + 0.2 * Math.min(1, share * 3)) * (1 - 0.42 * share ** 1.5);
-        paintLobe(
-          context,
-          random,
-          [footX + along * length, footY],
-          side * (1.12 - 0.34 * share + 0.1 * (random() - 0.5)),
-          -side * (0.22 + 0.2 * random()),
-          lobes.longest * reach * (0.92 + 0.14 * random()) * length,
-          lobes.halfWide * (1 - 0.15 * share) * length,
-          false,
+        paintLobe(context, random, {
+          from: [footX + along * length, footY],
+          angle: side * (1.12 - 0.34 * share + 0.1 * (random() - 0.5)),
+          bends: -side * (0.22 + 0.2 * random()),
+          length: lobes.longest * reach * (0.92 + 0.14 * random()) * length,
+          halfWide: lobes.halfWide * (1 - 0.15 * share) * length,
+          isAnEnd: false,
           // (its spores ripen on the outer half of an old frond, and towards the lobes' tips)
-          1 - 0.85 * Math.max(0, share - 0.15),
-        );
+          spotsFrom: 1 - 0.85 * Math.max(0, share - 0.15),
+        });
       }
     }
   }
-  paintLobe(
-    context,
-    random,
-    [footX + end.from * length, footY],
-    0,
-    0,
-    (1 - end.from) * length,
-    end.halfWide * length,
-    true,
-    lobes === null ? 0.4 : 0.15,
-  );
+  paintLobe(context, random, {
+    from: [footX + end.from * length, footY],
+    angle: 0,
+    bends: 0,
+    length: (1 - end.from) * length,
+    halfWide: end.halfWide * length,
+    isAnEnd: true,
+    spotsFrom: lobes === null ? 0.4 : 0.15,
+  });
   const alongTheMidrib = context.createLinearGradient(footX, 0, footX + length, 0);
   alongTheMidrib.addColorStop(0, rgb(LEAF.ribAtItsFoot, 1));
   alongTheMidrib.addColorStop(LEAF.ribIsGreenBy * 0.5, rgb(LEAF.ribAtItsFoot, 1.25));

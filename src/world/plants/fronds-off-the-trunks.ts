@@ -1,7 +1,7 @@
 import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { lengthOfSides } from '../../core/maths';
 import { onTheTrunk, type Palm } from './palm-placed';
-import { palmsConfig } from './palms-config';
+import { frondsConfig } from './palm-fronds-config';
 import { ribInTheWind } from './palms-in-the-wind';
 
 // No frond lies through another palm's trunk.
@@ -27,13 +27,13 @@ function nearestOf(points: readonly Vector3[], line: readonly Vector3[]): number
 const TRUNKS_PIECES = 6;
 const RIBS_PLACES = 9;
 
-/** Turns the fronds that would lie through another palm's trunk to one side of it (palms-config.ts, `clearOfTrunks`). */
+/** Turns the fronds that would lie through another palm's trunk to one side of it (palm-fronds-config.ts, `clearOfTrunks`). */
 export function turnedOffTheTrunks(
   frondMesh: InstancedMesh,
   palms: readonly Palm[],
   frondsOfEach: readonly number[],
 ): void {
-  const { length, clearOfTrunks } = palmsConfig.fronds;
+  const { length, clearOfTrunks } = frondsConfig;
   const { within, inAWind, step, steps } = clearOfTrunks;
   const lines = palms.map((palm) =>
     Array.from({ length: TRUNKS_PIECES + 1 }, (_, i) => onTheTrunk(palm, i / TRUNKS_PIECES)),

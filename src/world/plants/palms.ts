@@ -25,6 +25,7 @@ import {
   type PalmSpot,
   type YoungPlanting,
 } from './palm-spots';
+import { frondsConfig } from './palm-fronds-config';
 import { palmsConfig, TRUNK_KINDS, type TrunkConfig, type TrunkKind } from './palms-config';
 import type { PlantPhotographs } from './photographs';
 
@@ -40,7 +41,7 @@ export interface PalmsDependencies extends PalmGround {
   youngRandom: Random;
   /** And that of the palms away from home, for the same reason. */
   awayRandom: Random;
-  /** And that of the fronds added to every crown since (palms-config.ts, `fromThePalmsStream`). */
+  /** And that of the fronds added to every crown since (palm-fronds-config.ts, `fromThePalmsStream`). */
   addedFrondsRandom: Random;
   /** How far the sea's surface ever goes from its still level, at a place. */
   seaReach: SeaReach;
@@ -101,7 +102,7 @@ function barkTint(x: number, z: number): Color {
 const crownOver = ({ crown, crownSize, size }: Palm, { x, z }: PalmSpot): Crown => ({
   x: crown.x,
   z: crown.z,
-  reach: palmsConfig.fronds.length * size * crownSize,
+  reach: frondsConfig.length * size * crownSize,
   kind: 'palm',
   foot: { x, z, radius: palmsConfig.footRadius * size },
 });
@@ -110,7 +111,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   const { random, youngRandom, awayRandom, addedFrondsRandom, standingRoom, uniforms } =
     dependencies;
   const { photographs, maxAnisotropy } = dependencies;
-  const { fronds, trunks, young, away } = palmsConfig;
+  const { trunks, young, away } = palmsConfig;
 
   const frondLook = frondsLook(paintFrondPicture(random, maxAnisotropy), uniforms);
   for (let drawn = 0; drawn < DRAWN_BY_THE_PAINTED_BARK; drawn++) random();
@@ -124,9 +125,10 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     young: createTrunk(trunks.young),
   };
   // (room for every young palm there may be: how many there are is known once the grown stand)
-  const room = spots.length * fronds.perPalm + (young.count + away.young.count) * young.fronds;
+  const room =
+    spots.length * frondsConfig.perPalm + (young.count + away.young.count) * young.fronds;
   const all: FrondsOfAll = {
-    mesh: createFrondMesh(createFrondShape(fronds.piecesFromAfar), frondLook.material, room),
+    mesh: createFrondMesh(createFrondShape(frondsConfig.piecesFromAfar), frondLook.material, room),
     ofEach: [],
   };
 
@@ -217,19 +219,19 @@ function handOverFronds(
   mesh.name = 'palmFronds';
   mesh.castShadow = true;
   mesh.customDepthMaterial = shadowMaterial;
-  const { fronds, reach, simplerBeyond, acrossTheLagoonBeyond, onTheFarShoreBeyond } = palmsConfig;
+  const { reach, simplerBeyond, acrossTheLagoonBeyond, onTheFarShoreBeyond } = palmsConfig;
   drawnBy.instanceCells.split(mesh, {
     kind: 'plants',
     plantByPlant: { maySeaReach: seaMayReach(drawnBy), instancesOfEach: ofEach },
     reach,
     simpler: {
-      shape: createFrondShape(fronds.piecesAcrossTheLagoon),
+      shape: createFrondShape(frondsConfig.piecesAcrossTheLagoon),
       beyond: acrossTheLagoonBeyond,
     },
     farther: {
-      shape: createFrondShape(fronds.piecesOnTheFarShore),
+      shape: createFrondShape(frondsConfig.piecesOnTheFarShore),
       beyond: onTheFarShoreBeyond,
     },
-    closeUp: { shape: createFrondShape(fronds.pieces), within: simplerBeyond },
+    closeUp: { shape: createFrondShape(frondsConfig.pieces), within: simplerBeyond },
   });
 }

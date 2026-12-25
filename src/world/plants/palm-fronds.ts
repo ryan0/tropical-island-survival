@@ -13,6 +13,7 @@ import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
 import { type Random, amount, ofItsOwn } from '../../core/random';
 import { onTheTrunk, type Palm } from './palm-placed';
 import type { PalmSpot } from './palm-spots';
+import { frondsConfig } from './palm-fronds-config';
 import { palmsConfig } from './palms-config';
 
 // A palm's crown, frond by frond.
@@ -68,7 +69,7 @@ export function growFronds(
   palm: Palm,
   frondMesh: InstancedMesh | null,
 ): void {
-  const config = palmsConfig.fronds;
+  const config = frondsConfig;
   const { byAge, fromPalmToPalm } = config;
   const { form } = palm;
   const rotation = new Euler();

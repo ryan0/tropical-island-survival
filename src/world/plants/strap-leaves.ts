@@ -66,19 +66,24 @@ function ofItsOwn(way: number, which: number): number {
   return mixed - Math.floor(mixed);
 }
 
-/**
- * One strap leaf, wearing the stretch of leaf in the lily's picture: `outwards` is its place
- * among the leaves, 0 the innermost to 1 the outermost.
- */
+/** One of a plant's strap leaves. */
+interface StrapLeafsPlace {
+  /** The level way it goes out (radians). */
+  way: number;
+  /** Its place among the leaves, 0 the innermost to 1 the outermost. */
+  outwards: number;
+  isOld: boolean;
+  /** It is drawn in so many lengths, and so many times its width. */
+  pieces: number;
+  widthTimes: number;
+}
+
+/** One strap leaf, wearing the stretch of leaf in the lily's picture. */
 export function addStrapLeaf(
   triangles: Triangles,
   random: Random,
   strap: StrapLeaf,
-  way: number,
-  outwards: number,
-  isOld: boolean,
-  pieces: number,
-  widthTimes: number,
+  { way, outwards, isOld, pieces, widthTimes }: StrapLeafsPlace,
 ): void {
   const { differs } = strap;
   const itsOwn = (which: number) => (differs === undefined ? 0 : ofItsOwn(way, which) * 2 - 1);

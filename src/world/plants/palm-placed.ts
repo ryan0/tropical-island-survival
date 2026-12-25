@@ -2,13 +2,8 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { FULL_TURN, lengthOfSides } from '../../core/maths';
 import { type Random, amount, ofItsOwn } from '../../core/random';
 import type { PalmSpot } from './palm-spots';
-import {
-  type CrownForm,
-  type KindChance,
-  palmsConfig,
-  type TrunkConfig,
-  type TrunkKind,
-} from './palms-config';
+import { type CrownForm, frondsConfig } from './palm-fronds-config';
+import { type KindChance, palmsConfig, type TrunkConfig, type TrunkKind } from './palms-config';
 
 // One palm on its spot: its kind, its size, how it leans and turns, and its crown's form.
 
@@ -23,7 +18,7 @@ export interface Palm {
   crown: Vector3;
   crownSize: number;
   form: CrownForm;
-  /** Where between the least and the most its crown is worn, 0 to 1 (palms-config.ts, `CrownForm`). */
+  /** Where between the least and the most its crown is worn, 0 to 1 (palm-fronds-config.ts, `CrownForm`). */
   wear: number;
 }
 
@@ -38,7 +33,7 @@ function chooseKind(chance: number, kinds: readonly KindChance[]): TrunkKind {
 
 /** A palm on its spot: its kind, size and lean. `index` is its place among all the palms. */
 function placePalm(random: Random, spot: PalmSpot, index: number, form: CrownForm): Palm {
-  const { fronds, away, ages } = palmsConfig;
+  const { away, ages } = palmsConfig;
   const isOnBeach = spot.ground < palmsConfig.beachBelow;
   const kindsHere = isOnBeach ? palmsConfig.kindsOnTheBeach : palmsConfig.kindsInland;
   const kind = chooseKind(random(), spot.isAway ? away.kinds : kindsHere);
@@ -73,7 +68,7 @@ function placePalm(random: Random, spot: PalmSpot, index: number, form: CrownFor
   const matrix = new Matrix4().compose(foot, turn, new Vector3(size, size * taller, size));
   const crown = new Vector3(
     trunk.top[0] * size,
-    (trunk.top[1] - fronds.belowTop) * size * taller,
+    (trunk.top[1] - frondsConfig.belowTop) * size * taller,
     0,
   )
     .applyQuaternion(turn)
@@ -98,7 +93,7 @@ const placeInItsClump = (spots: readonly PalmSpot[], { leansFrom }: PalmSpot, in
  * far through the forms that no two next to each other have the same.
  */
 export function formsOf(spots: readonly PalmSpot[]): CrownForm[] {
-  const { forms } = palmsConfig.fronds;
+  const { forms } = frondsConfig;
   return spots.map((spot, index) => {
     const { x, z } = spot.leansFrom ?? spot;
     let left = (ofItsOwn(x, z, 5) + placeInItsClump(spots, spot, index) * GOLDEN_SHARE) % 1;
@@ -124,7 +119,7 @@ const HANGS_BELOW_CROWN = 2.6;
 
 /** The room a grown palm takes among the other plants. */
 export function roomOf({ size, crown, crownSize }: Palm, spot: PalmSpot) {
-  const { length } = palmsConfig.fronds;
+  const { length } = frondsConfig;
   const crownHeight = crown.y - spot.ground;
   return {
     x: spot.x,

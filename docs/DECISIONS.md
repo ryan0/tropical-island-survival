@@ -311,7 +311,7 @@ the git tag `build-78`.
 48. **A tree's roots are ridges of its trunk's own skin.** Roots built as shapes of their own failed four
     times: laid at the model's level they stood clear of ground that fell away, pegged into a foot they
     were claws, and a palm's skirt of them was a pleated curtain twice. A trunk's skin is closed to the
-    ground wherever the ground lies, so a root is a ridge of it (`flutes` in `plant-shape.ts`): the trunk
+    ground wherever the ground lies, so a root is a ridge of it (`flutes` in `plant-stems.ts`): the trunk
     has rings at and just under the ground where the ridges stand out by more than its own thickness, each
     ridge with a reach of its own, narrower the further it runs, turned aside as it goes, rounded at its
     end; its flanks face as flanks do (every corner had faced straight out of a round stem, and a ridge
@@ -487,7 +487,7 @@ the git tag `build-78`.
     that follows the player, and from 40 m up and higher its corner stood in the horizon. The disc reaches 6.8 km, just
     short of where the camera stops seeing.
 65. **A palm's crown is dark at its heart, and its trunk ends in a knot of nuts and old frond stubs** (22 December 2026;
-    `fronds.heart`, `coconuts` and `oldFrondStubs` in `palms-config.ts`, `src/world/plants/crown-knot.ts`). Judge after
+    `heart` in `palm-fronds-config.ts`, `coconuts` and `oldFrondStubs` in `palms-config.ts`, `src/world/plants/crown-knot.ts`). Judge after
     judge called the crowns too olive. Measured, their green was right (1.06 to 1.21 of green to red; nine photographs
     0.99 to 1.30) and their depth was not: a crown's darkest third was 0.46 as light as its lightest, where the
     photographs have 0.36. Only the sun's shadows darkened it, so the sky lit its heart as fully as its tips. A frond is
@@ -498,7 +498,7 @@ the git tag `build-78`.
     pairs, two of them clearly, with one tie and one slightly against; one nut fewer to a bunch and fewer corners came
     after, and were not judged. It is paid for in part by the fronds a thin crown has lost, which had been drawn at no size.
 66. **The trees' crowns have hollows** (22 December 2026; `hollows` in `src/world/plants/leaf-masses.ts`, `HOLLOWS` in
-    `rosette-trees.ts`). A crown of Cordia or heliotrope was one smooth ball, "a topiary globe": its darkest third 0.46 and
+    `rosette-tree.ts`). A crown of Cordia or heliotrope was one smooth ball, "a topiary globe": its darkest third 0.46 and
     0.39 as light as its lightest, where three photographs of shore trees have 0.31, 0.32 and 0.46. A slow pattern over the
     ball draws some of its sprays inwards and darkens them, so that it is clumps with dark between; it costs nothing to
     draw. A judge picked it in five of five pairs, three clearly. The grove's tall trees are left as they were: hollows
@@ -1011,7 +1011,7 @@ the git tag `build-78`.
     and ours was 1.9. *Trunks:* Pisonia's bark picture is nearly even, so its strays from the mean are drawn seven times as far, with a stain in the darkest (`deepened` and `stain` in `bark-laying.ts`). *The sand among the litter* is
     stained where several crowns close over it (`SAND_AMONG_LITTER`), not under a palm by itself, where the photographs have it white. *Nine pairs of nine.* The judge's reservations: the stained sand has no grain of its own, the stains on a trunk are
     soft where a real one's are crisp, and a real frond has fewer, broader lobes on a stalk that shows. And a dead frond's weathered end is browner: a true grey was "steel blue to navy" in the sky's light.
-173. **The hedge at arm's length** (24 December 2026; `darkTowards` in `plant-shape.ts`, `addBerry` in `leaf-rosettes.ts`). *Its stems* were "flat pale yellow stakes": three-sided, and lit by a light that comes from no side. They have five sides, the one turned in and
+173. **The hedge at arm's length** (24 December 2026; `darkTowards` in `plant-stems.ts`, `addBerry` in `rosette-flowers.ts`). *Its stems* were "flat pale yellow stakes": three-sided, and lit by a light that comes from no side. They have five sides, the one turned in and
     down darker, a grey-brown, and are rooted deep enough for a bush on a slope. *Its berries* were eight-faced beads twice a pea's size, which showed as pale squares in the air; *its flowers* half as long again as real ones and square-ended. Both were taken at first for
     sun flecks with the shadows' dots showing at their edges, and then for scraps: drawn at four times the size they were plain at once.
 174. **Plants are drawn nearest first** (24 December 2026, by night; `nearest-first.ts`). three.js puts what is solid in order by shader, and by distance only within one: a far tree was coloured in full and then covered by the hedge before the eye.
@@ -1038,7 +1038,7 @@ the git tag `build-78`.
 184. **A petal keeps its own colour** (24 December 2026; `petalsKeepTheirOwnColour` in `leaf-light.ts`). The hedge's white flowers were brown hands: a flower took its plant's own tint, and the green of light that has come through a leaf. Two causes named from
     reading were wrong; drawn with each part of the light by itself, it was plain.
 185. **A small swell's far side is no mirror from above** (24 December 2026; `SLOPES_EDGE_ON` in `water.frag.glsl`). Thin violet lines lay on the shallows seen from a height, where a slope turned from the eye was given a mirror's light at its edge.
-186. **A bend has its many lengths at arm's length only** (24 December 2026; `A_LENGTH_TURNS_BY` in `tree-frames.ts`). 178 had made the trees round at 28 thousand triangles more to a frame looking inland; beyond the close shape they have half
+186. **A bend has its many lengths at arm's length only** (24 December 2026; `A_LENGTH_TURNS_BY` in `wood-runs.ts`). 178 had made the trees round at 28 thousand triangles more to a frame looking inland; beyond the close shape they have half
     the lengths, and nothing shows. The lily's further shape has half its petals, wider, and begins at 12 m.
 187. **Sand ripples lie in patches and wander** (24 December 2026; `RIPPLES_PATCHY`, `RIPPLES_WANDER_BY` in `ground-colour/sea-sand.glsl`). They were "uniform corduroy over everything": as strong in one place as the next, and so straight that the net of
     sunlight on them was lost. Nothing more is read for it: two noises already worked out there say where. The wind's, on dry sand, likewise. (Calmer by a third later the same night: strong and bent far, they closed into loops, "a fingerprint".)
@@ -1053,7 +1053,7 @@ the git tag `build-78`.
     metre of water was drawn as pale as dry sand, beside a beach that was wet and tan: it is as wet as that beach now, and pales with depth. And a sheet slides back to below still water, so that until the next wave there was no edge at all: the still sea has one of
     its own, uneven, which laps a centimetre or two. Both edges carry a thin lip, dark before it and light on it. No dearer. (Straight and as strong all along, the lip was a drawn line; it comes and goes.) *And the film mirrors the sky as light:* mixed into the
     sand's colour the sky was dimmed as the evening dims the sand, and a wet beach at sundown was brown.
-193. **Every leaf shows the sky on its skin** (24 December 2026; `skyOnItsLeaves` in `leaf-light.ts`). A leaf throws back about a twentieth of the sky it faces, blue and all, which in the shade is as much red and blue as the leaf's own. Only the nearest naupaka had
+193. **Every leaf shows the sky on its skin** (24 December 2026; `skyOnItsLeaves` in `leaf-shine.ts`). A leaf throws back about a twentieth of the sky it faces, blue and all, which in the shade is as much red and blue as the leaf's own. Only the nearest naupaka had
     it. It is worked out by the corner, which costs nothing that can be measured. Blue to green went from 0.40 to 0.45 in the hedge and 0.36 to 0.44 in the wood (24 photographs: 0.49 in the middle), and at dusk the bushes in the shade are cool beside crowns in gold. Two bounds: none in a
     plant's dark heart, by its corners' own colours; and about half as much in a tree's crown, where the leaves above hide the sky ("milky" without). Stronger, it is a coat of mint. The palms go without: their picture has the sky's grey in it.
 194. **What lies on the beach has a shape** (24 December 2026; `beach-find-shapes.ts`). Starfish were flat orange stars, forty of them; shells were squashed balls; pebbles were jagged. There are fourteen sea stars, faded, with round bent arms and knobs; ribbed cockles, spired shells, and
@@ -1120,7 +1120,7 @@ the git tag `build-78`.
     lagoon's school was 11 thousand triangles there, of the beach's 100. It has four corners round its body for eight, a third of its rings, and its tail alone of its fins.
 212. **The spider lily's petals curl, and its flowers have threads** (24 December 2026; `src/world/plants/spider-lily.ts`). A petal was a strip in three flat lengths with a blunt end, and the head cut paper. It is
     a channel now in five lengths that turn back to a point, and six purple threads with orange tips stand out of each flower, as in the photographs.
-213. **A tree's foot is stained brown, and the grove's roots go on under the litter** (24 December 2026; `EARTHS` in `plant-shape.ts`, `atItsFoot` in `rosette-trees.ts`). A foot was darkened as grey is: a pale root,
+213. **A tree's foot is stained brown, and the grove's roots go on under the litter** (24 December 2026; `EARTHS` in `plant-stems.ts`, `atItsFoot` in `pisonia-wood.ts`). A foot was darkened as grey is: a pale root,
     which faces the sky, then took the sky's blue and lay like cement under a trunk of wood. Earth takes more of the blue than of the red. And the grove's roots ended at the ground's own height, so
     that each stopped as a blunt stub: they run half as far again and thin out as they go down.
 214. **The pale ground throws its light back up on a trunk** (24 December 2026; `offTheGround` in `bark-laying.ts`). A palm's trunk in its own shade was charcoal, and blue (33 39 45), where three photographs have 55 to 105, and never bluer than it is
@@ -1150,13 +1150,13 @@ the git tag `build-78`.
     for dot and nothing has moved. One file had found this before and kept a helper of its own; it uses this one now.
 224. **By night the water on the sand mirrors the sea's sky, not the sky's own** (24 December 2026; `shaders/shared/sky-in-water.glsl`). "At night the water washing up on shore gets a hue slightly too purple/indigo" (Ryan). With the mirrored sky taken away the band was black, and that sky drawn alone was the band: wet sand gave the
     night's horizon back as it is, hue 232, beside a sea of 216. The sky in water leans to the sea's own blue now, on the sand and at sea by one rule (the sand's alone left streaks of indigo in the water just beyond): 221 to 222 there. Nothing by day.
-225. **Every shape of a tree's wood wears the near shape's bark, and Cordia's has broad figure over its fine** (24 December 2026; `lieOfTheBark` in `tree-frames.ts`, `broad.blurred` in `bark-laying.ts`). "The bark on the clearing trees, the change is a bit too noticeable when moving closer or further" (Ryan). Two causes. Each shape measured its
+225. **Every shape of a tree's wood wears the near shape's bark, and Cordia's has broad figure over its fine** (24 December 2026; `lieOfTheBark` in `lie-of-the-bark.ts`, `broad.blurred` in `bark-laying.ts`). "The bark on the clearing trees, the change is a bit too noticeable when moving closer or further" (Ryan). Two causes. Each shape measured its
     bark along its own bends, so that where a tree changed shape its bark leapt to another place: the rings of every shape now ask one lie of the bark. And that leap was the smaller part, small at the size it is played at: Cordia's grain is all a centimetre or two across, and by ten paces it had run together into plain skin, where a palm keeps its rings.
     The bark's second reading, blurred away to nothing before, is broad bark now: at 13.5 m the trunk keeps 55% of the figure it has at 3 m, where it kept 44%, and has half as much again of it. No reading more.
-226. **Things stand in groups, by one rule** (24 December 2026; `gathers` in `plants-config.ts`, `isInAGroup` in `plants.ts`). Every plant and prop had asked for its spot by itself, and what comes of that is an even sprinkling: from the air "a plantation", and lilies "a planted border". A kind
+226. **Things stand in groups, by one rule** (24 December 2026; `gathers` in `plants-config.ts`, `isInAGroup` in `planting.ts`). Every plant and prop had asked for its spot by itself, and what comes of that is an even sprinkling: from the air "a plantation", and lilies "a planted border". A kind
     now says how many of it find spots of their own and how near one of those the rest come up; some of those founders draw far more than others, so that groups are of every size. Around a founder, and not each beside the last: chained so, forty lilies were one bed and all the driftwood two heaps. A lily in a
     group is the young of the old one, and smaller. `sizeAt` still says where a kind may grow, and is asked for every one; no kind keeps a pattern of its own beside this. Two blind rounds of ten views each, against the build before: five of ten, then, its named faults mended, eight of ten; and with the rest of that day's work in it (231 to 236), nine of ten.
-227. **Palms rise in clumps and lean away from one another** (24 December 2026; `gathers` in `palms-config.ts`, `leansFrom` in `palms.ts`). 78 find spots, and the rest stand one to four metres from one of those and bend out from it, to the light. Eight in ten of what stands in the salt's front may be palms, where it was four, so that they
+227. **Palms rise in clumps and lean away from one another** (24 December 2026; `gathers` in `palms-config.ts`, `leansFrom` in `palm-spots.ts`). 78 find spots, and the rest stand one to four metres from one of those and bend out from it, to the light. Eight in ten of what stands in the salt's front may be palms, where it was four, so that they
     lean out over the beach. Young palms are many small and few large ("like a nursery"), and none stands before the hedge.
 228. **Crowns run into one another only within one company** (24 December 2026; `CrownsThatMeet` in `standing-room.ts`): palms with palms and the grove's roof, Cordia with Cordia, heliotrope with heliotrope. So each of the two small trees makes thickets, one dome of leaves on several trunks, with glades between, and still none stands through a tree of another kind. A thicket is also many more rosettes within reach than the pool of near leaves holds, so that those it held were all within a stride or two and sprang open at once as one walked in: a tree's leaves take longer to grow now (`grownWithinOnATree`; one step of a fifth of a metre changed 8.8 hundredths of the picture at worst, and changes 5.5; 3.7 before there were thickets). A larger pool was no better.
 229. **The last tide's line is a place** (24 December 2026; `tidesLine` in `world-config.ts`; `wrackHeaped` in `ground-colour/tide-line.glsl`). The wrack is a broken line along the ocean's shore, and not "isolated brown patches"; sticks and a few nuts lie on it. Driftwood lies along the shore in heaps with sticks and coral stones about it, no two of one shape within three metres,

@@ -10,6 +10,7 @@ import { smoothstep, type Rgb } from '../../core/maths';
 import { createCrownKnot } from './crown-knot';
 import { CROWN_AT_ATTRIBUTE, FROND_LINE, TRUNK_RADIUS } from './palms-in-the-wind';
 import { FROND_ENDS, frondReachesOut } from './palm-pictures';
+import { frondsConfig } from './palm-fronds-config';
 import { palmsConfig, type TrunkConfig, type TrunkDetail } from './palms-config';
 
 export interface ColouredShape {
@@ -46,7 +47,7 @@ function outlineInPieces(pieces: number): number[] {
  * and droops at the tip, its two halves hanging down from the midrib.
  */
 export function createFrondShape(pieces: number): BufferGeometry {
-  const { length, halfWidth } = palmsConfig.fronds;
+  const { length, halfWidth } = frondsConfig;
   const { along, up, halvesHang } = FROND_LINE;
   const reachesOut = outlineInPieces(pieces);
   const positions: number[] = [];
@@ -199,7 +200,7 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
   const parts: ColouredShape[] = [{ shape: tube, colour: WOOD }];
   parts.push(...createCrownKnot(top, detail));
   const whole = joinShapes(parts);
-  const crownAt = [top[0], top[1] - palmsConfig.fronds.belowTop];
+  const crownAt = [top[0], top[1] - frondsConfig.belowTop];
   const corners = whole.attributes.position.count;
   whole.setAttribute(
     CROWN_AT_ATTRIBUTE,

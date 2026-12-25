@@ -152,18 +152,24 @@ function planeOf([nx, ny, nz]: Triple, turn: number): { across: Triple; along: T
   };
 }
 
+interface Leaf {
+  at: Triple;
+  size: number;
+  /** The way its upper side faces, and how far it is turned about that (radians). */
+  facing: Triple;
+  turn: number;
+  /** Which of its picture's cells it wears. */
+  cell: number;
+  shade: number;
+}
+
 /**
  * A leaf: a card of its picture, facing mostly up; or, with `folds`, two half cards that meet
  * along the picture's middle row, where its midrib is, each standing so far up from flat.
  */
 function addLeaf(
   triangles: Triangles,
-  [x, y, z]: Triple,
-  size: number,
-  facing: Triple,
-  turn: number,
-  cell: number,
-  shade: number,
+  { at: [x, y, z], size, facing, turn, cell, shade }: Leaf,
   folds = 0,
 ): void {
   const { across, along } = planeOf(facing, turn);
@@ -289,22 +295,19 @@ function creeperMat(random: Random, creeper: Creeper): PlantModel {
       // (the lower leaves are in the shade of the higher)
       const shade =
         (0.72 + 0.4 * (height / leafHeight[1])) * (0.88 + random() * 0.24) * creeper.leafShade;
-      addLeaf(full, at, size, facing, turn, cell, shade, creeper.leafFolds);
+      const leaf: Leaf = { at, size, facing, turn, cell, shade };
+      addLeaf(full, leaf, creeper.leafFolds);
       // Further away: every second leaf, half as large again, leaning as it does near by and raised
       // by what its larger card would have under the sand. (Laid level, a mat was all but gone to an
       // eye that stands on the beach, and came up out of the sand as it walked to within fourteen metres.)
       if (leavesSoFar++ % 2 === 0) {
         const raised = (LARGER_FROM_AFAR - 1) * size * lengthOfSides(facing[0], facing[2]);
         const [atX, atY, atZ] = at;
-        addLeaf(
-          simpler,
-          [atX, atY + raised, atZ],
-          size * LARGER_FROM_AFAR,
-          facing,
-          turn,
-          cell,
-          shade,
-        );
+        addLeaf(simpler, {
+          ...leaf,
+          at: [atX, atY + raised, atZ],
+          size: size * LARGER_FROM_AFAR,
+        });
       }
     }
     standOn(null);

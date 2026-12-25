@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { changeShader } from '../../core/changed-shaders';
 import { smoothstep } from '../../core/maths';
+import { frondsConfig } from './palm-fronds-config';
 import { palmsConfig } from './palms-config';
 import { blownBy, PALMS_SWAY_WITHIN, THE_WINDS_WAY, windDrawnAt } from './wind-in-plants';
 
@@ -65,7 +66,7 @@ vec2 palmLeans( vec3 crown ) {
  * for the rib, in the program: the two are changed together.)
  */
 function frondLies(isItsShadow: boolean): string {
-  const { hangs, bends, streams, bobs, shivers } = palmsConfig.fronds.inTheWind;
+  const { hangs, bends, streams, bobs, shivers } = frondsConfig.inTheWind;
   const { along, up, halvesHang } = FROND_LINE;
   return `
  mat3 lies = mat3( instanceMatrix );
@@ -155,7 +156,7 @@ export function frondBlown(vertexShader: string, isItsShadow = false): string {
  * be known when the palms are planted.
  */
 export function ribInTheWind(frond: Matrix4, wind: number, places: number): Vector3[] {
-  const { length, inTheWind } = palmsConfig.fronds;
+  const { length, inTheWind } = frondsConfig;
   const { along, up } = FROND_LINE;
   const foot = new Vector3().setFromMatrixPosition(frond);
   const itsWay = new Vector3().setFromMatrixColumn(frond, 0);

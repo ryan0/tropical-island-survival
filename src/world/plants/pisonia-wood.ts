@@ -141,8 +141,8 @@ export function groveWood(shape: GroveShape): PlantModel {
       foot[2] + ((shin[2] - foot[2]) * up) / (shin[1] - foot[1]),
     ];
     const fromTheClumpsMiddle = lengthOfSides(foot[0], foot[2]);
-    const itsBark = run(
-      [
+    const itsBark = run({
+      points: [
         [foot[0], foot[1] - stems.underGround, foot[2]],
         ...stems.atItsFoot.map(({ up }) => overItsFoot(up)),
         shin,
@@ -155,17 +155,15 @@ export function groveWood(shape: GroveShape): PlantModel {
           atFork * forks.runsOn,
         ),
       ],
-      [
+      radii: [
         radius * stems.thick[0],
         ...stems.atItsFoot.map(({ thick }) => radius * thick),
         ...stems.thick.slice(1).map((share) => radius * share),
         atFork * forks.closesTo,
       ],
-      stems.sides,
-      bark.round,
-      undefined,
-      undefined,
-      {
+      sides: stems.sides,
+      barkRound: bark.round,
+      flutes: {
         count: ridges[0],
         turn: ridges[1],
         by: [
@@ -185,7 +183,7 @@ export function groveWood(shape: GroveShape): PlantModel {
                 least: stems.reachesTowardsItsNeighbours,
               },
       },
-    );
+    });
     barkOf.set(stem, itsBark);
   }
   // (the fork among a stem's points: after the one under the ground, its foot's, its shin and its knee)
@@ -197,24 +195,22 @@ export function groveWood(shape: GroveShape): PlantModel {
     const atFork = stem.radius * stems.thick[3];
     const inside = atFork * forks.beginsInside;
     const kneeToFork = wayFrom(stem.knee, stem.fork);
-    run(
-      [pastIt(stem.knee, stem.fork, -inside), ...points],
-      [
+    run({
+      points: [pastIt(stem.knee, stem.fork, -inside), ...points],
+      radii: [
         atFork * AS_THICK_AS_WHAT_IT_LEAVES,
         ...limbs.thick.map((share) => stem.radius * share),
         limbs.atEnd,
       ],
-      limbs.sides,
-      bark.round,
-      {
+      sides: limbs.sides,
+      barkRound: bark.round,
+      leaves: {
         runs: kneeToFork,
         bark: itsBark,
         at: forkIsPoint - inside / lengthOfSides(...kneeToFork),
       },
-      undefined,
-      undefined,
       bough,
-    );
+    });
   }
   return model();
 }
