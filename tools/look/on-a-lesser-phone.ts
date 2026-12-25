@@ -10,7 +10,7 @@
 // loss of it.
 //
 // --slower: the page's own program so many times slower, as Chrome's tools slow it, and how long
-// the page then takes to open. (docs/research/testing-for-phones.md says how many times a phone is.)
+// the page then takes to open. (With --on-the-card: by software the drawing is all of it.)
 // --half: every sum of every fragment shader rounded as a half float is, as a card does with what
 // is marked mediump; each view as it is and so drawn is put into the folder, side by side. No shader
 // asks for that now: it shows which could.

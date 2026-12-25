@@ -47,8 +47,6 @@ export interface Asked {
   corners: number;
   /** Megabytes they hand on: a tile card writes each corner to memory with all its dots are told. */
   handedOn: number;
-  /** Those corners, each times the sums and readings its shader's text has: thousands of millions. */
-  cornerWork: number;
   /** Millions of dots coloured on the screen, those worked out and left out with them. */
   dots: number;
   /** Those dots, each times the sums and readings its shader's text has: thousands of millions. */
@@ -58,7 +56,7 @@ export interface Asked {
 }
 
 /** Runs in the page: counts one frame. */
-function countAFrame(): Pick<Asked, 'draws' | 'corners' | 'handedOn' | 'cornerWork'> {
+function countAFrame(): Pick<Asked, 'draws' | 'corners' | 'handedOn'> {
   const { renderer } = window.__scene as unknown as { renderer: WebGLRenderer };
   const counter = (window as unknown as { __dotCounter: DotCounter }).__dotCounter;
   const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -72,12 +70,12 @@ function countAFrame(): Pick<Asked, 'draws' | 'corners' | 'handedOn' | 'cornerWo
   };
   const PLACE_ON_THE_SCREEN = 4;
   const BYTES_A_NUMBER = 4;
-  const known = new Map<WebGLProgram, { bytes: number; length: number }>();
-  /** What a corner drawn by this program hands on, but for what no dot reads; and its own shader's length. */
-  function cornerOf(program: WebGLProgram): { bytes: number; length: number } {
-    const already = known.get(program);
-    if (already !== undefined) return already;
-    const text = counter.translation(program, 'dots');
+  const bytesByProgram = new Map<WebGLProgram, number>();
+  /** What a corner drawn by this program hands on, but for what no dot reads. */
+  function bytesOf(program: WebGLProgram): number {
+    const known = bytesByProgram.get(program);
+    if (known !== undefined) return known;
+    const text = counter.translation(program);
     let numbers = PLACE_ON_THE_SCREEN;
     for (const [, kind, name, many = '1'] of text.matchAll(
       /\bin (?:highp |mediump |lowp )?(\w+) (\w+)(?:\[(\d+)\])?;/g,
@@ -85,15 +83,10 @@ function countAFrame(): Pick<Asked, 'draws' | 'corners' | 'handedOn' | 'cornerWo
       const isRead = text.split(name).length > 2;
       if (isRead) numbers += (NUMBERS_IN[kind] ?? 0) * Number(many);
     }
-    const corner = {
-      bytes: numbers * BYTES_A_NUMBER,
-      length: counter.lengthOf(program, 'corners'),
-    };
-    known.set(program, corner);
-    return corner;
+    bytesByProgram.set(program, numbers * BYTES_A_NUMBER);
+    return numbers * BYTES_A_NUMBER;
   }
 
-  let cornerWork = 0;
   let corners = 0;
   let bytes = 0;
   let draws = 0;
@@ -117,13 +110,11 @@ function countAFrame(): Pick<Asked, 'draws' | 'corners' | 'handedOn' | 'cornerWo
     const workedOut = (held * drawn * instances) / inAll;
     draws++;
     corners += workedOut;
-    const corner = cornerOf(gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram);
-    bytes += workedOut * corner.bytes;
-    cornerWork += workedOut * corner.length;
+    bytes += workedOut * bytesOf(gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram);
   };
   window.__runFrames(1, 16);
   renderer.renderBufferDirect = usual;
-  return { draws, corners: corners / 1e3, handedOn: bytes / 1e6, cornerWork: cornerWork / 1e9 };
+  return { draws, corners: corners / 1e3, handedOn: bytes / 1e6 };
 }
 
 /** Runs in the page: the dots each shader colours, times what it does for one. */
@@ -142,7 +133,7 @@ function countTheWork(): Pick<Asked, 'dots' | 'work' | 'longest'> {
   for (let first = 0; first < programs.length; first += AT_ONCE) {
     const some = programs.slice(first, first + AT_ONCE);
     counter.count(some, drawFrame).forEach((count, i) => {
-      const length = counter.lengthOf(some[i], 'dots');
+      const length = counter.lengthOf(some[i]);
       const its = (count * length) / 1e9;
       dots += count / 1e6;
       work += its;

@@ -25,9 +25,10 @@ each dot times the length of its shader. Each reading then guessed from the othe
 
 - **Its worst misses are the ones that matter.** For the newest build it says 19 ms on the shore looking out and 21 from the
   break looking back, where the phone took 29 and 30. Both look over the breaking strips, and the shore's own strip was new in that build:
-  something in them costs the phone some 10 ms that neither their dots, their draws nor what their corners hand on accounts for.
-  What is left is the work of the corners themselves (they read five or six pictures each) and what waits for a picture drawn just before
-  (`rendering-on-phones.md`, the first change it lists). This is an inference from what does not fit, and is to be read on the phone.
+  something in them costs the phone some 10 ms that is in none of the four. The length of the corners' own shaders was counted as
+  well, and explained no more of it [tried]. What was not counted: how often a corner's shader reads a picture (five or six, in the
+  breaking strips), what it does over and over in a loop, and what waits for a picture drawn just before
+  (`rendering-on-phones.md`, the first change it lists). So that is where to look, with the phone in hand.
 - *What it does say:* of a frame of 20 to 30 ms, some 12 ms is there whatever is drawn. That is large, and could be the passes, the
   browser's own work over the page (below), or the way a screen at 60 rounds a frame up; these readings cannot part them.
 - *What spoils it:* the places are guessed from words, six of the readings are ranges of 10 or 20 frames a second, six touch

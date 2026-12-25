@@ -10,10 +10,10 @@
 type Counted = readonly WebGLProgram[];
 
 export interface DotCounter {
-  /** A program's corner part or fragment part as the browser hands it on, which leaves out what is never used. */
-  translation(program: WebGLProgram, kind: 'corners' | 'dots'): string;
+  /** A program's fragment part as the browser hands it on, which leaves out what is never used. */
+  translation(program: WebGLProgram): string;
   /** How many sums and readings that has. */
-  lengthOf(program: WebGLProgram, kind: 'corners' | 'dots'): number;
+  lengthOf(program: WebGLProgram): number;
   /** The programs that have drawn to the screen since it was last asked. */
   programsUsed(): WebGLProgram[];
   /** The dots each of these programs colours on the screen in the frame that `drawFrame` draws. */
@@ -113,11 +113,10 @@ export function installDotCounter(): void {
 
   const texts = new Map<WebGLShader, string>();
   const counter: DotCounter = {
-    translation(program, kind) {
+    translation(program) {
       if (gl === null) throw new Error('the page has made no shader yet');
-      const type = kind === 'corners' ? gl.VERTEX_SHADER : gl.FRAGMENT_SHADER;
       for (const part of gl.getAttachedShaders(program) ?? []) {
-        if (gl.getShaderParameter(part, gl.SHADER_TYPE) !== type) continue;
+        if (gl.getShaderParameter(part, gl.SHADER_TYPE) !== gl.FRAGMENT_SHADER) continue;
         const known = texts.get(part);
         if (known !== undefined) return known;
         const debug = gl.getExtension('WEBGL_debug_shaders');
@@ -127,8 +126,7 @@ export function installDotCounter(): void {
       }
       return '';
     },
-    lengthOf: (program, kind) =>
-      [...counter.translation(program, kind).matchAll(/ [-+*/] |\w+\(/g)].length,
+    lengthOf: (program) => [...counter.translation(program).matchAll(/ [-+*/] |\w+\(/g)].length,
     programsUsed() {
       const list = [...used];
       used.clear();
