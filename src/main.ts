@@ -52,32 +52,18 @@ import { createSpray } from './sea/spray';
 import { createSurfHeard } from './sea/surf-heard';
 import { createUnderWater } from './sea/under-water';
 import { createWake } from './sea/wake';
-import { canPictureBeSoftened, createUnderWaterPicture } from './sea/under-water-picture';
+import { createUnderWaterPicture } from './sea/under-water-picture';
 import { createBehindLand } from './sea/behind-land';
-import { createWater } from './sea/water';
+import { createSea } from './sea/sea';
 import { waterConfig } from './sea/water-config';
-import { createWaterMaterials, type SeaAsSeen } from './sea/water-materials';
-import { createCrestLine } from './sea/crest-line';
-import { createBreaker } from './sea/breaker';
-import { createBillowsPicture } from './sea/billows-picture';
-import { createRipplesPicture } from './sea/ripples-picture';
+import type { SeaAsSeen } from './sea/water-materials';
 import { frontPoint } from './sea/breaker-shapes';
-import { createBreakerShapesPicture } from './sea/breaker-shapes-picture';
-import { createCrestStatePicture } from './sea/crest-state-picture';
-import { createCrestPicture, type BreakLines } from './sea/crest-picture';
-import { createFoamPicture } from './sea/foam-picture';
-import { createFloorHeightPicture } from './sea/floor-height-picture';
-import { createSeaDefines, waveShaderSource } from './sea/sea-defines';
-import { createSeaFloorPictures } from './sea/sea-floor-pictures';
-import { createShoreRoundPicture } from './sea/shore-round-picture';
+import { waveShaderSource } from './sea/sea-defines';
 import { createSeaDrawnWhen } from './sea/sea-drawn-when';
 import { createSeaInView } from './sea/sea-in-view';
-import { createSwashPicture, swashDefines } from './sea/swash-picture';
-import { withSurfObstacles } from './sea/surf-obstacles';
-import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
-import { createWaveModel } from './sea/wave-model';
+import { swashDefines } from './sea/swash-picture';
+import { surfPuffsFile } from './sea/surf-puffs';
 import { createCausticsTexture } from './shaders/caustics-texture';
-import { canDrawHalfFloats } from './shaders/half-float-pictures';
 import { createDetailTexture } from './shaders/detail-texture';
 import { createCloudNoise } from './sky/cloud-noise';
 import { createClouds } from './sky/clouds';
@@ -98,10 +84,7 @@ import { watchSoundButton } from './ui/sound-button';
 import { createBeachFinds } from './world/beach/beach-finds';
 import { createCamp } from './world/camp/camp';
 import { createFire } from './world/camp/fire';
-import { createGentleFloorPicture } from './sea/gentle-floor-picture';
 import { createSeaReach } from './sea/sea-reach';
-import { createChop } from './sea/chop';
-import { createSeaState } from './sea/sea-state';
 import { createInstanceCells } from './world/instance-cells';
 import { createNearInstances } from './world/near-instances';
 import { createViewToSpare } from './world/view-to-spare';
@@ -216,74 +199,18 @@ const skyDome = createSkyDome({
 const sunGlare = createSunGlare(pageElement('glare'), camera);
 
 // ---- the sea ----
-const breakLines: BreakLines = {
-  reef: (direction) => island.reefFromCentre(seaConfig.reefBreak, direction),
-  shore: (direction) => island.reefFromCentre(seaConfig.shoreBreak, direction),
-};
-const seaFloor = createSeaFloorPictures(island.groundHeight, breakLines.reef);
-uniforms.uSeaFloor.value = seaFloor.floor;
-uniforms.uBreakTimes.value = seaFloor.breaks;
-const floorHeight = createFloorHeightPicture(renderer);
-uniforms.uFloorHeight.value = floorHeight?.texture ?? null;
-uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloorHeight.value);
-uniforms.uShoreRound.value = createShoreRoundPicture();
-const crests = createCrestPicture(seaFloor, breakLines);
-uniforms.uCrests.value = crests.texture;
-uniforms.uBreakerShapes.value = createBreakerShapesPicture();
-uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
-uniforms.uRipples.value = createRipplesPicture(randomStream('ripples'), maxAnisotropy);
-uniforms.uSurfPuffs.value = createSurfPuffsPicture(surfPuffs);
-const chop = createChop(windDirection(), island.inlet, {
-  long: uniforms.uChopLong.value,
-  short: uniforms.uChopShort.value,
-});
-const seaState = createSeaState(uniforms.uSwellStrengths.value, chop);
-const waves = createWaveModel(island, seaFloor, uniforms.uSwellStrengths.value, chop);
-const seaDefines = createSeaDefines({
-  cloudShadeSpan,
-  windDirection: windDirection(),
-  chopDefines: chop.defines,
-  openSeaSpeed: seaFloor.openSeaSpeed,
-});
-const waterMaterials = createWaterMaterials({
-  uniforms,
-  defines: seaDefines.water,
-  isPictureSoftened: canPictureBeSoftened(renderer),
-  isFoamKept: canDrawHalfFloats(renderer),
-});
-const foamPicture = createFoamPicture({
+const sea = createSea({
   renderer,
-  uniforms,
-  islandRadius: island.radius,
-  waveDefines: seaDefines.waves,
-});
-const crestState = createCrestStatePicture({
-  renderer,
-  uniforms,
-  breakerDefines: seaDefines.breaker,
-});
-const drawSwash = createSwashPicture({
-  renderer,
-  uniforms,
-  waveDefines: seaDefines.waves,
-});
-const water = createWater({
   scene,
   camera,
+  randomStream,
   island,
-  sandbank: island.sandbank,
-  createMaterial: waterMaterials.create,
-});
-const crestLine = createCrestLine({ scene, uniforms, waveDefines: seaDefines.waves });
-const breaker = createBreaker({
-  scene,
-  createMaterial: waterMaterials.create,
   uniforms,
-  breakerDefines: seaDefines.breaker,
-  breakLines,
-  crestFollowed: { reef: seaFloor.crestFollowed, shore: crests.shoreCrestFollowed },
-  uBreakerShown: uniforms.uBreakerShown,
+  surfPuffs,
+  maxAnisotropy,
+  cloudShadeSpan,
 });
+const { waves, water, breaker } = sea;
 
 // ---- what stands and grows on the island, and what lives there ----
 uniforms.uCoralRock.value = createCoralRockPicture(plantPhotographs.coralRock, maxAnisotropy);
@@ -384,7 +311,7 @@ const underWaterPicture = createUnderWaterPicture({
   camera,
   uniforms,
   intoSeaPicture,
-  waterMaterials,
+  waterMaterials: sea.materials,
   seaReach,
   ground: terrain,
 });
@@ -396,7 +323,7 @@ const sortScene = () => {
 };
 sortScene();
 shaders.startThoseOfNewThings();
-waterMaterials.buildForAll(shaders.startThoseOf);
+sea.materials.buildForAll(shaders.startThoseOf);
 
 const reef = createReef({
   randomStream,
@@ -483,11 +410,7 @@ const underWater = createUnderWater({
 });
 const seaInView = createSeaInView({ renderer, scene, camera, uniforms });
 const audio = createAudio();
-// The biggest things standing in the surf have foam round them, which the water's shader draws.
-const rocksInSurf = [...rocks.inSurf].sort((a, b) => b.radius - a.radius);
-if (floorHeight !== null) {
-  uniforms.uFloorHeight.value = withSurfObstacles(renderer, floorHeight, rocksInSurf).texture;
-}
+const inSurf = sea.foamRound(rocks.inSurf);
 const spray = createSpray({
   scene,
   camera,
@@ -496,10 +419,10 @@ const spray = createSpray({
   randomUnderWater: randomStream('bubble plumes'),
   uniforms,
   waves,
-  crestOutsideLine: crests.crestOutsideLine,
+  crestOutsideLine: sea.crestOutsideLine,
   island,
-  reefBreakLine: breakLines.reef,
-  obstacles: rocksInSurf,
+  reefBreakLine: sea.breakLines.reef,
+  obstacles: inSurf,
 });
 const surfHeard = createSurfHeard({
   camera,
@@ -531,7 +454,7 @@ const menu = createSceneMenu(document.body, {
   },
   chooseCloudCover: weather.cloudCover.choose,
   chooseWind: weather.wind.choose,
-  chooseGroundswell: seaState.groundswell.choose,
+  chooseGroundswell: sea.state.groundswell.choose,
   soundButton,
 });
 // (what the button `look into the shadows` last found: core/shadows-report.ts)
@@ -575,7 +498,7 @@ const debugPanel = createDebugPanel(
   document.body,
   () => [
     ...framesFound,
-    ...describeBuild(renderer, build, water, quality, seaFloor, breaker),
+    ...describeBuild(renderer, build, water, quality, sea.seaFloor, breaker),
     describeSpeed(renderer, frameMeter),
     describeEye(camera.position, island),
     FLYING_KEYS,
@@ -584,7 +507,7 @@ const debugPanel = createDebugPanel(
   ],
   [
     {
-      switches: debugSwitches(water, uniforms, testHooks, player, frameRateLabel, crestLine),
+      switches: debugSwitches(water, uniforms, testHooks, player, frameRateLabel, sea.crestLine),
     },
     {
       heading: SEEN_THROUGH_WATER_HEADING,
@@ -637,7 +560,7 @@ const debugPanel = createDebugPanel(
           label: "record the water's parts in turn",
           run() {
             frameRecording.beginUnderEach(
-              waterPartsInTurn(water, breaker, foamPicture, clouds),
+              waterPartsInTurn(water, breaker, sea.foamPicture, clouds),
               withMoreDots(shutPanelUntilFramesAreFound()),
             );
           },
@@ -647,7 +570,7 @@ const debugPanel = createDebugPanel(
         water,
         uniforms,
         breaker,
-        foamPicture,
+        sea.foamPicture,
         spray,
         quality,
         {
@@ -694,8 +617,8 @@ testHooks.install({
   waveHeight: waves.heightAt,
   swellStrengths: uniforms.uSwellStrengths.value,
   chop: { long: uniforms.uChopLong.value, short: uniforms.uChopShort.value },
-  waveShaderSource: () => waveShaderSource(seaDefines),
-  seaFloor,
+  waveShaderSource: () => waveShaderSource(sea.defines),
+  seaFloor: sea.seaFloor,
   breakerFrontPoint: frontPoint,
   standing: () => standingRoom.count(),
   setWaveTime(time) {
@@ -793,23 +716,23 @@ function frame(now: number): void {
   seaInView.update(seaDrawnWhen.isAfterLand && !isCameraUnderWater && !isSeaDrained);
   behindLand.lookFrom(camera.position, !isCameraUnderWater);
   water.update(moment, seaInView.within, behindLand);
-  if (isClockStopped) seaState.set(testHooks.groundswell(), wind);
-  else seaState.update(dt, wind);
+  if (isClockStopped) sea.state.set(testHooks.groundswell(), wind);
+  else sea.state.update(dt, wind);
   seaAsSeen.isEyeUnderWater = isCameraUnderWater;
   seaAsSeen.wind = wind;
   seaAsSeen.showsDebugColours = DEBUG_COLOURS.includes(uniforms.uDebugMode.value);
   seaAsSeen.hasNight = uniforms.uNight.value > 0;
   seaAsSeen.hasWake = wake.isSeenAt(sinceStart);
-  waterMaterials.suit(seaAsSeen);
-  drawSwash?.();
+  sea.materials.suit(seaAsSeen);
+  sea.drawSwash?.();
 
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
   breaker.chooseDetail(shapesChosenFrom, seaInView, behindLand);
-  foamPicture?.update(camera);
+  sea.foamPicture?.update(camera);
   if (breaker.isAnyInView) {
-    crestState?.update(camera.position, isClockStopped ? 0 : realSeconds);
+    sea.crestState?.update(camera.position, isClockStopped ? 0 : realSeconds);
   }
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
