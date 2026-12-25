@@ -108,8 +108,12 @@ function overTime(run: Run): string[] {
   ];
 }
 
-/** The second build beside the first: how much more or less of a thing, and how far a build is from itself. */
+/**
+ * The second build beside the first: how much more or less of a thing, and how far a build is from itself.
+ * That is told only once both have had two goes: one build's agreeing with itself says nothing of the other's.
+ */
 function against(before: readonly number[], after: readonly number[]): string {
+  if (before.length < 2 || after.length < 2) return 'too few';
   const was = meanOf(before);
   const apart = Math.max(
     ...[before, after].map((goes) => (100 * (Math.max(...goes) - Math.min(...goes))) / was),
@@ -137,7 +141,7 @@ function compareTheTwo(run: Run): string[] {
   return [
     '',
     "B's time for a frame against A's (in brackets, how far apart two goes at one build were:",
-    'a difference smaller than that says nothing)',
+    "a difference smaller than that says nothing; 'too few' until both have had two goes)",
     columns('', []) +
       ['flat out', 'as played', 'the program'].map((head) => head.padStart(14)).join(''),
     ...lines,
