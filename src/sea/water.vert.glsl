@@ -46,11 +46,14 @@ const float SLOPE_STEP = 0.5;
 // triangle at a time: there a shader that may leave out any dot costs the phone much, for its card, made to hide first and
 // colour after, can hide nothing behind such a sheet until it has asked the shader. A corner so many metres inside the
 // strip, on the reef and on the shore, takes every triangle it is a corner of with it: so this is more than one of those
-// ever reaches across the strip, or the sea would open beside the breaker's mesh...
-const vec2 LEFT_OUT_FROM = vec2(3.5, 2.0);
+// ever reaches across the strip, with a metre to spare...
+const vec2 LEFT_OUT_FROM = vec2(4.5, 3.0);
 // ...and more by so much for each metre further off the beach than this, where the rows draw apart (water-config.ts).
 const float ROWS_DRAW_APART_FROM = 160.0;
 const float ROWS_DRAW_APART = 0.15;
+// And it does so only where the crest is held so well that it is held at the next corner too, or for a frame or two, as a
+// wave was let go or taken up, a slit opened between the triangles left out and where the breaker's mesh begins.
+const float HELD_TO_TAKE_TRIANGLES = 0.5;
 // Such a corner is put this far beyond the furthest the eye sees: the card cuts off there what is drawn.
 const float BEYOND_ALL_SIGHT = 1000.0;
 const float FAR_OUTSIDE_STRIP = -1000.0;
@@ -155,13 +158,14 @@ void main() {
   gl_Position.z = mix(gl_Position.z, tested.z / max(tested.w, 0.1) * gl_Position.w, step(1.0, gl_Position.w));
   // (Left out only where the breaker's mesh is sure to be: that one goes on until there is hardly a crest to follow,
   // and the two lie on each other there. Where this one was left out as soon, a sliver of neither showed.)
-  float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
   #ifdef WATER_LEAVES_STRIP_BY_DOT
+  float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
   // (A corner with no crest to follow counts as far outside the strip, and not as on its edge: a triangle from it to a
   // corner within the strip was left out nearly whole, and from the air, where triangles are 20 m wide, a dark wedge
   // of bare floor went round the reef with each wave.)
   vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
   #else
+  float isLeftOut = step(HELD_TO_TAKE_TRIANGLES, crestPlace.w) * uBreakerShown;
   float leftOutFrom = ofBreak(LEFT_OUT_FROM, onShore) + ROWS_DRAW_APART * max(vWaveState.y - ROWS_DRAW_APART_FROM, 0.0);
   gl_Position.z += BEYOND_ALL_SIGHT * step(leftOutFrom, insideStrip) * isLeftOut;
   #endif
