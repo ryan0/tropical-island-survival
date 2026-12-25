@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { glslFloat } from '../../shaders/defines';
+import { patched } from '../../shaders/patched';
 import type { FinStation, FishKind } from './fish-kind';
 
 /** What a fish is drawn with: one unit long, nose towards +x. */
@@ -166,7 +167,7 @@ export function createFishModel(kind: FishKind): FishModel {
     shader.uniforms.uSwimming = swimming;
     shader.vertexShader =
       'uniform float uSwimming;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', BENDS_AS_IT_SWIMS);
+      patched(shader.vertexShader, '#include <begin_vertex>', BENDS_AS_IT_SWIMS);
     // (three.js darkens the side of a sheet that is turned from the lamp)
     shader.fragmentShader = shader.fragmentShader.replace(/gl_FrontFacing/g, 'true');
   };

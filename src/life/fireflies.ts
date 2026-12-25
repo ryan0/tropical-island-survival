@@ -10,6 +10,7 @@ import {
 import { within, type Random, type Range } from '../core/random';
 import { staysOnLand } from '../sea/under-water-picture';
 import { glslFloat, glslVec3 } from '../shaders/defines';
+import { patched } from '../shaders/patched';
 import type { GroundHeight, Point } from '../world/landmarks';
 import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';
 import { lifeConfig } from './life-config';
@@ -59,15 +60,10 @@ varying vec2 vGlare;    // and the same of the glare
 varying float vReach;    // half the card's width (dots)
 `;
   material.onBeforeCompile = (shader: Shader) => {
-    if (
-      !shader.vertexShader.includes(PLACE_IS_KNOWN) ||
-      !shader.fragmentShader.includes(COLOUR_IS_KNOWN)
-    ) {
-      throw new Error("three.js's points shader has not the lines the fireflies' light goes by");
-    }
     shader.vertexShader =
       varyings +
-      shader.vertexShader.replace(
+      patched(
+        shader.vertexShader,
         PLACE_IS_KNOWN,
         `${PLACE_IS_KNOWN}
   float dotsAMetre = size * scale * projectionMatrix[1][1] / max(-mvPosition.z, 0.1);
@@ -82,8 +78,9 @@ varying float vReach;    // half the card's width (dots)
       );
     shader.fragmentShader =
       varyings +
-      shader.fragmentShader
-        .replace(
+      patched(
+        patched(
+          shader.fragmentShader,
           COLOUR_IS_KNOWN,
           `${COLOUR_IS_KNOWN}
   float fromMiddle = 2.0 * vReach * length(gl_PointCoord - 0.5);
@@ -91,11 +88,10 @@ varying float vReach;    // half the card's width (dots)
   float inGlare = max(1.0 - fromMiddle / vGlare.x, 0.0);
   diffuseColor.rgb *= ${glslVec3(...config.light.heartsColour)} * vHeart.y * exp(-0.5 * inHeart * inHeart)
     + ${glslVec3(...config.light.glaresColour)} * vGlare.y * inGlare * inGlare;`,
-        )
-        .replace(
-          '#include <fog_fragment>',
-          'gl_FragColor.rgb = addedOnTheScreen( gl_FragColor.rgb );',
-        );
+        ),
+        '#include <fog_fragment>',
+        'gl_FragColor.rgb = addedOnTheScreen( gl_FragColor.rgb );',
+      );
   };
   return material;
 }

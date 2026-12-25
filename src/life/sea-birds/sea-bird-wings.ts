@@ -1,5 +1,6 @@
 import { DoubleSide, MeshLambertMaterial, type IUniform, type Shader } from 'three';
 import { glslFloat } from '../../shaders/defines';
+import { patched } from '../../shaders/patched';
 import { lightLeavesFromBothSides } from '../../world/plants/leaf-light';
 import { seaBirdsConfig } from './sea-birds-config';
 import type { WingHinges } from './sea-bird-shapes';
@@ -27,17 +28,10 @@ export function createSeaBirdMaterial(
 ): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   material.onBeforeCompile = (shader: Shader) => {
-    for (const chunk of [NORMAL_OF_VERTEX, POSITION_OF_VERTEX]) {
-      if (!shader.vertexShader.includes(chunk)) {
-        throw new Error(`three.js's Lambert shader has no "${chunk}"`);
-      }
-    }
-    shader.vertexShader = `attribute float aWing;
-attribute vec4 aBeat;
-${shader.vertexShader
-  .replace(
-    NORMAL_OF_VERTEX,
-    `${NORMAL_OF_VERTEX}
+    const withWingsNormals = patched(
+      shader.vertexShader,
+      NORMAL_OF_VERTEX,
+      `${NORMAL_OF_VERTEX}
   float isWing = abs(aWing);
   float fromBody = abs(position.z);
   float onHand = max(fromBody - ${glslFloat(hinges.wrist)}, 0.0);
@@ -49,10 +43,13 @@ ${shader.vertexShader
   // (folded, it lies against the bird's side)
   wingNormal = mix(wingNormal, vec3(0.0, 0.45 * normal.y, 0.89 * aWing), aBeat.w);
   objectNormal = mix(objectNormal, wingNormal, isWing);`,
-  )
-  .replace(
-    POSITION_OF_VERTEX,
-    `${POSITION_OF_VERTEX}
+    );
+    shader.vertexShader = `attribute float aWing;
+attribute vec4 aBeat;
+${patched(
+  withWingsNormals,
+  POSITION_OF_VERTEX,
+  `${POSITION_OF_VERTEX}
   float raised = sin(aBeat.x) * onArm + sin(handAngle) * onHand;
   float reaches = ${glslFloat(hinges.shoulder)} + cos(aBeat.x) * onArm + cos(handAngle) * onHand;
   transformed.y += isWing * raised;
@@ -66,7 +63,7 @@ ${shader.vertexShader
     ${glslFloat(FOLDED.height)} + ${glslFloat(FOLDED.deep)} * position.x,
     aWing * (mix(${glslFloat(FOLDED.wide)}, 0.008, backEnd) - 0.25 * position.x));
   transformed = mix(transformed, folded, isWing * aBeat.w);`,
-  )}`;
+)}`;
   };
   return lightLeavesFromBothSides(
     seenByNight(material, uNight),

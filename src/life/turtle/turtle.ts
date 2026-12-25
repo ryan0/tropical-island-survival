@@ -3,6 +3,7 @@ import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { staysUnderTheSea } from '../../sea/under-water-picture';
 import { glslFloat, glslVec3 } from '../../shaders/defines';
+import { patched } from '../../shaders/patched';
 import type { GroundHeight } from '../../world/landmarks';
 import { turtleConfig as config } from './turtle-config';
 import { partRoundTheEye, type Eye } from '../part-round-the-eye';
@@ -77,12 +78,15 @@ function createSkin(random: Random, sharpness: number, rowing: IUniform<Vector2>
     shader.uniforms.uRowing = rowing;
     shader.vertexShader =
       ROWS +
-      shader.vertexShader
-        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = rowed(normal);')
-        .replace(
-          '#include <begin_vertex>',
-          'vec3 transformed = rowed(position - limbRoot()) + limbRoot();',
-        );
+      patched(
+        patched(
+          shader.vertexShader,
+          '#include <beginnormal_vertex>',
+          'vec3 objectNormal = rowed(normal);',
+        ),
+        '#include <begin_vertex>',
+        'vec3 transformed = rowed(position - limbRoot()) + limbRoot();',
+      );
   };
   skin.customProgramCacheKey = () => 'turtle';
   return skin;

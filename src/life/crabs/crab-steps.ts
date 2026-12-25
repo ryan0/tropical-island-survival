@@ -1,5 +1,6 @@
 import { MeshLambertMaterial, type IUniform, type Shader } from 'three';
 import { glslFloat } from '../../shaders/defines';
+import { patched } from '../../shaders/patched';
 import { crabsConfig } from './crabs-config';
 import { seenByNight } from '../seen-by-night';
 
@@ -14,12 +15,10 @@ const POSITION_OF_VERTEX = '#include <begin_vertex>';
 export function createCrabMaterial(uNight: IUniform): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader: Shader) => {
-    if (!shader.vertexShader.includes(POSITION_OF_VERTEX)) {
-      throw new Error(`three.js's Lambert shader has no "${POSITION_OF_VERTEX}"`);
-    }
     shader.vertexShader = `attribute vec2 aStep;
 attribute vec2 aStride;
-${shader.vertexShader.replace(
+${patched(
+  shader.vertexShader,
   POSITION_OF_VERTEX,
   `${POSITION_OF_VERTEX}
   float inStep = aStride.x + aStep.y;
