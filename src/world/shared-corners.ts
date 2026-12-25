@@ -31,10 +31,12 @@ function isPlain(
   return attribute instanceof BufferAttribute;
 }
 
-/** The shape with no corner given twice. One whose triangles share their corners already is left as it is. */
+/** The shape with no corner given twice, each in fewer bytes than floats take. */
 export function withCornersShared(shape: BufferGeometry): BufferGeometry {
-  if (shape.index !== null) return shape;
+  return inFewerBytes(shape.index === null ? shareCorners(shape) : shape);
+}
 
+function shareCorners(shape: BufferGeometry): BufferGeometry {
   const names = Object.keys(shape.attributes);
   const attributes = names.map((name) => {
     const attribute = shape.attributes[name];
@@ -103,4 +105,55 @@ export function withCornersShared(shape: BufferGeometry): BufferGeometry {
   shared.groups = shape.groups;
   shared.name = shape.name;
   return shared;
+}
+
+// Which way a corner faces and where it lies in its picture are held as whole numbers of 16 bits: eight
+// bytes and four, where floats are twelve and eight. (A corner that is worked out is read from
+// memory first, and a leaf's was 44 to 76 bytes.) So fine that no dot shows it. (In bytes, a
+// coral's skin did, whose picture is laid by the way it faces.) A facing has a fourth number that
+// means nothing, for the card, which reads in fours.
+const FACINGS = ['normal', 'shutNormal'];
+const LARGEST_WITH_A_SIGN = 32767;
+const LARGEST = 65535;
+
+/** What each list of numbers is held as: shapes share lists, and then share these. */
+const inFewer = new WeakMap<BufferAttribute, BufferAttribute>();
+
+function facingInFewer({ array, count }: BufferAttribute): BufferAttribute {
+  const numbers = new Int16Array(count * 4);
+  for (let corner = 0; corner < count; corner++) {
+    const [x, y, z] = [array[corner * 3], array[corner * 3 + 1], array[corner * 3 + 2]];
+    // (some are longer than one, which these numbers cannot say: only the way they point is asked of those)
+    const scale = LARGEST_WITH_A_SIGN / Math.max(1, Math.abs(x), Math.abs(y), Math.abs(z));
+    numbers.set([Math.round(x * scale), Math.round(y * scale), Math.round(z * scale)], corner * 4);
+  }
+  return new BufferAttribute(numbers, 4, true);
+}
+
+/** A picture that is laid over and over is read past its edge, which these numbers cannot say: that is left as it is. */
+function placesInPicture(places: BufferAttribute): BufferAttribute {
+  const array = Array.from(places.array);
+  if (!array.every((place) => place >= 0 && place <= 1)) return places;
+  const numbers = Uint16Array.from(array, (place) => Math.round(place * LARGEST));
+  return new BufferAttribute(numbers, 2, true);
+}
+
+function inFewerBytes(shape: BufferGeometry): BufferGeometry {
+  const small = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(shape.attributes)) {
+    const isPacked = FACINGS.includes(name) || name === 'uv';
+    if (!isPacked || !isPlain(attribute) || !(attribute.array instanceof Float32Array)) {
+      small.setAttribute(name, attribute);
+      continue;
+    }
+    const held =
+      inFewer.get(attribute) ??
+      (name === 'uv' ? placesInPicture(attribute) : facingInFewer(attribute));
+    inFewer.set(attribute, held);
+    small.setAttribute(name, held);
+  }
+  small.index = shape.index;
+  small.groups = shape.groups;
+  small.name = shape.name;
+  return small;
 }
