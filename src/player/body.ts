@@ -1,4 +1,5 @@
 import { NO_BODY, type SharedUniforms } from '../core/shared-uniforms';
+import type { Player } from './player';
 import { playerConfig } from './player-config';
 
 // Where the player's body is. Nothing draws the body itself yet: the eye is all there is of him.
@@ -10,12 +11,7 @@ const { body, swimming } = playerConfig;
 
 export interface BodyDependencies {
   uniforms: Pick<SharedUniforms, 'uBodyFoot' | 'uBodyHead'>;
-  player: {
-    readonly position: { x: number; y: number; z: number };
-    readonly groundHeight: number;
-    readonly isFlying: boolean;
-    readonly isIntroRunning: boolean;
-  };
+  player: Pick<Player, 'position' | 'groundHeight' | 'isFlying' | 'isIntroRunning'>;
   /** The scene's camera: the body lies the way it is turned. */
   camera: { rotation: { y: number } };
 }

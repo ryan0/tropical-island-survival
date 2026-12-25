@@ -1,3 +1,4 @@
+import { keepPointer } from '../ui/keep-pointer';
 import { playerConfig } from './player-config';
 
 export interface LookAndKeys {
@@ -41,11 +42,7 @@ export function createLookAndKeys(canvas: HTMLCanvasElement, onPress: () => void
   canvas.addEventListener('pointerdown', (event) => {
     onPress();
     drags.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    try {
-      canvas.setPointerCapture(event.pointerId);
-    } catch {
-      // A pointer that has already lifted cannot be captured. Looking works without it.
-    }
+    keepPointer(canvas, event);
   });
   canvas.addEventListener('pointermove', (event) => {
     const drag = drags.get(event.pointerId);

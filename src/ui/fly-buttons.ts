@@ -1,3 +1,5 @@
+import { keepPointer } from './keep-pointer';
+
 export interface FlyButtons {
   /** 1 while the up button is held, -1 while the down button is, otherwise 0. */
   readonly climb: number;
@@ -13,11 +15,7 @@ function heldButton(label: string, onChange: (isHeld: boolean) => void): HTMLBut
   button.textContent = label;
   button.addEventListener('pointerdown', (event) => {
     onChange(true);
-    try {
-      button.setPointerCapture(event.pointerId);
-    } catch {
-      // A pointer that has already lifted cannot be captured. The button works without it.
-    }
+    keepPointer(button, event);
     event.preventDefault();
   });
   const release = () => {

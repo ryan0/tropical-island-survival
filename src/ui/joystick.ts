@@ -1,5 +1,6 @@
-import { uiConfig } from './ui-config';
 import { lengthOfSides } from '../core/maths';
+import { keepPointer } from './keep-pointer';
+import { uiConfig } from './ui-config';
 
 export interface Joystick {
   /** How far the stick is pushed to the right, from -1 to 1. */
@@ -40,11 +41,7 @@ export function createJoystick(pad: HTMLElement, knob: HTMLElement, onPress: () 
   pad.addEventListener('pointerdown', (event) => {
     onPress();
     heldBy = event.pointerId;
-    try {
-      pad.setPointerCapture(heldBy);
-    } catch {
-      // A pointer that has already lifted cannot be captured. The stick works without it.
-    }
+    keepPointer(pad, event);
     follow(event);
     event.preventDefault();
   });
