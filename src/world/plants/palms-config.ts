@@ -1,4 +1,5 @@
 import type { Rgb } from '../../core/maths';
+import { type RandomAmount } from '../../core/random';
 
 // The coconut palms. Sizes and distances are metres; a height is the ground's, above still sea
 // level. A palm's size is a multiple of its shape as given here. Colours are red, green, blue,
@@ -12,12 +13,6 @@ export type TrunkKind = (typeof TRUNK_KINDS)[number];
 /** A point in a trunk's own upright plane: x outwards, y up from where it meets the ground. */
 type PlanePoint = readonly [x: number, y: number];
 
-/** A number drawn at random, from `from` up to `range` more. */
-export interface Spread {
-  from: number;
-  range: number;
-}
-
 export interface TrunkConfig {
   /** The line of the trunk: a curve from its foot, drawn towards `bend`, to its top. */
   foot: PlanePoint;
@@ -25,11 +20,11 @@ export interface TrunkConfig {
   top: PlanePoint;
   /** How thick it is, as a multiple of the usual. */
   girth: number;
-  size: Spread;
+  size: RandomAmount;
   /** It leans at random by up to half this either way, on top of the lean of its shape. */
   lean: number;
   /** The size of its crown, at random or always the same. */
-  crown: Spread | { always: number };
+  crown: RandomAmount | { always: number };
   /** Its fronds' size, as a multiple of the crown's. */
   frondSize: number;
 }
@@ -158,9 +153,9 @@ export const palmsConfig = {
       bend: [0.2, 3.6],
       top: [1.7, 7.0],
       girth: 1.0,
-      size: { from: 0.62, range: 0.74 },
+      size: { least: 0.62, spread: 0.74 },
       lean: 0.22,
-      crown: { from: 0.92, range: 0.2 },
+      crown: { least: 0.92, spread: 0.2 },
       frondSize: 1,
     },
     /** Tall and slender, nearly straight. */
@@ -169,9 +164,9 @@ export const palmsConfig = {
       bend: [0.9, 5.2],
       top: [0.7, 10.0],
       girth: 0.85,
-      size: { from: 0.62, range: 0.74 },
+      size: { least: 0.62, spread: 0.74 },
       lean: 0.22,
-      crown: { from: 0.92, range: 0.2 },
+      crown: { least: 0.92, spread: 0.2 },
       frondSize: 1,
     },
     /** Leaning far out, then turning up. Its shape leans enough; it leans less at random. */
@@ -180,9 +175,9 @@ export const palmsConfig = {
       bend: [2.9, 1.7],
       top: [4.6, 6.4],
       girth: 1.0,
-      size: { from: 0.62, range: 0.74 },
+      size: { least: 0.62, spread: 0.74 },
       lean: 0.12,
-      crown: { from: 0.92, range: 0.2 },
+      crown: { least: 0.92, spread: 0.2 },
       frondSize: 1,
     },
     /** Young: short and stout, with big fronds for its size. */
@@ -191,7 +186,7 @@ export const palmsConfig = {
       bend: [0.1, 1.3],
       top: [0.5, 2.7],
       girth: 1.25,
-      size: { from: 0.8, range: 0.55 },
+      size: { least: 0.8, spread: 0.55 },
       lean: 0.22,
       crown: { always: 1.05 },
       frondSize: 1.15,
@@ -209,8 +204,8 @@ export const palmsConfig = {
   ages: {
     crownFollowsSize: 0.45,
     share: 0.2,
-    old: { taller: { from: 1.55, range: 0.5 }, crown: 0.88 },
-    others: { taller: { from: 1.02, range: 0.34 }, crown: 1 },
+    old: { taller: { least: 1.55, spread: 0.5 }, crown: 0.88 },
+    others: { taller: { least: 1.02, spread: 0.34 }, crown: 1 },
   },
   /**
    * What each trunk has of its own beside its shape (palms-in-the-wind.ts): it is slimmer by a
@@ -512,7 +507,7 @@ export const palmsConfig = {
     byAge: {
       length: { youngest: 0.62, grownBy: 0.28 },
       width: { youngest: 0.13, grownBy: 0.3 },
-      arch: { youngest: 0.25, oldest: 0.98, grownBy: 0.45, range: 0.4 },
+      arch: { youngest: 0.25, oldest: 0.98, grownBy: 0.45, spread: 0.4 },
       tints: { young: [1.12, 1.1, 0.9], grown: [1.02, 1, 0.85], old: [1.02, 0.98, 0.8] },
     },
     /**
@@ -553,8 +548,8 @@ export const palmsConfig = {
     rollSpread: 0.5,
     /** ...and turned round the crown by up to this more. */
     turnSpread: 0.7,
-    size: { from: 0.86, range: 0.28 },
-    brightness: { from: 0.73, range: 0.31 },
+    size: { least: 0.86, spread: 0.28 },
+    brightness: { least: 0.73, spread: 0.31 },
     /**
      * A frond is drawn as a strip, and its leaflets hang from it every way: how far the sun comes
      * round a strip turned from it, and the share of the sun's light that reaches one in the shade
@@ -623,7 +618,7 @@ export const palmsConfig = {
       { kind: 'leaning', below: 0.92 },
       { kind: 'young', below: 1 },
     ] satisfies readonly KindChance[],
-    taller: { from: 1.05, range: 0.55 },
+    taller: { least: 1.05, spread: 0.55 },
     /**
      * And their young, thick under them: up to so many, larger than those at home by so much.
      * They are what closes a real grove to the eye from the ground to the crowns.
@@ -650,12 +645,12 @@ export const palmsConfig = {
     clearOfPaths: 1.6,
     clearOfRocks: 0.4,
     fronds: 7,
-    size: { from: 0.2, range: 0.46 },
+    size: { least: 0.2, spread: 0.46 },
     /** At 1 as many are of any size as of the next; higher, the fewer are large. */
     fewAreWellGrown: 1.7,
-    pitch: { from: 0.8, range: 0.55 },
-    arch: { from: 0.75, range: 0.35 },
-    brightness: { from: 0.88, range: 0.24 },
+    pitch: { least: 0.8, spread: 0.55 },
+    arch: { least: 0.75, spread: 0.35 },
+    brightness: { least: 0.88, spread: 0.24 },
     tint: [1.1, 1.06, 0.93],
     /** Its fronds spring from this far above the ground. */
     footHeight: 0.08,

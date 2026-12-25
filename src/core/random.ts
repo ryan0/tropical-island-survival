@@ -10,6 +10,22 @@ export function within(random: Random, [low, high]: Range): number {
   return low + (high - low) * random();
 }
 
+/** A number to be drawn at random, from `least` up to `spread` more. */
+export interface RandomAmount {
+  least: number;
+  spread: number;
+}
+
+export function amount(random: Random, { least, spread }: RandomAmount): number {
+  return least + random() * spread;
+}
+
+/** A number from 0 to 1 that is a spot's own, one for each `which`: the same wherever it is asked, and no stream's. */
+export function ofItsOwn(x: number, z: number, which: number): number {
+  const mixed = Math.sin(x * 12.9898 + z * 78.233 + which * 37.719) * 43758.5453;
+  return mixed - Math.floor(mixed);
+}
+
 /**
  * Seeded streams, so that the island is the same on every load and a screenshot or a bug report
  * always refers to the same rock. Each part that scatters things draws from its own stream, by

@@ -1,4 +1,4 @@
-import type { MeshLambertMaterial, Texture } from 'three';
+import { RepeatWrapping, Texture, type MeshLambertMaterial } from 'three';
 import { changeShader } from '../../core/changed-shaders';
 import type { Rgb } from '../../core/maths';
 
@@ -38,6 +38,15 @@ export interface RootStubs {
 }
 
 const OVER_THE_GROUND = 'vOverTheGround';
+
+/** The stubs' photograph, laid again and again round a trunk and up it. */
+export function rootStubsPicture(photograph: HTMLImageElement): Texture {
+  const picture = new Texture(photograph);
+  picture.wrapS = RepeatWrapping;
+  picture.wrapT = RepeatWrapping;
+  picture.needsUpdate = true;
+  return picture;
+}
 
 /**
  * Has a trunk's material draw its foot so. `barksMean` is its bark picture's mean lightness,

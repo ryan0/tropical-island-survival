@@ -1,10 +1,10 @@
-import { MeshLambertMaterial, RepeatWrapping, Texture } from 'three';
+import { MeshLambertMaterial, type Texture } from 'three';
 import { meanBrightness } from '../bark-laying';
 import { GROUND_IN_A_MODEL } from '../ground-in-a-model';
 import { palmsConfig } from '../palms-config';
 import type { KindDependencies, PlantKind } from '../plant-kind';
 import { plantsConfig } from '../plants-config';
-import { wearingRootStubs } from '../root-stubs';
+import { rootStubsPicture, wearingRootStubs } from '../root-stubs';
 
 // What is left of palms that have died: their stumps, and trunks that lie where they fell.
 
@@ -20,13 +20,13 @@ export function deadPalmKinds(
   });
   // (a stump has the band of root stubs at its foot that a standing palm has: root-stubs.ts)
   const { rootStubs } = palmsConfig.bark;
-  const stumpsRoots = new Texture(photographs.coconutRoots);
-  stumpsRoots.wrapS = RepeatWrapping;
-  stumpsRoots.wrapT = RepeatWrapping;
-  stumpsRoots.needsUpdate = true;
   const stumpsBark = wearingRootStubs(
     new MeshLambertMaterial({ map: palmBarkPicture, vertexColors: true }),
-    { ...rootStubs, picture: stumpsRoots, groundAt: GROUND_IN_A_MODEL },
+    {
+      ...rootStubs,
+      picture: rootStubsPicture(photographs.coconutRoots),
+      groundAt: GROUND_IN_A_MODEL,
+    },
     meanBrightness(palmBarkPicture.image as HTMLCanvasElement),
   );
   return [

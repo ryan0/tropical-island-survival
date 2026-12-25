@@ -1,5 +1,5 @@
 import { FULL_TURN, lengthOfSides, mix, type Rgb } from '../../core/maths';
-import type { Random } from '../../core/random';
+import { type Random, amount } from '../../core/random';
 import {
   layerEdgeWander,
   soilPatches,
@@ -8,7 +8,7 @@ import {
   turfLushness,
 } from '../ground-patterns';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
-import { grassConfig, type RandomAmount, type TuftKind } from './grass-config';
+import { grassConfig, type TuftKind } from './grass-config';
 import { castAt } from './plant-health';
 
 // Where the grass grows. On land it is scattered over the whole ring, thickest round home, in
@@ -49,10 +49,6 @@ interface TuftPlacer {
 
 const { turf, seedHeads, dune, land } = grassConfig;
 
-export function drawAmount(random: Random, { least, spread }: RandomAmount): number {
-  return least + random() * spread;
-}
-
 /**
  * The colour of the ground's turf at a point, and how lush it is there, from 0 to 1: its colours
  * mixed as terrain-colour.glsl mixes them.
@@ -78,12 +74,12 @@ function offerDuneGrass(placer: TuftPlacer, spot: GroundSpot, edge: number): voi
   const share = inAPatch ? dune.share : dune.shareOutsideAPatch;
   if (!isOnDune || random() >= share || !hasRoom(tufts, 'dune')) return;
 
-  const shade = drawAmount(random, dune.shade);
+  const shade = amount(random, dune.shade);
   // (a few grown ones and their young about them)
   const isGrown = random() < dune.grownShare;
   const size = isGrown
     ? dune.size.least + dune.size.spread * (0.5 + 0.5 * random())
-    : drawAmount(random, dune.size) * dune.youngAreSmaller;
+    : amount(random, dune.size) * dune.youngAreSmaller;
   // (no two tussocks alike: one in four is dry, nearly all straw)
   const [dryRed, dryGreen, dryBlue] = random() < dune.dryShare ? dune.dry : [1, 1, 1];
   const [red, green, blue] = dune.colour;
@@ -106,9 +102,9 @@ function addTuft(
 
   const [castRed, castGreen, castBlue] = castAt(land.healthDiffers, spot.x, spot.z);
   const colour: Rgb = [
-    red * drawAmount(random, land.tint) * castRed,
+    red * amount(random, land.tint) * castRed,
     green * castGreen,
-    blue * drawAmount(random, land.tint) * castBlue,
+    blue * amount(random, land.tint) * castBlue,
   ];
   tufts[kind].push({ ...spot, size, colour });
 }
@@ -128,7 +124,7 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
   const inAPatch = Math.min(1, Math.max(0, (lushness - fewBelow) / (allAbove - fewBelow)));
   if (random() > land.leastOutsideAPatch + (1 - land.leastOutsideAPatch) * inAPatch) return;
   const pick = random();
-  const shade = drawAmount(random, turf.shade);
+  const shade = amount(random, turf.shade);
   // Drawn even for a tuft that turns out to be seed-head grass, which then takes a size of its own.
   const { least, withLushness, spread } = turf.size;
   const spreadSize = least + withLushness * lushness + random() * spread;
@@ -140,7 +136,7 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
   const blue = mix(colour[2], grey, turf.greyed) * shade;
 
   if (pick > seedHeads.pickedAbove && pick <= seedHeads.pickedUpTo) {
-    const size = drawAmount(random, seedHeads.size);
+    const size = amount(random, seedHeads.size);
     const { turfShare, paler } = seedHeads;
     const paleColour: Rgb = [
       red * turfShare + paler[0],
