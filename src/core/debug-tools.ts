@@ -549,7 +549,7 @@ const FEWER_DOTS = 1024;
  * Where the cost of shadows lies: conditions for the frames to be recorded under in turn, from
  * one spot (core/frame-recording.ts). On Ryan's phone shadows cost a chest-deep view of the
  * island 4 to 5 ms a frame, of which the number of readings is 1 to 1.7 (6 December 2026:
- * docs/ROADMAP.md, "The next performance pass"); these say where the rest goes. With nothing
+ * docs/ROADMAP_HISTORY.md, "The next performance pass"); these say where the rest goes. With nothing
  * taking a shadow no dot reads, but every shader is as it was: what is then still dearer than
  * `no shadows` is the work that is not the reading (every corner's place in the lamp's picture,
  * and one picture more for each shader). The first and the last are the island as it is: if they
@@ -677,7 +677,7 @@ export const SEEN_THROUGH_WATER_SHOWN_BY = 'levels';
 
 /**
  * Levels for how what is under the water looks and moves, which nothing but a person's eyes can
- * set (docs/ROADMAP.md, "Wading made him queasy"): moving through water in a full screen turned
+ * set (docs/ROADMAP_HISTORY.md, "Wading made him queasy"): moving through water in a full screen turned
  * Ryan's stomach, and what eases one person is not what eases another. He has set them (the
  * evening of 26 November 2026: core/shared-uniforms.ts has where), and they are folded away
  * behind the panel's `levels` switch, where they do not crowd it; the tools that measure what

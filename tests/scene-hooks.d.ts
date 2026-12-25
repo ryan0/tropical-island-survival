@@ -70,8 +70,8 @@ interface SceneDebugHooks {
     /** The graphics context it draws through. */
     getContext(): WebGLRenderingContext | WebGL2RenderingContext;
     info: {
-      /** The shaders it has built, each with the graphics card's own handle on it. */
-      programs: { program: WebGLProgram }[] | null;
+      /** The shaders it has built, each with its material's kind and the graphics card's own handle on it. */
+      programs: { name: string; program: WebGLProgram }[] | null;
       /** Whether the counts begin again at each drawing: three.js's own way. */
       autoReset: boolean;
       reset(): void;

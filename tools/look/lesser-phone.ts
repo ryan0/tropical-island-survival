@@ -222,7 +222,7 @@ export function measureShaders(): ShaderMeasured[] {
 
   return (hooks.renderer.info.programs ?? []).map((built) => {
     // (its uniforms are first asked for here: until then three.js has not said what is wrong with it)
-    const { program, name } = built as unknown as { program: WebGLProgram; name: string };
+    const { program, name } = built;
     const parts = gl.getAttachedShaders(program) ?? [];
     const partOf = (kind: number) =>
       parts.find((shader) => gl.getShaderParameter(shader, gl.SHADER_TYPE) === kind);

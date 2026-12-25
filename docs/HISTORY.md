@@ -4,7 +4,7 @@
 So are the debug hooks' names: `__lag` is now `__scene`.)
 
 Notes written at the time of each build: what changed, why, and what was learnt. Newest last. For the current state of
-things read ROADMAP.md first; come here for the reasoning behind a piece of code (the wave notes for builds 28 and 29
+things read ROADMAP.md first (the record of what followed is ROADMAP_HISTORY.md); come here for the reasoning behind a piece of code (the wave notes for builds 28 and 29
 are still the best description of the wave model).
 
 ## Build 28 - how the reef break and the new water work

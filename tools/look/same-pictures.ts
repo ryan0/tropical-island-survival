@@ -14,18 +14,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
 import { comparePictures, type PictureDifference } from '../../tests/picture-difference.ts';
 import { referenceViews, type Moment, type ReferenceView } from '../../tests/reference-views.ts';
-import { openScenePage, showMoment, takePicture, type ScenePage } from '../../tests/scene-page.ts';
+import { showMoment, takePicture } from '../../tests/scene-page.ts';
+import { ON_THE_CARD, openIsland, sizeFrom, type OpenIsland } from './island-page.ts';
 import { lookViews } from './look-views.ts';
-
-const ON_THE_CARD = [
-  '--use-gl=angle',
-  '--use-angle=gl-egl',
-  '--ignore-gpu-blocklist',
-  '--enable-gpu',
-];
 
 // (what the card is asked, which parts of the sea show, it answers in its own time)
 const MILLISECONDS_TO_SETTLE = 40;
@@ -44,8 +37,6 @@ const { values, positionals } = parseArgs({
   },
 });
 if (positionals.length !== 2) throw new Error('say which two built pages to compare');
-const [width, height] = values.size.split('x').map(Number);
-if (!(width > 0 && height > 0)) throw new Error('--size wants dots across by dots down');
 
 const wanted = values.only?.split(',');
 const views = [...referenceViews, ...Object.values(lookViews).flat()].filter(
@@ -65,22 +56,17 @@ const shots: Shot[] = views.flatMap((view) =>
   })),
 );
 
-async function open(file: string): Promise<ScenePage> {
-  const browser = await chromium.launch({ args: ON_THE_CARD });
-  const context = await browser.newContext({ viewport: { width, height } });
-  // (one page for them all: each view sets all that it depends on)
-  return openScenePage(context, path.resolve(file));
-}
-
-async function draw({ page }: ScenePage, { view, moment }: Shot): Promise<Buffer> {
+async function draw({ page }: OpenIsland, { view, moment }: Shot): Promise<Buffer> {
   await showMoment(page, view, moment);
   await page.waitForTimeout(MILLISECONDS_TO_SETTLE);
   await showMoment(page, view, moment);
   return takePicture(page, view);
 }
 
-const pages = await Promise.all(positionals.map(open));
-const drawInBoth = (shot: Shot) => Promise.all(pages.map((page) => draw(page, shot)));
+// (one page of each build for all the views: each view sets all that it depends on)
+const size = sizeFrom(values.size);
+const islands = await Promise.all(positionals.map((file) => openIsland(file, size, ON_THE_CARD)));
+const drawInBoth = (shot: Shot) => Promise.all(islands.map((island) => draw(island, shot)));
 
 /** The least that the two builds' pictures of a view differ by, over as many tries as it takes. */
 async function leastDifference(shot: Shot): Promise<PictureDifference> {
@@ -111,7 +97,7 @@ for (const shot of shots) {
   const difference = await leastDifference(shot);
   if (difference.largestDifference > ROUNDING) differing.push({ name: shot.name, ...difference });
 }
-await Promise.all(pages.map(async ({ page }) => page.context().browser()?.close()));
+await Promise.all(islands.map((island) => island.close()));
 
 differing.sort((a, b) => b.differingPixels - a.differingPixels);
 for (const { name, differingPixels, comparedPixels, largestDifference, sideBySide } of differing) {
@@ -122,7 +108,4 @@ for (const { name, differingPixels, comparedPixels, largestDifference, sideBySid
   writeFileSync(path.join(values.out, `${name}.png`), sideBySide);
 }
 console.log(`${shots.length} pictures, ${shots.length - differing.length} the same`);
-
-const problems = pages.flatMap((page) => page.problems);
-if (problems.length > 0) console.error(problems.join('\n'));
-if (differing.length > 0 || problems.length > 0) process.exitCode = 1;
+if (differing.length > 0) process.exitCode = 1;

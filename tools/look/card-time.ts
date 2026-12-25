@@ -30,15 +30,9 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type Page } from '@playwright/test';
 import type { WebGLRenderer } from 'three';
-import type { ReferenceView } from '../../tests/reference-views.ts';
 import { openScenePage, showMoment } from '../../tests/scene-page.ts';
+import { ON_THE_CARD, spotsFrom, viewFrom, type Size } from './island-page.ts';
 
-const ON_THE_CARD = [
-  '--use-gl=angle',
-  '--use-angle=gl-egl',
-  '--ignore-gpu-blocklist',
-  '--enable-gpu',
-];
 // An upright phone's page, at the sharpness the island is drawn at on one; or, with --sideways, the
 // same phone held across, which sees more than twice as much of the island at once.
 const UPRIGHT = { width: 412, height: 860 };
@@ -47,12 +41,6 @@ const PHONES_SHARPNESS = 1.5;
 const FIELD_OF_VIEW = 72;
 const MILLISECONDS_A_TURN = 400;
 const HELD_BACK = 6;
-
-interface TimedView {
-  name: string;
-  pose: ReferenceView['pose'];
-  aboveGround?: boolean;
-}
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -65,7 +53,6 @@ const { values, positionals } = parseArgs({
 });
 const [viewsAsJson, ...named] = positionals;
 if (named.length === 0) throw new Error('say which views, as JSON, and which builds, as name=page');
-const views = JSON.parse(viewsAsJson) as TimedView[];
 const turns = Number(values.turns);
 const PHONE = values.sideways ? SIDEWAYS : UPRIGHT;
 const larger = Number(values.larger);
@@ -75,7 +62,7 @@ const PAGE = { width: Math.round(PHONE.width * larger), height: Math.round(PHONE
 async function drawAndTime([milliseconds, heldBack, { width, height }, sharpness]: readonly [
   number,
   number,
-  { width: number; height: number },
+  Size,
   number,
 ]): Promise<number[]> {
   const { renderer } = window.__scene as unknown as { renderer: WebGLRenderer };
@@ -129,7 +116,8 @@ const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(reso
 const middleOf = (list: readonly number[]) =>
   [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
-const browser = await chromium.launch({ args: ON_THE_CARD });
+// (one browser for them all: they take turns at the card through one door)
+const browser = await chromium.launch(ON_THE_CARD);
 const builds: { name: string; page: Page }[] = [];
 for (const each of named) {
   const [name, file] = each.split('=');
@@ -138,21 +126,14 @@ for (const each of named) {
   if (problems.length > 0) throw new Error(`${name}: ${problems[0]}`);
   builds.push({ name, page });
 }
-for (const { name, pose, aboveGround } of views) {
-  const moment = {
-    waveTime: Number(values.at),
-    wind: 0.66,
-    cloudCover: 0.2,
-    sun: { dayPhase: 0.42 },
-  };
-  const view: ReferenceView = {
-    name,
-    shows: 'a view whose frames are timed',
-    pose,
-    heightIsAboveGround: aboveGround ?? false,
-    fieldOfView: FIELD_OF_VIEW,
-    moments: [moment],
-  };
+const moment = {
+  waveTime: Number(values.at),
+  wind: 0.66,
+  cloudCover: 0.2,
+  sun: { dayPhase: 0.42 },
+};
+for (const spot of spotsFrom(viewsAsJson)) {
+  const view = viewFrom({ fieldOfView: FIELD_OF_VIEW, ...spot }, moment);
   for (const { page } of builds) await showMoment(page, view, moment);
 
   const byClock = new Map<string, number[][]>();
@@ -186,7 +167,7 @@ for (const { name, pose, aboveGround } of views) {
         which === 0 || Number.isNaN(first) ? '' : ` (${((middle / first - 1) * 100).toFixed(0)}%)`;
       return `${build.name} ${middle.toFixed(2)} ms${beside}, ${readings[which].length} times`;
     });
-    console.log(`${name.padEnd(16)} memory at ${clock} MHz: ${line.join('; ')}`);
+    console.log(`${spot.name.padEnd(16)} memory at ${clock} MHz: ${line.join('; ')}`);
   }
 }
 await browser.close();

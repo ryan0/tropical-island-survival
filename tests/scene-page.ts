@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import type { Moment, ReferenceView } from './reference-views';
 
 // The page's own cloud pictures are 4096 wide, which the software renderer takes far too long over.
@@ -12,6 +12,9 @@ const FRAMES_TO_START = 2;
 const FRAMES_PER_MOMENT = 2;
 
 const SCENE_ASKED_EVERY = 50;
+// An island that is not there by then will not come. (A tool, unlike a test, would give up after half a
+// minute, which a busy machine takes.)
+const SCENE_THERE_WITHIN = 240_000;
 
 const CONTROLS = '#title, #cap, #hint, #joy, #snd, #tod, #menu, .frame-rate';
 
@@ -68,7 +71,7 @@ export async function openScenePage(context: BrowserContext, file: string): Prom
   // at each of the page's frames, would wait for ever, since the stepped clock gives it no frames.
   await page.waitForFunction(() => '__scene' in window, undefined, {
     polling: SCENE_ASKED_EVERY,
-    timeout: 150_000,
+    timeout: SCENE_THERE_WITHIN,
   });
   await page.evaluate(
     ([frames, milliseconds]) => {
@@ -119,20 +122,50 @@ export async function takePicture(page: Page, view: ReferenceView): Promise<Buff
 export interface DrawnView {
   /** One picture for each of the view's moments, in order. */
   pictures: Buffer[];
+  /** What went wrong in the page while it drew the view, or while it opened for it. */
   problems: string[];
 }
 
-export async function drawView(
-  context: BrowserContext,
+export interface PageOfViews {
+  draw: (view: ReferenceView) => Promise<DrawnView>;
+  close: () => Promise<void>;
+}
+
+/**
+ * One page that draws several views in turn, since opening it takes longer than drawing them. What a page
+ * has lived through shows a little in its pictures (the foam left lying on the sea, how far the stars have
+ * turned), so a view is always drawn after the same others: asked for one from the middle of the list, the
+ * page first goes through those before it.
+ */
+export function pageOfViews(
+  browser: Browser,
   file: string,
-  view: ReferenceView,
-): Promise<DrawnView> {
-  const { page, problems } = await openScenePage(context, file);
-  const pictures: Buffer[] = [];
-  for (const moment of view.moments) {
-    await showMoment(page, view, moment);
-    pictures.push(await takePicture(page, view));
-  }
-  await page.close();
-  return { pictures, problems };
+  views: readonly ReferenceView[],
+): PageOfViews {
+  let scene: ScenePage | null = null;
+  let viewsShown = 0;
+
+  return {
+    async draw(view) {
+      const place = views.indexOf(view);
+      if (place < viewsShown)
+        throw new Error(`${view.name} is not a view this page has yet to show`);
+      scene ??= await openScenePage(await browser.newContext(), file);
+      const { page, problems } = scene;
+
+      for (const before of views.slice(viewsShown, place)) {
+        for (const moment of before.moments) await showMoment(page, before, moment);
+      }
+      const pictures: Buffer[] = [];
+      for (const moment of view.moments) {
+        await showMoment(page, view, moment);
+        pictures.push(await takePicture(page, view));
+      }
+      viewsShown = place + 1;
+      return { pictures, problems: problems.splice(0) };
+    },
+    async close() {
+      await scene?.page.context().close();
+    },
+  };
 }

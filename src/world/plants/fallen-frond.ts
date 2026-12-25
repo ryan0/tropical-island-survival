@@ -28,7 +28,7 @@ import {
 // choices did take was a picture of its own for the sheet (four pairs of five) and the sheet
 // rolled over on one side with its rib lower (five of five). Slumped lower still, on a broad grey
 // rib and greyer, it was passed over in all five: "faint grey ladder shapes that almost vanish into
-// the ground". docs/ROADMAP.md, "The fourth sitting".
+// the ground". docs/ROADMAP_HISTORY.md, "The fourth sitting".
 const FROND = {
   long: 3.6,
   /** How far its tip lies to one side of the line of its foot (m). */

@@ -1,6 +1,6 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { builtPage } from './pages';
-import { openScenePage } from './scene-page';
+import { openScenePage, type ScenePage } from './scene-page';
 
 // The wave model is written twice: in the shader that moves the water, and in the program for
 // everything that must know where the water is (swimming, spray, footprints). Both read the same
@@ -135,8 +135,15 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
   return differences;
 }
 
-async function measureMirror(context: BrowserContext, programIsAhead = 0) {
-  const scene = await openScenePage(context, builtPage);
+// Both tests measure on one page, opened once: neither changes anything in it.
+test.describe.configure({ mode: 'default' });
+let scene: ScenePage;
+test.beforeAll(async ({ browser }) => {
+  scene = await openScenePage(await browser.newContext(), builtPage);
+});
+test.afterAll(() => scene.page.context().close());
+
+async function measureMirror(programIsAhead = 0) {
   const differences = await scene.page.evaluate(differencesBetweenShaderAndProgram, [
     LINES_OUT_TO_SEA,
     SAMPLES_ALONG_A_LINE,
@@ -155,8 +162,8 @@ async function measureMirror(context: BrowserContext, programIsAhead = 0) {
 test(
   'the wave model in the shader and its copy in the program agree',
   { tag: '@quick' },
-  async ({ context }) => {
-    const { mean, ninetyNinthPercentile } = await measureMirror(context);
+  async () => {
+    const { mean, ninetyNinthPercentile } = await measureMirror();
 
     expect(mean).toBeLessThan(MEAN_LIMIT);
     expect(ninetyNinthPercentile).toBeLessThan(NINETY_NINTH_PERCENTILE_LIMIT);
@@ -165,8 +172,8 @@ test(
 
 // A check that cannot fail proves nothing: the two copies are asked for moments a fiftieth of
 // a second apart, in which a wave travels about a hand's width.
-test('a program out of step with the shader is reported', async ({ context }) => {
-  const { mean } = await measureMirror(context, 0.02);
+test('a program out of step with the shader is reported', async () => {
+  const { mean } = await measureMirror(0.02);
 
   expect(mean).toBeGreaterThan(MEAN_LIMIT);
 });

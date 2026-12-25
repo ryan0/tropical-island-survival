@@ -3,10 +3,10 @@
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { projectRoot } from '../../tests/pages.ts';
 import type { Part } from './picture-parts.ts';
 
-const repository = path.resolve(import.meta.dirname, '../..');
-const REFERENCE_PHOTOS = path.join(repository, 'reference-photos');
+export const REFERENCE_PHOTOS = path.join(projectRoot, 'reference-photos');
 
 /** A picture and the squares of its grid, as a board names them. */
 type NamedPart = readonly [name: string, cells: string];

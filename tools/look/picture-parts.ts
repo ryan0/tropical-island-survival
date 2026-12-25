@@ -3,12 +3,9 @@
 // A part is named on the grid a contact sheet draws over a picture (contact-sheet.ts): ten
 // columns A to J and ten rows 0 to 9. 'C3' is one square; 'C3:E4' runs from the top left of C3 to
 // the bottom right of E4. A part should hold one material and nothing else.
-//
-// The pictures are read with ffmpeg, which the project already asks for (it cuts the wave
-// videos into stills), so that photographs in any format can be measured.
 
-import { execFileSync } from 'node:child_process';
 import { oklabOf, oklchOfOklab, type Oklab, type Oklch, type Rgb } from './oklch.ts';
+import { dotsIn, sizeOf, type Box } from './read-picture.ts';
 
 /** A picture's file, and the squares of its grid: ['photo.jpg', 'C3:E4']. */
 export type Part = readonly [picture: string, cells: string];
@@ -27,32 +24,11 @@ const SPREAD_DOTS_ACROSS = 40;
 const FEWEST_SPREAD_ROWS = 8;
 const CHANNELS = 3;
 
-interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-function sizeOf(picture: string): [width: number, height: number] {
-  const answer = execFileSync(
-    'ffprobe',
-    [
-      ...['-v', 'error', '-select_streams', 'v:0'],
-      ...['-show_entries', 'stream=width,height', '-of', 'csv=p=0', picture],
-    ],
-    { encoding: 'utf8' },
-  );
-  const [width, height] = answer.trim().split(',').map(Number);
-  if (!(width > 0 && height > 0)) throw new Error(`${picture} has no size that can be read`);
-  return [width, height];
-}
-
 function boxOf([picture, cells]: Part): Box {
   const named = CELLS.exec(cells);
   if (named === null) throw new Error(`'${cells}' names no part of a picture: write C3 or C3:E4`);
   const [, firstColumn, firstRow, lastColumn = firstColumn, lastRow = firstRow] = named;
-  const [width, height] = sizeOf(picture);
+  const { width, height } = sizeOf(picture);
   const left = (COLUMNS.indexOf(firstColumn) / SQUARES_EACH_WAY) * width;
   const top = (Number(firstRow) / SQUARES_EACH_WAY) * height;
   const right = ((COLUMNS.indexOf(lastColumn) + 1) / SQUARES_EACH_WAY) * width;
@@ -67,21 +43,11 @@ function boxOf([picture, cells]: Part): Box {
 
 /** The part shrunk to `across` by `down` dots, each the average of the dots it stands for. */
 function dotsOf(part: Part, across: number, down: number): Rgb[] {
-  const { left, top, width, height } = boxOf(part);
-  const raw = execFileSync(
-    'ffmpeg',
-    [
-      ...['-v', 'error', '-i', part[0]],
-      ...['-vf', `crop=${width}:${height}:${left}:${top},scale=${across}:${down}:flags=area`],
-      ...['-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
-    ],
-    { maxBuffer: across * down * CHANNELS + 1024 },
-  );
-  const dots: Rgb[] = [];
-  for (let at = 0; at + CHANNELS <= raw.length; at += CHANNELS) {
-    dots.push([raw[at] / 255, raw[at + 1] / 255, raw[at + 2] / 255]);
-  }
-  return dots;
+  return dotsIn(part[0], boxOf(part), across, down).map(([red, green, blue]): Rgb => [
+    red / 255,
+    green / 255,
+    blue / 255,
+  ]);
 }
 
 function brightnessOf([red, green, blue]: Rgb): number {
@@ -89,7 +55,7 @@ function brightnessOf([red, green, blue]: Rgb): number {
 }
 
 /** The part's colour: the average of its dots, the darkest and brightest fifths left out. */
-export function colourOf(part: Part): Rgb {
+function colourOf(part: Part): Rgb {
   const dots = dotsOf(part, COLOUR_DOTS, COLOUR_DOTS);
   dots.sort((one, other) => brightnessOf(one) - brightnessOf(other));
   const leftOut = Math.floor(dots.length * SHARE_LEFT_OUT_EACH_END);

@@ -11,33 +11,34 @@
 // light: a model alone on a table would show what no player sees. Drawn by the software renderer:
 // shape, colour and stills can be trusted; how it moves in the wind cannot be seen here.
 
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
-import playwrightConfig from '../../playwright.config.ts';
 import type { ReferenceView } from '../../tests/reference-views.ts';
-import { openScenePage, showMoment, takePicture } from '../../tests/scene-page.ts';
-import { drawPageToPicture } from './page-picture.ts';
+import { REFERENCE_PHOTOS } from './board.ts';
+import {
+  drawTo,
+  openIsland,
+  PAGE_OPTION,
+  sizeFrom,
+  standingHeight,
+  viewFrom,
+} from './island-page.ts';
+import { drawSheet, type Figure } from './page-picture.ts';
 import { plantBenches, type Bench, type BenchView } from './plant-benches.ts';
 
-const repository = path.resolve(import.meta.dirname, '../..');
-const PHOTOS = path.join(repository, 'reference-photos');
 const MID_AFTERNOON = 0.62;
 const DEGREE = Math.PI / 180;
-const GAP = 8;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    page: { type: 'string', default: path.join(repository, 'dist', 'index.html') },
+    page: PAGE_OPTION,
     only: { type: 'string' },
     size: { type: 'string', default: '900x900' },
   },
 });
-const [width, height] = values.size.split('x').map(Number);
-if (!(width > 0 && height > 0)) throw new Error('--size wants dots across by dots down');
+const size = sizeFrom(values.size);
 if (positionals.length !== 1) throw new Error('say where the pictures are to go');
 const [folder] = positionals;
 const wanted = values.only?.split(',');
@@ -146,45 +147,31 @@ function viewOf(
   // (the camera looks along (-sin yaw, -cos yaw))
   const yaw = Math.atan2(-towardsX, -towardsZ);
   const pitch = Math.atan2(towardsY, Math.hypot(towardsX, towardsZ));
-  return {
-    name: `${bench.name}-${view.name}`,
-    shows: '',
-    pose: [x, y, z, yaw, pitch],
-    fieldOfView: view.fieldOfView ?? 50,
-    moments: [
-      {
-        waveTime: 20,
-        wind: 0.66,
-        cloudCover: view.cloudCover ?? 0.2,
-        sun: { dayPhase: view.dayPhase ?? MID_AFTERNOON },
-      },
-    ],
-  };
+  return viewFrom(
+    {
+      name: `${bench.name}-${view.name}`,
+      pose: [x, y, z, yaw, pitch],
+      fieldOfView: view.fieldOfView ?? 50,
+    },
+    {
+      waveTime: 20,
+      wind: 0.66,
+      cloudCover: view.cloudCover ?? 0.2,
+      sun: { dayPhase: view.dayPhase ?? MID_AFTERNOON },
+    },
+  );
 }
 
-function picture(file: string | undefined, caption: string): string {
-  if (file === undefined) return '<figure></figure>';
-  return `<figure><img src="${pathToFileURL(file).href}"><figcaption>${caption}</figcaption></figure>`;
-}
-
-function photograph(name: string | undefined): string {
-  if (name === undefined) return picture(undefined, '');
-  const file = path.join(PHOTOS, name);
+/** A photograph on the sheet, or its empty place. */
+function photograph(name: string | undefined): Figure {
+  if (name === undefined) return null;
+  const file = path.join(REFERENCE_PHOTOS, name);
   if (!existsSync(file)) throw new Error(`there is no photograph ${name}`);
-  return picture(file, name);
+  return { file, caption: name };
 }
 
 mkdirSync(folder, { recursive: true });
-const browser = await chromium.launch(playwrightConfig.use?.launchOptions);
-const context = await browser.newContext({ viewport: { width, height } });
-const { page, problems } = await openScenePage(context, path.resolve(values.page));
-
-const style = `
-  body { margin: 0; padding: ${GAP}px; background: #181818; color: #ddd; font: 15px sans-serif; }
-  div { display: grid; grid-template-columns: repeat(2, ${width}px); gap: ${GAP}px; }
-  figure { margin: 0; }
-  img { width: ${width}px; height: ${height}px; object-fit: contain; background: #000; display: block; }
-  figcaption { margin: 4px 0 8px; }`;
+const { page, close } = await openIsland(values.page, size);
 
 for (const bench of benches) {
   const specimen = await page.evaluate(findSpecimen, [
@@ -197,39 +184,22 @@ for (const bench of benches) {
     `${bench.name}: one of ${specimen.ofSoMany} ${bench.kind}, at ${specimen.x.toFixed(1)}, ${specimen.z.toFixed(1)}, ` +
       `${specimen.size.toFixed(2)} times its model's height`,
   );
-  const rows: string[] = [];
+  const figures: Figure[] = [];
   await page.evaluate(showOnly, bench.alone === true ? bench.kind : null);
   for (const benchView of bench.views) {
     const bearing = benchView.bearing * DEGREE;
-    const groundAtEye = await page.evaluate(
-      ([x, z]) => Math.max(0, window.__scene.groundHeight(x, z)),
-      [
-        specimen.x + Math.cos(bearing) * benchView.away,
-        specimen.z + Math.sin(bearing) * benchView.away,
-      ] as const,
+    const groundAtEye = await standingHeight(
+      page,
+      specimen.x + Math.cos(bearing) * benchView.away,
+      specimen.z + Math.sin(bearing) * benchView.away,
     );
     const view = viewOf(bench, benchView, specimen, groundAtEye);
-    await showMoment(page, view, view.moments[0]);
     const file = path.resolve(folder, `${view.name}.png`);
-    writeFileSync(file, await takePicture(page, view));
-    rows.push(
-      photograph(benchView.photo),
-      picture(
-        file,
-        `ours, ${benchView.name}: ${benchView.away} m off, the eye ${benchView.eye} m up`,
-      ),
-    );
+    await drawTo(file, page, view);
+    const caption = `ours, ${benchView.name}: ${benchView.away} m off, the eye ${benchView.eye} m up`;
+    figures.push(photograph(benchView.photo), { file, caption });
   }
-  for (const photo of bench.photos ?? []) rows.push(photograph(photo));
-  await drawPageToPicture(
-    `<style>${style}</style><div>${rows.join('')}</div>`,
-    path.join(folder, `${bench.name}.png`),
-    2 * width + 3 * GAP,
-  );
+  figures.push(...(bench.photos ?? []).map(photograph));
+  await drawSheet(figures, { across: 2, size }, path.join(folder, `${bench.name}.png`));
 }
-await browser.close();
-
-if (problems.length > 0) {
-  console.error(problems.join('\n'));
-  process.exitCode = 1;
-}
+await close();

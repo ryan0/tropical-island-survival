@@ -25,21 +25,3 @@ export function theReference(): Reference {
   if (announced === undefined) throw new Error('no reference was announced before the tests');
   return JSON.parse(announced) as Reference;
 }
-
-/**
- * What the reference build answers; null where there is no reference build, or where it can no
- * longer be driven as the tests now drive a page (a renamed hook, a control that has gone).
- */
-export async function askTheReference<Answer>(
-  ask: (referencePage: string) => Promise<Answer>,
-): Promise<Answer | null> {
-  const { page } = theReference();
-  if (page === null) return null;
-  try {
-    return await ask(page);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message.split('\n')[0] : String(error);
-    console.warn(`The reference build could not be asked: ${reason}`);
-    return null;
-  }
-}

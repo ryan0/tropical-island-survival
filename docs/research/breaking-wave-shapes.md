@@ -1,6 +1,6 @@
 # Breaker shapes: numbers for choosing them
 
-Gathered on 23 December 2026 for "Breaking waves of every shape" (`docs/ROADMAP.md`). The pictures it speaks of are on Ryan's desktop, in
+Gathered on 23 December 2026 for "Breaking waves of every shape" (`docs/ROADMAP_HISTORY.md`). The pictures it speaks of are on Ryan's desktop, in
 `reference-photos/waves/breaker-types/`, with their sources and licences beside them.
 
 H = wave height, T = period, L0 = 1.56 T² (deep-water length, m), slope 1:X. "(est.)" = my judgement, much of it from the pictures. "(calc.)" = my arithmetic.

@@ -15,32 +15,25 @@
 // The pictures are drawn by the software renderer, as the tests' are: colour and stills can be
 // trusted, motion and frame rate cannot.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
-import playwrightConfig from '../../playwright.config.ts';
-import { openScenePage, showMoment, takePicture } from '../../tests/scene-page.ts';
+import { drawTo, openIsland, PAGE_OPTION, sizeFrom } from './island-page.ts';
 import { lookViews, type ViewGroup } from './look-views.ts';
 
-const repository = path.resolve(import.meta.dirname, '../..');
 // A phone held sideways is about this shape; the tests' own pictures are square.
 const USUAL_SIZE = '1000x560';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    page: { type: 'string', default: path.join(repository, 'dist', 'index.html') },
+    page: PAGE_OPTION,
     group: { type: 'string', default: 'colour' },
     only: { type: 'string' },
     size: { type: 'string', default: USUAL_SIZE },
     later: { type: 'string' },
   },
 });
-const [width, height] = values.size.split('x').map(Number);
-if (!(width > 0 && height > 0))
-  throw new Error(`--size wants dots across by dots down, as ${USUAL_SIZE}`);
-const PICTURE = { width, height };
 if (positionals.length !== 1) throw new Error('say where the pictures are to go');
 const [folder] = positionals;
 
@@ -55,23 +48,15 @@ const views = viewsOf(values.group).filter((view) => wanted?.includes(view.name)
 if (views.length === 0) throw new Error('no view has any of those names');
 
 mkdirSync(folder, { recursive: true });
-const browser = await chromium.launch(playwrightConfig.use?.launchOptions);
-const context = await browser.newContext({ viewport: PICTURE });
 // One page draws every view: each view sets all that it depends on.
-const { page, problems } = await openScenePage(context, path.resolve(values.page));
+const { page, close } = await openIsland(values.page, sizeFrom(values.size));
 for (const view of views) {
   const [moment] = view.moments;
-  await showMoment(page, view, moment);
-  writeFileSync(path.join(folder, `${view.name}.png`), await takePicture(page, view));
+  await drawTo(path.join(folder, `${view.name}.png`), page, view);
   if (values.later !== undefined) {
-    await showMoment(page, view, { ...moment, waveTime: moment.waveTime + Number(values.later) });
-    writeFileSync(path.join(folder, `${view.name}-later.png`), await takePicture(page, view));
+    const later = { ...moment, waveTime: moment.waveTime + Number(values.later) };
+    await drawTo(path.join(folder, `${view.name}-later.png`), page, view, later);
   }
   console.log(view.name);
 }
-await browser.close();
-
-if (problems.length > 0) {
-  console.error(problems.join('\n'));
-  process.exitCode = 1;
-}
+await close();

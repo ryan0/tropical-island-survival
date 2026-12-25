@@ -16,22 +16,17 @@
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
-import type { ReferenceView } from '../../tests/reference-views.ts';
-import { openScenePage, showMoment } from '../../tests/scene-page.ts';
+import { showMoment } from '../../tests/scene-page.ts';
+import { ON_THE_CARD, openIsland, poseFrom, viewFrom } from './island-page.ts';
 
-const ON_THE_CARD = [
-  '--use-gl=angle',
-  '--use-angle=gl-egl',
-  '--ignore-gpu-blocklist',
-  '--enable-gpu',
-];
 // (kept from its store of shaders built before, or it writes nothing for those)
 const DRIVER_WRITES_LISTINGS = {
   __GL_WriteProgramObjectAssembly: '1',
   __GL_WriteProgramObjectSource: '1',
   __GL_SHADER_DISK_CACHE: '0',
 };
+
+const PICTURE = { width: 1280, height: 720 };
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -53,29 +48,18 @@ async function listShaders(folder: string, html: string, howMany: number): Promi
   if (listingsBefore.length > 0) throw new Error(`${folder} holds listings already: name another`);
   // (the driver writes them where its program was started)
   process.chdir(folder);
-  const browser = await chromium.launch({
-    args: ON_THE_CARD,
+  const { page, close } = await openIsland(file, PICTURE, {
+    ...ON_THE_CARD,
     env: { ...(process.env as Record<string, string>), ...DRIVER_WRITES_LISTINGS },
   });
-  const { page, problems } = await openScenePage(await browser.newContext(), file);
-  if (problems.length > 0) throw new Error(problems[0]);
-  const [x, y, z, yaw, pitch] = values.view.split(',').map(Number);
   const moment = {
     waveTime: 50,
     wind: Number(values.wind),
     cloudCover: 0.45,
     sun: { dayPhase: 0.42 },
   };
-  const view: ReferenceView = {
-    name: 'listed',
-    shows: 'a view whose shaders are listed',
-    pose: [x, y, z, yaw, pitch],
-    heightIsAboveGround: false,
-    fieldOfView: 60,
-    moments: [moment],
-  };
-  await showMoment(page, view, moment);
-  await browser.close();
+  await showMoment(page, viewFrom({ name: 'listed', pose: poseFrom(values.view) }, moment), moment);
+  await close();
 
   const listings = readdirSync('.')
     .filter((name) => name.startsWith('fasm_'))

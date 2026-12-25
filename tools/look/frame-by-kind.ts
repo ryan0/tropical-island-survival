@@ -15,11 +15,9 @@
 // A kind is a mesh's name; a mesh with none is named by its material and its corners. Counts say
 // how much is handed to the graphics card, not what it costs: the phone must be asked that
 // (docs/DEVICE_NOTES.md). The six spots the plants' sittings were counted from are in
-// docs/ROADMAP.md, "The fourth sitting".
+// docs/ROADMAP_HISTORY.md, "The fourth sitting".
 
-import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
 import type {
   BufferGeometry,
   Camera,
@@ -31,19 +29,8 @@ import type {
   ShaderMaterial,
   WebGLRenderer,
 } from 'three';
-import playwrightConfig from '../../playwright.config.ts';
-import type { ReferenceView } from '../../tests/reference-views.ts';
-import { openScenePage, showMoment } from '../../tests/scene-page.ts';
-
-const repository = path.resolve(import.meta.dirname, '../..');
-const FIELD_OF_VIEW = 60;
-
-interface CountedView {
-  name: string;
-  pose: ReferenceView['pose'];
-  aboveGround?: boolean;
-  fieldOfView?: number;
-}
+import { showMoment } from '../../tests/scene-page.ts';
+import { openIsland, PAGE_OPTION, spotsFrom, USUAL_MOMENT, viewFrom } from './island-page.ts';
 
 interface Counted {
   whole: { triangles: number; draws: number };
@@ -55,14 +42,13 @@ interface Counted {
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    page: { type: 'string', default: path.join(repository, 'dist', 'index.html') },
+    page: PAGE_OPTION,
     layers: { type: 'boolean', default: false },
     shadows: { type: 'boolean', default: false },
     top: { type: 'string', default: '28' },
   },
 });
 if (positionals.length !== 1) throw new Error('say which views to count, as JSON');
-const views = JSON.parse(positionals[0]) as CountedView[];
 
 /** Runs in the page: one frame counted by kind, and each kind's layers if they are asked for. */
 function countAFrame([wantsLayers, wantsShadows]: readonly [boolean, boolean]): Counted {
@@ -205,26 +191,16 @@ function countAFrame([wantsLayers, wantsShadows]: readonly [boolean, boolean]): 
   return { whole, byKind, layers };
 }
 
-const browser = await chromium.launch(playwrightConfig.use?.launchOptions);
-const context = await browser.newContext({ viewport: { width: 800, height: 450 } });
-const { page } = await openScenePage(context, path.resolve(values.page));
+const { page, close } = await openIsland(values.page, { width: 800, height: 450 });
 const thousands = (triangles: number) => `${String(Math.round(triangles / 1000)).padStart(6)}k`;
 
-for (const { name, pose, aboveGround, fieldOfView } of views) {
-  const view: ReferenceView = {
-    name,
-    shows: 'a view whose frame is counted',
-    pose,
-    heightIsAboveGround: aboveGround ?? false,
-    fieldOfView: fieldOfView ?? FIELD_OF_VIEW,
-    moments: [{ waveTime: 20, wind: 0.66, cloudCover: 0.2, sun: { dayPhase: 0.5 } }],
-  };
-  await showMoment(page, view, view.moments[0]);
+for (const spot of spotsFrom(positionals[0])) {
+  await showMoment(page, viewFrom(spot), USUAL_MOMENT);
   const counted = await page.evaluate(countAFrame, [values.layers, values.shadows] as const);
 
   const { whole } = counted;
   console.log(
-    `\n== ${name}: ${Math.round(whole.triangles / 1000)} thousand triangles in ${whole.draws} draws`,
+    `\n== ${spot.name}: ${Math.round(whole.triangles / 1000)} thousand triangles in ${whole.draws} draws`,
   );
   const rows = Object.entries(counted.byKind).sort((a, b) => b[1].triangles - a[1].triangles);
   const pictures = new Map<string, { triangles: number; draws: number }>();
@@ -252,4 +228,4 @@ for (const { name, pose, aboveGround, fieldOfView } of views) {
     }
   }
 }
-await browser.close();
+await close();

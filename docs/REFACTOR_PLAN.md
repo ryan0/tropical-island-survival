@@ -351,7 +351,7 @@ Two things changed that:
   water sideways. The program needs one height for each spot, so it has a simpler stand-up of its own, and it
   gathers what the spray needs (a lip falling, a lip landing, a bore), which the shader never works out in that
   form. A generator would need a translator for GLSL and would still leave those parts written by hand.
-- **Ryan wants the breaking wave rebuilt** (`docs/ROADMAP.md`). About half of what the two copies share is the
+- **Ryan wants the breaking wave rebuilt** (`docs/ROADMAP_HISTORY.md`). About half of what the two copies share is the
   break itself, which the rebuild replaces.
 
 So the wave model stays as it is, two copies kept in step by the mirror test, the program's still under build
@@ -387,7 +387,7 @@ pictures were checked against those of the merge before it, pixel by pixel: all 
 
 ## After the refactor
 
-`docs/ROADMAP.md`, which starts with a trial of a newer three.js and the breaking wave's rebuild.
+`docs/ROADMAP_HISTORY.md`, which starts with a trial of a newer three.js and the breaking wave's rebuild.
 
 ## Reference views
 

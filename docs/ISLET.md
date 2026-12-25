@@ -24,11 +24,11 @@ guide, not a fact.
   or the lower canopy is judged at arm's length, "as that is what will be most apparent to the player"; of a
   tall tree only the lower trunk is, "unless we later add climbing". Leaves and bark may be cut from
   photographs ("I suspect we will be best served by textures"), tried beside painted ones. More variety is
-  wanted, most "in smaller/midsize plants". (`ROADMAP.md`, "The plants against photographs".)
+  wanted, most "in smaller/midsize plants". (`ROADMAP_HISTORY.md`, "The plants against photographs".)
 - **For now the plants cost what they did.** The phone runs late in the view that land plants fill
-  (`ROADMAP.md`, "The next performance pass"), so a new kind takes the place of some of an old one, and the
+  (`ROADMAP_HISTORY.md`, "The next performance pass"), so a new kind takes the place of some of an old one, and the
   plants' triangles and draws are counted before and after. More outright waits on "far things as pictures of
-  themselves" (`ROADMAP.md`, "A proposal: many more kinds at a flat cost"). (That evening, of the work on
+  themselves" (`ROADMAP_HISTORY.md`, "A proposal: many more kinds at a flat cost"). (That evening, of the work on
   each kind's look: "lets try not to impact performance too much if it can be avoided but yes for now the
   look is priority". So the count is still taken and reported for every kind, and is no longer a bar.)
 
@@ -161,14 +161,14 @@ is, and not palms one by one with the sky between (`away` in `palms-config.ts`; 
 
 ## Each kind against its photographs (begun the evening of 6 December 2026)
 
-`ROADMAP.md`, "The plants against photographs", has the method, what each sitting did and what each kind still
+`ROADMAP_HISTORY.md`, "The plants against photographs", has the method, what each sitting did and what each kind still
 lacks. In short: a kind's leaves, flowers and bark are cut from photographs of the real plant where one can be
 found that may be shipped (`tools/plant-pictures/`, `CREDITS.md`); a kind a player comes within arm's length
 of has a finer shape for the few of it near the eye; a tall one of a kind has more leaves, never larger ones.
 Done so far: the hedge (naupaka) and the scrub behind it, the beach creeper, the tall grasses, the palm from
 the ground (bark, stump, fallen nuts and fronds, young palms), the spider lily, the beach sunflower, tree
 heliotrope, and since 7 December 2026 the grove tree, the broadleaf tree and the pandanus, each from its own
-leaf and bark (`docs/ROADMAP.md`, "The third sitting: the trees and the pandanus", has what a fresh critic
+leaf and bark (`docs/ROADMAP_HISTORY.md`, "The third sitting: the trees and the pandanus", has what a fresh critic
 still finds wrong with each: none passes yet). Not yet: short turf, the painted flowers, a frond's own
 leaflets near the eye.
 

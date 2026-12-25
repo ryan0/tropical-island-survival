@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext } from '@playwright/test';
-import { askTheReference, builtPage } from './pages';
+import { builtPage } from './pages';
+import { askTheReferenceInWords } from './reference-answers';
 import { referenceViews, type Moment, type ReferenceView } from './reference-views';
 import { recordFinding } from './review-records';
 import { openScenePage, showMoment } from './scene-page';
@@ -114,11 +116,17 @@ function whatSoundsDifferent(reference: HeardSound, now: HeardSound): string[] {
   return [`samples differ by up to ${difference.toFixed(6)}, where the loudest is 1`];
 }
 
-test('the surf and the crickets sound, and the button says so', async ({ context }) => {
+test('the surf and the crickets sound, and the button says so', async ({ context, browser }) => {
   await context.addInitScript(renderSoundInsteadOfPlayingIt, RENDERED);
 
   const now = await hearSound(context, builtPage);
-  const reference = await askTheReference((page) => hearSound(context, page));
+  const question = {
+    name: 'sound',
+    askedBy: readFileSync(import.meta.filename, 'utf8') + JSON.stringify(referenceViews),
+  };
+  const reference = await askTheReferenceInWords(browser, question, (page) =>
+    hearSound(context, page),
+  );
 
   recordFinding(
     {

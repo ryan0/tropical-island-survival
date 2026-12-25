@@ -12,15 +12,11 @@
 // sun) is light and nearly grey. The share of the sand's lightness takes the camera's exposure
 // out, which a photograph's own numbers do not. What the photographs measure, and what ours
 // did, is in docs/LOOK.md, "Leaves against photographs".
-//
-// The pictures are read with ffmpeg, as picture-parts.ts reads them.
 
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { dotsIn, sizeOf, type Dot } from './read-picture.ts';
 
-type Rgb = readonly [red: number, green: number, blue: number];
-const CHANNELS = 3;
 // A picture is shrunk to this many dots across before it is measured.
 const DOTS_ACROSS = 800;
 
@@ -30,48 +26,26 @@ const { values, positionals } = parseArgs({
 });
 if (positionals.length === 0) throw new Error('say which pictures to measure');
 
-function sizeOf(picture: string): [width: number, height: number] {
-  const answer = execFileSync(
-    'ffprobe',
-    [
-      ...['-v', 'error', '-select_streams', 'v:0'],
-      ...['-show_entries', 'stream=width,height', '-of', 'csv=p=0', picture],
-    ],
-    { encoding: 'utf8' },
-  );
-  const [width, height] = answer.trim().split(',').map(Number);
-  if (!(width > 0 && height > 0)) throw new Error(`${picture} has no size that can be read`);
-  return [width, height];
-}
-
 /** The dots of a picture's part, the part shrunk to `DOTS_ACROSS` at most. */
-function dotsOf(named: string): Rgb[] {
+function dotsOf(named: string): Dot[] {
   const [picture, part = '0,0,1,1'] = named.split('@');
   const [left, top, right, bottom] = part.split(',').map(Number);
-  const [width, height] = sizeOf(picture);
+  const { width, height } = sizeOf(picture);
   const across = Math.max(1, Math.round((right - left) * width));
   const down = Math.max(1, Math.round((bottom - top) * height));
   const shrunk = Math.min(1, DOTS_ACROSS / across);
   const dotsAcross = Math.max(1, Math.round(across * shrunk));
   const dotsDown = Math.max(1, Math.round(down * shrunk));
-  const crop = `crop=${across}:${down}:${Math.round(left * width)}:${Math.round(top * height)}`;
-  const raw = execFileSync(
-    'ffmpeg',
-    [
-      ...['-v', 'error', '-i', picture],
-      ...['-vf', `${crop},scale=${dotsAcross}:${dotsDown}:flags=area`],
-      ...['-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
-    ],
-    { maxBuffer: dotsAcross * dotsDown * CHANNELS + 1024 },
-  );
-  const dots: Rgb[] = [];
-  for (let at = 0; at + CHANNELS <= raw.length; at += CHANNELS) {
-    dots.push([raw[at], raw[at + 1], raw[at + 2]]);
-  }
-  return dots;
+  const box = {
+    left: Math.round(left * width),
+    top: Math.round(top * height),
+    width: across,
+    height: down,
+  };
+  return dotsIn(picture, box, dotsAcross, dotsDown);
 }
 
-const meanOf = (dots: readonly Rgb[]): Rgb => {
+const meanOf = (dots: readonly Dot[]): Dot => {
   const sum = [0, 0, 0];
   for (const [red, green, blue] of dots) {
     sum[0] += red;
@@ -81,8 +55,8 @@ const meanOf = (dots: readonly Rgb[]): Rgb => {
   const count = Math.max(1, dots.length);
   return [sum[0] / count, sum[1] / count, sum[2] / count];
 };
-const written = (colour: Rgb) => colour.map((part) => Math.round(part)).join(' ');
-const lightnessOf = ([red, green, blue]: Rgb) => red * 0.3 + green * 0.6 + blue * 0.1;
+const written = (colour: Dot) => colour.map((part) => Math.round(part)).join(' ');
+const lightnessOf = ([red, green, blue]: Dot) => red * 0.3 + green * 0.6 + blue * 0.1;
 
 for (const named of positionals) {
   const dots = dotsOf(named);
@@ -102,8 +76,8 @@ for (const named of positionals) {
     console.log(`${name} ${fifths.join(' | ')}`);
     continue;
   }
-  const leaf: Rgb[] = [];
-  const pale: Rgb[] = [];
+  const leaf: Dot[] = [];
+  const pale: Dot[] = [];
   for (const dot of dots) {
     const [red, green, blue] = dot;
     const brightest = Math.max(red, green, blue, 1);
@@ -113,7 +87,7 @@ for (const named of positionals) {
   }
   const ofLeaf = meanOf(leaf);
   const ofPale = meanOf(pale);
-  const share = (some: readonly Rgb[]) => `${Math.round((some.length / dots.length) * 100)}%`;
+  const share = (some: readonly Dot[]) => `${Math.round((some.length / dots.length) * 100)}%`;
   console.log(
     `${name} leaf ${written(ofLeaf)} (${share(leaf)})  sand ${written(ofPale)} (${share(pale)})  ` +
       `green to red ${(ofLeaf[1] / ofLeaf[0]).toFixed(2)}  blue to green ${(ofLeaf[2] / ofLeaf[1]).toFixed(2)}` +

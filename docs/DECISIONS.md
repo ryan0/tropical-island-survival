@@ -40,7 +40,7 @@ the git tag `build-78`.
    (`sea-floor-pictures.ts`), so the waves follow whatever the ground becomes. Each wave has its own size; it
    breaks where it is 0.78 of the depth high, with a falling lip where the floor rises abruptly and a crumbling
    crest where it rises gently; its breaking runs on seconds (the lip falls as gravity has it); then it crosses
-   the reef flat as white water and breaks again on the sand. `ROADMAP.md` has the design; the notes for builds
+   the reef flat as white water and breaks again on the sand. `ROADMAP_HISTORY.md` has the design; the notes for builds
    28, 29 and 78 describe the model it replaced.
 10. **The wave model exists twice**, in the shader that moves the mesh and in the program for everything else
     (swimming height, spray, footprints). Both read the same pictures, and the sizes and timing are written once
@@ -97,7 +97,7 @@ the git tag `build-78`.
     slice per frame, and the sky blends between them as the clouds drift. The same cloud field shades the island,
     dims the sun and shows in the water.
     The stars are points, the real bright ones in their places, and the Milky Way and the moon's face are
-    pictures made at start-up (20 November 2026, `ROADMAP.md`, "The fourth sitting"): arithmetic for every dot
+    pictures made at start-up (20 November 2026, `ROADMAP_HISTORY.md`, "The fourth sitting"): arithmetic for every dot
     of sky gave stars that were squares and a galaxy of noise. The whole field turns about the pole with the
     day, for an island taken to lie 7 degrees north.
 18. **The sunset is kept clear.** The cloud field leaves lanes towards sunset and sunrise so cloud never walls
@@ -145,7 +145,9 @@ the git tag `build-78`.
     the aim is to simplify and improve on it. Every change is compared with the last merged build and shown
     before and after; a refactor is expected to show no difference, an improvement the difference it meant.
     The checks fail only on what is broken, and Ryan's merge is what accepts a change. Nothing about the
-    reference is kept in the repository.
+    reference is kept in the repository. (Since 25 December 2026 one page draws five views in turn, the same
+    five in both builds, for a page takes longer to open than a view to draw; and all that the reference
+    answers is kept on the machine until he merges: `tests/scene-page.ts`, `tests/reference-answers.ts`.)
 28. **GitHub: public repository, no licence for now.** GitHub Actions builds and publishes to GitHub Pages so any
     build opens on the phone; a dev server on the home network is the faster loop at home.
 29. **Reference photos stay out of the repository.** Most are other people's. `reference-photos/` is ignored by
@@ -166,7 +168,7 @@ the git tag `build-78`.
     picture in the build was painted by the program. Ryan, of the plants: "closer will be what is most
     important for the ground level plants and lower canopy"; "lets try both and see what looks best ... I
     suspect we will be best served by textures". Tried on the hedge with the shape held the same, leaves cut
-    from a photograph read as leaves and painted ones as drawings (`ROADMAP.md`, "The plants against
+    from a photograph read as leaves and painted ones as drawings (`ROADMAP_HISTORY.md`, "The plants against
     photographs"). So a plant's leaves, flowers and bark may be cut from photographs
     (`tools/plant-pictures/`), kept small (20 to 90 kB each, as WebP) and packed into the one page; the page
     reads them before it builds anything (`src/world/plants/photographs.ts`), which is the one wait at

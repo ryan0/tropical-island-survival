@@ -40,4 +40,4 @@ git worktree add ../build-78 build-78
 - `CLAUDE.md`: how the project is worked on
 - `docs/DECISIONS.md`: why it is built the way it is
 - `docs/LOOK.md`: what it should look like
-- `docs/ROADMAP.md`: where it is going
+- `docs/ROADMAP.md`: where it stands and where it is going; `docs/ROADMAP_HISTORY.md`: the record of what was done
