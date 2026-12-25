@@ -46,6 +46,7 @@ varying float vHeightsUp;    // how far over the water at its foot, in the wave'
 #include "white-water-light"
 #include "../shaders/shared/noise"
 #include "breaker-front"
+#include "crest-state"
 
 const float BURSTS_FROM = 1.5;
 const float EARLIER_WAVES_FROM = 3.5;
@@ -226,7 +227,7 @@ void main() {
   float held = (1.0 - wavesAgo) * crestPlaceAt(outwards, th, onShore).w;
   vec2 heading = crestPlace.yz;
   vec2 crestPoint = outwards * crestPlace.x;
-  vec4 breaking = breakingAt(crestPoint, uTime, onShore);
+  vec4 breaking = breakingOfCrest(outwards, th, wavesAgo, onShore);
   float smaller = 1.0 / mix(1.0, SHORE_WAVE_SMALLER, onShore);
   float alongCrest = alongTheCrest(outwards, th, wavesAgo, onShore);
   float heaviness = heavinessHere(breaking.w, heading);
@@ -237,12 +238,8 @@ void main() {
   float isHeld = smoothstep(HELD_TO_STAND.x, HELD_TO_STAND.y, held);
   float stoodUp = standsAsBreaker(crestStage) * breaking.y * isHeld;
   float landed = landedAt(crestStage, heaviness);
-  vec4 shoreAtCrest = shoreRoundAbout(crestPoint, th);
-  vec2 swash = swashIn(th, uTime, shoreAtCrest.z);
-  float fromEye = length(vec3(crestPoint.x, uSeaLevel, crestPoint.y) - cameraPosition);
-  float swellAtCrest = waveByShore(crestPoint, uTime, th, shoreAtCrest, swash).x;
-  float crestLevel = swellAtCrest
-    + chopAt(crestPoint, uTime, swellAtCrest, th, shoreAtCrest, fromEye).x * chopOnBreaker(0.0, stoodUp);
+  vec4 levels = levelsOfCrest(outwards, th, wavesAgo, onShore);
+  float crestLevel = levels.x;
 
   // A roller's puff: on the front, a little further down it at each moment of its life.
   float lifeNow = uTime / ROLLER_SECONDS + own;
@@ -282,13 +279,12 @@ void main() {
   float whiteReaches = clamp(WHITE_FOOT * waveHeight, WHITE_FOOT_WITHIN.x, WHITE_FOOT_WITHIN.y)
     * mix(WHITE_DRAWN_IN_TO, 1.0, smoothstep(WHITE_DRAWS_IN.x, WHITE_DRAWS_IN.y, howWhite)) * mix(TORN_FOOT_NEARER, 1.0, isWhole);
   vec2 onModel = crestPoint + heading * whiteReaches * modelAhead;
-  // (the sea's level under the puff; or, once the wave stands as a breaker, at the foot of its front)
-  float seaAhead = mix(whiteReaches * modelAhead, footOfFront(alongCrest, crestStage, heaviness, waveHeight, landed * stoodUp), stoodUp);
-  vec2 seaPoint = crestPoint + heading * seaAhead;
-  vec4 shoreThere = shoreRoundAbout(seaPoint, th);
-  float swellThere = waveByShore(seaPoint, uTime, th, shoreThere, swash).x;
-  float seaLevelThere = swellThere + chopAt(seaPoint, uTime, swellThere, th, shoreThere, fromEye).x * chopOnBreaker(seaAhead, stoodUp);
-  float frontHeight = heightOfFront(crestLevel, seaLevelThere, waveHeight);
+  vec4 shoreThere = shoreRoundAbout(onModel, th);
+  float swellThere = waveByShore(onModel, uTime, th, shoreThere, swashIn(th, uTime, shoreThere.z)).x;
+  float fromEye = length(vec3(crestPoint.x, uSeaLevel, crestPoint.y) - cameraPosition);
+  float seaLevelThere = swellThere
+    + chopAt(onModel, uTime, swellThere, th, shoreThere, fromEye).x * chopOnBreaker(whiteReaches * modelAhead, stoodUp);
+  float frontHeight = heightOfFront(crestLevel, levels.y, waveHeight);
   vec2 rollerPlace = mix(onModel, crestPoint + heading * onFront.x * waveHeight, stoodUp)
     + heading * ROLLER_STANDS_OUT * rollerRadius * waveHeight;
   float standsOut = mix(billowsStandOut(th, -onFront.w * waveHeight, heaviness, onShore) + ROLLER_STANDS_OUT * rollerRadius,

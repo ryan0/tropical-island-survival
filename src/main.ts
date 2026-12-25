@@ -58,6 +58,7 @@ import { createBreaker } from './sea/breaker';
 import { createBillowsPicture } from './sea/billows-picture';
 import { createRipplesPicture } from './sea/ripples-picture';
 import { createBreakerShapes, frontPoint } from './sea/breaker-shapes';
+import { createCrestStatePicture } from './sea/crest-state-picture';
 import { createCrestPicture } from './sea/crest-picture';
 import { createFoamPicture } from './sea/foam-picture';
 import { createFloorHeightPicture } from './sea/floor-height-picture';
@@ -248,6 +249,11 @@ const foamPicture = createFoamPicture({
   uniforms,
   islandRadius: island.radius,
   waveDefines: waterMaterials.waveDefines,
+});
+const crestState = createCrestStatePicture({
+  renderer,
+  uniforms,
+  breakerDefines: waterMaterials.breakerDefines,
 });
 const drawSwash = createSwashPicture({
   renderer,
@@ -894,6 +900,7 @@ function frame(now: number): void {
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
   breaker.chooseDetail(shapesChosenFrom, seaInView.within);
   foamPicture?.update(camera);
+  crestState?.update(camera.position);
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
   instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);

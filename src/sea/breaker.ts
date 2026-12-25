@@ -248,7 +248,10 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
   const material = createMaterial('breaker');
   const cloudMaterial = new ShaderMaterial({
     uniforms: { ...uniforms },
-    defines: { ...breakerDefines },
+    defines: {
+      ...breakerDefines,
+      ...(uniforms.uCrestState.value === null ? {} : { CREST_STATE_FROM_PICTURE: '' }),
+    },
     transparent: true,
     depthWrite: false,
     // (What takes no fog is left out of the picture of what is under the sea: under-water-picture.ts.)

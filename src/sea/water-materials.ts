@@ -6,6 +6,7 @@ import { breakerPath, breakerShapesOnScale } from './breaker-shapes';
 import breakerVertexShader from './breaker.vert.glsl';
 import bandVertexShader from './lagoon-shore-band.vert.glsl';
 import { crestBands } from './crest-picture';
+import { crestStateDefines } from './crest-state-picture';
 import { foamPictureDefines } from './foam-picture';
 import { GENTLE_FLOOR_SPAN } from './gentle-floor-picture';
 import { seaConfig } from './sea-config';
@@ -170,6 +171,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     SHAPE_ROLLER_DOWN_BY: glslFloat(breakerPath.rollerDownBy),
     SHAPE_LIP_FILLS_IN: glslFloat(breakerPath.lipFillsIn),
     WIND_BLOWS: glslVec2(windDirection[0], windDirection[1]),
+    ...crestStateDefines,
   };
   const defines = {
     ...waveDefines,
@@ -300,6 +302,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
             : {}),
           ...((isWaveMesh || isBreaker) && dependencies.isFoamKept ? { WATER_KEEPS_FOAM: '' } : {}),
           ...(isBreaker ? { WATER_IS_BREAKER: '' } : {}),
+          ...(isBreaker && uniforms.uCrestState.value !== null
+            ? { CREST_STATE_FROM_PICTURE: '' }
+            : {}),
           ...(isLagoon ? { WATER_IS_LAGOON: '' } : {}),
           ...(isDrawnTowardsEye ? { WATER_DRAWN_TOWARDS_EYE: '' } : {}),
         },

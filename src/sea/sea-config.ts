@@ -358,6 +358,17 @@ export const seaConfig = {
     drawnAgainAfter: { unseen: 0.1, farOff: { beyond: 42, seconds: 0.03 } },
   },
 
+  /** How the wave stands all along its crest, for the breaker's mesh and its cloud (crest-state-picture.ts). */
+  crestStatePicture: {
+    /** Dots across, one for each direction. */
+    directions: 1024,
+    /**
+     * How much closer together they lie abreast of the eye than behind the atoll: 0 for evenly. By this
+     * they are 0.4 m apart along the reef there, a metre at a hundred metres and three on the far side.
+     */
+    gathers: 134,
+  },
+
   /** The breaker's own mesh (breaker.ts). */
   breaker: {
     /** It is cut into pieces of this many columns; a piece out of view is not drawn. */

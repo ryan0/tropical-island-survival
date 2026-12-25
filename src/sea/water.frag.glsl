@@ -986,6 +986,20 @@ const float NEARER_CREST_COUNTS = 0.001;
 vec3 lightOf(vec3 onScreen) { return onScreen * onScreen; }
 vec3 lightAsOnScreen(vec3 light) { return sqrt(max(light, 0.0)); }
 
+// Where in the sky's pictures a way up into the sky lies (sky.frag.glsl), to a quarter of a dot, by a few terms of the two
+// arcs: every dot of the sea asks, and the card's own atan and asin were a hundredth of a frame.
+vec2 onSkyPicture(vec3 way) {
+  vec2 level = abs(way.xz);
+  float slant = min(level.x, level.y) / max(max(level.x, level.y), 1e-4);
+  float squared = slant * slant;
+  float turned = slant * (0.159155 + squared * (-0.0521 + squared * (0.02536 - 0.0074 * squared)));
+  turned = level.y > level.x ? 0.25 - turned : turned;
+  turned = way.x < 0.0 ? 0.5 - turned : turned;
+  float fromStraightUp = 2.0 * sqrt(max(1.0 - way.y, 0.0))
+    * (1.0 + way.y * (-0.13504 + way.y * (0.04728 - 0.01192 * way.y)));
+  return vec2(0.5 + (way.z < 0.0 ? -turned : turned), sqrt(2.25 - fromStraightUp) - 0.5);
+}
+
 // The ripples as they are at a moment, from a reading of their picture (ripples-picture.ts), `turned` radians on: (the
 // slope, along the way of the reading and to its left; how high the water stands).
 vec3 ripplesAt(vec4 heldTwice, float turned) {
@@ -1687,8 +1701,10 @@ void main() {
     breaksAt = mix(WHITECAPS_BREAK_AT.x, WHITECAPS_BREAK_AT.y, whitecaps) + CHOP_BREAKS_LATER * ofChop
       + SHELTERED_BREAKS_LATER * sheltered + WHITECAPS_GIVE_OUT * (1.0 - smoothstep(0.0, 0.4, haveThemHere));
     mayBreak = mayBreak && whitecaps > 0.003;
-    mayFoam = mayFoam || mayBreak;
   }
+  #endif
+  #ifndef WATER_HAS_WHITECAPS
+  const bool mayBreak = false;
   #endif
   float foamRoundRocks = 0.0;
   bool wavesFoam = false;
@@ -1707,21 +1723,11 @@ void main() {
   // bubbles have readings of their own that only drift, one as fine as the small ripples and one finer, 1.3 m across.
   vec4 foamSmall = vec4(0.5);
   vec4 foamFine = vec4(0.5);
-  // (stretched twice along the wind, for the white horses' foam)
-  vec4 windStreaks = vec4(0.5);
   if (mayFoam) {
     foamSmall = detailAt(turnedForSmall(laceFrom) * 0.23 + uTime * vec2(0.031, 0.017),
       turnedForSmall(laceStepX) * 0.23, turnedForSmall(laceStepY) * 0.23);
     foamFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
   }
-
-  #ifdef WATER_HAS_WHITECAPS
-  if (mayBreak) {
-    windStreaks = detailAt(alongAndLeft(xz, WIND_DIR).yx * WIND_STREAKS_A_METRE + uTime * vec2(0.008, 0.02),
-      alongAndLeft(pixelStepX, WIND_DIR).yx * WIND_STREAKS_A_METRE,
-      alongAndLeft(pixelStepY, WIND_DIR).yx * WIND_STREAKS_A_METRE);
-  }
-  #endif
 
   // Readings laid out along the shore have a seam on the west side of the atoll (direction = +-pi), so they are faded out
   // just there. (Only the two meshes the waves move have a shore to be laid along: the flat sheets are compiled without.)
@@ -2274,9 +2280,7 @@ void main() {
     // slides each picture by how far the clouds have drifted since it was drawn (sky.frag.glsl); here that is
     // left out. The mirrored clouds lag by a degree or two at most, less than the waves smear them, and the
     // slide would cost every water pixel two more texture reads.
-    float across = atan(cloudsMirrored.z, cloudsMirrored.x) / FULL_TURN + 0.5;
-    float up = -0.5 + sqrt(0.25 + 2.0 * asin(clamp(cloudsMirrored.y, 0.0, 1.0)) / QUARTER_TURN);
-    vec2 cloudUv = vec2(across, up);
+    vec2 cloudUv = onSkyPicture(cloudsMirrored);
     vec4 fromPictureA = texture2DLodEXT(uSkyPictureFrom, cloudUv, cloudCopy);
     vec4 fromPictureB = texture2DLodEXT(uSkyPictureTo, cloudUv, cloudCopy);
     vec4 clouds = mix(fromPictureA, fromPictureB, uSkyPictureBlend);
@@ -2649,10 +2653,7 @@ void main() {
   // beach and the breakers - they are a third the size, lower and fewer, and leave little foam (on the reef flat
   // less still); in the lagoon only where it is deep, and none among the breakers themselves.
   // windFoam: foam lying on the water (the lagoon's shore waves add theirs below); whiteCrests: crests standing up.
-  // freshWhitecap: the crest that is breaking now, which is white all through.
   float windFoam = 0.0;
-  float freshWhitecap = 0.0;
-  vec4 whitecapBillows = vec4(0.5, 0.5, 0.5, 1.0);
   float whiteCrests = 0.0;
   #ifdef WATER_HAS_WHITECAPS
   {
@@ -2686,18 +2687,6 @@ void main() {
       whiteCrests = farCrests * smoothstep(WHITECAPS_ARE_FAR.x, WHITECAPS_ARE_FAR.y, levelDistance);
     }
     #endif
-    if (mayBreak) {
-      whitecapBillows = texture2DGradEXT(uBillows, (laceFrom - WIND_DIR * uTime * WHITECAP_ROLLS) * WHITECAP_BILLOWS_A_METRE,
-        laceStepX * WHITECAP_BILLOWS_A_METRE, laceStepY * WHITECAP_BILLOWS_A_METRE);
-      float downFront = smoothstep(WHITECAPS_TORN_ON_SLOPES.x, WHITECAPS_TORN_ON_SLOPES.y, downTheWind);
-      float raggedAt = breaksAt + mix(WHITECAPS_BEGIN.x, WHITECAPS_BEGIN.y, downFront)
-        + dot(WHITECAPS_RAGGED, vec2(0.5 - foamSmall.b, 0.45 - foamFine.a)) * (1.0 + WHITECAPS_RAGGED_DOWN_FRONT * downFront)
-        + WHITECAPS_STREAKED_DOWN_FRONT * downFront * (0.5 - windStreaks.b)
-        + WHITECAP_BILLOWS_TEAR * (0.55 - whitecapBillows.a);
-      freshWhitecap = smoothstep(raggedAt, raggedAt + mix(WHITECAPS_COME_OVER.x, WHITECAPS_COME_OVER.y, downFront), stands);
-      float leftBehind = smoothstep(breaksAt - WHITECAPS_LEFT_OVER.x, breaksAt + WHITECAPS_LEFT_OVER.y, behindIt);
-      windFoam = max(freshWhitecap, WHITECAPS_LEAVE * leftBehind * (1.0 - SHELTERED_FOAM_THINNER * sheltered));
-    }
   }
   #endif
 
@@ -2745,8 +2734,36 @@ void main() {
   // and paler. (It has a few lines of its own. By the breaking waves' foam's, all of those were built into the shaders of the
   // open sea and the lagoon, which draw no other foam: a tenth of a frame.)
   #if defined(WATER_HAS_WHITECAPS) || !defined(WATER_STANDS_STEEP)
-  if (windFoam > LEAST_WIND_FOAM || whiteCrests > 0.003) {
-    float threads = 0.58 * foamSmall.a + 0.50 * foamFine.a;
+  if (mayBreak || windFoam > LEAST_WIND_FOAM || whiteCrests > 0.003) {
+    // (All it goes by is read here and nowhere sooner: carried through the mirror and the colouring, the same readings
+    // cost every dot of the sea, whitecap or not.)
+    // freshWhitecap: the crest that is breaking now, which is white all through.
+    float freshWhitecap = 0.0;
+    vec4 whitecapBillows = vec4(0.5, 0.5, 0.5, 1.0);
+    vec4 windStreaks = vec4(0.5);
+    vec4 lacesSmall = foamSmall;
+    vec4 lacesFine = foamFine;
+    #ifdef WATER_HAS_WHITECAPS
+    if (mayBreak) {
+      lacesSmall = detailAt(turnedForSmall(laceFrom) * 0.23 + uTime * vec2(0.031, 0.017),
+        turnedForSmall(laceStepX) * 0.23, turnedForSmall(laceStepY) * 0.23);
+      lacesFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
+      windStreaks = detailAt(alongAndLeft(xz, WIND_DIR).yx * WIND_STREAKS_A_METRE + uTime * vec2(0.008, 0.02),
+        alongAndLeft(pixelStepX, WIND_DIR).yx * WIND_STREAKS_A_METRE,
+        alongAndLeft(pixelStepY, WIND_DIR).yx * WIND_STREAKS_A_METRE);
+      whitecapBillows = texture2DGradEXT(uBillows, (laceFrom - WIND_DIR * uTime * WHITECAP_ROLLS) * WHITECAP_BILLOWS_A_METRE,
+        laceStepX * WHITECAP_BILLOWS_A_METRE, laceStepY * WHITECAP_BILLOWS_A_METRE);
+      float downFront = smoothstep(WHITECAPS_TORN_ON_SLOPES.x, WHITECAPS_TORN_ON_SLOPES.y, downTheWind);
+      float raggedAt = breaksAt + mix(WHITECAPS_BEGIN.x, WHITECAPS_BEGIN.y, downFront)
+        + dot(WHITECAPS_RAGGED, vec2(0.5 - lacesSmall.b, 0.45 - lacesFine.a)) * (1.0 + WHITECAPS_RAGGED_DOWN_FRONT * downFront)
+        + WHITECAPS_STREAKED_DOWN_FRONT * downFront * (0.5 - windStreaks.b)
+        + WHITECAP_BILLOWS_TEAR * (0.55 - whitecapBillows.a);
+      freshWhitecap = smoothstep(raggedAt, raggedAt + mix(WHITECAPS_COME_OVER.x, WHITECAPS_COME_OVER.y, downFront), stands);
+      float leftBehind = smoothstep(breaksAt - WHITECAPS_LEFT_OVER.x, breaksAt + WHITECAPS_LEFT_OVER.y, behindIt);
+      windFoam = max(max(windFoam, freshWhitecap), WHITECAPS_LEAVE * leftBehind * (1.0 - SHELTERED_FOAM_THINNER * sheltered));
+    }
+    #endif
+    float threads = 0.58 * lacesSmall.a + 0.50 * lacesFine.a;
     float net = threads * (0.60 + 0.80 * windStreaks.b);
     float netCut = mix(WHITECAP_NET_CUT.y, WHITECAP_NET_CUT.x, min(windFoam / WHITECAPS_LEAVE, 1.0));
     colour = mix(colour, UNDER_WHITECAP * (0.45 + 0.55 * uDaylight) * (1.0 - 0.8 * NIGHT), 0.3 * windFoam);
@@ -2757,7 +2774,7 @@ void main() {
     whitecap = mix(whitecap, WHITECAP_NET_HIDES * veil, smoothstep(12.0, 55.0, cameraDistance)) * (1.0 - 0.3 * inLagoon);
     whitecap = max(max(whitecap, freshWhitecap), whiteCrests) * smoothstep(0.03, 0.12, waterDepth);
     // (It is a heap of froth: lumps that face the sun and lumps that do not.)
-    vec2 lumps = foamSmall.rg + foamFine.rg - 1.0 + (whitecapBillows.rg - 0.5) * WHITECAP_BILLOWS_TILT;
+    vec2 lumps = lacesSmall.rg + lacesFine.rg - 1.0 + (whitecapBillows.rg - 0.5) * WHITECAP_BILLOWS_TILT;
     float facesSun = dot(normalize(waveNormal + vec3(lumps.x, 0.0, lumps.y) * WHITECAP_LUMPS), uSunDirection);
     vec3 shade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
     float outOfCreases = smoothstep(WHITECAP_CREASED.x, WHITECAP_CREASED.y, whitecapBillows.a);
