@@ -11,7 +11,7 @@ import {
 import { clamp } from '../core/maths';
 import { glslFloat } from '../shaders/defines';
 import { createGroundLightMaterial } from '../world/ground-light-material';
-import { createInstancePlacer } from '../world/instances';
+import { createInstancePlacer, sendFirst, showFirst } from '../world/instances';
 import type { DrawnGround, LieOfGround } from '../world/touch-shades/cut-from-ground';
 import { lifeConfig } from './life-config';
 import type { Attitude } from './sea-bird-flight';
@@ -101,9 +101,8 @@ export function createSeaBirdShadows(dependencies: SeaBirdShadowsDependencies): 
       mesh.count++;
     },
     end() {
-      mesh.visible = mesh.count > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      thrown.needsUpdate = true;
+      showFirst(mesh, mesh.count);
+      if (mesh.count > 0) sendFirst(thrown, mesh.count);
     },
   };
 }

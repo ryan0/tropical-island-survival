@@ -1,7 +1,7 @@
 import { Euler, Quaternion, type Scene } from 'three';
 import { within, type Random, type Range } from '../core/random';
 import { staysUnderTheSea } from '../sea/sea-layers';
-import { addInstances, createInstancePlacer } from '../world/instances';
+import { addInstances, createInstancePlacer, showFirst } from '../world/instances';
 import type { GroundHeight, Landmarks, Point } from '../world/landmarks';
 import {
   ANY_DIRECTION,
@@ -249,8 +249,7 @@ export function createFish(dependencies: FishDependencies): Fish {
         );
         shown++;
       }
-      mesh.count = shown;
-      mesh.instanceMatrix.needsUpdate = true;
+      showFirst(mesh, shown);
     },
   };
 }

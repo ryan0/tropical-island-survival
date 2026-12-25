@@ -10,6 +10,7 @@ import {
 import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import { within, type Random } from '../core/random';
 import { staysUnderTheSea } from '../sea/sea-layers';
+import { showFirst } from '../world/instances';
 import type { CoralHead } from '../world/reef/coral-heads';
 import type { GroundHeight } from '../world/landmarks';
 import { seaPlantsConfig } from '../world/sea-plants/sea-plants-config';
@@ -56,7 +57,6 @@ const config = lifeConfig.reefFish.cloud;
 const { period, length: swellLength } = seaPlantsConfig.sway;
 // A nose turns towards where the fish is bound through the water by what it does over so long a time (s).
 const SECONDS_AHEAD = 0.1;
-const NUMBERS_IN_A_MATRIX = 16;
 
 export function createChromisClouds(dependencies: ChromisCloudsDependencies): ChromisClouds {
   const { scene, random, groundHeight, heads, thickets } = dependencies;
@@ -166,14 +166,6 @@ export function createChromisClouds(dependencies: ChromisCloudsDependencies): Ch
     );
   }
 
-  function show(mesh: InstancedMesh, count: number): void {
-    mesh.count = count;
-    mesh.visible = count > 0;
-    // (only what is drawn is handed to the graphics card)
-    mesh.instanceMatrix.updateRange.count = count * NUMBERS_IN_A_MATRIX;
-    mesh.instanceMatrix.needsUpdate = count > 0;
-  }
-
   return {
     update(time, eye, isEyeAboveSea) {
       model.swimming.value = time;
@@ -212,8 +204,8 @@ export function createChromisClouds(dependencies: ChromisCloudsDependencies): Ch
           else if (farShown < config.mostShown) far.setMatrixAt(farShown++, matrix);
         }
       }
-      show(near, nearShown);
-      show(far, farShown);
+      showFirst(near, nearShown);
+      showFirst(far, farShown);
     },
   };
 }

@@ -1,6 +1,5 @@
 import {
   BufferGeometry,
-  type BufferAttribute,
   DynamicDrawUsage,
   Group,
   InstancedBufferAttribute,
@@ -10,6 +9,7 @@ import {
   type Material,
 } from 'three';
 import { asGoes, DISSOLVES_OVER, GOES_ATTRIBUTE, materialWhilePartGone } from './dissolving';
+import { sendFirst, showFirst } from './instances';
 import { drawnInTurn } from './nearest-first';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
@@ -106,13 +106,6 @@ const FARTHER = 2;
 
 const goneAt = (from: number, distance: number) =>
   Math.min(1, Math.max(0, 1 + (distance - from) / DISSOLVES_OVER));
-
-/** Sends the graphics card only so many of an attribute's instances: those now held. */
-function sendFirst(attribute: BufferAttribute, instances: number): void {
-  attribute.updateRange.offset = 0;
-  attribute.updateRange.count = instances * attribute.itemSize;
-  attribute.needsUpdate = true;
-}
 
 /** Copies so many instances' numbers, `each` of them for one, from one list's place into another's. */
 function copy(
@@ -250,12 +243,8 @@ export function gatherInstances(
   }
 
   function handOver({ mesh, goes, held }: Shown): void {
-    mesh.count = held;
-    mesh.visible = held > 0;
-    if (held === 0) return;
-    sendFirst(mesh.instanceMatrix, held);
-    if (mesh.instanceColor !== null) sendFirst(mesh.instanceColor, held);
-    if (goes !== null) sendFirst(goes, held);
+    showFirst(mesh, held);
+    if (held > 0 && goes !== null) sendFirst(goes, held);
   }
 
   function sortByDistance(eye: Vector3): void {

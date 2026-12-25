@@ -9,6 +9,7 @@ import {
   type Scene,
 } from 'three';
 import type { InstanceCells, InstanceKind } from './instance-cells';
+import { sendFirst, showFirst } from './instances';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
 import { lengthOfSides } from '../core/maths';
@@ -346,11 +347,9 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       if (pool.feet !== null) giveOne(pool.feet, i, drawn);
       drawn++;
     }
-    mesh.count = drawn;
-    if (pool.swings !== null) pool.swings.drawn.needsUpdate = true;
-    if (pool.feet !== null) pool.feet.drawn.needsUpdate = true;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true;
+    showFirst(mesh, drawn);
+    if (drawn > 0 && pool.swings !== null) sendFirst(pool.swings.drawn, drawn);
+    if (drawn > 0 && pool.feet !== null) sendFirst(pool.feet.drawn, drawn);
   }
 
   function addPool(
@@ -401,6 +400,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
     }
     mesh.count = 0;
+    mesh.visible = false;
     mesh.name = `${instancesOf.name}, near`;
     mesh.receiveShadow = receivesShadow;
     // (its instances are wherever the eye is: three.js cannot know its bounds)

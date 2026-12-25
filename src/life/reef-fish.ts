@@ -1,6 +1,7 @@
 import { Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Scene } from 'three';
 import { FULL_TURN, lengthOfSides } from '../core/maths';
 import type { Random } from '../core/random';
+import { showFirst } from '../world/instances';
 import type { Point } from '../world/landmarks';
 import type { CoralHead } from '../world/reef/coral-heads';
 import { staysUnderTheSea } from '../sea/sea-layers';
@@ -125,8 +126,7 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
         matrix.compose(position, facing, scale.set(one.length, one.length, one.length));
         mesh.setMatrixAt(shown++, matrix);
       }
-      mesh.count = shown;
-      mesh.instanceMatrix.needsUpdate = true;
+      showFirst(mesh, shown);
     },
   };
 }

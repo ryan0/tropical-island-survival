@@ -11,7 +11,7 @@ import {
 import { FULL_TURN } from '../core/maths';
 import { within, type Random } from '../core/random';
 import { staysOnLand } from '../sea/sea-layers';
-import { addInstances, coloursAreSet, createInstancePlacer } from '../world/instances';
+import { addInstances, createInstancePlacer, sendFirst, showFirst } from '../world/instances';
 import type { GroundHeight, Point } from '../world/landmarks';
 import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';
 import type { DrawnGround, LieOfGround } from '../world/touch-shades/cut-from-ground';
@@ -207,13 +207,10 @@ export function createCrabs(dependencies: CrabsDependencies): Crabs {
         placeInstance(shades, shades.count, crab.x, lie.height, crab.z, facing, 1, 1, 1);
         shades.count++;
       }
-      shades.visible = shades.count > 0;
-      shades.instanceMatrix.needsUpdate = true;
+      showFirst(shades, shades.count);
       for (const { mesh, strides } of [near, far]) {
-        mesh.visible = mesh.count > 0;
-        mesh.instanceMatrix.needsUpdate = true;
-        strides.needsUpdate = true;
-        coloursAreSet(mesh);
+        showFirst(mesh, mesh.count);
+        if (mesh.count > 0) sendFirst(strides, mesh.count);
       }
     },
   };
