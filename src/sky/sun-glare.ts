@@ -1,4 +1,5 @@
 import { Vector3, type Camera } from 'three';
+import { clamp, mix } from '../core/maths';
 import { skyConfig } from './sky-config';
 
 export interface SunGlareFrame {
@@ -31,26 +32,28 @@ export function createSunGlare(element: HTMLElement, camera: Camera): SunGlare {
   const facing = new Vector3();
   let isShown = true;
 
+  /** How strong the glare is, 0 to 1, with the sun where `sunOnScreen` says. */
+  function strengthOf({ sunDirection, sunElevation, night, sunThrough }: SunGlareFrame): number {
+    const towardsSun = camera.getWorldDirection(facing).dot(sunDirection);
+    const isInReach =
+      Math.abs(sunOnScreen.x) < REACH_PAST_THE_EDGE &&
+      Math.abs(sunOnScreen.y) < REACH_PAST_THE_EDGE;
+    if (towardsSun <= 0 || !isInReach) return 0;
+
+    const sunShows = (1 - night) * mix(config.leftByCloud, 1, sunThrough);
+    // It fades out as the sun goes down behind the horizon.
+    const aboveHorizon = clamp(sunElevation * config.fadeInSlope + config.fadeInOffset, 0, 1);
+    return Math.pow(towardsSun, config.tightness) * sunShows * aboveHorizon * config.strongest;
+  }
+
   return {
     update(frame) {
-      const { sunDirection, sunElevation } = frame;
-      const sunShows =
-        (1 - frame.night) * (config.leftByCloud + (1 - config.leftByCloud) * frame.sunThrough);
-      sunOnScreen.copy(sunDirection).multiplyScalar(1000).add(camera.position).project(camera);
-      camera.getWorldDirection(facing);
-      const towardsSun = facing.dot(sunDirection);
-
-      let strength = 0;
-      const isInReach =
-        Math.abs(sunOnScreen.x) < REACH_PAST_THE_EDGE &&
-        Math.abs(sunOnScreen.y) < REACH_PAST_THE_EDGE;
-      if (towardsSun > 0 && isInReach) {
-        // It fades out as the sun goes down behind the horizon.
-        const aboveHorizon = Math.max(0, Math.min(1, sunElevation * 8 + 0.6));
-        strength = frame.isUnderWater
-          ? 0
-          : Math.pow(towardsSun, config.tightness) * sunShows * aboveHorizon * config.strongest;
-      }
+      sunOnScreen
+        .copy(frame.sunDirection)
+        .multiplyScalar(1000)
+        .add(camera.position)
+        .project(camera);
+      const strength = frame.isUnderWater ? 0 : strengthOf(frame);
       const wasShown = isShown;
       isShown = strength >= FAINTEST;
       // Clear is not enough: for a thing that is laid on as light the browser draws the whole screen into a
