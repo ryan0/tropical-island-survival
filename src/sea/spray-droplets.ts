@@ -1,10 +1,21 @@
-import { BufferAttribute, BufferGeometry, Points, ShaderMaterial, type Scene } from 'three';
+import {
+  BufferGeometry,
+  DynamicDrawUsage,
+  InterleavedBuffer,
+  InterleavedBufferAttribute,
+  Points,
+  ShaderMaterial,
+  type Scene,
+} from 'three';
 import { sprayConfig } from './spray-config';
 import fragmentShader from './spray.frag.glsl';
 import vertexShader from './spray.vert.glsl';
 
 // The spray is a pool of point sprites: droplets, which fall, and puffs of mist, which grow and
 // hang in the air. Once all of them are in the air, each one thrown takes the place of the oldest.
+// A tenth of the pool is in the air at most times, and that tenth alone is given to the graphics card:
+// packed one after another at every step, in the pool's order, which is the order they are laid over
+// one another in.
 
 /** The light of the hour, as every shader shares it: the spray is lit as the foam is. */
 export interface LightOfTheHourUniforms {
@@ -37,6 +48,9 @@ export interface SprayDroplets {
 
 const config = sprayConfig.flight;
 
+/** What the card is given of one: its place, its size, how strongly it shows and its own number. */
+const NUMBERS_EACH = 6;
+
 export function createSprayDroplets(scene: Scene, light: LightOfTheHourUniforms): SprayDroplets {
   const count = sprayConfig.poolSize;
   const positions = new Float32Array(count * 3);
@@ -49,16 +63,16 @@ export function createSprayDroplets(scene: Scene, light: LightOfTheHourUniforms)
   const brightnesses = new Float32Array(count);
   let next = 0;
 
-  const shape = new BufferGeometry();
-  const positionAttribute = new BufferAttribute(positions, 3);
-  shape.setAttribute('position', positionAttribute);
-  const sizeAttribute = new BufferAttribute(sizes, 1);
-  shape.setAttribute('aSize', sizeAttribute);
-  const alphaAttribute = new BufferAttribute(alphas, 1);
-  shape.setAttribute('aAlpha', alphaAttribute);
   // (each its own number, so that no two are torn alike: steps of the golden ratio, which never fall into a row)
   const ownNumbers = Float32Array.from({ length: count }, (_, i) => (i * 0.618034) % 1);
-  shape.setAttribute('aOwnNumber', new BufferAttribute(ownNumbers, 1));
+
+  const inTheAir = new Float32Array(count * NUMBERS_EACH);
+  const given = new InterleavedBuffer(inTheAir, NUMBERS_EACH).setUsage(DynamicDrawUsage);
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new InterleavedBufferAttribute(given, 3, 0));
+  shape.setAttribute('aSize', new InterleavedBufferAttribute(given, 1, 3));
+  shape.setAttribute('aAlpha', new InterleavedBufferAttribute(given, 1, 4));
+  shape.setAttribute('aOwnNumber', new InterleavedBufferAttribute(given, 1, 5));
   const uniforms = {
     uPixelsPerMetre: { value: 600 },
     uDaylight: light.uDaylight,
@@ -80,6 +94,17 @@ export function createSprayDroplets(scene: Scene, light: LightOfTheHourUniforms)
   // After the water and the bubbles under it.
   points.renderOrder = 7;
   scene.add(points);
+
+  /** Puts one among those the card is given, as the `nth`. */
+  function giveToCard(i: number, nth: number): void {
+    const at = nth * NUMBERS_EACH;
+    inTheAir[at] = positions[i * 3];
+    inTheAir[at + 1] = positions[i * 3 + 1];
+    inTheAir[at + 2] = positions[i * 3 + 2];
+    inTheAir[at + 3] = sizes[i];
+    inTheAir[at + 4] = alphas[i];
+    inTheAir[at + 5] = ownNumbers[i];
+  }
 
   function moveOne(i: number, dt: number, drag: number): void {
     secondsLeft[i] -= dt;
@@ -121,12 +146,16 @@ export function createSprayDroplets(scene: Scene, light: LightOfTheHourUniforms)
 
     move(dt) {
       const drag = 1 - config.drag * dt;
+      let howMany = 0;
       for (let i = 0; i < count; i++) {
-        if (secondsLeft[i] > 0) moveOne(i, dt, drag);
+        if (secondsLeft[i] <= 0) continue;
+        moveOne(i, dt, drag);
+        if (alphas[i] > 0) giveToCard(i, howMany++);
       }
-      positionAttribute.needsUpdate = true;
-      sizeAttribute.needsUpdate = true;
-      alphaAttribute.needsUpdate = true;
+      points.visible = howMany > 0;
+      shape.setDrawRange(0, howMany);
+      given.updateRange.count = howMany * NUMBERS_EACH;
+      given.needsUpdate = true;
     },
 
     show(focalLength) {
