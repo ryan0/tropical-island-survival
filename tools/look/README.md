@@ -9,6 +9,45 @@ photographs in `reference-photos/`, which each machine keeps for itself. They ar
 `tools/assemble-site.ts` is. What they make goes wherever it is told: `node_modules/.cache/look/` is a good
 place, since git ignores it and a run of the checks, which clears `review/`, leaves it alone.
 
+## Which tool answers which question
+
+Each tool's opening lines say how it is run and what misleads.
+
+| The question | The tool |
+|---|---|
+| **Is it the same, or what has changed?** | |
+| Do two builds draw the same pictures, dot for dot? What a tidying must prove | `same-pictures.ts` (on this machine's card, some 250 pictures in a minute) |
+| What do the tests' views look like, before and after? | `npm run compare`, and not a tool here |
+| **What does it look like?** | |
+| What do the look's views show, in one build? | `draw-views.ts`; the views are in `look-views.ts`, in groups: `colour`, `evening`, `weather`, `underWater`, `ground`, `reef`, `seaFloor`, `waterDepth`, `steepFloor`, `pairs`, `flyRound`, `ripples`, `nightSky` |
+| How does our view stand beside the photograph it is matched to? | `pair-sheets.ts`, one sheet a pair |
+| How does one plant of a kind stand beside its photographs, from the distances it is judged at? | `plant-bench.ts`; the kinds are in `plant-benches.ts` |
+| Is a thing the same far off as near, and how does the one become the other? | `walk-up.ts`: a picture every half metre on one sheet. What changes by degrees in a shader does not show in `walk-changes.ts`, nor in stills at chosen distances |
+| **How do its colours measure?** | |
+| Do our materials have the photographs' colours? | `colour-board.ts`, on a board (`boards/*.json`: materials, and the parts of photographs and of our views that show each) |
+| Is a material busier than the photographs have it? | `busyness.ts`, on a board |
+| How green are the leaves in a picture, and how light beside its sand? | `leaf-colour.ts`; with `--fifths`, a part's dots from dark to light |
+| What is this colour in OKLCH, and what is it moved by so much? | `colour.ts` |
+| Which squares of a picture hold the material? | `contact-sheet.ts`: pictures on one sheet under a lettered grid |
+| **What does it do in motion?** | |
+| What does the player see as he wades or swims? | `wade.ts`: frame by frame, joined into a clip |
+| How does the image under the water flow and wobble, in degrees a second? | `wade-flow.ts`, from `wade.ts`'s frames of a measuring build |
+| What does a step swap at once, how much of the picture does it change, and which kinds? | `walk-changes.ts` |
+| What blinks or leaps in play? | `blinks.ts`: sixty frames a second along a path on this machine's card, each held against those round it. Hold a build against another on the same paths |
+| **What does a frame cost?** | |
+| How many triangles and draws, in all? | `frame-counts.ts`, with the debug panel's switches on if asked |
+| Which kinds draw them, into which picture, and how many times over does each cover the screen? | `frame-by-kind.ts` |
+| How long does the program take over a frame, and in which functions? | `program-time.ts`: build against build, and not what a frame costs the phone |
+| How long does this machine's card take over a frame, build against build? | `card-time.ts`: which way a change goes and whether it is large, not what the phone will show. `--larger 3` draws three times the dots each way: a desktop's card colours a phone's few in no time, and what a shader costs shows only so. Needs an NVIDIA card (it asks `nvidia-smi` for the memory's clock) |
+| How many instructions is a shader, how many numbers does it hold at once, and which are made early and used late? | `shader-registers.ts` (`docs/DECISIONS.md`, 265). Needs an NVIDIA card |
+| **Does anything stand wrong?** | |
+| Does a plant stand through another? | `standing-count.ts`: none is the bar |
+| Does a coral show its open underside in the water? | `coral-feet.ts`; `--worst 5` says where the worst are |
+
+What they share: `island-page.ts` opens a build, in software or on the card, and makes views of spots;
+`debug-panel.ts` sets the panel's switches and sliders; `read-picture.ts`, `picture-parts.ts` and `oklch.ts`
+measure pictures; `board.ts` reads a board; `page-picture.ts` lays out a sheet.
+
 ## A pass
 
 Draw our views from the working files, and once from the build the branch left `main` at, for a "before" (the
@@ -194,34 +233,6 @@ it names under the grid and see that each part holds the material the row is cal
 (for two sittings a row called "coral within a few metres" lay on heads ten metres off). And compare a run
 with a run of the same views: one page draws them in turn, and a view drawn after other views can differ by a
 hair from the same view drawn alone (the sky turns with the day, and the day is hurried on from the last view's).
-
-## What is here
-
-| File | What it holds |
-|---|---|
-| `look-views.ts` | The views the look is measured through, in groups: `colour`, `evening`, `weather`, `underWater`, `ground`, `reef`, `seaFloor`, `waterDepth`, `steepFloor`, `pairs`, `flyRound`, `ripples`, `nightSky` |
-| `pair-sheets.ts` | Lays each of the pairs' views beside its photograph, one sheet a pair |
-| `draw-views.ts` | Draws those views from a built page, one picture each |
-| `wade.ts` | Draws the player's own view as he wades or swims, frame by frame, and joins the frames into a clip |
-| `wade-flow.ts` | From such frames of a measuring build: how the image under the water flows and wobbles, in degrees a second |
-| `contact-sheet.ts` | Pictures on one sheet under a lettered grid, for naming parts of them |
-| `boards/*.json` | Materials, and the parts of photographs and of our views that show each |
-| `colour-board.ts` | A board's colours measured, the photographs' beside ours, as a picture and as figures |
-| `busyness.ts` | How far the dots of each material stray from its average, photographs against ours |
-| `colour.ts` | A colour to OKLCH and back; a colour moved by a measured amount |
-| `leaf-colour.ts` | The leaves of a picture, a photograph's or ours: their mean colour, their green to their red, how light they are beside the picture's own sand; and a part's dots from dark to light in fifths |
-| `frame-counts.ts` | What a whole frame draws in some views: its triangles and its draws |
-| `frame-by-kind.ts` | The same kind by kind and picture by picture, with the shadows' redrawing if asked; and how many times over each kind covers the screen |
-| `program-time.ts` | The program's own time for a frame (its JavaScript, by the browser's profiler, over frames stepped at one spot with the day running) and the functions that take most of it: a count of the program's work, build against build, and not what a frame costs the phone |
-| `card-time.ts` | Times whole frames on this machine's own graphics card, builds against each other: which way a change goes and whether it is large, not what the phone will show. `--larger 3` draws three times the dots each way: a desktop's card colours a phone's few in no time, and what a shader costs shows only so. Needs an NVIDIA card (it asks `nvidia-smi` for the memory's clock) |
-| `shader-registers.ts` | What this machine's graphics driver makes of each shader: its instructions, and how many numbers it holds at once; and of one listing, which numbers are made early and used late, which every dot pays for (`docs/DECISIONS.md`, 265). Needs an NVIDIA card |
-| `plant-bench.ts`, `plant-benches.ts` | One plant of a kind, drawn from the distances it is judged at, beside its photographs |
-| `standing-count.ts` | How many plants stand, and how many stand through another |
-| `coral-feet.ts` | How many corals of each kind have part of their open underside in the water, and with `--worst 5` where the worst of them are |
-| `walk-changes.ts` | Walks the eye a step at a time and draws each view twice, with the plants' shapes as chosen a step back and as chosen now: what a step swaps, how much of the picture it changes, and which kinds changed |
-| `walk-up.ts` | Draws a walk up to a spot, a picture every half metre from far to near, on one sheet: whether a thing is the same plant far off as near, and how it comes to be the one from the other. What changes by degrees in a shader does not show in `walk-changes.ts`, nor in stills at chosen distances |
-| `blinks.ts` | Plays the island sixty frames a second along a path, on this machine's own card, and holds every frame against the ones round it: which dots blink and which patches change at once, how many, and the worst of each as three frames side by side. For what no still shows. Hold a build against another on the same paths; its opening lines say what misleads |
-| `oklch.ts`, `picture-parts.ts`, `board.ts`, `page-picture.ts` | What the others share |
 
 ## To keep in mind
 
