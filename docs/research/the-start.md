@@ -7,9 +7,22 @@ It is the longest wait a player has. `tools/look/start-time.ts` measures it here
 
 ## What the player sees
 
-The page's title, the DAY button and the stick are on the screen a tenth of a second after the page opens. Then
-nothing moves and nothing answers until the island stands: the program works in one stretch. A touch in a stretch of
-several seconds may bring up Chrome's "page unresponsive".
+The page's title, the DAY button and the stick are on the screen a tenth of a second after the page opens. Then nothing
+moves until the island stands. The program worked in one stretch of 6.7 s, and a touch in such a stretch may bring up
+Chrome's "page unresponsive". Since 25 December it gives the browser a turn between one system and the next
+(`src/core/let-the-page-answer.ts`), nine in `main.ts` and three in the reef. Tried with nine in all, not in the same
+places: the start took no longer (7.18 s of the processor's time against 7.22, three openings each), and the longest
+stretch was 1.6 s.
+
+**Nothing answers before what it works on is there.** The player and the page's controls are made after the last turn,
+in one go, and with them every listener for a finger, a key, the wheel and a button. The size of the window is not
+listened for: each frame asks it. The page hidden is not listened for either; a hidden page has its turns a second
+apart. What is listened for from the beginning is the loss of the graphics context: one lost while the island is built
+has the page open itself afresh, as a later one does (`src/core/lost-context.ts`). Tried: a page touched, typed at,
+turned and hidden all through its start called none of its own listeners, threw no error, and stood the same island.
+
+What a finger does in those seconds is lost, where it used to be answered once the island stood: a stick held
+down since before then has to be let go and pressed again.
 
 ## Where the time goes
 
@@ -60,13 +73,9 @@ of memory was not tried.
 
 ## Proposals, for the owner to agree
 
-**1. The start in stretches.** `main.ts` waits for `setTimeout` between systems, and the browser has its turn. The
-island is the same; the title could say how far along it is, and a touch is answered. Tried with nine such turns
-(before the lights, the sea, the water's materials, what stands on the island, the plants, the tussocks, the reef, the
-animals and what tells whether the sea is in view): it takes no longer, 7.18 s of the processor's time against 7.22,
-three openings each. The longest stretch falls from 6.7 s to 1.6 s; what is left is the reef, which would want a turn
-inside it. A few lines, and nothing to keep in step afterwards; but what listens for a touch or a
-turned screen must not be called before what it works on is built.
+**1. Something to look at meanwhile.** With the start in stretches the page can change what is on the screen between
+them: the title could say how far along it is, or what is being made. What it says is a matter of taste, and nothing
+has been built.
 
 **2. Pictures painted beside the rest, by workers.** The ground's tiles, the sea's bed, the billows, the ripples, the sea
 floor, the turf, the clouds and the corals' surface are arithmetic alone, and come to 1.8 to 2.5 s of the 6.7. A worker
@@ -78,5 +87,3 @@ waits for pictures.
 105,000 of them, 1.2 to 1.6 MB more in a page of 4.25 MB. A lighter form ships only the answers (this spot was kept,
 that one not) in about 100 KB, and still works out the heights of those kept. Either has to be made anew whenever the
 island's shape or a kind's rule changes, and a stale one shows as plants in the air: the dearest of the three to keep.
-
-The first and the second go together, and the first is the one to begin with.

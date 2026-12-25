@@ -1,4 +1,5 @@
 import type { BufferGeometry, DataTexture, IUniform } from 'three';
+import { letThePageAnswer } from '../../core/let-the-page-answer';
 import type { RandomStreams } from '../../core/random';
 import type { SeaReach } from '../../sea/sea-reach';
 import { heightOverTriangles } from '../height-over-triangles';
@@ -72,12 +73,14 @@ function feetOf(shapes: Record<CoralKind, CoralShapes>): Record<CoralKind, Foot[
   });
 }
 
-export function createReef(dependencies: ReefDependencies): Reef {
+/** (In stretches, for it is the longest part of the start.) */
+export async function createReef(dependencies: ReefDependencies): Promise<Reef> {
   const { randomStream, island: zones, groundHeight, groundAsDrawn, landmarks } = dependencies;
   const { isInRock, uniforms, instanceCells, reefRock, seaReach } = dependencies;
   const shapes = createCoralShapes(randomStream);
   const floorAsDrawn = heightOverTriangles(groundAsDrawn, worldConfig.terrain.squares);
 
+  await letThePageAnswer();
   const { heads, corals, cover } = layOutReef({
     randomOf: {
       offHome: randomStream(`reef layout ${reefConfig.layoutRoll}`),
@@ -99,6 +102,7 @@ export function createReef(dependencies: ReefDependencies): Reef {
   });
   const beds = createGrassBeds({ groundHeight, zones, cover, heads });
 
+  await letThePageAnswer();
   const surfacePicture = createCoralSurfacePicture(randomStream('coral surface'));
   drawCorals({
     corals: withoutCrowded(turned),
@@ -108,6 +112,7 @@ export function createReef(dependencies: ReefDependencies): Reef {
     instanceCells,
     seaReach,
   });
+  await letThePageAnswer();
   addSeaPlants({
     randomStream,
     // (with those left out for want of room: the plants keep the places they had)
