@@ -12,9 +12,8 @@ here, and the account of it to the end of the history.
 
 - `main` has all of the look so far: the sea's surface, the lagoon as one water with the ocean, the wind in km/h. Merged and
   pushed at Ryan's word on 25 December ("This is great").
-- **In hand:** `fast-11-lean-and-clean`, begun the same day: the island made faster on the phone and the code cleaner, without
-  the look getting worse; what other phones want; a way to try the phone's rendering on the desktop; and whether anything
-  would serve better than three.js 0.128.
+- **Built, and waiting for Ryan's look and the phone:** `fast-11-lean-and-clean`, the same day: the island made faster and the code
+  cleaner, with the look as it was (D 270 to 283; H "Lean and clean"). three.js 0.128 stays (D 275).
 - **The phone** (a Pixel 10): "now a bit worse (not much)" with the sea's surface in (25 December). Last read place by place on
   24 December, before that work: 60 on the lagoon's shore, 40 to 60 inland from the beach, 45 to 60 in deeper water, and
   30 to 40 at two places, the ocean's beach looking out and the break looking back at the island. So it is the breaking strip
@@ -22,8 +21,9 @@ here, and the account of it to the end of the history.
 
 ## What to do first
 
-1. Read the phone on what is new to it. The readings to ask for are in `DEVICE_NOTES.md`, in the sections that begin "New on"; the
-   first two are the lagoon's shore looking out, and the ocean's beach looking out at the usual breeze and in a full wind.
+1. Read the phone, by one tap: `npm run dev:phone`, the second code, the first button; then `say who holds the frame`
+   (`tools/phone/README.md`). What it says decides which of the lines under "Speed" comes first. What else to ask is in `DEVICE_NOTES.md`, in the
+   sections that begin "New on".
 2. Ask Ryan what is under "Waiting for Ryan's word", below, a few at a time.
 3. Then the order below.
 
@@ -47,7 +47,7 @@ Agreed on 15 November 2026. Of its eight steps the breaking wave, the wider reef
    gave and what gates its use is in `ISLET.md`, the reef's food and dangers in `REEF.md`.
 
 **Later:** the tide, after the moon (`REEF.md`, its last section, has what to keep to meanwhile); overhangs, caves and roofed surge channels on the
-reef; a swell from any direction ("we will at some point want" it); the phone held sideways; a larger island or several.
+reef; a swell from any direction ("we will at some point want" it); the phone held sideways (the pictures follow a turned screen already; the debug panel would cover the stick); a larger island or several.
 
 ## What is open
 
@@ -58,11 +58,16 @@ looked at again on the screen: look before mending.
 
 - The breaking strip near the eye, from the ocean's beach and from the break looking back (H "What was next", 24 December).
 - What a frame draws on land, dearest first: the hedge and the broadleaf trees, the palms' fronds, the turf far off (the same).
-- The ground's shader under the sea costs three times the dry land's (D 164).
+- The ground on the screen is still 28 to 32% of a frame on the beach, spread evenly: dry land 8 to 12, the swash 4 to 6, the sand's relief, litter and
+  stones 3 to 4 each. No part is large; the next real saving there is a simpler look (D 280).
+- The degrees kept to spare on each side of the view (`view-to-spare.ts`): fewer would save 4 to 10% of the corners, and pick out what is in view more often as the eye turns.
+- three.js's own bookkeeping is half the program's time, and a loop of our own inside it a seventh of that: only if the phone says that the program holds the frame (D 275).
 - The foam's picture made every other frame. It wants a film before it is believed (the same).
 - What lies under the sea, seen from the land: coral and rock by the thousand, a few dots each. A shape from afar for a patch of them (H "The seventh sitting").
 - The wood inside the shapes for arm's length: most of a near shrub's triangles (the same).
-- The start: 8.2 s of the program's time on this desktop, a quarter of it the ground's formula. How long the phone takes was never read (H "What was next", 24 December).
+- The start: 6.8 s of the program's time on this desktop, in stretches of two seconds at the most. Pictures painted by workers, and places shipped in the page, are
+  weighed in `docs/research/the-start.md`. The measuring page says how long the phone takes.
+- After a day with the page left open the waves move less evenly: the shaders' seconds have grown too large to be told finely (`src/core/clock.ts` could leave long gaps out).
 
 ### The sea
 
@@ -124,9 +129,9 @@ looked at again on the screen: look before mending.
 3. **The player's body:** what his legs and arms look like, seen through the water (H "The feeling of depth: a plan", part 4).
 4. **The ground heaped against wood** (D 49): a change to how the ground is drawn.
 5. **Finer ground or models** for the notches' blocks and the grooves' walls.
-6. **The start made quicker** by working out the plants' and corals' places when the page is built and shipping them in it.
-7. **Speed that only the phone can judge:** leaves drawn for their depth first; corners packed in fewer bytes; plants and ground that the hedge hides asked after and left out, as the sea is (looking inland, 111 of 163
-   draws show nothing).
+6. **What the title says while the island is built.** It could now tell how far along it is (`docs/research/the-start.md`).
+7. **A picture that gives way on a warm phone:** the resolution lowered a tenth when more than a tenth of the frames come late, and raised again when none do. What may be given up, and how far, is his to say
+   (`docs/research/rendering-on-phones.md`).
 8. **Smooth leaf edges on the phone:** off there until he presses the panel's `hard leaf edges` off among the palms and says what it does to the look and the frame rate (`DEVICE_NOTES.md`, "New on 22 December").
 9. **The wake's two liberties:** its crests as far apart as at a walk, and twice as steep as the research has them (H "The feeling of depth: a plan").
 10. **Scans behind an account:** the palm's root boll and others of the study's models on Sketchfab are his to download (`docs/study/free-assets-plants.md`).

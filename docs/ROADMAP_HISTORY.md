@@ -5765,3 +5765,27 @@ timings of the graphics card, and have not.)
 - The water's shader reads the ground's height from a picture made from the island's formula at start-up
   (`sea/floor-height-picture.ts`): on the phone that gave back ten frames a second of sixty. On this phone
   arithmetic is dear and a texture reading costs next to nothing.
+
+## Lean and clean (25 December 2026, by day, while he was away)
+
+Ryan: "that time will be best spent on performance, the phone is now a bit worse (not much)... improve performace and refactor/clean our
+code base... quite thorough... around 6-8 [helpers] no more than 10", and "if there is any merit in an alternative to 3js".
+
+**How it was worked.** Nine helpers, each with a copy of the repository and a part of the code of their own, and one branch where all of it was joined,
+a hand-over at a time. A tidying was proved before it was joined: every number the program builds the same to the bit, the graphics driver's own listing
+of each shader the same to the byte, or every WebGL call of a walk the same. A saving that changes a dot went to a blind judge. All 247 views were
+compared after every join.
+
+**What was learned about the work itself.**
+
+- *The machine has one card, and it was the bottleneck.* With twenty pages open at once pages lost their context, and two runs drew palms without
+  crowns; with four at a time none did. Timing wants the card alone, so timings and pictures take turns.
+- *Pictures alone are a weak proof here.* Chrome takes the card in mid-frame and the driver then drops the samples of smooth edges, so that a frame in ten
+  has a pale thread round each leaf. Two builds that draw alike differed by it in up to a third of a view's dots. The tools now ask the
+  browser to leave that extension off.
+- *Two people working in one folder is well if the first commits the large split quickly* and hands the other the place each line has gone to.
+- *A helper that finds a gap in its own proof and says so is worth more than one that reports none.*
+
+**What was thrown out,** beyond what `DECISIONS.md` 270 to 279 names: simpler tree shapes from a little nearer (the old build won five pairs of seven); close-ups of
+trees from 9 m and not 11.5 (half the twigs gone at the end of a limb, against the sky); uniform buffers (0.1 to 0.2 ms at the most here, and never tried on the
+phone's driver); asking after plants that the land hides (8 to 11% of a frame's corners, much of it the sea's own meshes).
