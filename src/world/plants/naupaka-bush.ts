@@ -3,7 +3,7 @@ import type { Random } from '../../core/random';
 import { boughFrom } from './boughs';
 import type { SprigPlace } from './leaf-masses';
 import { createPlantShape, type PlantModel } from './plant-shape';
-import { growShrubsWood, type ShrubsWood } from './rosette-wood';
+import { growShrubsWood, type ShrubsWood } from './shrubs-wood';
 import type { SprigOutline } from './sprig-outlines';
 
 // Naupaka, the beach shrub (docs/ISLET.md): rounded mounds of glossy paddle-leaved scrub, one big

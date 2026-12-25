@@ -4,7 +4,8 @@ import { boughFrom } from './boughs';
 import type { SprigPlace } from './leaf-masses';
 import { NAUPAKA, NAUPAKA_ROSETTE, NAUPAKA_WOOD } from './naupaka-bush';
 import { createPlantShape, type PlantModel } from './plant-shape';
-import { growShrubsWood, type Limb, type ShrubsWood } from './rosette-wood';
+import { growShrubsWood, type ShrubsWood } from './shrubs-wood';
+import type { Limb } from './wood-forks';
 import type { SprigOutline } from './sprig-outlines';
 
 // Scrub (docs/ISLET.md): naupaka grown tall and loose in the shelter behind the hedge, as most of
