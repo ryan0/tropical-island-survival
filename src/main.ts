@@ -1,6 +1,7 @@
 import { Color, Vector3 } from 'three';
 import { createAudio } from './audio/audio';
 import { createAutomaticQuality } from './core/automatic-quality';
+import { createClock } from './core/clock';
 import {
   debugSwitches,
   describeBuild,
@@ -37,26 +38,23 @@ import { createSharedUniforms, DEBUG_COLOURS, SEA_DRAINED } from './core/shared-
 import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
 import { pixelsPerMetreAtAMetre } from './core/maths';
+import { createMoment } from './core/moment';
 import { createStage } from './core/stage';
 import { createTestHooks } from './core/test-hooks';
 import { createView } from './core/view';
 import { whoHoldsTheFrameInTurn } from './core/who-holds-the-frame';
-import { createLife, type LifeFrame } from './life/life';
+import { createLife } from './life/life';
 import { createBody } from './player/body';
 import { createFootprints } from './player/footprints';
-import { createPlayer, type PlayerFrame } from './player/player';
+import { createPlayer } from './player/player';
 import { seaConfig } from './sea/sea-config';
-import { createSpray, type SprayFrame } from './sea/spray';
+import { createSpray } from './sea/spray';
 import { createSurfHeard } from './sea/surf-heard';
-import { createUnderWater, type UnderWaterFrame } from './sea/under-water';
+import { createUnderWater } from './sea/under-water';
 import { createWake } from './sea/wake';
-import {
-  canPictureBeSoftened,
-  createUnderWaterPicture,
-  type UnderWaterPictureFrame,
-} from './sea/under-water-picture';
+import { canPictureBeSoftened, createUnderWaterPicture } from './sea/under-water-picture';
 import { createBehindLand } from './sea/behind-land';
-import { createWater, type WaterFrame } from './sea/water';
+import { createWater } from './sea/water';
 import { waterConfig } from './sea/water-config';
 import { createWaterMaterials, type SeaAsSeen } from './sea/water-materials';
 import { createCrestLine } from './sea/crest-line';
@@ -82,13 +80,12 @@ import { createCausticsTexture } from './shaders/caustics-texture';
 import { canDrawHalfFloats } from './shaders/half-float-pictures';
 import { createDetailTexture } from './shaders/detail-texture';
 import { createCloudNoise } from './sky/cloud-noise';
-import { createClouds, type CloudsFrame } from './sky/clouds';
+import { createClouds } from './sky/clouds';
 import { cloudsConfig } from './sky/clouds-config';
-import { createDayCycle } from './sky/day-cycle';
-import { createLights, type LightsFrame } from './sky/lights';
+import { createDay } from './sky/day';
+import { createLights } from './sky/lights';
 import { createSkyDome } from './sky/sky-dome';
-import { createSkyLight } from './sky/sky-light';
-import { createSunGlare, type SunGlareFrame } from './sky/sun-glare';
+import { createSunGlare } from './sky/sun-glare';
 import { createWeather, windDirection } from './sky/weather';
 import { windSpeedAt } from './sky/wind-speed';
 import { createWeatherMap } from './sky/weather-map';
@@ -177,12 +174,13 @@ const clouds = createClouds({
 });
 const viewToSpare = createViewToSpare();
 const standingRoom = createStandingRoom();
-const dayCycle = createDayCycle();
-const skyLight = createSkyLight();
+// The button in the corner names the time of day.
+const timeButton = pageElement('tod');
+const day = createDay(timeButton);
 const uniforms = createSharedUniforms(
   detailTexture,
   causticsTexture,
-  skyLight.uniforms,
+  day.uniforms,
   clouds.uniforms,
 );
 const instanceCells = createInstanceCells(scene, uniforms.uDotsOfView);
@@ -440,6 +438,7 @@ const life = createLife({
   pier: landmarks.pier,
   coralHeads: reef.heads,
   coralThickets: reef.thickets,
+  waves,
   maxAnisotropy,
 });
 
@@ -527,8 +526,8 @@ const soundButton = pageElement('snd');
 watchSoundButton(soundButton, audio.toggle);
 const menu = createSceneMenu(document.body, {
   chooseTime(phase) {
-    dayCycle.hold(phase !== null);
-    dayCycle.hurryTo(phase);
+    day.cycle.hold(phase !== null);
+    day.cycle.hurryTo(phase);
   },
   chooseCloudCover: weather.cloudCover.choose,
   chooseWind: weather.wind.choose,
@@ -556,7 +555,7 @@ function shutPanelUntilFramesAreFound(): (found: string[]) => void {
     framesFound = [
       ...found,
       `switches on: ${switchesOn}`,
-      `wind ${Math.round(windSpeedAt(weather.wind.now))} km/h · cloud cover ${weather.cloudCover.now.toFixed(2)} · ${light.timeOfDay}`,
+      `wind ${Math.round(windSpeedAt(weather.wind.now))} km/h · cloud cover ${weather.cloudCover.now.toFixed(2)} · ${day.light.timeOfDay}`,
       describeEye(camera.position, island),
       '',
     ];
@@ -683,8 +682,7 @@ const debugPanel = createDebugPanel(
     { heading: 'fly to', actions: placesToFlyTo(player) },
   ],
 );
-// The button in the corner names the time of day. A tap opens the menu; a long press, the debug panel.
-const timeButton = pageElement('tod');
+// (a tap opens the menu; a long press, the debug panel)
 watchCornerButton(timeButton, { onTap: menu.toggle, onLongPress: debugPanel.toggle });
 showBuildLabel(document.body, build);
 testHooks.install({
@@ -703,8 +701,8 @@ testHooks.install({
   setWaveTime(time) {
     uniforms.uTime.value = time;
   },
-  jumpToTimeOfDay: dayCycle.jumpTo,
-  fixSunHeight: dayCycle.fixSunHeight,
+  jumpToTimeOfDay: day.cycle.jumpTo,
+  fixSunHeight: day.cycle.fixSunHeight,
   placePlayer(x, z, yaw, pitch) {
     player.place(x, z, yaw, pitch);
   },
@@ -714,75 +712,8 @@ testHooks.install({
 });
 
 // ---- the frame loop ----
-// What each system is told every frame. The objects are made once and refilled: a frame must
-// allocate nothing.
-const sunDirection = uniforms.uSunDirection.value;
-const moonDirection = uniforms.uMoonDirection.value;
-const light = skyLight.light;
-const playerFrame: PlayerFrame = { time: 0, dt: 0, cameraOverride: undefined };
-const cloudsFrame: CloudsFrame = {
-  time: 0,
-  dt: 0,
-  realSeconds: 0,
-  isClockStopped: false,
-  sunDirection,
-  moonDirection,
-  night: 0,
-  cameraPosition: camera.position,
-};
-const underWaterFrame: UnderWaterFrame = {
-  time: 0,
-  daylight: 1,
-  night: 0,
-  sunThrough: 1,
-  isSeaDrained: false,
-  pixelRatio: 1,
-  viewHeight: 0,
-};
-const lightsFrame: LightsFrame = {
-  sunDirection,
-  moonDirection,
-  daylight: 1,
-  night: 0,
-  sunElevation: 0,
-  sunColour: light.sunColour,
-  sunThrough: 1,
-};
-const lifeFrame: LifeFrame = {
-  time: 0,
-  waveTime: 0,
-  dt: 0,
-  daylight: 1,
-  night: 0,
-  waterLevel: 0,
-  player: camera.position,
-};
-const sprayFrame: SprayFrame = {
-  time: 0,
-  dt: 0,
-  daylight: 1,
-  night: 0,
-  isCameraUnderWater: false,
-  isSeaDrained: false,
-  pixelRatio: 1,
-  viewHeight: 0,
-};
-const glareFrame: SunGlareFrame = {
-  sunDirection,
-  sunElevation: 0,
-  night: 0,
-  sunThrough: 1,
-  isUnderWater: false,
-  viewWidth: 0,
-  viewHeight: 0,
-};
+const moment = createMoment(camera, uniforms, day.light);
 const behindLand = createBehindLand(island);
-const waterFrame: WaterFrame = {
-  wind: 0,
-  isCameraUnderWater: false,
-  seaShowsWithin: seaInView.within,
-  behindLand,
-};
 const eyeLooks = new Vector3();
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
 const shapesChosenFrom = new Vector3();
@@ -807,138 +738,68 @@ const seaAsSeen: SeaAsSeen = {
   hasNight: false,
   hasWake: false,
 };
-const underWaterPictureFrame: UnderWaterPictureFrame = {
-  isCameraUnderWater: false,
-  isSeaDrained: false,
-  seaShows: seaInView,
-  eyeLiftedByWaves: 0,
-  behindLand,
-};
-// The turtle and the dolphins break the surface at the height the sea has off the pier's end.
-const waterLevelX = landmarks.pier.x + 2.3;
-const waterLevelZ = landmarks.pier.z0 + landmarks.pier.length - 3;
-// No frame is taken to be longer than this, however long the phone took over it.
-const LONGEST_STEP = 0.05;
-
-const startedAt = performance.now();
-let lastFrameAt = startedAt;
+const clock = createClock(moment, uniforms.uTime);
 
 function frame(now: number): void {
   const begunAt = performance.now();
-  const realSeconds = (now - lastFrameAt) / 1000;
-  // (never backwards: the browser may date the first frame from before the page had finished
-  // building, by seconds on a slow start, and a step back in time undid the ending of the
-  // flight that a trial had asked for, 30 November 2026)
-  const dt = Math.max(0, Math.min(LONGEST_STEP, realSeconds));
-  const time = (now - startedAt) / 1000;
-  lastFrameAt = now;
-  const isClockStopped = testHooks.isClockStopped();
-  // (Whoever asks the wave model asks for the sea that is drawn, and with the clock stopped that one stands still.)
-  const seaTime = isClockStopped ? uniforms.uTime.value : time;
+  clock.tick(now, testHooks.isClockStopped());
+  const { sinceStart, realSeconds, dt, isClockStopped } = moment;
 
   shaders.makeOneReady();
   quality.update(realSeconds, player.isIntroRunning);
-  view.update();
+  view.update(moment);
 
-  playerFrame.time = seaTime;
-  playerFrame.dt = dt;
-  playerFrame.cameraOverride = testHooks.cameraPose();
-  player.update(playerFrame);
+  moment.cameraOverride = testHooks.cameraPose();
+  player.update(moment);
   footprints.update();
-  wake.update(time, dt);
+  wake.update(sinceStart, dt);
   body.update();
   player.updatePlaceNames(dt);
 
   // The light of the moment, which most of what follows reads.
-  dayCycle.update(dt, realSeconds, isClockStopped);
-  skyLight.update(
-    dayCycle.sunHeight(),
-    dayCycle.isMorning(),
-    dayCycle.moonHeight(),
-    dayCycle.moonAlongArc(),
-  );
-  timeButton.textContent = light.timeOfDay;
-  if (!isClockStopped) uniforms.uTime.value = time;
+  day.update(moment);
+  uniforms.uTime.value = moment.time;
   uniforms.uSeaLevel.value = seaConfig.level;
   uniforms.uCameraPosition.value.copy(camera.position);
-  const pixelRatio = renderer.getPixelRatio();
   uniforms.uDotsOfView.value.set(
-    (view.width * pixelRatio) / 2,
-    (view.height * pixelRatio) / 2,
-    pixelsPerMetreAtAMetre(camera.fov, view.height * pixelRatio),
+    (moment.viewWidth * moment.pixelRatio) / 2,
+    (moment.viewHeight * moment.pixelRatio) / 2,
+    pixelsPerMetreAtAMetre(camera.fov, moment.viewHeight * moment.pixelRatio),
   );
   fog.color.copy(uniforms.uSkyHorizon.value);
-  skyDome.update(camera.position, dayCycle.phase, renderer.getPixelRatio());
+  skyDome.update(camera.position, day.cycle.phase, moment.pixelRatio);
 
   if (isClockStopped) weather.set(testHooks.cloudCover(), testHooks.wind());
   menu.update(weather.wind.now);
-  cloudsFrame.time = uniforms.uTime.value;
-  cloudsFrame.dt = dt;
-  cloudsFrame.realSeconds = realSeconds;
-  cloudsFrame.isClockStopped = isClockStopped;
-  cloudsFrame.night = light.night;
-  clouds.update(cloudsFrame);
+  clouds.update(moment);
+  moment.sunThrough = clouds.sunThrough;
+  moment.wind = weather.wind.now;
 
-  const isSeaDrained = uniforms.uDebugMode.value === SEA_DRAINED;
-  underWaterFrame.time = seaTime;
-  underWaterFrame.daylight = light.daylight;
-  underWaterFrame.night = light.night;
-  underWaterFrame.sunThrough = clouds.sunThrough;
-  underWaterFrame.isSeaDrained = isSeaDrained;
-  underWaterFrame.pixelRatio = renderer.getPixelRatio();
-  underWaterFrame.viewHeight = view.height;
-  underWater.update(underWaterFrame);
+  moment.isSeaDrained = uniforms.uDebugMode.value === SEA_DRAINED;
+  underWater.update(moment);
+  moment.isCameraUnderWater = underWater.isCameraUnder;
 
-  lightsFrame.daylight = light.daylight;
-  lightsFrame.night = light.night;
-  lightsFrame.sunElevation = light.sunElevation;
-  lightsFrame.sunThrough = clouds.sunThrough;
-  lights.update(lightsFrame);
-
-  fire?.update(time, light.daylight);
-  audio.update(light.night);
-
-  lifeFrame.time = time;
-  lifeFrame.waveTime = uniforms.uTime.value;
-  lifeFrame.dt = dt;
-  lifeFrame.daylight = light.daylight;
-  lifeFrame.night = light.night;
-  lifeFrame.waterLevel = waves.heightAt(waterLevelX, waterLevelZ, seaTime);
-  life.update(lifeFrame);
-
-  sprayFrame.time = seaTime;
-  sprayFrame.dt = dt;
-  sprayFrame.daylight = light.daylight;
-  sprayFrame.night = light.night;
-  sprayFrame.isCameraUnderWater = underWater.isCameraUnder;
-  sprayFrame.isSeaDrained = isSeaDrained;
-  sprayFrame.pixelRatio = renderer.getPixelRatio();
-  sprayFrame.viewHeight = view.height;
-  spray.update(sprayFrame);
-  surfHeard.update(sprayFrame);
-
-  glareFrame.sunElevation = light.sunElevation;
-  glareFrame.night = light.night;
-  glareFrame.sunThrough = clouds.sunThrough;
-  glareFrame.isUnderWater = underWater.isCameraUnder;
-  glareFrame.viewWidth = view.width;
-  glareFrame.viewHeight = view.height;
-  sunGlare.update(glareFrame);
+  lights.update(moment);
+  fire?.update(sinceStart, moment.daylight);
+  audio.update(moment.night);
+  life.update(moment);
+  spray.update(moment);
+  surfHeard.update(moment);
+  sunGlare.update(moment);
 
   camera.getWorldDirection(eyeLooks);
   seaDrawnWhen.choose(camera.position, eyeLooks);
-  seaInView.update(seaDrawnWhen.isAfterLand && !underWater.isCameraUnder && !isSeaDrained);
-  behindLand.lookFrom(camera.position, !underWater.isCameraUnder);
-  waterFrame.wind = uniforms.uWind.value;
-  waterFrame.isCameraUnderWater = underWater.isCameraUnder;
-  water.update(waterFrame);
-  if (isClockStopped) seaState.set(testHooks.groundswell(), weather.wind.now);
-  else seaState.update(dt, weather.wind.now);
-  seaAsSeen.isEyeUnderWater = underWater.isCameraUnder;
-  seaAsSeen.wind = uniforms.uWind.value;
+  const { isCameraUnderWater, isSeaDrained, wind } = moment;
+  seaInView.update(seaDrawnWhen.isAfterLand && !isCameraUnderWater && !isSeaDrained);
+  behindLand.lookFrom(camera.position, !isCameraUnderWater);
+  water.update(moment, seaInView.within, behindLand);
+  if (isClockStopped) seaState.set(testHooks.groundswell(), wind);
+  else seaState.update(dt, wind);
+  seaAsSeen.isEyeUnderWater = isCameraUnderWater;
+  seaAsSeen.wind = wind;
   seaAsSeen.showsDebugColours = DEBUG_COLOURS.includes(uniforms.uDebugMode.value);
   seaAsSeen.hasNight = uniforms.uNight.value > 0;
-  seaAsSeen.hasWake = wake.isSeenAt(time);
+  seaAsSeen.hasWake = wake.isSeenAt(sinceStart);
   waterMaterials.suit(seaAsSeen);
   drawSwash?.();
 
@@ -956,15 +817,12 @@ function frame(now: number): void {
   nearInstances.update(shapesChosenFrom, viewToSpare);
   plants.update(shapesChosenFrom, viewToSpare);
 
-  underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
-  underWaterPictureFrame.isSeaDrained = isSeaDrained;
   // (a camera the tests have placed is no swimmer's eye)
-  underWaterPictureFrame.eyeLiftedByWaves =
-    playerFrame.cameraOverride === undefined ? player.liftedByWaves : 0;
+  moment.eyeLiftedByWaves = moment.cameraOverride === undefined ? player.liftedByWaves : 0;
   // Where everything is, worked out once for the frame's two drawings (the scene is told not to
   // work it out again at each: `scene.autoUpdate`, below).
   scene.updateMatrixWorld();
-  underWaterPicture.update(underWaterPictureFrame);
+  underWaterPicture.update(moment, seaInView, behindLand);
   // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
   // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a
   // dark thread on the sea for one frame. Between the sky's colour and the sea's it is not seen.
@@ -980,14 +838,14 @@ function frame(now: number): void {
     frameRecorded.realSeconds = realSeconds;
     frameRecorded.programSeconds = programSeconds;
     frameRecorded.timesShadowsDrawn = lights.timesShadowsDrawn;
-    frameRecorded.seaAtEye = waves.heightAt(camera.position.x, camera.position.z, seaTime);
+    frameRecorded.seaAtEye = waves.heightAt(camera.position.x, camera.position.z, moment.time);
     // (the wave model says what is breaking at the spot it was last asked the height of)
     frameRecorded.breakingAtEye = Math.max(
       waves.spot.bore,
       waves.spot.fallingLip,
       waves.spot.landingLip,
     );
-    frameRecorded.isEyeUnderWater = underWater.isCameraUnder;
+    frameRecorded.isEyeUnderWater = isCameraUnderWater;
     frameRecorded.draws = renderer.info.render.calls;
     frameRecorded.triangles = renderer.info.render.triangles;
     frameRecorded.shadersBuilt = shadersBuiltSoFar(renderer);
@@ -1012,12 +870,12 @@ const { whereHeWas } = reopenWhenContextIsLost(canvas, () => ({
   z: camera.position.z,
   yaw: camera.rotation.y,
   pitch: camera.rotation.x,
-  dayPhase: dayCycle.phase,
+  dayPhase: day.cycle.phase,
 }));
 if (whereHeWas !== null) {
   player.place(whereHeWas.x, whereHeWas.z, whereHeWas.yaw, whereHeWas.pitch);
   player.endIntro();
-  dayCycle.jumpTo(whereHeWas.dayPhase);
+  day.cycle.jumpTo(whereHeWas.dayPhase);
 }
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the

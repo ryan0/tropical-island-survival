@@ -14,6 +14,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import type { Moment } from '../core/moment';
 import type { SharedUniforms } from '../core/shared-uniforms';
 import type { Terrain } from '../world/terrain';
 import type { BehindLand } from './behind-land';
@@ -69,18 +70,10 @@ export interface UnderWaterPictureDependencies {
   ground: Pick<Terrain, 'drawWhatSeaCovers' | 'drawWhatSeaReaches' | 'drawWhatWaterLetsThrough'>;
 }
 
-export interface UnderWaterPictureFrame {
-  isCameraUnderWater: boolean;
-  isSeaDrained: boolean;
-  /** Which part of the view's width any of the sea shows in (sea-in-view.ts): elsewhere nothing under it does. */
-  seaShows: { readonly from: number; readonly to: number };
-  /**
-   * How far the waves an eye afloat rides have lifted it, in metres: nought for an eye that
-   * stands or flies.
-   */
-  eyeLiftedByWaves: number;
-  /** What of it lies behind the land, from where the eye stands. */
-  behindLand: BehindLand;
+/** Which part of the view's width any of the sea shows in (sea-in-view.ts): elsewhere nothing under it does. */
+interface SeaShows {
+  readonly from: number;
+  readonly to: number;
 }
 
 export interface UnderWaterPicture {
@@ -93,9 +86,13 @@ export interface UnderWaterPicture {
   sortSquare(square: InstancedMesh): void;
   /**
    * Draws the picture for the frame about to be drawn, while the eye is above a sea that is there. (The
-   * renderer is left drawing into it.)
+   * renderer is left drawing into it.) `behindLand`: what lies behind the land, from where the eye stands.
    */
-  update(frame: UnderWaterPictureFrame): void;
+  update(
+    moment: Pick<Moment, 'isCameraUnderWater' | 'isSeaDrained' | 'eyeLiftedByWaves'>,
+    seaShows: SeaShows,
+    behindLand: BehindLand,
+  ): void;
   /**
    * A cost switch: whether the picture's smaller, softer copies of itself are made each frame
    * (they are, wherever the graphics card can make them). Without them nothing is smeared by
@@ -206,7 +203,7 @@ export function createUnderWaterPicture(
   }
 
   /** Draws the part of the picture that will be read, and leaves the scene as the screen's own drawing needs it. */
-  function drawPicture({ seaShows, behindLand }: UnderWaterPictureFrame, eyeOverSea: number): void {
+  function drawPicture(seaShows: SeaShows, behindLand: BehindLand, eyeOverSea: number): void {
     const { width, height } = picture;
     // The shadows are drawn by whichever drawing comes first in a frame, from what its camera
     // sees: that must be the frame's own, with the palms in it, not this one's.
@@ -292,8 +289,7 @@ export function createUnderWaterPicture(
       sortSquareBySea(square, { seaLevel: uniforms.uSeaLevel.value, seaReach });
     },
 
-    update(frame) {
-      const { isCameraUnderWater, isSeaDrained, seaShows, eyeLiftedByWaves } = frame;
+    update({ isCameraUnderWater, isSeaDrained, eyeLiftedByWaves }, seaShows, behindLand) {
       const eyeOverSea = camera.position.y - uniforms.uSeaLevel.value;
       // The raising is worked out for a flat sea. A swimmer whom a wave lifts is lifted with the
       // water round him, so for him that sea lies as far under his eye as before, and the floor
@@ -323,7 +319,7 @@ export function createUnderWaterPicture(
       if (!isDrawn) return;
 
       fitToScreen();
-      drawPicture(frame, eyeOverSea);
+      drawPicture(seaShows, behindLand, eyeOverSea);
     },
   };
 }

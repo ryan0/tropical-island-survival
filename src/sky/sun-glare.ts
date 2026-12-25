@@ -9,7 +9,7 @@ export interface SunGlareFrame {
   night: number;
   /** How much of the sun gets through the clouds to the camera, 0 to 1. */
   sunThrough: number;
-  isUnderWater: boolean;
+  isCameraUnderWater: boolean;
   /** The size of the view in CSS pixels. */
   viewWidth: number;
   viewHeight: number;
@@ -47,7 +47,7 @@ export function createSunGlare(element: HTMLElement, camera: Camera): SunGlare {
       if (towardsSun > 0 && isInReach) {
         // It fades out as the sun goes down behind the horizon.
         const aboveHorizon = Math.max(0, Math.min(1, sunElevation * 8 + 0.6));
-        strength = frame.isUnderWater
+        strength = frame.isCameraUnderWater
           ? 0
           : Math.pow(towardsSun, config.tightness) * sunShows * aboveHorizon * config.strongest;
       }
