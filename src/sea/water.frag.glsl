@@ -354,9 +354,12 @@ const vec2 SOLID_WHITE = vec2(0.5, 0.9);
 const float FOAMY_WATER_HIDES = 0.35;
 // Fresh foam closes over the holes of its lace from this much of it, 0 to 1 (on the sand sheet; off it, from a little less).
 const float FOAM_COVERS_FROM = 0.86;
-// The waves' foam is worked out only where there is this much of it, 0 to 1: near the eye, and from far off, where thin foam
-// is a veil. (Near, less than the first shows nowhere: no thread of the lace stands so high as its threshold.)
-const vec2 LEAST_FOAM_SEEN = vec2(0.06, 0.003);
+// The waves' foam is worked out only where there is this much of it, 0 to 1: at the water's very edge, elsewhere near the
+// eye, and from far off, where thin foam is a veil. (Near, less than the second shows nowhere: no thread of the lace stands
+// so high as its threshold. At the edge a line of foam begins at the first.)
+const vec3 LEAST_FOAM_SEEN = vec3(0.06, 0.12, 0.003);
+// The water's edge, which has that line, is water this shallow, in metres.
+const float WATERS_EDGE_UNDER = 0.06;
 // The broad net's threads run where its pattern is above the first of these, and are whole at the second.
 const vec2 BROAD_LACE_THREADS = vec2(0.30, 0.95);
 // On the sheet of water that runs up the sand - water shallower than the first of these depths, and not at all
@@ -1838,13 +1841,6 @@ void main() {
     whitecapHere = vec4(hides, windFoam, frothFacesSun(waveNormal, lumps), mix(1.0, outOfCreases, fresh));
   }
   #endif
-  float foamRoundRocks = 0.0;
-  bool wavesFoam = false;
-  #ifdef WATER_STANDS_STEEP
-  foamRoundRocks = foamRoundObstacles(xz);
-  wavesFoam = foamRoundRocks > 0.0 || waveFoam > mix(LEAST_FOAM_SEEN.x, LEAST_FOAM_SEEN.y,
-    smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.x + 60.0, cameraDistance));
-  #endif
 
   // ---- The patterns of a wave's face and of its lip ----
 
@@ -2871,9 +2867,16 @@ void main() {
   // ---- Foam ----
 
   float foam = 0.0;
-  // (None of it is worked out where there can be none, which is most of the sea: wavesFoam, above, or the white water's,
-  // which puts its own in waveFoam. The wind's is drawn by now.)
-  bool wavesMayFoam = IS_FLAT_SHEET < 0.5 && (wavesFoam || nearWhiteWater || isLip);
+  float foamRoundRocks = 0.0;
+  // (None of it is worked out where none could show, which is most of the sea: by all that waveFoam has gathered by now,
+  // the white water's with it. The wind's is drawn already.)
+  bool wavesMayFoam = false;
+  #ifdef WATER_STANDS_STEEP
+  foamRoundRocks = foamRoundObstacles(xz);
+  float leastSeen = mix(waterDepth < WATERS_EDGE_UNDER ? LEAST_FOAM_SEEN.x : LEAST_FOAM_SEEN.y, LEAST_FOAM_SEEN.z,
+    smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.x + 60.0, cameraDistance));
+  wavesMayFoam = foamRoundRocks > 0.0 || waveFoam > leastSeen || isLip;
+  #endif
   #ifndef WATER_WITHOUT_FOAM
   #ifdef WATER_STANDS_STEEP
   vec2 foamStepX = dFdx(laceFrom);
@@ -2983,8 +2986,8 @@ void main() {
         foam = max(foam,
           smoothstep(mix(0.72, FOAM_COVERS_FROM, onSand), 1.0, max(foamAmount, foamOfWaves * max(whiteMass, steep))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, lace)));
         // a line of foam at the very edge of moving water (not round a still puddle lying in a dip in the sand)
-        float waterEdge = 1.0 - smoothstep(0.0, 0.06, waterDepth);
-        foam = max(foam, waterEdge * smoothstep(0.45, 0.75, lace + 0.15) * smoothstep(0.06, 0.22, foamOfWaves));
+        float waterEdge = 1.0 - smoothstep(0.0, WATERS_EDGE_UNDER, waterDepth);
+        foam = max(foam, waterEdge * smoothstep(0.45, 0.75, lace + 0.15) * smoothstep(LEAST_FOAM_SEEN.x, 0.22, foamOfWaves));
       }
       float churned = clamp(waveHeight * 3.0 + waveFoam, 0.0, 1.0);
       foam = max(foam, foamRoundRocks * smoothstep(0.45, 0.75, lace + 0.30 * churned));
