@@ -1,6 +1,7 @@
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, mix, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
+import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
 
@@ -24,9 +25,6 @@ const SPRIGS = [
 ] as const;
 const RUNNER = { left: 280, top: 272, width: 224, height: 40 } as const;
 const FLOWER = { left: 280, top: 330, side: 64 } as const;
-
-/** A plant is set down with its foot this far in the ground (`FOOT_IN_THE_GROUND` in plants.ts), so the sand is here in its model (m). */
-const SAND = 0.08;
 
 const MAT = {
   /**
@@ -106,7 +104,7 @@ function addStretch(
     const [across, down] = [at === 1 || at === 2 ? 1 : 0, at >= 2 ? 1 : 0];
     return [
       x + Math.cos(way) * reach,
-      SAND + Math.max(0.006, lies * (0.35 + 0.8 * lifts[at])),
+      GROUND_IN_A_MODEL + Math.max(0.006, lies * (0.35 + 0.8 * lifts[at])),
       z + Math.sin(way) * reach,
       (picture.left + 1 + across * (picture.side - 2)) / SIDE,
       1 - (picture.top + 1 + down * (picture.side - 2)) / SIDE,
@@ -124,7 +122,7 @@ function addStretch(
   }
   const middle: Corner = [
     x,
-    SAND + lies + MAT.swells,
+    GROUND_IN_A_MODEL + lies + MAT.swells,
     z,
     (picture.left + picture.side / 2) / SIDE,
     1 - (picture.top + picture.side / 2) / SIDE,
@@ -188,7 +186,7 @@ function addRunner(
     const half = MAT.runnerHalfWidth * mix(1, 0.6, along) * (isNear ? 1 : 1.6);
     const row = [-1, 0, 1].map((side): Corner => [
       x - Math.sin(way) * half * side,
-      SAND + 0.006 + (side === 0 ? half * 1.3 : 0) + (piece % 2) * 0.008,
+      GROUND_IN_A_MODEL + 0.006 + (side === 0 ? half * 1.3 : 0) + (piece % 2) * 0.008,
       z + Math.cos(way) * half * side,
       (RUNNER.left + 4 + along * (RUNNER.width - 8)) / SIDE,
       1 - (RUNNER.top + 4 + ((side + 1) / 2) * (RUNNER.height - 8)) / SIDE,
@@ -208,7 +206,13 @@ function addRunner(
     const sprig = sprigs[piece] / MAT.sprigAtAJoint;
     if (sprig < 1 && isDrawn) {
       for (const side of isNear ? [-1, 1] : [1]) {
-        addSprig(triangles, random, [x, SAND + 0.004, z], way + side * (0.5 + sprig), 0.95);
+        addSprig(
+          triangles,
+          random,
+          [x, GROUND_IN_A_MODEL + 0.004, z],
+          way + side * (0.5 + sprig),
+          0.95,
+        );
       }
     }
     if (piece === PIECES - 1 && roots) {
@@ -219,7 +223,7 @@ function addRunner(
     z += (Math.sin(way) * long) / PIECES;
   }
   // (and its growing tip)
-  if (isDrawn) addSprig(triangles, random, [x, SAND + 0.004, z], way, 0.8);
+  if (isDrawn) addSprig(triangles, random, [x, GROUND_IN_A_MODEL + 0.004, z], way, 0.8);
 }
 
 function addFlower(
@@ -227,7 +231,7 @@ function addFlower(
   random: Random,
   [x, z]: readonly [x: number, z: number],
 ): void {
-  const [half, high] = [0.011, SAND + 0.065 + 0.03 * random()];
+  const [half, high] = [0.011, GROUND_IN_A_MODEL + 0.065 + 0.03 * random()];
   const corner = (side: number, down: number): Corner => [
     x + half * side,
     high + half * 0.5 * down,
@@ -273,7 +277,7 @@ function matShape(createRandom: () => Random, isNear: boolean): Triangles {
   for (let which = 0; which < sprigs; which++) {
     const [x, z] = placeAt((2 * (which + random())) / sprigs - 1, (random() - 0.5) * 2.4);
     const size = isNear ? 1 : MAT.largerFromAfar;
-    addSprig(triangles, random, [x, SAND + 0.015, z], random() * FULL_TURN, size);
+    addSprig(triangles, random, [x, GROUND_IN_A_MODEL + 0.015, z], random() * FULL_TURN, size);
   }
   for (let which = 0; isNear && which < MAT.flowers; which++) {
     addFlower(triangles, random, placeAt(random() * 1.6 - 0.8, random() - 0.5));

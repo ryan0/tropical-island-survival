@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, mix, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import { palmsConfig } from './palms-config';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
 import type { PlantModel } from './plant-shape';
@@ -9,9 +10,6 @@ import type { PlantModel } from './plant-shape';
 // has no heartwood. It rots from the middle and leaves a shell of hard outer fibre, so that a
 // stump is hollow, and its rim is splinters as long as a finger or an arm. Everything here wears
 // the palms' bark, darkened, greyed and stained by its corners' colours.
-
-/** The ground's level in each model: every plant is planted with its origin so far under it (plants.ts). */
-const GROUND = 0.08;
 
 const BARK = {
   alongAMetre: 1 / palmsConfig.bark.metresAlong / palmsConfig.bark.timesAlong,
@@ -156,7 +154,7 @@ function addTrunk(triangles: Triangles, random: Random, trunk: Trunk): void {
         across[0] * c + over[0] * s,
         across[1] * c + over[1] * s + (lie === STANDING ? 0.2 : 0),
         across[2] * c + over[2] * s,
-        barkAt(turn, at[1] - GROUND, index / lastPlace),
+        barkAt(turn, at[1] - GROUND_IN_A_MODEL, index / lastPlace),
       ];
     });
   });
@@ -488,7 +486,7 @@ export function fallenTrunk(createRandom: () => Random): PlantModel {
     const triangles = createTriangles();
     const places = FALLEN_TRUNK.filter((_, index) => isNear || index % 2 === 0).map(
       ({ along, radius, aside, middle, lobes }): Place => ({
-        at: [along, GROUND + middle, aside],
+        at: [along, GROUND_IN_A_MODEL + middle, aside],
         radius,
         lobes,
       }),

@@ -1,6 +1,6 @@
 import { MeshLambertMaterial, RepeatWrapping, Texture } from 'three';
 import { meanBrightness } from '../bark-laying';
-import { FOOT_IN_THE_GROUND } from '../foot-in-the-ground';
+import { GROUND_IN_A_MODEL } from '../ground-in-a-model';
 import { palmsConfig } from '../palms-config';
 import type { KindDependencies, PlantKind } from '../plant-kind';
 import { plantsConfig } from '../plants-config';
@@ -26,7 +26,7 @@ export function deadPalmKinds(
   stumpsRoots.needsUpdate = true;
   const stumpsBark = wearingRootStubs(
     new MeshLambertMaterial({ map: palmBarkPicture, vertexColors: true }),
-    { ...rootStubs, picture: stumpsRoots, groundAt: FOOT_IN_THE_GROUND },
+    { ...rootStubs, picture: stumpsRoots, groundAt: GROUND_IN_A_MODEL },
     meanBrightness(palmBarkPicture.image as HTMLCanvasElement),
   );
   return [

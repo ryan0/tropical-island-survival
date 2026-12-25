@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry } from 'three';
 import type { PlantModel } from './plant-shape';
 import type { ScannedShape } from './scanned-shape';
 import type { Scan } from './scans';
-import { GROUND_IN_A_MODEL } from './things-on-the-ground';
+import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import { GRAIN } from './wood-grain';
 import { lengthOfSides } from '../../core/maths';
 

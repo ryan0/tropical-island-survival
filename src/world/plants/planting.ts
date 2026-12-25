@@ -9,7 +9,7 @@ import type { StandingRoom } from '../standing-room';
 import type { TouchingThing } from '../touch-shades/touch-shades';
 import type { Crown } from '../tree-cover-map';
 import type { FarShapes } from './far-shapes';
-import { FOOT_IN_THE_GROUND } from './foot-in-the-ground';
+import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import { CROWN_SHARE_OF_REACH, isOffGround, type Spot } from './growing-places';
 import { addTo, handOver, meshesOf, type KindMesh, type MeshesDrawnBy } from './kind-meshes';
 import { footprintOf, laidOnTheGround, type Footprint } from './laid-on-the-ground';
@@ -239,7 +239,7 @@ export function createPlanting(
       size * (tall[0] + random() * (tall[1] - tall[0])),
       size * (across[0] + random() * (across[1] - across[0])),
     );
-    position.set(x, height - FOOT_IN_THE_GROUND * size, z);
+    position.set(x, height - GROUND_IN_A_MODEL * size, z);
     if (config.liesAlongTheShore !== undefined) {
       tilt.y = alongTheShore(x, z, config.liesAlongTheShore, tilt.y / FULL_TURN);
     }
@@ -248,7 +248,7 @@ export function createPlanting(
       const lying = laidOnTheGround(lies, x, z, tilt.y, scale.x, scale.z, groundHeight);
       // (turned first, then tilted about its own length and breadth)
       tilt.set(lying.roll, tilt.y, lying.pitch, 'YZX');
-      position.y = lying.height - FOOT_IN_THE_GROUND * size;
+      position.y = lying.height - GROUND_IN_A_MODEL * size;
       isOnLevelGround = lying.groundCurvesBy <= plantsConfig.lyingThings.groundCurvesAtMost;
     }
     turn.setFromEuler(tilt);
@@ -284,7 +284,7 @@ export function createPlanting(
     touching.push({
       shape: model.full,
       matrix: new Matrix4().compose(position, turn, scale.clone().divideScalar(grown)),
-      groundAt: FOOT_IN_THE_GROUND * grown,
+      groundAt: GROUND_IN_A_MODEL * grown,
     });
   }
 

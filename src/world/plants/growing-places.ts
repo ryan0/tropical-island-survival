@@ -4,7 +4,7 @@ import type { SeaReach } from '../../sea/sea-reach';
 import type { Landmarks } from '../landmarks';
 import { crownsOver, type Crown } from '../tree-cover-map';
 import { worldConfig } from '../world-config';
-import { SUNK_AT_MOST } from './foot-in-the-ground';
+import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import { plantsConfig } from './plants-config';
 
 // Where a spot of ground lies among all that decides what grows there: the belts that follow the
@@ -47,6 +47,9 @@ export const inBelt = (metresIn: number, front: number, back: number, edge: numb
 export const hedgeBegins = ({ exposure }: Spot) => between(belts.hedgeBegins, exposure);
 export const hedgeEnds = (spot: Spot) =>
   hedgeBegins(spot) + between(belts.hedgeDeep, spot.exposure);
+
+/** The furthest a plant's foot is set into the ground (m): none is over twice its model's size. */
+const SUNK_AT_MOST = 2 * GROUND_IN_A_MODEL;
 
 export interface GrowingPlacesDependencies {
   landmarks: Landmarks;

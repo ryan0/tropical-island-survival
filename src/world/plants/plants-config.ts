@@ -107,11 +107,6 @@ const STICK_OF_DRIFTWOOD: PlantKindConfig = {
 
 export const plantsConfig = {
   /**
-   * What falls from a palm lies under it: the chance that a spot tried for a fallen frond, or for
-   * a nut, takes one, out in the open and under a palm's crown. And the share of the nuts that
-   * have lain long enough to weather grey.
-   */
-  /**
    * What a tree heliotrope's leaves' colour is multiplied by: a grey, silvered sage, where its
    * photograph's leaf, lit by the island's sun, was lime. (Its average measured as the
    * photographs' does; its lit leaves were yellower and brighter than any of theirs.)
@@ -125,6 +120,11 @@ export const plantsConfig = {
   /** A washed-up lump of coral's surface, as a rock's is drawn (rocks/rock-colour.glsl). */
   coralLumpSurface: { scale: 4, relief: 0.8, pit: 0.5, bare: 0.6, bleach: 0.45, barnacle: 0 },
 
+  /**
+   * What falls from a palm lies under it: the chance that a spot tried for a fallen frond, or for
+   * a nut, takes one, out in the open and under a palm's crown. And the share of the nuts that
+   * have lain long enough to weather grey.
+   */
   fallenFromPalms: {
     fronds: [0.04, 0.9],
     /**

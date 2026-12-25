@@ -6,9 +6,6 @@ import { addBallTriangles, createTriangles, type Corner } from './plant-triangle
 
 // Things lying on the ground under the trees, and things washed up on the beach.
 
-/** The ground's level in a model: every thing is planted with its origin so far under the ground (plants.ts). */
-export const GROUND_IN_A_MODEL = 0.08;
-
 // A fallen coconut in its husk, lying on its side: half as long again as it is thick, three-sided
 // with rounded ridges, fat at the end it hung by and drawn to a blunt point at the other; its husk's
 // fibres are the palm's bark, laid round it so that the bark's rings run from end to end. (As a
