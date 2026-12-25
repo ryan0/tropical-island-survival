@@ -9,7 +9,7 @@ import { bayCedarKind } from './kinds/bay-cedar';
 import { beachCreeperKinds } from './kinds/beach-creepers';
 import { beachSunflowerKind } from './kinds/beach-sunflower';
 import { broadleafTreeKind } from './kinds/broadleaf-tree';
-import { coconutKinds } from './kinds/coconuts';
+import { coconutKinds, nutsHusk } from './kinds/coconuts';
 import { coralLumpKind } from './kinds/coral-lump';
 import { deadPalmKinds } from './kinds/dead-palms';
 import { deadWoodKinds } from './kinds/dead-wood';
@@ -23,15 +23,18 @@ import { screwPineKind } from './kinds/screw-pine';
 import { seaPurslaneKind } from './kinds/sea-purslane';
 import { spiderLilyKind, spiderLilyLook } from './kinds/spider-lily';
 import { treeHeliotropeKind } from './kinds/tree-heliotrope';
+import { treeBark } from './looks/bark-look';
 import type { PlantPhotographs } from './photographs';
 import type { KindDependencies, PlantKind, PlantKindName } from './plant-kind';
 import { createPlantModels } from './plant-models';
 import { createPlanting, type PlantingDependencies } from './planting';
+import { looksConfig } from './looks/looks-config';
 import type { PlantScans } from './scans';
 
 // The island's plants other than the palms and the grass, and what lies on the ground under them.
 // Each kind has a file in kinds/: what it is drawn with, where it grows, and its colours. Its counts
-// and distances are in plants-config.ts. Here they are gathered, and planted one kind after another.
+// and distances are in plants-config.ts, and what its leaves and bark look like in
+// looks/looks-config.ts. Here they are gathered, and planted one kind after another.
 
 export interface PlantsDependencies extends PlantingDependencies {
   /** The leaves that are cut from photographs. */
@@ -104,23 +107,29 @@ const PLANTED_IN_ORDER = [
 
 /** Every kind, with what it is drawn with. (Where nothing else decides, three.js draws first what is made first.) */
 function createKinds(dependencies: KindDependencies, palmBarkPicture: Texture): PlantKind[] {
-  const kinds = [
-    ...naupakaKinds(dependencies),
-    treeHeliotropeKind(dependencies),
-    broadleafTreeKind(dependencies),
-    groveTreeKind(dependencies),
-    screwPineKind(dependencies),
+  const { photographs } = dependencies;
+  const { barks } = looksConfig;
+  const kinds = [...naupakaKinds(dependencies), treeHeliotropeKind(dependencies)];
+  // (the woodland's barks before any of its leaves)
+  const pisoniaBark = treeBark(photographs.pisoniaBark, barks.pisonia, dependencies);
+  const cordiaBark = treeBark(photographs.cordiaBark, barks.cordia, dependencies);
+  const pandanusBark = treeBark(photographs.pandanusBark, barks.pandanus, dependencies);
+  kinds.push(
+    screwPineKind(dependencies, pandanusBark),
+    broadleafTreeKind(dependencies, cordiaBark),
+    groveTreeKind(dependencies, pisoniaBark),
     ...beachCreeperKinds(dependencies),
     ...deadPalmKinds(dependencies, palmBarkPicture),
     beachSunflowerKind(dependencies),
     fallenLeafKind(dependencies),
-    ...deadWoodKinds(dependencies),
-  ];
+  );
+  const husk = nutsHusk(dependencies);
+  kinds.push(...deadWoodKinds(dependencies));
   // (a sprouted nut's leaves are drawn as the lily's are)
   const lily = spiderLilyLook(dependencies);
   kinds.push(
     spiderLilyKind(dependencies, lily),
-    ...coconutKinds(dependencies, lily),
+    ...coconutKinds(dependencies, husk, lily),
     fernKind(dependencies),
     arrowrootKind(dependencies),
     bayCedarKind(dependencies),

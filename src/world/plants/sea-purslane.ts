@@ -1,8 +1,9 @@
-import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, mix, type Triple } from '../../core/maths';
-import { createRandomStreams, type Random } from '../../core/random';
+import { within, type Random } from '../../core/random';
+import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
+import { FLOWER, RUNNER, SIDE, SPRIGS, STRETCHES } from './sea-purslane-picture';
 
 // Sea purslane (Sesuvium portulacastrum), which lies in mats on the sand just above the water: jointed
 // runners as thick as a pencil, red to orange and yellow, that root as they go, and small fleshy
@@ -11,22 +12,6 @@ import { createTriangles, type Corner, type Triangles } from './plant-triangles'
 // high, with its sprigs standing out of them and its runners going out over the bare sand; all of
 // it from photographs (pictures/sea-purslane.webp) but the runner's skin and the flower, which are
 // painted into the picture's empty quarter (`withItsRunnerAndFlower`).
-
-const SIDE = 512;
-/** Where things are in the picture (dots). */
-const STRETCHES = [
-  { left: 0, top: 0, side: 256 },
-  { left: 256, top: 0, side: 256 },
-] as const;
-const SPRIGS = [
-  { left: 0, top: 264, width: 128, height: 232 },
-  { left: 132, top: 264, width: 128, height: 232 },
-] as const;
-const RUNNER = { left: 280, top: 272, width: 224, height: 40 } as const;
-const FLOWER = { left: 280, top: 330, side: 64 } as const;
-
-/** A plant is set down with its foot this far in the ground (`FOOT_IN_THE_GROUND` in plants.ts), so the sand is here in its model (m). */
-const SAND = 0.08;
 
 const MAT = {
   /**
@@ -70,9 +55,6 @@ const MAT = {
   sprigsShade: [1.15, 1.75],
 } as const;
 
-const between = ([low, high]: readonly [number, number], random: Random) =>
-  mix(low, high, random());
-
 /** A place on the mat, so far along the line it is laid by (-1 to 1) and so far to its side (-1 to 1). */
 type PlaceOnTheMat = (along: number, aside: number) => readonly [x: number, z: number];
 
@@ -96,7 +78,7 @@ function addStretch(
   const half = across / 2;
   const turned = random() * FULL_TURN;
   const picture = STRETCHES[random() < 0.5 ? 0 : 1];
-  const lies = between(MAT.lies, random);
+  const lies = within(random, MAT.lies);
   const light = 0.9 + 0.2 * random();
   const lifts = [random(), random(), random(), random()];
   if (!isDrawn) return;
@@ -106,7 +88,7 @@ function addStretch(
     const [across, down] = [at === 1 || at === 2 ? 1 : 0, at >= 2 ? 1 : 0];
     return [
       x + Math.cos(way) * reach,
-      SAND + Math.max(0.006, lies * (0.35 + 0.8 * lifts[at])),
+      GROUND_IN_A_MODEL + Math.max(0.006, lies * (0.35 + 0.8 * lifts[at])),
       z + Math.sin(way) * reach,
       (picture.left + 1 + across * (picture.side - 2)) / SIDE,
       1 - (picture.top + 1 + down * (picture.side - 2)) / SIDE,
@@ -124,7 +106,7 @@ function addStretch(
   }
   const middle: Corner = [
     x,
-    SAND + lies + MAT.swells,
+    GROUND_IN_A_MODEL + lies + MAT.swells,
     z,
     (picture.left + picture.side / 2) / SIDE,
     1 - (picture.top + picture.side / 2) / SIDE,
@@ -145,12 +127,12 @@ function addSprig(
   size: number,
 ): void {
   const picture = SPRIGS[random() < 0.5 ? 0 : 1];
-  const tall = between(MAT.sprigIsTall, random) * size;
+  const tall = within(random, MAT.sprigIsTall) * size;
   const leans = random() * MAT.leansAtMost;
   const faces = random() * FULL_TURN;
   const isMirrored = random() < 0.5 ? -1 : 1;
   const half = (tall * picture.width) / picture.height / 2;
-  const shade = between(MAT.sprigsShade, random);
+  const shade = within(random, MAT.sprigsShade);
   const corner = (side: number, up: number): Corner => [
     foot[0] + Math.cos(way) * Math.sin(leans) * tall * up + Math.cos(faces) * half * side,
     foot[1] + Math.cos(leans) * tall * up,
@@ -177,7 +159,7 @@ function addRunner(
   isNear: boolean,
 ): void {
   let [way, x, z] = [goes, fromX, fromZ];
-  const long = between(MAT.runnerIsLong, random);
+  const long = within(random, MAT.runnerIsLong);
   const bends = (random() < 0.5 ? -1 : 1) * (0.7 + 1.2 * random());
   const PIECES = 5;
   const turns = Array.from({ length: PIECES }, random);
@@ -188,7 +170,7 @@ function addRunner(
     const half = MAT.runnerHalfWidth * mix(1, 0.6, along) * (isNear ? 1 : 1.6);
     const row = [-1, 0, 1].map((side): Corner => [
       x - Math.sin(way) * half * side,
-      SAND + 0.006 + (side === 0 ? half * 1.3 : 0) + (piece % 2) * 0.008,
+      GROUND_IN_A_MODEL + 0.006 + (side === 0 ? half * 1.3 : 0) + (piece % 2) * 0.008,
       z + Math.cos(way) * half * side,
       (RUNNER.left + 4 + along * (RUNNER.width - 8)) / SIDE,
       1 - (RUNNER.top + 4 + ((side + 1) / 2) * (RUNNER.height - 8)) / SIDE,
@@ -208,7 +190,13 @@ function addRunner(
     const sprig = sprigs[piece] / MAT.sprigAtAJoint;
     if (sprig < 1 && isDrawn) {
       for (const side of isNear ? [-1, 1] : [1]) {
-        addSprig(triangles, random, [x, SAND + 0.004, z], way + side * (0.5 + sprig), 0.95);
+        addSprig(
+          triangles,
+          random,
+          [x, GROUND_IN_A_MODEL + 0.004, z],
+          way + side * (0.5 + sprig),
+          0.95,
+        );
       }
     }
     if (piece === PIECES - 1 && roots) {
@@ -219,7 +207,7 @@ function addRunner(
     z += (Math.sin(way) * long) / PIECES;
   }
   // (and its growing tip)
-  if (isDrawn) addSprig(triangles, random, [x, SAND + 0.004, z], way, 0.8);
+  if (isDrawn) addSprig(triangles, random, [x, GROUND_IN_A_MODEL + 0.004, z], way, 0.8);
 }
 
 function addFlower(
@@ -227,7 +215,7 @@ function addFlower(
   random: Random,
   [x, z]: readonly [x: number, z: number],
 ): void {
-  const [half, high] = [0.011, SAND + 0.065 + 0.03 * random()];
+  const [half, high] = [0.011, GROUND_IN_A_MODEL + 0.065 + 0.03 * random()];
   const corner = (side: number, down: number): Corner => [
     x + half * side,
     high + half * 0.5 * down,
@@ -255,7 +243,7 @@ function matShape(createRandom: () => Random, isNear: boolean): Triangles {
         ? which / (stretchesFromAfar - 1)
         : (which - stretchesFromAfar + 0.5) / (stretches - stretchesFromAfar);
     const place = placeAt(along * 2 - 1 + (random() - 0.5) * 0.2, (random() - 0.5) * 2);
-    addStretch(triangles, random, place, between(MAT.stretchIsAcross, random), isDrawn, isNear);
+    addStretch(triangles, random, place, within(random, MAT.stretchIsAcross), isDrawn, isNear);
   }
   for (let which = 0; which < MAT.runners; which++) {
     // (one from each end, and the rest from its sides toward the ends)
@@ -273,7 +261,7 @@ function matShape(createRandom: () => Random, isNear: boolean): Triangles {
   for (let which = 0; which < sprigs; which++) {
     const [x, z] = placeAt((2 * (which + random())) / sprigs - 1, (random() - 0.5) * 2.4);
     const size = isNear ? 1 : MAT.largerFromAfar;
-    addSprig(triangles, random, [x, SAND + 0.015, z], random() * FULL_TURN, size);
+    addSprig(triangles, random, [x, GROUND_IN_A_MODEL + 0.015, z], random() * FULL_TURN, size);
   }
   for (let which = 0; isNear && which < MAT.flowers; which++) {
     addFlower(triangles, random, placeAt(random() * 1.6 - 0.8, random() - 0.5));
@@ -287,74 +275,4 @@ export function seaPurslane(createRandom: () => Random): PlantModel {
     full: matShape(createRandom, true).geometry(),
     simpler: matShape(createRandom, false).geometry(),
   };
-}
-
-const streams = createRandomStreams(905172634);
-
-/** The picture of its leaves, with a runner's skin and a flower painted in the picture's empty quarter. */
-export function withItsRunnerAndFlower(leaves: HTMLCanvasElement): HTMLCanvasElement {
-  const random = streams('runner and flower');
-  const { canvas, context } = createCanvas(
-    SIDE,
-    SIDE,
-    "a sea purslane's leaves, runner and flower",
-  );
-  context.drawImage(leaves, 0, 0, SIDE, SIDE);
-  quietTheStems(context);
-  const { left, top, width, height } = RUNNER;
-  // (red at the joints, orange and here and there yellow between them, and a pale shine along it)
-  const JOINTS = 7;
-  for (let joint = 0; joint < JOINTS; joint++) {
-    const from = left + (joint / JOINTS) * width;
-    const long = width / JOINTS;
-    const skin = context.createLinearGradient(from, 0, from + long, 0);
-    const yellowed = random() * 34;
-    skin.addColorStop(0, 'rgb(98,54,38)');
-    skin.addColorStop(0.18, `rgb(134,${72 + yellowed * 0.8},50)`);
-    skin.addColorStop(0.75, `rgb(138,${82 + yellowed * 0.8},56)`);
-    skin.addColorStop(1, 'rgb(100,56,40)');
-    context.fillStyle = skin;
-    context.fillRect(from, top, long + 1, height);
-    context.fillStyle = 'rgba(214,190,160,0.8)';
-    context.fillRect(from, top, 2, height);
-  }
-  context.fillStyle = 'rgba(255,226,186,0.28)';
-  context.fillRect(left, top + height * 0.4, width, height * 0.2);
-  context.fillStyle = 'rgba(60,20,14,0.35)';
-  context.fillRect(left, top, width, 6);
-  context.fillRect(left, top + height - 6, width, 6);
-  const middle = FLOWER.side / 2;
-  for (let petal = 0; petal < 5; petal++) {
-    context.save();
-    context.translate(FLOWER.left + middle, FLOWER.top + middle);
-    context.rotate((petal / 5) * FULL_TURN);
-    context.fillStyle = 'rgb(206,122,176)';
-    context.beginPath();
-    context.moveTo(0, -4);
-    context.quadraticCurveTo(middle * 0.62, -middle * 0.36, middle * 0.94, 0);
-    context.quadraticCurveTo(middle * 0.62, middle * 0.36, 0, 4);
-    context.fill();
-    context.restore();
-  }
-  context.fillStyle = 'rgb(232,196,206)';
-  context.beginPath();
-  context.arc(FLOWER.left + middle, FLOWER.top + middle, middle * 0.24, 0, FULL_TURN);
-  context.fill();
-  return canvas;
-}
-
-/** The photographed stems are lit by a noon sun: their orange, laid in shade, glowed. A third of it goes. */
-function quietTheStems(context: CanvasRenderingContext2D): void {
-  const LESS = 0.28;
-  const dots = context.getImageData(0, 0, SIDE, SIDE / 2);
-  const { data } = dots;
-  for (let at = 0; at < data.length; at += 4) {
-    const orange = Math.min(1, Math.max(0, (data[at] / Math.max(1, data[at + 1]) - 1.05) * 4));
-    if (orange === 0) continue;
-    const light = (data[at] * 0.3 + data[at + 1] * 0.6 + data[at + 2] * 0.1) * 0.94;
-    for (let part = 0; part < 3; part++) {
-      data[at + part] = mix(data[at + part], light, LESS * orange);
-    }
-  }
-  context.putImageData(dots, 0, 0);
 }

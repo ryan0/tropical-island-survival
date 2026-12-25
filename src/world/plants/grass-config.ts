@@ -7,11 +7,6 @@ export const TUFT_KINDS = ['turf', 'seedHeads', 'dune'] as const;
 
 export type TuftKind = (typeof TUFT_KINDS)[number];
 
-export interface RandomAmount {
-  least: number;
-  spread: number;
-}
-
 /**
  * A tuft's shape: upright cards crossed at its middle, each bearing a picture of the tuft. On
  * land the width and height are the measure its tussock of blades is built by, and its cards

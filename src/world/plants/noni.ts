@@ -1,6 +1,6 @@
 import { createCanvas } from '../../core/canvas';
-import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
-import { createRandomStreams, type Random } from '../../core/random';
+import { FULL_TURN, lengthOfSides, mix, type Triple, GOLDEN_ANGLE } from '../../core/maths';
+import { createRandomStreams, type Random, within } from '../../core/random';
 import { boughFrom } from './boughs';
 import type { PlantModel } from './plant-shape';
 import {
@@ -68,9 +68,6 @@ const NONI = {
   fruitShade: [1.6, 1.36, 1.95],
 } as const;
 
-const between = ([low, high]: readonly [number, number], random: Random) =>
-  mix(low, high, random());
-
 /** One leaf from its foot, going out that way. */
 function addLeaf(
   triangles: Triangles,
@@ -82,7 +79,7 @@ function addLeaf(
   light: number,
   isNear: boolean,
 ): void {
-  const bendsOver = between(NONI.bendsOver, random);
+  const bendsOver = within(random, NONI.bendsOver);
   const twist = (random() - 0.5) * 0.5;
   const isMirrored = random() < 0.5 ? -1 : 1;
   const [outX, outZ] = [Math.cos(way), Math.sin(way)];
@@ -219,7 +216,7 @@ function shrub(random: Random, isNear: boolean): Triangles {
     const out = NONI.forksOut * (0.6 + 0.7 * random());
     const fork: Triple = [
       Math.cos(round) * reach[0] * out,
-      between(NONI.forksHigh, random),
+      within(random, NONI.forksHigh),
       Math.sin(round) * reach[2] * out,
     ];
     const foot: Triple = [Math.cos(round) * 0.08, 0, Math.sin(round) * 0.08];
@@ -230,7 +227,7 @@ function shrub(random: Random, isNear: boolean): Triangles {
     // (spread evenly over the round, and then each a little out of its place)
     const up = mix(1, NONI.lowest, (which + 0.5 * random()) / NONI.branchEnds);
     const level = Math.sqrt(Math.max(0, 1 - up * up));
-    const round = which * 2.39996 + random() * 0.7;
+    const round = which * GOLDEN_ANGLE + random() * 0.7;
     const out = 1 - NONI.comesIn * random();
     const end: Triple = [
       middle[0] + Math.cos(round) * level * reach[0] * out,

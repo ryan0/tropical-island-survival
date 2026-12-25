@@ -1,9 +1,10 @@
+import type { MeshLambertMaterial } from 'three';
 import { FULL_TURN, mix, smoothstep } from '../../../core/maths';
 import { worldConfig } from '../../world-config';
-import { treeBark } from '../looks/bark-look';
 import { rosetteLook } from '../looks/rosette-look';
 import { createPisoniaSpray } from '../pisonia-leaves';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 const { rosettes } = plantsConfig;
@@ -16,22 +17,24 @@ const A_DEGREE = FULL_TURN / 360;
  * Pisonia, the tall pale-trunked trees of the grove. They stand crown to crown, the smaller at its
  * edge.
  */
-export function groveTreeKind(dependencies: KindDependencies): PlantKind {
+export function groveTreeKind(
+  dependencies: KindDependencies,
+  bark: MeshLambertMaterial,
+): PlantKind {
   const { models, photographs } = dependencies;
   // (its roof is far overhead: none of its sprays is drawn leaf by leaf. It is looked at from
   // underneath, where its leaves glow with the light that comes through the ones above.)
   const { look } = rosetteLook(
     {
       leaf: photographs.pisoniaLeaf,
-      tone: plantsConfig.tones.pisoniaLeaf,
+      tone: looksConfig.tones.pisoniaLeaf,
       createShape: createPisoniaSpray,
       atMost: 0,
       through: rosettes.through,
-      lightInItsShade: plantsConfig.lightInARoofsShade,
+      lightInItsShade: looksConfig.lightInARoofsShade,
     },
     dependencies,
   );
-  const bark = treeBark(photographs.pisoniaBark, plantsConfig.barks.pisonia, dependencies);
   return {
     name: 'groveTree',
     crownKind: 'tree',

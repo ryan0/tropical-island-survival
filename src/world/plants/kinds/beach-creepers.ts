@@ -1,6 +1,8 @@
-import { between, hedgeBegins, hedgeEnds, inBelt } from '../growing-places';
+import { between } from '../../../core/maths';
+import { hedgeBegins, hedgeEnds, inBelt } from '../growing-places';
 import { leafyLookFrom } from '../looks/leafy-look';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 // The mats that lie on the sand: beach morning glory, and the beach pea.
@@ -12,13 +14,13 @@ export function beachCreeperKinds(dependencies: KindDependencies): PlantKind[] {
   const { fewerFarFromHome } = dependencies.places;
   const creeper = leafyLookFrom(
     photographs.beachCreeper,
-    plantsConfig.tones.beachCreeper,
+    looksConfig.tones.beachCreeper,
     dependencies,
     {
-      blueOfGreen: plantsConfig.blueOfGreen.beachCreeper,
+      blueOfGreen: looksConfig.blueOfGreen.beachCreeper,
     },
   );
-  const pea = leafyLookFrom(photographs.beachPea, plantsConfig.tones.beachPea, dependencies);
+  const pea = leafyLookFrom(photographs.beachPea, looksConfig.tones.beachPea, dependencies);
   return [
     // The creepers: a mat of them out over the back of the ocean beach, further out and wider
     // the harder the sea beats; a thread of them behind the lagoon's; a few under the scrub.

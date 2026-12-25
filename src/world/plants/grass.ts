@@ -10,7 +10,7 @@ import {
   type MeshLambertMaterial,
 } from 'three';
 import { FULL_TURN } from '../../core/maths';
-import type { Random } from '../../core/random';
+import { type Random, amount } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { NearInstances } from '../near-instances';
 import type { SeaReach } from '../../sea/sea-reach';
@@ -21,14 +21,10 @@ import type { IsInRock } from '../rocks/rocks';
 import { bladesInItsColours } from './grass-blades';
 import { grassConfig, TUFT_KINDS, type TuftKind } from './grass-config';
 import { drawTussockOnCards, roomOfTussock } from './grass-pictures';
-import { drawAmount, placeTufts, type Tuft } from './grass-placement';
-import {
-  cardDirections,
-  createSwayingBlades,
-  createSwayingMaterial,
-  createTussock,
-  createTussocksCards,
-} from './grass-shapes';
+import { placeTufts, type Tuft } from './grass-placement';
+import { cardDirections, createTussocksCards } from './grass-cards';
+import { createSwayingBlades, createSwayingMaterial } from './grass-in-the-wind';
+import { createTussock } from './grass-tussock';
 
 // Grass: short turf, taller grass with seed heads and dune grass, all on land (what grows in the
 // lagoon is world/sea-plants'). Every tuft is a few crossed cards bearing a picture of its kind,
@@ -96,7 +92,7 @@ function addTufts(
   for (const tuft of tufts) {
     const { x, z, size, colour } = tuft;
     const turn = random() * FULL_TURN;
-    const height = size * drawAmount(random, heightShare);
+    const height = size * amount(random, heightShare);
     // None inside a rock. (One there has drawn its numbers all the same, so that the others
     // stand as they did; it was once kept at no size, a matrix of noughts, for which three.js's
     // shader divides by nought in turning the normal.)

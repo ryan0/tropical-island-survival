@@ -1,9 +1,10 @@
+import type { MeshLambertMaterial } from 'three';
 import { mix, smoothstep } from '../../../core/maths';
 import { createCordiaSpray } from '../cordia-leaves';
 import { hedgeEnds } from '../growing-places';
-import { treeBark } from '../looks/bark-look';
 import { rosetteLook } from '../looks/rosette-look';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 const { rosettes } = plantsConfig;
@@ -11,22 +12,24 @@ const { rosettes } = plantsConfig;
 /**
  * Cordia: small spreading trees at the edge of the woodland and round home, in the islet's middle.
  */
-export function broadleafTreeKind(dependencies: KindDependencies): PlantKind {
+export function broadleafTreeKind(
+  dependencies: KindDependencies,
+  bark: MeshLambertMaterial,
+): PlantKind {
   const { models, photographs, landmarks, isletZones } = dependencies;
   const { look, asLeaves } = rosetteLook(
     {
       leaf: photographs.cordiaLeaf,
-      tone: plantsConfig.tones.cordiaLeaf,
+      tone: looksConfig.tones.cordiaLeaf,
       createShape: createCordiaSpray,
       atMost: rosettes.atMostOfATree,
       through: rosettes.through,
       opens: plantsConfig.closeUpOpensOnATree,
       // (a dense crown, looked up into from under it)
-      lightInItsShade: plantsConfig.lightInARoofsShade,
+      lightInItsShade: looksConfig.lightInARoofsShade,
     },
     dependencies,
   );
-  const bark = treeBark(photographs.cordiaBark, plantsConfig.barks.cordia, dependencies);
   return {
     name: 'broadleafTree',
     crownKind: 'tree',
@@ -36,7 +39,7 @@ export function broadleafTreeKind(dependencies: KindDependencies): PlantKind {
         model: models.broadleafTree,
         ...look,
         sprigAsLeaves: asLeaves,
-        tint: plantsConfig.cordiaLeavesTint,
+        tint: looksConfig.cordiaLeavesTint,
         larger: {
           model: models.broadleafTreeOld,
           fromSize: plantsConfig.broadleafTreeIsOldFromSize,

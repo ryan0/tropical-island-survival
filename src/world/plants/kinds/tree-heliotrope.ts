@@ -1,9 +1,10 @@
-import { mix, smoothstep } from '../../../core/maths';
-import { between, hedgeBegins, hedgeEnds, inBelt } from '../growing-places';
+import { mix, smoothstep, between } from '../../../core/maths';
+import { hedgeBegins, hedgeEnds, inBelt } from '../growing-places';
 import { asAHeliotropesLeaf, createHeliotropeRosette } from '../heliotrope-leaves';
 import { treeBark } from '../looks/bark-look';
 import { rosetteLook } from '../looks/rosette-look';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 const { belts, rosettes } = plantsConfig;
@@ -19,19 +20,19 @@ export function treeHeliotropeKind(dependencies: KindDependencies): PlantKind {
   const { look, asLeaves } = rosetteLook(
     {
       leaf: photographs.heliotropeLeaf,
-      tone: plantsConfig.tones.heliotropeLeaf,
+      tone: looksConfig.tones.heliotropeLeaf,
       createShape: createHeliotropeRosette,
       // (its photograph's blotches are the light through one leaf, and not its veins)
       veinsDeepened: 0.15,
       prepare: asAHeliotropesLeaf,
-      lightInItsShade: plantsConfig.lightInAHeliotropesShade,
+      lightInItsShade: looksConfig.lightInAHeliotropesShade,
       atMost: rosettes.atMostOfATree,
       through: rosettes.throughAFeltedLeaf,
       opens: plantsConfig.closeUpOpensOnATree,
     },
     dependencies,
   );
-  const bark = treeBark(photographs.heliotropeBark, plantsConfig.barks.heliotrope, dependencies);
+  const bark = treeBark(photographs.heliotropeBark, looksConfig.barks.heliotrope, dependencies);
   return {
     name: 'treeHeliotrope',
     crownKind: 'tree',
@@ -40,7 +41,7 @@ export function treeHeliotropeKind(dependencies: KindDependencies): PlantKind {
         model: models.treeHeliotrope,
         ...look,
         sprigAsLeaves: asLeaves,
-        tint: plantsConfig.heliotropeLeavesTint,
+        tint: looksConfig.heliotropeLeavesTint,
       },
       { model: models.treeHeliotropeWood, material: bark, isWood: true },
     ],

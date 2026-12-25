@@ -1,11 +1,14 @@
+import { between } from '../../../core/maths';
 import { DoubleSide, MeshLambertMaterial } from 'three';
-import { between, hedgeEnds, inBelt } from '../growing-places';
-import { lightLeavesFromBothSides, neverBlackInShade, skyOnItsLeaves } from '../leaf-light';
-import { treeBark } from '../looks/bark-look';
+import { hedgeEnds, inBelt } from '../growing-places';
+import { lightLeavesFromBothSides, neverBlackInShade } from '../leaf-light';
+import { skyOnItsLeaves } from '../leaf-shine';
 import { plantPicture } from '../looks/plant-picture';
-import { asPandanusLeaves, bearingFruitOnSome } from '../pandanus';
+import { asPandanusLeaves } from '../pandanus-leaf-picture';
+import { bearingFruitOnSome } from '../pandanus-fruit';
 import { tonedPicture } from '../photographs';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 import { stirredByTheWind } from '../wind-in-plants';
 
@@ -19,14 +22,17 @@ const inPandanusGrove = (x: number, z: number) =>
  * Pandanus, in groves of a few trees: among the small trees behind the hedge, and at the lagoon's
  * edge.
  */
-export function screwPineKind(dependencies: KindDependencies): PlantKind {
+export function screwPineKind(
+  dependencies: KindDependencies,
+  bark: MeshLambertMaterial,
+): PlantKind {
   const { models, photographs, uniforms, maxAnisotropy } = dependencies;
   const { fewerFarFromHome } = dependencies.places;
   // The pandanus's leaves, the dead ones under its heads and its fruit read one picture, laid
   // again and again along a leaf.
   const leafPicture = plantPicture(
     asPandanusLeaves(
-      tonedPicture(photographs.pandanusLeaf, 512, 256, plantsConfig.tones.pandanusLeaf),
+      tonedPicture(photographs.pandanusLeaf, 512, 256, looksConfig.tones.pandanusLeaf),
     ),
     maxAnisotropy,
     'along',
@@ -43,16 +49,15 @@ export function screwPineKind(dependencies: KindDependencies): PlantKind {
             }),
             plantsConfig.pandanus.through,
           ),
-          plantsConfig.leastLightOnALeaf.pale,
+          looksConfig.leastLightOnALeaf.pale,
         ),
-        plantsConfig.skyOnALeaf.inTheOpen,
+        looksConfig.skyOnALeaf.inTheOpen,
       ),
       plantsConfig.pandanus.bearFruit,
     ),
     uniforms,
     'leaves on their twigs',
   );
-  const bark = treeBark(photographs.pandanusBark, plantsConfig.barks.pandanus, dependencies);
   return {
     name: 'screwPine',
     crownKind: 'tree',

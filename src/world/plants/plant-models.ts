@@ -2,27 +2,19 @@ import type { BufferGeometry } from 'three';
 import { randomFrom } from '../../core/random';
 import { beachCreeper, beachPea } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
-import { beachShrub, beachSunflower, scrubBush, youngBeachShrub } from './leafy-plants';
+import { beachShrub, youngBeachShrub } from './naupaka-bush';
+import { beachSunflower } from './beach-sunflower';
+import { scrubBush } from './scrub-bush';
 import {
   broadleafTree,
   broadleafTreeOld,
   broadleafTreeOldWood,
   broadleafTreeWood,
-  groveTree,
-  groveTreeOld,
-  groveTreeOldWood,
-  groveTreeWood,
-  treeHeliotrope,
-  treeHeliotropeWood,
-} from './rosette-trees';
-import {
-  pandanusLeaves,
-  pandanusOldLeaves,
-  pandanusOldRoots,
-  pandanusOldWood,
-  pandanusRoots,
-  pandanusWood,
-} from './pandanus';
+} from './cordia-tree';
+import { groveTree, groveTreeOld, groveTreeOldWood, groveTreeWood } from './pisonia-tree';
+import { treeHeliotrope, treeHeliotropeWood } from './heliotrope-tree';
+import { pandanusLeaves, pandanusOldLeaves } from './pandanus-leaves';
+import { pandanusOldRoots, pandanusOldWood, pandanusRoots, pandanusWood } from './pandanus-wood';
 import { noni } from './noni';
 import type { PlantModel } from './plant-shape';
 import { arrowroot } from './arrowroot';

@@ -5,6 +5,7 @@ import { rosetteLook } from '../looks/rosette-look';
 import { asANaupakasLeaf, createNaupakaRosette } from '../naupaka-leaves';
 import type { KindDependencies, PlantKind } from '../plant-kind';
 import { TALL_HEDGE_GROWN } from '../plant-models';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 // Naupaka, a rounded mound of glossy paddle leaves: the hedge along the back of the beach, its
@@ -19,7 +20,7 @@ export function naupakaKinds(dependencies: KindDependencies): PlantKind[] {
   const { look, lookInTheOpen, asLeaves } = rosetteLook(
     {
       leaf: photographs.naupakaLeaf,
-      tone: plantsConfig.tones.naupakaLeaf,
+      tone: looksConfig.tones.naupakaLeaf,
       createShape: createNaupakaRosette,
       prepare: asANaupakasLeaf,
       gloss: rosettes.gloss,
@@ -78,7 +79,7 @@ export function naupakaKinds(dependencies: KindDependencies): PlantKind[] {
     // lagoon fringe's: a hedge spreads by them, and its edge thins out through them. (Without
     // them it ended "abruptly... a hard leafy skirt" on bare sand, "potted bushes on swept
     // sand". Kept to the bushes' feet, none a step out on the open sand, and all of one even
-    // green, they lost five blind pairs of five with their light: leafy-plants.ts.)
+    // green, they lost five blind pairs of five with their light: naupaka-bush.ts.)
     {
       name: 'youngBeachShrub',
       crownKind: 'shrub',

@@ -1,4 +1,4 @@
-import type { MeshLambertMaterial, Texture } from 'three';
+import { RepeatWrapping, Texture, type MeshLambertMaterial } from 'three';
 import { changeShader } from '../../core/changed-shaders';
 import type { Rgb } from '../../core/maths';
 
@@ -6,7 +6,7 @@ import type { Rgb } from '../../core/maths';
  * A palm's foot is a band of root stubs: its roots break out of the bole by the hundred in its
  * last hand's breadth above the sand, and the bark ends over them in a ragged edge. Ours had
  * bark to the ground and met it on "one clean, continuous, hard outline" (every judge of the
- * trees' feet, 8 December 2026), "such a clear line with the ground" (Ryan, the same day).
+ * trees' feet, 8 December 2026), "such a clear line with the ground" (the same day).
  *
  * The stubs are a picture's, from a photograph of a real foot, and the trunk's own shape is as
  * it was: where the bark gives way to them is decided dot by dot, by how far over the ground
@@ -38,6 +38,15 @@ export interface RootStubs {
 }
 
 const OVER_THE_GROUND = 'vOverTheGround';
+
+/** The stubs' photograph, laid again and again round a trunk and up it. */
+export function rootStubsPicture(photograph: HTMLImageElement): Texture {
+  const picture = new Texture(photograph);
+  picture.wrapS = RepeatWrapping;
+  picture.wrapT = RepeatWrapping;
+  picture.needsUpdate = true;
+  return picture;
+}
 
 /**
  * Has a trunk's material draw its foot so. `barksMean` is its bark picture's mean lightness,

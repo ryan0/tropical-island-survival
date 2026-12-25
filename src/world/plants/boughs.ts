@@ -7,7 +7,7 @@ import { lengthOfSides, type Triple } from '../../core/maths';
 // each: its bough's way and how far it is from that bough's joint; and where it lies from the end
 // of the twig it hangs on. (Every corner was moved by waves that ran through space, a couple of
 // metres from crest to crest, wood and leaves alike: a metre of a bough was bent by up to eight
-// centimetres and stretched by up to seventeen, "resemble rubber", Ryan, 25 December 2026.)
+// centimetres and stretched by up to seventeen, "resemble rubber", 25 December 2026.)
 
 /** What turns as one piece about a joint: a limb with all it bears, or a shrub's stem with its head of leaves. */
 export interface Bough {

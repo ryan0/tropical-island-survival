@@ -1,4 +1,4 @@
-import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, type Triple, GOLDEN_ANGLE } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { BARK_IS_AT, shootInThePicture, SHOOTS } from './bay-cedar-picture';
 import { boughFrom } from './boughs';
@@ -51,7 +51,7 @@ function addShoot(triangles: Triangles, random: Random, which: number, isNear: b
   // (all its numbers are drawn whether or not it is, so that both shapes are the one bush)
   let place = random();
   const heap = BUSH.heaps.find(({ share }) => (place -= share) < 0) ?? BUSH.heaps[0];
-  const round = which * 2.39996 + random() * 0.8;
+  const round = which * GOLDEN_ANGLE + random() * 0.8;
   const up = mix(BUSH.lowest, 1, random() ** 0.85);
   const out = Math.sqrt(Math.max(0, 1 - up * up));
   const way: Triple = [Math.cos(round) * out, up, Math.sin(round) * out];

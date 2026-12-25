@@ -7,13 +7,13 @@ import {
   lightLeavesFromBothSides,
   neverBlackInShade,
   petalsKeepTheirOwnColour,
-  shiningAsWaxDoes,
-  skyOnItsLeaves,
-  type Gloss,
 } from '../leaf-light';
-import { readsPlainPatch, ROSETTE_SHAPES, withPlainPatch } from '../leaf-rosettes';
+import { shiningAsWaxDoes, skyOnItsLeaves, type Gloss } from '../leaf-shine';
+import { readsPlainPatch, withPlainPatch } from '../plain-patch';
+import { ROSETTE_SHAPES } from '../leaf-rosettes';
 import { tonedPicture, withItsVeinsDeepened } from '../photographs';
 import type { KindDependencies, LeafyLook, PlantPart } from '../plant-kind';
+import { looksConfig } from './looks-config';
 import { plantsConfig } from '../plants-config';
 import { drawSprigPictures } from '../rosette-pictures';
 import { stirredByTheWind } from '../wind-in-plants';
@@ -84,7 +84,7 @@ export function rosetteLook(
         ),
         (at) => readsPlainPatch(leafPicture, at),
       ),
-      plantsConfig.leastLightOnALeaf.ofABush,
+      looksConfig.leastLightOnALeaf.ofABush,
     ),
     skyOver(lightInItsShade),
   );
@@ -92,7 +92,7 @@ export function rosetteLook(
   const lit =
     lightInItsShade === 0
       ? litFromBothSides
-      : inShadeOfLeaves(litFromBothSides, lightInItsShade, plantsConfig.sunComesRoundALeafInACrown);
+      : inShadeOfLeaves(litFromBothSides, lightInItsShade, looksConfig.sunComesRoundALeafInACrown);
   const laidOpen = shapes.map((_, which) => createShape(which, true));
   // How far the pools of its leaves reach (near-instances.ts): the leaves grow by it, and a
   // shrub's cups sink under them by it, over the same steps. (A tree's shapes open from

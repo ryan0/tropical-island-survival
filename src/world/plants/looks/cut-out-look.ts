@@ -1,7 +1,8 @@
 import { DoubleSide, MeshDepthMaterial, MeshLambertMaterial, RGBADepthPacking } from 'three';
-import { lightLeavesFromBothSides, neverBlackInShade, skyOnItsLeaves } from '../leaf-light';
+import { lightLeavesFromBothSides, neverBlackInShade } from '../leaf-light';
+import { skyOnItsLeaves } from '../leaf-shine';
 import type { KindDependencies, PlantPart } from '../plant-kind';
-import { plantsConfig } from '../plants-config';
+import { looksConfig } from './looks-config';
 import { EDGE_OF, smoothEdged } from '../smooth-edges';
 import { stirredByTheWind, type Stirs } from '../wind-in-plants';
 import { cutOutPicture, LEAF_CUTOFF } from './plant-picture';
@@ -31,7 +32,7 @@ export function cutOutLook(
           ),
           leastLight,
         ),
-        plantsConfig.skyOnALeaf.inTheOpen,
+        looksConfig.skyOnALeaf.inTheOpen,
       ),
       uniforms,
       stirs,

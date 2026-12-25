@@ -1,7 +1,9 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
-import type { Random } from '../../core/random';
+import { type Random, type Range, within } from '../../core/random';
+import { unit, wayFrom } from '../../core/triples';
 import { IN_THE_PICTURE } from './dead-wood-picture';
+import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
 
@@ -10,9 +12,6 @@ import { createTriangles, type Corner, type Triangles } from './plant-triangles'
 // each fork ends in a spray of twigs, which is a picture's (dead-wood-picture.ts): what a dead
 // bush is from ten paces is the grey haze of them. (Built to its last twig of three-sided wood,
 // it was fourteen hundred triangles and still "a row of antlers".)
-
-/** The ground's level in the model: every plant is planted with its origin so far under it (plants.ts). */
-const GROUND = 0.08;
 
 const BUSH = {
   stems: 5,
@@ -43,17 +42,9 @@ const BUSH = {
   twigs: 1.2,
 } as const;
 
-type Range = readonly [number, number];
-const within = (random: Random, [low, high]: Range): number => low + (high - low) * random();
-
-function unit(x: number, y: number, z: number): Triple {
-  const length = lengthOfSides(x, y, z) || 1;
-  return [x / length, y / length, z / length];
-}
-
 /** Two ways square to a way and to each other, the first of them level. */
 function squareTo(way: Triple): [level: Triple, up: Triple] {
-  const level = way[1] > 0.999 ? ([1, 0, 0] as Triple) : unit(way[2], 0, -way[0]);
+  const level = way[1] > 0.999 ? ([1, 0, 0] as Triple) : unit([way[2], 0, -way[0]]);
   return [
     level,
     [
@@ -80,14 +71,14 @@ function addWood(
   points.forEach((point, index) => {
     const before = points[Math.max(0, index - 1)];
     const after = points[Math.min(last, index + 1)];
-    const way = unit(after[0] - before[0], after[1] - before[1], after[2] - before[2]);
+    const way = unit(wayFrom(before, after));
     const [level, up] = squareTo(way);
     along +=
       index === 0
         ? 0
         : lengthOfSides(point[0] - before[0], point[1] - before[1], point[2] - before[2]);
     const radius = mix(from, to, index / last);
-    const nearTheSand = Math.min(1, Math.max(0, (point[1] - GROUND) / 0.22));
+    const nearTheSand = Math.min(1, Math.max(0, (point[1] - GROUND_IN_A_MODEL) / 0.22));
     const ring = Array.from({ length: sides + 1 }, (_, side): Corner => {
       const turn = (side / sides) * FULL_TURN;
       const [c, s] = [Math.cos(turn), Math.sin(turn)];
@@ -144,10 +135,10 @@ function addSpray(
       (axis) => foot[axis] + aside[axis] * side * size * 0.5 + way[axis] * height * size,
     ) as [number, number, number];
     // (lit as what it stands for, a cloud of twigs, which has light from above and from all round)
-    const faces = unit(at[0] * 0.5, 0.9, at[2] * 0.5);
+    const faces = unit([at[0] * 0.5, 0.9, at[2] * 0.5]);
     return [
       at[0],
-      Math.max(GROUND * 0.6, at[1]),
+      Math.max(GROUND_IN_A_MODEL * 0.6, at[1]),
       at[2],
       side < 0 ? left : right,
       mix(cell.foot, cell.top, height),
@@ -176,7 +167,7 @@ function bushOf(random: Random, isNear: boolean): BufferGeometry {
     ];
     const to: Triple = [
       from[0] + way[0] * long,
-      Math.max(GROUND + 0.05, from[1] + way[1] * long),
+      Math.max(GROUND_IN_A_MODEL + 0.05, from[1] + way[1] * long),
       from[2] + way[2] * long,
     ];
     const turned = random() * FULL_TURN;
@@ -215,7 +206,7 @@ function bushOf(random: Random, isNear: boolean): BufferGeometry {
       );
       grow(
         to,
-        unit(out[0], out[1] + 0.16, out[2]),
+        unit([out[0], out[1] + 0.16, out[2]]),
         length * BUSH.shorter * (0.75 + 0.5 * random()),
         radius * BUSH.thinner,
         fork + 1,
@@ -227,7 +218,7 @@ function bushOf(random: Random, isNear: boolean): BufferGeometry {
     const round = ((stem + 0.7 * random()) / BUSH.stems) * FULL_TURN;
     const leans = within(random, BUSH.stemLeans);
     grow(
-      [Math.cos(round) * 0.07, GROUND - 0.05, Math.sin(round) * 0.07],
+      [Math.cos(round) * 0.07, GROUND_IN_A_MODEL - 0.05, Math.sin(round) * 0.07],
       [Math.sin(leans) * Math.cos(round), Math.cos(leans), Math.sin(leans) * Math.sin(round)],
       within(random, BUSH.stemLength),
       within(random, BUSH.stemRadius),

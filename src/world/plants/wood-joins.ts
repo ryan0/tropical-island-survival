@@ -1,4 +1,5 @@
 import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../../core/maths';
+import { dot } from '../../core/triples';
 
 // Where a limb leaves its trunk, two tubes of wood go through each other: the line they meet in
 // was a crease, each side lit its own way ("creased, overlapping facets: straight folds where
@@ -61,8 +62,6 @@ interface Near {
   bark: BarkPlace;
 }
 
-const dot = (a: Triple, b: Triple) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
 function nearestOf(lengths: readonly Length[], at: Triple): Near {
   let nearest: Near = { away: Infinity, radius: 1, faces: [0, 1, 0], bark: [0, 0] };
   for (const { from, to, fromRadius, toRadius, isItsRunsFirst, bark } of lengths) {
@@ -83,7 +82,7 @@ function nearestOf(lengths: readonly Length[], at: Triple): Near {
     const away = off - radius + (isBefore ? -gone * long : 0);
     if (away >= nearest.away && !isBefore) continue;
     const faces: Triple = [x / off, y / off, z / off];
-    // (round it as plant-shape.ts lays a ring's corners: from `across`, towards across x along)
+    // (round it as plant-stems.ts lays a ring's corners: from `across`, towards across x along)
     const [ax, ay, az] = bark.across;
     const aside =
       (faces[0] * (ay * along[2] - az * along[1]) +
@@ -201,5 +200,4 @@ export function createWoodJoins() {
   };
 }
 
-export type WoodJoins = ReturnType<typeof createWoodJoins>;
 export type JoinedRun = Run;

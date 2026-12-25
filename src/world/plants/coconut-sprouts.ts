@@ -1,9 +1,10 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, mix, type Triple } from '../../core/maths';
+import { FULL_TURN, mix, type Triple, between } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
-import { addStrapStem, createLeafRandom, IN_THE_PICTURE as LILYS_PICTURE } from './spider-lily';
+import { addStrapStem, createLeafRandom } from './strap-leaves';
+import { IN_THE_PICTURE as LILYS_PICTURE } from './spider-lily-picture';
 import { coconut, coconutFromAfar } from './things-on-the-ground';
 
 // A coconut that has sprouted where it fell (docs/ISLET.md, "the stages of the coconut"): the
@@ -59,8 +60,6 @@ const SPROUT = {
 } as const;
 /** The nut's model is this long from its middle to its stalk's end (things-on-the-ground.ts). */
 const NUTS_HALF_LENGTH = 0.95;
-
-const between = ([from, to]: readonly [number, number], share: number) => mix(from, to, share);
 
 /** One colour turned into another by `share`, and made so many times as bright. */
 function blendOf(from: Triple, to: Triple, share: number, light: number): Triple {

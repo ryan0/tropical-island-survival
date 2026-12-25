@@ -82,7 +82,7 @@ const RATHER_UPRIGHT = 1.5;
  *
  * (The cards first bore scanned tufts of another grass: walking up to one, "a full, pale, fuzzy
  * mound" shrank away at five paces and "a flat, darker, sparse starburst" stood in its place;
- * "the transitions on the grass are far too obvious and jarring", Ryan, 8 December 2026. Then
+ * "the transitions on the grass are far too obvious and jarring", 8 December 2026. Then
  * each bore the whole tussock as seen from one side: a tuft of three was drawn three times over
  * and a fifth darker than its blades, two of its cards showing blades that stood nowhere near.
  * And with upright cards alone, the blades that lie out were lines to an eye that looks down:

@@ -1,10 +1,10 @@
-import { lengthOfSides, mix, smoothstep } from '../../core/maths';
+import { lengthOfSides, smoothstep, between } from '../../core/maths';
 import type { Range } from '../../core/random';
 import type { SeaReach } from '../../sea/sea-reach';
 import type { Landmarks } from '../landmarks';
 import { crownsOver, type Crown } from '../tree-cover-map';
 import { worldConfig } from '../world-config';
-import { SUNK_AT_MOST } from './foot-in-the-ground';
+import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import { plantsConfig } from './plants-config';
 
 // Where a spot of ground lies among all that decides what grows there: the belts that follow the
@@ -36,10 +36,9 @@ export const isOffGround = (height: number, [lowest, highest]: Range) =>
 /** Whether ground of this height is where the last high tides left what they carried. */
 export const isOnTheTidesLine = (height: number) => !isOffGround(height, worldConfig.tidesLine);
 
-// The belts, as so many metres behind the back of a beach (plants-config.ts, `belts`).
+// The belts, as so many metres behind the back of a beach: in the lee, and where the sea beats
+// hardest (plants-config.ts, `belts`).
 const { belts } = plantsConfig;
-export const between = ([inTheLee, mostExposed]: Range, exposure: number) =>
-  mix(inTheLee, mostExposed, exposure);
 /** How much of a belt from `front` to `back` a spot so far in lies in, 0 to 1, its edges soft over `edge`. */
 export const inBelt = (metresIn: number, front: number, back: number, edge: number) =>
   smoothstep(front - edge, front + edge, metresIn) *
@@ -47,6 +46,9 @@ export const inBelt = (metresIn: number, front: number, back: number, edge: numb
 export const hedgeBegins = ({ exposure }: Spot) => between(belts.hedgeBegins, exposure);
 export const hedgeEnds = (spot: Spot) =>
   hedgeBegins(spot) + between(belts.hedgeDeep, spot.exposure);
+
+/** The furthest a plant's foot is set into the ground (m): none is over twice its model's size. */
+const SUNK_AT_MOST = 2 * GROUND_IN_A_MODEL;
 
 export interface GrowingPlacesDependencies {
   landmarks: Landmarks;
