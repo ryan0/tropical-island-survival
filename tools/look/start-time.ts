@@ -1,14 +1,14 @@
 // What the page does between being opened and showing the island: the longest wait a player has.
 //
-//   node tools/look/start-time.ts [--page <index.html>] [--against <index.html>] [--runs 3] [--slower 4] [--top 25]
+//   node tools/look/start-time.ts [--page <index.html>] [--against "<index.html>, …"] [--runs 3] [--slower 4] [--top 25]
 //     [--calls "hgt, gardenMounds"] [--on-the-card] [--keep start.cpuprofile]
 //
-// It says, of the middle one of so many openings: the processor's time the page's
-// program takes until the island stands (the processor's, so that other work on the machine hardly tells); when
-// the first thing and the first frame were on the screen; the longest the page stood still at a stretch; which system took how much, as main.ts builds them;
-// and the functions that took most of it. --calls says how often a function is asked, which is the same at every run. --keep writes
-// the whole profile, for the browser's own tools to show. --against opens
-// another build in turns with the first, and says the processor's time of each and no more.
+// It says, of the middle one of so many openings: the processor's time the page's program takes until the island
+// stands (which other work on the machine lengthens less than it does the clock's); when the first thing and the
+// first frame were on the screen; the longest the page stood still at a stretch; which system took how much, as
+// main.ts builds them; and the functions that took most of it. --calls says how often a function is asked, which
+// is the same at every run. --keep writes the whole profile, for the browser's own tools to show. --against opens
+// other builds in turns with the first, and says no more than how long each took.
 //
 // What it cannot say is a phone's time: --slower has Chrome slow the program down, and the phone's own
 // is on its screen in the measuring page (tools/phone). By software (unless --on-the-card) the picture is a
@@ -202,27 +202,37 @@ async function countCalls(names: readonly string[]): Promise<void> {
 }
 
 async function compare(files: readonly string[]): Promise<void> {
-  const times = files.map((): number[] => []);
+  const openings = files.map((): Opening[] => []);
   for (let i = 0; i < Number(values.runs); i++) {
-    for (const [which, file] of files.entries()) times[which].push((await open(file)).processor);
+    for (const [which, file] of files.entries()) openings[which].push(await open(file));
   }
+  const fromTheLeast = (times: readonly number[]) =>
+    [...times]
+      .sort((a, b) => a - b)
+      .map(seconds)
+      .join(', ');
   for (const [which, file] of files.entries()) {
-    const inOrder = times[which].sort((a, b) => a - b).map((time) => (time / 1000).toFixed(2));
-    console.log(`${file}: the least ${inOrder[0]} s (${inOrder.join(', ')})`);
+    console.log(file);
+    const worked = openings[which].map(({ processor }) => processor);
+    console.log(`  the processor worked, from the least: ${fromTheLeast(worked)} s`);
+    if (!isOnTheCard) continue;
+    const there = openings[which].map(({ moments }) => moments.firstFrame);
+    console.log(`  the island on the screen at: ${fromTheLeast(there)} s`);
   }
 }
+
+const seconds = (milliseconds: number) => (milliseconds / 1000).toFixed(2);
 
 if (values.calls !== undefined) {
   await countCalls(listFrom(values.calls));
 } else if (values.against !== undefined) {
-  await compare([values.page, values.against]);
+  await compare([values.page, ...listFrom(values.against)]);
 } else {
   const openings: Opening[] = [];
   for (let i = 0; i < Number(values.runs); i++) openings.push(await open(values.page));
   const inOrder = openings.sort((a, b) => a.processor - b.processor);
   const middle = inOrder[Math.floor(inOrder.length / 2)];
   const { moments, processor, profile } = middle;
-  const seconds = (milliseconds: number) => (milliseconds / 1000).toFixed(2);
   console.log(
     `the processor worked ${seconds(processor)} s (each run: ${inOrder.map((each) => seconds(each.processor)).join(', ')})`,
   );
