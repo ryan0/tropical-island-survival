@@ -11,7 +11,7 @@ import {
 import { lengthOfSides } from '../core/maths';
 import { ballsAbout, ballsOfOneSize, NUMBERS_IN_A_BALL, type Blown } from './balls-about';
 import { asGoes, DISSOLVES_OVER, GOES_ATTRIBUTE, materialWhilePartGone } from './dissolving';
-import { sendFirst, showFirst } from './instances';
+import { copyInstances, sendFirst, showFirst } from './instances';
 import { drawnInTurn } from './nearest-first';
 import type { ViewToSpare } from './view-to-spare';
 
@@ -118,19 +118,6 @@ const FARTHER = 2;
 
 const goneAt = (from: number, distance: number) =>
   Math.min(1, Math.max(0, 1 + (distance - from) / DISSOLVES_OVER));
-
-/** Copies so many instances' numbers, `each` of them for one, from one list's place into another's. */
-function copy(
-  from: Float32Array,
-  first: number,
-  count: number,
-  into: Float32Array,
-  at: number,
-  each: number,
-): void {
-  const shift = (first - at) * each;
-  for (let i = at * each; i < (at + count) * each; i++) into[i] = from[i + shift];
-}
 
 /** Draws some of a finished mesh's instances plant by plant. Its meshes are added to `parent`. */
 export function gatherInstances(
@@ -247,7 +234,7 @@ export function gatherInstances(
     if (held === 0) mesh.renderOrder = drawnInTurn(distances[plant]);
     const first = firstOf[plant];
     const own = firstOf[plant + 1] - first;
-    copy(
+    copyInstances(
       matrices,
       first,
       own,
@@ -256,7 +243,7 @@ export function gatherInstances(
       NUMBERS_IN_A_MATRIX,
     );
     if (colours !== null && mesh.instanceColor !== null) {
-      copy(colours, first, own, mesh.instanceColor.array as Float32Array, held, 3);
+      copyInstances(colours, first, own, mesh.instanceColor.array as Float32Array, held, 3);
     }
     if (goes !== null) {
       (goes.array as Float32Array).fill(asGoes(gone, takesWhatIsLeft), held, held + own);

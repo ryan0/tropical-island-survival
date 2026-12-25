@@ -15,6 +15,7 @@ import { changeShader } from '../../core/changed-shaders';
 import { FULL_TURN, lengthOfSides } from '../../core/maths';
 import { staysOnLand } from '../../sea/sea-layers';
 import { comingInFromAfar, DISSOLVES_OVER, SHOWN_BEYOND_ATTRIBUTE } from '../dissolving';
+import { copyInstances, sendFirst, showFirst } from '../instances';
 import { drawnInTurn } from '../nearest-first';
 import { withCornersShared } from '../shared-corners';
 import type { ViewToSpare } from '../view-to-spare';
@@ -192,14 +193,17 @@ function createMounds(plants: readonly FarPlant[], material: MeshLambertMaterial
     mesh.setMatrixAt(which, placed.compose(place, turned, size));
     mesh.setColorAt(which, plant.colour);
   });
-  const colours = mesh.instanceColor as InstancedBufferAttribute;
-  const allMatrices = Float32Array.from(mesh.instanceMatrix.array);
-  const allColours = Float32Array.from(colours.array);
+  const coloursHeld = mesh.instanceColor as InstancedBufferAttribute;
+  const matrices = mesh.instanceMatrix.array as Float32Array;
+  const colours = coloursHeld.array as Float32Array;
+  const allMatrices = matrices.slice();
+  const allColours = colours.slice();
   const reaches = plants.map(({ from, to, reach }) =>
     lengthOfSides(reach * (1 + UNEVEN.out), (to - from) / 2),
   );
-  const held = [mesh.instanceMatrix, colours, shownBeyond];
-  for (const attribute of held) attribute.setUsage(DynamicDrawUsage);
+  for (const attribute of [mesh.instanceMatrix, coloursHeld, shownBeyond]) {
+    attribute.setUsage(DynamicDrawUsage);
+  }
   // (its instances are wherever the eye looks: three.js cannot know its bounds)
   mesh.frustumCulled = false;
   mesh.name = 'plants from afar';
@@ -220,30 +224,16 @@ function createMounds(plants: readonly FarPlant[], material: MeshLambertMaterial
         if (distance < plant.shownBeyond - DISSOLVES_OVER - PICKED_AGAIN_AFTER) return;
         if (!view.maySee(plant.x, (plant.from + plant.to) / 2, plant.z, reaches[which])) return;
         nearest = Math.min(nearest, distance);
-        copyNumbers(allMatrices, which, mesh.instanceMatrix.array, count, NUMBERS_IN_A_MATRIX);
-        copyNumbers(allColours, which, colours.array, count, 3);
+        copyInstances(allMatrices, which, 1, matrices, count, NUMBERS_IN_A_MATRIX);
+        copyInstances(allColours, which, 1, colours, count, 3);
         shownBeyond.setX(count, plant.shownBeyond);
         count++;
       });
-      mesh.count = count;
-      mesh.visible = count > 0;
       mesh.renderOrder = drawnInTurn(nearest);
-      for (const attribute of held) {
-        attribute.updateRange.count = count * attribute.itemSize;
-        attribute.needsUpdate = true;
-      }
+      showFirst(mesh, count);
+      if (count > 0) sendFirst(shownBeyond, count);
     },
   };
-}
-
-function copyNumbers(
-  from: ArrayLike<number>,
-  which: number,
-  into: ArrayLike<number>,
-  at: number,
-  each: number,
-): void {
-  for (let i = 0; i < each; i++) (into as number[])[at * each + i] = from[which * each + i];
 }
 
 export function createFarShapes(): FarShapes {

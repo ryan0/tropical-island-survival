@@ -54,6 +54,22 @@ export function showFirst(mesh: InstancedMesh, count: number): void {
   if (mesh.instanceColor !== null) sendFirst(mesh.instanceColor, count);
 }
 
+/**
+ * Copies so many instances' numbers, `each` of them for one, from one list's place into another's. (One by one: a
+ * part of a typed list, to be copied at once, is an object made anew each time, and this is asked in every frame.)
+ */
+export function copyInstances(
+  from: Float32Array,
+  first: number,
+  count: number,
+  into: Float32Array,
+  at: number,
+  each: number,
+): void {
+  const shift = (first - at) * each;
+  for (let i = at * each; i < (at + count) * each; i++) into[i] = from[i + shift];
+}
+
 export type PlaceInstance = (
   mesh: InstancedMesh,
   index: number,

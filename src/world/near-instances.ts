@@ -9,7 +9,7 @@ import {
   type Scene,
 } from 'three';
 import type { InstanceCells, InstanceKind } from './instance-cells';
-import { sendFirst, showFirst } from './instances';
+import { copyInstances, sendFirst, showFirst } from './instances';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
 import { letShapeGoOnceSent } from '../core/let-go-once-sent';
@@ -235,10 +235,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       const instance = parts === null ? nearest[i] : Math.floor(nearest[i] / PARTS_AT_MOST);
       const from = instance * NUMBERS_IN_A_MATRIX;
       if (parts === null) {
-        heldMatrices.set(
-          matrices.subarray(from, from + NUMBERS_IN_A_MATRIX),
-          i * NUMBERS_IN_A_MATRIX,
-        );
+        copyInstances(matrices, instance, 1, heldMatrices, i, NUMBERS_IN_A_MATRIX);
       } else {
         // The shape's up along the way the part faces, at the part's size: then where the
         // instance puts it.
@@ -272,7 +269,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
         }
       }
       if (colours !== null && heldColours !== null) {
-        heldColours.set(colours.subarray(instance * 3, instance * 3 + 3), i * 3);
+        copyInstances(colours, instance, 1, heldColours, i, 3);
       }
     }
     pool.held = found;
