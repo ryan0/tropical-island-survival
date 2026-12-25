@@ -195,6 +195,7 @@ uniform sampler2D uFoam;    // the foam lying on the sea (foam-picture.ts)
 #include "foam-in-this-light"
 #include "white-water-light"
 #include "../shaders/shared/wake-shape"
+#include "../shaders/shared/on-the-screen"
 
 // The picture of what is under the sea, read at its own dots, whatever softer copies of itself it keeps. (A
 // reading that takes its copy from how its place changes across the screen may not be made inside a branch,
@@ -1535,7 +1536,7 @@ vec4 waveInTheMirror(vec3 mirrored, vec2 outwards) {
 }
 #endif
 
-void main() {
+void colourTheWater() {
   // (Where the breaker's strip ends and the sea's own mesh takes over.)
   #ifdef WATER_IS_BREAKER
   if (!isOnOneCrest(vStrip)) discard;
@@ -3145,4 +3146,9 @@ void main() {
   #endif
   gl_FragColor = vec4(colour, opacity);
   #endif
+}
+
+void main() {
+  colourTheWater();
+  gl_FragColor.rgb = onTheScreen(gl_FragColor.rgb);
 }

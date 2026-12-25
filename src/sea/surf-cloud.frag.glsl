@@ -16,6 +16,7 @@ varying float vHeightsUp;
 #include "foam-in-this-light"
 #include "white-water-light"
 #include "../shaders/shared/noise"
+#include "../shaders/shared/on-the-screen"
 
 // The picture holds so many puffs side by side (surf-cloud.vert.glsl).
 const float PUFFS_IN_PICTURE = 8.0;
@@ -99,6 +100,6 @@ void main() {
   float lit = dot(vec4(puff.gba, 1.0 - MIDDLE_DARKER * puff.r), vLitFrom) + GRAIN * (specks - 0.5) + CLOTS * clots + FOOT_DROPS_LIT * atFoot;
   // (With the sun behind the wave its thin top edge has the light through it, and is all that shines.)
   float throughEdge = (1.0 - covers) * smoothstep(SHINES_THROUGH_AT.x, SHINES_THROUGH_AT.y, vHeightsUp);
-  gl_FragColor = vec4(foamInThisLight(uDaylight, uNight)
-    * whiteWaterLight(lit, max(vHeightsUp, 0.0) + vPuff.z, vSunBehind * (1.0 - throughEdge)), alpha);
+  gl_FragColor = vec4(onTheScreen(foamInThisLight(uDaylight, uNight)
+    * whiteWaterLight(lit, max(vHeightsUp, 0.0) + vPuff.z, vSunBehind * (1.0 - throughEdge))), alpha);
 }

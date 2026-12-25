@@ -82,15 +82,20 @@ varying float vReach;    // half the card's width (dots)
       );
     shader.fragmentShader =
       varyings +
-      shader.fragmentShader.replace(
-        COLOUR_IS_KNOWN,
-        `${COLOUR_IS_KNOWN}
+      shader.fragmentShader
+        .replace(
+          COLOUR_IS_KNOWN,
+          `${COLOUR_IS_KNOWN}
   float fromMiddle = 2.0 * vReach * length(gl_PointCoord - 0.5);
   float inHeart = fromMiddle / vHeart.x;
   float inGlare = max(1.0 - fromMiddle / vGlare.x, 0.0);
   diffuseColor.rgb *= ${glslVec3(...config.light.heartsColour)} * vHeart.y * exp(-0.5 * inHeart * inHeart)
     + ${glslVec3(...config.light.glaresColour)} * vGlare.y * inGlare * inGlare;`,
-      );
+        )
+        .replace(
+          '#include <fog_fragment>',
+          'gl_FragColor.rgb = addedOnTheScreen( gl_FragColor.rgb );',
+        );
   };
   return material;
 }

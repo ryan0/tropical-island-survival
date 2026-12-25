@@ -17,6 +17,8 @@ varying float vStrength;
 varying vec3 vAxis;
 varying float vOwn;
 
+#include "../shaders/shared/on-the-screen"
+
 void main() {
   // Across: soft to nothing at the edges, with a few brighter threads in it, each shaft's its own.
   float fromMiddle = 1.0 - vAcross * vAcross;
@@ -42,5 +44,5 @@ void main() {
 
   float shown = vStrength * body * threads * comingIn * fadingDown * nearAndFar * lookingAtSun * throughIt
     * uShaftBrightness;
-  gl_FragColor = vec4(uSunColour * TINT, shown);
+  gl_FragColor = vec4(addedOnTheScreen(uSunColour * TINT), shown);
 }

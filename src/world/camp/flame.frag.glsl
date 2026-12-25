@@ -5,6 +5,7 @@ uniform float uTime;
 varying vec2 vUv;
 
 #include "../../shaders/shared/noise"
+#include "../../shaders/shared/on-the-screen"
 
 const vec3 FLAME_RED = vec3(0.85, 0.12, 0.02);
 const vec3 FLAME_ORANGE = vec3(1.0, 0.55, 0.10);
@@ -37,5 +38,5 @@ void main() {
   // Red where it is thin, orange where it is thick, pale yellow at the core
   vec3 colour = mix(FLAME_RED, FLAME_ORANGE, smoothstep(0.1, 0.9, opacity));
   colour = mix(colour, FLAME_CORE, core);
-  gl_FragColor = vec4(colour * opacity * FLAME_BRIGHTNESS, opacity);
+  gl_FragColor = vec4(addedOnTheScreen(colour * opacity * FLAME_BRIGHTNESS), opacity);
 }

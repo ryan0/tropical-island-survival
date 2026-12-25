@@ -10,6 +10,7 @@ varying float vLight;
 varying vec2 vFromEye;
 
 #include "../shaders/shared/through-water"
+#include "../shaders/shared/on-the-screen"
 
 void main() {
   float distanceFromCentre = length(gl_PointCoord - 0.5);
@@ -19,5 +20,5 @@ void main() {
   if (alpha < 0.004) discard;
 
   vec3 lit = mix(uUnderWaterColour, uPlumeColour, vLight);
-  gl_FragColor = vec4(seenThroughWater(lit, uUnderWaterColour, vFromEye.x, vFromEye.y), alpha);
+  gl_FragColor = vec4(onTheScreen(seenThroughWater(lit, uUnderWaterColour, vFromEye.x, vFromEye.y)), alpha);
 }

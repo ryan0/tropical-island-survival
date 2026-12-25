@@ -1,4 +1,5 @@
 import { ShaderChunk, ShaderLib } from 'three';
+import onTheScreen from '../shaders/shared/on-the-screen.glsl';
 import depthInSeaPicture from '../shaders/shared/depth-in-sea-picture.glsl';
 import raisedThroughSurface from '../shaders/shared/raised-through-surface.glsl';
 import throughWater from '../shaders/shared/through-water.glsl';
@@ -15,6 +16,9 @@ import throughWater from '../shaders/shared/through-water.glsl';
 // no fog in air does. (Another kind of fog would say it more plainly, but three.js compiles every
 // shader again when the kind of fog changes: a long stumble on a phone at every dive.) Under
 // water the fog's colour is the water's colour looking level, and where it ends means nothing.
+//
+// And it is the last thing any of them does, so it ends with what is done to all that goes onto the screen
+// (shaders/shared/on-the-screen.glsl).
 //
 // The same place in every material does two things more, while the picture of what is under the
 // sea is drawn for the sea's surface to read (under-water-picture.ts). Into that picture each
@@ -79,10 +83,13 @@ const SEEN_THROUGH_WATER = `
 			float metresOfWater = length( vPlaceFromEye.xyz );
 			gl_FragColor.rgb = seenThroughWater( gl_FragColor.rgb, fogColor, metresOfWater,
 				vPlaceFromEye.w / max( metresOfWater, 1e-3 ) );
+			gl_FragColor.rgb = onTheScreen( gl_FragColor.rgb );
 		} else {
 			gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, fogDepth ) );
 			if ( intoSeaPicture.y > 0.5 ) {
 				gl_FragColor.a = depthAsHeld( - ( vPlaceFromEye.w + intoSeaPicture.x ) );
+			} else {
+				gl_FragColor.rgb = onTheScreen( gl_FragColor.rgb );
 			}
 		}
 	#else
@@ -133,7 +140,7 @@ export function useWaterAsFog(): IntoSeaPicture {
     '\n#ifdef USE_FOG\n\tvarying vec4 vPlaceFromEye;\n\tvarying vec3 vMovedInPicture;\n\tuniform vec4 intoSeaPicture;\n#endif\n';
   ShaderChunk.fog_pars_vertex += `${declarations}${raisedThroughSurface}\n`;
   ShaderChunk.fog_vertex += PLACE_FROM_EYE;
-  ShaderChunk.fog_pars_fragment += `${declarations}${throughWater}\n${depthInSeaPicture}\n`;
+  ShaderChunk.fog_pars_fragment += `${declarations}${throughWater}\n${depthInSeaPicture}\n${onTheScreen}\n`;
   ShaderChunk.fog_fragment = SEEN_THROUGH_WATER;
   // (every kind of material three.js has: each takes its uniforms from its own list of them)
   for (const kind of Object.values(ShaderLib)) {
