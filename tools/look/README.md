@@ -130,9 +130,9 @@ HEAD`, with `node_modules` linked into it) in which three things are changed and
 3. `index.html`: the canvas's `filter` taken out, and `#glare` given `display: none`. They
    change the colours the measure reads.
 4. The ground shows, dot by dot, another point than the one its triangle has for it
-   (`terrain-colour.glsl`, "Where this point is"), and that is the point to colour it by: in
+   (`ground-colour/point-shown.glsl`), and that is the point to colour it by: in
    `terrain-declarations.glsl`, `#define SHOWS_ANOTHER_PLACE` and `vec2 placeShownInstead = vec2(0.0);`; in
-   `terrain-colour.glsl`, `placeShownInstead = xz;` straight after `xz` is set; and in the first edit,
+   `point-shown.glsl`, `placeShownInstead = xz;` straight after `xz` is set; and in the first edit,
    `placeShown = placeShownInstead;` under `#ifdef SHOWS_ANOTHER_PLACE` before the colour is written.
 
 With `--truth`, `wade.ts` also records, for spots of every tenth frame, the point of the floor that the law

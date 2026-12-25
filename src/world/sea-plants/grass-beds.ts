@@ -95,7 +95,7 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
     return inDepth * (1 - onRock) * clear;
   }
 
-  // (terrain-colour.glsl's lines for turtle grass, but for the finest fray of its edge)
+  // (ground-colour/grass-bed.glsl's lines, but for the finest fray of its edge)
   function leaves(x: number, z: number, least: number): number {
     const stretches = noise(x * 0.37 + 14, z * 0.37 + 14) - 0.5;
     const clumps = noise(x * 1.1 + 77, z * 1.1 + 77) - 0.5;

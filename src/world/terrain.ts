@@ -324,7 +324,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     shader.fragmentShader =
       canMeasureAcrossPixel +
       (tileLayers !== null ? '#define GROUND_TILES_LAYERED\n' : '') +
-      declarations +
+      `${declarations}\n` +
       withColouring(
         shader.fragmentShader.replace('#include <shadowmask_pars_fragment>', () =>
           shadowWhereShown(),

@@ -674,7 +674,7 @@ the git tag `build-78`.
 98. **A bed of turtle grass is one function, and its leaves stand where the ground shows it** (23 December 2026;
     `grass-beds.ts`). How thick a bed is goes into the reef map's alpha below its middle (above it, the coral's tone). The
     map's dots are 0.6 m across, and a bed drawn straight from them had ruled sides: both the ground and the leaves read it
-    astray by the noise. *Those lines stand twice*, in `terrain-colour.glsl` and in `grass-beds.ts`: change them together.
+    astray by the noise. *Those lines stand twice*, in `ground-colour/grass-bed.glsl` and in `grass-beds.ts`: change them together.
 99. **A tree across the water is made of its own leaves** (23 December 2026; `fromAfar` in `leaf-masses.ts`). From 62 m a
     crown is pairs of its own sprigs at nearly life size, where it was blotches; it costs less than what it replaces,
     because a trunk that far has five sides. Balls in place of the crown's inner shell, and sprigs drawn larger, were tried
