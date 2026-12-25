@@ -21,7 +21,7 @@ if (vStrip > stripsOverlap) discard;
 #endif
 // (Both meshes reach metres up the beach, under the sand, which is drawn after them and covers them. To an eye on the
 // beach that is half the screen: all of it was coloured, and not a dot of it seen. They are given the colour the screen
-// is cleared to, for main.ts says where a thread of that can show, and are not left out by "discard": water.vert.glsl
+// is cleared to, for core/onto-the-screen.ts says where a thread of that can show, and are not left out by "discard": water.vert.glsl
 // says what that costs, at LEFT_OUT_FROM. But a shader that leaves out dots in any case leaves out these: from high up
 // the card tells depths apart only to a hand or two, and the mesh showed through the dry sand in specks.)
 #ifdef WATER_STANDS_STEEP

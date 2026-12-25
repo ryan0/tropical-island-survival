@@ -1,4 +1,4 @@
-import { Color, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { createAudio } from './audio/audio';
 import { createAutomaticQuality } from './core/automatic-quality';
 import { createClock } from './core/clock';
@@ -10,7 +10,6 @@ import {
   FLYING_KEYS,
   FRAME_COST_HEADING,
   frameCostSwitches,
-  shadersBuiltSoFar,
   shadowCostsInTurn,
   waterPartsInTurn,
   waterStagesInTurn,
@@ -22,12 +21,7 @@ import {
   WATER_STAGES_HEADING,
   waterStageSwitches,
 } from './core/debug-tools';
-import { createFrameMeter } from './core/frame-meter';
-import {
-  createFrameRecording,
-  recordingLeftUnfinished,
-  type FrameRecorded,
-} from './core/frame-recording';
+import { recordingLeftUnfinished } from './core/frame-recording';
 import { keepWarnings } from './core/kept-warnings';
 import { letPicturesGoOnceSent } from './core/let-go-once-sent';
 import { reopenWhenContextIsLost } from './core/lost-context';
@@ -38,7 +32,9 @@ import { createSharedUniforms, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
 import { pixelsPerMetreAtAMetre } from './core/maths';
+import { createFrameWatch } from './core/frame-watch';
 import { createMoment } from './core/moment';
+import { createScreen } from './core/onto-the-screen';
 import { createStage } from './core/stage';
 import { createTestHooks } from './core/test-hooks';
 import { createView } from './core/view';
@@ -54,7 +50,6 @@ import { createUnderWater } from './sea/under-water';
 import { createWake } from './sea/wake';
 import { createUnderWaterPicture } from './sea/under-water-picture';
 import { createSea } from './sea/sea';
-import { waterConfig } from './sea/water-config';
 import { frontPoint } from './sea/breaker-shapes';
 import { waveShaderSource } from './sea/sea-defines';
 import { createSeaInView } from './sea/sea-in-view';
@@ -441,8 +436,14 @@ const quality = createAutomaticQuality(
   lights.skyLamp,
   testHooks.isAutomaticQualityOff,
 );
-const frameMeter = createFrameMeter();
 const frameRateLabel = createFrameRateLabel(document.body);
+const frameWatch = createFrameWatch({
+  renderer,
+  camera,
+  waves,
+  lights,
+  rateLabel: frameRateLabel,
+});
 const soundButton = pageElement('snd');
 watchSoundButton(soundButton, audio.toggle);
 const menu = createSceneMenu(document.body, {
@@ -458,7 +459,6 @@ const menu = createSceneMenu(document.body, {
 // (what the button `look into the shadows` last found: core/shadows-report.ts)
 let shadowsFound = '';
 // (and what `record the frames` last found: core/frame-recording.ts)
-const frameRecording = createFrameRecording();
 const endedUnder = recordingLeftUnfinished();
 let framesFound: string[] =
   endedUnder === null
@@ -497,7 +497,7 @@ const debugPanel = createDebugPanel(
   () => [
     ...framesFound,
     ...describeBuild(renderer, build, water, quality, sea.seaFloor, breaker),
-    describeSpeed(renderer, frameMeter),
+    describeSpeed(renderer, frameWatch.meter),
     describeEye(camera.position, island),
     FLYING_KEYS,
     ...(shadowsFound === '' ? [] : [shadowsFound]),
@@ -519,13 +519,13 @@ const debugPanel = createDebugPanel(
         {
           label: 'record the frames',
           run() {
-            frameRecording.begin(shutPanelUntilFramesAreFound());
+            frameWatch.recording.begin(shutPanelUntilFramesAreFound());
           },
         },
         {
           label: 'record who holds the frame, in turn',
           run() {
-            frameRecording.beginUnderEach(
+            frameWatch.recording.beginUnderEach(
               whoHoldsTheFrameInTurn(renderer),
               shutPanelUntilFramesAreFound(),
             );
@@ -534,7 +534,7 @@ const debugPanel = createDebugPanel(
         {
           label: "record the shadows' costs in turn",
           run() {
-            frameRecording.beginUnderEach(
+            frameWatch.recording.beginUnderEach(
               shadowCostsInTurn(renderer, {
                 scene,
                 terrain,
@@ -548,7 +548,7 @@ const debugPanel = createDebugPanel(
         {
           label: "record the water's stages in turn",
           run() {
-            frameRecording.beginUnderEach(
+            frameWatch.recording.beginUnderEach(
               waterStagesInTurn(water),
               withMoreDots(shutPanelUntilFramesAreFound()),
             );
@@ -557,7 +557,7 @@ const debugPanel = createDebugPanel(
         {
           label: "record the water's parts in turn",
           run() {
-            frameRecording.beginUnderEach(
+            frameWatch.recording.beginUnderEach(
               waterPartsInTurn(water, breaker, sea.foamPicture, clouds),
               withMoreDots(shutPanelUntilFramesAreFound()),
             );
@@ -645,27 +645,12 @@ const seaForTheEye = createSeaForTheEye({
     isletZones.behindOceanBeach(x, z) > 0 && isletZones.behindLagoonBeach(x, z) > 0,
   isWakeSeenAt: (sinceStart) => wake.isSeenAt(sinceStart),
 });
-const eyeLooks = new Vector3();
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
 const shapesChosenFrom = new Vector3();
-const frameRecorded: FrameRecorded = {
-  realSeconds: 0,
-  programSeconds: 0,
-  timesShadowsDrawn: 0,
-  seaAtEye: 0,
-  breakingAtEye: 0,
-  isEyeUnderWater: false,
-  draws: 0,
-  triangles: 0,
-  shadersBuilt: 0,
-  eye: camera.position,
-  look: eyeLooks,
-};
-const clearedTo = new Color();
+const screen = createScreen(renderer, scene, camera, uniforms.uSkyHorizon);
 const clock = createClock(moment, uniforms.uTime);
 
 function frame(now: number): void {
-  const begunAt = performance.now();
   clock.tick(now, testHooks.isClockStopped());
   const { sinceStart, realSeconds, dt, isClockStopped } = moment;
 
@@ -729,34 +714,8 @@ function frame(now: number): void {
   // work it out again at each: `scene.autoUpdate`, below).
   scene.updateMatrixWorld();
   underWaterPicture.update(moment, seaInView, seaForTheEye.behindLand);
-  // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
-  // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a
-  // dark thread on the sea for one frame. Between the sky's colour and the sea's it is not seen.
-  clearedTo.copy(uniforms.uSkyHorizon.value).multiplyScalar(waterConfig.clearedToOfHorizon);
-  renderer.setClearColor(clearedTo, 1);
-  // (whatever picture was drawn into last)
-  renderer.setRenderTarget(null);
-  renderer.render(scene, camera);
-  const programSeconds = (performance.now() - begunAt) / 1000;
-  frameMeter.update(realSeconds, programSeconds);
-  frameRateLabel.update(frameMeter.framesPerSecond);
-  if (frameRecording.isUnderWay) {
-    frameRecorded.realSeconds = realSeconds;
-    frameRecorded.programSeconds = programSeconds;
-    frameRecorded.timesShadowsDrawn = lights.timesShadowsDrawn;
-    frameRecorded.seaAtEye = waves.heightAt(camera.position.x, camera.position.z, moment.time);
-    // (the wave model says what is breaking at the spot it was last asked the height of)
-    frameRecorded.breakingAtEye = Math.max(
-      waves.spot.bore,
-      waves.spot.fallingLip,
-      waves.spot.landingLip,
-    );
-    frameRecorded.isEyeUnderWater = moment.isCameraUnderWater;
-    frameRecorded.draws = renderer.info.render.calls;
-    frameRecorded.triangles = renderer.info.render.triangles;
-    frameRecorded.shadersBuilt = shadersBuiltSoFar(renderer);
-    frameRecording.record(frameRecorded);
-  }
+  screen.draw();
+  frameWatch.update(moment);
   requestAnimationFrame(frame);
 }
 sortScene();

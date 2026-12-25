@@ -7,6 +7,8 @@ import type { LightOfDay, SkyLightUniforms } from '../sky/sky-light';
  * allocate nothing.)
  */
 export interface Moment {
+  /** When the program began on the frame, by `performance.now()`. */
+  begunAt: number;
   /** Seconds since the island was built. */
   sinceStart: number;
   /** Seconds by the clock the waves run by: the same, but that it stands still while a test takes its pictures. */
@@ -56,6 +58,7 @@ export function createMoment(
   light: Pick<LightOfDay, 'sunColour'>,
 ): Moment {
   return {
+    begunAt: 0,
     sinceStart: 0,
     time: 0,
     realSeconds: 0,

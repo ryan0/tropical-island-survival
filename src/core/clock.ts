@@ -10,7 +10,7 @@ const LONGEST_STEP = 0.05;
 
 /** The scene's clock, which starts now. */
 export function createClock(
-  moment: Pick<Moment, 'sinceStart' | 'time' | 'realSeconds' | 'dt' | 'isClockStopped'>,
+  moment: Pick<Moment, 'begunAt' | 'sinceStart' | 'time' | 'realSeconds' | 'dt' | 'isClockStopped'>,
   /** What the shaders go by: a test that has stopped the clock says there what time it is. */
   uTime: { readonly value: number },
 ): Clock {
@@ -19,6 +19,7 @@ export function createClock(
 
   return {
     tick(now, isStopped) {
+      moment.begunAt = performance.now();
       moment.realSeconds = (now - lastFrameAt) / 1000;
       // (never backwards: the browser may date the first frame from before the page had finished
       // building, by seconds on a slow start, and a step back in time undid the ending of the

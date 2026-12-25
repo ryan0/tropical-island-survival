@@ -19,7 +19,7 @@ export const waterConfig = {
   drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoon: -2, lagoonShoreBand: -1 },
   /**
    * The colour the screen is cleared to before a frame, as a share of the sky's at the horizon: between the sky's and
-   * the sea's (main.ts says where it can show). The water has it too wherever the land is sure to cover it.
+   * the sea's (core/onto-the-screen.ts says where it can show). The water has it too wherever the land is sure to cover it.
    */
   clearedToOfHorizon: 0.65,
   /**

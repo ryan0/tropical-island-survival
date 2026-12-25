@@ -521,13 +521,6 @@ export function frameCostSwitches(
   ];
 }
 
-/** How many shaders the graphics card has been given since the page began (three.js numbers them). */
-export function shadersBuiltSoFar(renderer: WebGLRenderer): number {
-  let newest = -1;
-  for (const { id } of renderer.info.programs ?? []) newest = Math.max(newest, id);
-  return newest + 1;
-}
-
 /**
  * A condition for the frames to be recorded under: the things `find` gives take no shadow. They
  * are still drawn and still cast; their shaders are as they were, and skip the reading
