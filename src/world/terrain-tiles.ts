@@ -14,18 +14,24 @@ import { worldConfig } from './world-config';
 
 const config = worldConfig.terrain;
 // Where the ground comes in the order things are drawn (three.js's renderOrder): after the plants, rocks and props, so that
-// its costly colouring is skipped wherever they hide it; and that far off after all that is nearer, which three.js would
-// see to only among things of one material.
+// its costly colouring is skipped wherever they hide it; that far off after all that is nearer, which three.js would
+// see to only among things of one material; or after the last of the sea's sheets as they are drawn after the land, and
+// before the sky (sea/water-config.ts).
 const DRAWN_AFTER_PLANTS = 1;
 const DRAWN_AFTER_NEARER_GROUND = 2;
+const DRAWN_AFTER_SEA = 8;
 
 /** What of the ground the next drawing shows. */
 export interface TerrainDrawing {
   /**
    * First in a frame. Near the eye each kind of ground is drawn with the shader made for it; a tile further off has few
    * dots, and is one draw with the shader for them all.
+   *
+   * And where the sea is drawn after the land (sea/sea-drawn-when.ts) the shallows round the eye come after them both:
+   * all the floor under the waves about an eye that wades was coloured first, by the dearest shader there is on land, and
+   * then covered. (Only those round the eye: a shore far off hides more of the sea behind it than the sea hides of it.)
    */
-  arrangeFor(eye: Vector3): void;
+  arrangeFor(eye: Vector3, isSeaAfterLand: boolean): void;
   // One of these before each drawing:
   /**
    * For a drawing onto the screen. Whether it shows the ground that lies so deep that the sea's
@@ -106,13 +112,15 @@ export function createTerrainTiles(
 
   return {
     meshes,
-    arrangeFor(eye) {
+    arrangeFor(eye, isSeaAfterLand) {
       for (const tile of tiles) {
         const { shallows, center, radius } = tile;
         if (shallows === null) continue;
         const metresOff = eye.distanceTo(center) - radius;
         tile.isOneDraw = metresOff > config.oneDrawBeyond;
-        shallows.renderOrder = tile.isOneDraw ? DRAWN_AFTER_NEARER_GROUND : DRAWN_AFTER_PLANTS;
+        if (tile.isOneDraw) shallows.renderOrder = DRAWN_AFTER_NEARER_GROUND;
+        else if (isSeaAfterLand && metresOff < 0) shallows.renderOrder = DRAWN_AFTER_SEA;
+        else shallows.renderOrder = DRAWN_AFTER_PLANTS;
       }
     },
     drawWhatSeaCovers(isDrawn) {

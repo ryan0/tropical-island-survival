@@ -20,6 +20,8 @@ export interface SeaForTheEyeDependencies extends SeaDrawnWhenDependencies {
 export interface SeaForTheEye {
   /** What of the sea lies behind the land, from where the eye stands. */
   readonly behindLand: BehindLand;
+  /** Whether it is drawn after the land in the frame about to be drawn (sea-drawn-when.ts). */
+  readonly isDrawnAfterLand: boolean;
   /**
    * Once a frame, when the camera stands where the frame is drawn from and the light of the moment is set.
    * `shapesChosenFrom`: where the detail of what is drawn is chosen from.
@@ -43,6 +45,9 @@ export function createSeaForTheEye(dependencies: SeaForTheEyeDependencies): SeaF
 
   return {
     behindLand,
+    get isDrawnAfterLand() {
+      return seaDrawnWhen.isAfterLand;
+    },
 
     update(moment, shapesChosenFrom) {
       const { isCameraUnderWater, isSeaDrained, isClockStopped, wind } = moment;

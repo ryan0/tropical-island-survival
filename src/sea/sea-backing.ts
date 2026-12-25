@@ -6,13 +6,13 @@ import { seaConfig } from './sea-config';
 
 // A level sheet a little under the sea, for the cracks between two of the sea's sheets while the floor
 // under them is left out of the screen's drawing (under-water-picture.ts). It is drawn after the ground
-// and before the sea, wherever nothing nearer has been drawn. It takes no fog, and so is itself sorted out
+// and the sea, wherever nothing nearer has been drawn, so that no more than the cracks is coloured with it. It takes no fog, and so is itself sorted out
 // of the picture it shows (sea-layers.ts). And it writes its depth as any solid thing does: the sky is
 // drawn last, wherever nothing has.
 
 const config = seaConfig.underWaterPicture.backing;
-// The ground is drawn second of all that is solid (world/terrain-tiles.ts).
-const DRAWN_AFTER_GROUND = 2;
+// (after the last of them, wherever they come: world/terrain-tiles.ts, water-config.ts; and before the sky)
+const DRAWN_AFTER_SEA = 9;
 
 export interface SeaBacking {
   show(isShown: boolean): void;
@@ -34,7 +34,7 @@ export function createSeaBacking(
     }),
   );
   sheet.frustumCulled = false;
-  sheet.renderOrder = DRAWN_AFTER_GROUND;
+  sheet.renderOrder = DRAWN_AFTER_SEA;
   sheet.visible = false;
   scene.add(sheet);
 

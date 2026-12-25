@@ -528,7 +528,7 @@ function frame(now: number): void {
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
   seaForTheEye.update(moment, shapesChosenFrom);
-  terrain.arrangeFor(camera.position);
+  terrain.arrangeFor(camera.position, seaForTheEye.isDrawnAfterLand);
 
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
