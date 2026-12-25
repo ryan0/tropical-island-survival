@@ -10,6 +10,7 @@ import {
 import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import { createStillGroup, listThoseShown } from '../core/still-group';
 import type { Point } from '../world/landmarks';
+import type { BehindLand, Stretch } from './behind-land';
 import { waterConfig } from './water-config';
 import { createWaterStrip } from './water-strip';
 
@@ -33,6 +34,8 @@ export interface TileLayout {
   /** The finest first. */
   detail: readonly Detail[];
   material: ShaderMaterial;
+  /** Its finest level's, where that has one of its own. */
+  materialNearEye?: ShaderMaterial;
 }
 
 export interface WaterTiles {
@@ -41,8 +44,8 @@ export interface WaterTiles {
   add: (layout: TileLayout) => void;
   /** How many there are. */
   count: () => number;
-  /** Shows each tile in view at the level of detail its distance calls for; hides the rest. */
-  showInView: (view: Frustum, eye: Vector3) => void;
+  /** Shows each tile in view and not behind the land at the level of detail its distance calls for; hides the rest. */
+  showInView: (view: Frustum, eye: Vector3, behindLand: BehindLand) => void;
   /** A debug switch: while it is on no tile is drawn at its finest, to see what the finest costs. */
   drawCoarsely: (isCoarse: boolean) => void;
 }
@@ -57,7 +60,7 @@ export interface WaterTilesConfig {
   probeRadius: number;
 }
 
-interface Tile {
+interface Tile extends Stretch {
   /** The finest level of detail first. */
   levels: readonly Mesh[];
   /** Points spread over it at sea level: it is in view, and as near, as they are. */
@@ -110,6 +113,7 @@ export function createWaterTiles(
   scene: Scene,
   config: WaterTilesConfig,
   renderOrder: number,
+  standsUpTo: number,
 ): WaterTiles {
   const group = createStillGroup();
   scene.add(group);
@@ -117,7 +121,7 @@ export function createWaterTiles(
   const probeBall = new Sphere(new Vector3(), config.probeRadius);
   let isDrawnCoarsely = false;
 
-  function levelOf(layout: TileLayout, every: Detail): Mesh {
+  function levelOf(layout: TileLayout, every: Detail, material: ShaderMaterial): Mesh {
     const { mesh } = createWaterStrip(
       {
         across: layout.directions.length,
@@ -128,7 +132,7 @@ export function createWaterTiles(
         height: 0,
         roomForWaves: ROOM_FOR_WAVES,
       },
-      layout.material,
+      material,
     );
     mesh.renderOrder = renderOrder;
     group.add(mesh);
@@ -161,6 +165,20 @@ export function createWaterTiles(
     return probes;
   }
 
+  /** The points round its edge, once round: along its two ends at every quarter, and up and down its two sides. */
+  function outlineOf({ directions, rows, pointAt }: TileLayout): Point[] {
+    const lastColumn = directions.length - 1;
+    const outline: Point[] = [];
+    const quarters = [0, 1, 2, 3, 4];
+    for (const quarter of quarters) {
+      outline.push(pointAt(directions[Math.round((quarter * lastColumn) / 4)], 0));
+    }
+    for (const quarter of quarters) {
+      outline.push(pointAt(directions[Math.round(((4 - quarter) * lastColumn) / 4)], rows - 1));
+    }
+    return outline;
+  }
+
   function isInView(tile: Tile, view: Frustum): boolean {
     for (const probe of tile.probes) {
       probeBall.center.copy(probe);
@@ -187,19 +205,24 @@ export function createWaterTiles(
     group,
 
     add(layout) {
+      const { material, materialNearEye = material } = layout;
       tiles.push({
-        levels: layout.detail.map((every) => levelOf(layout, every)),
+        levels: layout.detail.map((every, level) =>
+          levelOf(layout, every, level === 0 ? materialNearEye : material),
+        ),
         probes: probePoints(layout),
+        outline: outlineOf(layout),
+        standsUpTo,
       });
     },
 
     count: () => tiles.length,
 
-    showInView(view, eye) {
+    showInView(view, eye, behindLand) {
       for (const tile of tiles) {
         const { levels } = tile;
         let shownLevel = NOT_SHOWN;
-        if (isInView(tile, view)) {
+        if (isInView(tile, view) && !behindLand.hides(tile)) {
           const level = detailLevel(distanceFromNearestProbe(tile, eye));
           shownLevel = isDrawnCoarsely ? Math.max(level, 1) : level;
         }

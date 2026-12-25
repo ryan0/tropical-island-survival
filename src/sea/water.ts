@@ -8,6 +8,7 @@ import {
 } from 'three';
 import type { IslandShape } from '../world/island-shape';
 import type { Point } from '../world/landmarks';
+import type { BehindLand } from './behind-land';
 import { createFarSea } from './far-sea';
 import { createLagoonMesh } from './lagoon-mesh';
 import { createLagoonShoreBand } from './lagoon-shore-band';
@@ -31,6 +32,8 @@ export interface WaterFrame {
   isCameraUnderWater: boolean;
   /** All that the eye sees in the part of the view any of the sea shows in (sea-in-view.ts). */
   seaShowsWithin: Frustum;
+  /** What of it lies behind the land, from where the eye stands. */
+  behindLand: BehindLand;
 }
 
 export interface Water {
@@ -40,7 +43,7 @@ export interface Water {
   lagoonMaterial: ShaderMaterial;
   /** Every sector of the wave mesh. */
   waveMesh: Group;
-  waveMaterial: ShaderMaterial;
+  waveMaterials: readonly ShaderMaterial[];
   /** A debug switch: the wave mesh drawn no finer than its middle level of detail. */
   drawWaveMeshCoarsely: (isCoarse: boolean) => void;
   bandPieces: Mesh[];
@@ -67,15 +70,15 @@ export function createWater(dependencies: WaterDependencies): Water {
     lagoon: lagoon.group,
     lagoonMaterial: lagoon.material,
     waveMesh: waveMesh.group,
-    waveMaterial: waveMesh.material,
+    waveMaterials: waveMesh.materials,
     drawWaveMeshCoarsely: waveMesh.drawCoarsely,
     bandPieces: band.pieces,
     waveMeshDescription: waveMesh.description,
     bandDescription: band.description,
 
-    update({ wind, isCameraUnderWater, seaShowsWithin }) {
-      waveMesh.showTilesInView(seaShowsWithin, camera.position);
-      lagoon.showTilesInView(seaShowsWithin, camera.position);
+    update({ wind, isCameraUnderWater, seaShowsWithin, behindLand }) {
+      waveMesh.showTilesInView(seaShowsWithin, camera.position, behindLand);
+      lagoon.showTilesInView(seaShowsWithin, camera.position, behindLand);
 
       // The band only in a high wind, and not while the eye is under water.
       if (wind > waterConfig.highWindFrom && !isCameraUnderWater)

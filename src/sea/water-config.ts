@@ -18,6 +18,11 @@ export const waterConfig = {
    */
   drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoon: -2, lagoonShoreBand: -1 },
   /**
+   * The colour the screen is cleared to before a frame, as a share of the sky's at the horizon: between the sky's and
+   * the sea's (main.ts says where it can show). The water has it too wherever the land is sure to cover it.
+   */
+  clearedToOfHorizon: 0.65,
+  /**
    * But where plants stand before the eye they hide the sea, and it comes after them all (sea-drawn-when.ts):
    * so much later in that order, which is after the ground and before the sky. Plants are looked for so many metres
    * ahead, along the middle of the view and out towards its edges (as shares of half its width); and so great a share
@@ -68,6 +73,25 @@ export const waterConfig = {
   },
 
   /**
+   * What of the sea the land itself hides from a low eye (behind-land.ts).
+   */
+  behindLand: {
+    // The walls the land counts as: how far over the ring of land each stands, as shares of the way from the ocean's
+    // beach to the lagoon's. (Its highest ground lies between these two nearly everywhere.)
+    wallsStandAt: [0.4, 0.6],
+    // Each in so many stretches round the atoll, along which the ground is asked its height every so many metres.
+    stretches: 240,
+    groundAskedEvery: 0.8,
+    // The ground's triangles may lie this much below its formula (m).
+    groundMayLieLower: 0.35,
+    // So many parts to a turn round the eye.
+    directions: 512,
+    // The highest anything of the sea's stands over the still sea (m): the lagoon's water, the ocean's with its waves,
+    // and the cloud a breaking one throws up.
+    standsUpTo: { lagoon: 0.8, ocean: 3, cloud: 6 },
+  },
+
+  /**
    * From this wind (0 to 1) small waves stand up on the lagoon's beaches, in a mesh of their own
    * (`lagoonShoreBand`).
    */
@@ -80,11 +104,10 @@ export const waterConfig = {
   whiteHorsesFromWind: 0.55,
 
   /**
-   * The things standing in the surf that the water draws foam round: how many of the biggest
-   * (water.frag.glsl declares as many), in how many groups of neighbours, and how far beyond a
-   * thing's edge its foam reaches: so many metres, and so much more for each metre of its radius.
+   * Foam is drawn round so many of the biggest things standing in the surf (surf-obstacles.ts), and beyond a
+   * thing's edge it reaches so many metres, and so much more for each metre of its radius.
    */
-  surfObstacles: { sentToWater: 16, groups: 4, foamReach: 0.5, foamReachByRadius: 0.35 },
+  surfObstacles: { drawnRound: 16, foamReach: 0.5, foamReachByRadius: 0.35 },
 
   /**
    * The far sea, whose mesh no wave moves (far-sea.ts): out to the horizon, a disc that reaches nearly as

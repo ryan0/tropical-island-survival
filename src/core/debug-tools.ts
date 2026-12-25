@@ -151,7 +151,7 @@ export function debugSwitches(
     {
       label: 'wireframe',
       set(on) {
-        water.waveMaterial.wireframe = on;
+        for (const material of water.waveMaterials) material.wireframe = on;
       },
     },
     { label: 'freeze waves', set: testHooks.stopClock },
@@ -171,7 +171,7 @@ export function debugSwitches(
 /** Sets or clears a define on the sea's great sheets: the wave mesh, the far sea and the lagoon. */
 function defineOnTheSea(water: Water, define: string, isDefined: boolean): void {
   const farSeas = water.farSea.material as ShaderMaterial;
-  for (const material of [water.waveMaterial, water.lagoonMaterial, farSeas]) {
+  for (const material of [...water.waveMaterials, water.lagoonMaterial, farSeas]) {
     // (three.js leaves out a define whose value is false)
     material.defines[define] = isDefined ? '' : false;
     material.needsUpdate = true;
@@ -179,9 +179,11 @@ function defineOnTheSea(water: Water, define: string, isDefined: boolean): void 
 }
 
 /** The wave mesh in one flat colour (water.frag.glsl's WATER_BARE), or as it is. */
-function drawWaveMeshBare({ waveMaterial }: Water, isBare: boolean): void {
-  waveMaterial.defines.WATER_BARE = isBare ? '' : false;
-  waveMaterial.needsUpdate = true;
+function drawWaveMeshBare({ waveMaterials }: Water, isBare: boolean): void {
+  for (const material of waveMaterials) {
+    material.defines.WATER_BARE = isBare ? '' : false;
+    material.needsUpdate = true;
+  }
 }
 
 /** What the cost switches can leave out, or draw plainly, besides the water. */
@@ -505,7 +507,7 @@ export function frameCostSwitches(
         if (uniforms.uFloorHeight.value !== null)
           defineOnTheSea(water, 'WATER_FLOOR_FROM_PICTURE', !on);
       },
-      isOn: () => water.waveMaterial.defines.WATER_FLOOR_FROM_PICTURE !== '',
+      isOn: () => water.waveMaterials[0].defines.WATER_FLOOR_FROM_PICTURE !== '',
     },
     {
       // The same for the shore: its formula worked out for every dot, where the sea and the lagoon now read it
@@ -514,7 +516,7 @@ export function frameCostSwitches(
       set(on) {
         defineOnTheSea(water, 'WATER_SHORE_FROM_PICTURE', !on);
       },
-      isOn: () => water.waveMaterial.defines.WATER_SHORE_FROM_PICTURE !== '',
+      isOn: () => water.waveMaterials[0].defines.WATER_SHORE_FROM_PICTURE !== '',
     },
   ];
 }
@@ -739,7 +741,7 @@ export function waterStageSwitches(water: Water): DebugSwitch[] {
     set(on: boolean) {
       for (const other of WATER_STAGES) defineOnTheSea(water, other.define, on && other === stage);
     },
-    isOn: () => water.waveMaterial.defines[stage.define] === '',
+    isOn: () => water.waveMaterials[0].defines[stage.define] === '',
   }));
 }
 

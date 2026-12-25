@@ -368,6 +368,11 @@ export const seaConfig = {
      * they are 0.4 m apart along the reef there, a metre at a hundred metres and three on the far side.
      */
     gathers: 134,
+    /**
+     * It is drawn a frame ahead, for a time and an eye that the frame may turn out not to have: it still serves one no further
+     * off than this. (A frame lost at 60 a second is one of 0.017 s, in which a lip falls a few centimetres.)
+     */
+    servesWithin: { seconds: 0.02, metres: 1.5 },
   },
 
   /** The breaker's own mesh (breaker.ts). */
@@ -497,6 +502,11 @@ export const seaConfig = {
      * a coral or a fish smaller than a dot was there in one frame and gone in the next.
      */
     samples: 4,
+    /**
+     * How many smaller copies of it are ever read, each half as large as the last: the smallest is the one next softer than
+     * MOST_SMEARED_OVER dots by SMEAR_COPYS_DOT asks for (water.frag.glsl).
+     */
+    copiesRead: 3,
     /**
      * A thing whose lowest point is this far above the still sea (m) is never drawn into it: no
      * wave stands so high where anything stands. Within the island's outer shore, where the land

@@ -1,5 +1,6 @@
 import type { Frustum, Group, Scene, ShaderMaterial, Vector3 } from 'three';
 import type { IslandShape } from '../world/island-shape';
+import type { BehindLand } from './behind-land';
 import { waterConfig } from './water-config';
 import type { WaterSheet } from './water-materials';
 import { createWaterTiles, sectorsOfColumns } from './water-tiles';
@@ -19,8 +20,8 @@ export interface LagoonMesh {
   /** Every tile at every level of detail. */
   group: Group;
   material: ShaderMaterial;
-  /** Shows each tile in view at the level of detail its distance calls for; hides the rest. */
-  showTilesInView: (view: Frustum, eye: Vector3) => void;
+  /** Shows each tile in view and not behind the land at the level of detail its distance calls for; hides the rest. */
+  showTilesInView: (view: Frustum, eye: Vector3, behindLand: BehindLand) => void;
 }
 
 const config = waterConfig.lagoonMesh;
@@ -65,7 +66,12 @@ export function createLagoonMesh({
   createMaterial,
 }: LagoonMeshDependencies): LagoonMesh {
   const material = createMaterial('lagoon');
-  const tiles = createWaterTiles(scene, config, waterConfig.drawnBeforeLand.lagoon);
+  const tiles = createWaterTiles(
+    scene,
+    config,
+    waterConfig.drawnBeforeLand.lagoon,
+    waterConfig.behindLand.standsUpTo.lagoon,
+  );
   const sectors = sectorsOfColumns();
   const reachIn = reaches(island, [...new Set(sectors.flat())]);
   for (const directions of sectors) {

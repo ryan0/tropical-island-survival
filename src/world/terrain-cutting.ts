@@ -147,6 +147,7 @@ function tileOf(ground: BufferGeometry, triangles: TilesTriangles): GroundTile {
   shape.setIndex(order);
   // (what three.js goes by to tell whether the tile is in view)
   shape.computeBoundingSphere();
+  shape.computeBoundingBox();
 
   return {
     shape,

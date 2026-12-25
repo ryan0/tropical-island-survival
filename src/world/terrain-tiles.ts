@@ -1,6 +1,8 @@
-import { Mesh, Vector3, type BufferGeometry, type Group, type Material } from 'three';
+import { Box3, Mesh, Vector3, type BufferGeometry, type Group, type Material } from 'three';
 import { createStillGroup } from '../core/still-group';
+import { stretchOfBox, type BehindLand } from '../sea/behind-land';
 import type { SeaReach } from '../sea/sea-reach';
+import { waterConfig } from '../sea/water-config';
 import { cutIntoTiles, type GroundTile } from './terrain-cutting';
 import type { TerrainMaterials } from './terrain-materials';
 import type { TerrainShape } from './terrain-shape';
@@ -26,7 +28,7 @@ export interface TerrainDrawing {
    * coarser triangles, which that picture, a share of the screen's size, cannot tell from the
    * finer (the sea's floor was a quarter of every frame's triangles).
    */
-  drawWhatSeaReaches(eye: Vector3): void;
+  drawWhatSeaReaches(eye: Vector3, behindLand: BehindLand): void;
   /**
    * For the drawing that follows, onto the screen for an eye under water: leaves out every tile
    * no part of which is within so many metres of the eye, where the water hides it. (All the
@@ -68,6 +70,11 @@ export function createTerrainTiles(
       meshes.add(meshFromAfar);
     }
     const { center, radius } = shape.boundingSphere ?? { center: new Vector3(), radius: 0 };
+    // (what matters of it in the picture under the sea is no higher than the water)
+    const underWater = stretchOfBox(
+      shape.boundingBox ?? new Box3(),
+      waterConfig.behindLand.standsUpTo.ocean,
+    );
     return {
       mesh,
       meshFromAfar,
@@ -77,6 +84,7 @@ export function createTerrainTiles(
       corners: shape.getIndex()?.count ?? 0,
       center,
       radius,
+      underWater,
     };
   });
 
@@ -91,14 +99,17 @@ export function createTerrainTiles(
         if (meshFromAfar !== null) meshFromAfar.visible = false;
       }
     },
-    drawWhatSeaReaches(eye) {
-      for (const { mesh, meshFromAfar, cornersClear, corners, center, radius } of tiles) {
+    drawWhatSeaReaches(eye, behindLand) {
+      for (const each of tiles) {
+        const { mesh, meshFromAfar, cornersClear, corners, center, radius } = each;
+        // (Behind the ring of land there is no water to see it through.)
+        const isHidden = behindLand.hides(each.underWater);
         const isFar =
           meshFromAfar !== null && eye.distanceTo(center) - radius > config.coarserBeyond;
         mesh.material = materials.inSeaPicture;
         mesh.geometry.setDrawRange(cornersClear, Infinity);
-        mesh.visible = !isFar && corners > cornersClear;
-        if (meshFromAfar !== null) meshFromAfar.visible = isFar;
+        mesh.visible = !isFar && !isHidden && corners > cornersClear;
+        if (meshFromAfar !== null) meshFromAfar.visible = isFar && !isHidden;
       }
     },
     drawWhatWaterLetsThrough(eye, hidesBeyond) {

@@ -25,8 +25,6 @@
 //   these defines, which water-materials.ts writes from the configs:
 //     WATER_SWELL, LONG_SWELL_SLOPE   the swell's trains (sea-config.ts)
 //     REEF_MAP_SPAN                   the side of the square about the atoll's centre that the reef's map covers
-//     OBSTACLE_FOAM_REACH, OBSTACLE_FOAM_REACH_BY_RADIUS   how far beyond its edge a thing in the surf has foam
-//                                     (water-config.ts)
 //     FLOOR_HEIGHT_SPAN               the side of the square that the picture of the ground's height covers
 //     SHORE_ROUND_FROM                the radius the shore's picture measures the shoreline from (sea-config.ts)
 //     CLOUD_SHADE_SPAN_M              the side of the square that the map of the clouds' shadows covers
@@ -72,10 +70,6 @@ uniform vec4 uWakeWays[WAKE_STEPS];
 uniform vec4 uWader;
 // How strong the wake is drawn: 1, but for a debug slider.
 uniform float uWakeShare;
-// The 16 biggest things standing in the surf: x, z, radius. An empty place has a negative radius. They lie in four
-// groups of four neighbours, and round each group a circle (x, z, radius) that holds all its foam.
-uniform vec3 uSurfObstacles[16];
-uniform vec3 uSurfObstacleGroups[4];
 // The detail texture (detail-texture.ts): red and green the slope of a field of small waves, blue their height, alpha
 // a net of lines.
 uniform sampler2D uDetail;
@@ -134,13 +128,6 @@ centroid varying float vWaterBehind;
 #ifdef WATER_STANDS_STEEP
 // Where this water lies on the still sea (x, z): a wave's front is thrown far ahead of it, and carries its foam along.
 centroid varying vec2 vWaterAtRest;
-// The strip that the breaker's own mesh draws and the wave mesh leaves out (crest-place.glsl). In the wave mesh: how
-// far inside it this point is, in metres. In the breaker's: how well there is a crest held to here (held-crest.glsl).
-centroid varying float vStrip;
-// (The two overlap by the first of these, in metres, so that no crack shows between them; and by the second far from
-// the eye, where the sea's triangles are wide and cut the corners of a strip that bends: growing between so many metres.)
-const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
-const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
 #ifdef WATER_STANDS_STEEP
 // The big wave coming in on this water: how many metres from here to its crest; its height, in metres; how far it has
@@ -158,6 +145,18 @@ centroid varying vec3 vWhiteMass;
 // How far a breaking wave has carried this water along with it, in metres.
 centroid varying float vWaterCarried;
 centroid varying vec4 vLip;
+#endif
+// The strip round a crest that the breaker's own mesh draws and the wave mesh leaves out (crest-place.glsl). In the wave
+// mesh, where it does so dot by dot: how far inside it this point is, in metres. In the breaker's: how well there is a crest
+// held to here (held-crest.glsl).
+#if defined(WATER_IS_BREAKER) || defined(WATER_LEAVES_STRIP_BY_DOT)
+centroid varying float vStrip;
+#endif
+#ifdef WATER_LEAVES_STRIP_BY_DOT
+// (The two overlap by the first of these, in metres, so that no crack shows between them; and by the second far from
+// the eye, where the sea's triangles are wide and cut the corners of a strip that bends: growing between so many metres.)
+const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
+const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
 
 // On a plain day (WATER_ON_A_PLAIN_DAY, water-materials.ts) the sun is up, there is some wind, and nobody leaves a wake:
@@ -356,11 +355,12 @@ const vec2 SOLID_WHITE = vec2(0.5, 0.9);
 const float FOAMY_WATER_HIDES = 0.35;
 // Fresh foam closes over the holes of its lace from this much of it, 0 to 1 (on the sand sheet; off it, from a little less).
 const float FOAM_COVERS_FROM = 0.86;
-// The waves' foam is worked out only where there is this much of it, 0 to 1: near the eye, and from far off, where thin foam
-// is a veil. (Near, less than the first shows nowhere: no thread of the lace stands so high as its threshold.)
-const vec2 LEAST_FOAM_SEEN = vec2(0.06, 0.003);
-// The rocks that foam lies round stand no further off the beach than this, in metres.
-const float ROCKS_STAND_WITHIN = 24.0;
+// The waves' foam is worked out only where there is this much of it, 0 to 1: at the water's very edge, elsewhere near the
+// eye, and from far off, where thin foam is a veil. (Near, less than the second shows nowhere: no thread of the lace stands
+// so high as its threshold. At the edge a line of foam begins at the first.)
+const vec3 LEAST_FOAM_SEEN = vec3(0.06, 0.12, 0.003);
+// The water's edge, which has that line, is water this shallow, in metres.
+const float WATERS_EDGE_UNDER = 0.06;
 // The broad net's threads run where its pattern is above the first of these, and are whole at the second.
 const vec2 BROAD_LACE_THREADS = vec2(0.30, 0.95);
 // On the sheet of water that runs up the sand - water shallower than the first of these depths, and not at all
@@ -1257,32 +1257,6 @@ float foamAsLace(float density, float threshold, float lacePattern, float camera
 }
 
 
-// Foam round the things standing in the surf: 1 at a rock's edge, fading out over half a metre and more (more round
-// a bigger rock). The things are spread right round the atoll, so they come in groups of four neighbours, each
-// with a circle that holds all its foam (surf-obstacles.ts): only inside a group's circle are its four asked
-// after, and of those only the ones whose foam reaches here, where every dot of water near the beach used to work
-// out its distance from all sixteen.
-float foamRoundObstacles(vec2 xz) {
-  float foam = 0.0;
-  for (int group = 0; group < 4; group++) {
-    vec3 circle = uSurfObstacleGroups[group];
-    vec2 fromCircle = xz - circle.xy;
-    if (dot(fromCircle, fromCircle) < circle.z * circle.z) {
-      for (int i = 0; i < 4; i++) {
-        vec3 obstacle = uSurfObstacles[group * 4 + i];
-        vec2 fromObstacle = xz - obstacle.xy;
-        float reach = obstacle.z + OBSTACLE_FOAM_REACH + OBSTACLE_FOAM_REACH_BY_RADIUS * obstacle.z;
-        if (obstacle.z > 0.0 && dot(fromObstacle, fromObstacle) < reach * reach) {
-          float fromEdge = length(fromObstacle) - obstacle.z;
-          foam = max(foam, 1.0 - smoothstep(0.02, OBSTACLE_FOAM_REACH + OBSTACLE_FOAM_REACH_BY_RADIUS * obstacle.z,
-            fromEdge));
-        }
-      }
-    }
-  }
-  return foam;
-}
-
 // A distance off the beach as the distance it would be due south, and back (alongReef and offshoreOfReef in
 // island-shape/shore.glsl), for a direction in which the reef has `share` of its full width.
 float alongReefBy(float offshore, float share) {
@@ -1301,6 +1275,16 @@ float groundHeightAt(vec2 p) {
   return texture2D(uFloorHeight, p / FLOOR_HEIGHT_SPAN + 0.5).r;
   #else
   return hgt(p.x, p.y);
+  #endif
+}
+
+// Foam round the biggest things standing in the surf: 1 at a rock's edge, fading out over half a metre and more (more
+// round a bigger rock). The same picture has how near they are beside the ground's height (surf-obstacles.ts).
+float foamRoundObstacles(vec2 p) {
+  #ifdef WATER_FLOOR_FROM_PICTURE
+  return smoothstep(0.0, 1.0, texture2D(uFloorHeight, p / FLOOR_HEIGHT_SPAN + 0.5).g);
+  #else
+  return 0.0;
   #endif
 }
 
@@ -1540,17 +1524,21 @@ void colourTheWater() {
   // (Where the breaker's strip ends and the sea's own mesh takes over.)
   #ifdef WATER_IS_BREAKER
   if (!isOnOneCrest(vStrip)) discard;
-  #else
-  #ifdef WATER_STANDS_STEEP
+  #endif
+  #ifdef WATER_LEAVES_STRIP_BY_DOT
   float stripsOverlap = mix(STRIPS_OVERLAP.x, STRIPS_OVERLAP.y,
     smoothstep(OVERLAP_GROWS.x, OVERLAP_GROWS.y, distance(cameraPosition, vWaterPosition)));
   if (vStrip > stripsOverlap) discard;
   #endif
-  #endif
   // (Both meshes reach metres up the beach, under the sand, which is drawn after them and covers them. To an eye on the
-  // beach that is half the screen: all of it was coloured, and not a dot of it seen.)
+  // beach that is half the screen: all of it was coloured, and not a dot of it seen. They are given the colour the screen
+  // is cleared to, for main.ts says where a thread of that can show, and are not left out by "discard": water.vert.glsl
+  // says what that costs, at LEFT_OUT_FROM.)
   #ifdef WATER_STANDS_STEEP
-  if (groundHeightAt(vWaterPosition.xz) > vWaterPosition.y + LAND_COVERS_FROM) discard;
+  if (groundHeightAt(vWaterPosition.xz) > vWaterPosition.y + LAND_COVERS_FROM) {
+    gl_FragColor = vec4(uSkyHorizon * CLEARED_TO_OF_HORIZON, 1.0);
+    return;
+  }
   #endif
   // (WATER_BARE: a debug switch draws the wave mesh in one colour and works out nothing more, to see what all of
   // its colouring costs.)
@@ -1854,13 +1842,6 @@ void colourTheWater() {
     float outOfCreases = smoothstep(WHITECAP_CREASED.x, WHITECAP_CREASED.y, billows.a) * mix(WHITECAP_FOOT, 1.0, aboveFoot);
     whitecapHere = vec4(hides, windFoam, frothFacesSun(waveNormal, lumps), mix(1.0, outOfCreases, fresh));
   }
-  #endif
-  float foamRoundRocks = 0.0;
-  bool wavesFoam = false;
-  #ifdef WATER_STANDS_STEEP
-  if (metresOffBeach < ROCKS_STAND_WITHIN) foamRoundRocks = foamRoundObstacles(xz);
-  wavesFoam = foamRoundRocks > 0.0 || waveFoam > mix(LEAST_FOAM_SEEN.x, LEAST_FOAM_SEEN.y,
-    smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.x + 60.0, cameraDistance));
   #endif
 
   // ---- The patterns of a wave's face and of its lip ----
@@ -2713,8 +2694,8 @@ void colourTheWater() {
   // which from high up and far off comes to metres: it then lay on the screen over the land behind the beach
   // and drew the deep there, a dark blue band along the back of every beach. Where the floor under a spot
   // stands that far out of the still sea and yet the picture has deep water behind it, the spot is not the
-  // sea's to draw. (The lagoon's flat sheet is drawn where it lies, and leaves out nothing: water-materials.ts.)
-  #ifdef WATER_DRAWN_TOWARDS_EYE
+  // sea's to draw. (Only the lagoon's band is drawn so near the sand and so far towards the eye.)
+  #ifdef WATER_IS_DRAWN_OVER_LAND
   if (hasFloor > 0.5 && depthRound - liftOverSea < -LAND_NOT_IN_PICTURE_ABOVE && depthBehind > DEEP_OVER_LAND) {
     discard;
   }
@@ -2888,9 +2869,16 @@ void colourTheWater() {
   // ---- Foam ----
 
   float foam = 0.0;
-  // (None of it is worked out where there can be none, which is most of the sea: wavesFoam, above, or the white water's,
-  // which puts its own in waveFoam. The wind's is drawn by now.)
-  bool wavesMayFoam = IS_FLAT_SHEET < 0.5 && (wavesFoam || nearWhiteWater || isLip);
+  float foamRoundRocks = 0.0;
+  // (None of it is worked out where none could show, which is most of the sea: by all that waveFoam has gathered by now,
+  // the white water's with it. The wind's is drawn already.)
+  bool wavesMayFoam = false;
+  #ifdef WATER_STANDS_STEEP
+  foamRoundRocks = foamRoundObstacles(xz);
+  float leastSeen = mix(waterDepth < WATERS_EDGE_UNDER ? LEAST_FOAM_SEEN.x : LEAST_FOAM_SEEN.y, LEAST_FOAM_SEEN.z,
+    smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.x + 60.0, cameraDistance));
+  wavesMayFoam = foamRoundRocks > 0.0 || waveFoam > leastSeen || isLip;
+  #endif
   #ifndef WATER_WITHOUT_FOAM
   #ifdef WATER_STANDS_STEEP
   vec2 foamStepX = dFdx(laceFrom);
@@ -3000,8 +2988,8 @@ void colourTheWater() {
         foam = max(foam,
           smoothstep(mix(0.72, FOAM_COVERS_FROM, onSand), 1.0, max(foamAmount, foamOfWaves * max(whiteMass, steep))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, lace)));
         // a line of foam at the very edge of moving water (not round a still puddle lying in a dip in the sand)
-        float waterEdge = 1.0 - smoothstep(0.0, 0.06, waterDepth);
-        foam = max(foam, waterEdge * smoothstep(0.45, 0.75, lace + 0.15) * smoothstep(0.06, 0.22, foamOfWaves));
+        float waterEdge = 1.0 - smoothstep(0.0, WATERS_EDGE_UNDER, waterDepth);
+        foam = max(foam, waterEdge * smoothstep(0.45, 0.75, lace + 0.15) * smoothstep(LEAST_FOAM_SEEN.x, 0.22, foamOfWaves));
       }
       float churned = clamp(waveHeight * 3.0 + waveFoam, 0.0, 1.0);
       foam = max(foam, foamRoundRocks * smoothstep(0.45, 0.75, lace + 0.30 * churned));

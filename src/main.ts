@@ -52,7 +52,9 @@ import {
   createUnderWaterPicture,
   type UnderWaterPictureFrame,
 } from './sea/under-water-picture';
+import { createBehindLand } from './sea/behind-land';
 import { createWater, type WaterFrame } from './sea/water';
+import { waterConfig } from './sea/water-config';
 import { createWaterMaterials, type SeaAsSeen } from './sea/water-materials';
 import { createCrestLine } from './sea/crest-line';
 import { createBreaker } from './sea/breaker';
@@ -68,7 +70,7 @@ import { createShoreRoundPicture } from './sea/shore-round-picture';
 import { createSeaDrawnWhen } from './sea/sea-drawn-when';
 import { createSeaInView } from './sea/sea-in-view';
 import { createSwashPicture, swashDefines } from './sea/swash-picture';
-import { writeSurfObstacles } from './sea/surf-obstacles';
+import { withSurfObstacles } from './sea/surf-obstacles';
 import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
 import { createWaveModel } from './sea/wave-model';
 import { createCausticsTexture } from './shaders/caustics-texture';
@@ -217,7 +219,8 @@ const breakLineFromCentre = (direction: number) =>
 const seaFloor = createSeaFloorPictures(island.groundHeight, breakLineFromCentre);
 uniforms.uSeaFloor.value = seaFloor.floor;
 uniforms.uBreakTimes.value = seaFloor.breaks;
-uniforms.uFloorHeight.value = createFloorHeightPicture(renderer);
+const floorHeight = createFloorHeightPicture(renderer);
+uniforms.uFloorHeight.value = floorHeight?.texture ?? null;
 uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloorHeight.value);
 uniforms.uShoreRound.value = createShoreRoundPicture();
 const breakLines = {
@@ -470,9 +473,11 @@ const underWaterPicture = createUnderWaterPicture({
 });
 const seaInView = createSeaInView({ renderer, scene, camera, uniforms });
 const audio = createAudio();
-// The biggest things standing in the surf also go to the water's shader, which draws foam round them.
+// The biggest things standing in the surf have foam round them, which the water's shader draws.
 const rocksInSurf = [...rocks.inSurf].sort((a, b) => b.radius - a.radius);
-writeSurfObstacles(rocksInSurf, uniforms.uSurfObstacles.value, uniforms.uSurfObstacleGroups.value);
+if (floorHeight !== null) {
+  uniforms.uFloorHeight.value = withSurfObstacles(renderer, floorHeight, rocksInSurf).texture;
+}
 const spray = createSpray({
   scene,
   camera,
@@ -752,10 +757,12 @@ const glareFrame: SunGlareFrame = {
   viewWidth: 0,
   viewHeight: 0,
 };
+const behindLand = createBehindLand(island);
 const waterFrame: WaterFrame = {
   wind: 0,
   isCameraUnderWater: false,
   seaShowsWithin: seaInView.within,
+  behindLand,
 };
 const eyeLooks = new Vector3();
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
@@ -774,7 +781,6 @@ const frameRecorded: FrameRecorded = {
   look: eyeLooks,
 };
 const clearedTo = new Color();
-const BETWEEN_SKY_AND_SEA = 0.65;
 const seaAsSeen: SeaAsSeen = {
   isEyeUnderWater: false,
   wind: 0,
@@ -787,6 +793,7 @@ const underWaterPictureFrame: UnderWaterPictureFrame = {
   isSeaDrained: false,
   seaShows: seaInView,
   eyeLiftedByWaves: 0,
+  behindLand,
 };
 // The turtle and the dolphins break the surface at the height the sea has off the pier's end.
 const waterLevelX = landmarks.pier.x + 2.3;
@@ -902,6 +909,7 @@ function frame(now: number): void {
   camera.getWorldDirection(eyeLooks);
   seaDrawnWhen.choose(camera.position, eyeLooks);
   seaInView.update(seaDrawnWhen.isAfterLand && !underWater.isCameraUnder && !isSeaDrained);
+  behindLand.lookFrom(camera.position, !underWater.isCameraUnder);
   waterFrame.wind = uniforms.uWind.value;
   waterFrame.isCameraUnderWater = underWater.isCameraUnder;
   water.update(waterFrame);
@@ -918,9 +926,11 @@ function frame(now: number): void {
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
-  breaker.chooseDetail(shapesChosenFrom, seaInView.within);
+  breaker.chooseDetail(shapesChosenFrom, seaInView, behindLand);
   foamPicture?.update(camera);
-  crestState?.update(camera.position);
+  if (breaker.isAnyInView) {
+    crestState?.update(camera.position, isClockStopped ? 0 : realSeconds);
+  }
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
   instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);
@@ -938,8 +948,10 @@ function frame(now: number): void {
   // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
   // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a
   // dark thread on the sea for one frame. Between the sky's colour and the sea's it is not seen.
-  clearedTo.copy(uniforms.uSkyHorizon.value).multiplyScalar(BETWEEN_SKY_AND_SEA);
+  clearedTo.copy(uniforms.uSkyHorizon.value).multiplyScalar(waterConfig.clearedToOfHorizon);
   renderer.setClearColor(clearedTo, 1);
+  // (whatever picture was drawn into last)
+  renderer.setRenderTarget(null);
   renderer.render(scene, camera);
   const programSeconds = (performance.now() - begunAt) / 1000;
   frameMeter.update(realSeconds, programSeconds);

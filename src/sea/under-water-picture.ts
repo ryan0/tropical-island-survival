@@ -22,6 +22,7 @@ import {
 } from 'three';
 import type { SharedUniforms } from '../core/shared-uniforms';
 import type { Terrain } from '../world/terrain';
+import type { BehindLand } from './behind-land';
 import { seaConfig } from './sea-config';
 import { projectionAcross } from './sea-in-view';
 import type { SeaReach } from './sea-reach';
@@ -99,6 +100,8 @@ export interface UnderWaterPictureFrame {
    * stands or flies.
    */
   eyeLiftedByWaves: number;
+  /** What of it lies behind the land, from where the eye stands. */
+  behindLand: BehindLand;
 }
 
 export interface UnderWaterPicture {
@@ -111,7 +114,10 @@ export interface UnderWaterPicture {
    * hundred thousand triangles, standing at the hedge.)
    */
   sortScene(comeAndGo: ReadonlyMap<Object3D, Float32Array>): void;
-  /** Draws the picture for the frame about to be drawn, while the eye is above a sea that is there. */
+  /**
+   * Draws the picture for the frame about to be drawn, while the eye is above a sea that is there. (The
+   * renderer is left drawing into it.)
+   */
   update(frame: UnderWaterPictureFrame): void;
   /**
    * A cost switch: whether the picture's smaller, softer copies of itself are made each frame
@@ -265,8 +271,8 @@ export function createUnderWaterPicture(
   // Where the graphics card can make them for a picture of any size (WebGL 2), the picture keeps
   // smaller copies of itself, each half the last: the surface reads a small one where the fine
   // ripples would smear what is under them (water.frag.glsl, SMEARED_BY_FINE_RIPPLES). They are
-  // made every frame, whether or not any is read: a picture that is to have copies and has none
-  // reads as nothing at all, and the sea lost its floor.
+  // made every frame, as many as are ever read and whether or not any is: a picture that is to have
+  // copies and has none reads as nothing at all, and the sea lost its floor.
   const hasSofterCopies = canPictureBeSoftened(renderer);
   function makePicture(hasSmoothEdges: boolean): WebGLRenderTarget {
     const Picture = hasSmoothEdges ? WebGLMultisampleRenderTarget : WebGLRenderTarget;
@@ -282,6 +288,8 @@ export function createUnderWaterPicture(
       stencilBuffer: true,
     });
     if (made instanceof WebGLMultisampleRenderTarget) made.samples = config.samples;
+    // (three-patches-plugin.ts has the card make no more copies than this.)
+    Object.assign(made.texture, { copiesRead: config.copiesRead });
     // (Drawn as the screen is, so that every material is compiled once for both.)
     made.texture.encoding = renderer.outputEncoding;
     // (Water a wave has lifted reads the floor a little below itself, and at the foot of the screen
@@ -423,7 +431,7 @@ export function createUnderWaterPicture(
       });
     },
 
-    update({ isCameraUnderWater, isSeaDrained, seaShows, eyeLiftedByWaves }) {
+    update({ isCameraUnderWater, isSeaDrained, seaShows, eyeLiftedByWaves, behindLand }) {
       const eyeOverSea = camera.position.y - uniforms.uSeaLevel.value;
       // The raising is worked out for a flat sea. A swimmer whom a wave lifts is lifted with the
       // water round him, so for him that sea lies as far under his eye as before, and the floor
@@ -473,7 +481,7 @@ export function createUnderWaterPicture(
       intoSeaPicture.begin(eyeOverSea, eyeOverRaisingLevel, uniforms.uRaisingShare.value);
       camera.layers.disable(NOT_IN_PICTURE);
       camera.layers.disable(CLEAR_OF_SEA);
-      ground.drawWhatSeaReaches(camera.position);
+      ground.drawWhatSeaReaches(camera.position, behindLand);
       // (Only the part of it that will be read, by the camera's view of that part alone, so that three.js
       // leaves out what lies to either side.)
       const firstColumn = Math.floor(seaShows.from * width);
@@ -491,7 +499,6 @@ export function createUnderWaterPicture(
       renderer.render(scene, camera);
 
       camera.projectionMatrix.copy(wholeView);
-      renderer.setRenderTarget(null);
       camera.layers.enable(NOT_IN_PICTURE);
       camera.layers.enable(CLEAR_OF_SEA);
       drawWhatSeaCovers(isCoveredDrawnTwice);

@@ -1,5 +1,6 @@
 import type { Frustum, Group, Scene, ShaderMaterial, Vector3 } from 'three';
 import type { IslandShape } from '../world/island-shape';
+import type { BehindLand } from './behind-land';
 import { waterConfig } from './water-config';
 import type { WaterSheet } from './water-materials';
 import { rowsThroughStretches } from './water-strip';
@@ -19,11 +20,12 @@ export interface WaveMeshDependencies {
 export interface WaveMesh {
   /** Every tile at every level of detail. */
   group: Group;
-  material: ShaderMaterial;
+  /** Its finest tiles' and the others'. */
+  materials: readonly ShaderMaterial[];
   /** Its size, for the debug panel. */
   description: string;
-  /** Shows each tile in view at the level of detail its distance calls for; hides the rest. */
-  showTilesInView: (view: Frustum, eye: Vector3) => void;
+  /** Shows each tile in view and not behind the land at the level of detail its distance calls for; hides the rest. */
+  showTilesInView: (view: Frustum, eye: Vector3, behindLand: BehindLand) => void;
   /** A debug switch: while it is on no tile is drawn at its finest, to see what the finest costs. */
   drawCoarsely: (isCoarse: boolean) => void;
 }
@@ -48,8 +50,14 @@ function rowDistances(): number[] {
 
 export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDependencies): WaveMesh {
   const material = createMaterial('wave mesh');
+  const materialNearEye = createMaterial('wave mesh near the eye');
   const materialFarOut = createMaterial('open sea');
-  const tiles = createWaterTiles(scene, config, waterConfig.drawnBeforeLand.waveMesh);
+  const tiles = createWaterTiles(
+    scene,
+    config,
+    waterConfig.drawnBeforeLand.waveMesh,
+    waterConfig.behindLand.standsUpTo.ocean,
+  );
 
   const distances = rowDistances();
   // The rows the tiles of a sector end at, from the open sea inwards. Tiles meet and do not lap: where one lay over
@@ -69,14 +77,14 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
           return { x: Math.cos(direction) * r, z: Math.sin(direction) * r };
         },
         detail: isFarOut ? config.detailFarOut : config.detail,
-        material: isFarOut ? materialFarOut : material,
+        ...(isFarOut ? { material: materialFarOut } : { material, materialNearEye }),
       });
     }
   }
 
   return {
     group: tiles.group,
-    material,
+    materials: [materialNearEye, material],
     description: `${(config.columns + 1) * distances.length} vertices in ${tiles.count()} tiles`,
     showTilesInView: tiles.showInView,
     drawCoarsely: tiles.drawCoarsely,

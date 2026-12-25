@@ -1,6 +1,5 @@
 import { Color, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
 import { noWakeSteps, noWakeWays } from '../sea/wake';
-import { waterConfig } from '../sea/water-config';
 import type { CloudUniforms } from '../sky/clouds';
 import type { SkyLightUniforms } from '../sky/sky-light';
 
@@ -91,6 +90,8 @@ export type SharedUniforms = Record<string, IUniform> &
     /** How the wave stands along its crest, and the direction the picture is finest in (sea/crest-state-picture.ts). */
     uCrestState: { value: Texture | null };
     uCrestStateCentre: { value: number };
+    /** How long after the moment that picture was drawn for this frame is (s). */
+    uCrestStateLate: { value: number };
     /** The directions that mesh can follow a crest in: the middle of their arc, and half its width. */
     /** The camera's position, for materials three.js does not give it to. */
     uCameraPosition: { value: Vector3 };
@@ -149,10 +150,6 @@ export type SharedUniforms = Record<string, IUniform> &
      */
     uBodyFoot: { value: Vector3 };
     uBodyHead: { value: Vector3 };
-    /** The biggest things standing in the surf: x, z, radius. The water draws foam round them. */
-    uSurfObstacles: { value: Vector3[] };
-    /** A circle round each group of them that holds all its foam: x, z, radius (sea/surf-obstacles.ts). */
-    uSurfObstacleGroups: { value: Vector3[] };
   };
 
 export function createSharedUniforms(
@@ -161,9 +158,6 @@ export function createSharedUniforms(
   skyLight: SkyLightUniforms,
   clouds: CloudUniforms,
 ): SharedUniforms {
-  const { sentToWater, groups } = waterConfig.surfObstacles;
-  const noObstacles = Array.from({ length: sentToWater }, () => new Vector3(0, 0, -1));
-  const noGroups = Array.from({ length: groups }, () => new Vector3(0, 0, 0));
   return {
     uTime: { value: 0 },
     uSeaLevel: { value: 0 },
@@ -194,6 +188,7 @@ export function createSharedUniforms(
     uFoamCentre: { value: 0 },
     uCrestState: { value: null },
     uCrestStateCentre: { value: 0 },
+    uCrestStateLate: { value: 0 },
     uCameraPosition: { value: new Vector3() },
     uDotsOfView: { value: new Vector3(1, 1, 1) },
     uUnderWaterPicture: { value: null },
@@ -214,8 +209,6 @@ export function createSharedUniforms(
     uWader: { value: new Vector4(0, 0, 0, 0) },
     uBodyFoot: { value: new Vector3(0, NO_BODY, 0) },
     uBodyHead: { value: new Vector3(0, NO_BODY, 0) },
-    uSurfObstacles: { value: noObstacles },
-    uSurfObstacleGroups: { value: noGroups },
     ...skyLight,
     ...clouds,
   };
