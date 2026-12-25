@@ -1,5 +1,6 @@
 import { lengthOfSides } from '../../core/maths';
-import { reefConfig, type CoralKind } from './reef-config';
+import { createKeptBySquare } from '../kept-by-square';
+import { reefConfig } from './reef-config';
 import type { TurnedCoral } from './turned-coral';
 
 // No two corals grow in one place. The corals laid over the rock ask for room as they are laid
@@ -8,9 +9,8 @@ import type { TurnedCoral } from './turned-coral';
 // taken out here, when each coral has its turn and its tint, so that no other is changed by it.)
 
 const { sharesOfRadii, crowding, platesFrom } = reefConfig.standsApart;
-const SQUARE = 3;
-/** More squares than the atoll is across. */
-const SQUARES_ACROSS = 4096;
+/** Wider than any two corals reach towards one another (m). */
+const ROOM_ASKED_IN_SQUARES_OF = 3;
 
 interface Stood {
   coral: TurnedCoral;
@@ -43,45 +43,32 @@ function standsThroughPlate(table: Stood, other: Stood, apart: number): boolean 
   return apart < plate && other.top > underside && other.y < table.top;
 }
 
+/** Whether two corals stand nearer than there is room for both. */
+function isCrowded(one: Stood, other: Stood): boolean {
+  const level = lengthOfSides(one.x - other.x, one.z - other.z);
+  const apart = lengthOfSides(level, one.y - other.y);
+  return (
+    apart < (one.solid + other.solid) * crowding ||
+    standsThroughPlate(other, one, level) ||
+    standsThroughPlate(one, other, level)
+  );
+}
+
 /** The corals without those that stand through a larger one. */
 export function withoutCrowded(corals: readonly TurnedCoral[]): TurnedCoral[] {
-  const kept = new Map<number, Stood[]>();
-  const squareOf = (value: number) => Math.floor(value / SQUARE);
-  // (as one number: made of text, the keys were half of all this took)
-  const keyOf = (column: number, row: number) => column * SQUARES_ACROSS + row;
-  const asks = (kind: CoralKind) => sharesOfRadii[kind] > 0;
-
-  function hasRoom(one: Stood): boolean {
-    for (let column = squareOf(one.x) - 1; column <= squareOf(one.x) + 1; column++) {
-      for (let row = squareOf(one.z) - 1; row <= squareOf(one.z) + 1; row++) {
-        for (const other of kept.get(keyOf(column, row)) ?? []) {
-          const level = lengthOfSides(one.x - other.x, one.z - other.z);
-          const apart = lengthOfSides(level, one.y - other.y);
-          if (apart < (one.solid + other.solid) * crowding) return false;
-          if (standsThroughPlate(other, one, level) || standsThroughPlate(one, other, level))
-            return false;
-        }
-      }
-    }
-    return true;
-  }
-
-  const standing = new Set<TurnedCoral>();
+  const solidOnes = createKeptBySquare<Stood>(ROOM_ASKED_IN_SQUARES_OF);
+  const kept = new Set<TurnedCoral>();
   // (the clams before all: they are few, and lie open to the light)
   const rank = ({ kind, size }: TurnedCoral) => (kind === 'clam' ? Infinity : size);
   const largestFirst = [...corals].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(b) - rank(a)));
   for (const coral of largestFirst) {
-    if (!asks(coral.kind)) {
-      standing.add(coral);
-      continue;
+    const asksForRoom = sharesOfRadii[coral.kind] > 0;
+    if (asksForRoom) {
+      const one = stood(coral);
+      if (solidOnes.someNear(one.x, one.z, (other) => isCrowded(one, other))) continue;
+      solidOnes.add(one.x, one.z, one);
     }
-    const one = stood(coral);
-    if (!hasRoom(one)) continue;
-    standing.add(coral);
-    const key = keyOf(squareOf(one.x), squareOf(one.z));
-    const here = kept.get(key);
-    if (here === undefined) kept.set(key, [one]);
-    else here.push(one);
+    kept.add(coral);
   }
-  return corals.filter((coral) => standing.has(coral));
+  return corals.filter((coral) => kept.has(coral));
 }

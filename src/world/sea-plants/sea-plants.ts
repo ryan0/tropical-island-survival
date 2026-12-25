@@ -3,6 +3,7 @@ import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
 import { within, type Random, type RandomStreams } from '../../core/random';
 import type { SeaReach } from '../../sea/sea-reach';
 import type { InstanceCells } from '../instance-cells';
+import { createKeptBySquare } from '../kept-by-square';
 import type { GroundHeight, Point } from '../landmarks';
 import type { CoverPattern } from '../reef/coral-cover';
 import type { StandingHeight } from '../reef/reef-footing';
@@ -144,26 +145,17 @@ function findSquares({ groundHeight, zones, heads }: SeaPlantsDependencies): Squ
 
 type IsUnderCoral = (place: Point) => boolean;
 
-/** Whether a coral stands over a place, the corals sorted into squares of the map to be asked quickly. */
+/** Whether a coral stands over a place. */
 function createUnderCoral(corals: SeaPlantsDependencies['corals']): IsUnderCoral {
-  const SQUARE = 2;
   /** (to where a coral is widest, less a little: a plant may grow against one) */
   const REACHES = 0.45;
-  const over = new Map<string, (Point & { size: number })[]>();
-  const squareOf = (value: number) => Math.floor(value / SQUARE);
-  for (const coral of corals) {
-    const reach = coral.size * REACHES;
-    for (let column = squareOf(coral.x - reach); column <= squareOf(coral.x + reach); column++) {
-      for (let row = squareOf(coral.z - reach); row <= squareOf(coral.z + reach); row++) {
-        const key = `${column},${row}`;
-        const here = over.get(key);
-        if (here === undefined) over.set(key, [coral]);
-        else here.push(coral);
-      }
-    }
-  }
+  const WIDEST_REACH = 2;
+  const standing = createKeptBySquare<Point & { size: number }>(WIDEST_REACH);
+  for (const coral of corals) standing.add(coral.x, coral.z, coral);
   return ({ x, z }) =>
-    (over.get(`${squareOf(x)},${squareOf(z)}`) ?? []).some(
+    standing.someNear(
+      x,
+      z,
       (coral) => lengthOfSides(coral.x - x, coral.z - z) < coral.size * REACHES,
     );
 }

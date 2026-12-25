@@ -1,5 +1,6 @@
-import { clamp, FULL_TURN, mix, smoothstep } from '../../core/maths';
+import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
+import { createKeptBySquare } from '../kept-by-square';
 import type { Point } from '../landmarks';
 import { valueNoise } from '../rocks/rock-noise';
 import { reefConfig, type CoralKind } from './reef-config';
@@ -87,36 +88,12 @@ function pickTint(random: Random, { x, z }: Point, seed: number): number {
   return random() < cover.tintLeads ? leads : Math.floor(random() * 1000);
 }
 
-interface Room {
-  isFree(place: Point, radius: number): boolean;
-  take(place: Point, radius: number): void;
+/** What has been laid so far: how wide each coral is, to ask for room beside it. */
+interface Laid extends Point {
+  radius: number;
 }
-
-/** What has been laid so far, by the square of the map each middle is in, to ask it for room. */
-function createRoom(): Room {
-  const SQUARE = 3;
-  const taken = new Map<string, { x: number; z: number; radius: number }[]>();
-  const squareOf = (value: number) => Math.floor(value / SQUARE);
-  return {
-    isFree({ x, z }, radius) {
-      for (let column = squareOf(x) - 1; column <= squareOf(x) + 1; column++) {
-        for (let row = squareOf(z) - 1; row <= squareOf(z) + 1; row++) {
-          for (const other of taken.get(`${column},${row}`) ?? []) {
-            const apart = (radius + other.radius) * cover.crowding;
-            if ((x - other.x) ** 2 + (z - other.z) ** 2 < apart * apart) return false;
-          }
-        }
-      }
-      return true;
-    },
-    take({ x, z }, radius) {
-      const key = `${squareOf(x)},${squareOf(z)}`;
-      const here = taken.get(key);
-      if (here === undefined) taken.set(key, [{ x, z, radius }]);
-      else here.push({ x, z, radius });
-    },
-  };
-}
+/** Wider than any two of them reach towards one another (m). */
+const ROOM_ASKED_IN_SQUARES_OF = 3;
 
 interface Square extends Point {
   /** How hard the sea beats on it. */
@@ -173,7 +150,7 @@ export function layCover(placer: CoralPlacer, zones: ReefZones): CoverPattern {
   const { square, shallowest, deepest, small } = cover;
   const layers: readonly Layer[] = cover.layers;
   const squares = findSquares(placer, zones);
-  const room = createRoom();
+  const laid = createKeptBySquare<Laid>(ROOM_ASKED_IN_SQUARES_OF);
 
   /** How thickly coral grows at a place, 0 to 1: nothing on sand, too shallow or too deep. */
   function growsAt(place: Point, pattern: number, floor: number, isLagoon: boolean): number {
@@ -216,9 +193,12 @@ export function layCover(placer: CoralPlacer, zones: ReefZones): CoverPattern {
       raised = 0,
     }: { floor: number; size: number; tint: number; raised?: number },
   ): void {
+    const { x, z } = place;
     const radius = size * 0.5;
-    if (!room.isFree(place, radius)) return;
-    room.take(place, radius);
+    const isCrowdedBy = (other: Laid) =>
+      lengthOfSides(x - other.x, z - other.z) < (radius + other.radius) * cover.crowding;
+    if (laid.someNear(x, z, isCrowdedBy)) return;
+    laid.add(x, z, { x, z, radius });
     const bearing = random() * FULL_TURN;
     const { highestTop, flattest } = cover;
     // (where the water is shallow a coral grows out and not up, as low as it must be)
