@@ -29,6 +29,14 @@ export const PLACES: readonly PlaceToMeasure[] = [
   standing("the lagoon's shore", 0, 96, 0, -0.12),
 ];
 
+/** Those two builds are compared at, where a run of all of them in turns would take too long. */
+export const PLACES_COMPARED: readonly string[] = [
+  'shore, looking out',
+  'shore, looking inland',
+  'the break, looking back',
+  'the grove',
+];
+
 /** A frame drawn otherwise, to be measured beside the frame as it is. */
 export interface Condition {
   name: string;

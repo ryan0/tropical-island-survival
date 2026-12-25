@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
 import type { ViteDevServer } from 'vite';
-import { describeRun, type BuildToMeasure, type Run } from './run.ts';
+import type { BuildsOffered } from './builds.ts';
+import { describeRun } from './run-in-words.ts';
+import type { BuildToMeasure, Run } from './run.ts';
 
 // What the dev server does for the measuring page: says which builds there are to measure, serves
 // them as they were built, and writes what was measured into a folder git ignores.
@@ -12,31 +14,49 @@ const WORKING_FILES: BuildToMeasure = {
   name: 'the working files, as they are now',
   address: '/',
 };
-/** Where a built page is looked for: the last build, the builds the checks keep, and whatever is put into the readings' folder. */
-const BUILDS_FOLDERS = [
-  { folder: 'dist', called: 'the last build here' },
-  { folder: 'node_modules/.cache/reference-builds', called: 'the last one merged' },
-  { folder: `${READINGS_FOLDER}/builds`, called: 'put there' },
-];
 const BUILDS_ADDRESS = '/phone/builds';
 const LONGEST_RUN = 4_000_000;
 
-function buildsIn(root: string): (BuildToMeasure & { file: string })[] {
-  return BUILDS_FOLDERS.flatMap(({ folder, called }) => {
-    const at = path.join(root, folder);
-    if (!existsSync(at)) return [];
-    return readdirSync(at)
-      .filter((file) => file.endsWith('.html') && file !== 'measure.html')
-      .map((file) => {
-        const builtAt = statSync(path.join(at, file)).mtime.toLocaleString('en-GB');
-        const name = path.basename(file, '.html').slice(0, 20);
-        return {
-          name: `${called}${name === 'index' ? '' : `: ${name}`}, ${builtAt}`,
-          address: `${BUILDS_ADDRESS}/${path.basename(folder)}/${file}`,
-          file: path.join(at, file),
-        };
-      });
-  });
+interface BuiltPage extends BuildToMeasure {
+  file: string;
+  builtAt: number;
+}
+
+/** The built pages of a folder, the newest first. */
+function builtPagesIn(root: string, folder: string, called: string): BuiltPage[] {
+  const at = path.join(root, folder);
+  if (!existsSync(at)) return [];
+  return readdirSync(at)
+    .filter((name) => name.endsWith('.html') && name !== 'measure.html')
+    .map((name) => {
+      const file = path.join(at, name);
+      const { mtime } = statSync(file);
+      const itsOwn = name === 'index.html' ? '' : `: ${path.basename(name, '.html').slice(0, 20)}`;
+      return {
+        name: `${called}${itsOwn}, ${mtime.toLocaleString('en-GB')}`,
+        address: `${BUILDS_ADDRESS}/${path.basename(folder)}/${name}`,
+        file,
+        builtAt: mtime.getTime(),
+      };
+    })
+    .sort((a, b) => b.builtAt - a.builtAt);
+}
+
+function findBuiltPages(root: string) {
+  const here = builtPagesIn(root, 'dist', 'the last build here');
+  const merged = builtPagesIn(root, 'node_modules/.cache/reference-builds', 'the last one merged');
+  const putThere = builtPagesIn(root, `${READINGS_FOLDER}/builds`, 'put there');
+  return { here, merged, putThere };
+}
+
+function buildsServed(root: string): BuildsOffered {
+  const { here, merged, putThere } = findBuiltPages(root);
+  const told = ({ name, address }: BuildToMeasure): BuildToMeasure => ({ name, address });
+  return {
+    all: [...here.map(told), WORKING_FILES, ...merged.map(told), ...putThere.map(told)],
+    before: merged.map(told).at(0) ?? null,
+    now: here.map(told).at(0) ?? WORKING_FILES,
+  };
 }
 
 async function bodyOf(request: IncomingMessage): Promise<string> {
@@ -62,26 +82,16 @@ export function servePhonesReadings({ config, middlewares }: ViteDevServer): voi
   const { root, logger } = config;
 
   middlewares.use(BUILDS_ADDRESS, (request, response) => {
-    const builds = buildsIn(root);
+    const { here, merged, putThere } = findBuiltPages(root);
     const asked = `${BUILDS_ADDRESS}${request.url ?? ''}`;
-    const build = builds.find(({ address }) => address === asked);
-    if (build !== undefined) {
+    const build = [...here, ...merged, ...putThere].find(({ address }) => address === asked);
+    if (build === undefined) {
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify(buildsServed(root)));
+    } else {
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
       response.end(readFileSync(build.file));
-      return;
     }
-    response.setHeader('Content-Type', 'application/json');
-    const offered = builds.map(({ name, address }) => ({ name, address }));
-    // (the first is what is measured if nothing is chosen: the last build, or the working files where there is none)
-    const isLastBuild = ({ address: at }: BuildToMeasure) =>
-      at.startsWith(`${BUILDS_ADDRESS}/dist/`);
-    response.end(
-      JSON.stringify([
-        ...offered.filter(isLastBuild),
-        WORKING_FILES,
-        ...offered.filter((each) => !isLastBuild(each)),
-      ]),
-    );
   });
 
   middlewares.use('/phone/readings', (request, response, next) => {

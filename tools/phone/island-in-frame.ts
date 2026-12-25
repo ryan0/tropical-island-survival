@@ -25,6 +25,8 @@ interface IslandWindow {
   __clock: HeldClock;
   __isAutomaticQualityOff?: boolean;
   __cameraPose?: [x: number, y: number, z: number, yaw: number, pitch: number];
+  __wind?: number;
+  __cloudCover?: number;
   __scene?: {
     endIntro(): void;
     jumpToTimeOfDay(dayPhase: number): void;
@@ -56,8 +58,6 @@ export interface Island {
   drawFrame(millisecondsOn: number): number;
   /** Puts the eye at a place, at a moment on the waves' clock. */
   goTo(place: PlaceToMeasure, waveTime: number): void;
-  /** Sets the weather by the page's own menu; says what of it the build's menu does not have. */
-  chooseWeather(): string[];
   /** Draws so many times the page's own dots each way. */
   drawLarger(times: number): void;
   /** What a whole frame draws, the picture under the sea with it: the middle one of a few, for now and then the shadows are drawn afresh. */
@@ -68,8 +68,9 @@ export interface Island {
 }
 
 const DAY_PHASE = 0.42;
-const CLOUDS = 'few clouds';
-const WIND_KM_PER_HOUR = '19';
+// The usual breeze, about 20 km/h, and a few clouds: the same at every stop and in every build.
+const WIND = 0.66;
+const CLOUD_COVER = 0.45;
 const LONG_PRESS_MILLISECONDS = 1600;
 const STEP = 1000 / 60;
 const FRAMES_COUNTED = 5;
@@ -158,6 +159,8 @@ export async function openIsland(frame: HTMLIFrameElement, address: string): Pro
   const { __clock: clock, __scene: scene } = page;
   const { renderer } = scene;
   scene.endIntro();
+  page.__wind = WIND;
+  page.__cloudCover = CLOUD_COVER;
   clock.drawFrame(STEP);
   clock.drawFrame(STEP);
   const uTime = sharedUniform(page, 'uTime');
@@ -204,21 +207,6 @@ export async function openIsland(frame: HTMLIFrameElement, address: string): Pro
       at = place;
       scene.jumpToTimeOfDay(DAY_PHASE);
       drawFrame(Math.max(STEP, (waveTime - uTime.value) * 1000));
-    },
-
-    chooseWeather() {
-      const missing: string[] = [];
-      const clouds = buttonNamed(CLOUDS);
-      if (clouds === undefined) missing.push('the sky');
-      else clouds.click();
-      const wind = document.querySelector<HTMLInputElement>('#menu input[type=range]');
-      if (wind === null) {
-        missing.push('the wind');
-      } else {
-        wind.value = WIND_KM_PER_HOUR;
-        wind.dispatchEvent(new Event('input'));
-      }
-      return missing;
     },
 
     drawLarger(times) {

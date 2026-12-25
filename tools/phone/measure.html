@@ -46,10 +46,10 @@
         background: #2f6d8c;
         color: #fff;
       }
-      #start {
+      .wide {
         width: 100%;
-        padding: 18px;
-        font-size: 19px;
+        padding: 16px;
+        font-size: 17px;
       }
       pre {
         white-space: pre;
@@ -96,11 +96,16 @@
       <button id="go-on" hidden>go on with it</button>
       <p>
         It goes by itself to the places that matter and measures the frames at each. Hold the phone
-        as you play, leave it unplugged, and do not touch it until it says so.
+        as you play, and do not touch it until it says so.
       </p>
-      <button id="start">start</button>
+      <button id="compare" class="wide" hidden></button>
+      <button id="one" class="wide"></button>
+      <label>
+        <input id="first" type="checkbox" />
+        play for five minutes first (a warm phone is another phone)
+      </label>
       <details>
-        <summary>what is measured</summary>
+        <summary>choose what is measured</summary>
         <h2>builds (two are measured in turns, against each other)</h2>
         <div id="builds"></div>
         <label>
@@ -111,6 +116,7 @@
         <div id="places"></div>
         <h2>and at the first of them, one at a time (one build only)</h2>
         <div id="conditions"></div>
+        <button id="chosen" class="wide"></button>
       </details>
     </main>
     <main id="after" hidden>
