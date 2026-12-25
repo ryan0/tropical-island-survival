@@ -112,18 +112,19 @@ export const seaConfig = {
     /**
      * Its trains, the longest first: each one's `length` (m); how far off the wind's way it goes
      * (radians); how much of its height it has behind the reef, where the wind has little sea to
-     * raise it on; and how near the eye it must be to be drawn (m), which goes by how far apart the
-     * corners of the sea's mesh are there (water-config.ts).
+     * raise it on, and how much in the lagoon, where it has two hundred metres; and how near the
+     * eye it must be to be drawn (m), which goes by how far apart the corners of the sea's mesh are
+     * there (water-config.ts).
      */
     trains: [
-      { length: 34, offWind: 0.16, sheltered: 0.2, shownWithin: 800 },
-      { length: 24.5, offWind: -0.44, sheltered: 0.3, shownWithin: 600 },
-      { length: 17.7, offWind: 0.58, sheltered: 0.45, shownWithin: 320 },
-      { length: 12.9, offWind: -0.14, sheltered: 0.65, shownWithin: 220 },
-      { length: 9.4, offWind: 0.79, sheltered: 0.8, shownWithin: 130 },
-      { length: 6.9, offWind: -0.72, sheltered: 1, shownWithin: 60 },
-      { length: 5.1, offWind: 0.31, sheltered: 1, shownWithin: 40 },
-      { length: 3.8, offWind: -0.98, sheltered: 1, shownWithin: 28 },
+      { length: 34, offWind: 0.16, sheltered: 0.2, inLagoon: 0, shownWithin: 800 },
+      { length: 24.5, offWind: -0.44, sheltered: 0.3, inLagoon: 0, shownWithin: 600 },
+      { length: 17.7, offWind: 0.58, sheltered: 0.45, inLagoon: 0, shownWithin: 320 },
+      { length: 12.9, offWind: -0.14, sheltered: 0.65, inLagoon: 0, shownWithin: 220 },
+      { length: 9.4, offWind: 0.79, sheltered: 0.8, inLagoon: 0, shownWithin: 130 },
+      { length: 6.9, offWind: -0.72, sheltered: 1, inLagoon: 0.08, shownWithin: 60 },
+      { length: 5.1, offWind: 0.31, sheltered: 1, inLagoon: 0.35, shownWithin: 40 },
+      { length: 3.8, offWind: -0.98, sheltered: 1, inLagoon: 0.95, shownWithin: 28 },
     ],
     /** How steeply each train may rise (its height above the still sea, over its length by a full turn). */
     steepness: { inLightAir: 0.04, inFullWind: 0.12 },
@@ -139,6 +140,15 @@ export const seaConfig = {
     bendsFrom: [0.4, 2.1] as const,
     /** A wave's crest is narrow and high and its trough broad and shallow: by this much of its second harmonic. */
     peaked: 0.25,
+    /** And its front is steeper than its back: by this much of the same harmonic, a quarter of a wave on. */
+    leans: 0.14,
+    /**
+     * Where crests meet the water heaps up higher than the sum of them, and where troughs meet it lies
+     * flatter: by this share for each typical height it stands over the still sea, up to so many.
+     */
+    heapsUp: { by: 0.13, within: 3 },
+    /** Its troughs take away at most this share of the water that the swell has left over the floor. */
+    troughsTake: 0.35,
   },
 
   /**
@@ -274,18 +284,25 @@ export const seaConfig = {
   /**
    * The picture of the ripples the wind raises (ripples-picture.ts). `crestsAcross`: the longest and
    * the shortest trains, in crests to the picture's width. `runWithWind`: how closely they keep to the
-   * wind's way (0: as many against it as with it). `slopesHeld`: the steepest slope it holds, against
-   * the typical one.
+   * wind's way (0: as many against it as with it). `shorterAreLower`: a train's height falls with its
+   * length by this power of it; 2 has every length as steep as the next, and more leaves the short
+   * ones lower, for as steep as the long they stood like grain. `slopesHeld`: the steepest slope it
+   * holds, against the typical one.
    */
   ripplesPicture: {
     size: 512,
-    crestsAcross: [5, 72],
-    runWithWind: 1,
+    crestsAcross: [5, 90],
+    runWithWind: 3,
+    shorterAreLower: 2.2,
     slopesHeld: 2.8,
     mostAnisotropy: 4,
   },
 
-  /** On a wave all ripples are read so much further out for each metre the water stands higher. */
+  /**
+   * On a wave all ripples are read so much further out for each metre the water stands higher. At one
+   * they would be as long up an upright face as on the level; the less, the more they are drawn out
+   * up it, as the water is.
+   */
   ripplesClimb: 0.6,
 
   /**
@@ -340,6 +357,17 @@ export const seaConfig = {
      * drawn again only after so many seconds, and where the nearest in view lies `beyond` so many metres, after so many.
      */
     drawnAgainAfter: { unseen: 0.1, farOff: { beyond: 42, seconds: 0.03 } },
+  },
+
+  /** How the wave stands all along its crest, for the breaker's mesh and its cloud (crest-state-picture.ts). */
+  crestStatePicture: {
+    /** Dots across, one for each direction. */
+    directions: 1024,
+    /**
+     * How much closer together they lie abreast of the eye than behind the atoll: 0 for evenly. By this
+     * they are 0.4 m apart along the reef there, a metre at a hundred metres and three on the far side.
+     */
+    gathers: 134,
   },
 
   /** The breaker's own mesh (breaker.ts). */
@@ -473,8 +501,8 @@ export const seaConfig = {
      * A thing whose lowest point is this far above the still sea (m) is never drawn into it: no
      * wave stands so high where anything stands. Within the island's outer shore, where the land
      * and the lagoon lie, it is the second, for a thing that stands on the ground (a palm, a
-     * bush, a stone): the swash runs less than that up the ocean beaches and the lagoon lies
-     * flat. (Until that was told apart, every square of palms and bushes with one foot lower
+     * bush, a stone): the swash runs less than that up the ocean beaches and the lagoon's chop
+     * stands lower. (Until that was told apart, every square of palms and bushes with one foot lower
      * than a man's chest was drawn into the picture whole: a fifth of a frame's triangles,
      * looking inland from a beach. The ground itself is another matter: all of it near the
      * sea is drawn into the picture, however high, since the surface, reading the picture a
@@ -486,11 +514,11 @@ export const seaConfig = {
      * And what lies this far under the still sea (m) is drawn into it alone, while the eye is
      * above the sea: the sea's surface is never so low, so on the screen the surface always hides
      * it, and drawing it there too was work thrown away (the ground's colouring most of all,
-     * worked out for every dot of the screen the water then covered). The lagoon's water lies
-     * flat. Elsewhere the lowest troughs, by the program's wave model over a minute of the largest
-     * swell in a full wind, are 0.98 m behind the reef's crest and 1.78 m outside it.
+     * worked out for every dot of the screen the water then covered). The lowest troughs, by
+     * the program's wave model over a minute of the largest swell in a full wind, are 0.35 m in the
+     * lagoon (at the inlet), 0.98 m behind the reef's crest and 1.78 m outside it.
      */
-    alwaysUnderSea: { inLagoon: 0.15, behindReef: 1.05, outsideReef: 2.1 },
+    alwaysUnderSea: { inLagoon: 0.45, behindReef: 1.05, outsideReef: 2.1 },
     /**
      * Under all of that, this far under the still sea (m), lies a level sheet as wide as this
      * each way from the eye (m), on which the screen shows the picture itself: the sea's sheets

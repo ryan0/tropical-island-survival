@@ -33,7 +33,7 @@ uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts
 centroid varying vec3 vWaterPosition;      // this point's position in the world
 centroid varying vec3 vWaterNormal;      // the surface's normal
 centroid varying vec4 vWaveState;   // (foam being made 0..1, metres off the beach, how high the swells lift the water, and
-                      // how high the wind's chop does)
+                      // how high the wind's chop does, in its own typical heights)
 centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
 centroid varying float vWaterCarried;  // how far the wave has carried this water along with it, in metres
 centroid varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
@@ -56,11 +56,9 @@ centroid varying vec4 vLip;    // the lip while it falls: (how far out along it,
 #include "billows"
 #include "../shaders/shared/noise"
 #include "breaker-front"
+#include "crest-state"
 
-// On the wave model's own surface, the front's foot lies so many of the wave's heights ahead of its crest (and no
-// further than so many metres), and the rows that will be its lip begin so many ahead.
-const float FOOT_AHEAD = 2.1;
-const float FOOT_AHEAD_AT_MOST = 7.5;
+// On the wave model's own surface, the rows that will be the front's lip begin so many of the wave's heights ahead of its crest.
 const float LIP_ROWS_AHEAD = 0.35;
 // The front leaves the surface over this much of the strip, from its foot.
 const float LEAVES_OVER = 0.10;
@@ -124,7 +122,7 @@ void main() {
   vec4 crestPlace = crestPlaceAt(outwards, th, onShore);
   vec2 heading = crestPlace.yz;
   vec2 crestPoint = outwards * crestPlace.x;
-  vec4 breaking = breakingAt(crestPoint, uTime, onShore);
+  vec4 breaking = breakingOfCrest(outwards, th, 0.0, onShore);
   float alongCrest = alongTheCrest(outwards, th, 0.0, onShore);
   float heaviness = heavinessHere(breaking.w, heading);
   float crestStage = stageOfLip(breaking.x, alongCrest, heaviness);
@@ -138,11 +136,8 @@ void main() {
   float stoodUp = standsAsBreaker(crestStage) * breaking.y * isHeld;
   float landed = landedAt(crestStage, heaviness);
 
-  // This row on the wave model's own surface. (A clear face rises gently out of the trough far ahead; white water has a
-  // blunt foot, and starts there: from the trough it had a pale skirt before it.)
-  float whiteFoot = frontPoint(FRONT_LIES.x, crestStage, heaviness).x + lobeOfMass(alongCrest, FRONT_LIES.x, crestStage, heaviness);
-  float foot = mix(min(FOOT_AHEAD * waveHeight, FOOT_AHEAD_AT_MOST), min(whiteFoot * waveHeight, FOOT_AHEAD_AT_MOST),
-    landed * stoodUp);
+  // This row on the wave model's own surface.
+  float foot = footOfFront(alongCrest, crestStage, heaviness, waveHeight, landed * stoodUp);
   float leavesOver = mix(LEAVES_OVER, WHITE_LEAVES_OVER, landed);
   float ahead = liesAhead(partWay, waveHeight, foot, onShore);
   vec2 atRest = crestPoint - outwards * ahead;
@@ -153,16 +148,16 @@ void main() {
   vec2 along = vec2(-outwards.y, outwards.x);
   vec4 seaAlong = waveByShore(atRest + along * SLOPE_STEP, uTime, th, shore, swash);
   float fromEye = length(vec3(crestPoint.x, uSeaLevel, crestPoint.y) - cameraPosition);
-  vec3 chop = chopAt(atRest, uTime, th, shore, fromEye) * chopOnBreaker(ahead, stoodUp);
+  vec3 chop = chopAt(atRest, uTime, sea.x, th, shore, fromEye) * chopOnBreaker(ahead, stoodUp);
   float seaLevelHere = sea.x + chop.x;
   float seaRisesOutwards = (seaOutwards.x - sea.x) / SLOPE_STEP + dot(chop.yz, outwards);
   float seaRisesAlong = (seaAlong.x - sea.x) / SLOPE_STEP + dot(chop.yz, along);
 
   // And on the front of a wave that has stood up. How far it is there rather than on the surface: by how far the wave
   // has stood up, and less near its foot, where the front leaves the surface.
-  vec4 shoreAtCrest = shoreRoundAbout(crestPoint, th);
-  vec4 seaAtCrest = waveByShore(crestPoint, uTime, th, shoreAtCrest, swash);
-  float crestLevel = seaAtCrest.x + chopAt(crestPoint, uTime, th, shoreAtCrest, fromEye).x * chopOnBreaker(0.0, stoodUp);
+  vec4 levels = levelsOfCrest(outwards, th, 0.0, onShore);
+  float crestLevel = levels.x;
+  float frontHeight = heightOfFront(crestLevel, levels.y, waveHeight);
   vec4 onFront = frontPoint(partWay, crestStage, heaviness);
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   float frontAhead = onFront.x;
@@ -170,7 +165,7 @@ void main() {
   float ofFront = stoodUp * smoothstep(FRONT_LIES.x, FRONT_LIES.x + leavesOver, partWay)
     * step(partWay, FRONT_LIES.y);
   vec2 frontPlace = crestPoint + heading * onFront.x * waveHeight;
-  float frontLevel = crestLevel + (onFront.y - 1.0) * waveHeight;
+  float frontLevel = crestLevel + (onFront.y - 1.0) * frontHeight;
   vec2 p = mix(atRest, frontPlace, ofFront);
   float height = mix(seaLevelHere, frontLevel, ofFront);
   float highUp = clamp(1.0 - (crestLevel - height) / waveHeight, 0.0, 1.0) * (1.0 - smoothstep(0.86, 0.98, partWay));
@@ -181,7 +176,7 @@ void main() {
   float aheadAfter = liesAhead(partWay + PLACES_APART, waveHeight, foot, onShore);
   vec2 alongSea = vec2(aheadAfter - aheadBefore, -seaRisesOutwards * (aheadAfter - aheadBefore));
   vec2 alongFront = (frontPoint(partWay + PLACES_APART, crestStage, heaviness).xy
-    - frontPoint(partWay - PLACES_APART, crestStage, heaviness).xy) * waveHeight;
+    - frontPoint(partWay - PLACES_APART, crestStage, heaviness).xy) * vec2(waveHeight, frontHeight);
   vec2 alongSection = mix(alongSea, alongFront, ofFront);
   vec2 outOfSection = vec2(alongSection.y, -alongSection.x) / max(length(alongSection), 1e-4);
 
@@ -196,7 +191,7 @@ void main() {
   // (While the white goes down a soft wave's face, that is all the white it has: by the wave model's reckoning its foot
   // was white water already.)
   float rollsDown = stoodUp * (1.0 - clear);
-  float heapStands = isHeld * max(min(brokenAt(crestStage), mainTurnedWhite(seaAtCrest.y)), rollsDown)
+  float heapStands = isHeld * max(min(brokenAt(crestStage), levels.z), rollsDown)
     * smoothstep(0.30, 0.55, waveHeight * mix(1.0, SHORE_WAVE_SMALLER, onShore));
   float ofWhiteWater = onHeap * heapStands;
   // (Only what is white already stands out: the clear water still at the crest was smooth hills.)
@@ -284,7 +279,7 @@ void main() {
   // the splash fills it: it was a pale grey plate.)
   float foamReaches = mix(1.0, whitens, stoodUp * step(partWay, FRONT_LIES.y));
   float foam = max(max(lipWhitens, whitens) * ofFront, foamBeingMade(sea.y) * foamReaches);
-  vWaveState = vec4(foam, shore.y, height - chop.x, chop.x);
+  vWaveState = vec4(foam, shore.y, height - chop.x, chop.x / chopsTypicalHeight(vec4(1.0), vec4(1.0)));
 
   float upTheSea = partWay < FRONT_LIES.y ? clamp(1.0 - (crestLevel - seaLevelHere) / waveHeight, 0.0, 1.0) : 1.0;
   // (the rows of the heap go out from the crest the way the wave heads, and are one with it in direction)

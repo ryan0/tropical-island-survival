@@ -101,9 +101,11 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
   gl.uniform2f(uniform('uSwellStrengths'), hooks.swellStrengths.x, hooks.swellStrengths.y);
   gl.uniform4fv(uniform('uChopLong'), hooks.chop.long.toArray());
   gl.uniform4fv(uniform('uChopShort'), hooks.chop.short.toArray());
-  // (a line reaches from up the beach out across the whole reef to the drop-off)
+  // (a line reaches from up the beach out across the whole reef to the drop-off, and every third
+  // from the middle of the lagoon out over the reef flat)
   const metresBetweenSamples = 1;
   const metresUpTheBeach = 8;
+  const metresFromTheMiddle = 10;
   const pixels = new Uint8Array(samples * 4);
   const differences: number[] = [];
 
@@ -111,7 +113,8 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
     // Lines spread right round the atoll, each at its own moment of the swell.
     const th = 0.3 + line * 0.777;
     const waveTime = 12 + line * 2.37;
-    const firstRadius = hooks.islandRadius(th) - metresUpTheBeach;
+    const firstRadius =
+      line % 3 === 2 ? metresFromTheMiddle : hooks.islandRadius(th) - metresUpTheBeach;
     gl.uniform2f(uniform('uDir'), Math.cos(th), Math.sin(th));
     gl.uniform1f(uniform('uT'), waveTime);
     gl.uniform1f(uniform('uR0'), firstRadius);

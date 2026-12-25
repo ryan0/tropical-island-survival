@@ -143,6 +143,25 @@ float lobeOfMass(float alongCrest, float partWay, float crestStage, float heavin
     * mix(ROLLER_LOBES, 1.0, fallsClear(heaviness)) * smoothstep(LOBES_COME.x, LOBES_COME.y, crestStage);
 }
 
+// How far ahead of the crest the foot of the front lies, in metres: so many of the wave's heights where the face is clear, and
+// no further than so many metres. (A clear face rises gently out of the trough far ahead; white water has a blunt foot, and
+// starts there: from the trough it had a pale skirt before it.)
+const float FOOT_AHEAD = 2.1;
+const float FOOT_AHEAD_AT_MOST = 7.5;
+float footOfFront(float alongCrest, float crestStage, float heaviness, float waveHeight, float isWhiteMass) {
+  float whiteFoot = frontPoint(FRONT_LIES.x, crestStage, heaviness).x + lobeOfMass(alongCrest, FRONT_LIES.x, crestStage, heaviness);
+  return min(mix(FOOT_AHEAD, whiteFoot, isWhiteMass) * waveHeight, FOOT_AHEAD_AT_MOST);
+}
+
+// How high the front stands from the sea at its foot to its crest: as high as those two are apart, but for a wave whose foot
+// is in the trough or on the back of another, which stands so many of its own heights at least and at most. (By its own
+// height alone, the wave's front came down half a metre short of the sea wherever the wind had raised other waves, and the
+// mesh made it good in an upright step, down which the ripples were smeared: a comb along the wave's foot.)
+const vec2 FRONT_STANDS_WITHIN = vec2(0.7, 1.7);
+float heightOfFront(float crestLevel, float seaAtFoot, float waveHeight) {
+  return clamp(crestLevel - seaAtFoot, FRONT_STANDS_WITHIN.x * waveHeight, FRONT_STANDS_WITHIN.y * waveHeight);
+}
+
 // The lip is not thrown all along at once: here a stretch of it is a little ahead and there one hangs back, and its edge
 // comes down as a ragged fringe. By up to half this much of its fall, in stretches this many metres long. (Not in shorter
 // ones: the mesh's columns draw those as stairs.) The stage of the wave's breaking, as the lip has it here:

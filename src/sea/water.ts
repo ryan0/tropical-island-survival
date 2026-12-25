@@ -8,7 +8,8 @@ import {
 } from 'three';
 import type { IslandShape } from '../world/island-shape';
 import type { Point } from '../world/landmarks';
-import { createFlatSea } from './flat-sea';
+import { createFarSea } from './far-sea';
+import { createLagoonMesh } from './lagoon-mesh';
 import { createLagoonShoreBand } from './lagoon-shore-band';
 import { waterConfig } from './water-config';
 import type { WaterSheet } from './water-materials';
@@ -34,7 +35,9 @@ export interface WaterFrame {
 
 export interface Water {
   farSea: Mesh;
-  lagoon: Mesh;
+  /** Every tile of the lagoon. */
+  lagoon: Group;
+  lagoonMaterial: ShaderMaterial;
   /** Every sector of the wave mesh. */
   waveMesh: Group;
   waveMaterial: ShaderMaterial;
@@ -49,19 +52,20 @@ export interface Water {
 
 /**
  * The surface of the sea: the far sea, the lagoon, the wave mesh round the atoll and the band
- * along the lagoon's shore. Each frame only the pieces in view are drawn, each wave-mesh sector at
- * the level of detail its distance suits.
+ * along the lagoon's shore. Each frame only the pieces in view are drawn, each tile at the level of
+ * detail its distance suits.
  */
 export function createWater(dependencies: WaterDependencies): Water {
   const { scene, camera, island, sandbank, createMaterial } = dependencies;
-  const { farSea, lagoon } = createFlatSea({ island, createMaterial });
-  scene.add(farSea, lagoon);
+  const farSea = createFarSea({ scene, island, createMaterial });
+  const lagoon = createLagoonMesh({ scene, island, createMaterial });
   const waveMesh = createWaveMesh({ scene, island, createMaterial });
   const band = createLagoonShoreBand({ scene, island, sandbank, createMaterial });
 
   return {
     farSea,
-    lagoon,
+    lagoon: lagoon.group,
+    lagoonMaterial: lagoon.material,
     waveMesh: waveMesh.group,
     waveMaterial: waveMesh.material,
     drawWaveMeshCoarsely: waveMesh.drawCoarsely,
@@ -71,6 +75,7 @@ export function createWater(dependencies: WaterDependencies): Water {
 
     update({ wind, isCameraUnderWater, seaShowsWithin }) {
       waveMesh.showTilesInView(seaShowsWithin, camera.position);
+      lagoon.showTilesInView(seaShowsWithin, camera.position);
 
       // The band only in a high wind, and not while the eye is under water.
       if (wind > waterConfig.highWindFrom && !isCameraUnderWater)

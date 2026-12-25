@@ -20,8 +20,10 @@ photographs are not in the repository (most are other people's); each group is d
   contour line. Edges are broken along their length and in time.
 - **Painted things read as flat.** Rocks, rubble, coral and bushes have to be real shapes.
 - **Subtle before loud.** Mist was "a bit much". Wet-sand darkening beyond a few per cent reads as a stripe.
-- **Smaller and quieter in sheltered water.** The lagoon and the reef flat get the open sea's effects at a third
-  of the size and with less foam.
+- **Smaller and quieter in sheltered water, and never still.** The lagoon and the reef flat get the open sea's effects at a third
+  of the size and with less foam. Ryan, 25 December 2026: the lagoon was "a bit too sheltered from the wind", and it was "strange that it has no
+  chop/wind waves of its own even if they should be smaller", most of all near the horns. Its waves are a hand high, 4 to 7 m long, and higher at the inlet.
+- **One sea.** No line where one piece of water meets another, in colour, ripples or height; and a wave's face is the same water as the sea it stands in.
 - **Colour is checked against the photos.** The reef went too green, then orange, then pink, then "slightly too
   yellow" before it was right. Ryan, 19 November 2026, of the whole scene: "a lot of our colors feel a bit too
   busy? Or maybe over saturated? (including the water)". So each material's colour is to be measured in the
@@ -193,6 +195,14 @@ being seen through. What they show:
   on the side away from the sky and bright on their backs, with streaks of foam between; in a storm they stand against the horizon and spill
   white from their crests. The fine texture does not grow coarser: it is the waves that grow. (Ours has the peaks and the crests now; its
   fronts are still less dark than theirs.)
+
+- **The sea's surface in every wind, some sixty photographs and stills** (25 December 2026; `sea-surface/`, whose `WHAT-THEY-SHOW.md` has the
+  measures and `SOURCES.md` where each is from). What the work went by: near water over the deep is a third to a fifth as bright as far
+  water, and over pale sand it is the other way about. In any breeze the sea at the horizon is 0.2 to 0.4 as bright as the sky above it: a pale far
+  sea in a wind is wrong. A fresh wind's crests are short, end or cross after a few times their spacing, and stand in no rows. Its whitecaps cover
+  0.3 to 1.7% of the sea, in very uneven sizes; a strong wind's, 8 to 12%. A whitecap is a torn heap on the top of a peak, brightest at its front
+  and thinning softly up the back; the largest lasts about four seconds. Over clear shallows the floor's own colour holds almost to the
+  horizon. A wave's crest lets light through, and its hue holds or turns greener down the face (`DECISIONS.md`, 260).
 
 *Rejected:* a coral head showing through the water beside where it stands; the sky showing through clear water;
 a sheet of foam with pools of blue-grey in it, which reads as snow.

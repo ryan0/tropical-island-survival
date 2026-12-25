@@ -170,8 +170,8 @@ export function debugSwitches(
 
 /** Sets or clears a define on the sea's great sheets: the wave mesh, the far sea and the lagoon. */
 function defineOnTheSea(water: Water, define: string, isDefined: boolean): void {
-  const flatSheets = [water.farSea, water.lagoon].map((sheet) => sheet.material as ShaderMaterial);
-  for (const material of [water.waveMaterial, ...flatSheets]) {
+  const farSeas = water.farSea.material as ShaderMaterial;
+  for (const material of [water.waveMaterial, water.lagoonMaterial, farSeas]) {
     // (three.js leaves out a define whose value is false)
     material.defines[define] = isDefined ? '' : false;
     material.needsUpdate = true;

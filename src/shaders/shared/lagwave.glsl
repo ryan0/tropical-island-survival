@@ -69,6 +69,12 @@ vec3 lagWave(vec2 p, float depth, float t) {
   return vec3((wavesGoneBy - wave) * LW_T, thisStretch * setSize.x, nextStretch * setSize.y);
 }
 
+// A wave as big as this breaks white all through. Towards the ends of its stretch it is smaller, and its white thins to a
+// thread: as wide there as in the middle, it was a white bar with square ends.
+const float LAG_BREAKS_WHOLE = 0.8;
+const float LAG_WHITE_LASTS = 0.24;   // seconds, in the middle of a stretch
+const float LAG_THREAD_LASTS = 0.02;   // seconds, at its ends
+
 // The front of a wave's foam comes in over so many dots.
 const float LAG_FRONT_DOTS = 1.6;
 
@@ -81,7 +87,8 @@ float lagSecondsInADot(float depth, float metresInADot) {
 // within a second (a bigger wave's lasts a little longer). At once is within a dot or two, which a crest takes
 // secondsInADot to cross: white from one dot to the next, a wave's front was a flight of steps.
 float lagFoam(float sinceCrest, float size, float secondsInADot) {
-  float white = 1.0 - smoothstep(0.0, 0.3, sinceCrest);
-  float lace = 0.8 * exp(-sinceCrest / (0.7 + 0.25 * min(size, 2.0)));
+  float whole = smoothstep(0.06, LAG_BREAKS_WHOLE, size);
+  float white = 1.0 - smoothstep(0.0, mix(LAG_THREAD_LASTS, LAG_WHITE_LASTS, whole), sinceCrest);
+  float lace = mix(0.25, 0.8, whole) * exp(-sinceCrest / (0.7 + 0.25 * min(size, 2.0)));
   return smoothstep(0.06, 0.28, size) * max(white, lace) * smoothstep(0.0, LAG_FRONT_DOTS * max(secondsInADot, 0.001), sinceCrest);
 }

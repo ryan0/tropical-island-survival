@@ -438,25 +438,66 @@ vec3 chopOf(vec2 p, float t, vec4 longOnes, vec4 shortOnes) {
   vec4 onShort = bent.x * CHOP_SHORT_X + bent.y * CHOP_SHORT_Z - t * CHOP_SHORT_PACE;
   vec4 longCos = cos(onLong);
   vec4 shortCos = cos(onShort);
-  vec4 longFalls = longOnes * sin(onLong) * (1.0 + 4.0 * CHOP_PEAKED * longCos);
-  vec4 shortFalls = shortOnes * sin(onShort) * (1.0 + 4.0 * CHOP_PEAKED * shortCos);
-  float height = dot(longOnes, longCos + CHOP_PEAKED * (2.0 * longCos * longCos - 1.0))
-    + dot(shortOnes, shortCos + CHOP_PEAKED * (2.0 * shortCos * shortCos - 1.0));
-  return vec3(height, -dot(longFalls, CHOP_LONG_X) - dot(shortFalls, CHOP_SHORT_X),
-    -dot(longFalls, CHOP_LONG_Z) - dot(shortFalls, CHOP_SHORT_Z));
+  vec4 longSin = sin(onLong);
+  vec4 shortSin = sin(onShort);
+  // (twice as many turns: what makes a crest narrow, and what makes it lean)
+  vec4 longTwice = 2.0 * longCos * longCos - 1.0;
+  vec4 shortTwice = 2.0 * shortCos * shortCos - 1.0;
+  vec4 longFalls = longOnes * (longSin * (1.0 + 4.0 * CHOP_PEAKED * longCos) - 2.0 * CHOP_LEANS * longTwice);
+  vec4 shortFalls = shortOnes * (shortSin * (1.0 + 4.0 * CHOP_PEAKED * shortCos) - 2.0 * CHOP_LEANS * shortTwice);
+  float height = dot(longOnes, longCos + CHOP_PEAKED * longTwice + 2.0 * CHOP_LEANS * longSin * longCos)
+    + dot(shortOnes, shortCos + CHOP_PEAKED * shortTwice + 2.0 * CHOP_LEANS * shortSin * shortCos);
+  // Where crests meet the water heaps up higher and steeper than the sum of them, and where troughs meet it lies the flatter.
+  float inTypicalHeights = height / sqrt(0.5 * (dot(longOnes, longOnes) + dot(shortOnes, shortOnes)) + 1e-4);
+  float heapsUp = CHOP_HEAPS_UP * clamp(inTypicalHeights, -CHOP_HEAPS_WITHIN, CHOP_HEAPS_WITHIN);
+  return vec3(height * (1.0 + heapsUp), -(1.0 + 2.0 * heapsUp) * vec2(
+    dot(longFalls, CHOP_LONG_X) + dot(shortFalls, CHOP_SHORT_X), dot(longFalls, CHOP_LONG_Z) + dot(shortFalls, CHOP_SHORT_Z)));
 }
 
-// The chop at p at time t. shore: shoreRoundAbout's. away: how far from the eye, in metres: a mesh is the coarser the
-// further off it is, and each train is let go before the corners are too far apart to show it.
-vec3 chopAt(vec2 p, float t, float th, vec4 shore, float away) {
+// How high it typically stands above the still sea or below it, where so much of each train's height stands.
+float chopsTypicalHeight(vec4 ofLong, vec4 ofShort) {
+  vec4 longOnes = uChopLong * ofLong;
+  vec4 shortOnes = uChopShort * ofShort;
+  return sqrt(0.5 * (dot(longOnes, longOnes) + dot(shortOnes, shortOnes)) + 1e-4);
+}
+
+// The chop at p at time t, of which so much of each train's height stands there. swell: how high the swell stands. away: how
+// far from the eye, in metres: a mesh is the coarser the further off it is, and each train is let go before the corners are
+// too far apart to show it.
+vec3 chopWhere(vec2 p, float t, float swell, float offBeach, vec4 ofLong, vec4 ofShort, float away) {
   float depth = texture2D(uSeaFloor, p / SEA_PICTURE_SPAN + 0.5).z;
   float switchedOn = abs(uDebugMode - 1.0) < 0.5 ? 0.0 : 1.0;
+  vec4 longOnes = uChopLong * ofLong * (1.0 - smoothstep(0.6 * CHOP_LONG_SHOWN_WITHIN, CHOP_LONG_SHOWN_WITHIN, vec4(away)));
+  vec4 shortOnes = uChopShort * ofShort * (1.0 - smoothstep(0.6 * CHOP_SHORT_SHOWN_WITHIN, CHOP_SHORT_SHOWN_WITHIN, vec4(away)));
+  vec3 chop = chopStandsAt(depth, offBeach) * switchedOn * chopOf(p, t, longOnes, shortOnes);
+  // (Its trough never takes more than so much of the water that the swell has left there. In a high wind the two went down
+  // through the reef's crest together, and bare ground stood out of the sea in a shard.)
+  float takes = CHOP_TROUGHS_TAKE * max(depth + swell, 0.05);
+  float holdsBack = exp(min(chop.x, 0.0) / takes);
+  return vec3(max(chop.x, 0.0) - takes * (1.0 - holdsBack), chop.yz * holdsBack);
+}
+
+// On the ocean's side of the land: the less of it the better the reef shelters the place. shore: shoreRoundAbout's.
+vec3 chopAt(vec2 p, float t, float swell, float th, vec4 shore, float away) {
   float open = chopIsOpen(alongReef(shore.y, th));
-  vec4 longOnes = uChopLong * mix(CHOP_LONG_SHELTERED, vec4(1.0), open)
-    * (1.0 - smoothstep(0.6 * CHOP_LONG_SHOWN_WITHIN, CHOP_LONG_SHOWN_WITHIN, vec4(away)));
-  vec4 shortOnes = uChopShort * mix(CHOP_SHORT_SHELTERED, vec4(1.0), open)
-    * (1.0 - smoothstep(0.6 * CHOP_SHORT_SHOWN_WITHIN, CHOP_SHORT_SHOWN_WITHIN, vec4(away)));
-  return chopStandsAt(depth, shore.y) * switchedOn * chopOf(p, t, longOnes, shortOnes);
+  return chopWhere(p, t, swell, shore.y, mix(CHOP_LONG_SHELTERED, vec4(1.0), open), mix(CHOP_SHORT_SHELTERED, vec4(1.0), open), away);
+}
+
+// The lagoon has a chop too, where no swell comes (timing.glsl, "The lagoon"): the same trains, but of a wind that has had a
+// lagoon's width to raise them in, so mostly the short ones; and round the inlet what comes in from the reef flat. Where the
+// ocean's mesh ends it is chopAt's, to the last digit. offBeach: lagoonOffBeach's.
+float lagoonOffBeach(vec2 p, float th) {
+  return offBeachInLagoon(offBeachOf(shoreH(p.x, p.y)), metresInLagoon(islandR(th), length(p)));
+}
+// (Its height and its slope, and how high it stands in typical heights: of the lagoon's own chop, but at the inlet of the open
+// sea's, by which the ocean's meshes go.)
+vec4 chopInLagoon(vec2 p, float t, float th, float offBeach, float away) {
+  float closedIn = lagoonIsClosedIn(distance(p, LAGOON_INLET), metresInLagoon(islandR(th), length(p)));
+  float raised = lagoonsWindHasRaised(dot(p, CHOP_BLOWN));
+  vec4 ofLong = mix(CHOP_LONG_SHELTERED, CHOP_LONG_IN_LAGOON * raised, closedIn);
+  vec4 ofShort = mix(CHOP_SHORT_SHELTERED, CHOP_SHORT_IN_LAGOON * raised, closedIn);
+  vec3 chop = chopWhere(p, t, 0.0, offBeach, ofLong, ofShort, away);
+  return vec4(chop, chop.x / mix(chopsTypicalHeight(vec4(1.0), vec4(1.0)), chopsTypicalHeight(ofLong, ofShort), closedIn));
 }
 
 // How much of it lies on a breaking wave, `ahead` metres before its crest, that stands so far up as a breaker: its face is
@@ -467,8 +508,12 @@ float chopOnBreaker(float ahead, float stoodUp) {
   return 1.0 - CHOP_LESS_ON_BREAKER * stoodUp * exp(-ahead * ahead / (BREAKER_REACHES * BREAKER_REACHES));
 }
 
-// The whole of the sea's surface at one place, as the program has it (wave-model.ts).
+// The whole of the sea's surface at one place, as the program has it (wave-model.ts): on the ocean's side of the land, and
+// in the lagoon.
 vec4 waveF(vec2 p, float t) {
   float th = atan(p.y, p.x);
-  return swellsF(p, t) + vec4(chopAt(p, t, th, shoreRoundAbout(p, th), 0.0).x, 0.0, 0.0, 0.0);
+  vec4 swells = swellsF(p, t);
+  vec4 ocean = swells + vec4(chopAt(p, t, swells.x, th, shoreRoundAbout(p, th), 0.0).x, 0.0, 0.0, 0.0);
+  vec4 lagoon = vec4(chopInLagoon(p, t, th, lagoonOffBeach(p, th), 0.0).x, 0.0, 0.0, 0.0);
+  return mix(ocean, lagoon, step(1e-4, metresInLagoon(islandR(th), length(p))));
 }

@@ -2,11 +2,12 @@ import { createSpells, type Spells } from '../core/spells';
 import { cloudsConfig } from './clouds-config';
 import { skyConfig } from './sky-config';
 import { lengthOfSides } from '../core/maths';
+import { windStrengthAt } from './wind-speed';
 
 export interface Weather {
   /** 0 a clear sky to 1 the full field of cloud. */
   cloudCover: Spells;
-  /** 0 none, 0.33 light, 0.66 moderate, 1 high. */
+  /** Its strength, 0 none to 1 (wind-speed.ts has what that is in kilometres an hour). */
   wind: Spells;
   update(dt: number): void;
   /** For tests, whose clock stands still: this weather at once, or the usual if none is given. */
@@ -21,7 +22,10 @@ export function windDirection(): [number, number] {
 
 export function createWeather(): Weather {
   const cloudCover = createSpells(skyConfig.cloudCover);
-  const wind = createSpells(skyConfig.wind);
+  const wind = createSpells({
+    ...skyConfig.wind,
+    spells: skyConfig.wind.spells.map(([speed, seconds]) => [windStrengthAt(speed), seconds]),
+  });
 
   return {
     cloudCover,

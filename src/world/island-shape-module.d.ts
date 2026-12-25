@@ -18,6 +18,8 @@ declare module 'virtual:island-shape' {
   export function stripHeads(x: number, z: number): number;
   export function seaExposure(th: number): number;
   export function ridgeFor(exposure: number): number;
+  export function inletX(): number;
+  export function inletZ(): number;
   export function sandbankX(): number;
   export function sandbankZ(): number;
 }

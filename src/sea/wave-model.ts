@@ -30,6 +30,8 @@ import {
   highestCarried,
   offBeachWhereDeep,
   lipFallSeconds,
+  metresInLagoon,
+  offBeachInLagoon,
   fallsClear,
   heavinessOf,
   surfSimilarity,
@@ -107,10 +109,6 @@ const { swells, level } = seaConfig;
 const meshEnds = waterConfig.waveMesh.rows.outerEdge;
 const meshFadesFrom = meshEnds - waterConfig.waveMesh.rows.swellFadesOver;
 const CHANNELS = 4;
-
-// The wave mesh starts this far up the ocean beach. Inside it lie the land and the lagoon, whose
-// water is still: the far sea draws it.
-const WAVE_MESH_STARTS_UP_THE_BEACH = 9;
 
 // Where the crests of the two swells cross they stand up higher (waves.glsl).
 const CROSSING_STANDS = 0.3;
@@ -394,14 +392,18 @@ export function createWaveModel(
       const th = Math.atan2(z, x);
       const shoreline = island.radius(th);
       forgetBreaking();
-      if (lengthOfSides(x, z) < shoreline - WAVE_MESH_STARTS_UP_THE_BEACH) {
-        spot.runUp = 0;
-        spot.groundHeight = island.groundHeight(x, z);
-        return level;
-      }
-
       const ground = island.shoreHeight(x, z);
       const offBeach = offBeachWhereDeep(-ground);
+      // (No swell comes into the lagoon: its water has the wind's chop and nothing else.)
+      const inLagoon = metresInLagoon(shoreline, lengthOfSides(x, z));
+      if (inLagoon > 0) {
+        spot.runUp = 0;
+        spot.groundHeight = island.groundHeight(x, z);
+        lookAt(x, z);
+        const depth = read(floorValues, 2);
+        const stands = chopStandsAt(depth, offBeachInLagoon(offBeach, inLagoon));
+        return level + chop.heightInLagoon(x, z, time, stands, depth, inLagoon);
+      }
 
       // The sea floor at the waterline in this direction, which the swash goes by; then here.
       const waterlineX = Math.cos(th) * shoreline;
@@ -452,6 +454,7 @@ export function createWaveModel(
         time,
         chopStandsAt(site.depth, offBeach),
         chopIsOpen(island.alongReef(offBeach, th)),
+        site.depth + surface,
       );
       spot.runUp = runUp;
       spot.groundHeight = ground;
@@ -461,7 +464,7 @@ export function createWaveModel(
     breaksAt(x, z, time) {
       forgetBreaking();
       const th = Math.atan2(z, x);
-      if (lengthOfSides(x, z) < island.radius(th) - WAVE_MESH_STARTS_UP_THE_BEACH) return false;
+      if (metresInLagoon(island.radius(th), lengthOfSides(x, z)) > 0) return false;
       lookAt(x, z);
       site.th = th;
       site.depth = read(floorValues, 2);

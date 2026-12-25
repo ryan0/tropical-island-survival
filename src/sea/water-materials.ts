@@ -6,6 +6,7 @@ import { breakerPath, breakerShapesOnScale } from './breaker-shapes';
 import breakerVertexShader from './breaker.vert.glsl';
 import bandVertexShader from './lagoon-shore-band.vert.glsl';
 import { crestBands } from './crest-picture';
+import { crestStateDefines } from './crest-state-picture';
 import { foamPictureDefines } from './foam-picture';
 import { GENTLE_FLOOR_SPAN } from './gentle-floor-picture';
 import { seaConfig } from './sea-config';
@@ -29,7 +30,7 @@ export interface SeaAsSeen {
 
 /**
  * The sheets of water, all coloured by one shader: the wave mesh over the reef that the vertex
- * shader moves, the open sea beyond it that it moves too, the flat far sea, the flat lagoon, the
+ * shader moves, the open sea beyond it that it moves too, the flat far sea, the lagoon that the wind's chop moves, the
  * band along the lagoon's shore that lifts into small waves in a high wind, and the breaker's own
  * mesh, which draws the strip round a breaking wave's crest.
  */
@@ -170,6 +171,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     SHAPE_ROLLER_DOWN_BY: glslFloat(breakerPath.rollerDownBy),
     SHAPE_LIP_FILLS_IN: glslFloat(breakerPath.lipFillsIn),
     WIND_BLOWS: glslVec2(windDirection[0], windDirection[1]),
+    ...crestStateDefines,
   };
   const defines = {
     ...waveDefines,
@@ -179,6 +181,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     REEF_MAP_SPAN: glslFloat(reefConfig.mapSpan),
     WAKE_STEPS: String(seaConfig.wake.steps),
     GENTLE_FLOOR_SPAN: glslFloat(GENTLE_FLOOR_SPAN),
+    RIPPLES_CLIMB: glslFloat(seaConfig.ripplesClimb),
     GENTLE_FLOOR_FALLS: glslFloat(seaConfig.gentleFloorPicture.fallsNoFasterThan),
     // (Land may be left out of the picture of what is under the sea from this height over the still sea
     // (sea-reach.ts); less a hand, by which the floor's picture and its triangles disagree.)
@@ -211,7 +214,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   /** The defines that say what can now be met, and whether each is set. */
   const met = {
     WATER_SEEN_FROM_BELOW: false,
-    WATER_IN_HIGH_WIND: false,
+    WATER_HAS_WHITECAPS: false,
+    // (its shore's strip, for the mesh that has it in a high wind: water-config.ts, highWindFrom)
+    WATER_LEAVES_SHORE_BAND: false,
     WATER_SHOWS_DEBUG_COLOURS: false,
     WATER_ON_A_PLAIN_DAY: false,
   };
@@ -219,6 +224,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     if (met[define] === isMet) return;
     met[define] = isMet;
     for (const material of made) {
+      // (only the lagoon's sheets read this one, and each define set builds a shader more)
+      if (define === 'WATER_LEAVES_SHORE_BAND' && !('WATER_IS_LAGOON' in material.defines))
+        continue;
       // (three.js leaves out a define whose value is false, and keeps each shader it has built)
       material.defines[define] = isMet ? '' : false;
       material.needsUpdate = true;
@@ -226,11 +234,12 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   }
   function suit(seen: SeaAsSeen): void {
     const { isEyeUnderWater, wind, showsDebugColours } = seen;
-    const isWindHigh = wind > waterConfig.highWindFrom;
-    const isPlainDay =
-      !seen.hasNight && !seen.hasWake && !isWindHigh && wind >= waterConfig.plainDayFromWind;
+    const hasWhitecaps = wind > waterConfig.whiteHorsesFromWind;
+    const isShoreBandShown = wind > waterConfig.highWindFrom;
+    const isPlainDay = !seen.hasNight && !seen.hasWake && hasWhitecaps;
     setMet('WATER_SEEN_FROM_BELOW', isEyeUnderWater);
-    setMet('WATER_IN_HIGH_WIND', !isEyeUnderWater && isWindHigh);
+    setMet('WATER_HAS_WHITECAPS', !isEyeUnderWater && hasWhitecaps);
+    setMet('WATER_LEAVES_SHORE_BAND', !isEyeUnderWater && isShoreBandShown);
     setMet('WATER_SHOWS_DEBUG_COLOURS', !isEyeUnderWater && showsDebugColours);
     setMet('WATER_ON_A_PLAIN_DAY', !isEyeUnderWater && isPlainDay);
   }
@@ -257,7 +266,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
       for (const seen of [
         { ...fromAbove, isEyeUnderWater: true },
         { ...fromAbove, wind: 1 },
-        { ...fromAbove, wind: waterConfig.plainDayFromWind, hasNight: false, hasWake: false },
+        { ...fromAbove, wind: 1, hasNight: false, hasWake: false },
+        { ...fromAbove, wind: waterConfig.highWindFrom },
+        { ...fromAbove, wind: waterConfig.highWindFrom, hasNight: false, hasWake: false },
         fromAbove,
       ]) {
         suit(seen);
@@ -272,7 +283,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
       const isLagoon = isBand || sheet === 'lagoon';
       // (A sheet that lies on another, or close along the sand, is drawn a little towards the eye.)
       const isDrawnTowardsEye = sheet !== 'far sea' && sheet !== 'lagoon';
-      const isMovedByWaves = isWaveMesh || isBreaker || sheet === 'open sea';
+      const isMovedByWaves = sheet !== 'far sea';
       const material = new ShaderMaterial({
         uniforms: { ...uniforms },
         // (Each sheet is compiled with only what it can show: water.frag.glsl says what these switch on.)
@@ -287,11 +298,12 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
           WATER_SHORE_FROM_PICTURE: '',
           ...(dependencies.isPictureSoftened ? { WATER_PICTURE_HAS_SOFTER_COPIES: '' } : {}),
           UNDER_WATER_PICTURE_SHARE: glslFloat(seaConfig.underWaterPicture.shareOfScreen),
-          ...(isWaveMesh || isBreaker
-            ? { WATER_STANDS_STEEP: '', RIPPLES_CLIMB: glslFloat(seaConfig.ripplesClimb) }
-            : {}),
+          ...(isWaveMesh || isBreaker ? { WATER_STANDS_STEEP: '' } : {}),
           ...((isWaveMesh || isBreaker) && dependencies.isFoamKept ? { WATER_KEEPS_FOAM: '' } : {}),
           ...(isBreaker ? { WATER_IS_BREAKER: '' } : {}),
+          ...(isBreaker && uniforms.uCrestState.value !== null
+            ? { CREST_STATE_FROM_PICTURE: '' }
+            : {}),
           ...(isLagoon ? { WATER_IS_LAGOON: '' } : {}),
           ...(isDrawnTowardsEye ? { WATER_DRAWN_TOWARDS_EYE: '' } : {}),
         },

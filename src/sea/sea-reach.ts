@@ -8,7 +8,7 @@ import { seaConfig } from './sea-config';
 // what stands higher than it ever rises is never behind it, and is not drawn into the picture.
 
 const config = seaConfig.underWaterPicture;
-// The lagoon's flat water begins this far inside the island's outer shore (m): within it the land
+// The lagoon's water begins this far inside the island's outer shore (m): within it the land
 // and the lagoon lie, and no swell.
 const INSIDE_OUTER_SHORE = 5;
 // From here out, along the reef (m, shore.glsl), the reef's crest shelters the sea no more.

@@ -352,3 +352,28 @@ float chopStandsAt(float depth, float offBeach) {
 float chopIsOpen(float alongReef) {
   return smoothstep(88.0, 135.0, alongReef);
 }
+
+// ---- The lagoon ----
+
+// The ocean's mesh ends so far inside the ocean's shoreline (metres), and the lagoon's begins there: across the inlet
+// through the sandbar the two are one sheet of water, and the wind's chop runs through from the one into the other.
+const float LAGOON_BEGINS_INSIDE = 9.0;
+float metresInLagoon(float shoreline, float distanceFromCentre) {
+  return max(shoreline - LAGOON_BEGINS_INSIDE - distanceFromCentre, 0.0);
+}
+// The lagoon has no ocean beach to be off: over its first metres it comes to count as this far off one.
+const float LAGOON_COUNTS_AS_OFF_BEACH = 60.0;
+float offBeachInLagoon(float offBeach, float metresIn) {
+  return mix(offBeach, LAGOON_COUNTS_AS_OFF_BEACH, smoothstep(0.0, 14.0, metresIn));
+}
+// How closed in the lagoon is, so many metres from the inlet and so many in from the ocean's mesh: 0 in the inlet, where the
+// reef flat's chop comes through, 1 where the lagoon has only what its own wind raises. (What comes through a gap spreads
+// out in a fan, and lies down as it goes.)
+float lagoonIsClosedIn(float fromInlet, float metresIn) {
+  return smoothstep(6.0, 50.0, fromInlet) * smoothstep(0.0, 8.0, metresIn);
+}
+// And how much of the lagoon's chop its wind has raised by so many metres down the wind of the middle: little under the
+// windward shore, all of it on the far side.
+float lagoonsWindHasRaised(float downwind) {
+  return mix(0.45, 1.0, smoothstep(-75.0, 60.0, downwind));
+}
