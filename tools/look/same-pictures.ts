@@ -8,9 +8,9 @@
 // by side, the differing dots marked. The run fails if anything differs. (--part 1/3 draws every third picture: three parts run
 // at once take half the time.)
 //
-// The same build does not quite agree with itself: the card rounds a dot here and there by a step or two, and in a low sun
-// the edges of leaves come out one of two ways, by when it answers what it was asked. So a step or two is no difference, and
-// a view that differs is drawn again a few times over: what comes and goes will match, and what was changed never does.
+// The same build does not quite agree with itself: the card rounds a dot here and there by a step or two. So a step or two
+// is no difference, and a view that differs a little is drawn again a few times over: what comes and goes will match, and
+// what was changed never does.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -25,9 +25,9 @@ import { lookViews } from './look-views.ts';
 const MILLISECONDS_TO_SETTLE = 40;
 // Out of 255.
 const ROUNDING = 2;
-// (what comes and goes came to 6 dots in a hundred at the most, on a busy machine)
-const MOST_TRIES = 6;
-const TRIED_AGAIN_UNDER_SHARE = 0.2;
+// (what came and went by the edges of leaves, over whole views, was the canvas's samples lost: island-page.ts, ON_THE_CARD)
+const MOST_TRIES = 5;
+const TRIED_AGAIN_UNDER_SHARE = 0.04;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
