@@ -60,18 +60,17 @@ export const playerConfig = {
    * The pace through water goes by the water's depth, by one rule from the beach to the deep, so
    * that it never jumps: the walking pace at the water's edge, `kneeDeepSpeed` where the water
    * is `kneeDeep`, the swimmer's pace where swimming begins, each joined to the next by a
-   * straight line. (Ryan, 26 November 2026: moving through water in a full screen turned his
-   * stomach, and a slower wade took most of that away; "the occasional sudden jump in speed
-   * from walking/wading/swimming can be jarring".) And the water carries a wader: his step bobs
-   * the eye less the deeper he stands, `bobChestDeep` of a walker's where swimming begins.
+   * straight line. (On a full screen, a faster wade and a sudden change of pace both turn the
+   * stomach.) And the water carries a wader: his step bobs the eye less the deeper he stands,
+   * `bobChestDeep` of a walker's where swimming begins.
    */
   wading: { kneeDeep: 0.4, kneeDeepSpeed: 4.2, bobChestDeep: 0.5 },
   /**
    * No wave goes over the eye of a wader, or of a swimmer who has not dived: the water lifts him,
    * and he sees it coming. The eye makes for `over` metres above the water that is there now, or
    * will be in `seenComing` seconds (a breaking wave's lip is about that far ahead of its crest),
-   * and is never nearer to it than `nearest`. (A wader's eye stood where it was: for half a second
-   * each wave went through his head, as a torn sheet of water.)
+   * and is never nearer to it than `nearest`. (An eye that stays where it is has each wave go through
+   * it for half a second, as a torn sheet of water.)
    */
   liftedByWaves: { over: 0.2, seenComing: 0.35, nearest: 0.1 },
   /**
