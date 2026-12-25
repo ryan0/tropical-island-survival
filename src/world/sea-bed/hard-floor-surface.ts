@@ -1,5 +1,5 @@
 import { FULL_TURN, smoothstep } from '../../core/maths';
-import { within, type Random } from '../../core/random';
+import { quickRandom, within, type Random } from '../../core/random';
 import {
   blurred,
   DOTS,
@@ -297,15 +297,10 @@ function paintShade(random: Random, lie: Lie): Float32Array {
   const { speckle, mottleShade, poreLevel, poreDark, fleckLevel, fleckLight, fineRelief } =
     shadeConfig;
   const pores = octaveField(random, shadeConfig.pores);
-  // A million numbers, one for each dot, by a quick shift-and-mix generator seeded from the stream,
-  // since the stream's own would take several times as long at start-up.
-  let state = Math.floor(random() * 0xffffffff) | 1;
+  const ofSpeckle = quickRandom(random);
   const shade = new Float32Array(DOTS);
   for (let dot = 0; dot < DOTS; dot++) {
-    state ^= state << 13;
-    state ^= state >>> 17;
-    state ^= state << 5;
-    const grain = speckle * ((state >>> 0) / 0x80000000 - 1);
+    const grain = speckle * (2 * ofSpeckle() - 1);
     const pore = poreDark * smoothstep(poreLevel[0], poreLevel[1], pores[dot]);
     const fleck = fleckLight * smoothstep(fleckLevel[0], fleckLevel[1], pores[dot]);
     const relief = lie.fineRelief[dot];

@@ -1,10 +1,4 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RepeatWrapping,
-  RGBAFormat,
-} from 'three';
+import type { DataTexture } from 'three';
 import { FULL_TURN, lengthOfSides, smoothstep } from '../../core/maths';
 import { within, type Random } from '../../core/random';
 import {
@@ -24,6 +18,7 @@ import {
   wanderingLine,
   type Place,
 } from '../sea-bed/floor-painting';
+import { repeatingPicture } from './repeating-picture';
 import { sandTileConfig } from './sand-tile-config';
 
 // The relief of loose dry sand, seen from straight above. The beach was a plane with grey ovals
@@ -238,13 +233,5 @@ export function createSandTile(random: Random): DataTexture {
       clamped[dot * 4 + 3] = 255 * rank[dot];
     }
   }
-
-  const texture = new DataTexture(pixels, SIZE, SIZE, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
+  return repeatingPicture(pixels, SIZE);
 }
