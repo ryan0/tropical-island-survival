@@ -198,11 +198,7 @@ export interface LandToLeaveOut {
     | 'isNothingCutOut'
     | 'cutLeavesHard'
     | 'areLeavesCutHard'
-    | 'keepBindings'
-    | 'setKeepBindings'
   >;
-  /** The scene, which the frame goes through once to work out where everything is. */
-  scene: { autoUpdate: boolean };
   terrain: Terrain;
   /** The sky dome's material. */
   sky: ShaderMaterial;
@@ -424,24 +420,6 @@ export function frameCostSwitches(
         land.skyLamp.castShadow = !on;
       },
       isOn: () => !land.skyLamp.castShadow,
-    },
-    {
-      // What it saves in the program's own time that three.js sets the attributes of each square of
-      // plants, rocks and coral once: with this on it sets them again at every draw, as it did.
-      label: 'attributes set at every draw',
-      set(on) {
-        land.instanceCells.setKeepBindings(!on);
-      },
-      isOn: () => !land.instanceCells.keepBindings,
-    },
-    {
-      // And that the scene is gone through once a frame to work out where everything is: with this
-      // on, once for each of the frame's drawings, as it was.
-      label: 'places worked out at every drawing',
-      set(on) {
-        land.scene.autoUpdate = on;
-      },
-      isOn: () => land.scene.autoUpdate,
     },
     {
       // What it saves that the shadows are redrawn for every third of a degree the sun turns: with this

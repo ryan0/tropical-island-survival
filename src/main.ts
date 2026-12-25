@@ -620,7 +620,7 @@ const debugPanel = createDebugPanel(
         foamPicture,
         spray,
         quality,
-        { instanceCells, scene, terrain, sky: skyDome.material, skyLamp: lights.skyLamp, lights },
+        { instanceCells, terrain, sky: skyDome.material, skyLamp: lights.skyLamp, lights },
         underWaterPicture,
         seaInView,
         clouds,
@@ -915,7 +915,7 @@ function frame(now: number): void {
     playerFrame.cameraOverride === undefined ? player.liftedByWaves : 0;
   // Where everything is, worked out once for the frame's two drawings (the scene is told not to
   // work it out again at each: `scene.autoUpdate`, below).
-  if (!scene.autoUpdate) scene.updateMatrixWorld();
+  scene.updateMatrixWorld();
   underWaterPicture.update(underWaterPictureFrame);
   // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
   // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a

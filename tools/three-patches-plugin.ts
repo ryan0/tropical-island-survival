@@ -18,17 +18,13 @@ const PATCHES: Patch[] = [
   // attributes are (a vertex array object), so that a draw has only to name the record. But of an
   // instanced mesh it sets every attribute again at every draw, because two such meshes may share
   // one shape and differ in their instances, and the record is kept by the shape alone. Ours
-  // never share: each square of plants, rocks or coral has a shape object of its own
-  // (src/world/instance-cells.ts). They are nine draws in ten, twice a frame, and setting their
-  // attributes again was a fifth of all the program did in a frame, by the browser's profiler on
-  // 27 November 2026.
-  //
-  // So a mesh that says it keeps its bindings (`userData.keepsItsBindings`) is spared that. Any
-  // other instanced mesh is treated as three.js treats it.
+  // seldom share, and nearly all we draw is instanced. So the record also holds whose instances it
+  // was last set for, and is set again only for others.
   {
     lost: "three.js no longer sets an instanced mesh's attributes",
     from: /if\s*\(\s*object\.isInstancedMesh\s*===\s*true\s*\)\s*\{\s*updateBuffers\s*=\s*true;?\s*\}/,
-    to: 'if ( object.isInstancedMesh === true && object.userData.keepsItsBindings !== true ) { updateBuffers = true; }',
+    to: `if ( object.isInstancedMesh === true && ( currentState.places !== object.instanceMatrix || currentState.colours !== object.instanceColor ) ) {
+      currentState.places = object.instanceMatrix; currentState.colours = object.instanceColor; updateBuffers = true; }`,
   },
   // three.js names a lamp's shadow picture to a shader as a list of pictures, of one for one lamp,
   // and hands the list over. The graphics driver of Ryan's phone (a Pixel 10) loses the graphics
