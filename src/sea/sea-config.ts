@@ -503,6 +503,11 @@ export const seaConfig = {
      */
     samples: 4,
     /**
+     * How many smaller copies of it are ever read, each half as large as the last: the smallest is the one next softer than
+     * MOST_SMEARED_OVER dots by SMEAR_COPYS_DOT asks for (water.frag.glsl).
+     */
+    copiesRead: 3,
+    /**
      * A thing whose lowest point is this far above the still sea (m) is never drawn into it: no
      * wave stands so high where anything stands. Within the island's outer shore, where the land
      * and the lagoon lie, it is the second, for a thing that stands on the ground (a palm, a

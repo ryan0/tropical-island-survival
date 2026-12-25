@@ -111,7 +111,10 @@ export interface UnderWaterPicture {
    * hundred thousand triangles, standing at the hedge.)
    */
   sortScene(comeAndGo: ReadonlyMap<Object3D, Float32Array>): void;
-  /** Draws the picture for the frame about to be drawn, while the eye is above a sea that is there. */
+  /**
+   * Draws the picture for the frame about to be drawn, while the eye is above a sea that is there. (The
+   * renderer is left drawing into it.)
+   */
   update(frame: UnderWaterPictureFrame): void;
   /**
    * A cost switch: whether the picture's smaller, softer copies of itself are made each frame
@@ -265,8 +268,8 @@ export function createUnderWaterPicture(
   // Where the graphics card can make them for a picture of any size (WebGL 2), the picture keeps
   // smaller copies of itself, each half the last: the surface reads a small one where the fine
   // ripples would smear what is under them (water.frag.glsl, SMEARED_BY_FINE_RIPPLES). They are
-  // made every frame, whether or not any is read: a picture that is to have copies and has none
-  // reads as nothing at all, and the sea lost its floor.
+  // made every frame, as many as are ever read and whether or not any is: a picture that is to have
+  // copies and has none reads as nothing at all, and the sea lost its floor.
   const hasSofterCopies = canPictureBeSoftened(renderer);
   function makePicture(hasSmoothEdges: boolean): WebGLRenderTarget {
     const Picture = hasSmoothEdges ? WebGLMultisampleRenderTarget : WebGLRenderTarget;
@@ -282,6 +285,8 @@ export function createUnderWaterPicture(
       stencilBuffer: true,
     });
     if (made instanceof WebGLMultisampleRenderTarget) made.samples = config.samples;
+    // (three-patches-plugin.ts has the card make no more copies than this.)
+    Object.assign(made.texture, { copiesRead: config.copiesRead });
     // (Drawn as the screen is, so that every material is compiled once for both.)
     made.texture.encoding = renderer.outputEncoding;
     // (Water a wave has lifted reads the floor a little below itself, and at the foot of the screen
@@ -491,7 +496,6 @@ export function createUnderWaterPicture(
       renderer.render(scene, camera);
 
       camera.projectionMatrix.copy(wholeView);
-      renderer.setRenderTarget(null);
       camera.layers.enable(NOT_IN_PICTURE);
       camera.layers.enable(CLEAR_OF_SEA);
       drawWhatSeaCovers(isCoveredDrawnTwice);

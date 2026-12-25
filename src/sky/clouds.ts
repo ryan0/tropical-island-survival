@@ -353,7 +353,6 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
       renderer.render(bakeScene, wholePictureCamera);
       stripsDrawn++;
     }
-    renderer.setRenderTarget(null);
   }
 
   /** Empty skies for the very first picture to fade in from. */
@@ -457,7 +456,6 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
       renderer.render(easingScene, wholePictureCamera);
       renderer.autoClear = wipesFirst;
     }
-    renderer.setRenderTarget(null);
     hasShade = true;
   }
 

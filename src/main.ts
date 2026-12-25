@@ -924,6 +924,8 @@ function frame(now: number): void {
   // dark thread on the sea for one frame. Between the sky's colour and the sea's it is not seen.
   clearedTo.copy(uniforms.uSkyHorizon.value).multiplyScalar(BETWEEN_SKY_AND_SEA);
   renderer.setClearColor(clearedTo, 1);
+  // (whatever picture was drawn into last)
+  renderer.setRenderTarget(null);
   renderer.render(scene, camera);
   const programSeconds = (performance.now() - begunAt) / 1000;
   frameMeter.update(realSeconds, programSeconds);

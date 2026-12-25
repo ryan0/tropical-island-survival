@@ -20,7 +20,10 @@ export function canDrawHalfFloats({ capabilities, extensions }: WebGLRenderer): 
 }
 
 export interface PicturePainter {
-  /** Has the graphics card fill `picture`, every dot of it worked out by the shader. */
+  /**
+   * Has the graphics card fill `picture`, every dot of it worked out by the shader. The renderer is left
+   * drawing into it: each change of that costs a phone's card, and what is drawn next is mostly another picture.
+   */
   paint(picture: WebGLRenderTarget): void;
   dispose(): void;
 }
@@ -48,10 +51,8 @@ export function createPicturePainter(
 
   return {
     paint(picture) {
-      const drawnIntoBefore = renderer.getRenderTarget();
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
-      renderer.setRenderTarget(drawnIntoBefore);
     },
     dispose() {
       quad.geometry.dispose();
@@ -73,8 +74,10 @@ export function drawPictureOnce(
   defines: Record<string, string>,
   uniforms: Record<string, IUniform> = {},
 ): Texture {
+  const drawnIntoBefore = renderer.getRenderTarget();
   const painter = createPicturePainter(renderer, { fragmentShader, defines, uniforms });
   painter.paint(picture);
   painter.dispose();
+  renderer.setRenderTarget(drawnIntoBefore);
   return picture.texture;
 }

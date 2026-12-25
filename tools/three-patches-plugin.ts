@@ -60,16 +60,28 @@ const PATCHES: Patch[] = [
   },
   // And with the samples it copies out their depths, which nothing here reads: a phone's graphics
   // card, which draws a tile at a time in memory of its own, would have to write them all out. So
-  // the colours alone are copied, and the card is told that the samples are done with.
+  // the card is told that the depths are done with, and the colours alone are copied. It is told while the
+  // samples are still what is drawn into, for as that changes the card writes out what it was not told to
+  // drop; and nothing is bound after the copy, for each change of what is drawn into is a flush to Chrome on the
+  // phone. (So the copy is what is drawn into next, until the renderer is given something else: a picture
+  // with samples is given to it again before each drawing. The samples are bound for reading already, for
+  // what is bound to be drawn into is bound for both.)
+  {
+    lost: "three.js no longer gathers a picture's samples",
+    from: /state\.bindFramebuffer\(\s*(?:36008|_gl\.READ_FRAMEBUFFER)\s*,\s*renderTargetProperties\.__webglMultisampledFramebuffer\s*\);(\s*state\.bindFramebuffer\([^;]*__webglFramebuffer\s*\);\s*_gl\.blitFramebuffer\([^;]*\);)\s*state\.bindFramebuffer\([^;]*\);\s*state\.bindFramebuffer\([^;]*\);/,
+    to: '_gl.invalidateFramebuffer( _gl.FRAMEBUFFER, [ _gl.DEPTH_STENCIL_ATTACHMENT ] ); $1',
+  },
   {
     lost: "three.js no longer copies out the depth of a picture's samples",
     from: /if\s*\(\s*renderTarget\.depthBuffer\s*\)\s*mask\s*\|=\s*256;\s*if\s*\(\s*renderTarget\.stencilBuffer\s*\)\s*mask\s*\|=\s*1024;/,
     to: '',
   },
+  // A picture may say how many smaller copies of itself are ever read (`copiesRead`): the card is then
+  // asked for those alone, and not for all of them down to a single dot (under-water-picture.ts).
   {
-    lost: "three.js no longer gathers a picture's samples",
-    from: /(_gl\.blitFramebuffer\([^)]*\);)/,
-    to: '$1 _gl.invalidateFramebuffer( _gl.READ_FRAMEBUFFER, [ _gl.COLOR_ATTACHMENT0, _gl.DEPTH_STENCIL_ATTACHMENT ] );',
+    lost: 'three.js no longer makes the smaller copies of a picture by itself',
+    from: /_gl\.generateMipmap\(\s*target\s*\);/,
+    to: 'if ( texture.copiesRead !== undefined ) _gl.texParameteri( target, _gl.TEXTURE_MAX_LEVEL, texture.copiesRead ); $&',
   },
   // A material that asks for it (under-water-picture.ts, colourInsideEdges) has its varyings worked
   // out inside the triangle where a dot's middle lies off it. Both its shaders must say so.
