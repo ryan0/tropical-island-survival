@@ -19,17 +19,11 @@ import {
   type Flight,
   type FlightRoom,
 } from './sea-bird-flight';
-import {
-  createRoost,
-  findBird,
-  followTheLight,
-  settle,
-  type Roost,
-  type Whereabouts,
-} from './sea-bird-roost';
+import { findBird, followTheLight, settle, type Whereabouts } from './sea-bird-homing';
 import { seaBirdsConfig as config } from './sea-birds-config';
 import { createSeaBirdShadows } from './sea-bird-shadows';
 import { BLACK_NODDY, WHITE_TERN, type SeaBirdKind } from './sea-bird-kinds';
+import { createRoost, type Roost } from './sea-bird-roost';
 import { createSeaBirdShape } from './sea-bird-shape';
 import { createSeaBirdMaterial } from './sea-bird-wings';
 
