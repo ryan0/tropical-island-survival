@@ -2,6 +2,8 @@
 // a little stronger. The whole picture is judged so, and each shader that draws onto the screen ends with it. (The page's
 // style sheet did it, as a filter over the canvas, for which the browser put the whole screen together once more on the
 // graphics card in every frame: 25 December 2026.)
+// THE RULE: a shader of our own that draws onto the screen ends with one of these three, once, and one that draws
+// into a picture to be read later with none. (three.js's own materials have it from their fog: sea/water-as-fog.ts.)
 // Whatever is laid half clear over something else comes out the same as if the two had been mixed first. What is
 // added to what is behind it is given by the second of these, and what multiplies it by the third.
 const float FURTHER_APART = 1.07;   // about the middle, 0.5

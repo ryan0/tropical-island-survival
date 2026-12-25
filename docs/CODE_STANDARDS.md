@@ -102,6 +102,10 @@ written from the config. Text substitution into shader source (`{{NAME}}`) is no
   in force and both ask it. (On 20 November 2026 the surface was given a way to bend what is under it while
   two older rules, in two other files, still moved the ground and its markings: rocks slid over the ground.)
 
+- **A shader of our own that draws onto the screen ends with `onTheScreen`**, once (`shaders/shared/on-the-screen.glsl`):
+  `addedOnTheScreen` where it adds light to what is behind it, `multipliedOnTheScreen` where it shades it. One that
+  draws into a picture to be read later has none of them. three.js's own materials get it with their fog. Without it
+  a thing is paler and greyer than all that stands round it.
 - One statement per line, one declaration per line. Name intermediate values instead of nesting.
 - Laid out like the TypeScript: spaces round operators, two-space indent, a blank line between functions and
   between the stages of a long one, a digit on both sides of a decimal point (`0.5`, `2.0`).
