@@ -64,10 +64,15 @@ function sortIntoTiles(
   const position = shape.getAttribute('position');
   const order = shape.getIndex();
   if (order === null) throw new Error('the ground has no triangles');
-  const isCovered = (corner: number) =>
-    isAlwaysCovered(position.getX(corner), position.getY(corner), position.getZ(corner));
-  const isClear = (corner: number) =>
-    isAlwaysClear(position.getX(corner), position.getY(corner), position.getZ(corner));
+  // (asked once for each corner: half a dozen triangles meet at it)
+  const isCovered = new Uint8Array(position.count);
+  const isClear = new Uint8Array(position.count);
+  for (let corner = 0; corner < position.count; corner++) {
+    const [x, height, z] = [position.getX(corner), position.getY(corner), position.getZ(corner)];
+    isCovered[corner] = Number(isAlwaysCovered(x, height, z));
+    isClear[corner] = Number(isAlwaysClear(x, height, z));
+  }
+  const all = (are: Uint8Array, a: number, b: number, c: number) => are[a] + are[b] + are[c] === 3;
   const isOnDryLand = (corner: number) => isDry(position.getY(corner));
 
   const tiles = new Map<string, TilesTriangles>();
@@ -84,8 +89,8 @@ function sortIntoTiles(
     return tile;
   };
   const kindOf = (a: number, b: number, c: number) => {
-    if (isCovered(a) && isCovered(b) && isCovered(c)) return 'covered';
-    if (!(isClear(a) && isClear(b) && isClear(c))) return 'between';
+    if (all(isCovered, a, b, c)) return 'covered';
+    if (!all(isClear, a, b, c)) return 'between';
     return isOnDryLand(a) && isOnDryLand(b) && isOnDryLand(c) ? 'dry' : 'clear';
   };
 
@@ -99,7 +104,7 @@ function sortIntoTiles(
     const a = orderFromAfar[first];
     const b = orderFromAfar[first + 1];
     const c = orderFromAfar[first + 2];
-    if (isClear(a) && isClear(b) && isClear(c)) continue;
+    if (all(isClear, a, b, c)) continue;
     tileWith(a, b, c).fromAfar.push(a, b, c);
   }
   return [...tiles.values()];

@@ -269,16 +269,16 @@ function trianglesOf(blocks: readonly Block[], corners: Corners): number[] {
   }
 
   const placeOf = (halfColumn: number, halfRow: number) => halfRow * halfCornersAcross + halfColumn;
-  const isACorner = new Set<number>();
+  const isACorner = new Uint8Array(halfCornersAcross * halfCornersAcross);
   for (const { left, near, side } of blocks) {
-    isACorner.add(placeOf(left, near)).add(placeOf(left + side, near));
-    isACorner.add(placeOf(left, near + side)).add(placeOf(left + side, near + side));
+    isACorner[placeOf(left, near)] = isACorner[placeOf(left + side, near)] = 1;
+    isACorner[placeOf(left, near + side)] = isACorner[placeOf(left + side, near + side)] = 1;
   }
   for (const block of blocks) {
     const { left, near, side } = block;
     const rim: number[] = [];
     const addToRim = (halfColumn: number, halfRow: number) => {
-      if (isACorner.has(placeOf(halfColumn, halfRow))) rim.push(corners.at(halfColumn, halfRow));
+      if (isACorner[placeOf(halfColumn, halfRow)] === 1) rim.push(corners.at(halfColumn, halfRow));
     };
     for (let along = 0; along < side; along++) addToRim(left + along, near);
     for (let along = 0; along < side; along++) addToRim(left + side, near + along);
