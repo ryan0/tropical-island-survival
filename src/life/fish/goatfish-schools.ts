@@ -42,9 +42,62 @@ export interface Goatfish {
 
 const config = fishConfig.goatfish;
 const { homeSchools, roamingParties, byThePier } = config;
+const POINTS_TRIED_ON_LOOP = 60;
 
 function isBetween(height: number, [lowest, highest]: Range): boolean {
   return height > lowest && height < highest;
+}
+
+/** A school that mills about a spot; `index` sets it out of step with the others. */
+function homeSchool({ x, z }: Point, index: number): School {
+  return {
+    x,
+    z,
+    reachX: homeSchools.wander,
+    reachZ: homeSchools.wander,
+    paceX: homeSchools.wanderPaceX,
+    paceZ: homeSchools.wanderPaceZ,
+    phaseX: index * 2,
+    phaseZ: index,
+    deepestGround: homeSchools.deepestGround,
+  };
+}
+
+function loopStaysInWater(party: School, groundHeight: GroundHeight): boolean {
+  for (let i = 0; i < POINTS_TRIED_ON_LOOP; i++) {
+    const height = groundHeight(
+      party.x + party.reachX * Math.sin(i * 0.31 + party.phaseX),
+      party.z + party.reachZ * Math.cos(i * 0.23 + party.phaseZ),
+    );
+    if (!isBetween(height, roamingParties.loopGround)) return false;
+  }
+  return true;
+}
+
+/** A party whose loop is as wide as stays in water all the way round. If none does, the narrowest stands. */
+function roamingParty({ x, z }: Point, random: Random, groundHeight: GroundHeight): School {
+  const { widestLoop, narrowestLoop, narrowingStep, deepestGround } = roamingParties;
+  const party: School = {
+    x,
+    z,
+    reachX: 0,
+    reachZ: 0,
+    paceX: 0,
+    paceZ: 0,
+    phaseX: 0,
+    phaseZ: 0,
+    deepestGround,
+  };
+  for (let width: number = widestLoop; width > narrowestLoop; width *= narrowingStep) {
+    party.reachX = width * within(random, roamingParties.loopShare);
+    party.reachZ = width * within(random, roamingParties.loopShare);
+    party.paceX = within(random, roamingParties.speed) / Math.max(party.reachX, party.reachZ);
+    party.paceZ = party.paceX * within(random, roamingParties.crossPaceShare);
+    party.phaseX = within(random, ANY_DIRECTION);
+    party.phaseZ = within(random, ANY_DIRECTION);
+    if (loopStaysInWater(party, groundHeight)) break;
+  }
+  return party;
 }
 
 /** Every goatfish there is, each in its school. */
@@ -68,9 +121,8 @@ export function createGoatfishSchools({
     byThePier.tries,
     (height) => isBetween(height, byThePier.ground),
   );
-
-  function placeToSettle(reachFromHome: number): Place {
-    return mustFindPlace(
+  const placeToSettle = (reachFromHome: number): Place =>
+    mustFindPlace(
       'a school of fish',
       random,
       groundHeight,
@@ -78,80 +130,30 @@ export function createGoatfishSchools({
       config.settlingTries,
       (height) => isBetween(height, config.settlingGround),
     );
-  }
-
-  function homeSchool(index: number): School {
-    const { x, z } = index === 0 ? placeByThePier : placeToSettle(homeSchools.reachFromHome);
-    return {
-      x,
-      z,
-      reachX: homeSchools.wander,
-      reachZ: homeSchools.wander,
-      paceX: homeSchools.wanderPaceX,
-      paceZ: homeSchools.wanderPaceZ,
-      phaseX: index * 2,
-      phaseZ: index,
-      deepestGround: homeSchools.deepestGround,
-    };
-  }
-
-  function loopStaysInWater(party: School): boolean {
-    const POINTS_TRIED = 60;
-    for (let i = 0; i < POINTS_TRIED; i++) {
-      const height = groundHeight(
-        party.x + party.reachX * Math.sin(i * 0.31 + party.phaseX),
-        party.z + party.reachZ * Math.cos(i * 0.23 + party.phaseZ),
-      );
-      if (!isBetween(height, roamingParties.loopGround)) return false;
-    }
-    return true;
-  }
-
-  // The loop is as wide as stays in water all the way round. If none does, the narrowest stands.
-  function roamingParty(): School {
-    const place = placeToSettle(roamingParties.reachFromHome);
-    const party: School = {
-      x: place.x,
-      z: place.z,
-      reachX: 0,
-      reachZ: 0,
-      paceX: 0,
-      paceZ: 0,
-      phaseX: 0,
-      phaseZ: 0,
-      deepestGround: roamingParties.deepestGround,
-    };
-    for (
-      let width: number = roamingParties.widestLoop;
-      width > roamingParties.narrowestLoop;
-      width *= roamingParties.narrowingStep
-    ) {
-      party.reachX = width * within(random, roamingParties.loopShare);
-      party.reachZ = width * within(random, roamingParties.loopShare);
-      party.paceX = within(random, roamingParties.speed) / Math.max(party.reachX, party.reachZ);
-      party.paceZ = party.paceX * within(random, roamingParties.crossPaceShare);
-      party.phaseX = within(random, ANY_DIRECTION);
-      party.phaseZ = within(random, ANY_DIRECTION);
-      if (loopStaysInWater(party)) break;
-    }
-    return party;
-  }
 
   const fish: Goatfish[] = [];
-  const schoolCount = homeSchools.count + roamingParties.count;
-  for (let index = 0; index < schoolCount; index++) {
-    const roams = index >= homeSchools.count;
-    const kind = roams ? roamingParties : homeSchools;
-    const school = roams ? roamingParty() : homeSchool(index);
-
-    for (let i = 0; i < kind.fishInEach; i++) {
-      const phase = within(random, ANY_DIRECTION);
-      const circle = within(random, kind.circle);
-      const pace = within(random, config.circlingPace) * (random() < 0.5 ? 1 : -1);
-      const length = within(random, config.length);
-      const paceVariation = within(random, config.paceVariation);
-      fish.push({ school, phase, circle, pace, paceVariation, length });
+  function fill(
+    school: School,
+    { fishInEach, circle }: { fishInEach: number; circle: Range },
+  ): void {
+    for (let i = 0; i < fishInEach; i++) {
+      fish.push({
+        school,
+        phase: within(random, ANY_DIRECTION),
+        circle: within(random, circle),
+        pace: within(random, config.circlingPace) * (random() < 0.5 ? 1 : -1),
+        length: within(random, config.length),
+        paceVariation: within(random, config.paceVariation),
+      });
     }
+  }
+  for (let index = 0; index < homeSchools.count; index++) {
+    const place = index === 0 ? placeByThePier : placeToSettle(homeSchools.reachFromHome);
+    fill(homeSchool(place, index), homeSchools);
+  }
+  for (let party = 0; party < roamingParties.count; party++) {
+    const place = placeToSettle(roamingParties.reachFromHome);
+    fill(roamingParty(place, random, groundHeight), roamingParties);
   }
   return fish;
 }
