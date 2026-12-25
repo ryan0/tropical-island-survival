@@ -42,6 +42,10 @@ export function mix(from: number, to: number, share: number): number {
   return from + (to - from) * share;
 }
 
+/** `share` of the way through a range. */
+export const between = ([from, to]: readonly [number, number], share: number): number =>
+  mix(from, to, share);
+
 /** The colour that share of the way from one to another. */
 export const mixedColours = (from: Rgb, to: Rgb, share: number): Rgb => [
   mix(from[0], to[0], share),

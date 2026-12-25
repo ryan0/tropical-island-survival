@@ -1,5 +1,6 @@
 import { FULL_TURN, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { cross } from '../../core/triples';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
 
@@ -446,12 +447,6 @@ const goneFrom = (from: Triple, ...steps: readonly (readonly [way: Triple, far: 
     ([x, y, z], [way, far]) => [x + way[0] * far, y + way[1] * far, z + way[2] * far],
     from,
   );
-
-const cross = (a: Triple, b: Triple): Triple => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
 
 const STRAIGHT_UP: Triple = [0, 1, 0];
 const NOWHERE: Triple = [0, 0, 0];

@@ -1,9 +1,11 @@
+import { between } from '../../../core/maths';
 import { DoubleSide, MeshLambertMaterial } from 'three';
-import { between, hedgeEnds, inBelt } from '../growing-places';
+import { hedgeEnds, inBelt } from '../growing-places';
 import { lightLeavesFromBothSides, neverBlackInShade, skyOnItsLeaves } from '../leaf-light';
 import { treeBark } from '../looks/bark-look';
 import { plantPicture } from '../looks/plant-picture';
-import { asPandanusLeaves, bearingFruitOnSome } from '../pandanus';
+import { asPandanusLeaves } from '../pandanus-leaf-picture';
+import { bearingFruitOnSome } from '../pandanus-fruit';
 import { tonedPicture } from '../photographs';
 import type { KindDependencies, PlantKind } from '../plant-kind';
 import { plantsConfig } from '../plants-config';

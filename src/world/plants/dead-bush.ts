@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
-import type { Random } from '../../core/random';
+import { type Random, type Range, within } from '../../core/random';
+import { unit, wayFrom } from '../../core/triples';
 import { IN_THE_PICTURE } from './dead-wood-picture';
 import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import type { PlantModel } from './plant-shape';
@@ -41,17 +42,9 @@ const BUSH = {
   twigs: 1.2,
 } as const;
 
-type Range = readonly [number, number];
-const within = (random: Random, [low, high]: Range): number => low + (high - low) * random();
-
-function unit(x: number, y: number, z: number): Triple {
-  const length = lengthOfSides(x, y, z) || 1;
-  return [x / length, y / length, z / length];
-}
-
 /** Two ways square to a way and to each other, the first of them level. */
 function squareTo(way: Triple): [level: Triple, up: Triple] {
-  const level = way[1] > 0.999 ? ([1, 0, 0] as Triple) : unit(way[2], 0, -way[0]);
+  const level = way[1] > 0.999 ? ([1, 0, 0] as Triple) : unit([way[2], 0, -way[0]]);
   return [
     level,
     [
@@ -78,7 +71,7 @@ function addWood(
   points.forEach((point, index) => {
     const before = points[Math.max(0, index - 1)];
     const after = points[Math.min(last, index + 1)];
-    const way = unit(after[0] - before[0], after[1] - before[1], after[2] - before[2]);
+    const way = unit(wayFrom(before, after));
     const [level, up] = squareTo(way);
     along +=
       index === 0
@@ -142,7 +135,7 @@ function addSpray(
       (axis) => foot[axis] + aside[axis] * side * size * 0.5 + way[axis] * height * size,
     ) as [number, number, number];
     // (lit as what it stands for, a cloud of twigs, which has light from above and from all round)
-    const faces = unit(at[0] * 0.5, 0.9, at[2] * 0.5);
+    const faces = unit([at[0] * 0.5, 0.9, at[2] * 0.5]);
     return [
       at[0],
       Math.max(GROUND_IN_A_MODEL * 0.6, at[1]),
@@ -213,7 +206,7 @@ function bushOf(random: Random, isNear: boolean): BufferGeometry {
       );
       grow(
         to,
-        unit(out[0], out[1] + 0.16, out[2]),
+        unit([out[0], out[1] + 0.16, out[2]]),
         length * BUSH.shorter * (0.75 + 0.5 * random()),
         radius * BUSH.thinner,
         fork + 1,

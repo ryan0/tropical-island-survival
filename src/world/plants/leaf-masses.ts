@@ -1,5 +1,6 @@
 import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
+import { cross } from '../../core/triples';
 import type { AtlasRegion } from './leaf-atlas';
 import type { Corner, Shade, ShapeLevels, Shut, Triangles } from './plant-triangles';
 import type { OutlinePoint, SprigOutline } from './sprig-outlines';
@@ -140,12 +141,6 @@ interface Sprig {
   /** The normal it is lit with: the ball's surface where it sits, tipped up. */
   litAs: Triple;
 }
-
-const cross = (a: Triple, b: Triple): Triple => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
 
 const LOOSE_SHELL: readonly [number, number] = [0.72, 1.08];
 

@@ -1,5 +1,5 @@
-import { mix, smoothstep } from '../../../core/maths';
-import { between, hedgeBegins, hedgeEnds, inBelt } from '../growing-places';
+import { mix, smoothstep, between } from '../../../core/maths';
+import { hedgeBegins, hedgeEnds, inBelt } from '../growing-places';
 import { asAHeliotropesLeaf, createHeliotropeRosette } from '../heliotrope-leaves';
 import { treeBark } from '../looks/bark-look';
 import { rosetteLook } from '../looks/rosette-look';

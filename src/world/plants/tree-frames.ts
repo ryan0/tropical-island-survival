@@ -1,11 +1,12 @@
 import { FULL_TURN, lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
+import { distanceBetween, dot, unit, wayFrom } from '../../core/triples';
 import { createPlantShape, type DrawnIn, type PlantModel, type PlantShape } from './plant-shape';
 import { boughFrom, type Bough } from './boughs';
 import { createWoodJoins, type JoinedRun } from './wood-joins';
 
 // A tree's frame of trunk and limbs, and the runs of wood it is laid in: curved tubes that wear a
 // bark of their own picture, closed at every fork. The trees that bear rosettes are built on it
-// (rosette-trees.ts), and the pandanus (pandanus.ts).
+// (rosette-tree.ts), and the pandanus (pandanus-wood.ts).
 
 /**
  * A tree's frame. Its trunk runs from well under the ground (planted on a slope or tilted, a
@@ -43,18 +44,9 @@ export interface TreeFrame {
   bark: { round: number; metresAlong: number; limbSides: number };
 }
 
-const lengthOf = (from: Triple, to: Triple) =>
-  lengthOfSides(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-
-export const way = (from: Triple, to: Triple): Triple => [
-  to[0] - from[0],
-  to[1] - from[1],
-  to[2] - from[2],
-];
-
 /** The point so far from `from`, the way wood runs from `towards` to `from` (or back along it, for a distance under 0). */
 export function pastIt(towards: Triple, from: Triple, distance: number): Triple {
-  const length = lengthOf(towards, from) || 1;
+  const length = distanceBetween(towards, from) || 1;
   return [
     from[0] + ((from[0] - towards[0]) / length) * distance,
     from[1] + ((from[1] - towards[1]) / length) * distance,
@@ -180,14 +172,9 @@ const SIDES_FROM_AFAR = { share: 0.55, atLeast: 4 };
 /** And in the shape for the furthest, seen from across the water, so many whatever it has. */
 const SIDES_FURTHEST_OFF = { trunk: 5, limb: 3 };
 
-const unitOf = ([x, y, z]: Triple): Triple => {
-  const length = lengthOfSides(x, y, z) || 1;
-  return [x / length, y / length, z / length];
-};
-
 /** The angle between two ways, each one long. */
-const between = (a: Triple, b: Triple): number =>
-  Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+const angleBetween = (a: Triple, b: Triple): number =>
+  Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
 
 /**
  * The points of a curve through `points`, and how thick the wood is at each: it passes each
@@ -207,8 +194,8 @@ function alongACurve(
   const last = points.length - 1;
   const heading = (at: number): Triple =>
     at === 0 && leaves !== undefined
-      ? unitOf(leaves)
-      : unitOf(way(points[Math.max(at - 1, 0)], points[Math.min(at + 1, last)]));
+      ? unit(leaves)
+      : unit(wayFrom(points[Math.max(at - 1, 0)], points[Math.min(at + 1, last)]));
   const curve = {
     points: [points[0]],
     radii: [radii[0]],
@@ -220,15 +207,15 @@ function alongACurve(
   for (let at = 0; at < last; at++) {
     const from = points[at];
     const to = points[at + 1];
-    const chord = lengthOf(from, to);
+    const chord = distanceBetween(from, to);
     const thick = radii[at] + radii[at + 1];
     // (a stretch longer than half its own thickness is in two lengths at least: a stout trunk's
     // stretches are short for their thickness, and in one length each its outline had corners)
     const atLeast = chord > 0.5 * thick ? 2 : 1;
     const sets = heading(at);
     const arrives = heading(at + 1);
-    const straight = unitOf(way(from, to));
-    const turns = between(sets, straight) + between(straight, arrives);
+    const straight = unit(wayFrom(from, to));
+    const turns = angleBetween(sets, straight) + angleBetween(straight, arrives);
     const lengths = Math.max(
       Math.min(
         lengthsAtMost,
@@ -274,20 +261,21 @@ function headingsAlong(
   hasFoot: boolean,
 ): Triple[] {
   return points.map((point, at): Triple => {
-    if (at === 0 && leaves !== undefined) return unitOf(leaves);
+    if (at === 0 && leaves !== undefined) return unit(leaves);
     // (a trunk's foot stands level in the ground however the trunk leans above it: squared to
     // a leaning stem, a spread foot stood out of the ground on its one side like a tent's flap)
     if (hasFoot && point[1] <= A_FOOT_IS_LEVEL_UP_TO) return [0, 1, 0];
-    const before = at > 0 ? unitOf(way(points[at - 1], point)) : unitOf(way(point, points[at + 1]));
-    const after = at + 1 < points.length ? unitOf(way(point, points[at + 1])) : before;
-    return unitOf([before[0] + after[0], before[1] + after[1], before[2] + after[2]]);
+    const before =
+      at > 0 ? unit(wayFrom(points[at - 1], point)) : unit(wayFrom(point, points[at + 1]));
+    const after = at + 1 < points.length ? unit(wayFrom(point, points[at + 1])) : before;
+    return unit([before[0] + after[0], before[1] + after[1], before[2] + after[2]]);
   });
 }
 
 /** What is left of `way` when none of it goes along `runs`: square to it, and one long. */
 function squaredTo(runs: Triple, way: Triple): Triple {
   const along = way[0] * runs[0] + way[1] * runs[1] + way[2] * runs[2];
-  return unitOf([way[0] - along * runs[0], way[1] - along * runs[1], way[2] - along * runs[2]]);
+  return unit([way[0] - along * runs[0], way[1] - along * runs[1], way[2] - along * runs[2]]);
 }
 
 /**
@@ -321,7 +309,7 @@ interface BarkAtARing {
 /** The way across a run that heads `first`, so far round it (radians). */
 function acrossIt(first: Triple, beginsRound: number): Triple {
   const upright: Triple = Math.abs(first[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-  const aside = unitOf([
+  const aside = unit([
     first[1] * upright[2] - first[2] * upright[1],
     first[2] * upright[0] - first[0] * upright[2],
     first[0] * upright[1] - first[1] * upright[0],
@@ -345,7 +333,7 @@ function lieOfTheBark(
   // Each ring's first corner lies as the last ring's did, as nearly as its own run lets it.
   for (let at = 1; at < points.length; at++) {
     across.push(squaredTo(headings[at], across[at - 1]));
-    taken.push(taken[at - 1] + lengthOf(points[at - 1], points[at]) / metresAlong);
+    taken.push(taken[at - 1] + distanceBetween(points[at - 1], points[at]) / metresAlong);
   }
   return { liesAt, taken, across, headings, litAtFirstAs: begins.heading };
 }
@@ -374,7 +362,7 @@ function barkWhere(
   return {
     taken: taken[next - 1] + (taken[next] - taken[next - 1]) * share,
     across: squaredTo(runs, between(across[next - 1], across[next])),
-    heading: unitOf(between(headings[next - 1], headings[next])),
+    heading: unit(between(headings[next - 1], headings[next])),
   };
 }
 
@@ -382,7 +370,7 @@ function barkWhere(
 function fewerRings(points: readonly Triple[], radii: readonly number[]): number[] {
   const kept = [0];
   for (let at = 1; at < points.length - 1; at++) {
-    if (lengthOf(points[kept[kept.length - 1]], points[at]) > radii[at]) kept.push(at);
+    if (distanceBetween(points[kept[kept.length - 1]], points[at]) > radii[at]) kept.push(at);
   }
   kept.push(points.length - 1);
   return kept;
@@ -488,7 +476,7 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
                     : {
                         radius: radii[at - 1],
                         by: flutes.by[at - 1] ?? 0,
-                        away: lengthOf(points[at - 1], points[at]),
+                        away: distanceBetween(points[at - 1], points[at]),
                       },
                 after:
                   at + 2 >= points.length
@@ -496,7 +484,7 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
                     : {
                         radius: radii[at + 2],
                         by: flutes.by[at + 2] ?? 0,
-                        away: lengthOf(points[at + 1], points[at + 2]),
+                        away: distanceBetween(points[at + 1], points[at + 2]),
                       },
               },
         drawnIn,
@@ -665,13 +653,13 @@ export function closedBetween(
 ): Triple {
   const between: [number, number, number] = [0, 0, 0];
   for (const point of towards) {
-    const heads = unitOf(way(fork, point));
+    const heads = unit(wayFrom(fork, point));
     between[0] += heads[0];
     between[1] += heads[1];
     between[2] += heads[2];
   }
   if (lengthOfSides(...between) < 0.3 * towards.length) return pastIt(before, fork, distance);
-  const heads = unitOf(between);
+  const heads = unit(between);
   return [
     fork[0] + heads[0] * distance,
     fork[1] + heads[1] * distance,
@@ -764,9 +752,10 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
   // less for a short limb than a long one (by the whole of it, a limb a metre long was a dog's
   // leg, "a square, box-like corner").
   const bend = (from: Triple, to: Triple, partWay: number, turn: number): Triple => {
-    const [dx, , dz] = way(from, to);
+    const [dx, , dz] = wayFrom(from, to);
     const level = lengthOfSides(dx, dz) || 1;
-    const wanders = frame.wanders * Math.min(1, lengthOf(from, to) / A_LIMB_WANDERS_IN_FULL_FROM);
+    const wanders =
+      frame.wanders * Math.min(1, distanceBetween(from, to) / A_LIMB_WANDERS_IN_FULL_FROM);
     const aside = Math.sin(turn) * wanders;
     return [
       from[0] + dx * partWay + (-dz / level) * aside,
@@ -778,8 +767,8 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
   // parent sideways turned a mitred corner as it came out of it; half its own way, its underside
   // faced the ground from the first, and stood dark over the trunk's rim, "like a collar".
   const setsOut = (parentsWay: Triple, from: Triple, to: Triple): Triple => {
-    const along = unitOf(parentsWay);
-    const own = unitOf(way(from, to));
+    const along = unit(parentsWay);
+    const own = unit(wayFrom(from, to));
     return [
       along[0] + own[0] * SETS_OUT_ITS_OWN_WAY,
       along[1] + own[1] * SETS_OUT_ITS_OWN_WAY,
@@ -802,7 +791,7 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
   // (where its limbs begin hardly above its last bend, the bend is left to them: two rings nearer
   // than the wood is thick, each tilted its own way, had a wedge of smeared bark between them)
   const bends =
-    trunk.points.length - (lengthOf(belowFork, trunksEnd.limbsBegin) < trunkAtFork ? 1 : 0);
+    trunk.points.length - (distanceBetween(belowFork, trunksEnd.limbsBegin) < trunkAtFork ? 1 : 0);
   const trunksBark = run(
     [...trunk.points.slice(0, bends), ...trunksEnd.points],
     [...trunk.radii.slice(0, bends), ...trunksEnd.radii],
@@ -812,7 +801,7 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
     undefined,
     trunk.flutes,
   );
-  const trunksWay = way(belowFork, frame.fork);
+  const trunksWay = wayFrom(belowFork, frame.fork);
   limbs.forEach(({ ends, fork, firstBend }, limb) => {
     const limbAtFork = frame.radii.first[frame.radii.first.length - 1];
     const secondBends = ends.map((end, which) =>
@@ -830,7 +819,7 @@ export function frameWood(frame: TreeFrame, limbEnds: readonly Triple[]): PlantM
         [limbsEnd.limbsBegin, secondBends[which], end],
         [limbAtFork * BEGINS_THINNER, ...frame.radii.second.slice(1)],
         {
-          runs: setsOut(way(firstBend, fork), fork, secondBends[which]),
+          runs: setsOut(wayFrom(firstBend, fork), fork, secondBends[which]),
           bark: limbsBark,
           at: itsPoints.indexOf(limbsEnd.limbsBegin),
         },

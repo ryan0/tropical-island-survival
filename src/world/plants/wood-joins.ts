@@ -1,4 +1,5 @@
 import { FULL_TURN, lengthOfSides, smoothstep, type Triple } from '../../core/maths';
+import { dot } from '../../core/triples';
 
 // Where a limb leaves its trunk, two tubes of wood go through each other: the line they meet in
 // was a crease, each side lit its own way ("creased, overlapping facets: straight folds where
@@ -60,8 +61,6 @@ interface Near {
   faces: Triple;
   bark: BarkPlace;
 }
-
-const dot = (a: Triple, b: Triple) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 function nearestOf(lengths: readonly Length[], at: Triple): Near {
   let nearest: Near = { away: Infinity, radius: 1, faces: [0, 1, 0], bark: [0, 0] };

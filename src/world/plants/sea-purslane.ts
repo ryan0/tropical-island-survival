@@ -1,6 +1,6 @@
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, mix, type Triple } from '../../core/maths';
-import { createRandomStreams, type Random } from '../../core/random';
+import { createRandomStreams, type Random, within } from '../../core/random';
 import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
@@ -68,9 +68,6 @@ const MAT = {
   sprigsShade: [1.15, 1.75],
 } as const;
 
-const between = ([low, high]: readonly [number, number], random: Random) =>
-  mix(low, high, random());
-
 /** A place on the mat, so far along the line it is laid by (-1 to 1) and so far to its side (-1 to 1). */
 type PlaceOnTheMat = (along: number, aside: number) => readonly [x: number, z: number];
 
@@ -94,7 +91,7 @@ function addStretch(
   const half = across / 2;
   const turned = random() * FULL_TURN;
   const picture = STRETCHES[random() < 0.5 ? 0 : 1];
-  const lies = between(MAT.lies, random);
+  const lies = within(random, MAT.lies);
   const light = 0.9 + 0.2 * random();
   const lifts = [random(), random(), random(), random()];
   if (!isDrawn) return;
@@ -143,12 +140,12 @@ function addSprig(
   size: number,
 ): void {
   const picture = SPRIGS[random() < 0.5 ? 0 : 1];
-  const tall = between(MAT.sprigIsTall, random) * size;
+  const tall = within(random, MAT.sprigIsTall) * size;
   const leans = random() * MAT.leansAtMost;
   const faces = random() * FULL_TURN;
   const isMirrored = random() < 0.5 ? -1 : 1;
   const half = (tall * picture.width) / picture.height / 2;
-  const shade = between(MAT.sprigsShade, random);
+  const shade = within(random, MAT.sprigsShade);
   const corner = (side: number, up: number): Corner => [
     foot[0] + Math.cos(way) * Math.sin(leans) * tall * up + Math.cos(faces) * half * side,
     foot[1] + Math.cos(leans) * tall * up,
@@ -175,7 +172,7 @@ function addRunner(
   isNear: boolean,
 ): void {
   let [way, x, z] = [goes, fromX, fromZ];
-  const long = between(MAT.runnerIsLong, random);
+  const long = within(random, MAT.runnerIsLong);
   const bends = (random() < 0.5 ? -1 : 1) * (0.7 + 1.2 * random());
   const PIECES = 5;
   const turns = Array.from({ length: PIECES }, random);
@@ -259,7 +256,7 @@ function matShape(createRandom: () => Random, isNear: boolean): Triangles {
         ? which / (stretchesFromAfar - 1)
         : (which - stretchesFromAfar + 0.5) / (stretches - stretchesFromAfar);
     const place = placeAt(along * 2 - 1 + (random() - 0.5) * 0.2, (random() - 0.5) * 2);
-    addStretch(triangles, random, place, between(MAT.stretchIsAcross, random), isDrawn, isNear);
+    addStretch(triangles, random, place, within(random, MAT.stretchIsAcross), isDrawn, isNear);
   }
   for (let which = 0; which < MAT.runners; which++) {
     // (one from each end, and the rest from its sides toward the ends)

@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, mix, smoothstep, type Triple } from '../../core/maths';
+import { FULL_TURN, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { mixed } from '../../core/triples';
 import { GROUND_IN_A_MODEL } from './ground-in-a-model';
 import { palmsConfig } from './palms-config';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
@@ -82,11 +83,6 @@ const scaled = (colour: Triple, by: number): Triple => [
   colour[0] * by,
   colour[1] * by,
   colour[2] * by,
-];
-const mixed = (from: Triple, to: Triple, share: number): Triple => [
-  mix(from[0], to[0], share),
-  mix(from[1], to[1], share),
-  mix(from[2], to[2], share),
 ];
 
 /** A rim breaks into so many splinters, however many corners it is drawn with: from afar it is the same rim. */

@@ -1,4 +1,5 @@
-import { between, hedgeBegins, hedgeEnds, inBelt } from '../growing-places';
+import { between } from '../../../core/maths';
+import { hedgeBegins, hedgeEnds, inBelt } from '../growing-places';
 import { leafyLookFrom } from '../looks/leafy-look';
 import type { KindDependencies, PlantKind } from '../plant-kind';
 import { plantsConfig } from '../plants-config';

@@ -1,6 +1,6 @@
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
-import { createRandomStreams, type Random } from '../../core/random';
+import { createRandomStreams, type Random, within } from '../../core/random';
 import { boughFrom } from './boughs';
 import type { PlantModel } from './plant-shape';
 import {
@@ -68,9 +68,6 @@ const NONI = {
   fruitShade: [1.6, 1.36, 1.95],
 } as const;
 
-const between = ([low, high]: readonly [number, number], random: Random) =>
-  mix(low, high, random());
-
 /** One leaf from its foot, going out that way. */
 function addLeaf(
   triangles: Triangles,
@@ -82,7 +79,7 @@ function addLeaf(
   light: number,
   isNear: boolean,
 ): void {
-  const bendsOver = between(NONI.bendsOver, random);
+  const bendsOver = within(random, NONI.bendsOver);
   const twist = (random() - 0.5) * 0.5;
   const isMirrored = random() < 0.5 ? -1 : 1;
   const [outX, outZ] = [Math.cos(way), Math.sin(way)];
@@ -219,7 +216,7 @@ function shrub(random: Random, isNear: boolean): Triangles {
     const out = NONI.forksOut * (0.6 + 0.7 * random());
     const fork: Triple = [
       Math.cos(round) * reach[0] * out,
-      between(NONI.forksHigh, random),
+      within(random, NONI.forksHigh),
       Math.sin(round) * reach[2] * out,
     ];
     const foot: Triple = [Math.cos(round) * 0.08, 0, Math.sin(round) * 0.08];

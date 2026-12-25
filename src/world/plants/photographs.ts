@@ -48,7 +48,7 @@ export interface PlantPhotographs {
   heliotropeLeaf: HTMLImageElement;
   /** A third of a metre of a tree heliotrope's trunk, upright, lapped into itself both ways. */
   heliotropeBark: HTMLImageElement;
-  /** Half a pandanus's leaf from beside its midrib to its edge, lapped along; the same greyed under it; clear rows under those (pandanus.ts reads it). */
+  /** Half a pandanus's leaf from beside its midrib to its edge, lapped along; the same greyed under it; clear rows under those (pandanus-leaf-picture.ts reads it). */
   pandanusLeaf: HTMLImageElement;
   /** A pandanus's ringed stem, upright, lapped into itself both ways. */
   pandanusBark: HTMLImageElement;

@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { FULL_TURN, type Triple } from '../../core/maths';
+import { FULL_TURN, type Triple, between } from '../../core/maths';
 import type { Random } from '../../core/random';
 import {
   addBerry,
@@ -113,9 +113,6 @@ const BERRY = {
   up: [0.2, 0.36] as const,
   white: [0.95, 0.96, 0.93] as Triple,
 };
-
-const between = ([low, high]: readonly [number, number], share: number) =>
-  low + (high - low) * share;
 
 /** A half-flower in a leaf joint `round` the rosette: its petals fan out and up, away from the middle. */
 function addFlower(gathered: Gathered, round: number, out: number, up: number): void {

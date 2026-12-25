@@ -1,4 +1,4 @@
-import { lengthOfSides, mix, smoothstep } from '../../core/maths';
+import { lengthOfSides, smoothstep, between } from '../../core/maths';
 import type { Range } from '../../core/random';
 import type { SeaReach } from '../../sea/sea-reach';
 import type { Landmarks } from '../landmarks';
@@ -36,10 +36,9 @@ export const isOffGround = (height: number, [lowest, highest]: Range) =>
 /** Whether ground of this height is where the last high tides left what they carried. */
 export const isOnTheTidesLine = (height: number) => !isOffGround(height, worldConfig.tidesLine);
 
-// The belts, as so many metres behind the back of a beach (plants-config.ts, `belts`).
+// The belts, as so many metres behind the back of a beach: in the lee, and where the sea beats
+// hardest (plants-config.ts, `belts`).
 const { belts } = plantsConfig;
-export const between = ([inTheLee, mostExposed]: Range, exposure: number) =>
-  mix(inTheLee, mostExposed, exposure);
 /** How much of a belt from `front` to `back` a spot so far in lies in, 0 to 1, its edges soft over `edge`. */
 export const inBelt = (metresIn: number, front: number, back: number, edge: number) =>
   smoothstep(front - edge, front + edge, metresIn) *

@@ -1,10 +1,11 @@
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
+import { distanceBetween, wayFrom } from '../../core/triples';
 import { BARK_STRIP_IS_LONG } from './leaf-atlas';
 import type { SprigPlace } from './leaf-masses';
 import type { PlantShape, Stem } from './plant-shape';
 
 // The wood that carries rosettes of leaves: for the shrubs whose every twig ends in one
-// (leafy-plants.ts) and for the crowns of the trees that grow so (rosette-trees.ts).
+// (leafy-plants.ts) and for the crowns of the trees that grow so (rosette-tree.ts).
 
 /** Where a limb ends, and the size of the mass of leaves it carries. */
 export type Limb = readonly [x: number, y: number, z: number, size: number];
@@ -104,9 +105,6 @@ function ofItsOwn([x, y, z]: Triple, which: number): number {
   return mixed - Math.floor(mixed);
 }
 
-const between = (a: Triple, b: Triple): number =>
-  lengthOfSides(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-
 /**
  * Where along the strip of bark each point of a run of wood reads it: as much of the strip as the
  * run is long, up it or back down it, so that two lengths of the run read it alike where they meet
@@ -117,7 +115,7 @@ function alongTheBark(points: readonly Triple[], endsInARosette = false): number
   const inTurn = endsInARosette ? [...points].reverse() : points;
   const spans = inTurn
     .slice(1)
-    .map((to, before) => Math.min(0.95, between(inTurn[before], to) / BARK_STRIP_IS_LONG));
+    .map((to, before) => Math.min(0.95, distanceBetween(inTurn[before], to) / BARK_STRIP_IS_LONG));
   const itsOwn = ofItsOwn(points[0], 12) * (1 - spans[0]);
   // (of several lengths the first goes back down the strip, and turns where the rings are strong:
   // turning at the faint end, a stem had none where it comes out of the ground)
@@ -235,12 +233,6 @@ function lay(
   }
 }
 
-const way = (from: Triple, to: Triple): Triple => [
-  to[0] - from[0],
-  to[1] - from[1],
-  to[2] - from[2],
-];
-
 /** Rings along the curve from `from` to `to` that is drawn towards `towards`, each so far along it. */
 function ringsOnACurve(
   from: Triple,
@@ -250,7 +242,7 @@ function ringsOnACurve(
 ): Ring[] {
   return rings.map(([share, radius, shade]) => ({
     at: onACurve(from, towards, to, share),
-    runs: midway(way(from, towards), way(towards, to), share),
+    runs: midway(wayFrom(from, towards), wayFrom(towards, to), share),
     radius,
     shade,
   }));
@@ -281,7 +273,7 @@ function ringsThrough(
   shades: readonly Triple[],
 ): Ring[] {
   const ways = points.slice(1).map((to, before) => {
-    const [x, y, z] = way(points[before], to);
+    const [x, y, z] = wayFrom(points[before], to);
     const length = lengthOfSides(x, y, z) || 1;
     return [x / length, y / length, z / length] as const;
   });
@@ -378,7 +370,7 @@ export function growShrubsWood(
 
   /** A point for a curve from `from` to `to` to be drawn towards: off their middle by the wood's bow, each its own way, and a little up. */
   const bowsTowards = (from: Triple, to: Triple): Triple => {
-    const bow = wood.bows * between(from, to);
+    const bow = wood.bows * distanceBetween(from, to);
     const [x, y, z] = midway(from, to, 0.5);
     return [
       x + (ofItsOwn(to, 9) - 0.5) * 2 * bow,
@@ -392,7 +384,7 @@ export function growShrubsWood(
     // bush's twigs were "a bundle of skewers".
     const { faces } = rosette;
     const tip = beyond(rosette, SHUT_BEHIND);
-    const length = between(fork, tip);
+    const length = distanceBetween(fork, tip);
     const turnsUpAt: Triple = [
       tip[0] - faces[0] * length * TWIG_TURNS_UP_OVER,
       tip[1] - faces[1] * length * TWIG_TURNS_UP_OVER,
@@ -502,7 +494,7 @@ export function growCrownsWood(
 
   /** A point off the straight line, `by` of the way's length at most, some way along it; `salt` tells one use from another. */
   const kneeOf = (from: Triple, to: Triple, along: readonly [number, number], salt: number) => {
-    const aside = between(from, to) * crooks.by * 2;
+    const aside = distanceBetween(from, to) * crooks.by * 2;
     const [x, y, z] = midway(from, to, along[0] + along[1] * ofItsOwn(to, salt));
     return [
       x + (ofItsOwn(to, salt + 1) - 0.5) * aside,
