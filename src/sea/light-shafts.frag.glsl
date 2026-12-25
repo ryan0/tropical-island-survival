@@ -19,6 +19,11 @@ varying float vOwn;
 
 #include "../shaders/shared/on-the-screen"
 
+// The blue of the open water, its colours made stronger, would have less red than none. On the screen it has none, and
+// the first of the red a shaft adds would only have made that up. The surface overhead is bright, and takes all of it.
+const float RED_LEFT_IN_OPEN_WATER = 0.35;
+const float OVERHEAD_FROM = 0.5;   // how steeply up the eye looks
+
 void main() {
   // Across: soft to nothing at the edges, with a few brighter threads in it, each shaft's its own.
   float fromMiddle = 1.0 - vAcross * vAcross;
@@ -44,5 +49,7 @@ void main() {
 
   float shown = vStrength * body * threads * comingIn * fadingDown * nearAndFar * lookingAtSun * throughIt
     * uShaftBrightness;
-  gl_FragColor = vec4(addedOnTheScreen(uSunColour * TINT), shown);
+  vec3 light = addedOnTheScreen(uSunColour * TINT);
+  light.r *= mix(RED_LEFT_IN_OPEN_WATER, 1.0, smoothstep(0.0, OVERHEAD_FROM, viewDirection.y));
+  gl_FragColor = vec4(light, shown);
 }
