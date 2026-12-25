@@ -1,6 +1,5 @@
 import { Color, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
 import { noWakeSteps, noWakeWays } from '../sea/wake';
-import { waterConfig } from '../sea/water-config';
 import type { CloudUniforms } from '../sky/clouds';
 import type { SkyLightUniforms } from '../sky/sky-light';
 
@@ -149,10 +148,6 @@ export type SharedUniforms = Record<string, IUniform> &
      */
     uBodyFoot: { value: Vector3 };
     uBodyHead: { value: Vector3 };
-    /** The biggest things standing in the surf: x, z, radius. The water draws foam round them. */
-    uSurfObstacles: { value: Vector3[] };
-    /** A circle round each group of them that holds all its foam: x, z, radius (sea/surf-obstacles.ts). */
-    uSurfObstacleGroups: { value: Vector3[] };
   };
 
 export function createSharedUniforms(
@@ -161,9 +156,6 @@ export function createSharedUniforms(
   skyLight: SkyLightUniforms,
   clouds: CloudUniforms,
 ): SharedUniforms {
-  const { sentToWater, groups } = waterConfig.surfObstacles;
-  const noObstacles = Array.from({ length: sentToWater }, () => new Vector3(0, 0, -1));
-  const noGroups = Array.from({ length: groups }, () => new Vector3(0, 0, 0));
   return {
     uTime: { value: 0 },
     uSeaLevel: { value: 0 },
@@ -214,8 +206,6 @@ export function createSharedUniforms(
     uWader: { value: new Vector4(0, 0, 0, 0) },
     uBodyFoot: { value: new Vector3(0, NO_BODY, 0) },
     uBodyHead: { value: new Vector3(0, NO_BODY, 0) },
-    uSurfObstacles: { value: noObstacles },
-    uSurfObstacleGroups: { value: noGroups },
     ...skyLight,
     ...clouds,
   };

@@ -99,11 +99,10 @@ export const waterConfig = {
   whiteHorsesFromWind: 0.55,
 
   /**
-   * The things standing in the surf that the water draws foam round: how many of the biggest
-   * (water.frag.glsl declares as many), in how many groups of neighbours, and how far beyond a
-   * thing's edge its foam reaches: so many metres, and so much more for each metre of its radius.
+   * Foam is drawn round so many of the biggest things standing in the surf (surf-obstacles.ts), and beyond a
+   * thing's edge it reaches so many metres, and so much more for each metre of its radius.
    */
-  surfObstacles: { sentToWater: 16, groups: 4, foamReach: 0.5, foamReachByRadius: 0.35 },
+  surfObstacles: { drawnRound: 16, foamReach: 0.5, foamReachByRadius: 0.35 },
 
   /**
    * The far sea, whose mesh no wave moves (far-sea.ts): out to the horizon, a disc that reaches nearly as

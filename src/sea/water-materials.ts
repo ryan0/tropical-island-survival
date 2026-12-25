@@ -197,8 +197,6 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
         seaConfig.underWaterPicture.clearOfTheSea.offshore,
       ) - 0.15,
     ),
-    OBSTACLE_FOAM_REACH: glslFloat(waterConfig.surfObstacles.foamReach),
-    OBSTACLE_FOAM_REACH_BY_RADIUS: glslFloat(waterConfig.surfObstacles.foamReachByRadius),
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
     WHITECAPS_FROM_WIND: glslFloat(waterConfig.whiteHorsesFromWind),
     USUAL_WIND: glslFloat(skyConfig.wind.usualBreeze),

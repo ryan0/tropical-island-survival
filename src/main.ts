@@ -68,7 +68,7 @@ import { createShoreRoundPicture } from './sea/shore-round-picture';
 import { createSeaDrawnWhen } from './sea/sea-drawn-when';
 import { createSeaInView } from './sea/sea-in-view';
 import { createSwashPicture, swashDefines } from './sea/swash-picture';
-import { writeSurfObstacles } from './sea/surf-obstacles';
+import { withSurfObstacles } from './sea/surf-obstacles';
 import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
 import { createWaveModel } from './sea/wave-model';
 import { createCausticsTexture } from './shaders/caustics-texture';
@@ -217,7 +217,8 @@ const breakLineFromCentre = (direction: number) =>
 const seaFloor = createSeaFloorPictures(island.groundHeight, breakLineFromCentre);
 uniforms.uSeaFloor.value = seaFloor.floor;
 uniforms.uBreakTimes.value = seaFloor.breaks;
-uniforms.uFloorHeight.value = createFloorHeightPicture(renderer);
+const floorHeight = createFloorHeightPicture(renderer);
+uniforms.uFloorHeight.value = floorHeight?.texture ?? null;
 uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloorHeight.value);
 uniforms.uShoreRound.value = createShoreRoundPicture();
 const breakLines = {
@@ -464,9 +465,11 @@ const underWaterPicture = createUnderWaterPicture({
 });
 const seaInView = createSeaInView({ renderer, scene, camera, uniforms });
 const audio = createAudio();
-// The biggest things standing in the surf also go to the water's shader, which draws foam round them.
+// The biggest things standing in the surf have foam round them, which the water's shader draws.
 const rocksInSurf = [...rocks.inSurf].sort((a, b) => b.radius - a.radius);
-writeSurfObstacles(rocksInSurf, uniforms.uSurfObstacles.value, uniforms.uSurfObstacleGroups.value);
+if (floorHeight !== null) {
+  uniforms.uFloorHeight.value = withSurfObstacles(renderer, floorHeight, rocksInSurf).texture;
+}
 const spray = createSpray({
   scene,
   camera,

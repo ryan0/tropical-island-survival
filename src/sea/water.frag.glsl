@@ -25,8 +25,6 @@
 //   these defines, which water-materials.ts writes from the configs:
 //     WATER_SWELL, LONG_SWELL_SLOPE   the swell's trains (sea-config.ts)
 //     REEF_MAP_SPAN                   the side of the square about the atoll's centre that the reef's map covers
-//     OBSTACLE_FOAM_REACH, OBSTACLE_FOAM_REACH_BY_RADIUS   how far beyond its edge a thing in the surf has foam
-//                                     (water-config.ts)
 //     FLOOR_HEIGHT_SPAN               the side of the square that the picture of the ground's height covers
 //     SHORE_ROUND_FROM                the radius the shore's picture measures the shoreline from (sea-config.ts)
 //     CLOUD_SHADE_SPAN_M              the side of the square that the map of the clouds' shadows covers
@@ -72,10 +70,6 @@ uniform vec4 uWakeWays[WAKE_STEPS];
 uniform vec4 uWader;
 // How strong the wake is drawn: 1, but for a debug slider.
 uniform float uWakeShare;
-// The 16 biggest things standing in the surf: x, z, radius. An empty place has a negative radius. They lie in four
-// groups of four neighbours, and round each group a circle (x, z, radius) that holds all its foam.
-uniform vec3 uSurfObstacles[16];
-uniform vec3 uSurfObstacleGroups[4];
 // The detail texture (detail-texture.ts): red and green the slope of a field of small waves, blue their height, alpha
 // a net of lines.
 uniform sampler2D uDetail;
@@ -363,8 +357,6 @@ const float FOAM_COVERS_FROM = 0.86;
 // The waves' foam is worked out only where there is this much of it, 0 to 1: near the eye, and from far off, where thin foam
 // is a veil. (Near, less than the first shows nowhere: no thread of the lace stands so high as its threshold.)
 const vec2 LEAST_FOAM_SEEN = vec2(0.06, 0.003);
-// The rocks that foam lies round stand no further off the beach than this, in metres.
-const float ROCKS_STAND_WITHIN = 24.0;
 // The broad net's threads run where its pattern is above the first of these, and are whole at the second.
 const vec2 BROAD_LACE_THREADS = vec2(0.30, 0.95);
 // On the sheet of water that runs up the sand - water shallower than the first of these depths, and not at all
@@ -1261,32 +1253,6 @@ float foamAsLace(float density, float threshold, float lacePattern, float camera
 }
 
 
-// Foam round the things standing in the surf: 1 at a rock's edge, fading out over half a metre and more (more round
-// a bigger rock). The things are spread right round the atoll, so they come in groups of four neighbours, each
-// with a circle that holds all its foam (surf-obstacles.ts): only inside a group's circle are its four asked
-// after, and of those only the ones whose foam reaches here, where every dot of water near the beach used to work
-// out its distance from all sixteen.
-float foamRoundObstacles(vec2 xz) {
-  float foam = 0.0;
-  for (int group = 0; group < 4; group++) {
-    vec3 circle = uSurfObstacleGroups[group];
-    vec2 fromCircle = xz - circle.xy;
-    if (dot(fromCircle, fromCircle) < circle.z * circle.z) {
-      for (int i = 0; i < 4; i++) {
-        vec3 obstacle = uSurfObstacles[group * 4 + i];
-        vec2 fromObstacle = xz - obstacle.xy;
-        float reach = obstacle.z + OBSTACLE_FOAM_REACH + OBSTACLE_FOAM_REACH_BY_RADIUS * obstacle.z;
-        if (obstacle.z > 0.0 && dot(fromObstacle, fromObstacle) < reach * reach) {
-          float fromEdge = length(fromObstacle) - obstacle.z;
-          foam = max(foam, 1.0 - smoothstep(0.02, OBSTACLE_FOAM_REACH + OBSTACLE_FOAM_REACH_BY_RADIUS * obstacle.z,
-            fromEdge));
-        }
-      }
-    }
-  }
-  return foam;
-}
-
 // A distance off the beach as the distance it would be due south, and back (alongReef and offshoreOfReef in
 // island-shape/shore.glsl), for a direction in which the reef has `share` of its full width.
 float alongReefBy(float offshore, float share) {
@@ -1305,6 +1271,16 @@ float groundHeightAt(vec2 p) {
   return texture2D(uFloorHeight, p / FLOOR_HEIGHT_SPAN + 0.5).r;
   #else
   return hgt(p.x, p.y);
+  #endif
+}
+
+// Foam round the biggest things standing in the surf: 1 at a rock's edge, fading out over half a metre and more (more
+// round a bigger rock). The same picture has how near they are beside the ground's height (surf-obstacles.ts).
+float foamRoundObstacles(vec2 p) {
+  #ifdef WATER_FLOOR_FROM_PICTURE
+  return smoothstep(0.0, 1.0, texture2D(uFloorHeight, p / FLOOR_HEIGHT_SPAN + 0.5).g);
+  #else
+  return 0.0;
   #endif
 }
 
@@ -1865,7 +1841,7 @@ void main() {
   float foamRoundRocks = 0.0;
   bool wavesFoam = false;
   #ifdef WATER_STANDS_STEEP
-  if (metresOffBeach < ROCKS_STAND_WITHIN) foamRoundRocks = foamRoundObstacles(xz);
+  foamRoundRocks = foamRoundObstacles(xz);
   wavesFoam = foamRoundRocks > 0.0 || waveFoam > mix(LEAST_FOAM_SEEN.x, LEAST_FOAM_SEEN.y,
     smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.x + 60.0, cameraDistance));
   #endif

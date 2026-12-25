@@ -3,8 +3,9 @@ import {
   HalfFloatType,
   LinearFilter,
   RedFormat,
+  RGFormat,
   WebGLRenderTarget,
-  type Texture,
+  type PixelFormat,
   type WebGLRenderer,
 } from 'three';
 import { glslFloat } from '../shaders/defines';
@@ -23,16 +24,10 @@ import { seaConfig } from './sea-config';
 
 const config = seaConfig.floorHeightPicture;
 
-/**
- * Draws the picture: metres above still sea level in its one channel, as half floats, smoothly
- * filtered and without mipmaps (so that it may be read inside a branch: docs/DEVICE_NOTES.md).
- * Null where the graphics card cannot draw into a half-float picture.
- */
-export function createFloorHeightPicture(renderer: WebGLRenderer): Texture | null {
-  if (!canDrawHalfFloats(renderer)) return null;
-
+/** A picture of that size, not yet drawn: half floats, smoothly filtered and without mipmaps (so that it may be read inside a branch: docs/DEVICE_NOTES.md). */
+export function newFloorPicture(format: PixelFormat): WebGLRenderTarget {
   const picture = new WebGLRenderTarget(config.size, config.size, {
-    format: RedFormat,
+    format,
     type: HalfFloatType,
     minFilter: LinearFilter,
     magFilter: LinearFilter,
@@ -42,8 +37,22 @@ export function createFloorHeightPicture(renderer: WebGLRenderer): Texture | nul
     depthBuffer: false,
     stencilBuffer: false,
   });
-  return drawPictureOnce(renderer, picture, bakeShader, {
+  // (three.js 0.128 does not know by itself what the card calls two half floats)
+  if (format === RGFormat) picture.texture.internalFormat = 'RG16F';
+  return picture;
+}
+
+/**
+ * Draws the picture: metres above still sea level in its one channel. Null where the graphics card cannot
+ * draw into a half-float picture.
+ */
+export function createFloorHeightPicture(renderer: WebGLRenderer): WebGLRenderTarget | null {
+  if (!canDrawHalfFloats(renderer)) return null;
+
+  const picture = newFloorPicture(RedFormat);
+  drawPictureOnce(renderer, picture, bakeShader, {
     FLOOR_HEIGHT_SPAN: glslFloat(config.span),
     FLOOR_HEIGHT_SIZE: glslFloat(config.size),
   });
+  return picture;
 }
