@@ -118,10 +118,15 @@ function alongTheBark(points: readonly Triple[], endsInARosette = false): number
   const spans = inTurn
     .slice(1)
     .map((to, before) => Math.min(0.95, between(inTurn[before], to) / BARK_STRIP_IS_LONG));
-  const reads = [endsInARosette ? 1 : ofItsOwn(points[0], 12) * (1 - spans[0])];
+  const itsOwn = ofItsOwn(points[0], 12) * (1 - spans[0]);
+  // (of several lengths the first goes back down the strip, and turns where the rings are strong:
+  // turning at the faint end, a stem had none where it comes out of the ground)
+  const reads = [endsInARosette ? 1 : spans.length === 1 ? itsOwn : itsOwn + spans[0]];
   for (const span of spans) {
     const last = reads[reads.length - 1];
-    const goesUp = endsInARosette ? last - span < 0 : last + span <= 1;
+    // (a length too long for what is left either way goes where most is left: squeezed into the
+    // faint end, the twigs before one's face had no rings at all)
+    const goesUp = last < 0.5 || (!endsInARosette && last + span <= 1);
     reads.push(goesUp ? Math.min(1, last + span) : Math.max(0, last - span));
   }
   return endsInARosette ? reads.reverse() : reads;
