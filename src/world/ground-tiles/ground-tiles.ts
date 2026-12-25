@@ -5,6 +5,7 @@ import { createGravelTile } from './gravel-tile';
 import { createLitterTile } from './litter-tile';
 import { createLowPlantsTile } from './low-plants-tile';
 import { createSandTile } from './sand-tile';
+import { createWrackTile } from './wrack-tile';
 
 // Pictures of what lies on the island's ground, each seen from straight above and painted once at
 // start-up: the ground's colouring lays them over the sand where its patterns and the map of the
@@ -17,6 +18,8 @@ export interface GroundTiles {
   gravel: GroundTile;
   /** Dead leaflets, dry leaves, twigs and husk. */
   litter: GroundTile;
+  /** What the last tides left along the beach. */
+  wrack: GroundTile;
   /** Creepers and seedlings. */
   lowPlants: GroundTile;
   /** The relief of loose dry sand, with the bits of coral and shell that lie on it (sand-tile.ts). */
@@ -28,6 +31,7 @@ export function createGroundTiles(randomStream: RandomStreams, maxAnisotropy: nu
   const tiles = {
     gravel: createGravelTile(randomStream('gravel tile')),
     litter: createLitterTile(randomStream('litter tile')),
+    wrack: createWrackTile(randomStream('wrack tile')),
     lowPlants: createLowPlantsTile(randomStream('low plants tile')),
   };
   const sand = createSandTile(randomStream('sand tile'));

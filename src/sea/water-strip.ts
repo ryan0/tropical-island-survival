@@ -46,6 +46,15 @@ export function rowsThroughStretches(
   return distances;
 }
 
+/** The same triangles, the last first. */
+function lastFirst(triangleCorners: readonly number[]): number[] {
+  const turned: number[] = [];
+  for (let at = triangleCorners.length - 3; at >= 0; at -= 3) {
+    turned.push(triangleCorners[at], triangleCorners[at + 1], triangleCorners[at + 2]);
+  }
+  return turned;
+}
+
 export function createWaterStrip(layout: WaterStripLayout, material: ShaderMaterial): WaterStrip {
   const { corners, triangleCorners } = gridWithWholeEdges(layout);
   const positions = new Float32Array(corners.length * 3);
@@ -67,7 +76,9 @@ export function createWaterStrip(layout: WaterStripLayout, material: ShaderMater
 
   const shape = new BufferGeometry();
   shape.setAttribute('position', new BufferAttribute(positions, 3));
-  shape.setIndex(triangleCorners);
+  // (The rows run from the open sea inwards, and the eye is mostly on the land's side of them: drawn from there, what a
+  // wave hides behind it is never coloured.)
+  shape.setIndex(lastFirst(triangleCorners));
   const bounds = new Sphere(
     new Vector3(middleX, layout.height, middleZ),
     radius + layout.roomForWaves,

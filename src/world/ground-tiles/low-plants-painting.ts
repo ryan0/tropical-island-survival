@@ -1,6 +1,7 @@
 import type { Stem } from './low-plants-growth';
 import { OUTLINE_STEPS, type Leaf } from './low-plants-leaves';
 import { lowPlantsTileConfig } from './low-plants-tile-config';
+import { evenRanks, RANK_FALLS_OUTSIDE, rankDot, shareOfRank } from './thing-ranks';
 
 // The plants are painted dot by dot into an array rather than on a canvas: a canvas keeps colour
 // multiplied by alpha, which loses it where alpha (the rank) is low, and drawing thousands of
@@ -21,49 +22,50 @@ const SHORTEST_WITH_FULL_RIM = 18;
 /**
  * What the painting holds for each dot, side by side so that painting a dot touches one place
  * in memory: its red, green and blue, each multiplied by how much of the dot is covered; how
- * much is covered, 0 to 1; and the rank of the plant that shows there, blended with what lies
- * under it at an edge.
+ * much is covered, 0 to 1; and which plant's rank it has, and how much of it (thing-ranks.ts).
  */
 export const RED = 0;
 export const GREEN = 1;
 export const BLUE = 2;
 export const COVERED = 3;
-export const RANK = 4;
+export const LAID = 4;
 export const VALUES_A_DOT = 5;
 
 /** The tile as it is painted, plant over plant. All of it wraps at the edges. */
 export interface Painting {
   dots: Float32Array;
+  /** Each plant's rank, by its order. */
+  ranks: Float32Array;
   /** For each step of a leaf's outline, what turns a distance across into a distance to the edge. */
   slopeFactors: Float32Array;
 }
 
-export function createPainting(): Painting {
+export function createPainting(plants: number): Painting {
   return {
     dots: new Float32Array(SIZE * SIZE * VALUES_A_DOT),
+    ranks: evenRanks(plants),
     slopeFactors: new Float32Array(OUTLINE_STEPS + 1),
   };
 }
 
-/**
- * Lays a colour over `share` of a dot. The dot keeps the higher of its rank and the new one,
- * so that a stem of a higher plant under a leaf of a lower one still shows whole.
- */
+// Beyond a plant's edge, as far out as its rank falls, a bare dot has its colour, laid on so thinly that whatever is
+// painted there later covers it.
+const COLOUR_BEYOND_EDGE = 0.01;
+
+/** Lays a colour over so much of a dot (0 or less beyond the edge). */
 function paintDot(
   dots: Float32Array,
   at: number,
-  share: number,
+  covers: number,
   red: number,
   green: number,
   blue: number,
-  rank: number,
 ): void {
+  const share = covers > 0 ? covers : dots[at + COVERED] > 0 ? 0 : COLOUR_BEYOND_EDGE;
   dots[at + RED] += (red - dots[at + RED]) * share;
   dots[at + GREEN] += (green - dots[at + GREEN]) * share;
   dots[at + BLUE] += (blue - dots[at + BLUE]) * share;
   dots[at + COVERED] += (1 - dots[at + COVERED]) * share;
-  const blendedRank = dots[at + RANK] + (rank - dots[at + RANK]) * share;
-  if (blendedRank > dots[at + RANK]) dots[at + RANK] = blendedRank;
 }
 
 /**
@@ -71,11 +73,11 @@ function paintDot(
  * leaf, since every leaf stands above the ground on its stalk; and so they cast no rim, which
  * would fall only on other stems.
  */
-export function paintStem({ dots }: Painting, stem: Stem, rank: number): void {
+export function paintStem({ dots, ranks }: Painting, stem: Stem, order: number): void {
   const { points } = stem;
   const [red, green, blue] = stem.colour;
   const halfWidth = stem.width / 2;
-  const reach = halfWidth + 0.5;
+  const reach = halfWidth + RANK_FALLS_OUTSIDE;
   const reachSquared = reach * reach;
   for (let at = 0; at + 3 < points.length; at += 2) {
     const startX = points[at];
@@ -108,11 +110,12 @@ export function paintStem({ dots }: Painting, stem: Stem, rank: number): void {
         if (acrossSquared >= reachSquared) continue;
 
         const across = Math.sqrt(acrossSquared);
-        const share = Math.min(1, reach - across);
+        const share = Math.min(1, halfWidth + 0.5 - across);
         const middle = across / halfWidth;
         const tone = middle < 1 ? 1.12 - 0.3 * middle * middle : 0.82;
         const dot = (row + (x & WRAP)) * VALUES_A_DOT;
-        paintDot(dots, dot, share, red * tone, green * tone, blue * tone, rank);
+        paintDot(dots, dot, share, red * tone, green * tone, blue * tone);
+        rankDot(dots, dot + LAID, ranks, order, shareOfRank(across - halfWidth, halfWidth));
       }
     }
   }
@@ -124,7 +127,11 @@ export function paintStem({ dots }: Painting, stem: Stem, rank: number): void {
  * under it (never over bare dots: a shadow on the sand is three.js's to draw). The dots are
  * walked over the blade's own rectangle, row by row.
  */
-export function paintLeaf({ dots, slopeFactors }: Painting, leaf: Leaf, rank: number): void {
+export function paintLeaf(
+  { dots, ranks, slopeFactors }: Painting,
+  leaf: Leaf,
+  order: number,
+): void {
   const {
     x: stalkX,
     y: stalkY,
@@ -153,7 +160,7 @@ export function paintLeaf({ dots, slopeFactors }: Painting, leaf: Leaf, rank: nu
   const rimWidth = shading.rimWidth * Math.min(1, length / SHORTEST_WITH_FULL_RIM);
   const stepsPerDot = OUTLINE_STEPS / length;
   const positionStep = cos * stepsPerDot;
-  const margin = rimWidth + 0.5;
+  const margin = Math.max(rimWidth + 0.5, RANK_FALLS_OUTSIDE);
   const alongLow = -margin;
   const alongHigh = length + margin;
   const acrossLow = -leftWidth - margin;
@@ -216,7 +223,7 @@ export function paintLeaf({ dots, slopeFactors }: Painting, leaf: Leaf, rank: nu
           dots[dot + GREEN] *= kept;
           dots[dot + BLUE] *= kept;
         }
-        continue;
+        if (inside <= -RANK_FALLS_OUTSIDE) continue;
       }
 
       const towardsEdge = offMidrib < edge ? offMidrib / edge : 1;
@@ -225,7 +232,8 @@ export function paintLeaf({ dots, slopeFactors }: Painting, leaf: Leaf, rank: nu
       if (offMidrib < MIDRIB_REACH && position > MIDRIB_FROM && position < MIDRIB_TO) {
         tone *= 1 + midribLift * (1 - offMidrib / MIDRIB_REACH);
       }
-      paintDot(dots, dot, cover > 1 ? 1 : cover, red * tone, green * tone, blue * tone, rank);
+      paintDot(dots, dot, cover > 1 ? 1 : cover, red * tone, green * tone, blue * tone);
+      rankDot(dots, dot + LAID, ranks, order, shareOfRank(-inside, averageWidth));
     }
   }
 }

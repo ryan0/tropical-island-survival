@@ -160,7 +160,7 @@ function inClumpsOfLeaves(material: MeshLambertMaterial, cameraPosition: IUnifor
 export interface FarShapes {
   add(plant: FarPlant): void;
   /** A mesh for each square that has plants in it: made once, when all are planted. */
-  build(cameraPosition: IUniform): InstancedMesh[];
+  build(cameraPosition: IUniform, dotsOfView: IUniform): InstancedMesh[];
 }
 
 /** The mounds of one square's plants. */
@@ -214,10 +214,10 @@ export function createFarShapes(): FarShapes {
     add(plant) {
       plants.push({ ...plant, colour: plant.colour.clone() });
     },
-    build(cameraPosition) {
+    build(cameraPosition, dotsOfView) {
       const material = new MeshLambertMaterial({ vertexColors: true });
       inClumpsOfLeaves(material, cameraPosition);
-      comingInFromAfar(material, cameraPosition);
+      comingInFromAfar(material, cameraPosition, dotsOfView);
       const mound = withCornersShared(createMound());
       const squares = new Map<string, FarPlant[]>();
       for (const plant of plants) {

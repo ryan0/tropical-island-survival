@@ -178,13 +178,17 @@ export function addBall(mesh: MouldedMesh, cuts: number, downTo: number, moulded
   };
   for (const [a, b, c] of TWENTY_SIDED.faces) {
     const [first, second, third] = [a, b, c].map((corner) => TWENTY_SIDED.corners[corner]);
+    // (each corner of a face is a corner of up to six triangles, and is looked up once)
+    const ofFace = new Int32Array((cuts + 1) * (cuts + 1)).fill(-1);
     const at = (i: number, j: number): number => {
+      const known = ofFace[i * (cuts + 1) + j];
+      if (known >= 0) return known;
       const k = cuts - i - j;
-      return cornerFor(
+      return (ofFace[i * (cuts + 1) + j] = cornerFor(
         first[0] * k + second[0] * i + third[0] * j,
         first[1] * k + second[1] * i + third[1] * j,
         first[2] * k + second[2] * i + third[2] * j,
-      );
+      ));
     };
     const add = (...corners: [number, number, number]) => {
       if (corners.every((corner) => (heights.get(corner) ?? 0) <= downTo)) return;

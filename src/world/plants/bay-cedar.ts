@@ -1,6 +1,7 @@
 import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { BARK_IS_AT, shootInThePicture, SHOOTS } from './bay-cedar-picture';
+import { boughFrom } from './boughs';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
 
@@ -20,8 +21,10 @@ const BUSH = {
   ] as readonly { middle: Triple; reach: Triple; share: number }[],
   shoots: 164,
   /** Further off one shoot in so many is drawn, so much larger, as one card and not two crossed. */
-  oneFromAfarIn: 4,
-  largerFromAfar: 1.7,
+  // (one in four, each 1.7 times as large, was a clump of cactus that turned into this soft heap
+  // fifteen metres from the eye)
+  oneFromAfarIn: 2,
+  largerFromAfar: 1.3,
   /** A shoot's length (m), and how wide its picture is beside that. */
   shootIsLong: [0.32, 0.54],
   shootIsWide: 0.5,
@@ -85,6 +88,7 @@ function addShoot(triangles: Triangles, random: Random, which: number, isNear: b
     grows[0] * aside[1] - grows[1] * aside[0],
   ]);
   const half = (size * BUSH.shootIsWide) / 2;
+  triangles.hangOn(foot);
   const deep = Math.min(1, foot[1] / 0.5);
   for (const card of isNear ? [aside, across] : [aside]) {
     const corner = (side: number, along: number): Corner => {
@@ -153,7 +157,9 @@ function addStem(triangles: Triangles, random: Random, which: number): void {
 
 function bush(random: Random, isNear: boolean): Triangles {
   const triangles = createTriangles();
+  triangles.turnWith(boughFrom([0, 0, 0], [0, 1, 0]));
   for (let shoot = 0; shoot < BUSH.shoots; shoot++) addShoot(triangles, random, shoot, isNear);
+  triangles.hangOn(null);
   if (isNear) for (let stem = 0; stem < BUSH.stems; stem++) addStem(triangles, random, stem);
   return triangles;
 }

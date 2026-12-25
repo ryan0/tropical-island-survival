@@ -63,8 +63,20 @@ const vec2 ROLLER_RADIUS = vec2(0.38, 0.85);
 // (thinner than a burst's: it blurs the water it lies on)
 const float ROLLER_THICK = 0.8;
 const float ROLLER_STANDS_OUT = 0.22;
-// Where the wave is a low bore, they stand on it as far ahead of its crest as this, in wave heights.
-const float BORE_REACHES = 2.3;
+// Where the wave is a low bore, they stand on it as far ahead of its crest as its white does, which the water's shader draws (so
+// many wave heights, but within these, in metres; and drawn in, as the bore dies, to such a share of it, between these
+// whitenesses: BORE_FOOT, BORE_FOOT_WITHIN, BORE_STARTS_NARROW and BORE_SPREADS in water.frag.glsl). (With no limit those at the
+// foot of a big one stood a metre beyond it, a row of pale pads on clear water.)
+const float WHITE_FOOT = 2.1;
+const vec2 WHITE_FOOT_WITHIN = vec2(0.6, 1.9);
+const float WHITE_DRAWN_IN_TO = 0.28;
+const vec2 WHITE_DRAWS_IN = vec2(0.30, 0.95);
+// A bore lower than the first of these is torn, and one as high as the second whole (metres: SHORE_WAVE_TORN and REEF_WAVE_TORN there). A torn one's
+// white reaches so much less far, and its foot is open water: its puffs are thinner towards it, down to this share.
+const vec2 BORE_IS_TORN = vec2(0.35, 0.80);
+const vec2 REEF_BORE_IS_TORN = vec2(0.12, 0.42);
+const float TORN_FOOT_NEARER = 0.7;
+const float TORN_FOOT_THIN = 0.12;
 // The cloud stands in bursts, so many metres along the crest and so many wave heights up, that change so many times a
 // second: in their shade and in their light a puff has so much of its own light.
 const vec2 BURSTS_ACROSS = vec2(1.3, 0.34);
@@ -82,9 +94,17 @@ const float FROTH_BACK = 0.05;
 const float FROTH_HANGS = 0.02;
 // (and so many times as wide as high)
 const float FROTH_WIDE = 2.6;
+// (On the shore, where the lip is a hand thick and the eye a stride from it, a little lower and wider by these, and so many
+// wave heights further up: smaller than on the reef, they show where they lie, and hung as white dashes under its edge.)
+const float SHORE_FROTH_LOWER = 0.85;
+const float SHORE_FROTH_WIDER = 1.25;
+const float SHORE_FROTH_UP = 0.035;
 // (thick at first and thin later, between these moments: the sheet has a bright edge of its own by then)
 const vec2 FROTH_THINS = vec2(0.35, 0.75);
 const vec4 FROTH_COMES = vec4(0.04, 0.34, 0.94, 1.0);
+// (on the shore later: there a wave goes over within a stride of where it still stands, and wide low froth on a lip not yet
+// thrown stuck out past its end as a comb)
+const vec2 SHORE_FROTH_COMES = vec2(0.30, 0.60);
 // A bore this high, in metres, begins to have them, and one this high has them all.
 const vec2 ROLLERS_FROM = vec2(0.10, 0.30);
 // While a soft wave's white goes down its face it has little air in it: its puffs are so large, and so thick, beside those
@@ -95,6 +115,8 @@ const vec2 SOFT_STARTS_LOW = vec2(0.22, 1.10);
 // And they come by degrees, over so many stages, those of a lip that falls clear at once: whole from the first, they were
 // tufts of wool on a crest that was still clear water.
 const vec2 PUFFS_COME_IN = vec2(0.55, 0.06);
+// (On the shore those of a lip that falls clear take so long: a stage is over sooner there, and six hundredths of one was a frame.)
+const float SHORE_PUFFS_COME_IN = 0.26;
 // They stand where the front is this white, and are whole where it is so white. (Under a lip that is not quite clear of
 // the face, only where it is whiter by so much: as smoke they hung in its shade.)
 const vec2 PUFFS_ON_WHITE = vec2(0.08, 0.40);
@@ -138,6 +160,9 @@ const float CLUMPS_STAND_APART = 23.0;
 const vec2 BURST_RADIUS = vec2(0.30, 0.74);
 // It swells to that from this share of it, over so much of a stage: whole at once, the first of it was a ball.
 const vec2 BURST_SWELLS = vec2(0.6, 0.20);
+// (On the shore, where the eye is a few strides from it and a stage is over sooner, from less and for longer: the first of each
+// landing was there from one frame to the next, a metre wide.)
+const vec2 SHORE_BURST_SWELLS = vec2(0.22, 0.45);
 // It starts so far beyond where the lip's tip lands, and drifts back to so far ahead of the crest, in wave heights. (Every
 // wave's from one place, far out, a small lip's hung as mist over clear water.)
 const float BURST_BEYOND_LIP = 0.15;
@@ -145,6 +170,9 @@ const float BURST_DRIFTS_TO = 0.45;
 const float BURST_SCATTERS = 0.35;
 // And the wind takes it: a high one carries it so many metres downwind within a stage, and four times as far in two.
 const float BURST_BLOWN = 2.6;
+// On the shore each is over when it has fallen back, within so many wave heights. (On the reef there is a mass of white water
+// for it to lie in. Here the wave ran on and left them standing on the clear wash behind it, tufts of white grass.)
+const float SHORE_BURST_FALLEN = 0.10;
 // So many of the burst's puffs are the mist off the crest. Each leaves it at a moment of its own between these stages of
 // the breaking, a little of it before the wave goes over, and lasts so many. It is left behind at so many metres for each
 // stage, goes up by so much at first, in wave heights for each stage, and is pulled back so hard; it is so large when it
@@ -200,7 +228,7 @@ void main() {
   vec2 crestPoint = outwards * crestPlace.x;
   vec4 breaking = breakingAt(crestPoint, uTime, onShore);
   float smaller = 1.0 / mix(1.0, SHORE_WAVE_SMALLER, onShore);
-  float alongCrest = th * crestPlace.x / smaller;
+  float alongCrest = alongTheCrest(outwards, th, wavesAgo, onShore);
   float heaviness = heavinessHere(breaking.w, heading);
   float clear = fallsClear(heaviness);
   // (as the mesh has it, which breaks a little sooner here than there: by the whole wave's stage the burst was before the lip)
@@ -209,7 +237,11 @@ void main() {
   float isHeld = smoothstep(HELD_TO_STAND.x, HELD_TO_STAND.y, held);
   float stoodUp = standsAsBreaker(crestStage) * breaking.y * isHeld;
   float landed = landedAt(crestStage, heaviness);
-  float crestLevel = waveF(crestPoint, uTime).x;
+  vec4 shoreAtCrest = shoreRoundAbout(crestPoint, th);
+  vec2 swash = swashIn(th, uTime, shoreAtCrest.z);
+  float fromEye = length(vec3(crestPoint.x, uSeaLevel, crestPoint.y) - cameraPosition);
+  float crestLevel = waveByShore(crestPoint, uTime, th, shoreAtCrest, swash).x
+    + chopAt(crestPoint, uTime, th, shoreAtCrest, fromEye).x * chopOnBreaker(0.0, stoodUp);
 
   // A roller's puff: on the front, a little further down it at each moment of its life.
   float lifeNow = uTime / ROLLER_SECONDS + own;
@@ -244,21 +276,28 @@ void main() {
   rollerRadius = mix(rollerRadius, mix(FROTH_RADIUS.x, FROTH_RADIUS.y, ownNumber(own, 2.0)), isFroth);
   // (where the wave is the wave model's own low bore, its front is the model's)
   float modelAhead = (FRONT_LIES.y - partWay) / (FRONT_LIES.y - FRONT_LIES.x);
-  vec2 onModel = crestPoint + heading * BORE_REACHES * modelAhead * waveHeight;
-  float modelHeight = waveF(onModel, uTime).x;
+  vec2 isTorn = mix(REEF_BORE_IS_TORN, BORE_IS_TORN, onShore);
+  float isWhole = smoothstep(isTorn.x, isTorn.y, waveHeight);
+  float whiteReaches = clamp(WHITE_FOOT * waveHeight, WHITE_FOOT_WITHIN.x, WHITE_FOOT_WITHIN.y)
+    * mix(WHITE_DRAWN_IN_TO, 1.0, smoothstep(WHITE_DRAWS_IN.x, WHITE_DRAWS_IN.y, howWhite)) * mix(TORN_FOOT_NEARER, 1.0, isWhole);
+  vec2 onModel = crestPoint + heading * whiteReaches * modelAhead;
+  vec4 shoreOnModel = shoreRoundAbout(onModel, th);
+  float modelHeight = waveByShore(onModel, uTime, th, shoreOnModel, swash).x
+    + chopAt(onModel, uTime, th, shoreOnModel, fromEye).x * chopOnBreaker(whiteReaches * modelAhead, stoodUp);
   vec2 rollerPlace = mix(onModel, crestPoint + heading * onFront.x * waveHeight, stoodUp)
     + heading * ROLLER_STANDS_OUT * rollerRadius * waveHeight;
   float standsOut = mix(billowsStandOut(th, -onFront.w * waveHeight, heaviness, onShore) + ROLLER_STANDS_OUT * rollerRadius,
-    -FROTH_HANGS * ownNumber(own, 3.0), isFroth);
+    SHORE_FROTH_UP * onShore - FROTH_HANGS * ownNumber(own, 3.0), isFroth);
   float rollerHeight = mix(modelHeight, crestLevel + (onFront.y - 1.0) * waveHeight, stoodUp) + standsOut * waveHeight;
   // (thick only where the water is well white: over a face half turned they were smoke)
   float nearlyClear = PUFFS_UNDER_LIP * 4.0 * clear * (1.0 - clear);
   float climbed = smoothstep(PUFFS_ON_WHITE.x + nearlyClear, PUFFS_ON_WHITE.y + nearlyClear,
     whiteOnFront(crestStage, partWay, frontHeight, ofSplash, heaviness));
-  float rollerThick = ROLLER_THICK * mix(SOFT_ROLLERS.y, 1.0, max(clear, 0.6 * landed)) * max(stoodUp * climbed, ofWhiteWater * mix(1.0, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
-    * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(whiteFrom, whiteFrom + mix(PUFFS_COME_IN.x, PUFFS_COME_IN.y, clear), crestStage + 2.0 * wavesAgo);
+  float whereWhole = mix(mix(1.0, TORN_FOOT_THIN, smoothstep(0.15, 0.75, modelAhead)), 1.0, isWhole);
+  float rollerThick = ROLLER_THICK * mix(SOFT_ROLLERS.y, 1.0, max(clear, 0.6 * landed)) * max(stoodUp * climbed, ofWhiteWater * mix(whereWhole, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
+    * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(whiteFrom, whiteFrom + mix(PUFFS_COME_IN.x, mix(PUFFS_COME_IN.y, SHORE_PUFFS_COME_IN, onShore), clear), crestStage + 2.0 * wavesAgo);
   float frothThick = mix(FROTH_THICK.x, FROTH_THICK.y, smoothstep(FROTH_THINS.x, FROTH_THINS.y, crestStage)) * stoodUp * throwsLip(heaviness)
-    * smoothstep(FROTH_COMES.x, FROTH_COMES.y, crestStage)
+    * smoothstep(mix(FROTH_COMES.x, SHORE_FROTH_COMES.x, onShore), mix(FROTH_COMES.y, SHORE_FROTH_COMES.y, onShore), crestStage)
     * (1.0 - smoothstep(FROTH_COMES.z, FROTH_COMES.w, crestStage));
   rollerThick = mix(rollerThick, frothThick, isFroth);
 
@@ -268,20 +307,21 @@ void main() {
   // (more of it goes high than stays low: the roller's puffs lie there)
   float higher = sqrt(ownNumber(own, 4.0));
   float thrownHard = mix(BURST_BY_WEIGHT.x, BURST_BY_WEIGHT.y, smoothstep(0.4, 1.0, heaviness));
-  float thisWave = floor(uTime / MAIN_SWELL_PERIOD);
-  float clump = mix(BURST_CLUMPS.x, BURST_CLUMPS.y, smoothstep(0.25, 0.85, noise(vec2(alongCrest / CLUMPS_ACROSS, thisWave)))
-    * smoothstep(0.15, 0.75, noise(vec2(alongCrest / CLUMPS_STAND_APART, thisWave + 0.5))));
+  float clump = mix(BURST_CLUMPS.x, BURST_CLUMPS.y, smoothstep(0.25, 0.85, noise(vec2(alongCrest / CLUMPS_ACROSS, 0.5)))
+    * smoothstep(0.15, 0.75, noise(vec2(alongCrest / CLUMPS_STAND_APART, 17.5))));
   float upBy = clump * thrownHard * mix(BURST_RISES.x, BURST_RISES.y, higher) * since - BURST_FALLS * since * since;
   float ageOfBurst = clamp(since / BURST_LASTS, 0.0, 1.0);
   float ownSize = ownNumber(own, 5.0);
+  vec2 swells = mix(BURST_SWELLS, SHORE_BURST_SWELLS, onShore);
   float burstRadius = mix(BURST_RADIUS.x, BURST_RADIUS.y, sqrt(ageOfBurst)) * (0.55 + 0.75 * ownSize * ownSize)
-    * mix(BURST_SWELLS.x, 1.0, smoothstep(0.0, BURST_SWELLS.y, since));
+    * mix(swells.x, 1.0, smoothstep(0.0, swells.y, since));
   vec2 lipLands = frontPoint(LIP_TIP, 1.0, heaviness).xy;
   float burstAhead = mix(lipLands.x + BURST_BEYOND_LIP, BURST_DRIFTS_TO, ageOfBurst) + BURST_SCATTERS * (ownNumber(own, 6.0) - 0.5);
   vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight + WIND_BLOWS * uWind * BURST_BLOWN * smaller * since * since;
   float footLevel = crestLevel - waveHeight;
   float burstHeight = footLevel + (lipLands.y + 0.5 * burstRadius + max(upBy, 0.0)) * waveHeight;
-  float burstThick = stoodUp * clear * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst));
+  float burstThick = stoodUp * clear * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst))
+    * (1.0 - onShore * smoothstep(0.0, SHORE_BURST_FALLEN, -upBy));
 
   // And the mist off the crest. (In the clumps the burst stands in, and in gusts of its own.)
   float isMist = isBurst * step(ownNumber(own, 12.0), BURST_IS_MIST);
@@ -303,7 +343,8 @@ void main() {
   vec2 p = mix(rollerPlace, burstPlace, isBurst);
   float height = mix(rollerHeight, burstHeight, isBurst);
   float radius = max(mix(rollerRadius, burstRadius, isBurst) * waveHeight,
-    (1.0 - isBurst) * mix(ofBreak(ROLLERS_HIGH_AT_LEAST, onShore), FROTH_AT_LEAST, isFroth));
+    (1.0 - isBurst) * mix(ofBreak(ROLLERS_HIGH_AT_LEAST, onShore), FROTH_AT_LEAST, isFroth))
+    * mix(1.0, SHORE_FROTH_LOWER, isFroth * onShore);
   float farRoller = (1.0 - isBurst) * (1.0 - isFroth) * smoothstep(ROLLERS_FAR.x, ROLLERS_FAR.y, distance(cameraPosition.xz, p));
   float ownFar = ownNumber(ownNow, 3.0);
   ownFar *= ownFar;
@@ -333,14 +374,17 @@ void main() {
   float mirrored = ownNumber(own, 10.0) < 0.5 ? -1.0 : 1.0;
   vec2 turnedBy = vec2(cos(turned), sin(turned));
   vec2 corner = vec2(aPuff.x * turnedBy.x - aPuff.y * turnedBy.y, aPuff.x * turnedBy.y + aPuff.y * turnedBy.x);
-  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE, isFroth) * mix(1.0, JETS_WIDE, isThrown), (1.0 - isBurst) * (1.0 - isFroth) * ofBreak(ROLLERS_WIDE_AT_LEAST, onShore) * (0.7 + 0.6 * ownNumber(own, 11.0))) * mix(1.0, mix(FAR_ROLLERS_WIDE.x, FAR_ROLLERS_WIDE.y, ownFar), farRoller) * step(0.004, thick);
+  float wide = max(radius * mix(mix(1.0, MIST_WIDE, isMist), FROTH_WIDE * mix(1.0, SHORE_FROTH_WIDER, onShore), isFroth) * mix(1.0, JETS_WIDE, isThrown), (1.0 - isBurst) * (1.0 - isFroth) * ofBreak(ROLLERS_WIDE_AT_LEAST, onShore) * (0.7 + 0.6 * ownNumber(own, 11.0))) * mix(1.0, mix(FAR_ROLLERS_WIDE.x, FAR_ROLLERS_WIDE.y, ownFar), farRoller) * step(0.004, thick);
   // (It is wide along the crest, whichever way that runs on the screen. Drawn out level, a low bore that came towards the
-  // eye, or was seen from above, was combed across with long white strokes.)
+  // eye, or was seen from above, was combed across with long white strokes. And it is drawn out away from the eye as well as
+  // across the view: by the two ways across it alone, mist over a crest that ran off into the distance stood up out of the
+  // sea in slanting rows of drops, the more so the further down the eye looked.)
   vec3 crestInView = (viewMatrix * vec4(along.x, 0.0, along.y, 0.0)).xyz;
   float crestSeen = length(crestInView.xy);
   vec2 crestOnScreen = crestSeen > 0.05 ? crestInView.xy / crestSeen : vec2(1.0, 0.0);
-  vec2 fromMiddle = corner * size + crestOnScreen * dot(crestOnScreen, corner) * (wide - size) * crestSeen;
-  inView.xy += fromMiddle;
+  float drawnOutBy = dot(crestOnScreen, corner) * (wide - size);
+  vec2 fromMiddle = corner * size + crestInView.xy * drawnOutBy;
+  inView.xyz += vec3(fromMiddle, crestInView.z * drawnOutBy);
   gl_Position = projectionMatrix * inView;
   // Drawn over the water it lies on: its depth is tested as if it stood its own radius nearer the eye. (And nearer still
   // by the wave's height; but the mist lies behind the crest, and shows over it, not through it.)

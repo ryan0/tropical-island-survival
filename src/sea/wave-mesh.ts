@@ -187,7 +187,8 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
   for (let sector = 0; sector < config.sectors; sector++) {
     const first = sector * columnsPerSector;
     const sectorDirections = Array.from(directions.subarray(first, first + columnsPerSector + 1));
-    for (let cut = 0; cut < cuts.length - 1; cut++) {
+    // (from the beach out, which is also the order they are drawn in: water-strip.ts says why)
+    for (let cut = cuts.length - 2; cut >= 0; cut--) {
       const tileDistances = distances.slice(cuts[cut], cuts[cut + 1] + 1);
       const isFarOut = cut === 0;
       const pieces = (isFarOut ? config.detailFarOut : config.detail).map((every) =>

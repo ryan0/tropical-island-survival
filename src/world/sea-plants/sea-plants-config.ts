@@ -51,18 +51,22 @@ export const seaPlantsConfig = {
     reach: 1.15,
   },
 
-  /** The turtle grass's beds: dense inside, ragged at the edge, and then bare sand. */
+  /** The turtle grass's beds: dense inside, ragged at the edge, and thinning out over the last metre to bare sand. */
   beds: {
     depths: [-4.6, -0.85],
     patches: { broad: 13, ragged: 3.4, fine: 1.1 },
     grows: [0.575, 0.63],
+    /** Each tuft stands up to so far (m) from where the bed's pattern would have it, so that an edge thins out tuft by tuft. */
+    frayedBy: 1.3,
+    /** And they are smaller, the last of them by so much. */
+    smallestAtEdge: 0.62,
   },
 
   kinds: {
     /** Thalassia hemprichii: strap leaves by threes to sixes from one foot, in beds of its own (`beds`). */
     seagrass: {
       ground: 'beds',
-      thickest: 6,
+      thickest: 7.5,
       sizes: [0.8, 1.2],
       tints: [
         [1, 1, 1],

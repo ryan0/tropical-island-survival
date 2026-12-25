@@ -38,6 +38,8 @@ interface SceneDebugHooks {
   waveHeight(x: number, z: number, waveTime: number): number;
   /** How big the groundswell (x) and the windswell (y) are now, which the wave model reads. */
   swellStrengths: { x: number; y: number };
+  /** How high each train of the wind's chop stands now, the four long ones and the four short (sea/chop.ts). */
+  chop: { long: { toArray(): number[] }; short: { toArray(): number[] } };
   /** Distance from the atoll's centre to the outer shoreline, in a direction. */
   islandRadius(th: number): number;
   /** The wave model as the shader has it, ready to compile on its own. */

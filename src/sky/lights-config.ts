@@ -30,18 +30,29 @@ export const lightsConfig = {
     /** The sun straight overhead has no sideways direction; this is used instead. */
     overheadRight: [1, 0, 0],
     overheadLimit: 1e-6,
-    /**
-     * The map is redrawn when the box has moved further than this (squared) or the sun has turned
-     * past this cosine: a third of a degree, in which the shadow of a palm's top moves a hand's
-     * breadth. (It was a twelfth of a degree, `sunTurnCosineOnceWas`, which a ten-minute day's sun
-     * turns through four to seven times a second: and each redrawing draws every palm and bush
-     * near by again, half as much again as a whole frame draws. On Ryan's phone the frame rate
-     * "almost cycled" between 50 and 60 in the water, where a frame has least to spare. The old
-     * figure is kept for the debug panel's switch, to compare the two.)
-     */
+    /** The map is redrawn when the box has moved further than this (squared). */
     moveThresholdSquared: 1e-4,
-    sunTurnCosine: 0.999983,
-    sunTurnCosineOnceWas: 0.999999,
+    /**
+     * And when the sun has turned this far (radians): a third of a degree, over which the shadows go by
+     * degrees from the drawing before to the new one (creeping-shadows.ts). (It was a twelfth of a degree,
+     * `turnsBetweenOnceWas`, which a ten-minute day's sun turns through four to seven times a second:
+     * and each redrawing draws every palm and bush near by again, half as much again as a whole
+     * frame draws. On Ryan's phone the frame rate "almost cycled" between 50 and 60 in the water,
+     * where a frame has least to spare. The old figure is kept for the debug panel's switch, to
+     * compare the two.)
+     */
+    turnsBetween: 0.00583,
+    turnsBetweenOnceWas: 0.00141,
+    /** A lamp found so many times that far from where the shadows were drawn for has leapt, and they leap with it. */
+    leapsAfterTurns: 4,
+    /** When the box must move, the shadows go what is left of the way to the latest drawing in at most so many frames. */
+    hurriedInFrames: 14,
+    /** The box is placed afresh when the sun has turned this far since it was (radians): its dots are laid for the sun as it was then. */
+    leansNoFurther: 0.06,
+    /** How high most of the ground stands that shadows fall on. */
+    groundLevel: 1.2,
+    /** A sun lower than this (radians) is taken to shine on ground tipped towards it until its rays meet it so steeply. */
+    raysMeetGroundAt: 0.14,
   },
 
   hemisphere: {

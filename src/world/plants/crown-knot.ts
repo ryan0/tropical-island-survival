@@ -8,10 +8,13 @@ import { palmsConfig, type TrunkConfig, type TrunkDetail } from './palms-config'
 // Turned by this from one to the next, nuts and stubs never line up (the golden angle).
 const TURNED_FROM_THE_LAST = 2.4;
 
-/** Off the bark's picture: the bark's material knows a nut or a stub by it, and gives it no bark. */
-function withoutBark(shape: BufferGeometry): BufferGeometry {
+/**
+ * Off the bark's picture: the bark's material knows a nut or a stub by it, and gives it no bark;
+ * and it knows each bunch by its number (from 1), for not every palm bears them all.
+ */
+function withoutBark(shape: BufferGeometry, bunch = 0): BufferGeometry {
   const uv = shape.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, -1, -1);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, -1, -1 - bunch);
   return shape;
 }
 
@@ -48,7 +51,7 @@ function createBunch(top: TrunkConfig['top'], bunch: number, detail: TrunkDetail
       top[1] - belowTop - down,
       z + Math.sin(round) * fromMiddle,
     );
-    return { shape: withoutBark(nut), colour: colours[bunch % colours.length] };
+    return { shape: withoutBark(nut, bunch + 1), colour: colours[bunch % colours.length] };
   });
 }
 

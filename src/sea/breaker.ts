@@ -99,8 +99,16 @@ const EARLIER_WAVE_NUMBERED_FROM = 4;
 // (crest-place.glsl's `onShore`).
 const SHORE_ROWS_NUMBERED_FROM = 2;
 const CLOUD_ON_SHORE = 1;
-// Numbers that never fall into step with one another, for each puff's own.
-const GOLDEN_SHARE = 0.618034;
+// A puff's place along the crest is drawn apart from its other number.
+const PLACES_NUMBERED_FROM = 100;
+
+/**
+ * A number of a puff's own, 0 to 1, by where its cluster stands and which of it it is. (By steps of one length from
+ * cluster to cluster they came round again every third: each puff stood where its like did in the cluster beside it, and
+ * the front of a wave along the shore was a string of beads.)
+ */
+const puffsOwn = (direction: number, which: number): number =>
+  wrap(Math.sin(direction * 9176.7 + which * 78.233) * 43758.5453, 1);
 
 /** The corners as the shaders have them: the unit vector out from the atoll's centre (x, z) and the row (y). */
 function shapeOf(
@@ -164,10 +172,11 @@ function cloudOf(
   for (let column = 0; column < directions.length - 1; column += stride) {
     const direction = directions[column];
     const reach = directions[Math.min(column + stride, directions.length - 1)] - direction;
-    const own = (which: number) => wrap(which * GOLDEN_SHARE + direction * 97, 1);
     // (Each at a place of its own along the crest: gathered at the column, from far off, where the
     // columns taken lie metres apart, they were a row of beads.)
-    const placeOf = (which: number) => direction + reach * wrap(which * GOLDEN_SHARE, 1);
+    const placeOf = (which: number) =>
+      direction + reach * puffsOwn(direction, PLACES_NUMBERED_FROM + which);
+    const own = (which: number) => puffsOwn(direction, which);
     for (let i = 0; i < bursts; i++) {
       const which = rollers + i;
       add(placeOf(which), BURSTS_NUMBERED_FROM + (i + 0.5) / bursts, own(which));

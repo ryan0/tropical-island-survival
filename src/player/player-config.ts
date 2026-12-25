@@ -67,6 +67,14 @@ export const playerConfig = {
    */
   wading: { kneeDeep: 0.4, kneeDeepSpeed: 4.2, bobChestDeep: 0.5 },
   /**
+   * No wave goes over the eye of a wader, or of a swimmer who has not dived: the water lifts him,
+   * and he sees it coming. The eye makes for `over` metres above the water that is there now, or
+   * will be in `seenComing` seconds (a breaking wave's lip is about that far ahead of its crest),
+   * and is never nearer to it than `nearest`. (A wader's eye stood where it was: for half a second
+   * each wave went through his head, as a torn sheet of water.)
+   */
+  liftedByWaves: { over: 0.2, seenComing: 0.35, nearest: 0.1 },
+  /**
    * The player's pace follows that rule this slowly: the share of the way a second, at first.
    * Half a second sees a change of pace through.
    */
@@ -88,13 +96,18 @@ export const playerConfig = {
     surfaceEyeHeight: 0.5,
     aboveSeaFloor: 0.55,
     /**
+     * Over ground as high as the first of these there is no diving, and over ground as low as the
+     * second a dive goes all the way down: between them by degrees. (With a dive to be had wherever
+     * the player swims, one who looked down as he waded out sank to the water and was stood up
+     * again at the next rise of the sand, half a metre down and up within a second.)
+     */
+    divesOverGround: { none: -1.25, whole: -1.6 },
+    /**
      * The waves carry the eye while it is higher than this. It follows the water's height under
-     * it `rideFollows` of the way a second, so that a chop does not jolt it, and no wave comes
-     * nearer to it than `leastOverWater`.
+     * it `rideFollows` of the way a second, so that a chop does not jolt it.
      */
     ridesWavesAbove: 0.2,
     rideFollows: 3,
-    leastOverWater: 0.2,
     /**
      * The eye rises and falls, floatRate radians a second: by float near the surface, by
      * floatDived once lower than floatsAbove. (Small on purpose: a slow rise and fall of the
@@ -152,26 +165,5 @@ export const playerConfig = {
       subtitle: 'the atoll looks small from here',
       beyondTheShore: 75,
     },
-  },
-
-  footprints: {
-    /** The oldest print gives way to the newest. */
-    count: 70,
-    /** A print is left each time the player has gone this far. */
-    stride: 0.72,
-    /** In dry sand only: where the ground is between these heights. */
-    dryGround: [0.1, 1.7],
-    /** Each foot falls this far to its side of the way walked. */
-    footFromMiddle: 0.13,
-    aboveGround: 0.025,
-    halfWidth: 0.075,
-    lengthToWidth: 1.9,
-    /**
-     * What a print multiplies the colour of the sand under it by: a hollow is a little darker
-     * than the sand round it, and a little warmer.
-     */
-    shade: 0xd6cfc4,
-    /** The swash washes a print away once it runs this high over the sand there. */
-    washedAwayBy: 0.02,
   },
 } as const;

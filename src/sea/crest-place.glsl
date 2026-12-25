@@ -9,6 +9,8 @@
 // BREAK_LINES_ALONG, CREST_SECONDS_BEFORE, CREST_SECONDS_AFTER, each (the reef's, the shore's), and CREST_BANDS
 // (water-materials.ts).
 
+#include "held-crest"
+
 uniform sampler2D uCrests;    // where the main swell's crest lies (crest-picture.ts)
 
 // The strip round the crest that is the breaker's own mesh's to draw: so many metres ahead of the crest, towards the
@@ -25,11 +27,10 @@ float ofBreak(vec2 ofReefAndShore, float onShore) {
 // Half the swell's period either side of the line the waves break on, the crest that is followed changes from one wave
 // to the next. How well it is held there, 0 to 1: it is let go over the last of that time, this share of it.
 const float CREST_LET_GO_OVER = 0.45;
-// Up to where the breaker's mesh is drawn, and where the sea leaves the strip to it (a little sooner: between the two
-// both are drawn, and lie on each other); and between which the wave that is let go comes down from the breaker's shape
+// Up to where the sea leaves the strip to the breaker's mesh (a little sooner than that one ends, at HELD_TO_BE_DRAWN:
+// between the two both are drawn, and lie on each other); and between which the wave that is let go comes down from the breaker's shape
 // to the sea's own. (It must be all the way down before it is let go. Let go while it still tumbled, a whole wave of
 // white water turned into smooth sea within an eighth of a second, once for every wave.)
-const float HELD_TO_BE_DRAWN = 0.13;
 const float HELD_TO_BE_LEFT_OUT = 0.31;
 const vec2 HELD_TO_STAND = vec2(0.34, 0.95);
 
@@ -67,6 +68,38 @@ vec4 crestOfWave(vec2 outwards, float th, float wavesAgo, float onShore) {
   float isThere = crest.w * followed * smoothstep(-before, CREST_LEFT_OVER - before, sinceCrossing)
     * (1.0 - smoothstep(after - CREST_LEFT_OVER, after, sinceCrossing));
   return vec4(lineFromCentre + crest.x, crest.yz / max(length(crest.yz), 1e-4), isThere);
+}
+
+// How much the water before that wave has to do with it, 0 to 1: it mirrors the wave's dark face and lies in its white's
+// shade (water.frag.glsl). Only a wave that stands up for the depth it is in has either: before a long low swell over deep
+// water, the likeness of a face it has not was a dark crease along its crest. `height` is the wave's, `at` where the water is.
+const vec2 STANDS_FOR_ITS_DEPTH = vec2(0.14, 0.34);
+float toldOfWave(float held, float height, vec2 at) {
+  float depth = texture2D(uSeaFloor, at / SEA_PICTURE_SPAN + 0.5).z;
+  return held * smoothstep(STANDS_FOR_ITS_DEPTH.x, STANDS_FOR_ITS_DEPTH.y, height / max(depth, 0.1));
+}
+
+// Which wave that crest is, counted from one to the next: the same number for as long as the crest is followed.
+float numberOfWave(vec2 outwards, float th, float onShore) {
+  return floor(turnsOnBreakLine(outwards, breakLineFromCentre(th, onShore)));
+}
+
+// (how well it is held, marked with which wave it is of: held-crest.glsl)
+float markedByWave(float held, vec2 outwards, float th, float onShore) {
+  return held + EVERY_SECOND_WAVE * mod(numberOfWave(outwards, th, onShore), 2.0);
+}
+
+// A place's way along the crest, in metres of a wave the size of the reef's: all that makes one stretch of a breaking wave
+// differ from the next is laid out by this, for each wave at a place of its own. It is measured on the line the waves break
+// on, which stands still. (Measured on the crest, by the direction and how far that is from the atoll's centre, a place's own
+// number ran on as the wave came in: at home, a quarter of the way round, one and a half times as fast. So every patch of
+// white, tower and lobe ran along the wave at 10 m/s, and on the shore foam flashed on and off.)
+const float WAVES_LIE_APART = 137.3;
+const float WAVES_TOLD_APART = 32.0;
+float alongTheCrest(vec2 outwards, float th, float wavesAgo, float onShore) {
+  float number = numberOfWave(outwards, th, onShore) - wavesAgo;
+  return th * breakLineFromCentre(th, onShore) * mix(1.0, SHORE_WAVE_SMALLER, onShore)
+    + WAVES_LIE_APART * mod(number, WAVES_TOLD_APART);
 }
 
 // The crest the breaker's mesh keeps to: the same of the crest nearest the line, but at last how well it is held to,

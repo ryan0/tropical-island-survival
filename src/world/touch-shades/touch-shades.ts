@@ -17,7 +17,7 @@ import {
 import type { SeaReach } from '../../sea/sea-reach';
 import { glslFloat, glslVec2, glslVec3 } from '../../shaders/defines';
 import { worldConfig } from '../world-config';
-import { cutterOfGround, type Level } from './cut-from-ground';
+import type { CutFromGround, Level } from './cut-from-ground';
 import { shadeUnder, type ShadeExtent } from './shade-under-model';
 import { touchShadesConfig as config } from './touch-shades-config';
 import fragmentShader from './touch-shades.frag.glsl';
@@ -48,8 +48,8 @@ export interface TouchShadesDependencies {
   things: readonly TouchingThing[];
   /** Where palms' trunks enter the ground, and how thick they are there (m). */
   palmFeet: readonly { x: number; z: number; radius: number }[];
-  /** The ground as it is drawn: the cards are cut from its triangles. */
-  groundAsDrawn: BufferGeometry;
+  /** Cuts each card out of the ground's own triangles. */
+  cutFromGround: CutFromGround;
   /** What the sea may reach has no card: wet sand takes the water's shine, and the sea lies over it. */
   seaReach: SeaReach;
   uniforms: Record<string, IUniform>;
@@ -85,8 +85,7 @@ function eastOf({ matrix }: TouchingThing): number {
 }
 
 export function createTouchShades(dependencies: TouchShadesDependencies): void {
-  const { scene, palmFeet, seaReach, uniforms } = dependencies;
-  const cutFromGround = cutterOfGround(dependencies.groundAsDrawn);
+  const { scene, palmFeet, seaReach, uniforms, cutFromGround } = dependencies;
   const { across, down, inARow } = config.picture;
   const scale = new Vector3();
   const place = new Vector3();

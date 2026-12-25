@@ -36,6 +36,19 @@ import throughWater from '../shaders/shared/through-water.glsl';
 /** Where the scene's fog begins while the eye is under water (under-water.ts sets it). */
 export const FOG_BEGINS_UNDER_WATER = -1;
 
+/** The least that is still counted as showing: a small part of a screen's smallest step, for what lies in full sun is brighter than white. */
+const LEAST_THAT_SHOWS = 1 / 255 / 32;
+
+/** Further off than this (m) an eye under water sees the water alone, whatever stands there: by the water's own numbers (through-water.glsl). */
+export const WATER_HIDES_BEYOND = Math.log(1 / LEAST_THAT_SHOWS) / Math.min(...takenEachMetre());
+
+/** The share of red, green and blue light that a metre of water takes, as the shader has it. */
+function takenEachMetre(): number[] {
+  const written = /WATER_TAKES_A_METRE\s*=\s*vec3\(([^)]*)\)/.exec(throughWater)?.[1];
+  if (written === undefined) throw new Error('through-water.glsl does not say what water takes');
+  return written.split(',').map(Number);
+}
+
 // Where the point is from the eye, in the eye's own axes, and how far above the eye it is: the
 // second column of the view matrix is the world's up as the eye sees it. That is where it truly
 // is, and the fog and the depth written into the picture go by it. Then, in the picture of what is

@@ -13,13 +13,14 @@ uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NO
 
 centroid varying vec3 vWaterPosition;      // this point's position in the world
 centroid varying vec3 vWaterNormal;      // the surface's normal
-centroid varying vec3 vWaveState;   // the wave model here: (foam being made 0..1, metres off the beach, height above still water)
+centroid varying vec4 vWaveState;   // the wave model here: (foam being made 0..1, metres off the beach, how high the swells lift
+                       // the water, and how high the wind's chop does)
 centroid varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
 #ifdef WATER_STANDS_STEEP
 centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
 centroid varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
 centroid varying vec4 vWaveAhead;    // the big wave coming in on this water: (metres from here to its crest; its height in
-                       // metres; how far it has turned white, 0..1; how well its crest is followed, 0..1)
+                       // metres; how far it has turned white, 0..1; how much this water has to do with it, 0..1)
 // A broken wave of each swell: (how white it is here, 0..1; metres behind its crest; its height in metres; metres along the
 // reef to where its crest is).
 centroid varying vec4 vMainBore;
@@ -52,7 +53,7 @@ void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vWaterNormal = vec3(0.0, 1.0, 0.0);
   // (the far sea counts as open water, far off the beach)
-  vWaveState = vec3(0.0, 200.0, 0.0);
+  vWaveState = vec4(0.0, 200.0, 0.0, 0.0);
   // (the flat sea has no far side to be seen through)
   vWaterBehind = 100.0;
   #ifdef WATER_STANDS_STEEP
@@ -78,23 +79,26 @@ void main() {
     vec2 p = wp.xz;
     float th = atan(p.y, p.x);
     vec4 shore = shoreRoundAbout(p, th);
-    vec4 atWaterline = waterlineAt(th);
+    vec2 swash = swashIn(th, uTime, shore.z);
     vec2 stepOut = p / max(length(p), 1e-3) * SLOPE_STEP;
-    vec4 wave = waveByShore(p, uTime, th, shore, atWaterline);
-    vec4 alongX = waveByShore(p + vec2(SLOPE_STEP, 0.0), uTime, th, shoreFurtherOut(shore, stepOut.x), atWaterline);
-    vec4 alongZ = waveByShore(p + vec2(0.0, SLOPE_STEP), uTime, th, shoreFurtherOut(shore, stepOut.y), atWaterline);
+    vec4 wave = waveByShore(p, uTime, th, shore, swash);
+    vec4 alongX = waveByShore(p + vec2(SLOPE_STEP, 0.0), uTime, th, shoreFurtherOut(shore, stepOut.x), swash);
+    vec4 alongZ = waveByShore(p + vec2(0.0, SLOPE_STEP), uTime, th, shoreFurtherOut(shore, stepOut.y), swash);
+    vec3 chop = chopAt(p, uTime, th, shore, length(wp.xyz - cameraPosition));
+    float height = wave.x + chop.x;
 
     // The hard limit: the water stays within a few metres of its still level. If the GPU returns anything outside
     // that (huge, infinite or not-a-number), the vertex is simply left at rest, so no triangle can ever be stretched
     // across the scene.
-    float limited = clamp(wave.x, -2.5, 5.0);
-    float isWithinLimit = (abs(limited - wave.x) < 1e-5) ? 1.0 : 0.0;
+    float limited = clamp(height, -2.5, 5.0);
+    float isWithinLimit = (abs(limited - height) < 1e-5) ? 1.0 : 0.0;
     wp.y = isWithinLimit > 0.5 ? uSeaLevel + limited : uSeaLevel;
     vWaterNormal = isWithinLimit > 0.5
-      ? normalize(vec3(wave.x - alongX.x, SLOPE_STEP, wave.x - alongZ.x)) : vec3(0.0, 1.0, 0.0);
-    vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(wave.x) : 100.0;
+      ? normalize(vec3((wave.x - alongX.x) / SLOPE_STEP - chop.y, 1.0, (wave.x - alongZ.x) / SLOPE_STEP - chop.z))
+      : vec3(0.0, 1.0, 0.0);
+    vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(height) : 100.0;
     // (a vertex left at rest is drawn as plain water, out past the surf)
-    vWaveState = isWithinLimit > 0.5 ? vec3(foamBeingMade(wave.y), shore.y, wave.x) : vec3(0.0, 60.0, 0.0);
+    vWaveState = isWithinLimit > 0.5 ? vec4(foamBeingMade(wave.y), shore.y, wave.x, chop.x) : vec4(0.0, 60.0, 0.0, 0.0);
     #ifdef WATER_STANDS_STEEP
     vec2 alongReef = vec2(-outwards.y, outwards.x);
     vec2 heights = heightsOfBoth(wave.y);
@@ -104,7 +108,7 @@ void main() {
       vec2(behindBoresCrest(alongX.w), behindBoresCrest(alongZ.w)), SLOPE_STEP, alongReef);
     vMainBore = vec4(boreIsWhite(wave.z) * isWithinLimit, byMainCrest.x, heights.x, byMainCrest.y);
     vOtherBore = vec4(boreIsWhite(wave.w) * isWithinLimit, byOtherCrest.x, heights.y, byOtherCrest.y);
-    vWaveAhead = vec4(-behindCrest, heights.x, mainTurnedWhite(wave.y), crestPlace.w * isWithinLimit);
+    vWaveAhead = vec4(-behindCrest, heights.x, mainTurnedWhite(wave.y), toldOfWave(crestPlace.w, heights.x, p) * isWithinLimit);
     #endif
   }
   vWaterPosition = wp.xyz;

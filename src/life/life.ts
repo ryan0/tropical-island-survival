@@ -1,16 +1,20 @@
-import type { Scene } from 'three';
+import type { IUniform, Scene } from 'three';
+import type { Triple } from '../core/maths';
 import type { RandomStreams } from '../core/random';
 import type { GroundHeight, IslandRadius, Landmarks, Point } from '../world/landmarks';
 import type { CoralHead } from '../world/reef/reef-layout';
+import type { StandingRoom } from '../world/standing-room';
+import type { DrawnGround } from '../world/touch-shades/cut-from-ground';
 import { seaConfig } from '../sea/sea-config';
 import { createButterflies } from './butterflies';
+import { createChromisClouds } from './chromis-clouds';
 import { createCrabs } from './crabs';
 import { createDolphins } from './dolphins';
 import { createFireflies } from './fireflies';
 import { createFish } from './fish';
-import { createGulls } from './gulls';
 import { lifeConfig } from './life-config';
 import { createReefFish } from './reef-fish';
+import { createSeaBirds } from './sea-birds';
 import { createTurtle } from './turtle';
 
 export interface LifeDependencies {
@@ -18,6 +22,14 @@ export interface LifeDependencies {
   /** Each kind of animal draws from a stream of its own, named for it. */
   randomStream: RandomStreams;
   groundHeight: GroundHeight;
+  /** The ground's triangles, for what stands on them. */
+  drawnGround: DrawnGround;
+  /** What stands where, for what flies over it. */
+  standingRoom: StandingRoom;
+  /** Where each palm's fronds spring from (x, y, z): the birds roost there. */
+  palmHearts: readonly Triple[];
+  /** The uniforms every shader shares. */
+  uniforms: Record<string, IUniform>;
   islandRadius: IslandRadius;
   /** The middle of the home islet. */
   home: Point;
@@ -25,6 +37,8 @@ export interface LifeDependencies {
   pier: Landmarks['pier'];
   /** The reef fish school round them. */
   coralHeads: readonly CoralHead[];
+  coralThickets: readonly CoralHead[];
+  maxAnisotropy: number;
 }
 
 export interface LifeFrame {
@@ -48,18 +62,48 @@ export interface Life {
 
 /** The animals: in the air, in the water and on the home islet. */
 export function createLife(dependencies: LifeDependencies): Life {
-  const { scene, randomStream, groundHeight, islandRadius, home, hut, pier, coralHeads } =
-    dependencies;
+  const { scene, randomStream, groundHeight, drawnGround, standingRoom, uniforms } = dependencies;
+  const { islandRadius, home, hut, pier, coralHeads, coralThickets, maxAnisotropy } = dependencies;
 
-  const gulls = createGulls({ scene, random: randomStream('gulls'), home });
+  const seaBirds = createSeaBirds({
+    scene,
+    random: randomStream('sea birds'),
+    roostRandom: randomStream("sea birds' roosts"),
+    groundHeight,
+    drawnGround,
+    standingRoom,
+    home,
+    palmHearts: dependencies.palmHearts,
+    uniforms,
+  });
   const fish = createFish({ scene, random: randomStream('fish'), groundHeight, home, pier });
   const reefFish = createReefFish({ scene, random: randomStream('reef fish'), heads: coralHeads });
-  const crabs = createCrabs({ scene, random: randomStream('crabs'), groundHeight, home });
-  const turtle = createTurtle({ scene, groundHeight });
+  const chromis = createChromisClouds({
+    scene,
+    random: randomStream('chromis'),
+    groundHeight,
+    heads: coralHeads,
+    thickets: coralThickets,
+  });
+  const turtle = createTurtle({
+    scene,
+    random: randomStream('turtle'),
+    groundHeight,
+    sharpness: maxAnisotropy,
+  });
+  const crabs = createCrabs({
+    scene,
+    random: randomStream('crabs'),
+    groundHeight,
+    drawnGround,
+    home,
+    uniforms,
+  });
   const butterflies = createButterflies({
     scene,
     random: randomStream('butterflies'),
     groundHeight,
+    standingRoom,
     home,
   });
   const fireflies = createFireflies({
@@ -73,7 +117,7 @@ export function createLife(dependencies: LifeDependencies): Life {
 
   return {
     update({ time, waveTime, dt, daylight, night, waterLevel, player }) {
-      gulls.update(time, dt);
+      seaBirds.update(time, daylight);
       const { within, furtherForEachMetreUp } = lifeConfig.fishSeenFromAbove;
       const eyeOverSea = player.y - seaConfig.level;
       const isAboveSea = eyeOverSea > 0;
@@ -81,8 +125,9 @@ export function createLife(dependencies: LifeDependencies): Life {
       fish.update(time, player, fishSeenWithin, isAboveSea);
       // By the waves' clock, so that they hold still with the waves while a picture is taken.
       reefFish.update(waveTime, player, fishSeenWithin, isAboveSea);
-      crabs.update(time, dt, player);
-      turtle.update(time, waterLevel);
+      chromis.update(waveTime, player, isAboveSea);
+      crabs.update(dt, player);
+      turtle.update(time, waterLevel, player);
       butterflies.update(time, daylight);
       fireflies.update(time, night);
       dolphins?.update(time, waterLevel);

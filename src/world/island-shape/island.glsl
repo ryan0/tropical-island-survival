@@ -434,6 +434,33 @@ float wallMasses(float lumps, float pattern) {
   return smoothstep(0.1, 0.8, lumps + 0.6 * pattern - 0.4);
 }
 
+// How much of the floor is high ground from the crest out, 0 to 1 (reefHighGround): `inside` is how much of the gardens
+// they begin from, and `gardenPattern` is gardenMounds, there.
+float highGroundPastGardens(
+  float x, float z, float direction, float distanceFromCentre, float along, float inside, float gardenPattern
+) {
+  float lee = leeSide(direction);
+  float lumps = reefLumps(x, z);
+  float exposure = seaExposure(direction);
+  float highRidge = ridgeFor(exposure) * highRidgeAt(direction);
+  float spurWave = spurWaveAt(direction);
+  float edgeWave = edgeWaveAt(direction);
+  float spursEnd = spursEndFor(spurWave, edgeWave);
+  float groove = foreReefGroove(direction, distanceFromCentre, along, highRidge, exposure, spurWave, spursEnd);
+  float betweenGrooves = 1.0 - smoothstep(0.08, 0.5, groove);
+  float onCrest = lee > 0.0 ? mix(betweenGrooves, leePatches(leeMounds(x, z)), lee) : betweenGrooves;
+  // (on the terrace: patches and heads of coral, and the chutes' sand between)
+  float onTerrace = max(smoothstep(-0.3, 0.3, gardenPattern), terraceHeads(lumps, gardenPattern))
+    * (1.0 - smoothstep(0.05, 0.2, groove));
+  float spurs = mix(betweenGrooves, onTerrace, smoothstep(spursEnd, spursEnd + 8.0, along));
+  float high = mix(inside, onCrest, smoothstep(CREST_BEGINS - 6.0, CREST_BEGINS + 6.0, along));
+  high = mix(high, spurs, smoothstep(FORE_REEF_BEGINS - 5.0, FORE_REEF_BEGINS + 5.0, along));
+  float dropBegins = dropOffBeginsFor(edgeWave);
+  high *= 1.0 - smoothstep(dropBegins, dropBegins + 16.0, along);
+  float inNotchLine = stormNotches(x, z, along, lumps);
+  return mix(high, fallenBlocks(lumps), inNotchLine * max(notchCutAt(along, spursEnd), notchRubbleAt(along, spursEnd)));
+}
+
 // How much of the reef's floor at (x, z) is high ground, 0 to 1: the mounds of the gardens (few on the bare flat
 // behind a high ridge), the crest between its surge channels (on the lee side, its patches), the spurs of the fore
 // reef, the heads and patches of the terrace, the blocks in a storm notch and below it, and the ridge across the
@@ -444,37 +471,24 @@ float reefHighGround(float x, float z) {
   float direction = atan(z, x);
   float offshore = distanceFromCentre - islandR(direction);
   float along = alongReefZones(x, z, alongReef(offshore, direction));
-  float lee = leeSide(direction);
   float gardenPattern = gardenMounds(x, z);
-  float lumps = reefLumps(x, z);
-  float exposure = seaExposure(direction);
-  float highRidge = ridgeFor(exposure) * highRidgeAt(direction);
-  float spurWave = spurWaveAt(direction);
-  float edgeWave = edgeWaveAt(direction);
-  float spursEnd = spursEndFor(spurWave, edgeWave);
+  float ridge = ridgeAt(direction);
   // (a basin's floor is sand; behind the crest the heads are rock and coral, and a pothole's floor sand)
-  float mounds = smoothstep(-0.15, 0.45, gardenPattern) * (1.0 - 0.8 * bareBehindRidge(highRidge, along))
-    * (1.0 - gardenBasins(x, z, along));
-  float strip = behindCrestStrip(along, ridgeFor(exposure));
-  mounds = max(mounds, strip * stripHeads(x, z)) * (1.0 - strip * stripPotholes(x, z));
-  float groove = foreReefGroove(direction, distanceFromCentre, along, highRidge, exposure, spurWave, spursEnd);
-  float betweenGrooves = 1.0 - smoothstep(0.08, 0.5, groove);
-  float onCrest = mix(betweenGrooves, leePatches(leeMounds(x, z)), lee);
-  // (on the terrace: patches and heads of coral, and the chutes' sand between)
-  float onTerrace = max(smoothstep(-0.3, 0.3, gardenPattern), terraceHeads(lumps, gardenPattern))
-    * (1.0 - smoothstep(0.05, 0.2, groove));
-  float spurs = mix(betweenGrooves, onTerrace, smoothstep(spursEnd, spursEnd + 8.0, along));
+  float mounds = smoothstep(-0.15, 0.45, gardenPattern)
+    * (1.0 - 0.8 * bareBehindRidge(ridge * highRidgeAt(direction), along)) * (1.0 - gardenBasins(x, z, along));
+  float strip = behindCrestStrip(along, ridge);
+  mounds = strip > 0.0
+    ? max(mounds, strip * stripHeads(x, z)) * (1.0 - strip * stripPotholes(x, z))
+    : mounds;
   float high = mounds * smoothstep(GARDENS_BEGIN - 3.0, GARDENS_BEGIN + 13.0, along);
-  high = mix(high, onCrest, smoothstep(CREST_BEGINS - 6.0, CREST_BEGINS + 6.0, along));
-  high = mix(high, spurs, smoothstep(FORE_REEF_BEGINS - 5.0, FORE_REEF_BEGINS + 5.0, along));
-  float dropBegins = dropOffBeginsFor(edgeWave);
-  high *= 1.0 - smoothstep(dropBegins, dropBegins + 16.0, along);
-  float inNotchLine = stormNotches(x, z, along, lumps);
-  high = mix(high, fallenBlocks(lumps), inNotchLine * max(notchCutAt(along, spursEnd), notchRubbleAt(along, spursEnd)));
+  high = along > CREST_BEGINS - 6.0
+    ? highGroundPastGardens(x, z, direction, distanceFromCentre, along, high, gardenPattern)
+    : high;
   float besidePass = besideThePass(x, z);
   float passSide = onThePassSide(x, z);
   high = mix(high, passRidge(along), reefPass(besidePass, along) * passSide);
   // (the pass's fan is sand, where it lies beyond the spurs)
+  float spursEnd = spursEndFor(spurWaveAt(direction), edgeWaveAt(direction));
   float onPassLobe = (1.0 - smoothstep(0.7, 1.0, acrossPassLobe(besidePass, along)))
     * smoothstep(spursEnd - 5.0, spursEnd + 5.0, along) * passSide;
   return high * (1.0 - onPassLobe) * (1.0 - inletFan(direction, distanceFromCentre, offshore));
@@ -490,40 +504,30 @@ float reefPavement(float x, float z) {
     * (1.0 - reefPass(besideThePass(x, z), along) * onThePassSide(x, z));
 }
 
-// The height of the ocean's reef at (x, z), `offshore` metres outside the shoreline (on land, of what lies under it);
-// `inlet` is how much of the inlet lies there.
-float reefHeight(float x, float z, float direction, float distanceFromCentre, float offshore, float inlet) {
-  // Where the beach reaches SHALLOWS_DEPTH of water the shallows begin; each zone then
-  // runs into the next over a few metres. `along` is how far off the beach this is, as it would lie due south, a
-  // little more or less so that the zones' edges wander.
-  float along = alongReefZones(x, z, alongReef(offshore, direction));
+// The height of the reef from the crest out, where each zone runs into the next over a few metres: the crest, the fore
+// reef and its grooves, the drop-off and the storm notches. `inside` is the height of the gardens they begin from,
+// `gardenPattern` is gardenMounds and `ripples` the reef's small bumps, there.
+float reefPastGardens(
+  float x, float z, float direction, float distanceFromCentre, float along, float inside, float gardenPattern,
+  float ripples
+) {
   float exposure = seaExposure(direction);
   float ridge = ridgeFor(exposure);
   float highRidge = ridge * highRidgeAt(direction);
   float lee = leeSide(direction);
-  float ripples = 0.1 * reefBumps(x, z);
   float lumps = reefLumps(x, z);
   float blocks = fallenBlocks(lumps);
   float spurWave = spurWaveAt(direction);
   float edgeWave = edgeWaveAt(direction);
   float spursEnd = spursEndFor(spurWave, edgeWave);
   float dropBegins = dropOffBeginsFor(edgeWave);
-  float shallows = -SHALLOWS_DEPTH - 0.012 * min(max(offshore, 0.0), GARDENS_BEGIN) + ripples;
-  // The gardens; behind a high ridge their outer part is a bare flat instead, nearly level.
-  float gardenPattern = gardenMounds(x, z);
-  float gardens = -GARDENS_DEPTH + GARDENS_RELIEF * gardenPattern + 0.5 * ripples;
-  float bareFlat = -BEHIND_RIDGE + 0.3 * gardenPattern + 0.5 * ripples;
-  gardens = mix(gardens, bareFlat, bareBehindRidge(highRidge, along));
-  // (a basin lies wherever its pattern has it, in the bare flat as in the gardens)
-  float basinFloor = -GARDENS_DEPTH - BASIN_DEPTH + 0.5 * GARDENS_RELIEF * gardenPattern + 0.5 * ripples;
-  gardens = mix(gardens, min(gardens, basinFloor), gardenBasins(x, z, along));
   // The crest rises from its back to its top, which lies towards the sea. On the sheltered side it is a sill,
   // with patches of reef left standing on it.
   float crestBack = mix(CREST_DEPTH, mix(BEHIND_ARCH, BEHIND_RIDGE, highRidge), ridge);
   float crestTop = mix(CREST_DEPTH, mix(ARCH_TOP, RIDGE_TOP, highRidge), ridge);
   float open = -mix(crestBack, crestTop, smoothstep(CREST_BEGINS + 1.0, CREST_BEGINS + 15.0, along))
     + 0.1 * sin(x * 0.21 + 0.5) * sin(z * 0.19) + 0.5 * ripples;
-  float leePattern = leeMounds(x, z);
+  float leePattern = lee > 0.0 ? leeMounds(x, z) : 0.0;
   float sill = -LEE_SILL_DEPTH + 0.3 * leePattern + 0.5 * ripples;
   float crest = mix(open, sill, lee * (1.0 - leePatches(leePattern)));
   // The fore reef: the spurs' tops, the step down at their ends, and the terrace with its coral heads.
@@ -544,8 +548,7 @@ float reefHeight(float x, float z, float direction, float distanceFromCentre, fl
   float downTheDrop = max(smoothstep(dropBegins, dropBegins + DROP_OFF_ENDS - DROP_OFF_BEGINS, along), lee);
   float dropOff = -FORE_REEF_FOOT - (SEA_FLOOR_DEPTH - FORE_REEF_FOOT) * downTheDrop
     + 10.0 * wallMasses(lumps, gardenPattern) * downTheDrop * (1.0 - downTheDrop);
-  float reef = mix(shallows, gardens, smoothstep(GARDENS_BEGIN - 3.0, GARDENS_BEGIN + 13.0, along));
-  reef = mix(reef, crest, smoothstep(CREST_BEGINS - 6.0, CREST_BEGINS + 6.0, along));
+  float reef = mix(inside, crest, smoothstep(CREST_BEGINS - 6.0, CREST_BEGINS + 6.0, along));
   reef = mix(reef, foreReef, smoothstep(FORE_REEF_BEGINS - 5.0, FORE_REEF_BEGINS + 5.0, along));
   reef = mix(reef, dropOff, smoothstep(dropBegins - 4.0, dropBegins + 4.0, along));
   // The grooves between the spurs, the surge channels they run on into and the chutes they run out as: deeper
@@ -561,22 +564,62 @@ float reefHeight(float x, float z, float direction, float distanceFromCentre, fl
     - (TERRACE_DEPTH - NOTCH_DEPTH_AT_HEAD) * smoothstep(FORE_REEF_BEGINS - 15.0, SPURS_END + 5.0, along)
     + (1.0 + 1.2 * smoothstep(0.1, 0.5, gardenPattern)) * blocks;
   reef = mix(reef, min(reef, notchFloor), inNotchLine * notchCutAt(along, spursEnd));
-  reef += 1.1 * blocks * inNotchLine * notchRubbleAt(along, spursEnd);
+  return reef + 1.1 * blocks * inNotchLine * notchRubbleAt(along, spursEnd);
+}
+
+// The height of the reef from the gardens out. `shallows` is the height of the shallows they begin from, and `ripples`
+// the reef's small bumps, there.
+float reefPastShallows(
+  float x, float z, float direction, float distanceFromCentre, float along, float shallows, float ripples
+) {
+  float gardenPattern = gardenMounds(x, z);
+  float highRidge = ridgeAt(direction) * highRidgeAt(direction);
+  // The gardens; behind a high ridge their outer part is a bare flat instead, nearly level.
+  float gardens = -GARDENS_DEPTH + GARDENS_RELIEF * gardenPattern + 0.5 * ripples;
+  float bareFlat = -BEHIND_RIDGE + 0.3 * gardenPattern + 0.5 * ripples;
+  gardens = mix(gardens, bareFlat, bareBehindRidge(highRidge, along));
+  // (a basin lies wherever its pattern has it, in the bare flat as in the gardens)
+  float basinFloor = -GARDENS_DEPTH - BASIN_DEPTH + 0.5 * GARDENS_RELIEF * gardenPattern + 0.5 * ripples;
+  gardens = mix(gardens, min(gardens, basinFloor), gardenBasins(x, z, along));
+  float reef = mix(shallows, gardens, smoothstep(GARDENS_BEGIN - 3.0, GARDENS_BEGIN + 13.0, along));
+  return along > CREST_BEGINS - 6.0
+    ? reefPastGardens(x, z, direction, distanceFromCentre, along, reef, gardenPattern, ripples)
+    : reef;
+}
+
+// The pass through the reef: a flat floor of its own wherever the reef stands above it, with its ridge of coral
+// across; outside, the ground rises to its fan of sand wherever the reef is lower.
+float cutByThePass(float reef, float x, float z, float along) {
+  float besidePass = besideThePass(x, z);
+  float passSide = onThePassSide(x, z);
+  float passFloor = -mix(PASS_DEPTH_INSIDE, PASS_DEPTH_AT_CREST, smoothstep(70.0, 135.0, along))
+    + PASS_RIDGE_HEIGHT * passRidge(along) * (0.6 + 0.4 * fallenBlocks(reefLumps(x, z)));
+  float cut = mix(reef, min(reef, passFloor), reefPass(besidePass, along) * passSide);
+  float passLobe = passLobeHeight(acrossPassLobe(besidePass, along), along);
+  return mix(cut, max(cut, passLobe),
+    smoothstep(FORE_REEF_BEGINS + 1.0, FORE_REEF_BEGINS + 15.0, along) * passSide);
+}
+
+// The height of the ocean's reef at (x, z), `offshore` metres outside the shoreline (on land, of what lies under it);
+// `inlet` is how much of the inlet lies there.
+float reefHeight(float x, float z, float direction, float distanceFromCentre, float offshore, float inlet) {
+  // Where the beach reaches SHALLOWS_DEPTH of water the shallows begin. `along` is how far off the beach this is, as
+  // it would lie due south, a little more or less so that the zones' edges wander.
+  float along = alongReefZones(x, z, alongReef(offshore, direction));
+  float ripples = 0.1 * reefBumps(x, z);
+  float shallows = -SHALLOWS_DEPTH - 0.012 * min(max(offshore, 0.0), GARDENS_BEGIN) + ripples;
+  // (What lies further out is not worked out on the land and in the shallows, where it has no share: most of the
+  // heights the program asks for as the page starts are asked for there.)
+  float pastShallows = GARDENS_BEGIN - 3.0;
+  float reef = along > pastShallows
+    ? reefPastShallows(x, z, direction, distanceFromCentre, along, shallows, ripples)
+    : shallows;
   // The inlet's fan of sand lies smooth over whatever the reef is there, sloping down as it runs out; the inlet
   // itself is cut into it by the sandbar and shoals away.
   float fanLevel = -mix(1.2, 2.2, smoothstep(10.0, 80.0, offshore)) + ripples;
   reef = mix(reef, fanLevel, inletFan(direction, distanceFromCentre, offshore));
   reef -= INLET_DEPTH * inlet * (1.0 - smoothstep(6.0, 40.0, offshore));
-  // The pass: through the reef, a flat floor of its own wherever the reef stands above it, with its ridge of
-  // coral across; outside, the ground rises to its fan of sand wherever the reef is lower.
-  float besidePass = besideThePass(x, z);
-  float passSide = onThePassSide(x, z);
-  float passFloor = -mix(PASS_DEPTH_INSIDE, PASS_DEPTH_AT_CREST, smoothstep(70.0, 135.0, along))
-    + PASS_RIDGE_HEIGHT * passRidge(along) * (0.6 + 0.4 * blocks);
-  reef = mix(reef, min(reef, passFloor), reefPass(besidePass, along) * passSide);
-  float passLobe = passLobeHeight(acrossPassLobe(besidePass, along), along);
-  reef = mix(reef, max(reef, passLobe), smoothstep(FORE_REEF_BEGINS + 1.0, FORE_REEF_BEGINS + 15.0, along) * passSide);
-  return reef;
+  return along > pastShallows ? cutByThePass(reef, x, z, along) : reef;
 }
 
 // The height of the ground at (x, z).

@@ -24,7 +24,7 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
  * What a model takes up over each dot of the ground: from its lowest point there to its highest.
  * Where its lowest is a side that faces up, the thing goes on below it into the ground.
  */
-interface StandsOver {
+export interface StandsOver {
   lowest: Float32Array;
   highest: Float32Array;
 }
@@ -33,7 +33,7 @@ interface StandsOver {
  * The corners of a model's triangles that stand no higher than `upTo` over the ground it is in,
  * nine numbers to a triangle, their heights from that ground: of a tree, its foot.
  */
-function cornersOf(model: BufferGeometry, groundAt: number, upTo: number): Float32Array {
+export function cornersOf(model: BufferGeometry, groundAt: number, upTo: number): Float32Array {
   const places = model.getAttribute('position').array;
   const order = model.index?.array ?? Uint32Array.from({ length: places.length / 3 }, (_, i) => i);
   const corners = new Float32Array(order.length * 3);
@@ -54,7 +54,13 @@ function cornersOf(model: BufferGeometry, groundAt: number, upTo: number): Float
   return corners.subarray(0, kept);
 }
 
-function standsOver(corners: Float32Array, extent: ShadeExtent): StandsOver {
+/** The same for a picture of so many dots of that ground, `across` by `down` of them unless it is told. */
+export function standsOver(
+  corners: Float32Array,
+  extent: ShadeExtent,
+  picture: { readonly across: number; readonly down: number } = config.picture,
+): StandsOver {
+  const { across, down } = picture;
   const lowest = new Float32Array(across * down).fill(Infinity);
   const highest = new Float32Array(across * down).fill(-Infinity);
   const dotsX = across / (extent.toX - extent.fromX);

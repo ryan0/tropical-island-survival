@@ -42,13 +42,23 @@ const SPRIGS: readonly Sprig[] = [
 ];
 /** Where in the atlas the strip of bark is. Each side of a stem shows the middle of it (`ATLAS_REGIONS`). */
 const BARK_STRIP = { left: 800, top: 0, width: 224, height: 512 };
+/** Whatever is read from further across the atlas than this, as a share of it, is wood. */
+export const WOOD_IS_READ_FROM = BARK_STRIP.left / 1024;
 /** So much of a stem's length is the strip's whole height (m). */
 export const BARK_STRIP_IS_LONG = 0.5;
 // The shoots of a plant whose leaves stand in rosettes are ringed by the pale scars of the leaves
 // they have shed, one every few of a centimetre: so far apart, so wide and so high, in the
 // strip's dots (three and a half to the centimetre round the stem's thickest, ten along it).
 // (Thin, and nearly right round the stem: short and as high as they were wide, they were thorns.)
-const LEAF_SCARS = { apart: [9, 24], wide: [110, 220], high: [1.2, 2.4] } as const;
+// They are faint at the strip's top, which a twig's last hand reads: its leaves have only just
+// fallen there, or have yet to. (As strong right up to the leaves, a shoot was "bamboo".)
+const LEAF_SCARS = {
+  apart: [9, 24],
+  wide: [110, 220],
+  high: [1.2, 2.4],
+  faintAtTheTop: 0.05,
+  strongFrom: 260,
+} as const;
 // (the strip's mean stays the plain bark's: the shrubs' wood is shaded by it)
 const SCARRED_BARK = [136, 117, 95] as const;
 const scarStream = createRandomStreams(570131942);
@@ -198,8 +208,10 @@ function drawScarredBark(context: CanvasRenderingContext2D): void {
       context.quadraticCurveTo(middle, from + thick, middle - wide, from);
       context.fill();
     };
-    crescent(down + high * 0.9, high, 'rgba(58,44,32,0.4)');
-    crescent(down, high, 'rgba(206,194,168,0.6)');
+    const { faintAtTheTop, strongFrom } = LEAF_SCARS;
+    const strong = faintAtTheTop + (1 - faintAtTheTop) * Math.min(1, (down - top) / strongFrom);
+    crescent(down + high * 0.9, high, `rgba(58,44,32,${0.4 * strong})`);
+    crescent(down, high, `rgba(206,194,168,${0.6 * strong})`);
   }
   context.restore();
 }

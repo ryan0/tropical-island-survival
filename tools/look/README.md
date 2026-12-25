@@ -219,10 +219,14 @@ hair from the same view drawn alone (the sky turns with the day, and the day is 
 | `coral-feet.ts` | How many corals of each kind have part of their open underside in the water, and with `--worst 5` where the worst of them are |
 | `walk-changes.ts` | Walks the eye a step at a time and draws each view twice, with the plants' shapes as chosen a step back and as chosen now: what a step swaps, how much of the picture it changes, and which kinds changed |
 | `walk-up.ts` | Draws a walk up to a spot, a picture every half metre from far to near, on one sheet: whether a thing is the same plant far off as near, and how it comes to be the one from the other. What changes by degrees in a shader does not show in `walk-changes.ts`, nor in stills at chosen distances |
+| `blinks.ts` | Plays the island sixty frames a second along a path, on this machine's own card, and holds every frame against the ones round it: which dots blink and which patches change at once, how many, and the worst of each as three frames side by side. For what no still shows. Hold a build against another on the same paths; its opening lines say what misleads |
 | `oklch.ts`, `picture-parts.ts`, `board.ts`, `page-picture.ts` | What the others share |
 
 ## To keep in mind
 
+- **A still taken after the clock has jumped shows foam that is not there in play.** What lies on the sea is remembered from frame to
+  frame, and after a jump it is guessed (`leftByWavesGoneBy` in `src/sea/foam-picture.frag.glsl`): pale veils hang on a wave's face.
+  Play some seconds up to the moment before judging foam (24 December 2026).
 - **The figures are to steer by, not to hit.** A photograph's exposure and white balance are its own, and a
   part of ours is never quite the same thing as a part of theirs. Several photographs from different cameras
   for each material, and a look at the pictures themselves after every change.

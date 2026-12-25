@@ -37,13 +37,13 @@ import type { IsInRock } from '../rocks/rocks';
 import type { TouchingThing } from '../touch-shades/touch-shades';
 import { crownsOver, type Crown, type CrownKind } from '../tree-cover-map';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
-import { leafAtlasWith } from './leaf-atlas';
-import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
+import { leafAtlasWith, WOOD_IS_READ_FROM } from './leaf-atlas';
+import { barkLaidWithoutRepeating, meanBrightness, type BarkLaying } from './bark-laying';
 import { createCordiaSpray } from './cordia-leaves';
-import { bearingFruitOnSome } from './pandanus';
-import { createHeliotropeRosette } from './heliotrope-leaves';
+import { asPandanusLeaves, bearingFruitOnSome } from './pandanus';
+import { asAHeliotropesLeaf, createHeliotropeRosette } from './heliotrope-leaves';
 import { ROSETTE_SHAPES, readsPlainPatch, withPlainPatch } from './leaf-rosettes';
-import { createNaupakaRosette, withNaupakasMidrib } from './naupaka-leaves';
+import { asANaupakasLeaf, createNaupakaRosette } from './naupaka-leaves';
 import { createPisoniaSpray } from './pisonia-leaves';
 import {
   inShadeOfLeaves,
@@ -76,7 +76,8 @@ import { plantsConfig, type PlantKindConfig } from './plants-config';
 import { drawSprigPictures, SPRIG_CELL_SHOWS } from './rosette-pictures';
 import { withItsBark } from './noni';
 import { withItsRunnerAndFlower } from './sea-purslane';
-import { smoothEdged } from './smooth-edges';
+import { EDGE_OF, smoothEdged } from './smooth-edges';
+import { stirredByTheWind, type Stirs } from './wind-in-plants';
 import { worldConfig } from '../world-config';
 
 export interface PlantsDependencies {
@@ -264,6 +265,9 @@ const DEGREE = FULL_TURN / 360;
 const GROVE_TRIED_BEYOND = 3;
 /** For what grows or opens as the eye nears with no pool that may be full: its distances as they are. */
 const NO_POOL_TO_FILL = { value: 1 };
+/** How a shader measures from the eye: as the pool does by whose reach it goes (near-instances.ts), or over the ground. */
+const measuredAlong = (reachShare: { value: number }) =>
+  reachShare === NO_POOL_TO_FILL ? 'xz' : 'xyz';
 
 /**
  * Has a material draw each instance of a shape at its full size within the first of two distances
@@ -276,7 +280,14 @@ function growingAsTheEyeNears(
   [fully, notAtAll]: readonly [number, number],
   name: string,
   reachShare: { value: number } = NO_POOL_TO_FILL,
+  /** Only where the pool reaches so far: none of it up to the first share, all from the second. */
+  growsWhereReaching: readonly [none: number, all: number] | null = null,
 ): MeshLambertMaterial {
+  const inAThicket =
+    growsWhereReaching === null
+      ? ''
+      : ` transformed *= clamp( ( uNearReach - ${growsWhereReaching[0].toFixed(3)} ) / ${(growsWhereReaching[1] - growsWhereReaching[0]).toFixed(3)}, 0.0, 1.0 );`;
+  const measured = measuredAlong(reachShare);
   const patchBefore = material.onBeforeCompile.bind(material);
   material.customProgramCacheKey = () => name;
   material.onBeforeCompile = (shader, renderer) => {
@@ -295,7 +306,10 @@ function growingAsTheEyeNears(
           // (instance-cells.ts), and measured from that alone every fallen leaf on the island
           // was further than nine metres from any eye and drawn at no size, from the day they
           // were given this, 7 December 2026, to the next)
-          ` transformed *= 1.0 - smoothstep( ${fully.toFixed(1)} * uNearReach, ${notAtAll.toFixed(1)} * uNearReach, distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) );`,
+          // (By even steps. Eased at both ends it went half as fast again half way, and at a
+          // run along the hedge its leaves grew from a tenth to nine tenths in five frames.)
+          ` transformed *= clamp( ( ${notAtAll.toFixed(1)} * uNearReach - distance( ( modelMatrix * instanceMatrix[3] ).${measured}, uCameraPosition.${measured} ) ) / max( ${(notAtAll - fully).toFixed(1)} * uNearReach, 0.001 ), 0.0, 1.0 );`,
+          inAThicket,
           '#endif',
         ].join('\n'),
       );
@@ -316,30 +330,34 @@ function openingByDegrees<Opening extends Material>(
   { from, by }: { from: number; by: number },
   reachShare: { value: number } = NO_POOL_TO_FILL,
 ): Opening {
+  const measured = measuredAlong(reachShare);
   const howFarShut = [
     '#ifdef USE_INSTANCING',
     ' vec4 cornerPlaced = modelMatrix * instanceMatrix * vec4( position, 1.0 );',
     '#else',
     ' vec4 cornerPlaced = modelMatrix * vec4( position, 1.0 );',
     '#endif',
-    `float shut = smoothstep( ${by.toFixed(1)} * uNearReach, ${from.toFixed(1)} * uNearReach, distance( cornerPlaced.xz, uCameraPosition.xz ) );`,
+    `float shut = smoothstep( ${by.toFixed(1)} * uNearReach, ${from.toFixed(1)} * uNearReach, distance( cornerPlaced.${measured}, uCameraPosition.${measured} ) );`,
   ].join('\n');
   const patchBefore = material.onBeforeCompile.bind(material);
   // (its distances are part of its shader, and so of its shader's name)
-  material.customProgramCacheKey = () => `${name}, from ${from} m by ${by} m`;
+  material.customProgramCacheKey = () => `${name}, from ${from} m by ${by} m, ${measured}`;
   material.onBeforeCompile = (shader, renderer) => {
     patchBefore(shader, renderer);
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
     shader.uniforms.uNearReach = reachShare;
     const isLit = shader.vertexShader.includes('#include <defaultnormal_vertex>');
+    const wood =
+      from === plantsConfig.closeUpOpens.from ? plantsConfig.shrubsWoodOpens : { from, by };
+    const howFarShutIfWood = `if ( uv.x > ${WOOD_IS_READ_FROM.toFixed(4)} ) shut = smoothstep( ${wood.by.toFixed(1)}, ${wood.from.toFixed(1)}, distance( cornerPlaced.xz, uCameraPosition.xz ) );`;
     shader.vertexShader =
       'attribute vec3 shutPosition;\nattribute vec3 shutNormal;\nuniform vec3 uCameraPosition;\nuniform float uNearReach;\n' +
       (isLit
         ? shader.vertexShader
             .replace(
               '#include <beginnormal_vertex>',
-              `${howFarShut}\nvec3 objectNormal = mix( normal, shutNormal, shut );`,
+              `${howFarShut}\n${howFarShutIfWood}\nvec3 objectNormal = mix( normal, shutNormal, shut );`,
             )
             .replace(
               '#include <begin_vertex>',
@@ -347,7 +365,7 @@ function openingByDegrees<Opening extends Material>(
             )
         : shader.vertexShader.replace(
             '#include <begin_vertex>',
-            `${howFarShut}\nvec3 transformed = mix( position, shutPosition, shut );`,
+            `${howFarShut}\n${howFarShutIfWood}\nvec3 transformed = mix( position, shutPosition, shut );`,
           ));
   };
   return material;
@@ -504,15 +522,19 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         map: picture,
         alphaTest: LEAF_CUTOFF,
       });
+    const inTheWind = (material: MeshLambertMaterial) =>
+      stirredByTheWind(material, dependencies.uniforms, 'leaves on their twigs');
     return {
-      material: leafMaterial('leaf atlas'),
+      material: inTheWind(leafMaterial('leaf atlas')),
       shadowMaterial: shadowMaterial(),
-      closeUpMaterial: openingByDegrees(
-        leafMaterial('leaf atlas'),
-        dependencies.uniforms,
-        named('leaf atlas, close up'),
-        opens,
-        reachShare,
+      closeUpMaterial: inTheWind(
+        openingByDegrees(
+          leafMaterial('leaf atlas'),
+          dependencies.uniforms,
+          named('leaf atlas, close up'),
+          opens,
+          reachShare,
+        ),
       ),
       closeUpShadowMaterial: openingByDegrees(
         shadowMaterial(),
@@ -617,17 +639,22 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       asLeaves: {
         shapes,
         atMost,
-        material: growingAsTheEyeNears(
-          gloss === null ? lit : shiningAsWaxDoes(lit, gloss),
+        material: stirredByTheWind(
+          growingAsTheEyeNears(
+            gloss === null ? lit : shiningAsWaxDoes(lit, gloss),
+            dependencies.uniforms,
+            [
+              opens === plantsConfig.closeUpOpens
+                ? rosettes.grownWithin
+                : rosettes.grownWithinOnATree,
+              rosettes.within,
+            ],
+            name,
+            reachShare,
+            opens === plantsConfig.closeUpOpens ? null : rosettes.growOnATreeWhereReaching,
+          ),
           dependencies.uniforms,
-          [
-            opens === plantsConfig.closeUpOpens
-              ? rosettes.grownWithin
-              : rosettes.grownWithinOnATree,
-            rosettes.within,
-          ],
-          name,
-          reachShare,
+          'leaves by themselves',
         ),
         reachShare,
       },
@@ -642,7 +669,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     leaf: photographs.naupakaLeaf,
     tone: plantsConfig.tones.naupakaLeaf,
     createShape: createNaupakaRosette,
-    prepare: withNaupakasMidrib,
+    prepare: asANaupakasLeaf,
     gloss: rosettes.gloss,
     atMost: rosettes.atMost,
     through: rosettes.through,
@@ -656,6 +683,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     createShape: createHeliotropeRosette,
     // (its photograph's blotches are the light through one leaf, and not its veins)
     veinsDeepened: 0.15,
+    prepare: asAHeliotropesLeaf,
     lightInItsShade: plantsConfig.lightInAHeliotropesShade,
     atMost: rosettes.atMostOfATree,
     through: rosettes.throughAFeltedLeaf,
@@ -670,7 +698,16 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       lightened,
       broad,
       evened,
-    }: (typeof plantsConfig.barks)[keyof typeof plantsConfig.barks],
+      winds,
+      softened,
+      shownFrom,
+      foot,
+      scars,
+    }: Pick<BarkLaying, 'broad' | 'winds' | 'softened' | 'shownFrom' | 'foot' | 'scars'> & {
+      tone: readonly [red: number, green: number, blue: number];
+      lightened: number;
+      evened: number;
+    },
   ): MeshLambertMaterial {
     const toned = tonedPicture(photograph, 512, 512, tone);
     if (evened > 0) {
@@ -696,7 +733,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     picture.wrapS = RepeatWrapping;
     picture.wrapT = RepeatWrapping;
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-    return barkLaidWithoutRepeating(
+    const bark = barkLaidWithoutRepeating(
       new MeshLambertMaterial({
         map: picture,
         color: new Color().setScalar(lightened),
@@ -706,9 +743,15 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         name,
         mean: meanBrightness(picture.image as HTMLCanvasElement),
         broad,
+        winds,
+        softened,
+        shownFrom,
+        foot,
+        scars,
         offTheGround: plantsConfig.lightOffTheGroundOnBark,
       },
     );
+    return stirredByTheWind(bark, dependencies.uniforms, 'wood');
   }
   const heliotropeBark = treeBark(
     'heliotrope bark',
@@ -723,38 +766,35 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     plantsConfig.barks.pandanus,
   );
   // The pandanus's leaves, the dead ones under its heads and its fruit read one picture, laid
-  // again and again along a leaf: its lowest rows are painted white for the fruit, which is
-  // coloured by its corners alone.
-  const pandanusPicture = tonedPicture(
-    photographs.pandanusLeaf,
-    512,
-    256,
-    plantsConfig.tones.pandanusLeaf,
+  // again and again along a leaf.
+  const pandanusLeafPicture = new CanvasTexture(
+    asPandanusLeaves(
+      tonedPicture(photographs.pandanusLeaf, 512, 256, plantsConfig.tones.pandanusLeaf),
+    ),
   );
-  const onPandanusPicture = pandanusPicture.getContext('2d');
-  if (onPandanusPicture === null) throw new Error("the pandanus's picture cannot be drawn on");
-  onPandanusPicture.fillStyle = '#fff';
-  onPandanusPicture.fillRect(0, 224, 512, 32);
-  const pandanusLeafPicture = new CanvasTexture(pandanusPicture);
   pandanusLeafPicture.wrapS = RepeatWrapping;
   pandanusLeafPicture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
-  const pandanusLeaves = bearingFruitOnSome(
-    skyOnItsLeaves(
-      neverBlackInShade(
-        lightLeavesFromBothSides(
-          new MeshLambertMaterial({
-            map: pandanusLeafPicture,
-            side: DoubleSide,
-            vertexColors: true,
-          }),
-          'pandanus leaves',
-          plantsConfig.pandanus.through,
+  const pandanusLeaves = stirredByTheWind(
+    bearingFruitOnSome(
+      skyOnItsLeaves(
+        neverBlackInShade(
+          lightLeavesFromBothSides(
+            new MeshLambertMaterial({
+              map: pandanusLeafPicture,
+              side: DoubleSide,
+              vertexColors: true,
+            }),
+            'pandanus leaves',
+            plantsConfig.pandanus.through,
+          ),
+          plantsConfig.leastLightOnALeaf.pale,
         ),
-        plantsConfig.leastLightOnALeaf.pale,
+        plantsConfig.skyOnALeaf.inTheOpen,
       ),
-      plantsConfig.skyOnALeaf.inTheOpen,
+      plantsConfig.pandanus.bearFruit,
     ),
-    plantsConfig.pandanus.bearFruit,
+    dependencies.uniforms,
+    'leaves on their twigs',
   );
   const { look: cordia, asLeaves: cordiaSpray } = rosetteLook({
     name: 'cordia leaves',
@@ -873,6 +913,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
           side: DoubleSide,
           vertexColors: true,
         }),
+        EDGE_OF.aLeaflet,
       ),
       'dead wood and its twigs',
     ),
@@ -909,27 +950,33 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     cutOut: HTMLCanvasElement,
     name: string,
     leastLight: number,
+    stirs: Stirs = 'a low plant',
   ): Pick<PlantPart, 'material' | 'shadowMaterial'> {
     const picture = new CanvasTexture(cutOut);
     picture.anisotropy = Math.min(4, dependencies.maxAnisotropy);
     keepCoverageFarOff(picture, LEAF_CUTOFF, true);
     return {
-      material: skyOnItsLeaves(
-        neverBlackInShade(
-          lightLeavesFromBothSides(
-            smoothEdged(
-              new MeshLambertMaterial({
-                map: picture,
-                alphaTest: LEAF_CUTOFF,
-                side: DoubleSide,
-                vertexColors: true,
-              }),
+      material: stirredByTheWind(
+        skyOnItsLeaves(
+          neverBlackInShade(
+            lightLeavesFromBothSides(
+              smoothEdged(
+                new MeshLambertMaterial({
+                  map: picture,
+                  alphaTest: LEAF_CUTOFF,
+                  side: DoubleSide,
+                  vertexColors: true,
+                }),
+                EDGE_OF.aLeaflet,
+              ),
+              name,
             ),
-            name,
+            leastLight,
           ),
-          leastLight,
+          plantsConfig.skyOnALeaf.inTheOpen,
         ),
-        plantsConfig.skyOnALeaf.inTheOpen,
+        dependencies.uniforms,
+        stirs,
       ),
       shadowMaterial: new MeshDepthMaterial({
         depthPacking: RGBADepthPacking,
@@ -983,6 +1030,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     ),
     'bay cedar',
     plantsConfig.leastLightOnALeaf.ofABush,
+    'leaves on their twigs',
   );
   const seaPurslane = cutOutLook(
     withItsRunnerAndFlower(
@@ -1007,6 +1055,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     ),
     'noni',
     plantsConfig.leastLightOnALeaf.ofABush,
+    'leaves on their twigs',
   );
   // A lump of coral on the beach is rock, finer in its pits and grain than the shore's boulders.
   const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, dependencies.uniforms);
@@ -1015,6 +1064,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const fallenFronds = lightLeavesFromBothSides(
     smoothEdged(
       new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
+      EDGE_OF.aLeaflet,
     ),
     'fallen fronds',
   );
@@ -1027,6 +1077,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         side: DoubleSide,
         vertexColors: true,
       }),
+      EDGE_OF.aLeaflet,
     ),
     'fronds lately fallen',
   );
@@ -1404,18 +1455,16 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         if (random() > chance * fewerFarFromHome(x, z)) return 0;
         return 0.7 + random() * 0.5;
       },
-      // Straw when it has lately fallen, greyer the longer it has lain. (The straw is in its
-      // picture, which is the palms' frond with the green taken out, and dark: as it is, a frond
-      // on the sand was a black comb, where a dead frond is tan.)
+      // Brown when it has lately dried, silver-grey the longer it has lain. (Its picture is dark: as
+      // it is, a frond on the sand was a black comb.)
       chooseColour(colour) {
-        const brightness = 1.2 + random() * 0.55;
+        const shade = random();
         const age = random();
-        // (greyer all of them than they were: two critics running called the freshest "too
-        // orange", where a dead frond is grey-brown)
+        const brightness = 0.94 + 0.28 * shade + 0.56 * age;
         colour.setRGB(
-          brightness * (0.95 - 0.11 * age),
-          brightness * (0.96 - 0.04 * age),
-          brightness * (1.0 + 0.12 * age),
+          brightness * (1.04 - 0.12 * age),
+          brightness * (0.97 - 0.01 * age),
+          brightness * (0.9 + 0.12 * age),
         );
       },
     },
@@ -2271,7 +2320,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     if (kind === undefined) throw new Error(`no kind of plant is called ${name}`);
     plant(kind);
   }
-  for (const square of farShapes.build(dependencies.uniforms.uCameraPosition)) {
+  for (const square of farShapes.build(
+    dependencies.uniforms.uCameraPosition,
+    dependencies.uniforms.uDotsOfView,
+  )) {
     dependencies.scene.add(square);
     instanceCells.adopt('plants', square);
   }

@@ -3,7 +3,8 @@ import { lengthOfSides } from '../../core/maths';
 
 // Cuts a card out of the ground's own triangles, so that it lies in them exactly. A card laid by
 // the height under its corners dips below the ground wherever two of the ground's triangles meet
-// in a ridge under it, and shows a straight cut edge there.
+// in a ridge under it, and shows a straight cut edge there. And what moves over the ground stands on
+// the same triangles: the ground's formula is up to three centimetres over them or under.
 
 /** A place on the ground level with the page's x and z. */
 export type Level = readonly [x: number, z: number];
@@ -20,6 +21,8 @@ export type CardPiece = readonly Readonly<CardCorner>[];
  */
 export type CutFromGround = (corner: Level, long: Level, wide: Level) => CardPiece[];
 
+/** Of the ground, only triangles with no corner lower than this are kept (m): those by the waterline reach under it. */
+const LOWEST_CORNER = -0.6;
 /** The land's triangles are found by squares of this side (m): none of them is longer. */
 const SQUARE = 2;
 /**
@@ -101,19 +104,33 @@ function asOnePiece(pieces: readonly CardPiece[], longerSide: number): CardPiece
   ];
 }
 
-export function cutterOfGround(ground: BufferGeometry): CutFromGround {
+/** How the ground lies at a place: how high, and how it rises to the east (x) and the south (z), in metres a metre. */
+export interface LieOfGround {
+  height: number;
+  risesX: number;
+  risesZ: number;
+}
+
+/** The ground's own triangles, sorted by where they lie. */
+export interface DrawnGround {
+  cut: CutFromGround;
+  /** Fills in how the triangle at a place lies; false where there is none, and then nothing is filled in. */
+  lieAt(x: number, z: number, lie: LieOfGround): boolean;
+}
+
+export function createDrawnGround(ground: BufferGeometry): DrawnGround {
   const places = ground.getAttribute('position').array;
-  const order = ground.index?.array;
-  if (order === undefined) throw new Error('ground whose triangles do not share corners');
+  if (ground.index === null) throw new Error('ground whose triangles do not share corners');
+  const corners = ground.index.array;
   const nameOf = (column: number, row: number) => (row + 512) * 1024 + column + 512;
 
-  // Each triangle of dry land, by the square its lowest x and z lie in.
+  // Each triangle of the land, by the square its lowest x and z lie in.
   const inSquare = new Map<number, number[]>();
-  for (let i = 0; i < order.length; i += 3) {
-    const a = order[i] * 3;
-    const b = order[i + 1] * 3;
-    const c = order[i + 2] * 3;
-    if (places[a + 1] <= 0 || places[b + 1] <= 0 || places[c + 1] <= 0) continue;
+  for (let i = 0; i < corners.length; i += 3) {
+    const a = corners[i] * 3;
+    const b = corners[i + 1] * 3;
+    const c = corners[i + 2] * 3;
+    if (Math.min(places[a + 1], places[b + 1], places[c + 1]) < LOWEST_CORNER) continue;
     const square = nameOf(
       Math.floor(Math.min(places[a], places[b], places[c]) / SQUARE),
       Math.floor(Math.min(places[a + 2], places[b + 2], places[c + 2]) / SQUARE),
@@ -123,7 +140,7 @@ export function cutterOfGround(ground: BufferGeometry): CutFromGround {
     else others.push(i);
   }
 
-  return ([x, z], [longX, longZ], [wideX, wideZ]) => {
+  const cut: CutFromGround = ([x, z], [longX, longZ], [wideX, wideZ]) => {
     const turned = longX * wideZ - longZ * wideX;
     const cornerOf = (corner: number): CardCorner => {
       const awayX = places[corner * 3] - x;
@@ -143,7 +160,7 @@ export function cutterOfGround(ground: BufferGeometry): CutFromGround {
     for (let row = firstRow; row <= lastRow; row++) {
       for (let column = firstColumn; column <= lastColumn; column++) {
         for (const i of inSquare.get(nameOf(column, row)) ?? []) {
-          let piece = [cornerOf(order[i]), cornerOf(order[i + 1]), cornerOf(order[i + 2])];
+          let piece = [cornerOf(corners[i]), cornerOf(corners[i + 1]), cornerOf(corners[i + 2])];
           piece = cutAt(cutAt(piece, 0, 0), 0, 1);
           piece = cutAt(cutAt(piece, 1, 0), 1, 1);
           if (piece.length > 2 && areaOf(piece) > LEAST_PIECE) pieces.push(piece);
@@ -155,5 +172,47 @@ export function cutterOfGround(ground: BufferGeometry): CutFromGround {
       Math.max(lengthOfSides(longX, longZ), lengthOfSides(wideX, wideZ)),
     );
     return onePiece === null ? pieces : [onePiece];
+  };
+
+  /** Whether the triangle that begins at `first` lies over a place, and if so how. */
+  function liesOver(first: number, x: number, z: number, lie: LieOfGround): boolean {
+    const a = corners[first] * 3;
+    const b = corners[first + 1] * 3;
+    const c = corners[first + 2] * 3;
+    const alongX = places[b] - places[a];
+    const alongZ = places[b + 2] - places[a + 2];
+    const asideX = places[c] - places[a];
+    const asideZ = places[c + 2] - places[a + 2];
+    const whole = alongX * asideZ - alongZ * asideX;
+    if (whole === 0) return false;
+    const fromX = x - places[a];
+    const fromZ = z - places[a + 2];
+    const along = (fromX * asideZ - fromZ * asideX) / whole;
+    const aside = (fromZ * alongX - fromX * alongZ) / whole;
+    if (along < 0 || aside < 0 || along + aside > 1) return false;
+    const risesAlong = places[b + 1] - places[a + 1];
+    const risesAside = places[c + 1] - places[a + 1];
+    lie.height = places[a + 1] + along * risesAlong + aside * risesAside;
+    lie.risesX = (risesAlong * asideZ - risesAside * alongZ) / whole;
+    lie.risesZ = (risesAside * alongX - risesAlong * asideX) / whole;
+    return true;
+  }
+
+  return {
+    cut,
+    lieAt(x, z, lie) {
+      const lastColumn = Math.floor(x / SQUARE);
+      const lastRow = Math.floor(z / SQUARE);
+      for (let row = lastRow - 1; row <= lastRow; row++) {
+        for (let column = lastColumn - 1; column <= lastColumn; column++) {
+          const triangles = inSquare.get(nameOf(column, row));
+          if (triangles === undefined) continue;
+          for (const first of triangles) {
+            if (liesOver(first, x, z, lie)) return true;
+          }
+        }
+      }
+      return false;
+    },
   };
 }

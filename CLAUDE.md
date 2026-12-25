@@ -17,7 +17,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
 - The waves are being rebuilt in passes (`docs/ROADMAP.md`). They read the sea floor from two pictures made at
   start-up (`src/sea/sea-floor-pictures.ts`), not from a formula of their own, and their sizes and timing are
   written once for shader and program (`src/sea/wave-timing/timing.glsl`). Two swells run: a groundswell that is
-  no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`). Along a crest
+  no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`); on them the wind raises a chop, eight short trains that move the meshes (`src/sea/chop.ts`; 255). Along a crest
   a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), in any shape from soft to
   heavy by one number (`heavinessOf` in `timing.glsl`; 130), and the
   sea's mesh leaves that strip out; the ocean's beaches have a second such strip at the shore's size, by the same shader (`onShore`; 139 to 142); the ripples on its face go with the water, up and out with the lip
@@ -50,11 +50,11 @@ Ryan directs it and judges it on his phone; Claude writes it.
   floor is sand, rubble and rock by how much of each belongs in a place; the rock is a picture of reef
   pavement that the sand floods to a level (`src/world/sea-bed/`), and ground too steep for sand to lie on is
   bare rock. The dark where a nut, a log or a trunk touches the ground is a mesh of cards, one draw for them all
-  (`src/world/touch-shades/`; `docs/DECISIONS.md`, 100). The three pictures laid over the sand and the sea bed's are the four layers of one picture
+  (`src/world/touch-shades/`; `docs/DECISIONS.md`, 100). The pictures laid over the sand, the tide's wrack among them (249), and the sea bed's are the layers of one picture
   (`src/world/ground-tile-layers.ts`), which keeps the ground's shader to the 13 pictures the phone allows. One
   lamp lights the scene, the sun's by day and the moon's by night (`src/sky/lights.ts`), and every lit shader
-  reads its shadows by three.js's lines changed in four ways, three of them for the phone's graphics driver
-  (`src/core/shadow-reading.ts`); a full moon rises as
+  reads its shadows by three.js's lines changed in five ways, three of them for the phone's graphics driver
+  (`src/core/shadow-reading.ts`); that picture holds two drawings of the shadows, so that they creep with the sun and never leap (`src/sky/creeping-shadows.ts`; 244); a full moon rises as
   the sun sets and crosses the sky through the night, among stars that are points, the bright ones in their
   real places, turning about the pole (`src/sky/stars.ts`).
 - The land's plants stand in belts that follow the shores, as a real atoll islet's do: creepers on the back of
@@ -92,7 +92,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`src/world/dissolving.ts`), and a tree or a shrub by itself in half a second; what is drawn for the nearest of a kind grows by how far its pool
   reaches (`src/world/near-instances.ts`); beyond where a bush is shown as itself it stands as a mound
   (`src/world/plants/far-shapes.ts`), and a tall tree from 62 m is pairs of its own sprigs (`docs/DECISIONS.md`, 99). A still cannot show a swap: what a step changes at once is
-  measured by walking the eye (`tools/look/walk-changes.ts`), and what changes by degrees is looked at in a walk up to the thing, a picture every half metre (`tools/look/walk-up.ts`): five pairs of stills passed a grass whose far
+  measured by walking the eye (`tools/look/walk-changes.ts`), and what changes by degrees is looked at in a walk up to the thing, a picture every half metre (`tools/look/walk-up.ts`), and what flickers or leaps is found by playing the island (`tools/look/blinks.ts`; 237): five pairs of stills passed a grass whose far
   mound turned into another plant at five paces. A kind's green is
   set from what its photographs measure (`tools/look/leaf-colour.ts`; `docs/LOOK.md`, "Leaves against
   photographs"). What is drawn by the hundred has its
@@ -109,8 +109,10 @@ Ryan directs it and judges it on his phone; Claude writes it.
   fallen frond three times before a blind choice of five pairs took it out (`docs/DECISIONS.md`, 43).
 - Every stone is carved ahead of time from a recipe (`tools/rocks/`; `src/world/rocks/shapes/`), near shape and far from one set of corners, with the sky
   each corner sees baked in; sand laps up its foot by the ground's own height (`docs/DECISIONS.md`, 231).
+- One wind moves every palm, tree, shrub and tuft (`src/world/plants/wind-in-plants.ts`; 247), and wood is stiff: a bough turns as one piece about its joint (`src/world/plants/boughs.ts`; 253). What lives here belongs to an atoll:
+  white terns and black noddies that roost in the palms at dusk, ghost crabs, a green turtle, chromis over the corals (`src/life/`; 250, 251).
 - The player has no body to see yet, but the world is marked by him: prints in dry sand
-  (`src/player/footprints.ts`), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
+  (`src/player/footprints.ts`; hollows cut from the ground's own triangles), a wake where he wades or swims (`src/sea/wake.ts`; its one shape,
   `src/shaders/shared/wake-shape.glsl`, gives the sea's surface its slope and the floor its light) and his own
   shadow (`src/player/body.ts`, `src/shaders/shared/own-shadow.glsl`), which is part of the sun's light as
   every shader that colours inside three.js's Lambert has it (`src/shaders/sunlight-under-water.ts`).

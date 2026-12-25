@@ -1,5 +1,5 @@
-import type { BufferGeometry } from 'three';
-import type { Triple } from '../core/maths';
+import { Float32BufferAttribute, type BufferGeometry } from 'three';
+import { FULL_TURN, smoothstep, type Triple } from '../core/maths';
 import {
   addBall,
   addBranch,
@@ -14,11 +14,11 @@ import {
 // larger, and pale; its eyes on tall stalks, each with a horn above it. It looks along +x, its
 // legs go out along z (the way it runs), and it stands on y = 0.
 
-const BACK: Triple = [0.56, 0.52, 0.43];
-const BLOTCH: Triple = [0.36, 0.33, 0.27];
-const BELLY: Triple = [0.74, 0.68, 0.55];
-const THIGH: Triple = [0.46, 0.41, 0.32];
-const SHIN: Triple = [0.7, 0.62, 0.46];
+const BACK: Triple = [0.66, 0.63, 0.55];
+const BLOTCH: Triple = [0.45, 0.42, 0.36];
+const BELLY: Triple = [0.8, 0.76, 0.66];
+const THIGH: Triple = [0.57, 0.53, 0.44];
+const SHIN: Triple = [0.76, 0.7, 0.56];
 const CLAW: Triple = [0.86, 0.8, 0.66];
 const EYE: Triple = [0.05, 0.04, 0.03];
 const STALK: Triple = [0.72, 0.64, 0.48];
@@ -147,14 +147,48 @@ function addEye(mesh: MouldedMesh, side: number): void {
   );
 }
 
+/** The corners of one leg, by their numbers in the model, and when in the crab's step it is lifted. */
+interface LegOfModel {
+  from: number;
+  to: number;
+  liftedAt: number;
+}
+
+/** Each leg is lifted while its neighbours stand, and the one across from it too. */
+function liftedAt(leg: number, side: number): number {
+  return (((leg + (side > 0 ? 1 : 0)) % 2) * 0.5 + 0.06 * leg) * FULL_TURN;
+}
+
+const cornersOf = (mesh: MouldedMesh): number => mesh.places.length / 3;
+
+/**
+ * The finished model with what its shader moves its legs by (crab-steps.ts): for each corner,
+ * how much it goes with its foot, none at the hip and all at the ground, and when the foot is lifted.
+ */
+function withSteps(mesh: MouldedMesh, legs: readonly LegOfModel[]): BufferGeometry {
+  const model = finishedMesh(mesh);
+  const steps = new Float32Array(cornersOf(mesh) * 2);
+  for (const { from, to, liftedAt: lifted } of legs) {
+    for (let corner = from; corner < to; corner++) {
+      const out = Math.abs(mesh.places[corner * 3 + 2]);
+      steps[corner * 2] = smoothstep(0.024, 0.085, out);
+      steps[corner * 2 + 1] = lifted;
+    }
+  }
+  model.setAttribute('aStep', new Float32BufferAttribute(steps, 2));
+  return model;
+}
+
 /** The crab from a few steps off, where it is a dozen dots across: its body, its legs bent at the knee, its hands and its eyes. */
 export function createCrabShapeFromAfar(): BufferGeometry {
   const mesh = createMouldedMesh();
   addBody(mesh, 2);
   const sides = 3;
+  const legs: LegOfModel[] = [];
   for (const side of SIDES) {
     const onSide = ([x, y, z]: Triple): Triple => [x, y, z * side];
-    for (const { hip, knee, foot } of LEGS) {
+    LEGS.forEach(({ hip, knee, foot }, leg) => {
+      const from = cornersOf(mesh);
       addBranch(
         mesh,
         [
@@ -165,7 +199,8 @@ export function createCrabShapeFromAfar(): BufferGeometry {
         sides,
         1,
       );
-    }
+      legs.push({ from, to: cornersOf(mesh), liftedAt: liftedAt(leg, side) });
+    });
     addBranch(
       mesh,
       [
@@ -185,17 +220,22 @@ export function createCrabShapeFromAfar(): BufferGeometry {
       paint: CLAW,
     }));
   }
-  return finishedMesh(mesh);
+  return withSteps(mesh, legs);
 }
 
 export function createCrabShape(): BufferGeometry {
   const mesh = createMouldedMesh();
+  const legs: LegOfModel[] = [];
   addBody(mesh, 5);
   for (const side of SIDES) {
-    for (const leg of LEGS) addLeg(mesh, side, leg);
+    LEGS.forEach((leg, i) => {
+      const from = cornersOf(mesh);
+      addLeg(mesh, side, leg);
+      legs.push({ from, to: cornersOf(mesh), liftedAt: liftedAt(i, side) });
+    });
     addEye(mesh, side);
   }
   addClaw(mesh, 1, 1);
   addClaw(mesh, -1, 0.55);
-  return finishedMesh(mesh);
+  return withSteps(mesh, legs);
 }

@@ -192,6 +192,17 @@ export function softenedPicture(
   return canvas;
 }
 
+/** What lies round each dot of a picture: the picture made small, and large again. */
+export function whatLiesRound(picture: HTMLCanvasElement): ImageData {
+  const { width, height } = picture;
+  const small = createCanvas(width / VEINS_FINER_THAN, height / VEINS_FINER_THAN, 'a leaf, small');
+  small.context.imageSmoothingQuality = 'high';
+  small.context.drawImage(picture, 0, 0, small.canvas.width, small.canvas.height);
+  const round = createCanvas(width, height, 'a leaf, softened');
+  round.context.drawImage(small.canvas, 0, 0, width, height);
+  return round.context.getImageData(0, 0, width, height);
+}
+
 /**
  * A picture of a leaf with what is fine in it, its veins and midrib, drawn `by` times as far again
  * from what lies round it: a leaf photographed in soft light and drawn a hand high on a screen has
@@ -199,19 +210,48 @@ export function softenedPicture(
  */
 export function withItsVeinsDeepened(picture: HTMLCanvasElement, by: number): HTMLCanvasElement {
   const { width, height } = picture;
-  // (what lies round a dot: the picture made small, and large again)
-  const small = createCanvas(width / VEINS_FINER_THAN, height / VEINS_FINER_THAN, 'a leaf, small');
-  small.context.imageSmoothingQuality = 'high';
-  small.context.drawImage(picture, 0, 0, small.canvas.width, small.canvas.height);
-  const round = createCanvas(width, height, 'a leaf, softened');
-  round.context.drawImage(small.canvas, 0, 0, width, height);
   const { canvas, context } = createCanvas(width, height, "a leaf's veins, deepened");
   context.drawImage(picture, 0, 0);
   const dots = context.getImageData(0, 0, width, height);
-  const lies = round.context.getImageData(0, 0, width, height).data;
+  const { data: lies } = whatLiesRound(picture);
   for (let at = 0; at < dots.data.length; at += 4) {
     for (let channel = 0; channel < 3; channel++) {
       dots.data[at + channel] += (dots.data[at + channel] - lies[at + channel]) * by;
+    }
+  }
+  context.putImageData(dots, 0, 0);
+  return canvas;
+}
+
+/**
+ * The same leaf with its broad tones brought `evened` of the way to what they are on the mean over
+ * a part that is all leaf (dots), its veins left as they are.
+ */
+export function withItsBroadTonesEvened(
+  picture: HTMLCanvasElement,
+  {
+    from: [left, top],
+    to: [right, bottom],
+    evened,
+  }: {
+    from: readonly [x: number, y: number];
+    to: readonly [x: number, y: number];
+    evened: number;
+  },
+): HTMLCanvasElement {
+  const { width, height } = picture;
+  const { canvas, context } = createCanvas(width, height, "a leaf's tones, evened");
+  context.drawImage(picture, 0, 0);
+  const dots = context.getImageData(0, 0, width, height);
+  const { data: lies } = whatLiesRound(picture);
+  for (let channel = 0; channel < 3; channel++) {
+    let sum = 0;
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) sum += lies[(y * width + x) * 4 + channel];
+    }
+    const mean = sum / ((right - left) * (bottom - top));
+    for (let at = channel; at < dots.data.length; at += 4) {
+      dots.data[at] += (mean - lies[at]) * evened;
     }
   }
   context.putImageData(dots, 0, 0);

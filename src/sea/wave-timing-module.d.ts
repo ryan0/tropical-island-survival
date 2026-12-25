@@ -8,6 +8,7 @@ declare module 'virtual:wave-timing' {
   export function sizeOfWave(fullSize: number, th: number, turns: number, variety: number): number;
   export function reachOfWave(turns: number): number;
   export function alongShoreSwing(th: number, t: number, variety: number): number;
+  export function comesRoundTo(facing: number): number;
   export function crestIsLate(th: number, wavesGoneBy: number, variety: number): number;
   export function secondsSinceCrest(
     turns: number,
@@ -79,6 +80,14 @@ declare module 'virtual:wave-timing' {
     th: number,
     variety: number,
   ): number;
+  export function edgeBetweenSheets(
+    fullReach: number,
+    turnsAtWaterline: number,
+    period: number,
+    variety: number,
+  ): number;
+  export function chopStandsAt(depth: number, offBeach: number): number;
+  export function chopIsOpen(alongReef: number): number;
   export function runUpOf(
     fullReach: number,
     th: number,
@@ -120,6 +129,7 @@ declare module 'virtual:wave-timing' {
   export function sinceShoreBreaking(breaksIn: number, depthAtBeach: number, speed: number): number;
   export function shoreBreaksLate(th: number, wavesGoneBy: number, canPlunge: number): number;
   export function shoreWaveIsWhite(shoreStage: number, canPlunge: number): number;
+  export function reefsWhiteLeft(shoreStage: number, canPlunge: number): number;
   export function highestCarried(depthAtBeach: number): number;
   export function whiteRunsOn(): number;
   export function depthWhiteFeels(depth: number, depthFurtherOut: number): number;

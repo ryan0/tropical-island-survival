@@ -106,6 +106,9 @@ export interface Clouds {
   /** How much of the sun (by night, the moon) reaches the camera through the clouds, 0 to 1, as of the last update. */
   readonly sunThrough: number;
   update(frame: CloudsFrame): void;
+  /** For the debug panel: the sky's picture and the clouds' shade are no longer redrawn, and the clouds stand where they are. */
+  standStill(on: boolean): void;
+  readonly areStandingStill: boolean;
 }
 
 const config = cloudsConfig;
@@ -300,6 +303,7 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
   let stripsDrawn = 0;
   let shadeStrip = 0;
   let hasShade = false;
+  let areStandingStill = false;
   let sunThrough = 1;
   // The sky takes as long to slide from one picture to the next as the next took to draw.
   let slideSeconds = 1.2;
@@ -386,6 +390,10 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
     shownTo = beingDrawn;
     beingDrawn = oldest;
     isFirstFrame = false;
+    // (What was half drawn when the clock stopped is not to be shown once it runs again: the sky faded to an empty one.)
+    isDrawing = false;
+    isWarmingUp = false;
+    slideBegan = -Infinity;
   }
 
   /** Draws a little more of the picture being redrawn; returns how far the sky has slid. */
@@ -460,12 +468,18 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
     get sunThrough() {
       return sunThrough;
     },
+    get areStandingStill() {
+      return areStandingStill;
+    },
+    standStill(on) {
+      areStandingStill = on;
+    },
 
     update(frame) {
       let slid = 1;
       if (frame.isClockStopped) {
         drawForStoppedClock(frame);
-      } else {
+      } else if (!areStandingStill) {
         const seconds = Math.min(frame.realSeconds, LONGEST_FRAME);
         weather.update(seconds);
         now.drift += seconds * driftSpeed(weather.wind.now);
@@ -473,7 +487,7 @@ export function createClouds(dependencies: CloudsDependencies): Clouds {
         slid = drawAsTimePasses(frame);
       }
       now.cloudCover = weather.cloudCover.now;
-      drawShadeMap(frame);
+      if (!areStandingStill) drawShadeMap(frame);
 
       const { cameraPosition } = frame;
       // (by night it is the moon's light that a cloud crosses)

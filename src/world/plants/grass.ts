@@ -69,7 +69,6 @@ interface Look {
     shape: BufferGeometry;
     material: MeshLambertMaterial;
     reachShare: { value: number };
-    reachShareEased: { value: number };
   };
 }
 
@@ -154,14 +153,14 @@ export function createGrass(dependencies: GrassDependencies): TussockStands[] {
   // so that every tuft stands where it did.
   for (let passed = 0; passed < NUMBERS_THE_PAINTED_PICTURES_TOOK; passed++) random();
   const lookOf = (kind: TuftKind): Look => {
-    // (how far the kind's pool of tussocks reaches, near-instances.ts; and the same by degrees,
-    // by which its cards and its tussocks change places)
+    // (how far the kind's pool of tussocks reaches, near-instances.ts: by this its cards and its
+    // tussocks change places)
     const reachShare = { value: 1 };
-    const reachShareEased = { value: 1 };
     const changesPlaces = {
       between: [grassConfig.tufts.tussocksAlone, grassConfig.tufts.tussocksWithin],
-      reachShare: reachShareEased,
+      reachShare,
       cameraPosition: uniforms.uCameraPosition,
+      dotsOfView: uniforms.uDotsOfView,
     } as const;
     // A tuft's cards are a picture of its own tussock of blades, and as large as it is.
     const tussock = createTussock(kind, grassConfig[kind].cards, grassConfig[kind].tussock);
@@ -192,7 +191,6 @@ export function createGrass(dependencies: GrassDependencies): TussockStands[] {
           changesPlaces,
         ),
         reachShare,
-        reachShareEased,
       },
     };
   };

@@ -16,7 +16,7 @@ import {
 import { FULL_TURN, lengthOfSides, smoothstep, wrap } from '../core/maths';
 import type { GroundHeight } from '../world/landmarks';
 import { howWellFollowed, type ArrivalAt } from './crest-rays';
-import { seaConfig } from './sea-config';
+import { seaConfig, type Swell } from './sea-config';
 
 // The sea floor as the waves know it. The waves have no formula of their own for where the water
 // shallows: they read it from two pictures made here, once, from the ground itself. Whatever the
@@ -33,7 +33,8 @@ import { seaConfig } from './sea-config';
 //
 // The shaders read the pictures as textures; the program reads the same numbers.
 
-const { span, size, smoothedOver, longestKept, whiteSpreads } = seaConfig.floorPicture;
+const { span, size, smoothedOver, crestsRounded, crossingsEvened, longestKept, whiteSpreads } =
+  seaConfig.floorPicture;
 // A wave breaks where the water is about as shallow as the wave is high: small waves at the first
 // of these depths, set waves at the last (wave-timing/timing.glsl, which reads between them).
 const breakDepths = [breakDepth0(), breakDepth1(), breakDepth2(), breakDepth3()];
@@ -77,15 +78,24 @@ export interface SeaFloorPictures {
 /**
  * How many seconds the bays of the reef's edge have made a swell late, so many metres outside the
  * line its waves break on, in this direction from the atoll's centre (`seaConfig.floorPicture.bays`).
+ * `facing` is how squarely the reef there faces the swell: 1 head on, 0 where it runs along the reef,
+ * and less in the lee.
  * It only ever grows on the way in, so that a crest has one place in every direction. (Slowed over
  * the bays instead, a swell came in twice there: once by itself, and once from the points beside.)
  */
-function latenessInBays(outsideLine: number, direction: number): number {
-  const { secondsLate, outside, roundTheAtoll, uneven, turned } = seaConfig.floorPicture.bays;
+function latenessInBays(outsideLine: number, direction: number, facing: number): number {
+  const { secondsLate, outside, roundTheAtoll, uneven, turned, whereFacing } =
+    seaConfig.floorPicture.bays;
+  if (facing <= whereFacing[0] || outsideLine >= outside[0]) return 0;
   // (whole numbers of turns, so that it joins up round the atoll)
   const drawnOut = uneven * Math.sin(Math.round(roundTheAtoll / 3) * direction + turned[1]);
   const inTheBay = 0.5 + 0.5 * Math.sin(roundTheAtoll * direction + drawnOut + turned[0]);
-  return secondsLate * inTheBay * (1 - smoothstep(outside[1], outside[0], outsideLine));
+  return (
+    secondsLate *
+    inTheBay *
+    smoothstep(whereFacing[0], whereFacing[1], facing) *
+    (1 - smoothstep(outside[1], outside[0], outsideLine))
+  );
 }
 
 function metresAt(dot: number): number {
@@ -100,37 +110,53 @@ function depthOfTheFloor(groundHeight: GroundHeight): Float32Array {
       depth[row * size + column] = -groundHeight(metresAt(column), metresAt(row));
     }
   }
-  // Averaged along the rows, then along the columns.
-  const averaged = new Float32Array(size * size);
-  for (const [step, lineStep] of [
-    [1, size],
-    [size, 1],
-  ]) {
-    for (let line = 0; line < size; line++) {
-      for (let along = 0; along < size; along++) {
-        let sum = 0;
-        let count = 0;
-        for (let offset = -smoothedOver; offset <= smoothedOver; offset++) {
-          const neighbour = along + offset;
-          if (neighbour < 0 || neighbour >= size) continue;
-          sum += depth[line * lineStep + neighbour * step];
-          count++;
-        }
-        averaged[line * lineStep + along * step] = sum / count;
-      }
-    }
-    depth.set(averaged);
-  }
+  averageOver(depth, smoothedOver);
   return depth;
 }
 
 /**
- * When a swell travelling `towards` reaches each dot, in seconds: 0 at the atoll's centre if the
- * sea were open and deep all the way.
+ * Averages a picture over so many dots each way: along its rows, then along its columns. `channels` is how many
+ * numbers it has to a dot, each averaged by itself.
+ */
+function averageOver(values: Float32Array, dotsEachWay: number, channels = 1): void {
+  const lineAveraged = new Float32Array(size);
+  for (const [step, lineStep] of [
+    [channels, size * channels],
+    [size * channels, channels],
+  ]) {
+    for (let line = 0; line < size * channels; line++) {
+      // (each row's channels are lines of their own)
+      const channel = line % channels;
+      const lineStarts = ((line - channel) / channels) * lineStep + channel;
+      let sum = 0;
+      let count = 0;
+      // (what comes into the average from ahead goes out of it behind: as quick over many dots as over few)
+      for (let ahead = 0; ahead < size + dotsEachWay; ahead++) {
+        if (ahead < size) {
+          sum += values[lineStarts + ahead * step];
+          count++;
+        }
+        const behind = ahead - 2 * dotsEachWay - 1;
+        if (behind >= 0) {
+          sum -= values[lineStarts + behind * step];
+          count--;
+        }
+        if (ahead >= dotsEachWay) lineAveraged[ahead - dotsEachWay] = sum / count;
+      }
+      for (let along = 0; along < size; along++) {
+        values[lineStarts + along * step] = lineAveraged[along];
+      }
+    }
+  }
+}
+
+/**
+ * When a swell reaches each dot, in seconds: 0 at the atoll's centre if the sea were open and deep
+ * all the way.
  */
 function arrivalTimes(
   depth: Float32Array,
-  towards: readonly [number, number],
+  { towards, period }: Swell,
   openSeaSpeed: number,
   breakLineFromCentre: (direction: number) => number,
 ): Float32Array {
@@ -195,10 +221,17 @@ function arrivalTimes(
       const x = metresAt(column);
       const z = metresAt(row);
       const direction = Math.atan2(z, x);
-      const outsideLine = lengthOfSides(x, z) - breakLineFromCentre(direction);
-      arrival[row * size + column] += latenessInBays(outsideLine, direction);
+      const fromCentre = lengthOfSides(x, z);
+      const outsideLine = fromCentre - breakLineFromCentre(direction);
+      const facing = -(x * towards[0] + z * towards[1]) / fromCentre;
+      arrival[row * size + column] += latenessInBays(outsideLine, direction, facing);
     }
   }
+
+  // The swell comes to each dot by its quickest way, and where two ways meet, behind a shoal or in the lee of the
+  // atoll, its crests have a corner. Water does not: a crest can bend only over a good share of its own length.
+  const roundedOver = Math.round((crestsRounded.metresASecond * period) / METRES_A_DOT);
+  for (let time = 0; time < crestsRounded.times; time++) averageOver(arrival, roundedOver);
   return arrival;
 }
 
@@ -329,7 +362,12 @@ function timesSinceCrossing(depth: Float32Array, arrival: Float32Array): Float32
     }
   }
   spreadAlongCrests(since, stepColumns, stepRows);
-  return evenedOut(since);
+  // (A crossing is carried along each ray by itself, which leaves neighbouring rays a little out of step: a wave's
+  // crest would stand up raggedly along its length, dot by dot.)
+  for (let time = 0; time < crossingsEvened.times; time++) {
+    averageOver(since, crossingsEvened.dotsEachWay, CHANNELS);
+  }
+  return since;
 }
 
 /**
@@ -374,33 +412,6 @@ function spreadAlongCrests(
       }
     }
   }
-}
-
-/**
- * Each dot's four numbers averaged with its eight neighbours', the nearer counting for more. A
- * crossing is carried along each ray by itself, which leaves neighbouring rays a little out of
- * step: a wave's crest would stand up raggedly along its length, dot by dot.
- */
-function evenedOut(values: Float32Array): Float32Array {
-  const evened = new Float32Array(values.length);
-  const last = size - 1;
-  for (let row = 0; row < size; row++) {
-    for (let column = 0; column < size; column++) {
-      for (let channel = 0; channel < CHANNELS; channel++) {
-        let sum = 0;
-        for (let rowOffset = -1; rowOffset <= 1; rowOffset++) {
-          for (let columnOffset = -1; columnOffset <= 1; columnOffset++) {
-            const r = Math.max(0, Math.min(last, row + rowOffset));
-            const c = Math.max(0, Math.min(last, column + columnOffset));
-            const weight = (2 - Math.abs(rowOffset)) * (2 - Math.abs(columnOffset));
-            sum += values[(r * size + c) * CHANNELS + channel] * weight;
-          }
-        }
-        evened[(row * size + column) * CHANNELS + channel] = sum / 16;
-      }
-    }
-  }
-  return evened;
 }
 
 // A half float as a number: sign, five bits of exponent, ten of fraction.
@@ -459,8 +470,8 @@ export function createSeaFloorPictures(
     -groundHeight(-mainSwell.towards[0] * edge, -mainSwell.towards[1] * edge),
   );
 
-  const mainArrival = arrivalTimes(depth, mainSwell.towards, openSeaSpeed, breakLineFromCentre);
-  const secondArrival = arrivalTimes(depth, secondSwell.towards, openSeaSpeed, breakLineFromCentre);
+  const mainArrival = arrivalTimes(depth, mainSwell, openSeaSpeed, breakLineFromCentre);
+  const secondArrival = arrivalTimes(depth, secondSwell, openSeaSpeed, breakLineFromCentre);
   const breakValues = timesSinceCrossing(depth, mainArrival);
   const mainArrivalAt = readBetweenDots(mainArrival);
   const followed = howWellFollowed(

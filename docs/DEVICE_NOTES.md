@@ -460,6 +460,23 @@ ocean's beach out, and from the break back over the lagoon. The shore's own stri
 On this machine's card, at twice the phone's dots each way, a frame without that strip is 11% cheaper from the beach looking out and 2% cheaper from
 the break looking back: part of it, then, and not all.
 
+## New on 25 December 2026, and not yet on the phone
+
+(Of the list below, the phone has had the shadows: "the shadows look good on phone"; and the frame rate was "similar if not slightly better".)
+
+- **The chop is worked out in the vertex shaders of the wave mesh, the breaking strips and the spray** (`chopAt` in `waves.glsl`): eight sines and eight cosines a corner, four at a time, with no loop, array or branch. The run-up on the
+  beach is worked out once a corner where it was three times, and the sea's nearest triangles are drawn first. This desktop's card takes 2% less to 3% more. To be read: looking out to sea from the beach, and at the break, at the usual breeze and at a full wind.
+- **The two water vertex shaders read one more picture a corner** (`toldOfWave`), and a tree's or shrub's corner carries two more attributes of four bytes (`boughs.ts`): 13 slots at the most, of the 16 a phone promises.
+
+## New on 24 December 2026, evening, and not all of it seen on the phone
+
+- **The shadows' picture holds two drawings** (`src/sky/creeping-shadows.ts`): two bytes of depth each, one in red and green and one in blue and alpha, each written with the other two held shut by
+  `gl.colorMask`. Nothing else of ours draws so. If shadows are missing, doubled or striped, that is where to look first.
+- **A leaf's edge is handed to the card as coverage in whole quarters**, for a card may settle a share between two samples by a pattern fixed to the screen. This desktop's does; whether the phone's does is not known.
+- **The wind moves every tree and shrub in the vertex shader**, palms to 130 m and shrubs to 60. If the island's frame rate has fallen, shorten `PALMS_SWAY_WITHIN` in `src/world/plants/wind-in-plants.ts` to 40 and 60 m first.
+- **The clouds** are walked in half as many steps; a new cost switch, `clouds stand still`, says what they cost wherever the eye looks. On this desktop's card the halving took a tenth off a whole frame, so what is left of them may well cost as much again.
+- *Readings to ask for:* from the beach looking out, and where the waves break looking back: nothing on, then `clouds stand still`, `hide wave mesh` and `crest spray` off, one at a time; and `hide plants` at the second spot.
+
 ## New on 22 December 2026 and not yet on the phone
 
 - Every leaf's edge by `alphaToCoverage` (`src/world/plants/smooth-edges.ts`): each cut-out plant's shader takes one

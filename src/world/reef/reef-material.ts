@@ -42,6 +42,9 @@ const WORLD_POSITION = [
   ' vSurfacePosition=(modelMatrix*rwp).xyz;',
   ' vSurfaceFacing=inverseTransformDirection(transformedNormal,viewMatrix);',
   ' vSurfaceKind=surface;',
+  // (what stands close on a plate is lit as the plate is: its model says how much by a share of the second pattern
+  // below nothing)
+  ' transformedNormal=mix(normalize(transformedNormal),viewMatrix[1].xyz,clamp(-surface.y,0.,1.));',
 ].join('\n');
 
 /** How the swell pushes what is soft (sea-plants-config.ts says how far, and why so slowly). */
@@ -90,6 +93,11 @@ export function createCoralMaterial(
     WAKE_STEPS: String(seaConfig.wake.steps),
     CORAL_SURFACE_SPAN: glslFloat(surface.span),
     CORAL_SURFACE_DOTS: glslFloat(coralSurfaceConfig.size),
+    CORAL_SURFACE_SPACINGS: glslVec3(
+      coralSurfaceConfig.brainRidges.ridgeSpacing,
+      coralSurfaceConfig.boulderSkin.polypSpacing,
+      coralSurfaceConfig.warts.spacing,
+    ),
     CORAL_SURFACE_AVERAGES: glslVec3(ridges, skin, warts),
     ...(reefRock && {
       READS_REEF_ROCK: '',

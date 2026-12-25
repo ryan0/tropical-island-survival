@@ -6,6 +6,7 @@ import {
   InstancedBufferAttribute,
   InstancedMesh,
   Vector3,
+  type IUniform,
   type Material,
 } from 'three';
 import { DISSOLVES_OVER, dissolvingByStipple, GOES_ATTRIBUTE } from './dissolving';
@@ -44,13 +45,14 @@ export interface GatheredOptions {
   reach: number;
   /** A plant further off than this is not drawn; 0 for no limit. */
   shownWithin: number;
+  /** The shared uniform the stipple goes by (dissolving.ts). */
+  dotsOfView: IUniform;
 }
 
-/** The box the lamp's shadows are drawn in, as it lies now: what stands outside it casts none that shows. */
+/** The box the lamp's shadows are drawn in, as it is about to be drawn. */
 export interface ShadowsBox {
-  readonly middle: Vector3;
-  readonly towardsLamp: Vector3;
-  readonly halfWidth: number;
+  /** Whether a thing that reaches so far from this place can throw a shadow into the box. */
+  holds(x: number, y: number, z: number, reach: number): boolean;
 }
 
 export interface GatheredInstances {
@@ -122,7 +124,7 @@ function copy(
 /** Draws some of a finished mesh's instances plant by plant. Its meshes are added to `parent`. */
 export function gatherInstances(
   whole: InstancedMesh,
-  { plants, shapes, reach, shownWithin }: GatheredOptions,
+  { plants, shapes, reach, shownWithin, dotsOfView }: GatheredOptions,
   parent: Group,
 ): GatheredInstances {
   const count = plants.length;
@@ -153,7 +155,7 @@ export function gatherInstances(
       goes = new InstancedBufferAttribute(new Float32Array(instances.length * 2), 2);
       goes.setUsage(DynamicDrawUsage);
       own.setAttribute(GOES_ATTRIBUTE, goes);
-      dissolvingByStipple(material);
+      dissolvingByStipple(material, dotsOfView);
     }
     const mesh = new InstancedMesh(own, material, instances.length);
     mesh.name = whole.name;
@@ -347,24 +349,14 @@ export function gatherInstances(
     return isAnyTurning;
   }
 
-  /** Those whose shadows fall in the box: seen along the lamp's rays, they stand within it. */
-  function gatherCasters(casting: Shown, { middle, towardsLamp, halfWidth }: ShadowsBox): void {
+  /** Those whose shadows fall in the box. */
+  function gatherCasters(casting: Shown, box: ShadowsBox): void {
     casting.held = 0;
-    // (the box's own axes, across the rays: the first of them level)
-    const level = Math.sqrt(towardsLamp.x * towardsLamp.x + towardsLamp.z * towardsLamp.z) || 1;
-    const [rightX, rightZ] = [towardsLamp.z / level, -towardsLamp.x / level];
-    const upX = towardsLamp.y * rightZ;
-    const upY = towardsLamp.z * rightX - towardsLamp.x * rightZ;
-    const upZ = -towardsLamp.y * rightX;
-    const within = halfWidth + reach;
     for (let plant = 0; plant < count; plant++) {
       const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;
-      const x = matrices[at + X] - middle.x;
-      const y = matrices[at + Y] - middle.y;
-      const z = matrices[at + Z] - middle.z;
-      if (Math.abs(x * rightX + z * rightZ) > within) continue;
-      if (Math.abs(x * upX + y * upY + z * upZ) > within) continue;
-      put(casting, plant, 0, false);
+      if (box.holds(matrices[at + X], matrices[at + Y], matrices[at + Z], reach)) {
+        put(casting, plant, 0, false);
+      }
     }
     handOver(casting);
   }

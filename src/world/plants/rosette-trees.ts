@@ -1,10 +1,12 @@
 import type { Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { boughFrom, type Bough } from './boughs';
 import type { LeafMass, SprigPlace } from './leaf-masses';
 import { createPlantShape, type PlantModel } from './plant-shape';
 import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
 import type { SprigOutline } from './sprig-outlines';
 import {
+  boughsOf,
   closedBetween,
   createWoodRuns,
   frameWood,
@@ -28,6 +30,14 @@ interface RosetteTree {
   /** Where each limb's wood ends, inside its mass: the frame's limbs reach there, and the crown's wood springs from there. */
   ends: readonly Triple[];
   frame: TreeFrame;
+  crown: TreeCrown;
+}
+
+/** What a tree's crown is grown from: its masses of leaves, where each limb's wood ends, and the bough that carries each. */
+interface CrownGrown {
+  limbs: readonly Limb[];
+  ends: readonly Triple[];
+  boughs: readonly Bough[];
   crown: TreeCrown;
 }
 
@@ -83,7 +93,7 @@ function endsOf(limbs: readonly Limb[], inwards: number, below: number): Triple[
 function treeCrown(
   random: Random,
   outlines: readonly SprigOutline[],
-  tree: Pick<RosetteTree, 'limbs' | 'ends' | 'crown'>,
+  tree: CrownGrown,
 ): PlantModel {
   const { crown } = tree;
   const shape = createPlantShape(random, {
@@ -94,6 +104,7 @@ function treeCrown(
   const everyRosette: SprigPlace[] = [];
   for (const [at, limb] of tree.limbs.entries()) {
     const [x, y, z, size] = limb;
+    shape.turnWith(tree.boughs[at]);
     const centre: Triple = [x, y - crown.below, z];
     const count = crown.toALimb * (size / crown.ofSize) ** 2;
     const rosettes = shape.addLeafMass({
@@ -127,6 +138,13 @@ function treeCrown(
   }
   return { ...shape.model(), sprigs: everyRosette };
 }
+
+/** The crown of a tree of one trunk. */
+const crownOf = (
+  random: Random,
+  outlines: readonly SprigOutline[],
+  { limbs, ends, crown, frame }: RosetteTree,
+): PlantModel => treeCrown(random, outlines, { limbs, ends, crown, boughs: boughsOf(frame, ends) });
 
 // Tree heliotrope, the small tree of every atoll's beach top: a short, thick, leaning trunk
 // that forks low into limbs running out nearly level, each ending in a rounded mass of big pale
@@ -222,7 +240,7 @@ const HELIOTROPE: RosetteTree = {
 
 /** Tree heliotrope's crown; `treeHeliotropeWood` is its trunk and limbs. */
 export function treeHeliotrope(random: Random, outlines: readonly SprigOutline[]): PlantModel {
-  return treeCrown(random, outlines, HELIOTROPE);
+  return crownOf(random, outlines, HELIOTROPE);
 }
 
 /** Tree heliotrope's trunk and limbs, to be drawn with its bark's own picture. */
@@ -275,9 +293,9 @@ const CORDIA: RosetteTree = {
       flutes: {
         count: 5,
         turn: 0.7,
-        by: [3.4, 3, 2.3, 1.4, 0.55, 0.15, 0.03],
+        by: [2.6, 2.3, 1.75, 1.1, 0.48, 0.15, 0.03],
         uneven: A_FOOTS_RIDGES_ARE_UNEVEN_BY,
-        narrows: 1.5,
+        narrows: 1,
         tapers: ROOTS_TAPER,
         wanders: 0.04,
       },
@@ -329,7 +347,9 @@ const CORDIA: RosetteTree = {
       thick: { stem: 0.048, branch: 0.03, twig: 0.015, tip: 0.009 },
       // (a pale grey, as its twigs are: darker, in the crown's shade they were black wires;
       // with less blue than a grey, for the blue its leaves' tint gives the whole crown)
-      shade: [0.76, 0.875, 0.77],
+      // (and with some brown in it: "grey angular pipes", a judge, 24 December 2026)
+      shade: [0.82, 0.86, 0.69],
+      shadeAtLimb: [0.66, 0.63, 0.5],
       rootedBelow: 0,
       footInwards: 0,
       twigsTurnUp: false,
@@ -344,7 +364,7 @@ const CORDIA: RosetteTree = {
 
 /** The broadleaf tree's crown; `broadleafTreeWood` is its trunk and limbs. */
 export function broadleafTree(random: Random, outlines: readonly SprigOutline[]): PlantModel {
-  return treeCrown(random, outlines, CORDIA);
+  return crownOf(random, outlines, CORDIA);
 }
 
 /** The broadleaf tree's trunk and limbs, to be drawn with its bark's own picture. */
@@ -387,8 +407,9 @@ const CORDIA_OLD: RosetteTree = {
       flutes: {
         count: 5,
         turn: 2.1,
-        by: [3.3, 2.9, 2.3, 1.85, 1.3, 0.65, 0.25, 0.08],
+        by: [2.5, 2.2, 1.75, 1.4, 1, 0.55, 0.23, 0.08],
         ...ROOTS_RUN_OUT,
+        narrows: 1,
         tapers: ROOTS_TAPER,
       },
     },
@@ -405,7 +426,7 @@ const CORDIA_OLD: RosetteTree = {
 
 /** The broadleaf tree's larger, older shape: its crown. */
 export function broadleafTreeOld(random: Random, outlines: readonly SprigOutline[]): PlantModel {
-  return treeCrown(random, outlines, CORDIA_OLD);
+  return crownOf(random, outlines, CORDIA_OLD);
 }
 
 /** The broadleaf tree's larger, older shape: its trunk and limbs. */
@@ -524,20 +545,24 @@ const GROVE_WOOD = {
     // to a stem and none on its slender ones lost five blind pairs of five: "pipes or sawn
     // posts".)
     thick: [2.3, 1.08, 0.94, 0.74],
+    // (They go under within a long stride of the trunk's axis, half as far as before: longer,
+    // and as thin as they were long, they "lie on the ground like horns", 24 December 2026.
+    // And they are broader: `rootsNarrow` is how much each narrows as it runs out.)
     // (Taller and narrower, so that their backs might be round, its roots lost three blind
     // pairs of three to these: "knife-crested, flat-flanked", "a ruled line".)
     atItsFoot: [
       // (Its roots go on down under the litter: ending at the ground's own height they stopped
       // there as blunt stubs, and where the ground falls away they stood out of it.)
-      { up: -0.26, thick: 1.85, ridgedBy: 3.2 },
-      { up: -0.11, thick: 1.8, ridgedBy: 2.7 },
-      { up: 0, thick: 1.72, ridgedBy: 2 },
-      { up: 0.05, thick: 1.62, ridgedBy: 1.45 },
-      { up: 0.1, thick: 1.5, ridgedBy: 0.85 },
-      { up: 0.22, thick: 1.3, ridgedBy: 0.28 },
-      { up: 0.4, thick: 1.17, ridgedBy: 0.09 },
+      { up: -0.3, thick: 1.8, ridgedBy: 1.75 },
+      { up: -0.15, thick: 1.7, ridgedBy: 1.4 },
+      { up: -0.045, thick: 1.6, ridgedBy: 1.08 },
+      { up: 0.015, thick: 1.52, ridgedBy: 0.86 },
+      { up: 0.08, thick: 1.43, ridgedBy: 0.64 },
+      { up: 0.2, thick: 1.28, ridgedBy: 0.34 },
+      { up: 0.4, thick: 1.15, ridgedBy: 0.11 },
     ],
     ridgedUnderGround: 1.2,
+    rootsNarrow: 0.8,
     ridgedAtShin: 0.03,
     reachesTowardsItsNeighbours: 0.25,
     // (its bark is pale: it takes this share of a foot's stain and of the dark of its nooks)
@@ -551,11 +576,14 @@ const GROVE_WOOD = {
   // one is a candlestick's): so thick at each, as shares of its stem's thickness, and at its end.
   limb: { thick: [0.42, 0.27], atEnd: 0.07, sides: 6, bows: 0.6 },
   forks: { runsOn: 0.9, closesTo: 0.15, beginsInside: 1.1 },
-  bark: { round: 4, metresAlong: 0.42 },
+  bark: { round: 5, metresAlong: 0.32 },
 };
 
 /** The stem that carries a limb, and where the limb's reaches and its end are. */
-function groveLimb(shape: GroveShape, which: number): { stem: GroveStem; points: Triple[] } {
+function groveLimb(
+  shape: GroveShape,
+  which: number,
+): { stem: GroveStem; points: Triple[]; bough: Bough } {
   const stem = shape.stems.find(({ limbs }) => limbs.includes(which));
   if (stem === undefined) throw new Error(`no stem of the grove tree carries limb ${which}`);
   const [x, y, z] = shape.limbs[which];
@@ -566,6 +594,7 @@ function groveLimb(shape: GroveShape, which: number): { stem: GroveStem; points:
   const bow = (which % 2 === 0 ? 1 : -1) * GROVE_WOOD.limb.bows;
   return {
     stem,
+    bough: boughFrom(fork, [x, y, z]),
     points: [
       [
         fork[0] + outX * 0.3 - outZ * 0.06 * bow,
@@ -628,9 +657,11 @@ function groveCrown(
   outlines: readonly SprigOutline[],
   shape: GroveShape,
 ): PlantModel {
+  const limbs = shape.limbs.map((_, which) => groveLimb(shape, which));
   return treeCrown(random, outlines, {
     limbs: shape.limbs,
-    ends: shape.limbs.map((_, which) => groveLimb(shape, which).points[2]),
+    ends: limbs.map(({ points }) => points[2]),
+    boughs: limbs.map(({ bough }) => bough),
     crown: GROVE_CROWN,
   });
 }
@@ -665,7 +696,7 @@ const AS_THICK_AS_WHAT_IT_LEAVES = 0.96;
 /** A grove tree's stems and limbs. */
 function groveWood(shape: GroveShape): PlantModel {
   const { stem: stems, limb: limbs, forks, bark } = GROVE_WOOD;
-  const { wood, run } = createWoodRuns(bark.metresAlong, true);
+  const { model, run } = createWoodRuns(bark.metresAlong, true);
   const barkOf = new Map<GroveStem, WoodItLeaves['bark']>();
   for (const stem of shape.stems) {
     const { foot, knee, fork, radius, ridges, limbs: carried } = stem;
@@ -715,6 +746,7 @@ function groveWood(shape: GroveShape): PlantModel {
           stems.ridgedAtShin,
         ],
         ...ROOTS_RUN_OUT,
+        narrows: stems.rootsNarrow,
         darkened: stems.darkened,
         facesOut:
           fromTheClumpsMiddle === 0
@@ -731,7 +763,7 @@ function groveWood(shape: GroveShape): PlantModel {
   // (the fork among a stem's points: after the one under the ground, its foot's, its shin and its knee)
   const forkIsPoint = stems.atItsFoot.length + 3;
   for (const which of shape.limbs.keys()) {
-    const { stem, points } = groveLimb(shape, which);
+    const { stem, points, bough } = groveLimb(shape, which);
     const itsBark = barkOf.get(stem);
     if (itsBark === undefined) throw new Error('a stem of the grove tree has no bark');
     const atFork = stem.radius * stems.thick[3];
@@ -751,7 +783,10 @@ function groveWood(shape: GroveShape): PlantModel {
         bark: itsBark,
         at: forkIsPoint - inside / lengthOfSides(...kneeToFork),
       },
+      undefined,
+      undefined,
+      bough,
     );
   }
-  return wood.model();
+  return model();
 }

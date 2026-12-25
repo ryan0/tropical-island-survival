@@ -1,5 +1,6 @@
 import type { Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { boughFrom } from './boughs';
 import type { SprigPlace } from './leaf-masses';
 import { createPlantShape, type PlantModel } from './plant-shape';
 import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
@@ -43,11 +44,14 @@ const NAUPAKA_WOOD: Wood = {
   branchGroups: 4,
   forksAt: { branch: 0.36, twig: 0.7 },
   // (stout: half as thick, its stems were wire)
-  thick: { stem: 0.042, branch: 0.025, twig: 0.013, tip: 0.008 },
+  thick: { stem: 0.042, branch: 0.023, twig: 0.011, tip: 0.0092 },
   // (a grey-brown, dark on its underside: one pale tan all round, it was "flat, pale yellow stakes",
   // and all of it darker, "chocolate rods")
   shade: [0.8, 0.78, 0.8],
-  youngShade: [0.86, 1.1, 0.62],
+  // (the last hand of a shoot is smooth and a yellow green, its rings further down)
+  youngShade: [0.84, 1.1, 0.5],
+  // (in the light of the hedge's outside, its twigs were "bent tubing" across its leaves)
+  underItsLeaves: [0.53, 0.54, 0.4],
   // (deep, for a bush on the lagoon's slope: its stems' cut ends showed on the lower side)
   rootedBelow: 0.4,
   footInwards: 0.3,
@@ -125,6 +129,8 @@ function naupakaMound(
         isInShade: true,
       });
     }
+    const foot: Triple = [centre[0] * grown, 0, centre[2] * grown];
+    shrub.turnWith(boughFrom(foot, times(centre, grown)));
     const rosettes = shrub.addLeafMass({
       centre: times(centre, grown),
       radii: times(radii, grown),
@@ -136,7 +142,7 @@ function naupakaMound(
       outlines,
       ...rosettesStand,
     });
-    growWoodUnder(shrub, rosettes, [centre[0] * grown, 0, centre[2] * grown], grown, wood);
+    growWoodUnder(shrub, rosettes, foot, grown, wood);
 
     everyRosette.push(...rosettes);
   });
@@ -167,14 +173,18 @@ function naupakaMound(
 // `lookInTheOpen`; leaf-light.ts, `lightLeavesInTheOpen`), taken in all five pairs of the
 // fourth round.
 const YOUNG_NAUPAKA_GROWN = 0.2;
-const YOUNG_NAUPAKA = { ...NAUPAKA_ROSETTES_STAND, darkensBelow: 0.25 } as const;
+const YOUNG_NAUPAKA = {
+  ...NAUPAKA_ROSETTES_STAND,
+  darkensBelow: 0.25,
+  isOfFewCups: true,
+} as const;
 // (and gathered into fewer forks: forked as finely as a bush, nine tenths of a young plant's
 // triangles were its wood, 612 of 676 near the eye)
 const YOUNG_NAUPAKA_WOOD: Wood = {
   ...NAUPAKA_WOOD,
   twigGroups: { round: 5, up: 2 },
   branchGroups: 2,
-  thick: { stem: 0.026, branch: 0.018, twig: 0.011, tip: 0.008 },
+  thick: { stem: 0.026, branch: 0.018, twig: 0.011, tip: 0.009 },
   shade: [0.74, 0.74, 0.62],
   rootedBelow: 0.12,
 };
@@ -223,7 +233,7 @@ const SUNFLOWER_WOOD: Wood = {
   // (forking close under its leaves: forking three quarters of the way out, each leaf stood on
   // "a long straight wire stalk")
   forksAt: { branch: 0.4, twig: 0.9 },
-  thick: { stem: 0.016, branch: 0.011, twig: 0.007, tip: 0.0045 },
+  thick: { stem: 0.016, branch: 0.011, twig: 0.007, tip: 0.006 },
   shade: [0.7, 0.98, 0.62],
   rootedBelow: 0.1,
   footInwards: 0.4,
@@ -240,6 +250,7 @@ export function beachSunflower(random: Random): PlantModel {
   const thicket = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true });
   for (const { centre, radii, share } of SUNFLOWER_MOUNDS) {
     const foot: Triple = [centre[0], 0, centre[2]];
+    thicket.turnWith(boughFrom(foot, centre));
     const clumps = thicket.addLeafMass({
       centre,
       radii,
@@ -286,9 +297,10 @@ const SCRUB_WOOD: Wood = {
   twigGroups: { round: 6, up: 2 },
   branchGroups: 2,
   forksAt: { branch: 0.5, twig: 0.76 },
-  thick: { stem: 0.06, branch: 0.03, twig: 0.014, tip: 0.008 },
+  thick: { stem: 0.06, branch: 0.028, twig: 0.0115, tip: 0.0092 },
   shade: NAUPAKA_WOOD.shade,
   youngShade: NAUPAKA_WOOD.youngShade,
+  underItsLeaves: NAUPAKA_WOOD.underItsLeaves,
   rootedBelow: 0.4,
   footInwards: 0.5,
   twigsTurnUp: true,
@@ -304,6 +316,8 @@ export function scrubBush(random: Random, outlines: readonly SprigOutline[]): Pl
   const scrub = createPlantShape(random, { inLeafAtlas: true, hasCloseUp: true, hasFarther: true });
   const everyRosette: SprigPlace[] = [];
   for (const [x, y, z, size] of SCRUB_STEMS) {
+    const foot: Triple = [x * SCRUB_FOOT_OUT, 0, z * SCRUB_FOOT_OUT];
+    scrub.turnWith(boughFrom(foot, [x, y, z]));
     const rosettes = scrub.addLeafMass({
       centre: [x, y, z],
       radii: [size, size * 0.74, size],
@@ -313,7 +327,7 @@ export function scrubBush(random: Random, outlines: readonly SprigOutline[]): Pl
       outlines,
       ...NAUPAKA,
     });
-    growWoodUnder(scrub, rosettes, [x * SCRUB_FOOT_OUT, 0, z * SCRUB_FOOT_OUT], 1, SCRUB_WOOD);
+    growWoodUnder(scrub, rosettes, foot, 1, SCRUB_WOOD);
     everyRosette.push(...rosettes);
   }
   return { ...scrub.model(), sprigs: everyRosette };

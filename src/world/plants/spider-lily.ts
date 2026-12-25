@@ -74,10 +74,11 @@ const LILY = {
   // (of five even lengths, and then of eight, an arching leaf was "faceted", "strips with
   // visible polygon elbows"; of sixteen it was "one continuous curved strap" to a fresh judge
   // shown both, and cost a frame 67 thousand triangles in the clearing. Ten that shorten
-  // towards the tip turn less at the worst than sixteen even ones.)
-  pieces: [10, 3],
+  // towards the tip turn less at the worst than sixteen even ones. And of three even lengths further
+  // off, each leaf stood stiff to an elbow: an agave, that turned into a lily twelve metres from the eye.)
+  pieces: [10, 4],
   /**
-   * Near the eye a leaf's lengths shorten towards its tip, where it bends: the share of the way
+   * A leaf's lengths shorten towards its tip, where it bends: the share of the way
    * along that each ends at is raised to this, so that each turns about as far as the last
    * (one over `bendsLate`).
    */
@@ -603,6 +604,7 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
   addNeck(triangles, isNear ? neck.sides : 5);
   // Further off, every other leaf, half as wide again.
   const each = isNear ? 1 : 2;
+  const wider = isNear ? 1 : 1.5;
   const firstWay = random() * FULL_TURN;
   for (let leaf = 0; leaf < LILY.leaves; leaf++) {
     // (the same draws whether or not it is drawn, so that both shapes are the one plant)
@@ -618,13 +620,12 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
         springsFrom: mix(LILY.neck.height - 0.03, 0.05, leaf / (LILY.leaves - 1)),
         springsOut: LILY.neck.radius[1] * 0.8,
         pictureStretches: LILY.pictureStretches[isNear ? 0 : 1],
-        lengthsGather: isNear ? LILY.lengthsGather : 1,
       },
       way,
       leaf / (LILY.leaves - 1),
       leaf >= LILY.leaves - LILY.old,
       LILY.pieces[isNear ? 0 : 1],
-      isNear ? 1 : 1.5,
+      wider,
     );
   }
   const { dry } = LILY;
@@ -647,8 +648,8 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
       way,
       sheath / (dry.count - 1),
       true,
-      isNear ? 5 : 3,
-      1,
+      isNear ? 5 : 2,
+      wider,
     );
   }
   if (isInFlower) {

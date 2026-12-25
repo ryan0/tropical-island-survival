@@ -12,8 +12,6 @@ export const lowPlantsTileConfig = {
   size: 1024,
   /** Metres of ground one repeat covers (a dot is 2.9 mm). */
   span: 3,
-  /** The lowest-ranked plant's alpha; the highest-ranked plant's is 1. Where nothing grows it is 0. */
-  lowestRank: 0.02,
   /** How much each dot's shade strays at random, as a share: the grain of a leaf's surface. */
   grain: 0.05,
 

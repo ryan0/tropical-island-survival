@@ -1,16 +1,18 @@
 import { ShaderChunk } from 'three';
 
-// How every lit shader reads the sun's shadows: three.js 0.128's own lines, changed in four
+// How every lit shader reads the sun's shadows: three.js 0.128's own lines, changed in five
 // ways. Three are for the graphics driver of Ryan's phone, a Pixel 10, on which three.js's own
 // took no shadow at all and, once they did, lost the graphics context
-// (docs/DEVICE_NOTES.md, "Shadows on the Pixel 10", 27 to 30 November 2026). All four hold for
+// (docs/DEVICE_NOTES.md, "Shadows on the Pixel 10", 27 to 30 November 2026). All five hold for
 // one lamp that casts, which is what the island has (src/sky/lights.ts).
 
 /** The pieces of three.js's shaders that are changed. */
 export const SHADOW_READING_CHUNKS = [
   'shadowmap_pars_fragment',
+  'shadowmap_pars_vertex',
   'shadowmask_pars_fragment',
   'lights_fragment_begin',
+  'packing',
 ] as const;
 
 // 1. Smoother edges. three.js softens a shadow's edge by reading the shadows' picture 17 times
@@ -21,19 +23,19 @@ export const SHADOW_READING_CHUNKS = [
 // coloured on the island.
 /** The define a leaf's material has (leaf-light.ts). */
 export const SHADOW_ON_A_LEAF = 'SHADOW_ON_A_LEAF';
-// prettier-ignore
 const NINE_READS_OR_FOUR = [
   '#if defined( SHADOWMAP_TYPE_PCF )',
+  'vec2 smT = 1.0 / shadowMapSize; vec2 smP = shadowCoord.xy * shadowMapSize;',
   `#ifdef ${SHADOW_ON_A_LEAF}`,
-  'vec2 smT = 1.0 / shadowMapSize; vec2 smP = shadowCoord.xy * shadowMapSize - 0.5; vec2 smF = fract( smP ); vec2 smC = ( floor( smP ) + 0.5 ) * smT;',
-  'shadow = mix( mix( texture2DCompare( shadowMap, smC, shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, 0.0 ), shadowCoord.z ), smF.x ), mix( texture2DCompare( shadowMap, smC + vec2( 0.0, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + smT, shadowCoord.z ), smF.x ), smF.y );',
+  'smP -= 0.5; vec2 smF = fract( smP ); vec2 smC = ( floor( smP ) + 0.5 ) * smT;',
+  'shadow = mix( mix( litInOne( shadowMap, smC, shadowCoord.z, smHalf ), litInOne( shadowMap, smC + vec2( smT.x, 0.0 ), shadowCoord.z, smHalf ), smF.x ), mix( litInOne( shadowMap, smC + vec2( 0.0, smT.y ), shadowCoord.z, smHalf ), litInOne( shadowMap, smC + smT, shadowCoord.z, smHalf ), smF.x ), smF.y );',
   '#else',
-  'vec2 smT = 1.0 / shadowMapSize; vec2 smP = shadowCoord.xy * shadowMapSize; vec2 smF = fract( smP ); vec2 smC = ( floor( smP ) + 0.5 ) * smT;',
-  'vec3 smW = vec3( 1.0 - smF.x, 1.0, smF.x );',
-  'float smA = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, - smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( 0.0, - smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, - smT.y ), shadowCoord.z ) ) );',
-  'float smB = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, 0.0 ), shadowCoord.z ), texture2DCompare( shadowMap, smC, shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, 0.0 ), shadowCoord.z ) ) );',
-  'float smD = dot( smW, vec3( texture2DCompare( shadowMap, smC + vec2( - smT.x, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( 0.0, smT.y ), shadowCoord.z ), texture2DCompare( shadowMap, smC + vec2( smT.x, smT.y ), shadowCoord.z ) ) );',
-  'shadow = dot( vec3( 1.0 - smF.y, 1.0, smF.y ), vec3( smA, smB, smD ) ) * 0.25;',
+  'vec2 smF = fract( smP ); vec2 smC = ( floor( smP ) + 0.5 ) * smT;',
+  'vec2 smA = ( 1.0 - smF.x ) * litInBoth( shadowMap, smC - smT, smZ ) + litInBoth( shadowMap, smC + vec2( 0.0, - smT.y ), smZ ) + smF.x * litInBoth( shadowMap, smC + vec2( smT.x, - smT.y ), smZ );',
+  'vec2 smB = ( 1.0 - smF.x ) * litInBoth( shadowMap, smC + vec2( - smT.x, 0.0 ), smZ ) + litInBoth( shadowMap, smC, smZ ) + smF.x * litInBoth( shadowMap, smC + vec2( smT.x, 0.0 ), smZ );',
+  'vec2 smD = ( 1.0 - smF.x ) * litInBoth( shadowMap, smC + vec2( - smT.x, smT.y ), smZ ) + litInBoth( shadowMap, smC + vec2( 0.0, smT.y ), smZ ) + smF.x * litInBoth( shadowMap, smC + smT, smZ );',
+  'vec2 smLit = ( 1.0 - smF.y ) * smA + smB + smF.y * smD;',
+  'shadow = mix( smLit.x, smLit.y, smLean.w ) * 0.25;',
   '#endif',
   '',
 ].join('\n');
@@ -78,6 +80,53 @@ const TAKEN_OR_ONE =
 const LIT_AND_TAKEN_OR_ONE =
   /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap, [^;]*?\)) : 1\.0;/;
 
+// 5. Two drawings of the shadows in one picture (src/sky/creeping-shadows.ts): a depth is written in two of a
+// dot's four colours, 65 thousand steps over 450 m, and a reading gives the depths of both. Both hold the ground
+// at the same dots, and each thing the further off its place the higher it stands. So a dot has two depths of its
+// own to compare, one for each drawing, and is lit by the one as much as the shadows have not yet
+// gone over to the other. A leaf, which stands high, among others that would throw their
+// shadows on it if it were looked for a hand's breadth beside itself, is looked for where the one drawing
+// has it: which one, each hand's breadth of a crown decides at its own moment, and so its shadows change here and there all the while.
+const PACKED_IN_FOUR =
+  /vec4 packDepthToRGBA\( const in float v \) \{[\s\S]*?return r \* PackUpscale;\s*\}/;
+const PACKED_IN_TWO = [
+  'vec4 packDepthToRGBA( const in float v ) {',
+  ' float steps = floor( clamp( v, 0.0, 1.0 ) * 65535.0 + 0.5 );',
+  ' float high = floor( steps / 256.0 );',
+  ' vec2 packed = vec2( high, steps - 256.0 * high ) / 255.0;',
+  ' return packed.xyxy;',
+  '}',
+].join('\n');
+const READS_ONE_DEPTH = 'float texture2DCompare( sampler2D depths, vec2 uv, float compare ) {';
+const READS_TWO_DEPTHS = [
+  'const vec2 UNPACKED_FROM_TWO = vec2( 65280.0, 255.0 ) / 65535.0;',
+  'vec2 litInBoth( sampler2D depths, vec2 uv, vec2 compare ) {',
+  ' vec4 packed = texture2D( depths, uv );',
+  ' return step( compare, vec2( dot( packed.xy, UNPACKED_FROM_TWO ), dot( packed.zw, UNPACKED_FROM_TWO ) ) );',
+  '}',
+  'float litInOne( sampler2D depths, vec2 uv, float compare, vec4 unpackedFromHalf ) {',
+  ' return step( compare, dot( texture2D( depths, uv ), unpackedFromHalf ) );',
+  '}',
+  READS_ONE_DEPTH,
+].join('\n');
+const SIZE_IN_STRUCT = /struct DirectionalLightShadow \{[^}]*vec2 shadowMapSize;/;
+const LEAN_IN_STRUCT = '$& vec4 shadowLean; vec4 shadowLevel;';
+const BIASED = 'shadowCoord.z += shadowBias;';
+const LEANT_AND_BIASED = [
+  'vec4 smLean = directionalLightShadows[ 0 ].shadowLean;',
+  'float smHeight = dot( directionalLightShadows[ 0 ].shadowLevel, vec4( shadowCoord.xyz, 1.0 ) );',
+  BIASED,
+  `#ifdef ${SHADOW_ON_A_LEAF}`,
+  // (a hand's breadth is four of the picture's dots; the numbers spread the moments evenly, side by side)
+  'float smMoment = fract( dot( floor( shadowCoord.xy * shadowMapSize * 0.25 ), vec2( 0.7548777, 0.5698403 ) ) );',
+  'float smSecond = 1.0 - step( smLean.w, smMoment );',
+  'shadowCoord.xyz += smLean.xyz * ( smHeight * ( smSecond - smLean.w ) );',
+  'vec4 smHalf = vec4( UNPACKED_FROM_TWO * ( 1.0 - smSecond ), UNPACKED_FROM_TWO * smSecond );',
+  '#else',
+  'vec2 smZ = shadowCoord.z + smLean.z * smHeight * vec2( - smLean.w, 1.0 - smLean.w );',
+  '#endif',
+].join('\n');
+
 /** (nothing is left unchanged silently: a three.js whose text is not as expected stops here) */
 function change(piece: string, from: string | RegExp, to: string): string {
   const found = typeof from === 'string' ? piece.includes(from) : piece.search(from) >= 0;
@@ -102,7 +151,17 @@ export function readShadowsAsTheIslandDoes(): void {
   reading = change(reading, SEVENTEEN_READS, NINE_READS_OR_FOUR);
   reading = change(reading, INSIDE_BY_VECTORS, INSIDE_PLAINLY);
   reading = change(reading, A_LIST_OF_PICTURES, ONE_PICTURE);
+  reading = change(reading, READS_ONE_DEPTH, READS_TWO_DEPTHS);
+  reading = changeKeeping(reading, SIZE_IN_STRUCT, LEAN_IN_STRUCT);
+  reading = change(reading, BIASED, LEANT_AND_BIASED);
   ShaderChunk.shadowmap_pars_fragment = reading;
+  // (both of a shader's halves must say the same of what they are told)
+  ShaderChunk.shadowmap_pars_vertex = changeKeeping(
+    ShaderChunk.shadowmap_pars_vertex,
+    SIZE_IN_STRUCT,
+    LEAN_IN_STRUCT,
+  );
+  ShaderChunk.packing = change(ShaderChunk.packing, PACKED_IN_FOUR, PACKED_IN_TWO);
 
   ShaderChunk.shadowmask_pars_fragment = changeKeeping(
     change(ShaderChunk.shadowmask_pars_fragment, FROM_THE_LIST, BY_ITSELF),

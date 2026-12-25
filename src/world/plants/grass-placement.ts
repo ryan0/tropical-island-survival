@@ -150,7 +150,8 @@ function offerTurf(placer: TuftPlacer, spot: GroundSpot): void {
     addTuft(placer, 'seedHeads', spot, size, paleColour);
     return;
   }
-  addTuft(placer, 'turf', spot, turfSize, [red, green, blue]);
+  const { lighter } = turf;
+  addTuft(placer, 'turf', spot, turfSize, [red * lighter, green * lighter, blue * lighter]);
 }
 
 /** Grass grows at a point if the ground there suits one of the kinds and it is not full. */

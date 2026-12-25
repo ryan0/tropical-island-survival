@@ -187,6 +187,13 @@ being seen through. What they show:
   thinner, and does not end anywhere. Ours has the last two; close to, its ripples are still softer than theirs, and
   combed one way.
 
+- **A wind on the open sea, his four photographs** (25 December 2026; `water-weather/ryan-chop-against-the-sun`, `ryan-chop-in-an-estuary`,
+  `ryan-fair-wind-long-ripples`, `ryan-storm-peaked-waves`): "higher highs and lower lows, many smaller ripples chaotically coalescing into
+  larger chop". In a fair wind the face is smooth and heaves in long low ripples. As it rises the sea is peaks of every size, steep and dark
+  on the side away from the sky and bright on their backs, with streaks of foam between; in a storm they stand against the horizon and spill
+  white from their crests. The fine texture does not grow coarser: it is the waves that grow. (Ours has the peaks and the crests now; its
+  fronts are still less dark than theirs.)
+
 *Rejected:* a coral head showing through the water beside where it stands; the sky showing through clear water;
 a sheet of foam with pools of blue-grey in it, which reads as snow.
 
@@ -258,6 +265,16 @@ No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
 - A small bore crumbles over some seconds, from a line along its crest outwards, and tapers at its ends.
 - A wave's face is darker and bluer than its top, and its glow comes in patches. The ripples climb it slower and slower
   and go out with the lip; they never run over the top of a wave that is about to break.
+
+*And of the wave on the sand, its foam and the hour* (24 December 2026, evening; `DECISIONS.md`, 238 to 242):
+
+- A wave comes in to the beach green, with nothing white on it, until its own lip throws. *Rejected:* a patch of white on its face a second before.
+- The falling sheet of a small wave begins to whiten along a soft line. *Rejected:* threads each from a height of its own (fur), wide patches (a row of blots).
+- The froth on that lip lies on its edge. *Rejected:* round tufts (a string of pompoms), flat dashes under the edge.
+- The reef's dying wave stays one white bank until it is low. *Rejected:* torn like a shore wave (a pane of glass with holes), a row of pale pads at its foot.
+- A whitecap is a slim bright crest with a wide patch of fine net beside it and the blue in every mesh. *Rejected:* one solid white over both.
+- Foam is never lighter than the light it stands in: with the sun on the horizon it is darker than the sky.
+- From below, the surface's patches are long and liquid. *Rejected:* a torn hem of bright threads (too sharp), a sheet of plastic (too smooth).
 
 ### Waves from soft to heavy (photographs, 23 December 2026)
 

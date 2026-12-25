@@ -174,6 +174,11 @@ function createCaster(castBy: Drawing['castBy'], leaf: CanvasTexture, drawing: n
       new BoxGeometry(CASTER_ACROSS, 2, CASTER_ACROSS),
       ofItsOwn(new MeshLambertMaterial({ color: 0xc8a070 }), drawing),
     );
+    // (the island packs a depth its own way, so what casts a shadow has its own shader in each drawing too)
+    box.customDepthMaterial = ofItsOwn(
+      new MeshDepthMaterial({ depthPacking: RGBADepthPacking }),
+      drawing,
+    );
     box.position.y = CASTER_UP;
     box.castShadow = true;
     return box;
@@ -188,11 +193,10 @@ function createCaster(castBy: Drawing['castBy'], leaf: CanvasTexture, drawing: n
     1,
   );
   leaves.setMatrixAt(0, new Matrix4().makeTranslation(0, CASTER_UP, 0));
-  leaves.customDepthMaterial = new MeshDepthMaterial({
-    depthPacking: RGBADepthPacking,
-    map: leaf,
-    alphaTest: LEAF_CUTOFF,
-  });
+  leaves.customDepthMaterial = ofItsOwn(
+    new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: leaf, alphaTest: LEAF_CUTOFF }),
+    drawing,
+  );
   leaves.castShadow = true;
   return leaves;
 }
@@ -319,7 +323,10 @@ async function drawAll(
       `   ${shows ? 'shadow' : 'NO SHADOW'}: shade ${percent(shade)}, sun ${percent(sun)} (shade should come to ${percent(SKYLIGHT)})`,
     );
     if (drawing === AS_THEY_COME) {
-      lines.push(`   its ${describeShadowsPicture(readShadowsPicture(renderer, lamp))}`, '');
+      lines.push(
+        `   its ${describeShadowsPicture(readShadowsPicture(renderer, lamp, 'in four'))}`,
+        '',
+      );
     }
     // (a phone has not the room for so many such pictures at once)
     (lamp.shadow.map as WebGLRenderTarget | null)?.dispose();

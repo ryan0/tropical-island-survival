@@ -1,6 +1,8 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { leverOf, type Bough } from './boughs';
+import type { Join } from './wood-joins';
 import { addBladeCrown, type BladeCrown } from './blade-crowns';
 import type { AtlasRegion } from './leaf-atlas';
 import { addLeafMass, type LeafMass, type SprigPlace } from './leaf-masses';
@@ -24,10 +26,12 @@ const A_HOLLOW_IS_DARK = { by: 0.5, from: 0.1, fullAt: 0.4 };
 const A_ROOTS_BACK_IS_FLAT_FROM = 1.2;
 // (and it comes to that reach by degrees, over so much of it either side: clipped there, a
 // root's back ended at a hard shoulder, light above it and black below)
-const A_ROOTS_BACK_ROUNDS_OVER = 0.25;
+const A_ROOTS_BACK_ROUNDS_OVER = 0.5;
 // How far a rooted foot's corners are gathered towards each root's crest: at 0 they are
 // evenly spaced round it, at 1 they would all lie on the crests.
 const CORNERS_GATHER_AT_A_CREST = 0.6;
+/** So gathered where its roots stand out by this share of its thickness and more. */
+const CORNERS_GATHER_WHOLLY_AT = 0.5;
 // A root is darker the further it runs from its trunk, by up to this share of its light where
 // it stands out by `fullAt` of the stem's thickness: its skin is stained by the ground it
 // lies on, where the trunk's is clean. ("The feet carry the trunk's clean pale skin right to
@@ -110,6 +114,8 @@ export interface Stem {
   barkStart: number;
   /** How bright its bark is beside the plant's leaves, or its colour: 1 if left out. */
   shade?: Shade;
+  /** The same at its top, if it differs there: its colour goes from one to the other along it. */
+  shadeAtTop?: Shade;
   /**
    * Its side that faces this way (a direction, one long) is darker by this share, and the rest by
    * degrees round it. For wood under a roof of leaves: the light in there comes from no side, and
@@ -200,9 +206,13 @@ export interface Stem {
   };
   /** How light it is at each end beside its shade: a trunk is stained dark where it stands in the ground. As it is if left out. */
   lit?: { atFoot: number; atTop: number };
+  /** What its skin does where other wood goes through it (wood-joins.ts). */
+  join?: Join;
 }
 
 export interface PlantShape {
+  /** What is added from here on is part of a bough, and turns with it in the wind (boughs.ts); or, with null, of none. */
+  turnWith(bough: Bough | null): void;
   addDarkCore(core: DarkCore): void;
   /**
    * `placedBy` is a stream of random numbers of its own for the mass's sprigs, in place of the
@@ -354,6 +364,7 @@ function addStem(
 ): void {
   const { from, to, fromRadius: r0, toRadius: r1, barkStart: v, shade = 1, sides = 5 } = stem;
   const span = stem.barkSpan ?? 0.3;
+  const shadeAtTop = stem.shadeAtTop ?? shade;
   const turn = FULL_TURN / sides;
   const { flutes } = stem;
   // (a ridge's crest lies on a corner: between two, it was cut flat)
@@ -366,24 +377,24 @@ function addStem(
   const ridges = flutes?.count ?? 1;
   const gathered =
     flutes?.narrows !== undefined && sides % ridges === 0 ? CORNERS_GATHER_AT_A_CREST : 0;
-  const roundAt = (corner: number): number =>
-    corner * turn - (gathered / ridges) * Math.sin(ridges * corner * turn + firstCrest);
+  // (and none where no root stands out, so that the round stem above may have fewer corners)
+  const roundAt = (corner: number, by: number): number =>
+    corner * turn -
+    ((gathered * Math.min(1, by / CORNERS_GATHER_WHOLLY_AT)) / ridges) *
+      Math.sin(ridges * corner * turn + firstCrest);
   for (let side = 0; side < sides; side++) {
     // (the next side's first angle worked out the same way, to the last bit: worked out as this
     // side's plus a turn, the two differed by a hair and the sky sparkled through the join)
-    const a0 = roundAt(side);
-    const a1 = roundAt(side + 1);
-    const c0 = Math.cos(a0);
-    const s0 = Math.sin(a0);
-    const c1 = Math.cos(a1);
-    const s1 = Math.sin(a1);
+    const footBy = flutes?.atFoot ?? 0;
+    const topBy = flutes?.atTop ?? 0;
+    const foot = { a0: roundAt(side, footBy), a1: roundAt(side + 1, footBy) };
+    const top = { a0: roundAt(side, topBy), a1: roundAt(side + 1, topBy) };
     const { barkRound, runs } = stem;
     const u0 = barkRound === undefined ? 0.1 : (side / sides) * barkRound;
     const u1 = barkRound === undefined ? 0.2 : ((side + 1) / sides) * barkRound;
     const corner = (
       [x, y, z]: Triple,
-      cos: number,
-      sin: number,
+      angle: number,
       radius: number,
       ringRuns: Triple | undefined,
       ringAcross: Triple | undefined,
@@ -393,7 +404,10 @@ function addStem(
       turnedBy: number,
       tiltedBy: number,
       litAs = ringRuns,
+      barkShade = shade,
     ): Corner => {
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
       const { out } = ringPoint(cos, sin, radius, ringRuns, ringAcross);
       // (it faces straight out of a round stem; on a ridge's flank, as the flank does)
       const turned = lengthOfSides(1, turnedBy);
@@ -407,13 +421,17 @@ function addStem(
       // (and along a ridged stem, as its skin slopes: a root's back faces the sky. Facing
       // square to the stem everywhere, a root lying on the ground was lit along its top as a
       // wall is, and its flank went black at a line: "a bit of a seam", Ryan, 8 December 2026.)
-      const faces: Triple =
+      const itsOwn: Triple =
         tiltedBy === 0 || litAs === undefined ? square : facing(square, turned, litAs, tiltedBy);
-      const { darkTowards } = stem;
+      const place: Triple = [x + out[0], y + out[1], z + out[2]];
+      const { darkTowards, join } = stem;
+      const joined = join?.(place, itsOwn, radius, [u, along]);
+      const faces = joined?.faces ?? itsOwn;
+      const itsLight = lit * (joined?.lit ?? 1);
       const all =
         darkTowards === undefined
-          ? lit
-          : lit *
+          ? itsLight
+          : itsLight *
             (1 -
               darkTowards.by *
                 (0.5 +
@@ -423,16 +441,17 @@ function addStem(
                       faces[2] * darkTowards.way[2])));
       // (a trunk's foot is darkened by earth, which is brown: darkened as grey is, a pale root
       // took the blue of the sky over it and was a root of cement under a trunk of wood)
-      const its: Triple = typeof shade === 'number' ? [shade, shade, shade] : [...shade];
+      const its: Triple =
+        typeof barkShade === 'number' ? [barkShade, barkShade, barkShade] : [...barkShade];
       const shaded: Shade =
         all === 1
-          ? shade
+          ? barkShade
           : flutes !== undefined
             ? [its[0] * all ** EARTHS.red, its[1] * all, its[2] * all ** EARTHS.blue]
-            : typeof shade === 'number'
-              ? shade * all
-              : [shade[0] * all, shade[1] * all, shade[2] * all];
-      return [x + out[0], y + out[1], z + out[2], u, along, ...faces, shaded];
+            : typeof barkShade === 'number'
+              ? barkShade * all
+              : [barkShade[0] * all, barkShade[1] * all, barkShade[2] * all];
+      return [...(joined?.at ?? place), ...(joined?.bark ?? [u, along]), ...faces, shaded];
     };
     // A number from 0 to 1 that is the ridge's own at an angle round the stem, one for each
     // `salt`: a ridge differs from the next in its reach and in the way it wanders.
@@ -503,8 +522,6 @@ function addStem(
           darkened *
             A_ROOT_IS_STAINED.by *
             Math.min(1, (by * ridgedAt(angle, by)) / A_ROOT_IS_STAINED.fullAt));
-    const footBy = flutes?.atFoot ?? 0;
-    const topBy = flutes?.atTop ?? 0;
     // How fast a ridged stem thins along its length at an angle round it, at its foot and at
     // its top: by the rings either side where the run gives them, so that two lengths of a
     // run face alike where they meet.
@@ -527,64 +544,63 @@ function addStem(
     };
     const foot0 = corner(
       from,
-      c0,
-      s0,
-      r0 * fluted(a0, footBy),
+      foot.a0,
+      r0 * fluted(foot.a0, footBy),
       runs?.atFoot,
       runs?.across?.atFoot,
       u0,
       v,
-      (stem.lit?.atFoot ?? 1) * inAHollow(a0, footBy),
-      flankAt(a0, footBy),
-      thinsAtFoot(a0),
+      (stem.lit?.atFoot ?? 1) * inAHollow(foot.a0, footBy),
+      flankAt(foot.a0, footBy),
+      thinsAtFoot(foot.a0),
       runs?.litAs?.atFoot,
     );
     const foot1 = corner(
       from,
-      c1,
-      s1,
-      r0 * fluted(a1, footBy),
+      foot.a1,
+      r0 * fluted(foot.a1, footBy),
       runs?.atFoot,
       runs?.across?.atFoot,
       u1,
       v,
-      (stem.lit?.atFoot ?? 1) * inAHollow(a1, footBy),
-      flankAt(a1, footBy),
-      thinsAtFoot(a1),
+      (stem.lit?.atFoot ?? 1) * inAHollow(foot.a1, footBy),
+      flankAt(foot.a1, footBy),
+      thinsAtFoot(foot.a1),
       runs?.litAs?.atFoot,
     );
     const top1 = corner(
       to,
-      c1,
-      s1,
-      r1 * fluted(a1, topBy),
+      top.a1,
+      r1 * fluted(top.a1, topBy),
       runs?.atTop,
       runs?.across?.atTop,
       u1,
       v + span,
-      (stem.lit?.atTop ?? 1) * inAHollow(a1, topBy),
-      flankAt(a1, topBy),
-      thinsAtTop(a1),
+      (stem.lit?.atTop ?? 1) * inAHollow(top.a1, topBy),
+      flankAt(top.a1, topBy),
+      thinsAtTop(top.a1),
       runs?.litAs?.atTop,
+      shadeAtTop,
     );
     const top0 = corner(
       to,
-      c0,
-      s0,
-      r1 * fluted(a0, topBy),
+      top.a0,
+      r1 * fluted(top.a0, topBy),
       runs?.atTop,
       runs?.across?.atTop,
       u0,
       v + span,
-      (stem.lit?.atTop ?? 1) * inAHollow(a0, topBy),
-      flankAt(a0, topBy),
-      thinsAtTop(a0),
+      (stem.lit?.atTop ?? 1) * inAHollow(top.a0, topBy),
+      flankAt(top.a0, topBy),
+      thinsAtTop(top.a0),
       runs?.litAs?.atTop,
+      shadeAtTop,
     );
     if (stem.opensFrom !== undefined) {
       const gone: Shut = [...stem.opensFrom, 0, 1, 0];
       closeUp?.addOpening(foot0, top1, foot1, region, gone, gone, gone);
-      closeUp?.addOpening(foot0, top0, top1, region, gone, gone, gone);
+      // (one that ends in a point has no second triangle to a side)
+      if (r1 > 0) closeUp?.addOpening(foot0, top0, top1, region, gone, gone, gone);
       continue;
     }
     const levels =
@@ -621,12 +637,28 @@ export function createPlantShape(
     closeUp: hasCloseUp ? createTriangles() : null,
   };
   const inAtlas = (region: AtlasRegion) => (inLeafAtlas ? region : undefined);
+  let itsBough: Bough | null = null;
 
   return {
+    turnWith: (bough) => {
+      // (nothing is seen to move from as far off as the furthest shape is for)
+      for (const level of [levels.full, levels.simpler, levels.closeUp]) level?.turnWith(bough);
+      itsBough = bough;
+    },
     addDarkCore: (core) => {
       addDarkCore(levels, core, inAtlas('core'));
     },
-    addLeafMass: (mass, placedBy = random) => addLeafMass(levels, placedBy, mass, inAtlas('leaf')),
+    addLeafMass: (mass, placedBy = random) => {
+      const places = addLeafMass(levels, placedBy, mass, inAtlas('leaf'));
+      const bough = itsBough;
+      if (bough === null) return places;
+      const { way, quick } = bough;
+      const runs: Triple = [way[0] * quick, way[1] * quick, way[2] * quick];
+      return places.map((place) => ({
+        ...place,
+        swings: { runs, lever: leverOf(bough, ...place.centre) },
+      }));
+    },
     addStem: (stem) => {
       addStem(levels, stem, inAtlas('bark'));
     },

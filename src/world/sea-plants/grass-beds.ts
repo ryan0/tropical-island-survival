@@ -17,6 +17,8 @@ export interface GrassBeds {
   side: number;
   /** How thick a bed is at a place, 0 to 1, as the reef's map has it. */
   thickness: (x: number, z: number) => number;
+  /** Whether the grass could stand at a place, bed or none, 0 to 1: on sand, at its depth, and clear of the corals. */
+  roomFor: (x: number, z: number) => number;
   /**
    * How thickly leaves stand there, 0 to 1: as the ground is drawn, which parts a bed into clumps and hollows. Where it
    * cannot be over `least` it is 0, and not worked out.
@@ -71,7 +73,10 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
 
   function thickness(x: number, z: number): number {
     const grows = pattern(x, z);
-    if (grows === 0) return 0;
+    return grows === 0 ? 0 : grows * roomFor(x, z);
+  }
+
+  function roomFor(x: number, z: number): number {
     const floor = groundHeight(x, z);
     const inDepth =
       smoothstep(deepest, deepest + DEPTH_EDGE, floor) *
@@ -87,7 +92,7 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
         clear = Math.min(clear, smoothstep(clearOfHeads, clearOfHeads + 0.3, out));
       }
     }
-    return grows * inDepth * (1 - onRock) * clear;
+    return inDepth * (1 - onRock) * clear;
   }
 
   // (terrain-colour.glsl's lines for turtle grass, but for the finest fray of its edge)
@@ -99,9 +104,12 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
     if (smoothstep(0.05, 0.4, 0.9 + parted) <= least) return 0;
     const strayX = 4 * stretches + 1.6 * clumps;
     const strayZ = 4 * (noise(z * 0.37 + 52, x * 0.37 + 52) - 0.5) + 1.6 * tufts;
-    const bedHere = thickness(x + strayX, z + strayZ);
-    if (bedHere === 0 || heads.some((head) => isByHead(head, x, z))) return 0;
-    return smoothstep(0.05, 0.4, 0.9 * bedHere + parted);
+    // (what the bed's pattern alone rules out, before what costs more to ask)
+    const grows = pattern(x + strayX, z + strayZ);
+    if (grows === 0 || smoothstep(0.05, 0.4, 0.9 * grows + parted) <= least) return 0;
+    if (heads.some((head) => isByHead(head, x, z))) return 0;
+    const bedHere = grows * roomFor(x + strayX, z + strayZ);
+    return bedHere === 0 ? 0 : smoothstep(0.05, 0.4, 0.9 * bedHere + parted);
   }
 
   const squares: Point[] = [];
@@ -119,5 +127,5 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
       if (hasAny) squares.push({ x, z });
     }
   }
-  return { squares, side, thickness, leaves };
+  return { squares, side, thickness, roomFor, leaves };
 }

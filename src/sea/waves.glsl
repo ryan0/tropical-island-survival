@@ -27,6 +27,7 @@
 //   WAVE_MESH_FADES_FROM, WAVE_MESH_ENDS   defines: where the wave mesh ends, in metres along the reef, and where
 //                 the swell begins to fade towards that
 //   SWELLS        a define: one SWELL(...) for each swell, with its numbers (water-materials.ts)
+//   CHOP_...      defines: the trains of the wind's chop, four numbers in each (chop.ts)
 //   shoreH, islandR and openSea, from island-shape/shore.glsl (included here)
 // Gives the includer waveF.
 //
@@ -233,7 +234,8 @@ vec4 waveOfTrain(
   float shoreBrokeAgo = crestSinceBreaking(
     sinceShoreBreaking(shoreBreakingDepth(shoreBreaker), depthAtBeach, speed), sinceCrest) - shoreBreaksLate(th, floor(turns), canPlunge);
   float shoreStage = shoreStageOf(shoreBrokeAgo, lipFallSeconds(shoreBreaker));
-  float whiteWater = max(whiteWaterAt(broken, runsInHigh * gate, min(depthForWhite, depthAtBeach)),
+  float whiteWater = max(
+    whiteWaterAt(broken, runsInHigh * gate, min(depthForWhite, depthAtBeach)) * reefsWhiteLeft(shoreStage, canPlunge),
     broken * shoreWaveIsWhite(shoreStage, canPlunge));
 
   // The same for the swell's usual wave, by its breaking at this very point: it changes evenly from wave to wave.
@@ -295,7 +297,10 @@ vec4 waveOfTrain(
     * (1.0 - smoothstep(BORE_TOLD_WITHIN.x, BORE_TOLD_WITHIN.y, abs(fromCrest)));
   // (Not over deep water. A wave that broke at the corner of a reef is let down over the passage beside it, and its white,
   // the shade before that and its likeness in the water went on without it: a white tape on the blue.)
-  float turnedWhite = smoothstep(TURNS_WHITE_IN.x, TURNS_WHITE_IN.y, crestStage) * shallowEnough;
+  // (Nor once its white has died down to plain swell, over the flat: the shade ran on before it there, a thin dark line on
+  // pale sand.)
+  float turnedWhite = smoothstep(TURNS_WHITE_IN.x, TURNS_WHITE_IN.y, crestStage) * shallowEnough
+    * (1.0 - broken + whiteWater);
   vec4 theSurface = vec4(surface, withTurned(shareWithMetres(foam, height, NO_WAVE_SO_HIGH), turnedWhite, NO_WAVE_SO_HIGH), stands,
     shareWithMetres(whiteAsBore, fromCrest + 0.5 * ROUND_THE_CREST, ROUND_THE_CREST));
   vec4 theBreaking = vec4(crestStage, isShaped, height, heaviness);
@@ -306,13 +311,16 @@ vec4 waveOfTrain(
 }
 
 // How much of the swell reaches a spot: it dies away over the last of the wave mesh, far out at sea
-// (WAVE_MESH_FADES_FROM to WAVE_MESH_ENDS along the reef); it is strongest on the south side, which it comes from;
-// none of it enters the inlet through the sandbar; and uDebugMode 1 switches it off.
+// (WAVE_MESH_FADES_FROM to WAVE_MESH_ENDS along the reef); none of it enters the inlet through the sandbar; and
+// uDebugMode 1 switches it off. (How much of each swell comes round to this side of the atoll is swellComesRound's.)
 float swellReaching(float th, float offBeach) {
   float towardsMeshEdge = 1.0 - smoothstep(WAVE_MESH_FADES_FROM, WAVE_MESH_ENDS, alongReef(offBeach, th));
-  float southern = 0.68 + 0.32 * smoothstep(-0.4, 0.8, sin(th));
   float switchedOn = abs(uDebugMode - 1.0) < 0.5 ? 0.0 : 1.0;
-  return towardsMeshEdge * southern * openSeaAt(th, offBeach) * switchedOn;
+  return towardsMeshEdge * openSeaAt(th, offBeach) * switchedOn;
+}
+// And how much of a swell that travels `towards` comes round to the side of the atoll in this direction.
+float swellComesRound(float th, vec2 towards) {
+  return comesRoundTo(-dot(vec2(cos(th), sin(th)), towards));
 }
 
 // The depth that white water feels at p, where the sea floor lies `depth` deep (wave-shape.glsl).
@@ -327,14 +335,6 @@ vec4 siteAt(float depth, float shoreHeight, float offBeach) {
   return vec4(swellSpeed(depth), clamp(-shoreHeight, 0.12, 6.0), smoothstep(-1.5, 0.3, offBeach),
     smoothstep(-0.4, 0.9, offBeach));
 }
-
-// One swell's part in the sea surface: its size here, the wave itself (kept in the variable NAME), and how far its
-// swash runs up the beach. SWELLS, a define written by water-materials.ts from the sea's config, is one of these for
-// each swell. DELAY is the channel of the floor picture that holds the swell's delay (x or y), and of
-// uSwellStrengths that says how big it is now; TOWARDS the way it travels. A crest is where the clock and the swell's
-// arrival agree: there `turns` is a whole number and a half. The run-up goes by the swell's arrival at the waterline.
-// It is made of waveByShore's local names, so it belongs inside that and nowhere else.
-#define SWELL(NAME, DELAY, TOWARDS, PERIOD, SIZE, VARIETY, CAN_PLUNGE, RUN_UP) fullSize = SIZE * uSwellStrengths.DELAY * swellStrength * alongShoreSwing(th, t, VARIETY); turns = (t - dot(p, TOWARDS) / OPEN_SEA_SPEED - seaFloor.DELAY) / PERIOD + 0.5; vec4 NAME = waveOfTrain(turns, fullSize, PERIOD, VARIETY, CAN_PLUNGE, seaFloor.w, th, depth, depthForWhite, sinceCrossings, site, THE_SURFACE); runUp = max(runUp, runUpOf(RUN_UP * fullSize, th, (t - dot(waterline, TOWARDS) / OPEN_SEA_SPEED - delaysAtWaterline.DELAY) / PERIOD, PERIOD, VARIETY));
 
 // The swash lifts the water off the beach by this share of its own height, within so many metres of the sand.
 const float SWASH_LIFTS = 0.2;
@@ -363,24 +363,45 @@ vec4 waterlineAt(float th) {
   return vec4(waterline, texture2D(uSeaFloor, waterline / SEA_PICTURE_SPAN + 0.5).xy);
 }
 
-// The whole sea surface at p (x, z) at time t: (height above still water; ofBothWaves; the main swell's bore; the other
+// The swash in the direction th, where so much of the swells reaches: (how high a sheet is running up the beach; how high
+// the sea's edge stands under it), in metres above the still sea.
+#define SWELL(NAME, DELAY, TOWARDS, PERIOD, SIZE, VARIETY, CAN_PLUNGE, RUN_UP) fullReach = RUN_UP * SIZE * uSwellStrengths.DELAY * swellStrength * swellComesRound(th, TOWARDS) * alongShoreSwing(th, t, VARIETY); turns = (t - dot(waterline.xy, TOWARDS) / OPEN_SEA_SPEED - delays.DELAY) / PERIOD; runUp = max(runUp, runUpOf(fullReach, th, turns, PERIOD, VARIETY)); edge += edgeBetweenSheets(fullReach, turns, PERIOD, VARIETY);
+vec2 swashIn(float th, float t, float swellStrength) {
+  vec4 waterline = waterlineAt(th);
+  vec2 delays = waterline.zw;
+  float runUp = 0.0;
+  float edge = 0.0;
+  float fullReach;
+  float turns;
+  SWELLS
+  return vec2(runUp, edge);
+}
+#undef SWELL
+
+// One swell's part in the sea surface: its size here, and the wave itself (kept in the variable NAME).
+// SWELLS, a define written by water-materials.ts from the sea's config, is one of these for each swell. DELAY is the
+// channel of the floor picture that holds the swell's delay (x or y), and of uSwellStrengths that says how big it is
+// now; TOWARDS the way it travels. A crest is where the clock and the swell's arrival agree: there `turns` is a whole
+// number and a half.
+// It is made of waveByShore's local names, so it belongs inside that and nowhere else. (The swash asks the swells for
+// something else, and has a SWELL of its own above.)
+#define SWELL(NAME, DELAY, TOWARDS, PERIOD, SIZE, VARIETY, CAN_PLUNGE, RUN_UP) fullSize = SIZE * uSwellStrengths.DELAY * swellStrength * swellComesRound(th, TOWARDS) * alongShoreSwing(th, t, VARIETY); turns = (t - dot(p, TOWARDS) / OPEN_SEA_SPEED - seaFloor.DELAY) / PERIOD + 0.5; vec4 NAME = waveOfTrain(turns, fullSize, PERIOD, VARIETY, CAN_PLUNGE, seaFloor.w, th, depth, depthForWhite, sinceCrossings, site, THE_SURFACE);
+
+// The swells' surface at p (x, z) at time t: (height above still water; ofBothWaves; the main swell's bore; the other
 // swell's bore).
-// It takes the shore from shoreRoundAbout and waterlineAt: whoever asks at places a hand apart, for the surface's slope,
-// works those out once. waveF, below, asks at one place.
-vec4 waveByShore(vec2 p, float t, float th, vec4 shore, vec4 atWaterline) {
+// It takes the shore from shoreRoundAbout and the swash from swashIn: whoever asks at places a hand apart, for the
+// surface's slope, works those out once. The wind's chop comes on top of it: chopAt.
+vec4 waveByShore(vec2 p, float t, float th, vec4 shore, vec2 swash) {
   float ground = shore.x;
   float offBeach = shore.y;
   float swellStrength = shore.z;
   float depthForWhite = shore.w;
-  vec2 waterline = atWaterline.xy;
-  vec2 delaysAtWaterline = atWaterline.zw;
   vec4 seaFloor = texture2D(uSeaFloor, p / SEA_PICTURE_SPAN + 0.5);
   vec4 sinceCrossings = texture2D(uBreakTimes, p / SEA_PICTURE_SPAN + 0.5);
   float depth = seaFloor.z;
   vec4 site = siteAt(depth, ground, offBeach);
 
-  // The swells: SWELLS sets swell0 and swell1, and finds the higher run-up of the two.
-  float runUp = 0.0;
+  // The swells: SWELLS sets swell0 and swell1.
   float fullSize;
   float turns;
   SWELLS
@@ -390,11 +411,64 @@ vec4 waveByShore(vec2 p, float t, float th, vec4 shore, vec4 atWaterline) {
 
   // The swash lifts the water near the beach. (The sheet it sends up the sand is the sand's own shader's to draw,
   // src/world/swash-on-sand.glsl: thinner than a hand, it cannot be a mesh over ground drawn as triangles.)
-  height += SWASH_LIFTS * runUp * (1.0 - smoothstep(0.0, SWASH_LIFTS_WITHIN, offBeach));
+  height += (SWASH_LIFTS * swash.x + swash.y) * (1.0 - smoothstep(0.0, SWASH_LIFTS_WITHIN, offBeach));
   vec2 heights = vec2(metresIn(swell0.y, NO_WAVE_SO_HIGH), metresIn(swell1.y, NO_WAVE_SO_HIGH)) / NO_WAVE_SO_HIGH;
   return vec4(height, ofBothWaves(heights, turnedIn(swell0.y, NO_WAVE_SO_HIGH), foam), swell0.w, swell1.w);
 }
+// The swells alone, at one place.
+vec4 swellsF(vec2 p, float t) {
+  float th = atan(p.y, p.x);
+  vec4 shore = shoreRoundAbout(p, th);
+  return waveByShore(p, t, th, shore, swashIn(th, t, shore.z));
+}
+
+// ---- The chop ----
+
+// The waves the wind raises here, too short for the swells' model and too long for the ripples' picture: eight trains of
+// them, each of its own length and going its own way about the wind's (seaConfig.chop), that run through each other. Where
+// their crests meet they heap up, where their troughs do there is a hole, and no two places are alike. How high each stands
+// now, in metres above and below the still sea, goes by the wind (chop.ts): the four long ones, and the four short.
+uniform vec4 uChopLong;
+uniform vec4 uChopShort;
+
+// (its height; how it rises to the metre along x, and along z), of trains that stand so high
+vec3 chopOf(vec2 p, float t, vec4 longOnes, vec4 shortOnes) {
+  vec2 bent = p + CHOP_BENT_BY * sin(p.yx * CHOP_BENDS + CHOP_BENDS_FROM);
+  vec4 onLong = bent.x * CHOP_LONG_X + bent.y * CHOP_LONG_Z - t * CHOP_LONG_PACE;
+  vec4 onShort = bent.x * CHOP_SHORT_X + bent.y * CHOP_SHORT_Z - t * CHOP_SHORT_PACE;
+  vec4 longCos = cos(onLong);
+  vec4 shortCos = cos(onShort);
+  vec4 longFalls = longOnes * sin(onLong) * (1.0 + 4.0 * CHOP_PEAKED * longCos);
+  vec4 shortFalls = shortOnes * sin(onShort) * (1.0 + 4.0 * CHOP_PEAKED * shortCos);
+  float height = dot(longOnes, longCos + CHOP_PEAKED * (2.0 * longCos * longCos - 1.0))
+    + dot(shortOnes, shortCos + CHOP_PEAKED * (2.0 * shortCos * shortCos - 1.0));
+  return vec3(height, -dot(longFalls, CHOP_LONG_X) - dot(shortFalls, CHOP_SHORT_X),
+    -dot(longFalls, CHOP_LONG_Z) - dot(shortFalls, CHOP_SHORT_Z));
+}
+
+// The chop at p at time t. shore: shoreRoundAbout's. away: how far from the eye, in metres: a mesh is the coarser the
+// further off it is, and each train is let go before the corners are too far apart to show it.
+vec3 chopAt(vec2 p, float t, float th, vec4 shore, float away) {
+  float depth = texture2D(uSeaFloor, p / SEA_PICTURE_SPAN + 0.5).z;
+  float switchedOn = abs(uDebugMode - 1.0) < 0.5 ? 0.0 : 1.0;
+  float open = chopIsOpen(alongReef(shore.y, th));
+  vec4 longOnes = uChopLong * mix(CHOP_LONG_SHELTERED, vec4(1.0), open)
+    * (1.0 - smoothstep(0.6 * CHOP_LONG_SHOWN_WITHIN, CHOP_LONG_SHOWN_WITHIN, vec4(away)));
+  vec4 shortOnes = uChopShort * mix(CHOP_SHORT_SHELTERED, vec4(1.0), open)
+    * (1.0 - smoothstep(0.6 * CHOP_SHORT_SHOWN_WITHIN, CHOP_SHORT_SHOWN_WITHIN, vec4(away)));
+  return chopStandsAt(depth, shore.y) * switchedOn * chopOf(p, t, longOnes, shortOnes);
+}
+
+// How much of it lies on a breaking wave, `ahead` metres before its crest, that stands so far up as a breaker: its face is
+// drawn up smooth out of the sea.
+const float CHOP_LESS_ON_BREAKER = 0.6;
+const float BREAKER_REACHES = 8.0;
+float chopOnBreaker(float ahead, float stoodUp) {
+  return 1.0 - CHOP_LESS_ON_BREAKER * stoodUp * exp(-ahead * ahead / (BREAKER_REACHES * BREAKER_REACHES));
+}
+
+// The whole of the sea's surface at one place, as the program has it (wave-model.ts).
 vec4 waveF(vec2 p, float t) {
   float th = atan(p.y, p.x);
-  return waveByShore(p, t, th, shoreRoundAbout(p, th), waterlineAt(th));
+  return swellsF(p, t) + vec4(chopAt(p, t, th, shoreRoundAbout(p, th), 0.0).x, 0.0, 0.0, 0.0);
 }

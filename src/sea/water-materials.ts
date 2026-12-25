@@ -43,6 +43,8 @@ export interface WaterMaterialsDependencies {
   cloudShadeSpan: number;
   /** The way the wind blows, level and of unit length (x, z). */
   windDirection: readonly [number, number];
+  /** The trains of the wind's chop (chop.ts). */
+  chopDefines: Readonly<Record<string, string>>;
   /** Metres a second a swell makes in the open sea (sea-floor-pictures.ts). */
   openSeaSpeed: number;
   /**
@@ -136,6 +138,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   const [mainSwell] = seaConfig.swells;
   const { reef: crestsOnReef, shore: crestsOnShore } = seaConfig.crestPicture.breaks;
   const waveDefines = {
+    ...dependencies.chopDefines,
     SWELLS: swellsDefine(),
     MAIN_SWELL_TOWARDS: glslVec2(...mainSwell.towards),
     MAIN_SWELL_PERIOD: glslFloat(mainSwell.period),
@@ -297,7 +300,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
         fog: false,
         side: DoubleSide,
         polygonOffset: isDrawnTowardsEye,
-        polygonOffsetFactor: -1,
+        // (Where waves stand, by so much and no more. By its slope as well, the back of a wave seen edge on, which is all slope,
+        // came before the white water in front of it: a ruled line, one dot high, along every crest.)
+        polygonOffsetFactor: isWaveMesh || isBreaker ? 0 : -1,
         polygonOffsetUnits: -4,
         vertexShader: isBreaker ? breakerVertexShader : isBand ? bandVertexShader : vertexShader,
         fragmentShader,

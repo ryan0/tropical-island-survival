@@ -125,6 +125,15 @@ float shoreWaveIsWhite(float shoreStage, float canPlunge) {
   return canPlunge > 0.5 ? smoothstep(0.8, 1.7, shoreStage) : smoothstep(0.0, SHORE_WINDSWELL_WHITENS_IN, shoreStage);
 }
 
+// How much of the reef's white is left on a wave as the beach nears, by the stage of its breaking there: one that will throw
+// a lip there has none of it, and whitens by that breaking alone. (A wave about to break always stands high for its water,
+// which is what the reef's white is told by: it whitened a second early, went green as it stood up, and then broke.)
+const float REEFS_WHITE_GOES_FROM = -1.8;
+const float REEFS_WHITE_IS_GONE = -0.8;
+float reefsWhiteLeft(float shoreStage, float canPlunge) {
+  return 1.0 - canPlunge * smoothstep(REEFS_WHITE_GOES_FROM, REEFS_WHITE_IS_GONE, shoreStage);
+}
+
 // White water tumbles on for a while where the water deepens: it loses its height slowly. So of the depth it feels
 // this share is that of the water so many metres further out, where the wave has just been, if that was shallower.
 // (Without it a wall of white water was gone within a stride or two behind the reef's crest.)

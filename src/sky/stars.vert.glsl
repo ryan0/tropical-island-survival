@@ -50,11 +50,13 @@ void main() {
   faintestSeen -= LOST_AT_HORIZON * lowDown * lowDown;
   float seen = smoothstep(faintestSeen, faintestSeen - FADES_OVER, aMagnitude);
 
-  // What the clouds leave of the sky behind them, as the dome works it out (sky.frag.glsl).
+  // What the clouds leave of the stars behind them. (Not the share of the sky the dome shows there, sky.frag.glsl:
+  // a cloud lost in haze takes the sky's colour, and hides a star all the same. By that share stars shone through a
+  // whole cover of cloud.)
   vec4 fromPictureA = lookUpSkyPicture(uSkyPictureFrom, direction, uSkyPictureDrift.xy);
   vec4 fromPictureB = lookUpSkyPicture(uSkyPictureTo, direction, uSkyPictureDrift.zw);
   vec4 clouds = mix(fromPictureA, fromPictureB, uSkyPictureBlend);
-  float clearOfCloud = clamp(1.0 - clouds.a + clouds.b, 0.0, 1.0);
+  float clearOfCloud = 1.0 - clouds.a;
 
   // Twinkling: two swings at paces of the star's own, beating; stronger through the air low down.
   float ownPace = 0.7 + 0.6 * fract(aSeed * 7.31);

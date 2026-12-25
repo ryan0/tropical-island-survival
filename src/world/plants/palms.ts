@@ -16,7 +16,7 @@ import {
   type BufferGeometry,
   type IUniform,
 } from 'three';
-import { FULL_TURN, lengthOfSides, mix } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
 import type { IsletZones } from '../islet-zones';
@@ -28,7 +28,7 @@ import type { Crown } from '../tree-cover-map';
 import type { SeaReach } from '../../sea/sea-reach';
 import { barkLaidWithoutRepeating, meanBrightness } from './bark-laying';
 import { wearingRootStubs } from './root-stubs';
-import { inShadeOfLeaves, lightLeavesFromBothSides } from './leaf-light';
+import { inShadeOfLeaves, lightLeavesFromBothSides, skyOnItsLeaves } from './leaf-light';
 import {
   DRAWN_BY_THE_PAINTED_BARK,
   FROND_CUTOFF,
@@ -36,17 +36,25 @@ import {
   paintFrondPicture,
 } from './palm-pictures';
 import { tonedPicture, type PlantPhotographs } from './photographs';
+import {
+  frondBlown,
+  ribInTheWind,
+  trunksOfTheirOwn,
+  trunksShadowMaterial,
+} from './palms-in-the-wind';
 import { createFrondShape, createTrunkShape } from './palm-shapes';
 import {
   palmsConfig,
   TRUNK_KINDS,
+  type CrownForm,
   type KindChance,
   type PalmGroups,
   type Spread,
   type TrunkConfig,
   type TrunkKind,
 } from './palms-config';
-import { smoothEdged } from './smooth-edges';
+import { EDGE_OF, smoothEdged } from './smooth-edges';
+import { blownBy } from './wind-in-plants';
 
 // Coconut palms: four shapes of trunk (ordinary, tall and slender, leaning out over the beach,
 // young and short), each palm with its own size and lean, and a crown of feathery fronds that
@@ -89,6 +97,8 @@ export interface Palms {
   barkPicture: CanvasTexture;
   /** Every palm's crown as it lies over the ground, for the litter under it. */
   crowns: Crown[];
+  /** Where each palm's fronds spring from (x, y, z). */
+  hearts: Triple[];
 }
 
 interface PalmSpot {
@@ -119,7 +129,9 @@ interface Palm {
   /** Where its fronds spring from. */
   crown: Vector3;
   crownSize: number;
-  hasDeadFronds: boolean;
+  form: CrownForm;
+  /** Where between the least and the most its crown is worn, 0 to 1 (palms-config.ts, `CrownForm`). */
+  wear: number;
 }
 
 interface Trunk {
@@ -133,15 +145,6 @@ interface Trunk {
   tints: Color[];
 }
 
-// They sway as they did in the usual breeze (0.66 × 1.5 is about 1), and not at all in a calm.
-const FROND_SWAY = [
-  '#include <begin_vertex>',
-  '#ifdef USE_INSTANCING',
-  ' transformed.y+=sin(uTime*1.6+instanceMatrix[3].x*1.3+instanceMatrix[3].z+position.x*.9)*.03*position.x*uWind*1.5;',
-  ' transformed.z+=sin(uTime*1.1+instanceMatrix[3].x)*.017*position.x*uWind*1.5;',
-  '#endif',
-].join('\n');
-
 /** The crown's heart has little of the sky, so a frond is darker towards its foot (uv.x runs along it). */
 function shadeOfTheHeart(): string {
   const { light, within } = palmsConfig.fronds.heart;
@@ -152,6 +155,9 @@ function shadeOfTheHeart(): string {
     '#endif',
   ].join('\n');
 }
+
+/** A share that, added again and again, falls furthest from where it fell before. */
+const GOLDEN_SHARE = 0.618;
 
 function spread(random: Random, { from, range }: Spread): number {
   return from + random() * range;
@@ -277,26 +283,30 @@ function createFrondMaterial(
 ): MeshLambertMaterial {
   const material = smoothEdged(
     new MeshLambertMaterial({ map: picture, alphaTest: FROND_CUTOFF, side: DoubleSide }),
+    EDGE_OF.aLeaflet,
   );
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uniforms.uTime;
-    shader.uniforms.uWind = uniforms.uWind;
-    shader.vertexShader =
-      'uniform float uTime,uWind;\n' +
-      oneFrondOfThePicture(shader.vertexShader)
-        .replace('#include <begin_vertex>', FROND_SWAY)
-        .replace('#include <color_vertex>', shadeOfTheHeart());
+    shader.vertexShader = frondBlown(
+      oneFrondOfThePicture(shader.vertexShader).replace(
+        '#include <color_vertex>',
+        shadeOfTheHeart(),
+      ),
+    );
+    blownBy(shader, uniforms);
   };
   // A frond is thin: sunlight on its upper side glows through, yellow-green, when you look up at it from below.
   return inShadeOfLeaves(
-    lightLeavesFromBothSides(material, 'palm fronds', [0.46, 0.59, 0.36]),
+    skyOnItsLeaves(
+      lightLeavesFromBothSides(material, 'palm fronds', [0.46, 0.59, 0.36]),
+      palmsConfig.fronds.skyOnIt,
+    ),
     palmsConfig.fronds.lightInItsShade,
     palmsConfig.fronds.sunComesRound,
   );
 }
 
 /** A palm on its spot: its kind, size and lean. `index` is its place among all the palms. */
-function placePalm(random: Random, spot: PalmSpot, index: number): Palm {
+function placePalm(random: Random, spot: PalmSpot, index: number, form: CrownForm): Palm {
   const { fronds, away, ages } = palmsConfig;
   const isOnBeach = spot.ground < palmsConfig.beachBelow;
   const kindsHere = isOnBeach ? palmsConfig.kindsOnTheBeach : palmsConfig.kindsInland;
@@ -343,8 +353,7 @@ function placePalm(random: Random, spot: PalmSpot, index: number): Palm {
     ('always' in trunk.crown ? trunk.crown.always : spread(random, trunk.crown)) *
     (spot.isAway ? 1 : age.crown) *
     size ** (ages.crownFollowsSize - 1);
-  const hasDeadFronds = random() < fronds.shareOfPalmsWithDeadFronds;
-  return { kind, trunk, matrix, size, crown, crownSize, hasDeadFronds };
+  return { kind, trunk, matrix, size, crown, crownSize, form, wear: random() };
 }
 
 /** An instanced mesh with room for so many fronds and none in it yet. */
@@ -366,6 +375,122 @@ function addFrond(frondMesh: InstancedMesh, matrix: Matrix4, colour: Color): voi
   frondMesh.setColorAt(index, colour);
 }
 
+/**
+ * The form of a palm's crown, by its place in its clump: from each palm of one to the next so far
+ * through the forms that no two next to each other have the same.
+ */
+function formOf(spot: PalmSpot, placeInClump: number): CrownForm {
+  const { forms } = palmsConfig.fronds;
+  const { x, z } = spot.leansFrom ?? spot;
+  let left = (ofItsOwn(x, z, 5) + placeInClump * GOLDEN_SHARE) % 1;
+  return forms.find(({ share }) => (left -= share) < 0) ?? forms[0];
+}
+
+/** So many from the least to the most, by a number from 0 to 1. */
+const soMany = ([least, most]: readonly [number, number], share: number) =>
+  Math.min(most, least + Math.floor(share * (most - least + 1)));
+
+/** A place on a trunk's line, by how far along it is: a curve from its foot, drawn towards `bend`, to its top. */
+function onTheTrunk({ trunk, matrix }: Palm, along: number): Vector3 {
+  const at = (axis: 0 | 1) =>
+    (1 - along) ** 2 * trunk.foot[axis] +
+    2 * along * (1 - along) * trunk.bend[axis] +
+    along ** 2 * trunk.top[axis];
+  return new Vector3(at(0), at(1), 0).applyMatrix4(matrix);
+}
+
+/** How far down its trunk a frond hangs beside it, as a place on the trunk's line. */
+const HANGS_AS_FAR_AS = 0.45;
+
+/**
+ * Lifts a frond that hangs into its own trunk until it hangs beside it: `turned` is how it is
+ * turned, `downTheTrunk` the way the trunk goes from its crown, and `clear` the least angle
+ * between the two on the side the frond hangs to.
+ */
+function heldOffItsTrunk(turned: Quaternion, downTheTrunk: Vector3, clear: number): void {
+  const runs = new Vector3(1, 0, 0).applyQuaternion(turned);
+  const level = lengthOfSides(runs.x, runs.z);
+  if (level < 1e-3) return;
+  const comesOutBy =
+    (downTheTrunk.x * runs.x + downTheTrunk.z * runs.z) / (level * -downTheTrunk.y);
+  const steepest = Math.atan(comesOutBy) + clear - FULL_TURN / 4;
+  const pitched = Math.atan2(runs.y, level);
+  if (pitched >= steepest) return;
+  const levelAcross = new Vector3(-runs.z / level, 0, runs.x / level);
+  turned.premultiply(new Quaternion().setFromAxisAngle(levelAcross, steepest - pitched));
+}
+
+/** The nearest two lines of short straight pieces come to each other, looked at from the first's points. */
+function nearestOf(points: readonly Vector3[], line: readonly Vector3[]): number {
+  let nearest = Infinity;
+  const along = new Vector3();
+  const from = new Vector3();
+  for (let piece = 0; piece + 1 < line.length; piece++) {
+    along.subVectors(line[piece + 1], line[piece]);
+    const long = along.lengthSq();
+    for (const point of points) {
+      from.subVectors(point, line[piece]);
+      const share = Math.min(1, Math.max(0, from.dot(along) / long));
+      nearest = Math.min(nearest, from.addScaledVector(along, -share).length());
+    }
+  }
+  return nearest;
+}
+
+/** A trunk's line in so many pieces, and its frond's rib looked at in so many places. */
+const TRUNKS_PIECES = 6;
+const RIBS_PLACES = 9;
+
+/** Turns the fronds that would lie through another palm's trunk to one side of it (palms-config.ts, `clearOfTrunks`). */
+function turnedOffTheTrunks(
+  frondMesh: InstancedMesh,
+  palms: readonly Palm[],
+  frondsOfEach: readonly number[],
+): void {
+  const { length, clearOfTrunks } = palmsConfig.fronds;
+  const { within, inAWind, step, steps } = clearOfTrunks;
+  const lines = palms.map((palm) =>
+    Array.from({ length: TRUNKS_PIECES + 1 }, (_, i) => onTheTrunk(palm, i / TRUNKS_PIECES)),
+  );
+  const matrix = new Matrix4();
+  const turned = new Matrix4();
+  const turn = new Matrix4();
+  let first = 0;
+  palms.forEach((palm, which) => {
+    const reach = 1.4 * length * palm.size * palm.crownSize;
+    const linesAbout = lines.filter(
+      (line, other) =>
+        other !== which &&
+        line.some((at) => lengthOfSides(at.x - palm.crown.x, at.z - palm.crown.z) < reach),
+    );
+    for (let frond = first; frond < first + frondsOfEach[which]; frond++) {
+      if (linesAbout.length === 0) break;
+      frondMesh.getMatrixAt(frond, matrix);
+      const clearance = (of: Matrix4) =>
+        Math.min(
+          ...[0, inAWind].flatMap((wind) => {
+            const rib = ribInTheWind(of, wind, RIBS_PLACES);
+            return linesAbout.map((line) => nearestOf(rib, line));
+          }),
+        );
+      let clearest = clearance(matrix);
+      if (clearest >= within) continue;
+      const foot = new Vector3().setFromMatrixPosition(matrix);
+      const asItWas = matrix.clone();
+      for (let tried = 2; tried < 2 * steps + 2 && clearest < within; tried++) {
+        const by = Math.floor(tried / 2) * step * (tried % 2 === 0 ? 1 : -1);
+        turned.copy(asItWas).setPosition(0, 0, 0).premultiply(turn.makeRotationY(by));
+        turned.setPosition(foot);
+        const clear = clearance(turned);
+        if (clear <= clearest) continue;
+        clearest = clear;
+        frondMesh.setMatrixAt(frond, turned);
+      }
+    }
+    first += frondsOfEach[which];
+  });
+}
+
 /** Adds a palm's crown of fronds to the fronds' mesh; or, with none, only draws its random numbers. */
 function growFronds(
   palmsRandom: Random,
@@ -374,63 +499,97 @@ function growFronds(
   frondMesh: InstancedMesh | null,
 ): void {
   const config = palmsConfig.fronds;
-  const { perPalm, tiers } = config;
+  const { byAge, fromPalmToPalm } = config;
+  const { form } = palm;
   const rotation = new Euler();
   const quaternion = new Quaternion();
   const scale = new Vector3();
   const matrix = new Matrix4();
   const colour = new Color();
-  // What is this palm's own, by where it stands (and from no stream, so that no palm moves for
-  // it): how its whole crown droops or stands, its cast of green, and whether it is a thin crown
-  // that has lost some of its fronds.
+  const foot = new Vector3();
+  // What is this palm's own beside its form, by where it stands (and from no stream, so that no
+  // palm moves for it): how its crown is tipped and swept, its cast of green, and whether its
+  // oldest fronds are gone gold.
   const { x, z } = palm.crown;
-  const { fromPalmToPalm } = config;
-  const droops = (ofItsOwn(x, z, 3) - 0.5) * fromPalmToPalm.droop;
-  const swept = mix(fromPalmToPalm.swept[0], fromPalmToPalm.swept[1], ofItsOwn(x, z, 7));
-  const tippedTowards = ofItsOwn(x, z, 8) * FULL_TURN;
+  const own = (which: number) => ofItsOwn(x, z, which);
+  const living = soMany(form.fronds, own(3));
+  const dead = soMany(form.dead, palm.wear);
+  const oldestLies = mix(form.oldestLies[0], form.oldestLies[1], own(6));
+  const swept = mix(form.swept[0], form.swept[1], own(7));
+  const tippedTowards = own(8) * FULL_TURN;
   const tipped = new Quaternion().setFromAxisAngle(
     new Vector3(Math.cos(tippedTowards), 0, Math.sin(tippedTowards)),
-    ofItsOwn(x, z, 9) * fromPalmToPalm.tipped,
+    own(9) * fromPalmToPalm.tipped,
   );
-  const yellower = ofItsOwn(x, z, 4) ** 2;
-  const isThin = ofItsOwn(x, z, 5) < fromPalmToPalm.thinCrowns;
-  for (let f = 0; f < perPalm; f++) {
+  const yellower = own(4) ** 2;
+  const firstTurn = own(10) * FULL_TURN;
+  const golden = own(11) ** 3;
+  const downTheTrunk = onTheTrunk(palm, HANGS_AS_FAR_AS).sub(palm.crown);
+  for (let f = 0; f < config.perPalm; f++) {
+    // (a frond that is not there has drawn its random numbers like the rest, so that no palm
+    // changes for it)
     const random = f < config.fromThePalmsStream ? palmsRandom : addedRandom;
-    const tierIndex = f % tiers.length;
-    const tier = tiers[tierIndex];
-    const isOld = tierIndex === tiers.length - 1;
-    const isDead = palm.hasDeadFronds && isOld && Math.floor(f / tiers.length) % 2 === 0;
-    // (the spear and the young fronds stand whatever the crown does; a dead frond hangs)
-    const pitchAsItGrew =
-      (isDead ? config.deadHangs : tier.pitch) +
-      (random() - 0.5) * config.pitchSpread * (isDead ? 0.5 : 1) +
-      (tierIndex === 0 || isDead ? 0 : droops);
+    const pitchedBy = (random() - 0.5) * config.pitchSpread;
     const roll = (random() - 0.5) * config.rollSpread;
-    // (its place in the order the leaves came in, the youngest tier first)
-    const age = tierIndex * (perPalm / tiers.length) + Math.floor(f / tiers.length);
-    const turnAsItGrew = age * config.fromLeafToLeaf + random() * config.turnSpread;
+    const turnedBy = random() * config.turnSpread;
+    const longer = spread(random, config.size);
+    const archedBy = random() * byAge.arch.range;
+    const brightness = spread(random, config.brightness);
+    if (frondMesh === null || f >= Math.min(config.perPalm, living + dead)) continue;
+
+    // Its age, from the youngest (0) to the oldest that lives (1); the dead are older yet.
+    const isDead = f >= living;
+    const age = Math.min(1, f / (living - 1));
+    const grownBy = (by: number) => smoothstep(0, by, age);
+    const turnAsItGrew = firstTurn + f * config.fromLeafToLeaf + turnedBy;
     // (the wind blows towards -x, which is half a turn round: a frond is swept towards it)
     const turn = turnAsItGrew + (isDead ? 0 : swept * Math.sin(turnAsItGrew));
-    const pitch =
-      pitchAsItGrew + (isDead ? 0 : swept * fromPalmToPalm.lifts * Math.cos(turnAsItGrew));
-    quaternion.setFromEuler(rotation.set(roll, turn, pitch, 'YZX')).premultiply(tipped);
-    const isLost =
-      isThin && tierIndex !== 0 && ofItsOwn(x + f, z - f, 6) < fromPalmToPalm.lostFromAThinCrown;
+    const pitch = isDead
+      ? config.deadHangs + pitchedBy * 0.5
+      : mix(config.youngestStands, oldestLies, age ** 0.8) +
+        pitchedBy +
+        swept * fromPalmToPalm.lifts * Math.cos(turnAsItGrew);
+    quaternion.setFromEuler(rotation.set(roll, turn, pitch, 'YZX'));
+    // (a dead one hangs by its weight, however its crown is tipped)
+    if (!isDead) quaternion.premultiply(tipped);
     const size =
-      palm.size * palm.crownSize * tier.size * spread(random, config.size) * palm.trunk.frondSize;
-    scale.set(size, size * spread(random, tier.arch), size * (isDead ? config.deadWidth : 1));
-    matrix.compose(palm.crown, quaternion, scale);
+      palm.size *
+      palm.crownSize *
+      palm.trunk.frondSize *
+      form.length *
+      longer *
+      mix(byAge.length.youngest, 1, grownBy(byAge.length.grownBy));
+    const arch =
+      form.arch *
+      (isDead ? config.deadArches : 1) *
+      (mix(byAge.arch.youngest, byAge.arch.oldest, grownBy(byAge.arch.grownBy)) + archedBy - 0.2);
+    const { by: clearBy, arched } = config.clearOfItsTrunk;
+    heldOffItsTrunk(quaternion, downTheTrunk, clearBy + arched * arch);
+    const width = isDead
+      ? config.deadWidth
+      : mix(byAge.width.youngest, 1, grownBy(byAge.width.grownBy)) *
+        (1 - (form.torn ?? 0) * age * own(12 + f));
+    scale.set(size, size * Math.max(0.1, arch), size * width);
+    // (the oldest spring from lower down the trunk: from one point, a crown was a star)
+    foot.copy(palm.crown);
+    foot.y -= config.oldestIsLower * palm.size * (isDead ? 1 : age);
+    matrix.compose(foot, quaternion, scale);
 
-    const brightness = spread(random, config.brightness);
-    const tint = isDead ? config.deadTint : tier.tint;
+    const { young, grown, old } = byAge.tints;
     const [deep, yellow] = [fromPalmToPalm.deepGreen, fromPalmToPalm.yellowGreen];
-    colour.setRGB(
-      brightness * tint[0] * (deep[0] + (yellow[0] - deep[0]) * yellower),
-      brightness * tint[1] * (deep[1] + (yellow[1] - deep[1]) * yellower),
-      brightness * tint[2] * (deep[2] + (yellow[2] - deep[2]) * yellower),
-    );
-    // (a lost frond has drawn its random numbers like the rest, so that no palm changes for it)
-    if (!isLost && frondMesh !== null) addFrond(frondMesh, matrix, colour);
+    const tint = (channel: number): number => {
+      if (isDead) return config.deadTint[channel];
+      const byItsAge =
+        age < 0.4
+          ? mix(young[channel], grown[channel], age / 0.4)
+          : mix(grown[channel], old[channel], (age - 0.4) / 0.6);
+      return (
+        mix(byItsAge, config.goldenOld[channel], golden * smoothstep(0.75, 0.95, age)) *
+        mix(deep[channel], yellow[channel], yellower)
+      );
+    };
+    colour.setRGB(brightness * tint(0), brightness * tint(1), brightness * tint(2));
+    addFrond(frondMesh, matrix, colour);
   }
 }
 
@@ -608,7 +767,8 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   });
   frondShadowMaterial.customProgramCacheKey = () => "palm fronds' shadows";
   frondShadowMaterial.onBeforeCompile = (shader) => {
-    shader.vertexShader = oneFrondOfThePicture(shader.vertexShader);
+    shader.vertexShader = frondBlown(oneFrondOfThePicture(shader.vertexShader), true);
+    blownBy(shader, uniforms);
   };
   for (let drawn = 0; drawn < DRAWN_BY_THE_PAINTED_BARK; drawn++) random();
   const { bark } = palmsConfig;
@@ -644,6 +804,8 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     { picture: rootsPicture, ...bark.rootStubs },
     barksMean,
   );
+  trunksOfTheirOwn(barkMaterial, uniforms);
+  const trunkShadowMaterial = trunksShadowMaterial();
   const trunksByKind: Record<TrunkKind, Trunk> = {
     ordinary: createTrunk(trunks.ordinary),
     tall: createTrunk(trunks.tall),
@@ -655,12 +817,14 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   // (room for every young palm there may be: how many there are is known once the grown stand)
   /** How many fronds each palm has, in the order they are added to the mesh. */
   const frondsOfEach: number[] = [];
+  const palms: Palm[] = [];
   const frondMesh = createFrondMesh(
     simplerFrondShape,
     frondMaterial,
     spots.length * fronds.perPalm + (young.count + away.young.count) * young.fronds,
   );
   const crowns: Crown[] = [];
+  const hearts: Triple[] = [];
   const { standingRoom } = dependencies;
   // Each palm's trunk as a line from its foot to its crown: no two may cross.
   const trunkLines: { foot: Vector3; crown: Vector3 }[] = [];
@@ -669,10 +833,15 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   spots.forEach((spot, index) => {
     const foot = new Vector3(spot.x, spot.ground, spot.z);
     const itsRandom = spot.isAway ? dependencies.awayRandom : random;
-    let palm = placePalm(itsRandom, spot, index);
+    const placeInClump =
+      spot.leansFrom === null
+        ? 0
+        : 1 + spots.slice(0, index).filter(({ leansFrom }) => leansFrom === spot.leansFrom).length;
+    const form = formOf(spot, placeInClump);
+    let palm = placePalm(itsRandom, spot, index, form);
     // One that would lean through another is given another lean, a few times over.
     for (let again = 0; again < LEANS_TRIED && crossesAnother(palm, foot); again++) {
-      palm = placePalm(itsRandom, spot, index);
+      palm = placePalm(itsRandom, spot, index, form);
     }
     if (spot.isLeftOut) {
       growFronds(itsRandom, dependencies.addedFrondsRandom, palm, null);
@@ -692,6 +861,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     });
     trunksByKind[palm.kind].palms.push(palm.matrix);
     trunksByKind[palm.kind].tints.push(barkTint(spot.x, spot.z));
+    hearts.push([palm.crown.x, palm.crown.y, palm.crown.z]);
     crowns.push({
       x: palm.crown.x,
       z: palm.crown.z,
@@ -702,7 +872,9 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     const frondsBefore = frondMesh.count;
     growFronds(itsRandom, dependencies.addedFrondsRandom, palm, frondMesh);
     frondsOfEach.push(frondMesh.count - frondsBefore);
+    palms.push(palm);
   });
+  turnedOffTheTrunks(frondMesh, palms, frondsOfEach);
 
   const standing = spots.filter((spot) => !spot.isLeftOut);
   const youngPlantings: YoungPlanting[] = [
@@ -728,16 +900,17 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   const maySeaReach = (x: number, y: number, z: number) =>
     y <= dependencies.seaReach.clearAbove(x, z);
   for (const kind of TRUNK_KINDS) {
-    const { closeUpShape, shape, simplerShape, palms, tints } = trunksByKind[kind];
-    if (palms.length === 0) continue;
+    const { closeUpShape, shape, simplerShape, palms: ofThisKind, tints } = trunksByKind[kind];
+    if (ofThisKind.length === 0) continue;
 
-    const mesh = new InstancedMesh(shape, barkMaterial, palms.length);
+    const mesh = new InstancedMesh(shape, barkMaterial, ofThisKind.length);
     mesh.name = 'palmTrunk';
-    palms.forEach((palm, i) => {
+    ofThisKind.forEach((palm, i) => {
       mesh.setMatrixAt(i, palm);
       mesh.setColorAt(i, tints[i]);
     });
     mesh.castShadow = true;
+    mesh.customDepthMaterial = trunkShadowMaterial;
     // (a trunk under the canopy is in its shade: taking none, the palms' trunks stood out
     // "overly bright" there, Ryan, 7 December 2026. They never had taken any.)
     mesh.receiveShadow = true;
@@ -761,5 +934,5 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     closeUp: { shape: frondShape, within: simplerBeyond },
   });
 
-  return { barkPicture, crowns };
+  return { barkPicture, crowns, hearts };
 }

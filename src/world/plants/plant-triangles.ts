@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { Triple } from '../../core/maths';
+import { hangsFrom, setWhatTurnsIt, swingsWith, type Bough } from './boughs';
 import { ATLAS_REGIONS, type AtlasRegion } from './leaf-atlas';
 import { lengthOfSides } from '../../core/maths';
 
@@ -66,6 +67,10 @@ export interface Triangles {
   reachTo(corner: Corner): void;
   /** How far any corner lies from the shape's foot, level, along x or z; and how high the highest is. */
   extent(): { level: number; highest: number };
+  /** The corners added from here on are a bough's, and turn with it in the wind; or, with null, stand still. */
+  turnWith(bough: Bough | null): void;
+  /** And they are a sprig's that hangs on a twig which ends here; or, with null, no sprig's. */
+  hangOn(twigsEnd: Triple | null): void;
   geometry(): BufferGeometry;
 }
 
@@ -97,6 +102,12 @@ export function createTriangles(): Triangles {
   const shutPositions: number[] = [];
   const shutNormals: number[] = [];
   let hasPartsThatOpen = false;
+  // What each turns with in the wind (boughs.ts), four bytes to a number.
+  const swings: number[] = [];
+  const hangs: number[] = [];
+  let itsBough: Bough | null = null;
+  let itsTwigsEnd: Triple | null = null;
+  let isTurnedByAnything = false;
   let level = 0;
   let highest = -Infinity;
 
@@ -125,6 +136,8 @@ export function createTriangles(): Triangles {
     uvs.push(uv[0], uv[1]);
     normals.push(normalX, normalY, normalZ);
     colours.push(colour[0], colour[1], colour[2]);
+    swings.push(itsBough === null ? 0 : swingsWith(itsBough, x, y, z));
+    hangs.push(itsTwigsEnd === null ? 0 : hangsFrom(itsTwigsEnd, x, y, z));
   }
 
   return {
@@ -146,6 +159,14 @@ export function createTriangles(): Triangles {
       addCorner(c, region, shutC);
     },
     reachTo,
+    turnWith(bough) {
+      itsBough = bough;
+      isTurnedByAnything ||= bough !== null;
+    },
+    hangOn(twigsEnd) {
+      itsTwigsEnd = twigsEnd;
+      isTurnedByAnything ||= twigsEnd !== null;
+    },
     extent: () => ({ level, highest }),
     geometry() {
       const geometry = new BufferGeometry();
@@ -157,6 +178,7 @@ export function createTriangles(): Triangles {
         geometry.setAttribute('shutPosition', new Float32BufferAttribute(shutPositions, 3));
         geometry.setAttribute('shutNormal', new Float32BufferAttribute(shutNormals, 3));
       }
+      if (isTurnedByAnything) setWhatTurnsIt(geometry, swings, hangs);
       return geometry;
     },
   };

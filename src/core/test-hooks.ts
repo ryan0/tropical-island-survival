@@ -1,4 +1,4 @@
-import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import type { PerspectiveCamera, Scene, Vector4, WebGLRenderer } from 'three';
 import type { SeaFloorPictures } from '../sea/sea-floor-pictures';
 import type { GroundHeight, IslandRadius } from '../world/landmarks';
 
@@ -23,6 +23,8 @@ interface SceneHooks {
   waveHeight(x: number, z: number, waveTime: number): number;
   /** How big the groundswell and the windswell are now, which the wave model reads. */
   swellStrengths: { x: number; y: number };
+  /** How high each train of the wind's chop stands now, the four long ones and the four short (sea/chop.ts). */
+  chop: { long: Vector4; short: Vector4 };
   islandRadius(direction: number): number;
   waveShaderSource(): string;
   seaFloor: SeaFloorPictures;
@@ -59,6 +61,8 @@ export interface HookedSystems {
   islandRadius: IslandRadius;
   waveHeight: (x: number, z: number, time: number) => number;
   swellStrengths: { x: number; y: number };
+  /** How high each train of the wind's chop stands now, the four long ones and the four short (sea/chop.ts). */
+  chop: { long: Vector4; short: Vector4 };
   waveShaderSource: () => string;
   seaFloor: SeaFloorPictures;
   /** The breaking front's cross-section (sea/breaker-shapes.ts), to draw beside footage. */
@@ -132,6 +136,7 @@ export function createTestHooks(): TestHooks {
         groundHeight: systems.groundHeight,
         waveHeight: systems.waveHeight,
         swellStrengths: systems.swellStrengths,
+        chop: systems.chop,
         islandRadius: systems.islandRadius,
         waveShaderSource: systems.waveShaderSource,
         seaFloor: systems.seaFloor,

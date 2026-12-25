@@ -7,9 +7,10 @@ import { staysUnderTheSea } from '../sea/under-water-picture';
 import { fishKinds } from './fish-kinds';
 import { createFishModel } from './fish-model';
 import { lifeConfig } from './life-config';
+import { partRoundTheEye } from './part-round-the-eye';
 
-// Reef fish: small blue-green chromis in loose clouds over the bigger heads, butterflyfish in
-// ones and twos. Every head but the smallest has its fish, and the bigger heads have more.
+// Butterflyfish, in ones and twos round the coral heads: every head but the smallest may have some,
+// and the great ones have a pair.
 
 export interface ReefFishDependencies {
   scene: Scene;
@@ -23,11 +24,15 @@ export interface ReefFish {
    * `time` is the clock the waves run by. Only the fish of heads near the viewer are drawn;
    * `seenWithin` is how far off a fish can be made out from where the viewer is.
    */
-  update(time: number, viewer: Point, seenWithin: number, isEyeAboveSea: boolean): void;
+  update(
+    time: number,
+    viewer: Point & { y: number },
+    seenWithin: number,
+    isEyeAboveSea: boolean,
+  ): void;
 }
 
 interface OneFish {
-  isSmall: boolean;
   head: CoralHead;
   /** Where round its head it starts, and how far out it circles. */
   startsAt: number;
@@ -45,46 +50,30 @@ const SECONDS_AHEAD = 0.1;
 
 export function createReefFish({ scene, random, heads }: ReefFishDependencies): ReefFish {
   const fish: OneFish[] = [];
-  let smallCount = 0;
-  let largeCount = 0;
   for (const head of heads) {
     if (head.radius <= config.smallestHead) continue;
 
-    const smallOnes = Math.round(2 + head.radius * 1.1);
-    const largeOnes = head.radius > 3.2 ? 2 : random() < 0.5 ? 1 : 0;
-    for (let i = 0; i < smallOnes + largeOnes; i++) {
-      const isSmall = i < smallOnes;
+    const count = head.radius > 3.2 ? 2 : random() < 0.5 ? 1 : 0;
+    for (let i = 0; i < count; i++) {
       // Round the outside of the head, clear of the coral on top.
       const startsAt = random() * FULL_TURN;
-      const circle = (isSmall ? 1.08 + random() * 0.45 : 1.15 + random() * 0.3) * head.radius;
-      const height =
-        head.floor + head.height * (isSmall ? 0.55 + random() * 0.6 : 0.3 + random() * 0.5);
+      const circle = (1.15 + random() * 0.3) * head.radius;
+      const height = head.floor + head.height * (0.3 + random() * 0.5);
       const pace =
         ((0.16 + random() * 0.2) * (random() < 0.5 ? 1 : -1)) / Math.max(1, head.radius * 0.3);
       const phase = random() * FULL_TURN;
-      const length = isSmall ? 0.08 + random() * 0.04 : 0.13 + random() * 0.04;
-      fish.push({ isSmall, head, startsAt, circle, height, pace, phase, length });
-      if (isSmall) smallCount++;
-      else largeCount++;
+      const length = 0.13 + random() * 0.04;
+      fish.push({ head, startsAt, circle, height, pace, phase, length });
     }
   }
 
-  const chromis = createFishModel(fishKinds.chromis);
-  const butterflyfish = createFishModel(fishKinds.butterflyfish);
-  const small = new InstancedMesh(chromis.shape, chromis.material, Math.max(1, smallCount));
-  const large = new InstancedMesh(
-    butterflyfish.shape,
-    butterflyfish.material,
-    Math.max(1, largeCount),
-  );
-  small.name = 'chromis';
-  large.name = 'butterflyfish';
-  for (const mesh of [small, large]) {
-    // Only the first `count` places of each are drawn, and those are wherever the fish are.
-    mesh.frustumCulled = false;
-    staysUnderTheSea(mesh);
-    scene.add(mesh);
-  }
+  const model = createFishModel(fishKinds.butterflyfish);
+  const mesh = new InstancedMesh(model.shape, model.material, Math.max(1, fish.length));
+  mesh.name = 'butterflyfish';
+  // Only the first `count` places are drawn, and those are wherever the fish are.
+  mesh.frustumCulled = false;
+  staysUnderTheSea(mesh);
+  scene.add(mesh);
 
   const matrix = new Matrix4();
   const facing = new Quaternion();
@@ -108,13 +97,10 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
 
   return {
     update(time, viewer, seenWithin, isEyeAboveSea) {
-      // Each mesh's first places are filled afresh with the fish near enough to be drawn.
-      let smallShown = 0;
-      let largeShown = 0;
-      chromis.swimming.value = time;
-      butterflyfish.swimming.value = time;
-      small.geometry = isEyeAboveSea ? chromis.shapeFromAbove : chromis.shape;
-      large.geometry = isEyeAboveSea ? butterflyfish.shapeFromAbove : butterflyfish.shape;
+      // The mesh's first places are filled afresh with the fish near enough to be drawn.
+      let shown = 0;
+      model.swimming.value = time;
+      mesh.geometry = isEyeAboveSea ? model.shapeFromAbove : model.shape;
       const within = Math.min(config.shownWithin, seenWithin);
       for (const one of fish) {
         const fromViewer = lengthOfSides(one.head.x - viewer.x, one.head.z - viewer.z);
@@ -134,14 +120,13 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
           Math.atan2(dy, Math.max(alongTheFloor, 1e-4)) * 0.8,
         );
         facing.setFromEuler(heading);
+        partRoundTheEye(viewer, position, config.partsRound);
+        position.y = Math.min(config.highest, position.y);
         matrix.compose(position, facing, scale.set(one.length, one.length, one.length));
-        if (one.isSmall) small.setMatrixAt(smallShown++, matrix);
-        else large.setMatrixAt(largeShown++, matrix);
+        mesh.setMatrixAt(shown++, matrix);
       }
-      small.count = smallShown;
-      large.count = largeShown;
-      small.instanceMatrix.needsUpdate = true;
-      large.instanceMatrix.needsUpdate = true;
+      mesh.count = shown;
+      mesh.instanceMatrix.needsUpdate = true;
     },
   };
 }

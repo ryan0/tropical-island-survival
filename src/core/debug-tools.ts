@@ -12,6 +12,7 @@ import type { CrestLine } from '../sea/crest-line';
 import type { SeaFloorPictures } from '../sea/sea-floor-pictures';
 import type { Body } from '../player/body';
 import type { Spray } from '../sea/spray';
+import type { Clouds } from '../sky/clouds';
 import type { Lights } from '../sky/lights';
 import { lightsConfig } from '../sky/lights-config';
 import type { Wake } from '../sea/wake';
@@ -239,6 +240,7 @@ export function frameCostSwitches(
     | 'drawCoveredTwice'
   >,
   seaInView: Pick<SeaInView, 'isAlwaysDrawn' | 'drawAlways'>,
+  clouds: Pick<Clouds, 'standStill' | 'areStandingStill'>,
   ownMarks: {
     wake: Pick<Wake, 'isMade' | 'make'>;
     body: Pick<Body, 'throwsShadow' | 'throwShadow'>;
@@ -267,6 +269,13 @@ export function frameCostSwitches(
       label: 'more dots',
       set: quality.drawMoreDots,
       isOn: () => quality.isDrawingMoreDots,
+    },
+    {
+      // What the clouds cost, wherever the eye looks: a strip of the sky's picture is walked through the
+      // air afresh every frame. With this on the clouds stand where they are.
+      label: 'clouds stand still',
+      set: clouds.standStill,
+      isOn: () => clouds.areStandingStill,
     },
     {
       // What it costs that every dot of the ground, in the picture of what is under the sea, works out
@@ -629,6 +638,7 @@ export function waterPartsInTurn(
   water: Water,
   breaker: Pick<Breaker, 'show' | 'showCloud'>,
   foamPicture: Pick<FoamPicture, 'standStill'> | null,
+  clouds: Pick<Clouds, 'standStill'>,
 ): RecordedUnder[] {
   const asItIs = (): void => undefined;
   const without = (name: string, define: string): RecordedUnder => ({
@@ -657,6 +667,7 @@ export function waterPartsInTurn(
         breaker.showCloud(!on);
       },
     },
+    { name: 'clouds stand still', set: clouds.standStill },
     { name: 'as it is, again', set: asItIs },
   ];
 }

@@ -57,7 +57,7 @@ float leftByWave(float wavesGoneBy, float ago, float fullSize, float th, float d
 vec4 leftByWavesGoneBy(vec2 p, float th, float offBeach, vec4 seaFloor) {
   vec4 sinceCrossings = texture2D(uBreakTimes, p / SEA_PICTURE_SPAN + 0.5);
   float fullSize = MAIN_SWELL_SIZE * uSwellStrengths.x * swellReaching(th, offBeach)
-    * alongShoreSwing(th, uTime, MAIN_SWELL_VARIETY);
+    * swellComesRound(th, MAIN_SWELL_TOWARDS) * alongShoreSwing(th, uTime, MAIN_SWELL_VARIETY);
   float turns = (uTime - dot(p, MAIN_SWELL_TOWARDS) / OPEN_SEA_SPEED - seaFloor.x) / MAIN_SWELL_PERIOD + 0.5;
   float depthForWhite = depthForWhiteAt(p, seaFloor.z);
   // (the last wave whose crest has gone by)
@@ -78,7 +78,7 @@ void main() {
   vec2 p = outwards * (islandR(th) + offshore);
 
   vec4 seaFloor = texture2D(uSeaFloor, p / SEA_PICTURE_SPAN + 0.5);
-  vec4 sea = waveF(p, uTime);
+  vec4 sea = swellsF(p, uTime);
   float made = foamBeingMade(sea.y);
 
   // Was this spot in the stretch held before?

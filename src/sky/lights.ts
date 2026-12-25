@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { lengthOfSides, mix, smoothstep } from '../core/maths';
 import type { ShadowsBox } from '../world/gathered-instances';
+import { createCreepingShadows } from './creeping-shadows';
 import { lightsConfig } from './lights-config';
 
 export interface LightsDependencies {
@@ -49,7 +50,7 @@ export interface Lights {
   redrawShadowsFinely(isFine: boolean): void;
   /** How many times the shadows' picture has been asked to be drawn afresh, for the debug panel. */
   readonly timesShadowsDrawn: number;
-  /** The box the shadows are drawn in, as it was when they last were. */
+  /** The box the shadows are drawn in, as it is about to be, or was last. */
   readonly shadowsBox: ShadowsBox;
 }
 
@@ -59,7 +60,8 @@ const { shadows, hemisphere, sun, moon: moonConfig } = lightsConfig;
 // and sits ahead of the camera, where you are looking, so a dot of the map is under 5 cm and palm fronds throw
 // sharp dappled shade. The higher the camera, the bigger the box, up to the whole island seen from the air.
 // Nothing that casts a shadow moves, so the picture is only redrawn when it has to be: when the box must move
-// (in steps of whole dots, so shadows never shimmer) or change size, or when the sun has moved.
+// (in steps of whole dots, so shadows never shimmer) or change size, or when the sun has turned far enough; and
+// between two drawings the shadows go by degrees from the one to the other (creeping-shadows.ts).
 //
 // One lamp serves for the sun and the moon, so that the moon throws shadows too and no shader lights by two
 // lamps. The sun's light has gone before the night is a fifth come (it is under the horizon), and the moon's
@@ -77,16 +79,10 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
   skyLamp.shadow.bias = shadows.bias;
   renderer.shadowMap.autoUpdate = false;
 
-  // What the shadow map was last drawn for.
-  let drawnHalfWidth = 0;
-  let drawnWasLive = false;
-  const drawnBoxMiddle = new Vector3();
-  const drawnLampDirection = new Vector3();
+  const creeping = createCreepingShadows(skyLamp, renderer);
 
   const cameraLook = new Vector3();
   const boxMiddle = new Vector3();
-  const boxRight = new Vector3();
-  const boxUp = new Vector3();
 
   function updateSkyLamp(frame: LightsFrame, isMoons: boolean): void {
     const { daylight, night, sunElevation, sunThrough } = frame;
@@ -123,6 +119,7 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
     let size = 0;
     while (size < sizes.length - 1 && sizes[size] < wanted) size++;
     const half = sizes[size];
+    const drawnHalfWidth = creeping.halfWidth;
     if (drawnHalfWidth === 0 || half === drawnHalfWidth) return half;
     const sizeDrawn = (sizes as readonly number[]).indexOf(drawnHalfWidth);
     const nearer = sizes[Math.min(size, sizeDrawn)];
@@ -149,75 +146,13 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
     );
   }
 
-  // Rounded to a step of whole dots along the shadow map's own axes.
-  function snapBoxToDots(half: number, lampDirection: Vector3): void {
-    const step = (shadows.stepInDots * 2 * half) / shadows.mapSize;
-    boxRight.set(lampDirection.z, 0, -lampDirection.x);
-    if (boxRight.lengthSq() < shadows.overheadLimit) boxRight.set(...shadows.overheadRight);
-    boxRight.normalize();
-    boxUp.crossVectors(lampDirection, boxRight);
-    const right = Math.round(boxMiddle.dot(boxRight) / step) * step;
-    const up = Math.round(boxMiddle.dot(boxUp) / step) * step;
-    const towardsLamp = Math.round(boxMiddle.dot(lampDirection) / step) * step;
-    boxMiddle
-      .set(0, 0, 0)
-      .addScaledVector(boxRight, right)
-      .addScaledVector(boxUp, up)
-      .addScaledVector(lampDirection, towardsLamp);
-  }
-
-  function resizeShadowCamera(half: number): void {
-    const shadowCamera = skyLamp.shadow.camera;
-    const reach = half * shadows.reachPerHalfWidth + shadows.reachExtra;
-    shadowCamera.left = shadowCamera.bottom = -half;
-    shadowCamera.right = shadowCamera.top = half;
-    shadowCamera.near = 1;
-    shadowCamera.far = reach * 2;
-    shadowCamera.updateProjectionMatrix();
-    skyLamp.shadow.normalBias = (shadows.normalBiasInDots * 2 * half) / shadows.mapSize;
-    drawnHalfWidth = half;
-  }
-
-  let redrawsFinely = false;
-  let timesShadowsDrawn = 0;
-  /** Whether the sun (or the moon) has turned far enough from where the shadows were drawn for. */
-  function hasLampTurned(lampDirection: Vector3): boolean {
-    return (
-      lampDirection.dot(drawnLampDirection) <
-      (redrawsFinely ? shadows.sunTurnCosineOnceWas : shadows.sunTurnCosine)
-    );
-  }
-
   function updateShadows(lampDirection: Vector3): void {
-    const live = skyLamp.castShadow && skyLamp.intensity > sun.shadowsAbove;
+    const isLive = skyLamp.castShadow && skyLamp.intensity > sun.shadowsAbove;
     const half = boxHalfWidth();
     placeBoxAhead(half);
-    // The box is snapped along the axes of the lamp the shadows were last drawn for, until the
-    // lamp has turned enough to draw them again. (It was snapped along the lamp's own axes of
-    // the moment: they turn with the sun, and carried the box with them, a hair's breadth a
-    // frame, a hundred metres and more from the atoll's centre. So the box was found to have
-    // moved, and the shadows were drawn afresh, on every frame or every third, by the time of
-    // day: every palm and bush near by, half as much again as a whole frame draws.)
-    const isDrawnAfresh =
-      !live || !drawnWasLive || half !== drawnHalfWidth || hasLampTurned(lampDirection);
-    snapBoxToDots(half, isDrawnAfresh ? lampDirection : drawnLampDirection);
-    const hasBoxMoved = boxMiddle.distanceToSquared(drawnBoxMiddle) > shadows.moveThresholdSquared;
-    if (isDrawnAfresh || hasBoxMoved) {
-      if (half !== drawnHalfWidth) resizeShadowCamera(half);
-      drawnBoxMiddle.copy(boxMiddle);
-      if (isDrawnAfresh) drawnLampDirection.copy(lampDirection);
-      skyLamp.target.position.copy(boxMiddle);
-      skyLamp.position
-        .copy(drawnLampDirection)
-        .multiplyScalar(drawnHalfWidth * shadows.reachPerHalfWidth + shadows.reachExtra)
-        .add(boxMiddle);
-      // (a dark lamp's shadows are not redrawn; they are when it shines again)
-      if (live) {
-        renderer.shadowMap.needsUpdate = true;
-        timesShadowsDrawn++;
-      }
-    }
-    drawnWasLive = live;
+    creeping.follow(lampDirection, isLive, half, boxMiddle);
+    skyLamp.target.position.copy(boxMiddle);
+    skyLamp.position.copy(lampDirection).multiplyScalar(shadows.reachExtra).add(boxMiddle);
   }
 
   function updateAmbientLight(frame: LightsFrame): void {
@@ -257,20 +192,14 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
       updateAmbientLight(frame);
     },
     get redrawsShadowsFinely() {
-      return redrawsFinely;
+      return creeping.turnsBetween === shadows.turnsBetweenOnceWas;
     },
     redrawShadowsFinely(isFine) {
-      redrawsFinely = isFine;
+      creeping.turnsBetween = isFine ? shadows.turnsBetweenOnceWas : shadows.turnsBetween;
     },
     get timesShadowsDrawn() {
-      return timesShadowsDrawn;
+      return creeping.timesDrawn;
     },
-    shadowsBox: {
-      middle: drawnBoxMiddle,
-      towardsLamp: drawnLampDirection,
-      get halfWidth() {
-        return drawnHalfWidth;
-      },
-    },
+    shadowsBox: creeping.box,
   };
 }

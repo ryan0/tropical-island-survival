@@ -31,7 +31,7 @@ what was cut). Each is in the public domain or may be used with its author named
 | [Hoja de planta de Noni.JPG](https://commons.wikimedia.org/wiki/File:Hoja_de_planta_de_Noni.JPG) | Wilfredo Rodríguez (Wilfredor) | CC0 |
 | [iNaturalist observation 190045610, Pandanus tectorius (photo 333052288)](https://www.inaturalist.org/observations/190045610) | Debra Baker | CC BY 4.0 |
 | [Starr-040209-0098-Pandanus tectorius-bark-Hana Hwy-Maui](https://commons.wikimedia.org/wiki/File:Starr-040209-0098-Pandanus_tectorius-bark-Hana_Hwy-Maui_(24071347893).jpg) | Forest and Kim Starr | CC BY 3.0 US |
-| [Lady Musgrave Island. Intertwined Trees - panoramio](https://commons.wikimedia.org/wiki/File:Lady_Musgrave_Island._Intertwined_Trees_-_panoramio.jpg) | Николай Максимович | CC BY 3.0 |
+| [iNaturalist observation 346883367, Pisonia (photo 631718852)](https://www.inaturalist.org/observations/346883367) | Mike Burnett | CC BY 4.0 |
 | [iNaturalist observation 37969169, Pisonia grandis (photo 60273489)](https://www.inaturalist.org/observations/37969169) | Thomas Mesaglio | CC BY 4.0 |
 | [Sesuvium portulacastrum (sea purslane) (Green Cay, offshore San Salvador Island, Bahamas) 3 (15582897889).jpg](https://commons.wikimedia.org/wiki/File:Sesuvium_portulacastrum_(sea_purslane)_(Green_Cay,_offshore_San_Salvador_Island,_Bahamas)_3_(15582897889).jpg) | James St. John | CC BY 2.0 |
 | [Sesuvium portulacastrum leaves1 - Flickr - Macleay Grass Man.jpg](https://commons.wikimedia.org/wiki/File:Sesuvium_portulacastrum_leaves1_-_Flickr_-_Macleay_Grass_Man.jpg) | Harry Rose | CC BY 2.0 |
