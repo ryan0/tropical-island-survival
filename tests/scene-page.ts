@@ -12,6 +12,9 @@ const FRAMES_TO_START = 2;
 const FRAMES_PER_MOMENT = 2;
 
 const SCENE_ASKED_EVERY = 50;
+// An island that is not there by then will not come. (A tool, unlike a test, would give up after half a
+// minute, which a busy machine takes.)
+const SCENE_THERE_WITHIN = 240_000;
 
 const CONTROLS = '#title, #cap, #hint, #joy, #snd, #tod, #menu, .frame-rate';
 
@@ -66,7 +69,10 @@ export async function openScenePage(context: BrowserContext, file: string): Prom
   // The page reads some pictures before it builds the island (src/world/plants/photographs.ts),
   // so the island may not be there yet. Asked every so many milliseconds: the usual way of asking,
   // at each of the page's frames, would wait for ever, since the stepped clock gives it no frames.
-  await page.waitForFunction(() => '__scene' in window, undefined, { polling: SCENE_ASKED_EVERY });
+  await page.waitForFunction(() => '__scene' in window, undefined, {
+    polling: SCENE_ASKED_EVERY,
+    timeout: SCENE_THERE_WITHIN,
+  });
   await page.evaluate(
     ([frames, milliseconds]) => {
       window.__scene.endIntro();

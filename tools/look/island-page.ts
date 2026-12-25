@@ -20,9 +20,6 @@ export const ON_THE_CARD: LaunchOptions = {
 /** The option --page: the working files' page (after `npm run build`), unless another is named. */
 export const PAGE_OPTION = { type: 'string', default: builtPage } as const;
 
-// A page that is not there after this long will not come. (The usual half minute is too short on a busy machine.)
-const OPENS_WITHIN = 120_000;
-
 export interface Size {
   width: number;
   height: number;
@@ -56,7 +53,6 @@ export async function openIsland(
 ): Promise<OpenIsland> {
   const browser = await chromium.launch(launchOptions);
   const context = await browser.newContext({ viewport: size });
-  context.setDefaultTimeout(OPENS_WITHIN);
   const { page, problems } = await openScenePage(context, path.resolve(file));
   return {
     page,
