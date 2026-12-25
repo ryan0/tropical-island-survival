@@ -810,6 +810,7 @@ function frame(now: number): void {
   // (Whoever asks the wave model asks for the sea that is drawn, and with the clock stopped that one stands still.)
   const seaTime = isClockStopped ? uniforms.uTime.value : time;
 
+  shaders.makeOneReady();
   quality.update(realSeconds, player.isIntroRunning);
   view.update();
 
