@@ -215,12 +215,17 @@ shadows, 30 s standing on the beach at 58 frames a second and 30 s through the o
 desktop every view is the same to the dot as before any of it.
 
 **What is not known.** Why the driver does any of these. Whether Chrome 159, which flushes before leaving a
-framebuffer for this driver's sake, changes anything. (Not a worry, looked up on 6 December: the
-limit ANGLE puts on what this driver's vertex shaders may hand to their fragment shaders is 1024 numbers
-declared, `limitOutputVaryingsTo256AtCompileTime`, and all our shaders' and three.js's declarations together
-come to some hundred, of four numbers each at the most. A first form of that change, which held the driver to
-its own 60, was undone the day after it was made, and the 60 once written here came from it:
-<https://github.com/google/angle/commit/318948133839dcf445f6b39854538f776e3302b3>.)
+framebuffer for this driver's sake, changes anything.
+
+**What a shader may hand from its corners to its dots: 60 numbers, in 15 lots of four, from Chrome 160** (stable on
+5 January 2027; looked up on 25 December 2026). A shader that hands on more does not link there, and its thing is not drawn. Up to Chrome 159
+the limit for this driver is 1024 numbers declared (`limitOutputVaryingsTo256AtCompileTime`): a first form of that change held it to
+60 and was undone the day after
+(<https://github.com/google/angle/commit/318948133839dcf445f6b39854538f776e3302b3>), and from 160 the 60 is back. Ours are inside
+it: the sea plants' shader hands on the most, 12 lots and 38 numbers. A test fails at 16 lots
+(`tests/shaders-compile.spec.ts`). The same version works out every `mediump` number at `highp` on this card, so
+half precision gains nothing on it (`docs/research/rendering-on-phones.md`).
+
 The phone's frame rate with shadows on the cost switches: every reading before 30 November was taken with
 none. (In the water, that evening, with shadows read: "generally is solid 60", with the dips it had before:
 `ROADMAP_HISTORY.md`, "The next performance pass".)
@@ -287,7 +292,7 @@ Ryan read the frame rate standing at the hedge, the panel's switches on one at a
 | `hide the fallen leaves` | 36 |
 | `hide the hedge's young` | 38 |
 | `hide the hedge` | 45 |
-| `hide plants` | 60 (the screen's own rate: they cost at least this much) |
+| `hide plants` | 60 (the most Chrome gives a page: they cost at least this much) |
 
 A frame there is 1,280 thousand triangles on the screen in 614 draws. The hedge is 268 thousand of them
 (a fifth) and 6 of the frame's 29 ms; its young are 28 thousand and 2 ms; all the plants are 12 ms at
@@ -313,8 +318,8 @@ After the pass of 21 December both are down (corners by 52 to 73 in the hundred,
 hedge's most), and **the phone reads "now fairly consistent 60fps though occasionally drops" (Ryan, 22 December
 2026) where it read 33 in the island's middle and 45 in the water.** This machine's card had shown a tenth to a
 quarter on land and nothing in the water: so it is corners the phone pays for, and they are the first thing to
-count when it slows. 60 is all its screen shows, so how much is to spare is not known; what the drops keep time
-with is to be found (the panel's `record the frames`).
+count when it slows. 60 is all that Chrome gives a page on Android, on a screen of 90 or 120 pictures a second too, so how
+much is to spare is not known; what the drops keep time with is to be found (the panel's `record the frames`).
 
 **This machine's own graphics card can time a frame** (21 December 2026; `tools/look/card-time.ts`). It is a
 desktop's, which finds corners cheap, and it misled three times before it could be used. A card slows when it
@@ -463,7 +468,7 @@ the break looking back: part of it, then, and not all.
 ## New on 25 December 2026, by day: the sea's surface, and not yet on the phone
 
 - **The lagoon is a mesh now, moved by the chop** (`src/sea/lagoon-mesh.ts`), where it was a flat sheet. From its shore a frame draws 426 thousand triangles for 378, in 418 draws for 353; swimming in its west 238 for 210, in 220 for 186. This desktop's card takes 2% longer from the shore, 7% swimming and 8% at the inlet, and the same on the
-  ocean's beach. The phone read 60 on the lagoon's shore before, its screen's own rate, so how much it had to spare there is not known. *To ask for:* the lagoon's shore looking out, and swimming in the middle of the lagoon.
+  ocean's beach. The phone read 60 on the lagoon's shore before, the most Chrome gives a page, so how much it had to spare there is not known. *To ask for:* the lagoon's shore looking out, and swimming in the middle of the lagoon.
 - **The menu's wind is a slider** (`src/ui/wind-slider.ts`), tried by touch only in the desktop's browser at a phone's size.
 - **A picture of half floats, drawn every frame and read by the corners of the breaking wave and its cloud** (`src/sea/crest-state-picture.ts`; `texture2DLod` in a vertex shader). Where the card cannot draw such a picture
   each corner works the same out for itself, as before. If the breaking wave is missing, flat or torn on the phone, that is where to look first.
