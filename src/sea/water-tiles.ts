@@ -77,7 +77,7 @@ const NOT_SHOWN = -1;
  * The direction of each column round the rings, the last a full turn from the first. The columns
  * are evenly spaced in the sum of a weight that is larger to the south, so they are closer there.
  */
-export function columnDirections(): Float32Array {
+function columnDirections(): Float32Array {
   const { columns, southernColumns } = waterConfig.waveMesh;
   // The weight summed from direction 0 to the end of each step.
   const totals = [0];
