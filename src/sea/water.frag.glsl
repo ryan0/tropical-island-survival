@@ -358,12 +358,19 @@ const float FAR_SIDES_EDGE_ON = 0.45;
 // Nor a slope than this share of how squarely the eye meets level water there.
 const float SLOPES_EDGE_ON = 0.5;
 // Over deep water those limits go by degrees with how far a ripple is turned from the eye: lower by so much where it is turned
-// away by this (the cosine of its angle), and its near side passes into its far side over so much. And it is deep from here
-// (metres) to here.
+// away by this (the cosine of its angle), and its near side passes into its far side over so much, or over the last of these
+// under a low sun, whose sky is so much brighter than the water that any edge shows. It is deep from here (metres) to here.
 const float FAR_SIDES_GRADED = 0.6;
 const float FAR_SIDES_GRADED_OVER = 0.2;
 const float NEAR_TO_FAR_SIDE = 0.08;
+const float NEAR_TO_FAR_SIDE_LOW_SUN = 0.25;
+// The sun is low below the first of these heights (the sine of its angle), and no longer low from the second.
+const vec2 LOW_SUN = vec2(0.10, 0.45);
 const vec2 MIRROR_GRADED_FROM_DEPTH = vec2(2.0, 5.0);
+// What the eye sees of a far side mirrors the foot of the sky: up to this share of the eye's own height over it. (A true mirror
+// turned further away would look down into the sea; turned back up to the sky, it had the blue of a third of the way up, and
+// lay in evening water as grey-blue flakes with orange rims.)
+const float FAR_SIDES_MIRROR_LOW = 0.15;
 const float SPARKLE_IN_A_CALM = 0.004;
 const float SPARKLE_BY_WIND = 0.009;
 const float SPARKLE_DOTS_ACROSS = 2.4;
@@ -385,6 +392,21 @@ const float SUNS_IMAGE_SHARP = 12000.0;
 // from the second on by glitter. (Its patches are a hand's breadth across: to an eye at the water's surface each was a white
 // blot a tenth of the view wide, there on one frame and gone on the next.)
 const vec2 GLITTER_BEYOND = vec2(0.45, 1.5);
+// The sun's glitter is laid in patches of so many dots of the picture, but so many to a metre at least and at most. (A hand's
+// breadth at every distance, near the eye each was a flat white flake.)
+const float GLITTER_DOTS_ACROSS = 4.0;
+const vec2 GLITTER_A_METRE = vec2(17.0, 136.0);
+// The sun's path on the water: its broad sheen and the glitter in it, how bright and how narrow each is, under a high sun and
+// under a low one, and what a low sun's path keeps of the sun's colours. It is so many times as narrow on calm water, and as
+// wide as it gets from this wind on. (In photographs a low sun's path is a column of gold from the horizon to the eye; as faint
+// and as white as a high sun's sheen it was a grey patch far off with a few white specks before it.)
+const vec2 SUNS_SHEEN = vec2(0.06, 0.35);
+const vec2 SUNS_SHEEN_NARROW = vec2(60.0, 40.0);
+const vec2 SUNS_GLITTER = vec2(7.0, 12.0);
+const vec2 SUNS_GLITTER_NARROW = vec2(340.0, 160.0);
+const vec3 LOW_SUNS_PATH = vec3(1.0, 0.78, 0.50);
+const float PATH_NARROWER_IN_CALM = 2.5;
+const float PATH_WIDE_FROM_WIND = 0.4;
 // It shows only below this wind: from it on the sun is all glitter.
 const float GLASSY_BELOW_WIND = 0.4;
 // The moon's light mirrored in the water.
@@ -2194,7 +2216,8 @@ void main() {
   // clear shallows, where the floor shows between the ripples, the grades between were a milky veil, and there are none.)
   float byDegrees = smoothstep(MIRROR_GRADED_FROM_DEPTH.x, MIRROR_GRADED_FROM_DEPTH.y, waterDepth);
   edgeOnAtMost *= 1.0 + byDegrees * FAR_SIDES_GRADED * clamp(dot(normal, towardsCamera) / FAR_SIDES_GRADED_OVER, -1.0, 0.25);
-  float passesOver = max(NEAR_TO_FAR_SIDE * byDegrees, 1e-3);
+  float lowSun = 1.0 - smoothstep(LOW_SUN.x, LOW_SUN.y, uSunDirection.y);
+  float passesOver = max(mix(NEAR_TO_FAR_SIDE, NEAR_TO_FAR_SIDE_LOW_SUN, lowSun) * byDegrees, 1e-3);
   float isNearSide = clamp(0.5 + 0.5 * (rippleFacesEye - edgeOnAtMost) / passesOver, 0.0, 1.0);
   float facesEye = mix(edgeOnAtMost, rippleFacesEye, isNearSide) + passesOver * isNearSide * (1.0 - isNearSide);
   // (RIPPLES_SLOPES_SQUARED, above: rougher in a gust's patch, smoother in a slick; in broad patches the size
@@ -2215,7 +2238,8 @@ void main() {
   float mirrorsTheSea = smoothstep(0.15, 0.5, -mirrored.y) * smoothstep(0.04, 0.20, steep);
   // (Nor does the underside of a lip have any sky before it.)
   mirrorsTheSea = max(mirrorsTheSea, smoothstep(0.0, 0.2, -waveNormal.y));
-  mirrored.y = abs(mirrored.y) + 0.02;
+  float farSidesMirror = mix(1.0, towardsCamera.y * FAR_SIDES_MIRROR_LOW, byDegrees);
+  mirrored.y = min(abs(mirrored.y), mix(farSidesMirror, 1.0, isNearSide)) + 0.02;
   mirrored = normalize(mirrored);
   // (The clouds are looked for by the broad ripples alone. Each small ripple mirrors its own bit of sky, and where
   // that bit was now a white cloud and now the blue beside it, a breeze was a speckle of white dashes: the eye
@@ -2281,12 +2305,23 @@ void main() {
     vec3 leansToTheSun = normalize(mix(normal, normalize(waveNormal - vec3(wavesLean.x, 0.0, wavesLean.y)),
       smoothstep(GLITTER_GATHERS_FROM.x, GLITTER_GATHERS_FROM.y, cameraDistance)));
     float towardsSun = max(dot(reflect(-towardsCamera, leansToTheSun), uSunDirection), 0.0);
-    glints = uSunColour * pow(towardsSun, 60.0) * 0.06 * sunShows;
+    float dotHere = max(max(length(pixelStepX), length(pixelStepY)), 1e-4);
+    vec3 sunsPath = uSunColour * mix(vec3(1.0), LOW_SUNS_PATH, lowSun * lowSun) * sunShows;
+    float narrower = mix(PATH_NARROWER_IN_CALM, 1.0, min(uWind / PATH_WIDE_FROM_WIND, 1.0));
+    glints = sunsPath * pow(towardsSun, mix(SUNS_SHEEN_NARROW.x, SUNS_SHEEN_NARROW.y * narrower, lowSun))
+      * mix(SUNS_SHEEN.x, SUNS_SHEEN.y, lowSun);
     if (towardsSun > 0.985) {
-      float glitter = smoothstep(0.56, 0.86, noise(xz * 17.0 + vec2(uTime * 3.0, -uTime * 2.4)));
+      // (at the two sizes that the one wanted here falls between, blended, as the sparkle below)
+      float glitterWanted = clamp(1.0 / (GLITTER_DOTS_ACROSS * dotHere), GLITTER_A_METRE.x, GLITTER_A_METRE.y);
+      float glitterDoubled = log2(glitterWanted / GLITTER_A_METRE.x);
+      float finerGlitter = GLITTER_A_METRE.x * exp2(ceil(glitterDoubled));
+      vec2 glitterDrift = vec2(uTime * 3.0, -uTime * 2.4);
+      float glitter = smoothstep(0.56, 0.86, mix(noise(xz * finerGlitter + glitterDrift),
+        noise(xz * finerGlitter * 0.5 + glitterDrift), ceil(glitterDoubled) - glitterDoubled));
       float byGlitter = smoothstep(GLITTER_BEYOND.x, GLITTER_BEYOND.y, cameraDistance);
-      glints += uSunColour * sunShows * mix(pow(towardsSun, SUNS_IMAGE_SHARP) * 5.0,
-        pow(towardsSun, 340.0) * 7.0 * glitter * min(uWind * 2.3, 1.3), byGlitter);
+      glints += sunsPath * mix(pow(towardsSun, SUNS_IMAGE_SHARP) * 5.0,
+        pow(towardsSun, mix(SUNS_GLITTER_NARROW.x, SUNS_GLITTER_NARROW.y * narrower, lowSun))
+          * mix(SUNS_GLITTER.x, SUNS_GLITTER.y, lowSun) * glitter * min(uWind * 2.3, 1.3), byGlitter);
     }
     // Sparkle. The ripples drawn here are the larger ones; on them ride finer ones, too small to draw, and now and
     // then one of those is tilted just so and flashes the sun at the eye. How often goes by how far a facet would
@@ -2304,7 +2339,6 @@ void main() {
       // sizes, each twice the other, that the size of a dot here falls between, and the two are blended. At one
       // size for all distances the near sparkles were white blots a finger long, and the far ones a snow of
       // specks.)
-      float dotHere = max(max(length(pixelStepX), length(pixelStepY)), 1e-4);
       float sizeWanted = log2(1.0 / (SPARKLE_DOTS_ACROSS * dotHere));
       float finerSize = exp2(ceil(sizeWanted));
       vec2 sparkleDrift = vec2(uTime * 2.3, -uTime * 1.9);
