@@ -1,11 +1,12 @@
-import { createMenu, type Menu } from './menu';
+import { createMenu } from './menu';
+import { createWindSlider } from './wind-slider';
 
 export interface SceneMenuActions {
   /** A time of day to hurry to and hold (0 midnight, 0.5 noon), or null to let the day run. */
   chooseTime: (phase: number | null) => void;
   /** How cloudy to make it (0 clear to 1 cloudy), or null to let the weather follow its spells. */
   chooseCloudCover: (cloudCover: number | null) => void;
-  /** How windy to make it (0 none to 1 high), or null. */
+  /** How strong a wind to make (0 to 1: sky/wind-speed.ts), or null. */
   chooseWind: (wind: number | null) => void;
   /** How big to make the groundswell (0.6 small, 1 usual, 1.5 large), or null. */
   chooseGroundswell: (size: number | null) => void;
@@ -13,13 +14,20 @@ export interface SceneMenuActions {
   soundButton: HTMLElement;
 }
 
+export interface SceneMenu {
+  toggle: () => void;
+  /** Once a frame: shows the wind that blows, while the menu is open. */
+  update(windStrength: number): void;
+}
+
 /**
  * The menu under the corner button: choose the time of day, the sky, the wind and the swell (each can be
  * left on "auto" to follow its own cycle), and turn the sound on or off. For trying things
  * out; the game will have its own.
  */
-export function createSceneMenu(parent: HTMLElement, actions: SceneMenuActions): Menu {
-  return createMenu(parent, [
+export function createSceneMenu(parent: HTMLElement, actions: SceneMenuActions): SceneMenu {
+  const windSlider = createWindSlider(actions.chooseWind);
+  const menu = createMenu(parent, [
     {
       label: 'time',
       choices: [
@@ -42,17 +50,7 @@ export function createSceneMenu(parent: HTMLElement, actions: SceneMenuActions):
       ],
       choose: actions.chooseCloudCover,
     },
-    {
-      label: 'wind',
-      choices: [
-        ['auto', null],
-        ['none', 0],
-        ['light', 0.33],
-        ['moderate', 0.66],
-        ['high', 1],
-      ],
-      choose: actions.chooseWind,
-    },
+    { label: 'wind', control: windSlider.element },
     {
       label: 'swell',
       choices: [
@@ -65,4 +63,11 @@ export function createSceneMenu(parent: HTMLElement, actions: SceneMenuActions):
     },
     { label: 'sound', control: actions.soundButton },
   ]);
+
+  return {
+    toggle: menu.toggle,
+    update(windStrength) {
+      if (menu.isOpen) windSlider.show(windStrength);
+    },
+  };
 }

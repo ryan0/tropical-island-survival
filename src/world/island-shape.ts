@@ -4,6 +4,8 @@ import {
   alongReefZones,
   behindCrestStrip,
   gardenBasins,
+  inletX,
+  inletZ,
   ridgeFor,
   reefHighGround,
   seaExposure,
@@ -50,6 +52,8 @@ export interface IslandShape {
   shoreHeight: (x: number, z: number) => number;
   /** The middle of the sandbank in the lagoon. */
   sandbank: Point;
+  /** Where the lagoon opens to the ocean's reef, through the sandbar in the north. */
+  inlet: Point;
   /**
    * What stands where on the ocean's reef, each 0 to 1: how hard the sea beats on it in a
    * direction (0 round the north, 1 round the south); the floor of one of the gardens' deep
@@ -82,6 +86,7 @@ export function createIslandShape(): IslandShape {
     openSeaAt,
     shoreHeight: shoreH,
     sandbank: { x: sandbankX(), z: sandbankZ() },
+    inlet: { x: inletX(), z: inletZ() },
     seaExposure,
     gardenBasin: (x, z) => gardenBasins(x, z, alongTheReef(x, z)),
     headBehindCrest: (x, z) =>

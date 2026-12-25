@@ -30,7 +30,7 @@ export interface SeaAsSeen {
 
 /**
  * The sheets of water, all coloured by one shader: the wave mesh over the reef that the vertex
- * shader moves, the open sea beyond it that it moves too, the flat far sea, the flat lagoon, the
+ * shader moves, the open sea beyond it that it moves too, the flat far sea, the lagoon that the wind's chop moves, the
  * band along the lagoon's shore that lifts into small waves in a high wind, and the breaker's own
  * mesh, which draws the strip round a breaking wave's crest.
  */
@@ -181,6 +181,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     REEF_MAP_SPAN: glslFloat(reefConfig.mapSpan),
     WAKE_STEPS: String(seaConfig.wake.steps),
     GENTLE_FLOOR_SPAN: glslFloat(GENTLE_FLOOR_SPAN),
+    RIPPLES_CLIMB: glslFloat(seaConfig.ripplesClimb),
     GENTLE_FLOOR_FALLS: glslFloat(seaConfig.gentleFloorPicture.fallsNoFasterThan),
     // (Land may be left out of the picture of what is under the sea from this height over the still sea
     // (sea-reach.ts); less a hand, by which the floor's picture and its triangles disagree.)
@@ -282,7 +283,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
       const isLagoon = isBand || sheet === 'lagoon';
       // (A sheet that lies on another, or close along the sand, is drawn a little towards the eye.)
       const isDrawnTowardsEye = sheet !== 'far sea' && sheet !== 'lagoon';
-      const isMovedByWaves = isWaveMesh || isBreaker || sheet === 'open sea';
+      const isMovedByWaves = sheet !== 'far sea';
       const material = new ShaderMaterial({
         uniforms: { ...uniforms },
         // (Each sheet is compiled with only what it can show: water.frag.glsl says what these switch on.)
@@ -297,9 +298,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
           WATER_SHORE_FROM_PICTURE: '',
           ...(dependencies.isPictureSoftened ? { WATER_PICTURE_HAS_SOFTER_COPIES: '' } : {}),
           UNDER_WATER_PICTURE_SHARE: glslFloat(seaConfig.underWaterPicture.shareOfScreen),
-          ...(isWaveMesh || isBreaker
-            ? { WATER_STANDS_STEEP: '', RIPPLES_CLIMB: glslFloat(seaConfig.ripplesClimb) }
-            : {}),
+          ...(isWaveMesh || isBreaker ? { WATER_STANDS_STEEP: '' } : {}),
           ...((isWaveMesh || isBreaker) && dependencies.isFoamKept ? { WATER_KEEPS_FOAM: '' } : {}),
           ...(isBreaker ? { WATER_IS_BREAKER: '' } : {}),
           ...(isBreaker && uniforms.uCrestState.value !== null

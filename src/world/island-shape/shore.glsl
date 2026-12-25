@@ -97,6 +97,15 @@ float passChannel(float direction, float distanceFromCentre, float bias) {
   return t * t * (3.0 - 2.0 * t);
 }
 
+// Where the lagoon opens to the ocean's reef: in the middle of the channel, a little inside the ocean's shoreline.
+const float INLET_INSIDE_SHORELINE = 9.0;
+float inletX() {
+  return cos(CHANNEL_DIRECTION) * (islandR(CHANNEL_DIRECTION) - INLET_INSIDE_SHORELINE);
+}
+float inletZ() {
+  return sin(CHANNEL_DIRECTION) * (islandR(CHANNEL_DIRECTION) - INLET_INSIDE_SHORELINE);
+}
+
 // openSea: 1 where the swell reaches the shore. It fades to 0 only around the channel (gone within 15 degrees of it,
 // full beyond 23): there is nothing for waves to break on in the channel, and the wave mesh must be level with the
 // still lagoon water where the two meet. Everywhere else, the pass included, the swell runs in and breaks on the beach

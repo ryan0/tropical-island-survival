@@ -92,22 +92,23 @@ export const skyConfig = {
   },
 
   /**
-   * The wind: 0 none, 0.33 light, 0.66 moderate (the island's usual breeze), 1 high. It sets how
-   * fast the clouds drift and boil, how ruffled the water is, and how the palms and grass sway.
-   * The swell is not the wind's doing and carries on regardless. 10.7 minutes round.
+   * The wind, in kilometres an hour. It sets how fast the clouds drift and boil, how high the chop
+   * stands and how ruffled the water is, and how the palms and grass sway. The groundswell is not the
+   * wind's doing and carries on regardless. 10.7 minutes round.
    */
   wind: {
     spells: [
-      [0.66, 120],
-      [0.33, 90],
-      [0, 70],
-      [0.33, 80],
-      [0.66, 100],
-      [1, 100],
-      [0.66, 80],
+      [20, 120],
+      [12, 90],
+      [3, 70],
+      [10, 80],
+      [22, 100],
+      [34, 100],
+      [24, 80],
     ],
     secondsToChange: 60,
     secondsToChangeWhenChosen: 4,
+    /** The rest are strengths, 0 to 1 (wind-speed.ts). A test's, and the breeze the sea and clouds were tuned in. */
     whenClockIsStopped: 0.66,
     usualBreeze: 0.66,
   },
@@ -240,4 +241,26 @@ export const skyConfig = {
     /** How much brighter than the highlands the young craters and their rays are. */
     raysBrighter: 0.08,
   },
+} as const;
+
+/** How a wind's speed is counted as a strength from 0 to 1, and what it is called (wind-speed.ts). */
+export const windSpeedConfig = {
+  /** The wind of strength 1, in kilometres an hour: the most the sea and the plants are made for. */
+  full: 40,
+  /**
+   * The strength goes as the speed to this power. Set by a fresh pair of eyes that put a speed to
+   * sixteen pictures of our sea by Beaufort's descriptions (docs/DECISIONS.md, 269): the first white
+   * crests come at 18 km/h.
+   */
+  risesBy: 0.75,
+  /** Beaufort's names, each for the winds below so many kilometres an hour. */
+  names: [
+    [1, 'calm'],
+    [6, 'light air'],
+    [12, 'light breeze'],
+    [20, 'gentle breeze'],
+    [29, 'moderate breeze'],
+    [39, 'fresh breeze'],
+  ],
+  strongerThanAll: 'strong breeze',
 } as const;

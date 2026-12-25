@@ -17,7 +17,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
 - The waves are being rebuilt in passes (`docs/ROADMAP.md`). They read the sea floor from two pictures made at
   start-up (`src/sea/sea-floor-pictures.ts`), not from a formula of their own, and their sizes and timing are
   written once for shader and program (`src/sea/wave-timing/timing.glsl`). Two swells run: a groundswell that is
-  no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`); on them the wind raises a chop, eight short trains that move the meshes (`src/sea/chop.ts`; 255). Along a crest
+  no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`); on them the wind raises a chop, eight short trains that move the meshes, the lagoon's among them by its shortest trains (`src/sea/chop.ts`, `src/sea/lagoon-mesh.ts`; 255, 267); only the far sea is a flat sheet. Along a crest
   a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), in any shape from soft to
   heavy by one number (`heavinessOf` in `timing.glsl`; 130), how it stands along its crest worked out once a frame in a small picture (`src/sea/crest-state-picture.ts`; 265), and the
   sea's mesh leaves that strip out; the ocean's beaches have a second such strip at the shore's size, by the same shader (`onShore`; 139 to 142); the ripples on its face go with the water, up and out with the lip
@@ -297,7 +297,8 @@ they catch only what is broken; a test that fails there is named on the run's ow
 - Metres, seconds, radians. Y is up. Still sea level is y = 0. The atoll's centre is the origin.
 - `th = atan(z, x)` is the direction from the centre. Home is in the south (+z), on the ocean side.
 - The swell comes from the south. The wind blows towards -x (it comes from the east).
-- Wind strength is 0 (none), 0.33 (low), 0.66 (medium), 1 (high). Cloud cover is 0 (clear) to 1 (cloudy).
+- The wind is chosen and shown in km/h, 0 to 40; everything it moves goes by a strength from 0 to 1, made from the speed in one
+  place (`src/sky/wind-speed.ts`): 0.33 is 9 km/h, 0.66 is 23, 1 is 40. Cloud cover is 0 (clear) to 1 (cloudy).
 
 ## Where to read more
 

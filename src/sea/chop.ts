@@ -1,6 +1,8 @@
 import type { Vector4 } from 'three';
-import { FULL_TURN, clamp, mix, smoothstep } from '../core/maths';
-import { glslFloat } from '../shaders/defines';
+import { lagoonIsClosedIn, lagoonsWindHasRaised } from 'virtual:wave-timing';
+import { FULL_TURN, clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
+import { glslFloat, glslVec2 } from '../shaders/defines';
+import type { Point } from '../world/landmarks';
 import { seaConfig } from './sea-config';
 
 // The chop: the waves the wind raises here, too short for the swells' model and too long to be
@@ -30,6 +32,16 @@ export interface Chop {
     open: number,
     waterLeft: number,
   ) => number;
+  /** The same in the lagoon: waves.glsl's chopInLagoon. */
+  heightInLagoon: (
+    x: number,
+    z: number,
+    time: number,
+    stands: number,
+    waterLeft: number,
+    /** Metres in from where the ocean's mesh ends. */
+    metresIn: number,
+  ) => number;
 }
 
 /** How high a train of this length (m) stands above the still sea in this wind (0 to 1), in metres. */
@@ -43,18 +55,21 @@ function heightInWind(length: number, wind: number): number {
 
 /**
  * @param windDirection The way the wind blows, level and of unit length (x, z).
+ * @param inlet Where the lagoon opens to the ocean's reef.
  * @param heights Where the trains' heights are kept, the four longest first: uniforms of the waves' shaders.
  */
 export function createChop(
   windDirection: readonly [number, number],
+  inlet: Point,
   heights: { long: Vector4; short: Vector4 },
 ): Chop {
-  const trains = config.trains.map(({ length, offWind, sheltered, shownWithin }) => {
+  const trains = config.trains.map(({ length, offWind, sheltered, inLagoon, shownWithin }) => {
     const turnsAMetre = FULL_TURN / length;
     const [sine, cosine] = [Math.sin(offWind), Math.cos(offWind)];
     return {
       length,
       sheltered,
+      inLagoon,
       shownWithin,
       alongX: turnsAMetre * (windDirection[0] * cosine - windDirection[1] * sine),
       alongZ: turnsAMetre * (windDirection[0] * sine + windDirection[1] * cosine),
@@ -73,10 +88,47 @@ export function createChop(
     [`${name}_Z`]: four(from, (train) => train.alongZ),
     [`${name}_PACE`]: four(from, (train) => train.pace),
     [`${name}_SHELTERED`]: four(from, (train) => train.sheltered),
+    [`${name}_IN_LAGOON`]: four(from, (train) => train.inLagoon),
     [`${name}_SHOWN_WITHIN`]: four(from, (train) => train.shownWithin),
   });
   const now = trains.map(() => 0);
   const { bentBy, bends, bendsFrom, peaked, leans, heapsUp, troughsTake } = config;
+
+  /**
+   * waves.glsl's chopWhere, of trains that stand as high as they do in a place so open to the wind; or, by how closed in
+   * it is, as the lagoon's do where its wind has raised so much of them.
+   */
+  function heightWhere(
+    x: number,
+    z: number,
+    time: number,
+    stands: number,
+    waterLeft: number,
+    open: number,
+    closedIn: number,
+    raised: number,
+  ): number {
+    if (stands <= 0) return 0;
+    const bentX = x + bentBy * Math.sin(z * bends[0] + bendsFrom[0]);
+    const bentZ = z + bentBy * Math.sin(x * bends[1] + bendsFrom[1]);
+    let height = 0;
+    let squares = 0;
+    for (let i = 0; i < trains.length; i++) {
+      const { alongX, alongZ, pace, sheltered, inLagoon } = trains[i];
+      const turned = bentX * alongX + bentZ * alongZ - time * pace;
+      const cosine = Math.cos(turned);
+      const crest =
+        cosine + peaked * (2 * cosine * cosine - 1) + 2 * leans * Math.sin(turned) * cosine;
+      const high = now[i] * mix(mix(sheltered, 1, open), inLagoon * raised, closedIn);
+      height += high * crest;
+      squares += high * high;
+    }
+    const inTypicalHeights = height / Math.sqrt(0.5 * squares + 1e-4);
+    const heaps = heapsUp.by * clamp(inTypicalHeights, -heapsUp.within, heapsUp.within);
+    const free = stands * height * (1 + heaps);
+    const takes = troughsTake * Math.max(waterLeft, 0.05);
+    return Math.max(free, 0) - takes * (1 - Math.exp(Math.min(free, 0) / takes));
+  }
 
   return {
     defines: {
@@ -90,6 +142,8 @@ export function createChop(
       CHOP_HEAPS_UP: glslFloat(heapsUp.by),
       CHOP_HEAPS_WITHIN: glslFloat(heapsUp.within),
       CHOP_TROUGHS_TAKE: glslFloat(troughsTake),
+      CHOP_BLOWN: glslVec2(windDirection[0], windDirection[1]),
+      LAGOON_INLET: glslVec2(inlet.x, inlet.z),
     },
 
     raise(wind) {
@@ -100,27 +154,13 @@ export function createChop(
       heights.short.set(now[4], now[5], now[6], now[7]);
     },
 
-    heightAt(x, z, time, stands, open, waterLeft) {
-      if (stands <= 0) return 0;
-      const bentX = x + bentBy * Math.sin(z * bends[0] + bendsFrom[0]);
-      const bentZ = z + bentBy * Math.sin(x * bends[1] + bendsFrom[1]);
-      let height = 0;
-      let squares = 0;
-      for (let i = 0; i < trains.length; i++) {
-        const { alongX, alongZ, pace, sheltered } = trains[i];
-        const turned = bentX * alongX + bentZ * alongZ - time * pace;
-        const cosine = Math.cos(turned);
-        const crest =
-          cosine + peaked * (2 * cosine * cosine - 1) + 2 * leans * Math.sin(turned) * cosine;
-        const high = now[i] * mix(sheltered, 1, open);
-        height += high * crest;
-        squares += high * high;
-      }
-      const inTypicalHeights = height / Math.sqrt(0.5 * squares + 1e-4);
-      const heaps = heapsUp.by * clamp(inTypicalHeights, -heapsUp.within, heapsUp.within);
-      const free = stands * height * (1 + heaps);
-      const takes = troughsTake * Math.max(waterLeft, 0.05);
-      return Math.max(free, 0) - takes * (1 - Math.exp(Math.min(free, 0) / takes));
+    heightAt: (x, z, time, stands, open, waterLeft) =>
+      heightWhere(x, z, time, stands, waterLeft, open, 0, 0),
+
+    heightInLagoon(x, z, time, stands, waterLeft, metresIn) {
+      const closedIn = lagoonIsClosedIn(lengthOfSides(x - inlet.x, z - inlet.z), metresIn);
+      const raised = lagoonsWindHasRaised(x * windDirection[0] + z * windDirection[1]);
+      return heightWhere(x, z, time, stands, waterLeft, 0, closedIn, raised);
     },
   };
 }

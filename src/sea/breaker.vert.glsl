@@ -33,7 +33,7 @@ uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts
 centroid varying vec3 vWaterPosition;      // this point's position in the world
 centroid varying vec3 vWaterNormal;      // the surface's normal
 centroid varying vec4 vWaveState;   // (foam being made 0..1, metres off the beach, how high the swells lift the water, and
-                      // how high the wind's chop does)
+                      // how high the wind's chop does, in its own typical heights)
 centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
 centroid varying float vWaterCarried;  // how far the wave has carried this water along with it, in metres
 centroid varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
@@ -279,7 +279,7 @@ void main() {
   // the splash fills it: it was a pale grey plate.)
   float foamReaches = mix(1.0, whitens, stoodUp * step(partWay, FRONT_LIES.y));
   float foam = max(max(lipWhitens, whitens) * ofFront, foamBeingMade(sea.y) * foamReaches);
-  vWaveState = vec4(foam, shore.y, height - chop.x, chop.x);
+  vWaveState = vec4(foam, shore.y, height - chop.x, chop.x / chopsTypicalHeight(vec4(1.0), vec4(1.0)));
 
   float upTheSea = partWay < FRONT_LIES.y ? clamp(1.0 - (crestLevel - seaLevelHere) / waveHeight, 0.0, 1.0) : 1.0;
   // (the rows of the heap go out from the crest the way the wave heads, and are one with it in direction)

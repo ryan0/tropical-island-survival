@@ -1,5 +1,5 @@
-// The water's vertex shader: it moves the wave mesh (IS_FLAT_SHEET 0) by the wave model and passes the far sea (IS_FLAT_SHEET 1)
-// through untouched. The colouring is water.frag.glsl's, as for all water.
+// The water's vertex shader: it moves the wave mesh by the wave model and the lagoon (WATER_IS_LAGOON) by the wind's chop alone,
+// and passes the far sea (IS_FLAT_SHEET 1) through untouched. The colouring is water.frag.glsl's, as for all water.
 //
 // Needs the wave model's defines (see waves.glsl), which water-materials.ts writes.
 //
@@ -14,7 +14,7 @@ uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NO
 centroid varying vec3 vWaterPosition;      // this point's position in the world
 centroid varying vec3 vWaterNormal;      // the surface's normal
 centroid varying vec4 vWaveState;   // the wave model here: (foam being made 0..1, metres off the beach, how high the swells lift
-                       // the water, and how high the wind's chop does)
+                       // the water, and how high the wind's chop does, in its own typical heights)
 centroid varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
 #ifdef WATER_STANDS_STEEP
 centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
@@ -75,6 +75,21 @@ void main() {
   vOtherBore = vec4(0.0);
   vWaveAhead = vec4(0.0);
   #endif
+  #ifdef WATER_IS_LAGOON
+  {
+    vec2 p = wp.xz;
+    float th = atan(p.y, p.x);
+    float offBeach = lagoonOffBeach(p, th);
+    vec4 chop = chopInLagoon(p, uTime, th, offBeach, length(wp.xyz - cameraPosition));
+    // (the hard limit, as below)
+    float limited = clamp(chop.x, -2.5, 5.0);
+    float isWithinLimit = (abs(limited - chop.x) < 1e-5) ? 1.0 : 0.0;
+    wp.y = isWithinLimit > 0.5 ? uSeaLevel + limited : uSeaLevel;
+    vWaterNormal = isWithinLimit > 0.5 ? normalize(vec3(-chop.y, 1.0, -chop.z)) : vec3(0.0, 1.0, 0.0);
+    vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(chop.x) : 100.0;
+    vWaveState = isWithinLimit > 0.5 ? vec4(0.0, offBeach, 0.0, chop.w) : vec4(0.0, 60.0, 0.0, 0.0);
+  }
+  #else
   if (IS_FLAT_SHEET < 0.5) {
     vec2 p = wp.xz;
     float th = atan(p.y, p.x);
@@ -98,7 +113,7 @@ void main() {
       : vec3(0.0, 1.0, 0.0);
     vWaterBehind = isWithinLimit > 0.5 ? waterBehindWave(height) : 100.0;
     // (a vertex left at rest is drawn as plain water, out past the surf)
-    vWaveState = isWithinLimit > 0.5 ? vec4(foamBeingMade(wave.y), shore.y, wave.x, chop.x) : vec4(0.0, 60.0, 0.0, 0.0);
+    vWaveState = isWithinLimit > 0.5 ? vec4(foamBeingMade(wave.y), shore.y, wave.x, chop.x / chopsTypicalHeight(vec4(1.0), vec4(1.0))) : vec4(0.0, 60.0, 0.0, 0.0);
     #ifdef WATER_STANDS_STEEP
     vec2 alongReef = vec2(-outwards.y, outwards.x);
     vec2 heights = heightsOfBoth(wave.y);
@@ -111,6 +126,7 @@ void main() {
     vWaveAhead = vec4(-behindCrest, heights.x, mainTurnedWhite(wave.y), toldOfWave(crestPlace.w, heights.x, p) * isWithinLimit);
     #endif
   }
+  #endif
   vWaterPosition = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;
   #ifdef WATER_STANDS_STEEP

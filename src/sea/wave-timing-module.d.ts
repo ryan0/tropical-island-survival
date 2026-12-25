@@ -134,4 +134,8 @@ declare module 'virtual:wave-timing' {
   export function whiteRunsOn(): number;
   export function depthWhiteFeels(depth: number, depthFurtherOut: number): number;
   export function whiteWaterAt(broken: number, height: number, depth: number): number;
+  export function metresInLagoon(shoreline: number, distanceFromCentre: number): number;
+  export function offBeachInLagoon(offBeach: number, metresIn: number): number;
+  export function lagoonIsClosedIn(fromInlet: number, metresIn: number): number;
+  export function lagoonsWindHasRaised(downwind: number): number;
 }

@@ -462,6 +462,9 @@ the break looking back: part of it, then, and not all.
 
 ## New on 25 December 2026, by day: the sea's surface, and not yet on the phone
 
+- **The lagoon is a mesh now, moved by the chop** (`src/sea/lagoon-mesh.ts`), where it was a flat sheet. From its shore a frame draws 426 thousand triangles for 378, in 418 draws for 353; swimming in its west 238 for 210, in 220 for 186. This desktop's card takes 2% longer from the shore, 7% swimming and 8% at the inlet, and the same on the
+  ocean's beach. The phone read 60 on the lagoon's shore before, its screen's own rate, so how much it had to spare there is not known. *To ask for:* the lagoon's shore looking out, and swimming in the middle of the lagoon.
+- **The menu's wind is a slider** (`src/ui/wind-slider.ts`), tried by touch only in the desktop's browser at a phone's size.
 - **A picture of half floats, drawn every frame and read by the corners of the breaking wave and its cloud** (`src/sea/crest-state-picture.ts`; `texture2DLod` in a vertex shader). Where the card cannot draw such a picture
   each corner works the same out for itself, as before. If the breaking wave is missing, flat or torn on the phone, that is where to look first.
 - **What it costs.** On this desktop's card a whole frame is 2 to 4% dearer than `main` was on the morning of 25 December, at the phone's size and at three times it. It was 5 to 9% before the foam's patterns were read where they are used. The phone's

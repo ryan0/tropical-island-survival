@@ -1,9 +1,10 @@
 // The vertex shader of the lagoon's shore-wave band (lagoon-shore-band.ts): in a high wind the small waves that come
 // ashore on the lagoon's beaches have real height. The band is a strip of water mesh along the lagoon's edge (and
-// round the sandbank); this lifts it. The colouring is water.frag.glsl's, as for all water.
+// round the sandbank); this lifts it, on the wind's chop, which the rest of the lagoon has (waves.glsl's chopInLagoon). The
+// colouring is water.frag.glsl's, as for all water.
 //
-// Needs the define LAGOON_WIND_DIRECTION (for lagwave.glsl), which water-materials.ts writes, and three.js's
-// cameraPosition.
+// Needs the wave model's defines and LAGOON_WIND_DIRECTION (for lagwave.glsl), which water-materials.ts writes, and
+// three.js's cameraPosition.
 //
 // The same rules as water.vert.glsl (docs/DEVICE_NOTES.md): position is the only attribute, no out parameters, no
 // branching, guarded pow, and the hard limit at the end.
@@ -11,13 +12,14 @@
 uniform float uTime;    // seconds on the clock the waves run by
 uniform float uSeaLevel;   // the height of the still water surface
 uniform float uWind;    // the wind's strength, 0 (none) to 1 (high)
+uniform float uDebugMode;     // switches parts of the water off (docs/DEVICE_NOTES.md)
 
 centroid varying vec3 vWaterPosition;      // this point's position in the world
 centroid varying vec3 vWaterNormal;      // the surface's normal
 centroid varying vec4 vWaveState;   // what water.vert.glsl hands on from the wave model; here always open, still water
 centroid varying float vWaterBehind;   // metres of water behind the surface, level with it: here always more than matters
 
-#include "../shaders/shared/turns"
+#include "waves"
 #include "../shaders/shared/noise"
 
 #include "../world/island-shape/island"
@@ -61,7 +63,11 @@ float bandHeight(vec2 p) {
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vec2 p = wp.xz;
-  float height = bandHeight(p);
+  float th = atan(p.y, p.x);
+  float offBeach = lagoonOffBeach(p, th);
+  vec4 chop = chopInLagoon(p, uTime, th, offBeach, length(wp.xyz - cameraPosition));
+  float shoreWave = bandHeight(p);
+  float height = shoreWave + chop.x;
   float heightAlongX = bandHeight(p + vec2(SLOPE_STEP, 0.0));
   float heightAlongZ = bandHeight(p + vec2(0.0, SLOPE_STEP));
 
@@ -69,11 +75,11 @@ void main() {
   // it (huge, infinite or not-a-number), the vertex is left at rest.
   float limited = clamp(height, -0.5, 1.2);
   float isWithinLimit = (abs(limited - height) < 1e-5) ? 1.0 : 0.0;
-  vec3 rawNormal = vec3(-(heightAlongX - height) / SLOPE_STEP, 1.0, -(heightAlongZ - height) / SLOPE_STEP);
+  vec3 rawNormal = vec3((shoreWave - heightAlongX) / SLOPE_STEP - chop.y, 1.0, (shoreWave - heightAlongZ) / SLOPE_STEP - chop.z);
   float isNormalWithinLimit = (abs(rawNormal.x) + abs(rawNormal.z) < 20.0) ? isWithinLimit : 0.0;
   wp.y = uSeaLevel + limited * isWithinLimit;
   vWaterNormal = normalize(vec3(rawNormal.x * isNormalWithinLimit, 1.0, rawNormal.z * isNormalWithinLimit));
-  vWaveState = vec4(0.0, 200.0, 0.0, 0.0);
+  vWaveState = vec4(0.0, offBeach, 0.0, chop.w);
   vWaterBehind = 100.0;
   vWaterPosition = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;

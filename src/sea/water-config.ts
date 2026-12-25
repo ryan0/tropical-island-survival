@@ -87,29 +87,69 @@ export const waterConfig = {
   surfObstacles: { sentToWater: 16, groups: 4, foamReach: 0.5, foamReachByRadius: 0.35 },
 
   /**
-   * The flat sheet of sea that follows the player out to the horizon: a disc that reaches nearly as
+   * The far sea, whose mesh no wave moves (far-sea.ts): out to the horizon, a disc that reaches nearly as
    * far as the camera sees (stage.ts), with an edge of so many sides. (It was a square, and from
    * high up the horizon had a corner in it.)
    */
-  /** The sea that no wave moves the mesh of: the far sea and the lagoon (flat-sea.ts). */
-  flatSea: {
+  farSea: {
     /** Columns round the atoll. */
     columns: 320,
-    /** Both go on this far under the wave mesh's edges, so that nothing shows between: at its inner edge and its outer. */
-    underWaveMesh: { upTheBeach: 8.6, shortOfOuterEdge: 4 },
-    farSea: {
-      /** Out to the horizon: from anywhere round the atoll it ends inside the sky's dome (sky-dome.ts). */
-      radius: 6400,
-      /** Its rows, so many metres out from the wave mesh, that no triangle near the eye is a sliver. */
-      rowsBeyondWaveMesh: [1200, 260, 60],
-    },
-    lagoon: {
-      /** Ground this far above the sea hides it from every side (m): it is looked for every so many metres, from the ocean's side. */
-      hiddenByGroundAbove: 0.6,
-      lookedForEvery: 1,
-      goesOnUnderShore: 1.5,
-      rowsAtShareOfReach: [1, 0.8, 0.5, 0.2, 0],
-    },
+    /** It goes on this far under the wave mesh's outer edge, so that nothing shows between (m). */
+    underWaveMesh: 4,
+    /** Out to the horizon: from anywhere round the atoll it ends inside the sky's dome (sky-dome.ts). */
+    radius: 6400,
+    /** Its rows, so many metres out from the wave mesh, that no triangle near the eye is a sliver. */
+    rowsBeyondWaveMesh: [1200, 260, 60],
+  },
+
+  /** The lagoon, moved by the wind's chop (lagoon-mesh.ts). Its columns are the wave mesh's. */
+  lagoonMesh: {
+    /** Ground this far above the sea hides it from every side (m): it is looked for every so many metres, from the ocean's side. */
+    hiddenByGroundAbove: 0.6,
+    lookedForEvery: 1,
+    goesOnUnderShore: 1.5,
+    /**
+     * Its rows lie in three rings, each a tile of its own in every sector: from and to such shares of the way out to its
+     * edge, so many rows, and the levels of detail. (The columns draw together towards the middle, so further in
+     * fewer of them are kept. The innermost row lies under the sandbank.)
+     */
+    rings: [
+      {
+        from: 1,
+        to: 0.68,
+        rows: 64,
+        detail: [
+          { columns: 1, rows: 1 },
+          { columns: 2, rows: 2 },
+          { columns: 4, rows: 4 },
+        ],
+      },
+      {
+        from: 0.68,
+        to: 0.36,
+        rows: 64,
+        detail: [
+          { columns: 2, rows: 1 },
+          { columns: 4, rows: 2 },
+          { columns: 8, rows: 4 },
+        ],
+      },
+      {
+        from: 0.36,
+        to: 0.04,
+        rows: 32,
+        detail: [
+          { columns: 4, rows: 1 },
+          { columns: 8, rows: 2 },
+          { columns: 8, rows: 4 },
+        ],
+      },
+    ],
+    /** As for the wave mesh, below. */
+    finestDetailWithin: 30,
+    middleDetailWithin: 90,
+    probesAtMostApart: 30,
+    probeRadius: 24,
   },
 
   waveMesh: {

@@ -20,8 +20,10 @@ photographs are not in the repository (most are other people's); each group is d
   contour line. Edges are broken along their length and in time.
 - **Painted things read as flat.** Rocks, rubble, coral and bushes have to be real shapes.
 - **Subtle before loud.** Mist was "a bit much". Wet-sand darkening beyond a few per cent reads as a stripe.
-- **Smaller and quieter in sheltered water.** The lagoon and the reef flat get the open sea's effects at a third
-  of the size and with less foam.
+- **Smaller and quieter in sheltered water, and never still.** The lagoon and the reef flat get the open sea's effects at a third
+  of the size and with less foam. Ryan, 25 December 2026: the lagoon was "a bit too sheltered from the wind", and it was "strange that it has no
+  chop/wind waves of its own even if they should be smaller", most of all near the horns. Its waves are a hand high, 4 to 7 m long, and higher at the inlet.
+- **One sea.** No line where one piece of water meets another, in colour, ripples or height; and a wave's face is the same water as the sea it stands in.
 - **Colour is checked against the photos.** The reef went too green, then orange, then pink, then "slightly too
   yellow" before it was right. Ryan, 19 November 2026, of the whole scene: "a lot of our colors feel a bit too
   busy? Or maybe over saturated? (including the water)". So each material's colour is to be measured in the

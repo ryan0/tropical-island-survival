@@ -82,6 +82,7 @@ import { createSkyDome } from './sky/sky-dome';
 import { createSkyLight } from './sky/sky-light';
 import { createSunGlare, type SunGlareFrame } from './sky/sun-glare';
 import { createWeather, windDirection } from './sky/weather';
+import { windSpeedAt } from './sky/wind-speed';
 import { createWeatherMap } from './sky/weather-map';
 import { showBuildLabel } from './ui/build-label';
 import { watchCornerButton } from './ui/corner-button';
@@ -229,7 +230,7 @@ uniforms.uBreakerShapes.value = createBreakerShapes().texture;
 uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
 uniforms.uRipples.value = createRipplesPicture(randomStream('ripples'), maxAnisotropy);
 uniforms.uSurfPuffs.value = createSurfPuffsPicture(surfPuffs);
-const chop = createChop(windDirection(), {
+const chop = createChop(windDirection(), island.inlet, {
   long: uniforms.uChopLong.value,
   short: uniforms.uChopShort.value,
 });
@@ -533,7 +534,7 @@ function shutPanelUntilFramesAreFound(): (found: string[]) => void {
     framesFound = [
       ...found,
       `switches on: ${switchesOn}`,
-      `wind ${weather.wind.now.toFixed(2)} · cloud cover ${weather.cloudCover.now.toFixed(2)} · ${light.timeOfDay}`,
+      `wind ${Math.round(windSpeedAt(weather.wind.now))} km/h · cloud cover ${weather.cloudCover.now.toFixed(2)} · ${light.timeOfDay}`,
       describeEye(camera.position, island),
       '',
     ];
@@ -826,6 +827,7 @@ function frame(now: number): void {
   skyDome.update(camera.position, dayCycle.phase, renderer.getPixelRatio());
 
   if (isClockStopped) weather.set(testHooks.cloudCover(), testHooks.wind());
+  menu.update(weather.wind.now);
   cloudsFrame.time = uniforms.uTime.value;
   cloudsFrame.dt = dt;
   cloudsFrame.realSeconds = realSeconds;

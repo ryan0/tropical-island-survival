@@ -14,6 +14,7 @@ export interface ControlRow {
 export type MenuRow = ChoiceRow | ControlRow;
 
 export interface Menu {
+  readonly isOpen: boolean;
   toggle: () => void;
 }
 
@@ -64,6 +65,9 @@ export function createMenu(parent: HTMLElement, rows: MenuRow[]): Menu {
   parent.append(menu);
 
   return {
+    get isOpen() {
+      return !menu.hidden;
+    },
     toggle() {
       menu.hidden = !menu.hidden;
     },
