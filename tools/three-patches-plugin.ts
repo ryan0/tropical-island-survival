@@ -60,6 +60,14 @@ const PATCHES: Patch[] = [
     from: /shadowUniforms\.shadowMapSize\s*=\s*shadow\.mapSize;/,
     to: '$& shadowUniforms.shadowLean = shadow.lean || [ 0, 0, 0, 0 ]; shadowUniforms.shadowLevel = shadow.level || [ 0, 0, 0, 0 ];',
   },
+  // The shadows' picture is read by its colours, which have the depths packed into them. Its depths proper
+  // are done with as the drawing ends, and a phone's card, told so before the picture is left, need not
+  // write them out of its tile's memory.
+  {
+    lost: 'three.js no longer ends the drawing of the shadows',
+    from: /shadow\.needsUpdate\s*=\s*false;/,
+    to: 'if ( _capabilities.isWebGL2 ) _renderer.getContext().invalidateFramebuffer( 36160, [ 36096 ] ); $&',
+  },
   // The picture of what is under the sea (src/sea/under-water-picture.ts) gathers several samples to
   // a dot and keeps smaller copies of itself. three.js 0.128 makes the copies first, from the frame
   // before, and then gathers the samples: so the two change places.
