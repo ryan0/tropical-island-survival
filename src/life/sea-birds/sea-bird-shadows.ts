@@ -8,12 +8,12 @@ import {
   type IUniform,
   type Scene,
 } from 'three';
-import { clamp } from '../core/maths';
-import { glslFloat } from '../shaders/defines';
-import { createGroundLightMaterial } from '../world/ground-light-material';
-import { createInstancePlacer } from '../world/instances';
-import type { DrawnGround, LieOfGround } from '../world/touch-shades/cut-from-ground';
-import { lifeConfig } from './life-config';
+import { clamp } from '../../core/maths';
+import { glslFloat } from '../../shaders/defines';
+import { createGroundLightMaterial } from '../../world/ground-light-material';
+import { createInstancePlacer } from '../../world/instances';
+import type { DrawnGround, LieOfGround } from '../../world/touch-shades/cut-from-ground';
+import { seaBirdsConfig } from './sea-birds-config';
 import type { Attitude } from './sea-bird-flight';
 import shadowShader from './sea-bird-shadows.glsl';
 
@@ -35,7 +35,7 @@ export interface SeaBirdShadows {
   end(): void;
 }
 
-const config = lifeConfig.seaBirds.shadow;
+const config = seaBirdsConfig.shadow;
 const VARYINGS = `
 varying vec2 vUnderBird;    // metres ahead of the bird's middle and out to its right
 varying vec2 vThrown;    // how far its shadow has come, and how far its wings are spread (shares of level)

@@ -462,7 +462,7 @@ the git tag `build-78`.
     were craters. Beyond 7 to 30 m, where a wall is no wider than a dot, they turn into the soft bowl again.
 61. **The crabs share the corals' builder** (22 December 2026; `src/world/moulded-mesh.ts`, out of
     `coral-mesh.ts`, which keeps what only a coral has). The crab had been a ball 24 cm wide with sticks beside it;
-    it is the beaches' horned ghost crab now, at its own size (`src/life/crab-shape.ts`).
+    it is the beaches' horned ghost crab now, at its own size (`src/life/crabs/crab-shape.ts`).
 62. **A leaf's edge covers part of a dot** (22 December 2026; `src/world/plants/smooth-edges.ts`). A leaf is cut out of
     its picture, and was cut all or nothing: every leaf's outline was a staircase, and a palm at thirty paces had fronds
     like saws, which judge after judge named first. The screen has four samples to a dot, but smooths only triangles'
@@ -1101,7 +1101,7 @@ the git tag `build-78`.
     the richest floor there is. They read the ground's sea-bed picture now, through the same ramp of turf, crust and old
     rock as the ground, which both shaders share. A model says what of it is dead outright, by a share below nothing:
     guessed at from a weak surface, the giant clams were crusted over too.
-209. **The fish are three real kinds** (24 December 2026; `src/life/fish-kinds.ts`, `fish-model.ts`). They were one ball with
+209. **The fish are three real kinds** (24 December 2026; `src/life/fish/fish-kinds.ts`, `fish-model.ts`). They were one ball with
     flat triangles for fins, painted brighter than white and turned stiffly to and fro. Each kind is its outline from the
     side now, taken from photographs, with a picture of its side painted by rule: threadfin butterflyfish in ones and twos
     and blue-green chromis in clouds round the coral heads, yellowstripe goatfish in schools over the lagoon's sand (where
@@ -1116,7 +1116,7 @@ the git tag `build-78`.
     two late, so a hidden sector shows the sheet itself, in about the sea's colour; and what comes in at the side of a turning view is taken to show. With the answers held three frames late, the worst
     of 170 spots along six walks and turns had 52 of 922 thousand dots wrong; settled, the pictures are the same. Where the hedge does hide the sea a frame takes this machine's card 22 to 29% less (looking inland
     from the beach), and it is level, within 3%, where any of it shows. One sheet not cut in sectors gave half of that: one glimpse brought all the sea back. The debug panel's `draw the hidden sea` turns it off.
-211. **From above the sea a fish is a rough shape** (24 December 2026; `shapeFromAbove` in `src/life/fish-model.ts`). To an eye over the water a fish is a few dots of the under-water picture, and the
+211. **From above the sea a fish is a rough shape** (24 December 2026; `shapeFromAbove` in `src/life/fish/fish-model.ts`). To an eye over the water a fish is a few dots of the under-water picture, and the
     lagoon's school was 11 thousand triangles there, of the beach's 100. It has four corners round its body for eight, a third of its rings, and its tail alone of its fins.
 212. **The spider lily's petals curl, and its flowers have threads** (24 December 2026; `src/world/plants/spider-lily.ts`). A petal was a strip in three flat lengths with a blunt end, and the head cut paper. It is
     a channel now in five lengths that turn back to a point, and six purple threads with orange tips stand out of each flower, as in the photographs.
@@ -1206,7 +1206,7 @@ the git tag `build-78`.
     its twigs were straw-coloured pipes over the leaves, and a blind judge took `main`'s hedge for it. Where two limbs of a big trunk meet, bark and light run on over the join and the groove is part filled; they had been tubes pushed through one another.
 249. **The tide's wrack is a picture of its own** (24 December 2026; `ground-tiles/wrack-tile.ts`, `thing-ranks.ts`, the ground's sixth layer). It had been the trees' leaves cut out on the open beach. Dead turtle grass, weed, sticks and crumbs, heaped here and nearly gone there, with an older bleached line above it in places. What lies on the ground touches its shadow, blurs to clumps far off, and has edges that no longer follow the picture's dots: a thing's rank falls over three dots and ranks go by equal ratios, so all are cut in the same middle
     part of the fall. A kind is never chosen by `fract` of a filtered reading: along the edge every dot chose for itself, a dotted white halo that twinkled. Still 13 pictures. It costs this card 4 in a hundred along the beach and 7 looking down at the wrack, and what costs it was looked for part by part and not found.
-250. **The reef's corals near the eye, a turtle, and small fish** (24 December 2026; `src/world/reef/`, `src/life/turtle.ts`, `src/life/chromis-clouds.ts`). Table corals carry branchlets, cauliflower corals are stout winding ridges, giant clams a ledged shell with a spotted mantle; the smaller of two corals in one place is left out (about a tenth). A judge's "folded paper" was the far shape, drawn from 3.2 m on: that shape was rounded and the near one reaches 4 m. Turtle grass thins out tuft by tuft at a bed's edge. One green turtle in the lagoon;
+250. **The reef's corals near the eye, a turtle, and small fish** (24 December 2026; `src/world/reef/`, `src/life/turtle/`, `src/life/fish/chromis-clouds.ts`). Table corals carry branchlets, cauliflower corals are stout winding ridges, giant clams a ledged shell with a spotted mantle; the smaller of two corals in one place is left out (about a tenth). A judge's "folded paper" was the far shape, drawn from 3.2 m on: that shape was rounded and the near one reaches 4 m. Turtle grass thins out tuft by tuft at a bed's edge. One green turtle in the lagoon;
     clouds of chromis over the larger heads, each place a formula of the clock and the eye; and all of them part round the swimmer by one rule (`part-round-the-eye.ts`).
 251. **Animals and prints belong to the ground they are on** (24 December 2026; `src/player/footprints.glsl`, `src/world/touch-shades/cut-from-ground.ts`, `src/life/`). A footprint is a hollow cut from the ground's own triangles that takes more or less light than level sand; it was a grey disc. Crabs stand on the drawn triangles, step sideways and throw a shade. The gulls are gone, for none live there: white terns in pairs and black noddies, which roost in the palms at dusk. By night paint goes most of the way to its own paleness (`seen-by-night.ts`):
     an eye in the dark sees how pale a thing is and no colour. Stars, sun and moon are added by what the cloud leaves clear, and no longer shine through it. A firefly is a point with a 4 cm glare; it was a ball 10 cm wide.

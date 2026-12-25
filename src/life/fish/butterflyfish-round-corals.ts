@@ -1,25 +1,25 @@
 import { Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Scene } from 'three';
-import { FULL_TURN, lengthOfSides } from '../core/maths';
-import type { Random } from '../core/random';
-import type { Point } from '../world/landmarks';
-import type { CoralHead } from '../world/reef/coral-heads';
-import { staysUnderTheSea } from '../sea/under-water-picture';
+import { FULL_TURN, lengthOfSides } from '../../core/maths';
+import type { Random } from '../../core/random';
+import type { Point } from '../../world/landmarks';
+import type { CoralHead } from '../../world/reef/coral-heads';
+import { staysUnderTheSea } from '../../sea/under-water-picture';
 import { fishKinds } from './fish-kinds';
 import { createFishModel } from './fish-model';
-import { lifeConfig } from './life-config';
-import { partRoundTheEye } from './part-round-the-eye';
+import { fishConfig } from './fish-config';
+import { partRoundTheEye } from '../part-round-the-eye';
 
 // Butterflyfish, in ones and twos round the coral heads: every head but the smallest may have some,
 // and the great ones have a pair.
 
-export interface ReefFishDependencies {
+export interface ButterflyfishDependencies {
   scene: Scene;
   random: Random;
   /** The coral heads they school round. */
   heads: readonly CoralHead[];
 }
 
-export interface ReefFish {
+export interface Butterflyfish {
   /**
    * `time` is the clock the waves run by. Only the fish of heads near the viewer are drawn;
    * `seenWithin` is how far off a fish can be made out from where the viewer is.
@@ -44,14 +44,19 @@ interface OneFish {
   length: number;
 }
 
-const config = lifeConfig.reefFish;
+const config = fishConfig.butterflyfish;
+const { smallestHead, highest } = fishConfig.roundCorals;
 // A fish is drawn pointing at where it will be this much later.
 const SECONDS_AHEAD = 0.1;
 
-export function createReefFish({ scene, random, heads }: ReefFishDependencies): ReefFish {
+export function createButterflyfish({
+  scene,
+  random,
+  heads,
+}: ButterflyfishDependencies): Butterflyfish {
   const fish: OneFish[] = [];
   for (const head of heads) {
-    if (head.radius <= config.smallestHead) continue;
+    if (head.radius <= smallestHead) continue;
 
     const count = head.radius > 3.2 ? 2 : random() < 0.5 ? 1 : 0;
     for (let i = 0; i < count; i++) {
@@ -90,7 +95,7 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
     const circle = one.circle * (1 + 0.08 * Math.sin(time * 0.37 + one.phase * 2));
     place.set(
       one.head.x + Math.cos(angle) * circle,
-      Math.min(config.highest, one.height + 0.1 * Math.sin(time * 0.9 + one.phase)),
+      Math.min(highest, one.height + 0.1 * Math.sin(time * 0.9 + one.phase)),
       one.head.z + Math.sin(angle) * circle,
     );
   }
@@ -121,7 +126,7 @@ export function createReefFish({ scene, random, heads }: ReefFishDependencies): 
         );
         facing.setFromEuler(heading);
         partRoundTheEye(viewer, position, config.partsRound);
-        position.y = Math.min(config.highest, position.y);
+        position.y = Math.min(highest, position.y);
         matrix.compose(position, facing, scale.set(one.length, one.length, one.length));
         mesh.setMatrixAt(shown++, matrix);
       }

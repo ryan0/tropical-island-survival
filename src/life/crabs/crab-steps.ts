@@ -1,13 +1,13 @@
 import { MeshLambertMaterial, type IUniform, type Shader } from 'three';
-import { glslFloat } from '../shaders/defines';
-import { lifeConfig } from './life-config';
-import { seenByNight } from './seen-by-night';
+import { glslFloat } from '../../shaders/defines';
+import { crabsConfig } from './crabs-config';
+import { seenByNight } from '../seen-by-night';
 
 // The crabs' legs step in the shader: a corner of a leg goes with its foot, which swings out and
 // back along the way the crab runs, off the ground on the way there and standing on the way back.
 // (Each crab was one still shape that slid over the sand.)
 
-const { swing, lift, sway } = lifeConfig.crabs.step;
+const { swing, lift, sway } = crabsConfig.step;
 const POSITION_OF_VERTEX = '#include <begin_vertex>';
 
 /** `aStride` of each crab: where it is in its step, in radians, and how far it steps, 0 at rest to 1. */

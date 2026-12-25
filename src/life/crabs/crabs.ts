@@ -8,17 +8,17 @@ import {
   type IUniform,
   type Scene,
 } from 'three';
-import { FULL_TURN } from '../core/maths';
-import { within, type Random } from '../core/random';
-import { staysOnLand } from '../sea/under-water-picture';
-import { addInstances, coloursAreSet, createInstancePlacer } from '../world/instances';
-import type { GroundHeight, Point } from '../world/landmarks';
-import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';
-import type { DrawnGround, LieOfGround } from '../world/touch-shades/cut-from-ground';
+import { FULL_TURN } from '../../core/maths';
+import { within, type Random } from '../../core/random';
+import { staysOnLand } from '../../sea/under-water-picture';
+import { addInstances, coloursAreSet, createInstancePlacer } from '../../world/instances';
+import type { GroundHeight, Point } from '../../world/landmarks';
+import { ANY_DIRECTION, mustFindPlace, squareAround } from '../../world/placing';
+import type { DrawnGround, LieOfGround } from '../../world/touch-shades/cut-from-ground';
+import { crabsConfig as config } from './crabs-config';
 import { createCrabMaterial } from './crab-steps';
 import { createCrabShape, createCrabShapeFromAfar } from './crab-shape';
-import { lifeConfig } from './life-config';
-import { createShadesOfMoving } from './shades-of-moving';
+import { createShadesOfMoving } from '../shades-of-moving';
 
 export interface CrabsDependencies {
   scene: Scene;
@@ -53,7 +53,6 @@ interface Crab {
   turnedTo: number;
 }
 
-const config = lifeConfig.crabs;
 // A crab that cannot go the way it means to tries a little to each side, then further round.
 const TURNS_TRIED = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, FULL_TURN / 2];
 

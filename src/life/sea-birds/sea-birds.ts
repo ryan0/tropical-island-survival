@@ -6,13 +6,12 @@ import {
   type IUniform,
   type Scene,
 } from 'three';
-import type { Triple } from '../core/maths';
-import { within, type Random } from '../core/random';
-import { addInstances, createInstancePlacer } from '../world/instances';
-import { staysOnLand } from '../sea/under-water-picture';
-import type { Point } from '../world/landmarks';
-import type { DrawnGround } from '../world/touch-shades/cut-from-ground';
-import { lifeConfig } from './life-config';
+import type { Triple } from '../../core/maths';
+import { within, type Random } from '../../core/random';
+import { addInstances, createInstancePlacer } from '../../world/instances';
+import { staysOnLand } from '../../sea/under-water-picture';
+import type { Point } from '../../world/landmarks';
+import type { DrawnGround } from '../../world/touch-shades/cut-from-ground';
 import {
   createAttitude,
   createFlight,
@@ -28,6 +27,7 @@ import {
   type Roost,
   type Whereabouts,
 } from './sea-bird-roost';
+import { seaBirdsConfig as config } from './sea-birds-config';
 import { createSeaBirdShadows } from './sea-bird-shadows';
 import { BLACK_NODDY, createSeaBirdShape, WHITE_TERN, type SeaBirdShape } from './sea-bird-shapes';
 import { createSeaBirdMaterial } from './sea-bird-wings';
@@ -64,7 +64,6 @@ interface Flock {
   birds: readonly SeaBird[];
 }
 
-const config = lifeConfig.seaBirds;
 /** The day never goes by so fast that its light changes this much in a frame, unless a test has put it at another time. */
 const A_JUMP_OF_DAYLIGHT = 0.15;
 

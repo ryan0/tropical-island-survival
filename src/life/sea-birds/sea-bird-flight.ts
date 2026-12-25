@@ -1,9 +1,9 @@
-import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep } from '../core/maths';
-import { within, type Random } from '../core/random';
-import type { GroundHeight, Point } from '../world/landmarks';
-import { ANY_DIRECTION } from '../world/placing';
-import type { StandingRoom } from '../world/standing-room';
-import { lifeConfig } from './life-config';
+import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
+import { within, type Random } from '../../core/random';
+import type { GroundHeight, Point } from '../../world/landmarks';
+import { ANY_DIRECTION } from '../../world/placing';
+import type { StandingRoom } from '../../world/standing-room';
+import { seaBirdsConfig as config } from './sea-birds-config';
 
 // The way each sea bird flies: round and round a figure of eight of its own, which is known from
 // the clock alone, so that how it leans into a turn and climbs follow from the curve itself. How
@@ -11,7 +11,6 @@ import { lifeConfig } from './life-config';
 // and the water, and over the tops of the trees where trees stand, which it begins to climb for
 // in good time.
 
-const config = lifeConfig.seaBirds;
 const GRAVITY = 9.81;
 /** Points round the figure at which its height is kept. */
 const POINTS = 160;

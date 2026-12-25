@@ -1,4 +1,4 @@
-import { clamp, lengthOfSides, mix, mixedColours, type Rgb, smoothstep } from '../core/maths';
+import { clamp, lengthOfSides, mix, mixedColours, type Rgb, smoothstep } from '../../core/maths';
 
 // The three kinds of fish, each as seen from its side: its outline, its fins and how it is marked. All is
 // in lengths of the fish, nose towards +x at 0.5 and the ends of its tail at -0.5, belly down; taken from

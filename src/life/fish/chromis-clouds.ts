@@ -7,16 +7,16 @@ import {
   Vector3,
   type Scene,
 } from 'three';
-import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
-import { within, type Random } from '../core/random';
-import { staysUnderTheSea } from '../sea/under-water-picture';
-import type { CoralHead } from '../world/reef/coral-heads';
-import type { GroundHeight } from '../world/landmarks';
-import { seaPlantsConfig } from '../world/sea-plants/sea-plants-config';
+import { FULL_TURN, lengthOfSides, smoothstep } from '../../core/maths';
+import { within, type Random } from '../../core/random';
+import { staysUnderTheSea } from '../../sea/under-water-picture';
+import type { CoralHead } from '../../world/reef/coral-heads';
+import type { GroundHeight } from '../../world/landmarks';
+import { seaPlantsConfig } from '../../world/sea-plants/sea-plants-config';
 import { fishKinds } from './fish-kinds';
 import { createFishModel } from './fish-model';
-import { lifeConfig } from './life-config';
-import { partRoundTheEye } from './part-round-the-eye';
+import { fishConfig } from './fish-config';
+import { partRoundTheEye } from '../part-round-the-eye';
 
 // Blue-green chromis, the small fish that hang in a cloud over every great coral of a lagoon and pick what the
 // water brings them: each about its own place, all heading into the current and rocked by one swell, and those
@@ -52,7 +52,7 @@ interface Cloud {
   fish: OneChromis[];
 }
 
-const config = lifeConfig.reefFish.cloud;
+const config = fishConfig.chromis;
 const { period, length: swellLength } = seaPlantsConfig.sway;
 // A nose turns towards where the fish is bound through the water by what it does over so long a time (s).
 const SECONDS_AHEAD = 0.1;
@@ -60,7 +60,7 @@ const NUMBERS_IN_A_MATRIX = 16;
 
 export function createChromisClouds(dependencies: ChromisCloudsDependencies): ChromisClouds {
   const { scene, random, groundHeight, heads, thickets } = dependencies;
-  const { smallestHead, highest } = lifeConfig.reefFish;
+  const { smallestHead, highest } = fishConfig.roundCorals;
 
   /** Hangs so many fish over a coral, in knots, each over a part of the coral that its fish keep to. */
   function gather(coral: CoralHead, count: number): Cloud {

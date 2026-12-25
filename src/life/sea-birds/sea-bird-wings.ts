@@ -1,9 +1,9 @@
 import { DoubleSide, MeshLambertMaterial, type IUniform, type Shader } from 'three';
-import { glslFloat } from '../shaders/defines';
-import { lightLeavesFromBothSides } from '../world/plants/leaf-light';
-import { lifeConfig } from './life-config';
+import { glslFloat } from '../../shaders/defines';
+import { lightLeavesFromBothSides } from '../../world/plants/leaf-light';
+import { seaBirdsConfig } from './sea-birds-config';
 import type { WingHinges } from './sea-bird-shapes';
-import { seenByNight } from './seen-by-night';
+import { seenByNight } from '../seen-by-night';
 
 // A bird's wings beat in the shader. Each is a sheet that bends at two hinges, the shoulder and
 // the wrist: the arm goes up and down, and the hand beyond the wrist comes after it, drooping on
@@ -71,6 +71,6 @@ ${shader.vertexShader
   return lightLeavesFromBothSides(
     seenByNight(material, uNight),
     name,
-    lifeConfig.seaBirds.lightThroughWings,
+    seaBirdsConfig.lightThroughWings,
   );
 }

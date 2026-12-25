@@ -1,22 +1,22 @@
 import { Euler, Quaternion, type Scene } from 'three';
-import { within, type Random, type Range } from '../core/random';
-import { staysUnderTheSea } from '../sea/under-water-picture';
-import { addInstances, createInstancePlacer } from '../world/instances';
-import type { GroundHeight, Landmarks, Point } from '../world/landmarks';
+import { within, type Random, type Range } from '../../core/random';
+import { staysUnderTheSea } from '../../sea/under-water-picture';
+import { addInstances, createInstancePlacer } from '../../world/instances';
+import type { GroundHeight, Landmarks, Point } from '../../world/landmarks';
 import {
   ANY_DIRECTION,
   findPlace,
   mustFindPlace,
   squareAround,
   type Place,
-} from '../world/placing';
+} from '../../world/placing';
 import { fishKinds } from './fish-kinds';
 import { createFishModel } from './fish-model';
-import { lifeConfig } from './life-config';
-import { partRoundTheEye } from './part-round-the-eye';
-import { clamp, lengthOfSides } from '../core/maths';
+import { fishConfig } from './fish-config';
+import { partRoundTheEye } from '../part-round-the-eye';
+import { clamp, lengthOfSides } from '../../core/maths';
 
-export interface FishDependencies {
+export interface GoatfishDependencies {
   scene: Scene;
   random: Random;
   groundHeight: GroundHeight;
@@ -25,7 +25,7 @@ export interface FishDependencies {
   pier: Landmarks['pier'];
 }
 
-export interface Fish {
+export interface Goatfish {
   /** Only the fish within `seenWithin` of the viewer are drawn. */
   update(
     time: number,
@@ -61,7 +61,7 @@ interface OneFish {
   length: number;
 }
 
-const config = lifeConfig.fish;
+const config = fishConfig.goatfish;
 // A fish is drawn pointing at where it will be this much later.
 const SECONDS_AHEAD = 0.2;
 // How much of its distance from the school's spot a fish keeps when it has strayed out of its
@@ -73,7 +73,7 @@ function isBetween(height: number, [lowest, highest]: Range): boolean {
   return height > lowest && height < highest;
 }
 
-export function createFish(dependencies: FishDependencies): Fish {
+export function createGoatfish(dependencies: GoatfishDependencies): Goatfish {
   const { scene, random, groundHeight, home, pier } = dependencies;
   const { homeSchools, roamingParties, byThePier } = config;
   const fishCount =

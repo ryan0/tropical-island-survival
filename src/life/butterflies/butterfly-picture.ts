@@ -1,5 +1,5 @@
-import { createCanvas } from '../core/canvas';
-import { FULL_TURN } from '../core/maths';
+import { createCanvas } from '../../core/canvas';
+import { FULL_TURN } from '../../core/maths';
 
 // The picture the butterflies wear: the right wings of four kinds that live on the Pacific's
 // atolls, seen from above, their fronts upwards and half of the body along the left edge. The left

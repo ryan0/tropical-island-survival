@@ -1,6 +1,6 @@
-import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep, type Triple } from '../core/maths';
-import { within, type Random } from '../core/random';
-import { lifeConfig } from './life-config';
+import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
+import { within, type Random } from '../../core/random';
+import { seaBirdsConfig } from './sea-birds-config';
 import {
   createAttitude,
   findAttitude,
@@ -16,7 +16,7 @@ import {
 // from the palm. So its ways in and out are two curves, known at start-up, and it is never anywhere
 // it did not fly to.
 
-const config = lifeConfig.seaBirds.roost;
+const config = seaBirdsConfig.roost;
 /** Points of the figure tried as the one it turns off at, and points of the way in that are asked for leaves. */
 const TURNS_TRIED = 40;
 const POINTS_ASKED = 6;

@@ -1,11 +1,11 @@
 import { Mesh, MeshLambertMaterial, Vector2, type IUniform, type Scene } from 'three';
-import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../core/maths';
-import type { Random } from '../core/random';
-import { staysUnderTheSea } from '../sea/under-water-picture';
-import { glslFloat, glslVec3 } from '../shaders/defines';
-import type { GroundHeight } from '../world/landmarks';
-import { lifeConfig } from './life-config';
-import { partRoundTheEye } from './part-round-the-eye';
+import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
+import type { Random } from '../../core/random';
+import { staysUnderTheSea } from '../../sea/under-water-picture';
+import { glslFloat, glslVec3 } from '../../shaders/defines';
+import type { GroundHeight } from '../../world/landmarks';
+import { turtleConfig as config } from './turtle-config';
+import { partRoundTheEye } from '../part-round-the-eye';
 import { createTurtlePicture } from './turtle-picture';
 import { createTurtleShape, HIP, SHOULDER } from './turtle-shape';
 
@@ -23,7 +23,6 @@ export interface Turtle {
   update(time: number, waterLevel: number, eye: Eye): void;
 }
 
-const config = lifeConfig.turtle;
 const RING_POINTS = 64;
 
 /** How far from the atoll's centre the turtle's ring lies, in each of RING_POINTS directions. */

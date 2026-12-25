@@ -8,16 +8,16 @@ import {
   MeshLambertMaterial,
   type Scene,
 } from 'three';
-import { mix, smoothstep } from '../core/maths';
-import { within, type Random } from '../core/random';
-import { staysOnLand } from '../sea/under-water-picture';
-import { createKeptGroundHeight } from '../world/kept-ground-height';
-import type { GroundHeight, Point } from '../world/landmarks';
-import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';
-import { lightLeavesFromBothSides } from '../world/plants/leaf-light';
-import type { StandingRoom } from '../world/standing-room';
+import { mix, smoothstep } from '../../core/maths';
+import { within, type Random } from '../../core/random';
+import { staysOnLand } from '../../sea/under-water-picture';
+import { createKeptGroundHeight } from '../../world/kept-ground-height';
+import type { GroundHeight, Point } from '../../world/landmarks';
+import { ANY_DIRECTION, mustFindPlace, squareAround } from '../../world/placing';
+import { lightLeavesFromBothSides } from '../../world/plants/leaf-light';
+import type { StandingRoom } from '../../world/standing-room';
 import { paintButterflies, whereAButterflyIs } from './butterfly-picture';
-import { lifeConfig } from './life-config';
+import { butterfliesConfig as config } from './butterflies-config';
 
 // The butterflies about the home islet. They are one mesh, whose corners are worked out afresh
 // each frame: two wings to each, hinged along its body.
@@ -52,7 +52,6 @@ interface Butterfly {
   downAtDaylight: number;
 }
 
-const config = lifeConfig.butterflies;
 // A butterfly is drawn pointing at where it will be this much later.
 const SECONDS_AHEAD = 0.1;
 const WINGS = 2;

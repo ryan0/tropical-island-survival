@@ -1,5 +1,5 @@
 import { Float32BufferAttribute, type BufferGeometry } from 'three';
-import { FULL_TURN, smoothstep, type Triple } from '../core/maths';
+import { FULL_TURN, smoothstep, type Triple } from '../../core/maths';
 import {
   addBall,
   addBranch,
@@ -7,8 +7,8 @@ import {
   createMouldedMesh,
   finishedMesh,
   type MouldedMesh,
-} from '../world/moulded-mesh';
-import { times } from '../world/triples';
+} from '../../world/moulded-mesh';
+import { times } from '../../world/triples';
 
 // The horned ghost crab of the Pacific's beaches (Ocypode ceratophthalmus), at its own size: a
 // box of a body with square shoulders, carried high on legs that arch over it; one claw much the

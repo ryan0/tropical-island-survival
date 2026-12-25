@@ -9,8 +9,8 @@ import {
   RGBAFormat,
   type IUniform,
 } from 'three';
-import { FULL_TURN, lengthOfSides, type Triple } from '../core/maths';
-import { glslFloat } from '../shaders/defines';
+import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
+import { glslFloat } from '../../shaders/defines';
 import type { FinStation, FishKind } from './fish-kinds';
 
 /** What a fish is drawn with: one unit long, nose towards +x. */

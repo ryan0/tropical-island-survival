@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import { FULL_TURN, mix, smoothstep, type Triple } from '../core/maths';
+import { FULL_TURN, mix, smoothstep, type Triple } from '../../core/maths';
 import { halfWidthOfShell, onTurtlePicture, SHELL_LENGTH } from './turtle-picture';
 
 // A green turtle's model, its head towards +x: the shell, the head on its neck, the tail and four limbs, in one

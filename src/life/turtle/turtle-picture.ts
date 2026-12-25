@@ -5,8 +5,8 @@ import {
   RGBAFormat,
   type Texture,
 } from 'three';
-import { clamp, lengthOfSides, mix, mixedColours, type Rgb, smoothstep } from '../core/maths';
-import type { Random } from '../core/random';
+import { clamp, lengthOfSides, mix, mixedColours, type Rgb, smoothstep } from '../../core/maths';
+import type { Random } from '../../core/random';
 
 // The markings of a green turtle, painted from photographs of living ones, which are not shipped: a shell of
 // plates, five down the back, four to each side of them and a ring of small ones round the rim, each streaked

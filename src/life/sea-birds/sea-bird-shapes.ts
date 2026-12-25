@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry } from 'three';
-import { FULL_TURN, mix, type Triple } from '../core/maths';
+import { FULL_TURN, mix, type Triple } from '../../core/maths';
 
 // The two birds of the atoll's air, modelled from photographs: the white tern, all white with a
 // great dark eye, and the black noddy, sooty with a pale cap. Lengths are the real birds', in
