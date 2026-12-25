@@ -193,8 +193,8 @@ export const waterConfig = {
      * rows lie closer together). They carry swell, the back of a breaking wave and lines of white
      * water; the breaking wave's front is not theirs but the breaker's own mesh's (breaker.ts), so
      * they need be no closer where the swell breaks than a wave's narrowed crest asks. They are
-     * closest at the waterline. water.frag.glsl cuts the matching hole in the far sea and waves.glsl fades the swell
-     * out over the last `swellFadesOver` metres before the outer edge.
+     * closest at the waterline. The far sea begins at the outer edge (far-sea.ts), and waves.glsl fades the swell
+     * out over the last `swellFadesOver` metres before it.
      */
     rows: {
       outerEdge: 802,

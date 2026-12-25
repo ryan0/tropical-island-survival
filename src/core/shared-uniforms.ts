@@ -80,7 +80,7 @@ export type SharedUniforms = Record<string, IUniform> &
     uBillows: { value: Texture | null };
     /** The puffs of spray a breaking wave throws up, once they are read (sea/surf-puffs.ts). */
     uSurfPuffs: { value: Texture | null };
-    /** 1 while that mesh is drawn: the sea then leaves out the strip it draws (sea/breaker.ts). */
+    /** 1 while the breaker's own mesh is drawn: the sea then leaves out the strip it draws (sea/breaker.ts). */
     uBreakerShown: { value: number };
     /** How big the groundswell (x) and the windswell (y) are now, as shares of their usual size (sea/sea-state.ts). */
     uSwellStrengths: { value: Vector2 };
@@ -95,7 +95,6 @@ export type SharedUniforms = Record<string, IUniform> &
     uCrestStateCentre: { value: number };
     /** How long after the moment that picture was drawn for this frame is (s). */
     uCrestStateLate: { value: number };
-    /** The directions that mesh can follow a crest in: the middle of their arc, and half its width. */
     /** The camera's position, for materials three.js does not give it to. */
     uCameraPosition: { value: Vector3 };
     /** The middle of the screen in its own dots, and how many of them a radian is there (world/dissolving.ts). */

@@ -10,9 +10,9 @@ import { createWaterStrip, rowsThroughStretches, type WaterStrip } from './water
 // The lagoon's shore-wave band. In a high wind the small waves that come ashore on the lagoon's
 // beaches have real height: lagwave.glsl says where and when, lagoon-shore-band.vert.glsl lifts
 // the band, and water.frag.glsl colours it like any water and cuts the matching gap out of the
-// flat far sea. It is a strip of mesh along the lagoon's own shore and another round the
+// lagoon's mesh. It is a strip of mesh along the lagoon's own shore and another round the
 // sandbank, cut into pieces: a piece is drawn only in a high wind, in view and within reach of
-// the eye (further off, the far sea draws that water flat again).
+// the eye (further off, the lagoon's mesh draws those waves flat).
 
 export interface LagoonShoreBandDependencies {
   scene: Scene;

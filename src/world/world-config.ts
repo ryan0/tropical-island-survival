@@ -6,7 +6,8 @@ export const worldConfig = {
   seed: 1,
   /**
    * The castaway's camp (lean-to, driftwood seats, firewood, the campfire and its ring of stones)
-   * is built but left out of the scene for now: the player is to make or mend such things.
+   * is built but left out of the scene for now: the player is to make or mend such things. (Its fire is
+   * a lamp at a point, which no Lambert shader here takes any more: core/light-on-corners.ts.)
    */
   hasCamp: false as boolean,
 
