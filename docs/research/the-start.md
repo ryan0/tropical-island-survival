@@ -60,11 +60,13 @@ of memory was not tried.
 
 ## Proposals, for the owner to agree
 
-**1. The start in stretches.** `main.ts` lets the browser have a turn between systems. The island is the same; the title
-could say how far along it is, and a touch is answered. Tried with nine such turns: the longest stretch fell from 8.7 s to
-2.4 s on a busy machine, and what is left is the reef, which would want a turn inside it. Whether the whole takes
-longer is not settled: the one trial had it a tenth longer, on a machine too busy to tell. It is a few lines, and
-nothing to keep in step afterwards.
+**1. The start in stretches.** `main.ts` waits for `setTimeout` between systems, and the browser has its turn. The
+island is the same; the title could say how far along it is, and a touch is answered. Tried with nine such turns
+(before the lights, the sea, the water's materials, what stands on the island, the plants, the tussocks, the reef, the
+animals and what tells whether the sea is in view): it takes no longer, 7.18 s of the processor's time against 7.22,
+three openings each. The longest stretch falls from 6.7 s to 1.6 s; what is left is the reef, which would want a turn
+inside it. A few lines, and nothing to keep in step afterwards; but what listens for a touch or a
+turned screen must not be called before what it works on is built.
 
 **2. Pictures painted beside the rest, by workers.** The ground's tiles, the sea's bed, the billows, the ripples, the sea
 floor, the turf, the clouds and the corals' surface are arithmetic alone, and come to 1.8 to 2.5 s of the 6.7. A worker
