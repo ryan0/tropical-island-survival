@@ -161,6 +161,12 @@ export function createAudio(): Audio {
   let sound: Sound | null = null;
   let isOn = false;
 
+  // A browser goes on playing a page that nobody looks at: behind another, or with the phone's screen off.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) void sound?.context.suspend();
+    else if (isOn) void sound?.context.resume();
+  });
+
   return {
     toggle() {
       try {
