@@ -3,7 +3,7 @@ import { arrowrootOutlines } from './arrowroot-outlines.ts';
 // What cut-pictures.ts cuts from which photograph, and whose each photograph is.
 //
 // A photograph that ships in the page is public domain, CC0 or CC BY, never share-alike: CREDITS.md
-// is written from `sources` (docs/ROADMAP.md, "The plants against photographs"). The photographs
+// is written from `sources` (docs/ROADMAP_HISTORY.md, "The plants against photographs"). The photographs
 // themselves are in reference-photos/, which git does not keep: `page` says where each came from.
 
 export interface Source {

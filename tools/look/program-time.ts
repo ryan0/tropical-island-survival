@@ -6,7 +6,7 @@
 //     [--frames 150] [--top 14]
 //
 // The pose is as a reference view's, its height above the ground; the default is the hedge,
-// where the plants' sittings count from (docs/ROADMAP.md, "The fourth sitting").
+// where the plants' sittings count from (docs/ROADMAP_HISTORY.md, "The fourth sitting").
 //
 // What it can say: whether the program does more or less work for a frame from one build to the
 // next, and where. What it cannot: what a frame costs the phone. The test renderer's own

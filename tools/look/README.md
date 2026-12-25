@@ -2,7 +2,7 @@
 
 Tools for comparing our pictures with reference photographs by measurement, not by eye alone. `docs/LOOK.md`
 ("Colour, measured") says why, how a colour is measured and what the photographs measure; this says how to run
-a pass. They were written for the first sitting of "The look, against references" (`docs/ROADMAP.md`).
+a pass. They were written for the first sitting of "The look, against references" (`docs/ROADMAP_HISTORY.md`).
 
 They need the page built (`npm run build`), `ffmpeg` on the path (it reads the pictures), and the reference
 photographs in `reference-photos/`, which each machine keeps for itself. They are run with `node`, as
@@ -84,13 +84,13 @@ row cannot steer: measure it photograph by photograph (`picture-parts.ts`) befor
 
 The same pairs of frames measure how busy the water is: the mean difference between a view and itself a tenth
 of a second on (`--later 0.1`), with one thing switched off at a time in a scratch copy of the code (the
-wobble, the net of light), says how much of what moves is each one's (`docs/ROADMAP.md`, "After the
+wobble, the net of light), says how much of what moves is each one's (`docs/ROADMAP_HISTORY.md`, "After the
 weekend"). It measures change, not comfort: that is the phone's to say.
 
 ### What moves as the eye moves
 
 All of that holds the eye still, and so it missed what turned Ryan's stomach: wading and swimming through
-the shallows (`docs/ROADMAP.md`, "Wading made him queasy"). A slow sway of much of the view counts for
+the shallows (`docs/ROADMAP_HISTORY.md`, "Wading made him queasy"). A slow sway of much of the view counts for
 little in a frame-to-frame difference and for most in a stomach; and an eye that moves through the ripples,
 or rises on a wave, moves everything under the water in ways no still eye sees. `wade.ts` draws what the
 player sees as the keys walk him through the water, a frame at a time on the page's stepped clock, and joins

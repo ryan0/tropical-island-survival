@@ -46,7 +46,7 @@ from different cameras are averaged for each material, since any one photo's exp
 own.
 
 **What the photos measure, and where ours stood** before and after the first sitting of "The look, against
-references" (`ROADMAP.md`). The last two columns are our saturation as a multiple of the photos'. (The four
+references" (`ROADMAP_HISTORY.md`). The last two columns are our saturation as a multiple of the photos'. (The four
 rows of the ground, from low plants to litter, are before and after the third sitting, when the ground was
 redrawn: `tools/look/boards/ground.json`.)
 
@@ -94,7 +94,7 @@ Read with these in mind:
   colour: 0.002 to 0.003, against our 0.02).
 - **After the first sitting Ryan found the whole "perhaps slightly too pale".** The sky and the water were the
   two that measured lighter than the photos: the sky is now at their lightness, and the water's own colours a
-  notch deeper and richer (`ROADMAP.md`, "The second sitting"). The table's last column is as the first sitting
+  notch deeper and richer (`ROADMAP_HISTORY.md`, "The second sitting"). The table's last column is as the first sitting
   left it.
 - **The numbers are to steer by, not to hit.** A photo's exposure is its own (the same white sand measures 0.66
   to 0.92 in seven photos), and a patch of ours is never quite the same thing as a patch of theirs. A material
@@ -240,7 +240,7 @@ No photo was found of cloud shadows lying on a lagoon, nor of rain on the water.
 ## Waves breaking (videos)
 
 *References,* in `reference-photos/waves/`, each named by its YouTube id; Ryan's words on what each is for.
-`docs/ROADMAP.md` has what was measured from them.
+`docs/ROADMAP_HISTORY.md` has what was measured from them.
 
 - `3jOXW2jrrn0` A drone over Pipeline's reef (96 s). Top-down views, at a slight angle, of waves breaking over a
   real reef in a little wind; also how a reef looks from above, through the water.
@@ -359,7 +359,7 @@ the beach ("weird/hard cutoff", 19 November 2026).
 *Now (20 November 2026, for Ryan to judge):* a head is one great boulder coral, its sides alive and lobed and
 its flat top dead rock; each kind of coral has its own surface close to (a brain coral's grooves, a boulder
 coral's skin, warts); tables are thin uneven plates with pale rims; the sand of a shallow floor is rippled;
-rubble is the gravel's picture (`ROADMAP.md`, "The fourth sitting").
+rubble is the gravel's picture (`ROADMAP_HISTORY.md`, "The fourth sitting").
 
 *References for it,* in `reference-photos/coral/`: 28 photos from Wikimedia Commons, gathered the same day
 (`SOURCES.md` there), all but one in natural light, most from Rose Atoll, Kingman Reef, French Frigate Shoals,
@@ -427,7 +427,7 @@ belongs in a place. The rock is a painted picture of reef pavement, and the sand
 that a reef's edge is knobs of rock standing out of sand and then gutters of sand running into rock. Rubble
 fringes each reef. Shallow sand is a net of ripples; deeper it is humped and pitted by what lives in it, and
 blotched with a film of algae. The lagoon's rock is under turf, the ocean reef's is crusted pink, most of all
-on the crest (`ROADMAP.md`, "After the night").
+on the crest (`ROADMAP_HISTORY.md`, "After the night").
 
 *Ryan's second notes, the same day:* ripples "banded and unnatural" in places (they came and went in bands,
 where the waves they were summed from cancelled: now of one height everywhere, forking where the sum comes
@@ -436,7 +436,7 @@ degrees: steeper ground is now bare reef, and the fore reef's slope is rock unle
 the water, "the level of opaqueness based on depth is a bit too stark", and then "distance from the observer
 is what would determine opaqueness looking at something through water. Not strictly the depth": the surface
 hid things by the depth under each spot of it, with a step, and was a lid over every pool; now each thing
-under the sea is veiled by the water its own light comes up through, by degrees (`ROADMAP.md`, "his second
+under the sea is veiled by the water its own light comes up through, by degrees (`ROADMAP_HISTORY.md`, "his second
 notes"). Rejected with it: water that turns solid at a depth, or along a line across the lagoon for a low
 eye; the surf zone's cloudiness as a veil of its own; shadows on the sea floor at a low sun, which the
 straight shadow map lays tens of metres from where bent light would. And after: what is under the water
@@ -448,7 +448,7 @@ their slope, as real water does ("slightly too busy and disorienting on eyes": i
 is under the sea moved in its picture, and nothing out of it (a seam along the lagoon's waterline, the
 shadows on the sand under the water a hand's breadth off the same shadows on dry sand). On his return, 24
 November 2026: "looking amazing", and still "a bit busy for eyes and disorienting", to be made softer and
-not taken away (`ROADMAP.md`, "After the weekend", has what moves, measured); the water a step clearer at
+not taken away (`ROADMAP_HISTORY.md`, "After the weekend", has what moves, measured); the water a step clearer at
 his word (two thirds hidden by 6 m of it, where it was 4.6). 26 November 2026: "still a bit clearer" (8 m);
 and the two softenings he chose from those proposed are made: what is under the water is bent by the broad
 and middling ripples and not the fine ones (which made it shiver), and the net of light is fainter (five
@@ -457,7 +457,7 @@ tan disc by night: a print is light and shade, and now darkens the sand under it
 in), and spray with a colour rule of its own (warm whenever the sun was down, so tan against a blue sea at
 night, as the foam had been before it: the two now share one rule, `src/sea/foam-in-this-light.glsl`).
 
-Moving through that water in a full screen turned his stomach (26 November 2026; `ROADMAP.md`, "Wading made
+Moving through that water in a full screen turned his stomach (26 November 2026; `ROADMAP_HISTORY.md`, "Wading made
 him queasy"). His eyes on six switches: a slower pace through water was a very large benefit, no raising a
 large one ("the effect is overdone and something about it seems off, something about the way we do this is
 far from natural": but without it "the scene does not look realistic"), a raising steadied against the
@@ -500,20 +500,20 @@ raised; his own legs and shadow, and the wake he makes; and knowing how deep he 
 said here, the far floor lost in the sky's mirror: measured against the law on 27 November, a sea in a
 breeze mirrors four tenths of the sky at most, and ours had mirrored six. Its share is the law's now, for an
 eye with no filter before it: a twentieth looking down at thirty degrees, a fifth at fifteen, a third at
-five. `ROADMAP.md`, "The feeling of depth: a plan", has the table.) His wake and his shadow are drawn since
+five. `ROADMAP_HISTORY.md`, "The feeling of depth: a plan", has the table.) His wake and his shadow are drawn since
 then; his body is not. The debug panel's `raising`
 slider sets how strongly the sea bends light, as a share of what water does: less than 1 is another liquid,
 drawn truly for what it is.
 
 *The targets (20 November 2026):* eight pairs, each a photograph beside our view from the same height, way of
-looking and light (`tools/look/boards/pairs.json`, which says what each shows; `ROADMAP.md`, "the plan"). A
+looking and light (`tools/look/boards/pairs.json`, which says what each shows; `ROADMAP_HISTORY.md`, "the plan"). A
 pass at the water or at its floor is judged on them, and on the fly-round, at full size. What the photographs
 have that ours has not, as the pairs first showed it: patches of reef and weed have soft edges that the
 ripples break up; at a low angle far water is the sky's mirror, and nothing under it shows; a lagoon at dusk
 is all mirror but at the feet; sand ripples are fine, even and everywhere, and low in contrast. (It was
 also said then that water half a metre deep over white sand is all but colourless where ours was turquoise
 from the first step: measured, ours is no stronger in colour there than the photograph's. By day our water
-is within the photographs' own spread: `ROADMAP.md`, "The water's colours, measured on the pairs".)
+is within the photographs' own spread: `ROADMAP_HISTORY.md`, "The water's colours, measured on the pairs".)
 
 *A caution for the boards:* a row whose photographs differ in kind averages to a colour none of them has.
 "Sunset: the water" is a teal sea, a pink-grey lagoon and a navy sea, and their average is grey: measure
@@ -584,7 +584,7 @@ water; sand under water pale under its net of light; fine specks hanging in the 
 great", with the surface to be "a bit more metallic maybe" and the rays "a bit more realistic". Since then: the
 surface a window of sky broken into white pieces by the sun, with a crisp edge, and beyond it a dark mirror of
 the floor with bright glints on it; a burst of fine rays about the sun and broad soft shafts from the side; foam
-a pale ceiling from below, and a cloud of bubbles driven down where a wave breaks (`ROADMAP.md`, "The second
+a pale ceiling from below, and a cloud of bubbles driven down where a wave breaks (`ROADMAP_HISTORY.md`, "The second
 sitting" and "after Ryan's notes", has the figures and what is left).
 
 ## Sand and beach
@@ -628,7 +628,7 @@ Palmyra, Fakarava, Aitutaki, Diego Garcia, the Maldives and Heron Island. What t
 
 *Now (20 November 2026, for Ryan to judge):* the islet's ground is coral sand from shore to shore, with banks
 of grey gravel, the trees' litter under their crowns and creepers running out from the shrubs, each a picture
-of the real thing (`ROADMAP.md`, "The third sitting"; `DECISIONS.md` 20). The lawn is gone. Ryan, before it
+of the real thing (`ROADMAP_HISTORY.md`, "The third sitting"; `DECISIONS.md` 20). The lawn is gone. Ryan, before it
 was tried: "judge both what looks best and as well fits a real island".
 
 *Leaves' edges (22 December 2026, for Ryan to judge on the desktop):* smooth, near and far, where they were staircases of
@@ -667,7 +667,7 @@ refined over a good number of passes against real references "for a more realist
 
 ### The ground's own things against photographs (8 December 2026)
 
-What fresh judges and critics said of each, shown it beside photographs (`docs/ROADMAP.md`, "The sixth
+What fresh judges and critics said of each, shown it beside photographs (`docs/ROADMAP_HISTORY.md`, "The sixth
 sitting", has the rounds; `docs/reference-photos/islet-ground-and-feet.md` the photographs):
 
 - **Driftwood** is bleached "bone-white to silver-grey in sun, mid grey in shade", "as bright as or brighter
@@ -826,7 +826,7 @@ foam cold, not tan. Phases are to come (`sky-config.ts`, `moonBehindSun`).
 *The night sky (20 November 2026, for Ryan to judge):* stars as points of every brightness, the brightest of
 them the real ones in their places, turning about the pole through the night; the Milky Way a pale knotted
 band split by its rift, bright towards Scorpius; the moon's face the real one's; the moonlit sky a deep blue
-(`ROADMAP.md`, "The fourth sitting"). Nine more photographs were gathered for it, into the same folder: four
+(`ROADMAP_HISTORY.md`, "The fourth sitting"). Nine more photographs were gathered for it, into the same folder: four
 of the Milky Way (`faint-milky-way-and-stars-in-sky-glow` is the nearest to what the eye sees: a faint haze),
 two star fields (`queenstown-southern-cross-star-field`: sparse, as the eye has them under a moon), the moon's
 path on a dark sea twice (`andaman-moon-and-moon-path-on-dark-sea`: a slate sky, a small moon, a silver

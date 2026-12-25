@@ -1,4 +1,4 @@
-<!-- Notes from an hour's reading on 20 November 2026, by an Opus agent to a written brief, for the rework of how the sea hides what is under it (docs/ROADMAP.md, "his second notes"). Kept as written. What it could not confirm is marked so. -->
+<!-- Notes from an hour's reading on 20 November 2026, by an Opus agent to a written brief, for the rework of how the sea hides what is under it (docs/ROADMAP_HISTORY.md, "his second notes"). Kept as written. What it could not confirm is marked so. -->
 
 # How much clear shallow water hides what is under it: research notes
 

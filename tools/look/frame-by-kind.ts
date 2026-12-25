@@ -15,7 +15,7 @@
 // A kind is a mesh's name; a mesh with none is named by its material and its corners. Counts say
 // how much is handed to the graphics card, not what it costs: the phone must be asked that
 // (docs/DEVICE_NOTES.md). The six spots the plants' sittings were counted from are in
-// docs/ROADMAP.md, "The fourth sitting".
+// docs/ROADMAP_HISTORY.md, "The fourth sitting".
 
 import path from 'node:path';
 import { parseArgs } from 'node:util';

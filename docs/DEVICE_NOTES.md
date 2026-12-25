@@ -223,7 +223,7 @@ its own 60, was undone the day after it was made, and the 60 once written here c
 <https://github.com/google/angle/commit/318948133839dcf445f6b39854538f776e3302b3>.)
 The phone's frame rate with shadows on the cost switches: every reading before 30 November was taken with
 none. (In the water, that evening, with shadows read: "generally is solid 60", with the dips it had before:
-`ROADMAP.md`, "The next performance pass".)
+`ROADMAP_HISTORY.md`, "The next performance pass".)
 
 **How it was found, for the next fault only the phone shows.** The phone was asked, and answered in words.
 
@@ -550,7 +550,7 @@ the break looking back: part of it, then, and not all.
   full in "Shadows on the Pixel 10", above. Every frame rate read on the phone before 30 November was read
   with no shadow taken there.
 - **The shadows' picture was drawn afresh on every frame or every third, until 27 November 2026**
-  (`ROADMAP.md`, "The next performance pass"): found by counting what each frame draws, over some hundreds
+  (`ROADMAP_HISTORY.md`, "The next performance pass"): found by counting what each frame draws, over some hundreds
   of frames, with the day running. Any reading of the frame rate before that date has that in it. The cost
   switch `shadows redrawn finely` draws them four times as often as now, which is still far less often
   than they were.

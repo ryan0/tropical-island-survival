@@ -1,7 +1,7 @@
 // What plant-bench.ts draws: for each kind of plant, one of it that stands on the island, from the
 // distances a player sees it at, each beside the photograph it is to be told from.
 //
-// The bar is Ryan's (docs/ROADMAP.md, "The plants against photographs"): a plant of the ground or
+// The bar is Ryan's (docs/ROADMAP_HISTORY.md, "The plants against photographs"): a plant of the ground or
 // the lower canopy is judged at arm's length and at walking distance; a tall tree at arm's length
 // for its trunk and foot, its crown from under it and from 10 to 30 m.
 
