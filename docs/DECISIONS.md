@@ -825,7 +825,7 @@ the git tag `build-78`.
     leaves one of a dot's four samples unwritten along an edge, the horizon's or a wave's back, for one frame: about one picture in fifteen just after a page starts or the eye leaps of the
     eye, in the builds before 120 and after it alike, and none in a thousand with the eye still or moved within one page. Cleared to pink, the thread was pink; cleared
     to black, a dark line on the sea. In the new colour the same thread is 15 of 255 off its neighbours where it was 30. Why the card does it is not known,
-    nor whether the phone does. A picture that needs a colour of its own behind it sets it (`under-water-picture.ts`, `clouds.ts`).
+    nor whether the phone does. A picture that needs a colour of its own behind it sets it (`under-water-picture.ts`, `sky-pictures.ts`).
 126. **A kind that stands far apart is drawn plant by plant, and not by squares** (23 December 2026; `world/gathered-instances.ts`, for the trees, the shrubs
     and the palms' trunks). With the sea made cheaper, the phone read 30 frames a second looking inland and 30 to 40 looking back at the island. Counted, 516
     draws looked back at the island, for a square was a draw for each part and shape of its kind, and two trees made a square; and a square takes the shape its

@@ -90,7 +90,7 @@ uniform sampler2D uShoreRound;
 uniform sampler2D uFloorHeight;
 // The ground's height with its steep places filled in (gentle-floor-picture.ts), over GENTLE_FLOOR_SPAN metres.
 uniform sampler2D uGentleFloor;
-// The two sky pictures being blended, and how far from A to B (clouds.ts); the colours of cloud in the sun and in
+// The two sky pictures being blended, and how far from A to B (sky-pictures.ts); the colours of cloud in the sun and in
 // shade.
 uniform sampler2D uSkyPictureFrom;
 uniform sampler2D uSkyPictureTo;
