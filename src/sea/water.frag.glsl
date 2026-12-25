@@ -296,8 +296,6 @@ const float BAND_OUT_INTO_LAGOON = 13.0;
 const float SHELTERED_FOAM_THINNER = 0.45;
 // And so many typical heights higher a crest must stand there before it breaks.
 const float SHELTERED_BREAKS_LATER = 0.9;
-// The lagoon's shore waves are white nowhere over more water than this (m).
-const float LAGOON_WAVES_FOAM_WITHIN = 0.7;
 // The two families of white horses' crests: how far apart they are, and how fast they run (metres a second).
 const float CRESTS_A_SPACING = 14.0;
 const float CRESTS_A_SPEED = 4.0;
@@ -378,6 +376,11 @@ const float SLOPES_EDGE_ON = 0.5;
 // under a low sun, whose sky is so much brighter than the water that any edge shows. It is deep from here (metres) to here.
 const float FAR_SIDES_GRADED = 0.6;
 const float FAR_SIDES_GRADED_OVER = 0.2;
+// Over clear shallows the limits go by the same turn, taken against how squarely level water is met, and further where a ripple
+// is hardly turned away: so much lower where it is turned away as far as that goes, and so much higher where it is still
+// turned to the eye. (There the edge between the sides stays sharp: "By degrees", below.)
+const vec2 SHALLOWS_GRADED = vec2(0.6, 1.2);
+const float SHALLOWS_GRADED_OVER = 0.45;
 const float NEAR_TO_FAR_SIDE = 0.08;
 const float NEAR_TO_FAR_SIDE_LOW_SUN = 0.25;
 // The sun is low below the first of these heights (the sine of its angle), and no longer low from the second.
@@ -559,22 +562,23 @@ const float FACE_LINES_BETWEEN = 0.15;
 // the first. (Lowered by a fifth on a steep face, they covered it with short dark strokes, all of a size: combed fur.) And a
 // face's own ripples show in it, lighter and darker, by the light that each bends towards the eye or away: so much for each
 // unit of their slope.
-const float SEA_RIPPLES_LEFT_ON_FACES = 0.18;
+const float SEA_RIPPLES_LEFT_ON_FACES = 0.40;
 const vec2 RIPPLES_STRETCHED_FROM = vec2(0.0, 0.8);
 const float FACE_RIPPLES_SHADE = 0.42;
 // And it has ripples of its own. (Without them a face was a smooth sheet of coloured glass between a rippled sea before
 // it and a rippled sea behind.) The picture of ripples read twice more, the second time finer and the other way about, laid
-// out along the shore, its waves running up the face. How many metres of shore go to a radian; how high a ripple is, as a share of its length (a wave
-// presses the ripples together up its face: as long one way as the other, they were scratches); how far they lean over
+// out along the shore, its waves running up the face. How many metres of shore go to a radian; how high a ripple is, as a
+// share of its length (a wave presses the ripples together up its face: as long one way as the other, they were scratches;
+// and at less than a third, seen along the wave, soft streaks, as if the eye had moved); how far they lean over
 // to one side; how many times to a metre up the face, broad and fine; how steep they are, and by how much more or less
 // in patches; how much steeper than flat water the face must be for them to begin, and to be all there; and how little
 // of them is left in a calm.
 const float FACE_RIPPLES_ROUND = 300.0;
-const float FACE_RIPPLES_LONG = 0.30;
+const float FACE_RIPPLES_LONG = 0.62;
 const float FACE_RIPPLES_LEAN = 0.14;
-const float FACE_RIPPLES_BROAD = 0.13;
-const float FACE_RIPPLES_FINE = 0.41;
-const vec2 FACE_RIPPLES_STEEP = vec2(1.2, 0.8);
+const float FACE_RIPPLES_BROAD = 0.16;
+const float FACE_RIPPLES_FINE = 0.95;
+const vec2 FACE_RIPPLES_STEEP = vec2(0.8, 2.0);
 const vec2 FACE_RIPPLES_PATCHY = vec2(0.5, 1.4);
 const vec2 FACE_RIPPLES_FROM = vec2(0.02, 0.12);
 // What is drawn on steep water alone (these ripples, the lines up a face, foam that runs down) comes in as it is so steep:
@@ -979,11 +983,12 @@ const vec2 GREYS_UNDER_WATER = vec2(0.5, 0.28);
 const float LEAST_WAY_DOWN = 0.33;
 // A wave's face, from so steep to so steep (0 level, 1 upright), shows the inside of the wave: so much of the floor's
 // light gets into it; and what hangs in it, sand and the bubbles of the waves before, sends back a little light of every
-// colour, so that it is a dark grey-blue and not blue glass. (Footage: OKLCH lightness 0.33 to 0.43, chroma 0.03 to
-// 0.05, hue 226 to 243; photographs of clearer water: 0.43 to 0.54, 0.08 to 0.09, 226 to 231.)
+// colour, so that it is dark water and not blue glass. (Its hue is the crest's all the way down: in four photographs it keeps
+// it or turns a little greener towards the foot, by 2 to 16 degrees of OKLCH hue. Ours turned 22 bluer in the middle, and
+// that was a slate band across every face.)
 const vec2 FACE_STANDS_FROM = vec2(0.06, 0.40);
 const float FACE_LIT_OFF_FLOOR = 0.24;
-const vec3 SCATTERED_IN_FACE = vec3(0.014, 0.027, 0.004);
+const vec3 SCATTERED_IN_FACE = vec3(0.012, 0.038, -0.008);
 // The light that comes through a wave from behind it, and how much of each colour a metre of the wave takes from it. (It has
 // come a longer way through the water than straight across: more of its red is gone. Photographs of waves lit from behind:
 // crest OKLCH lightness 0.60 to 0.67, chroma 0.07 to 0.10, hue 156 to 191; the body below it lightness 0.41 to 0.46. Bluer than
@@ -1286,6 +1291,48 @@ vec4 fineLaceAt(vec2 laceFrom, vec2 stepX, vec2 stepY) {
 // And the one as fine as the small ripples.
 vec2 turnedForSmall(vec2 place) {
   return vec2(place.x * 0.28 + place.y * 0.96, -place.x * 0.96 + place.y * 0.28);
+}
+
+vec4 smallLaceAt(vec2 laceFrom, vec2 stepX, vec2 stepY) {
+  return detailAt(turnedForSmall(laceFrom) * 0.23 + uTime * vec2(0.031, 0.017), turnedForSmall(stepX) * 0.23, turnedForSmall(stepY) * 0.23);
+}
+// A broad lace, with holes a stride and more across, which shows from as far as foam is seen at all, bent by a broader
+// reading still: straight, its meshes were all of a size, a giraffe's skin.
+vec4 broadLaceAt(vec2 laceFrom, vec2 stepX, vec2 stepY, out vec4 bends) {
+  bends = detailAt(turnedForSmall(laceFrom) * LACE_BENDS_A_METRE + 0.31,
+    turnedForSmall(stepX) * LACE_BENDS_A_METRE, turnedForSmall(stepY) * LACE_BENDS_A_METRE);
+  return detailAt(turnedForSmall(laceFrom).yx * BROAD_LACE_A_METRE + LACE_BENDS_BY * (bends.rg - 0.5) + uTime * vec2(0.004, 0.006),
+    turnedForSmall(stepX).yx * BROAD_LACE_A_METRE, turnedForSmall(stepY).yx * BROAD_LACE_A_METRE);
+}
+
+// How many metres of the sea a dot of the screen is across. (Along the view a dot is long, but the ripples' picture is read
+// by as much of its breadth: ripples-picture.ts's mostAnisotropy.)
+float dotOfSeaAcross(vec2 stepX, vec2 stepY) {
+  return max(min(length(stepX), length(stepY)), max(length(stepX), length(stepY)) / RIPPLES_READ_ALONG);
+}
+
+// How much of the water the foam hides that an old whitecap has left, or a small wave on the lagoon's shore: a net of
+// threads near the eye, and where a dot is wider than those a pale veil. By how much foam there is, the foam's two readings,
+// the streaks along the wind and the billows.
+float whatWhitecapsLeave(float windFoam, vec4 lacesSmall, vec4 lacesFine, float streaks, float billows, float dotAcross,
+  float inLagoon) {
+  float ofFullest = min(windFoam / WHITECAPS_LEAVE, 1.0);
+  float net = (0.58 * lacesSmall.a + 0.50 * lacesFine.a) * (0.60 + 0.80 * streaks);
+  float netCut = mix(WHITECAP_NET_CUT.y, WHITECAP_NET_CUT.x, ofFullest);
+  float inThreads = clamp((net - netCut + WHITECAP_NET_BEGINS) / WHITECAP_NET_COMES_OVER, 0.0, 1.0);
+  float asNet = WHITECAP_NET_HIDES * inThreads * inThreads * (0.45 + 0.55 * inThreads)
+    + WHITECAP_FILM * smoothstep(-0.25, 0.1, net - netCut);
+  float broadly = 0.45 * billows + 0.30 * streaks + 0.25 * lacesSmall.b;
+  float veilCut = mix(WHITECAP_VEIL_CUT.y, WHITECAP_VEIL_CUT.x, ofFullest);
+  float veil = smoothstep(veilCut, veilCut + WHITECAP_VEIL_COMES_OVER, broadly) * smoothstep(0.08, 0.5, windFoam);
+  return mix(asNet, WHITECAP_VEIL_HIDES * veil, smoothstep(WHITECAP_THREADS_LOST.x, WHITECAP_THREADS_LOST.y, dotAcross))
+    * (1.0 - 0.3 * inLagoon);
+}
+
+// How far a dot of such foam faces the sun, 0 to 1, by the way its lumps lean.
+float frothFacesSun(vec3 waveNormal, vec2 lumps) {
+  float facesSun = dot(normalize(waveNormal + vec3(lumps.x, 0.0, lumps.y) * WHITECAP_LUMPS), uSunDirection);
+  return clamp(facesSun * 1.1 + 0.2, 0.0, 1.0);
 }
 
 #ifdef WATER_IS_BREAKER
@@ -1641,7 +1688,6 @@ void main() {
   // only: how much it hides goes by the depth of the very thing behind it, below.)
   float liftOverSea = vWaterPosition.y - uSeaLevel;
 
-  float sightLevel = max(length(towardsCamera.xz), 1e-3);
   float hasFloor = IS_FLAT_SHEET < 0.5 || inLagoon > 0.5 ? 1.0 : 0.0;
   // (Under the far sea there is no floor to ask after: nothing is read there. The picture has no mipmaps, so it
   // may be read inside this branch.)
@@ -1684,11 +1730,6 @@ void main() {
   nearWhiteWater = nearWhiteWater || vWhiteMass.x > 0.0;
   isLip = vLip.z > 0.0 || vLip.w > 0.05;
   #endif
-  bool mayFoam = nearWhiteWater || isLip;
-
-  // (the lagoon's shore waves, below)
-  mayFoam = mayFoam || (inLagoon > 0.5 && depthOverSand < LAGOON_WAVES_FOAM_WITHIN && uWind > LAGOON_WAVES_FROM_WIND);
-
   // How far the wind's chop is the mesh's to draw here, and how high it stands, in its own typical heights.
   float ofChop = (1.0 - IS_FLAT_SHEET) * (1.0 - smoothstep(CHOP_IS_MESHES.x, CHOP_IS_MESHES.y, cameraDistance));
   float chopStands = vWaveState.w / sqrt(0.5 * (dot(uChopLong, uChopLong) + dot(uChopShort, uChopShort)) + 1e-4);
@@ -1729,8 +1770,40 @@ void main() {
     mayBreak = mayBreak && whitecaps > 0.003;
   }
   #endif
-  #ifndef WATER_HAS_WHITECAPS
-  const bool mayBreak = false;
+
+  // What a whitecap near the eye comes to here: x how much of the water it hides, y how full of its bubbles the water is,
+  // z how far its froth faces the sun, w how far it stands out of its creases. A white crest where it is fresh, a net as
+  // it thins, drawn out in streaks along the wind, and a pale veil from far off.
+  // (It is worked out here, whole, and laid on the colour at the end. Worked out there, the dozen numbers it goes by were
+  // carried through the mirror and the colouring, and cost every dot of the sea a twentieth more, whitecap or not.)
+  vec4 whitecapHere = vec4(0.0, 0.0, 1.0, 1.0);
+  #ifdef WATER_HAS_WHITECAPS
+  if (mayBreak) {
+    vec4 lacesSmall = smallLaceAt(laceFrom, laceStepX, laceStepY);
+    vec4 lacesFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
+    vec4 windStreaks = detailAt(alongAndLeft(xz, WIND_DIR).yx * WIND_STREAKS_A_METRE + uTime * vec2(0.008, 0.02),
+      alongAndLeft(pixelStepX, WIND_DIR).yx * WIND_STREAKS_A_METRE,
+      alongAndLeft(pixelStepY, WIND_DIR).yx * WIND_STREAKS_A_METRE);
+    vec4 billows = texture2DGradEXT(uBillows, (laceFrom - WIND_DIR * uTime * WHITECAP_ROLLS) * WHITECAP_BILLOWS_A_METRE,
+      laceStepX * WHITECAP_BILLOWS_A_METRE, laceStepY * WHITECAP_BILLOWS_A_METRE);
+    float downFront = smoothstep(WHITECAPS_TORN_ON_SLOPES.x, WHITECAPS_TORN_ON_SLOPES.y, downTheWind);
+    float raggedAt = breaksAt + mix(WHITECAPS_BEGIN.x, WHITECAPS_BEGIN.y, downFront)
+      + dot(WHITECAPS_RAGGED, vec2(0.5 - lacesSmall.b, 0.45 - lacesFine.a)) * (1.0 + WHITECAPS_RAGGED_DOWN_FRONT * downFront)
+      + WHITECAPS_STREAKED_DOWN_FRONT * downFront * (0.5 - windStreaks.b)
+      + WHITECAP_BILLOWS_TEAR * (0.55 - billows.a);
+    // (the crest that is breaking now, which is white all through, and how far above the foot of its front this is)
+    float fresh = smoothstep(raggedAt, raggedAt + mix(WHITECAPS_COME_OVER.x, WHITECAPS_COME_OVER.y, downFront), stands);
+    float aboveFoot = mix(1.0, smoothstep(0.0, WHITECAP_FOOT_OVER, stands - raggedAt), downFront);
+    float leftBehind = smoothstep(breaksAt - WHITECAPS_LEFT_OVER.x, breaksAt + WHITECAPS_LEFT_OVER.y, behindIt);
+    float windFoam = max(fresh, WHITECAPS_LEAVE * leftBehind * (1.0 - SHELTERED_FOAM_THINNER * sheltered));
+    float dotAcross = dotOfSeaAcross(pixelStepX, pixelStepY);
+    float hides = max(whatWhitecapsLeave(windFoam, lacesSmall, lacesFine, windStreaks.b, billows.a, dotAcross, inLagoon), fresh)
+      * smoothstep(0.03, 0.12, waterDepth);
+    // (It is a heap of froth: lumps that face the sun and lumps that do not.)
+    vec2 lumps = lacesSmall.rg + lacesFine.rg - 1.0 + (billows.rg - 0.5) * WHITECAP_BILLOWS_TILT;
+    float outOfCreases = smoothstep(WHITECAP_CREASED.x, WHITECAP_CREASED.y, billows.a) * mix(WHITECAP_FOOT, 1.0, aboveFoot);
+    whitecapHere = vec4(hides, windFoam, frothFacesSun(waveNormal, lumps), mix(1.0, outOfCreases, fresh));
+  }
   #endif
   float foamRoundRocks = 0.0;
   bool wavesFoam = false;
@@ -1738,50 +1811,23 @@ void main() {
   if (metresOffBeach < ROCKS_STAND_WITHIN) foamRoundRocks = foamRoundObstacles(xz);
   wavesFoam = foamRoundRocks > 0.0 || waveFoam > mix(LEAST_FOAM_SEEN.x, LEAST_FOAM_SEEN.y,
     smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.x + 60.0, cameraDistance));
-  mayFoam = mayFoam || wavesFoam;
   #endif
 
-  // ---- The patterns of foam, of a wave's face and of its lip ----
+  // ---- The patterns of a wave's face and of its lip ----
 
-  // (Each group is read in a branch of its own, by steps worked out before it: detailAt, above.)
-
-  // Foam lies on the water and goes with it, slowly, while the ripples run through under it: so its lace and its
-  // bubbles have readings of their own that only drift, one as fine as the small ripples and one finer, 1.3 m across.
-  vec4 foamSmall = vec4(0.5);
-  vec4 foamFine = vec4(0.5);
-  if (mayFoam) {
-    foamSmall = detailAt(turnedForSmall(laceFrom) * 0.23 + uTime * vec2(0.031, 0.017),
-      turnedForSmall(laceStepX) * 0.23, turnedForSmall(laceStepY) * 0.23);
-    foamFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
-  }
+  // (Each group is read in a branch of its own, by steps worked out before it: detailAt, above. The foam's own are read where
+  // the foam is drawn, at the end: read here, some twenty numbers of theirs were carried through the mirror and the colouring,
+  // where the most are held at once, and that cost every dot of the sea, foam or not.)
 
   // Readings laid out along the shore have a seam on the west side of the atoll (direction = +-pi), so they are faded out
   // just there. (Only the two meshes the waves move have a shore to be laid along: the flat sheets are compiled without.)
   float awayFromSeam = smoothstep(0.0, 0.08, HALF_TURN - abs(directionFromCentre));
-  float shoreStreak = 0.5;
   float faceLine = 0.0;
   float fallingStreak = 0.5;
-  vec4 steepFoam = vec4(0.5);
   #ifdef WATER_STANDS_STEEP
-  // A broad lace, with holes a stride and more across, which shows from as far as foam is seen at all, bent by a broader
-  // reading still: straight, its meshes were all of a size, a giraffe's skin.
-  vec4 laceBends = vec4(0.5);
-  vec4 foamBroad = vec4(0.5);
-  // Streaks that run the way the waves travel, laid out along the shore and stretched 3.6 times across it: foam drawn out
-  // behind white water.
   vec2 alongShoreSteps = vec2(dFdx(directionFromCentre), dFdy(directionFromCentre));
   vec2 offBeachSteps = vec2(dFdx(metresOffBeach), dFdy(metresOffBeach));
   vec2 heightSteps = vec2(dFdx(overSeaLevel), dFdy(overSeaLevel));
-  if (mayFoam) {
-    laceBends = detailAt(turnedForSmall(laceFrom) * LACE_BENDS_A_METRE + 0.31,
-      turnedForSmall(laceStepX) * LACE_BENDS_A_METRE, turnedForSmall(laceStepY) * LACE_BENDS_A_METRE);
-    foamBroad = detailAt(turnedForSmall(laceFrom).yx * BROAD_LACE_A_METRE + LACE_BENDS_BY * (laceBends.rg - 0.5)
-      + uTime * vec2(0.004, 0.006),
-      turnedForSmall(laceStepX).yx * BROAD_LACE_A_METRE, turnedForSmall(laceStepY).yx * BROAD_LACE_A_METRE);
-    vec4 shoreStreaks = detailAt(vec2(directionFromCentre * 25.4648, metresOffBeach * 0.035 - uTime * 0.004),
-      vec2(alongShoreSteps.x * 25.4648, offBeachSteps.x * 0.035), vec2(alongShoreSteps.y * 25.4648, offBeachSteps.y * 0.035));
-    shoreStreak = mix(0.5, shoreStreaks.a * 0.6 + shoreStreaks.b * 0.4, awayFromSeam);
-  }
   // On water that stands steep, by degrees from STEEP_ENOUGH: the lines that run up a wave's face, where the water is drawn
   // up it (drawn out up the water's height and fine along the shore); and long low creases laid out along the shore and out
   // from it, which the wave has pressed together up its face, leaning over to one side.
@@ -1815,14 +1861,6 @@ void main() {
       + vec2(-outwards.y, outwards.x) * (FACE_RIPPLES_LONG * creased.x + FACE_RIPPLES_LEAN * creased.y)) * awayFromSeam
       * mix(FACE_RIPPLES_PATCHY.x, FACE_RIPPLES_PATCHY.y,
         smoothstep(0.35, 0.65, 0.5 * (blotchesLarge + blotchesMedium)));
-  }
-  // Along the shore and up the water's height alike, for foam on steep water - the front of white water, the mass
-  // a landed lip throws up - where the readings laid on from above would be smeared down it.
-  // (It runs down the water as white water tumbles: STEEP_FOAM_FALLS metres a second.)
-  if (mayFoam && (steep > STEEP_ENOUGH.x || overSeaLevel > PILED_FROM.x)) {
-    steepFoam = detailAt(vec2(directionFromCentre * STEEP_FOAM_ROUND, (overSeaLevel + uTime * STEEP_FOAM_FALLS) * 0.33),
-      vec2(alongShoreSteps.x * STEEP_FOAM_ROUND, heightSteps.x * 0.33),
-      vec2(alongShoreSteps.y * STEEP_FOAM_ROUND, heightSteps.y * 0.33));
   }
   #endif
   float ofLip = 0.0;
@@ -1923,12 +1961,15 @@ void main() {
     float isHeaped = 0.0;
     float alongSection = boreAlongSection(bore.y);
     vec2 alongSectionSteps = vec2(boreStepX.y, boreStepY.y) * (bore.y < 0.0 ? BORE_BILLOWS_DOWN_FRONT : 1.0);
-    bool isByShore = metresOffBeach + SHORE_LUMPS_STRAY * (foamBroad.b - 0.5) < SHORE_LUMPS_WITHIN;
+    vec4 broadLace = vec4(0.5);
+    vec4 itsBends;
+    if (metresOffBeach < SHORE_LUMPS_WITHIN + 0.5 * SHORE_LUMPS_STRAY) broadLace = broadLaceAt(laceFrom, laceStepX, laceStepY, itsBends);
+    bool isByShore = metresOffBeach + SHORE_LUMPS_STRAY * (broadLace.b - 0.5) < SHORE_LUMPS_WITHIN;
     #ifdef WATER_IS_BREAKER
     // (On the shore only while its heap stands, and it goes over to the other measure patch by patch as that sinks: once it
     // is a bore the metres from its crest are as crumpled as they are for the sea's mesh, below, and each frame drew
     // the white at a wader's feet as other streaks.)
-    if (goesWithMain && (!isByShore || vWhiteMass.x > HEAP_LAID_BY_CREST * foamBroad.a)) {
+    if (goesWithMain && (!isByShore || vWhiteMass.x > HEAP_LAID_BY_CREST * broadLace.a)) {
       alongSection = vWhiteMass.y;
       alongSectionSteps = alongMassSteps;
       isHeaped = 1.0;
@@ -1977,9 +2018,11 @@ void main() {
     float heaped = clamp(vWhiteMass.x, 0.0, 1.0) * awayFromSeam;
     // (Where a shore wave begins to whiten, and where its white ends, it is threads and holes: whole from the first, each
     // patch was a sticker with square ends.)
-    float frothHere = 0.6 * foamSmall.a + 0.4 * foamFine.a;
-    heaped = mix(heaped, smoothstep(0.0, 0.3, heaped - SHORE_WHITE_BEGINS_TORN * (1.0 - heaped) * (1.0 - frothHere)),
-      ofShore(metresOffBeach));
+    if (ofShore(metresOffBeach) > 0.0) {
+      float frothHere = 0.6 * smallLaceAt(laceFrom, laceStepX, laceStepY).a + 0.4 * fineLaceAt(laceFrom, laceStepX, laceStepY).a;
+      heaped = mix(heaped, smoothstep(0.0, 0.3, heaped - SHORE_WHITE_BEGINS_TORN * (1.0 - heaped) * (1.0 - frothHere)),
+        ofShore(metresOffBeach));
+    }
     #else
     float heaped = 0.0;
     #endif
@@ -2076,10 +2119,8 @@ void main() {
   // ---- The wind on the water ----
 
   // How much of the ripples is too fine to be drawn here, 0 to 1: they are as steep at every length, from RIPPLES_FINEST
-  // metres up, so it goes by how many times that a dot of the screen is across. (Along the view a dot is long, but the
-  // picture is read by as much of its breadth: ripples-picture.ts's mostAnisotropy.)
-  float dotAcross = max(min(length(pixelStepX), length(pixelStepY)),
-    max(length(pixelStepX), length(pixelStepY)) / RIPPLES_READ_ALONG);
+  // metres up, so it goes by how many times that a dot of the screen is across.
+  float dotAcross = dotOfSeaAcross(pixelStepX, pixelStepY);
   float ripplesUndrawn = clamp(log2(max(2.0 * dotAcross / RIPPLES_FINEST, 1.0)) / RIPPLES_OCTAVES, 0.0, 1.0);
 
   // Sheltered water (shallows, close to the beach, the lagoon) carries only small ripples.
@@ -2248,9 +2289,13 @@ void main() {
   float edgeOnAtMost = max(flatFacesEye * FAR_SIDES_EDGE_ON, towardsCamera.y * SLOPES_EDGE_ON);
   // (By degrees, over deep water: the further a ripple is turned from the eye the more of the sky it mirrors, and its near
   // side passes into its far side without an edge. All far sides alike, a breeze was flat blue plates with cut edges. Over
-  // clear shallows, where the floor shows between the ripples, the grades between were a milky veil, and there are none.)
+  // clear shallows, where the floor shows between the ripples, the grades between the two sides were a milky veil, and there
+  // are none: only the far sides differ, each by its own turn. All alike, they were scraps of blue paper on the reef.)
   float byDegrees = smoothstep(MIRROR_GRADED_FROM_DEPTH.x, MIRROR_GRADED_FROM_DEPTH.y, waterDepth);
-  edgeOnAtMost *= 1.0 + byDegrees * FAR_SIDES_GRADED * clamp(dot(normal, towardsCamera) / FAR_SIDES_GRADED_OVER, -1.0, 0.25);
+  float turnedToEye = dot(normal, towardsCamera);
+  float turnedInShallows = clamp(turnedToEye / (SHALLOWS_GRADED_OVER * max(flatFacesEye, 0.1)), -1.0, 1.0);
+  edgeOnAtMost *= 1.0 + mix(turnedInShallows * (turnedInShallows < 0.0 ? SHALLOWS_GRADED.x : SHALLOWS_GRADED.y),
+    FAR_SIDES_GRADED * clamp(turnedToEye / FAR_SIDES_GRADED_OVER, -1.0, 0.25), byDegrees);
   float lowSun = 1.0 - smoothstep(LOW_SUN.x, LOW_SUN.y, uSunDirection.y);
   float passesOver = max(mix(NEAR_TO_FAR_SIDE, NEAR_TO_FAR_SIDE_LOW_SUN, lowSun) * byDegrees, 1e-3);
   float isNearSide = clamp(0.5 + 0.5 * (rippleFacesEye - edgeOnAtMost) / passesOver, 0.0, 1.0);
@@ -2367,7 +2412,7 @@ void main() {
     // (Not far off, where the glitter above is all that could be told apart: the open sea is spared the work.)
     float sparkleChance = exp(-tiltNeeded / (SPARKLE_IN_A_CALM + SPARKLE_BY_WIND * uWind))
       * (1.0 - smoothstep(SPARKLES_SEEN_WITHIN.x, SPARKLES_SEEN_WITHIN.y, cameraDistance));
-    if (sparkleChance > 0.01) {
+    if (sparkleChance > SPARKLES_FAINT_WHERE_RARE.x) {
       // (A sparkle is a few dots of the picture across, near the eye and far off: the pattern is laid at the two
       // sizes, each twice the other, that the size of a dot here falls between, and the two are blended. At one
       // size for all distances the near sparkles were white blots a finger long, and the far ones a snow of
@@ -2758,63 +2803,27 @@ void main() {
   return;
   #endif
 
-  // The white horses' foam: a white crest where it is fresh, a net as it thins - drawn out in streaks along the wind (the detail
-  // texture read stretched twice that way) - and a pale veil from far off. Under it the water is full of bubbles for a while,
-  // and paler. (It has a few lines of its own. By the breaking waves' foam's, all of those were built into the shaders of the
-  // open sea and the lagoon, which draw no other foam: a tenth of a frame.)
-  #if defined(WATER_HAS_WHITECAPS) || !defined(WATER_STANDS_STEEP)
-  if (mayBreak || windFoam > LEAST_WIND_FOAM || whiteCrests > 0.003) {
-    // (All it goes by is read here and nowhere sooner: carried through the mirror and the colouring, the same readings
-    // cost every dot of the sea, whitecap or not.)
-    // freshWhitecap: the crest that is breaking now, which is white all through.
-    // aboveFoot: 0 at the foot of its front to 1 towards its top.
-    float freshWhitecap = 0.0;
-    float aboveFoot = 1.0;
-    vec4 whitecapBillows = vec4(0.5, 0.5, 0.5, 1.0);
-    vec4 windStreaks = vec4(0.5);
-    vec4 lacesSmall = foamSmall;
-    vec4 lacesFine = foamFine;
-    #ifdef WATER_HAS_WHITECAPS
-    if (mayBreak) {
-      lacesSmall = detailAt(turnedForSmall(laceFrom) * 0.23 + uTime * vec2(0.031, 0.017),
-        turnedForSmall(laceStepX) * 0.23, turnedForSmall(laceStepY) * 0.23);
-      lacesFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
-      windStreaks = detailAt(alongAndLeft(xz, WIND_DIR).yx * WIND_STREAKS_A_METRE + uTime * vec2(0.008, 0.02),
-        alongAndLeft(pixelStepX, WIND_DIR).yx * WIND_STREAKS_A_METRE,
-        alongAndLeft(pixelStepY, WIND_DIR).yx * WIND_STREAKS_A_METRE);
-      whitecapBillows = texture2DGradEXT(uBillows, (laceFrom - WIND_DIR * uTime * WHITECAP_ROLLS) * WHITECAP_BILLOWS_A_METRE,
-        laceStepX * WHITECAP_BILLOWS_A_METRE, laceStepY * WHITECAP_BILLOWS_A_METRE);
-      float downFront = smoothstep(WHITECAPS_TORN_ON_SLOPES.x, WHITECAPS_TORN_ON_SLOPES.y, downTheWind);
-      float raggedAt = breaksAt + mix(WHITECAPS_BEGIN.x, WHITECAPS_BEGIN.y, downFront)
-        + dot(WHITECAPS_RAGGED, vec2(0.5 - lacesSmall.b, 0.45 - lacesFine.a)) * (1.0 + WHITECAPS_RAGGED_DOWN_FRONT * downFront)
-        + WHITECAPS_STREAKED_DOWN_FRONT * downFront * (0.5 - windStreaks.b)
-        + WHITECAP_BILLOWS_TEAR * (0.55 - whitecapBillows.a);
-      freshWhitecap = smoothstep(raggedAt, raggedAt + mix(WHITECAPS_COME_OVER.x, WHITECAPS_COME_OVER.y, downFront), stands);
-      aboveFoot = mix(1.0, smoothstep(0.0, WHITECAP_FOOT_OVER, stands - raggedAt), downFront);
-      float leftBehind = smoothstep(breaksAt - WHITECAPS_LEFT_OVER.x, breaksAt + WHITECAPS_LEFT_OVER.y, behindIt);
-      windFoam = max(max(windFoam, freshWhitecap), WHITECAPS_LEAVE * leftBehind * (1.0 - SHELTERED_FOAM_THINNER * sheltered));
+  // The far crests' white and the lagoon's shore waves', by the same rules. (Only the flat sheets have either.)
+  #ifndef WATER_STANDS_STEEP
+  if (windFoam > LEAST_WIND_FOAM || whiteCrests > 0.003) {
+    vec4 foamSmall = vec4(0.5);
+    vec4 foamFine = vec4(0.5);
+    if (windFoam > LEAST_WIND_FOAM) {
+      foamSmall = smallLaceAt(laceFrom, laceStepX, laceStepY);
+      foamFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
     }
-    #endif
-    float threads = 0.58 * lacesSmall.a + 0.50 * lacesFine.a;
-    float net = threads * (0.60 + 0.80 * windStreaks.b);
-    float netCut = mix(WHITECAP_NET_CUT.y, WHITECAP_NET_CUT.x, min(windFoam / WHITECAPS_LEAVE, 1.0));
-    colour = mix(colour, UNDER_WHITECAP * (0.45 + 0.55 * uDaylight) * (1.0 - 0.8 * NIGHT), 0.3 * windFoam);
-    float inThreads = clamp((net - netCut + WHITECAP_NET_BEGINS) / WHITECAP_NET_COMES_OVER, 0.0, 1.0);
-    float whitecap = WHITECAP_NET_HIDES * inThreads * inThreads * (0.45 + 0.55 * inThreads)
-      + WHITECAP_FILM * smoothstep(-0.25, 0.1, net - netCut);
-    float broadly = 0.45 * whitecapBillows.a + 0.30 * windStreaks.b + 0.25 * lacesSmall.b;
-    float veilCut = mix(WHITECAP_VEIL_CUT.y, WHITECAP_VEIL_CUT.x, min(windFoam / WHITECAPS_LEAVE, 1.0));
-    float veil = smoothstep(veilCut, veilCut + WHITECAP_VEIL_COMES_OVER, broadly) * smoothstep(0.08, 0.5, windFoam);
-    whitecap = mix(whitecap, WHITECAP_VEIL_HIDES * veil, smoothstep(WHITECAP_THREADS_LOST.x, WHITECAP_THREADS_LOST.y, dotAcross))
-      * (1.0 - 0.3 * inLagoon);
-    whitecap = max(max(whitecap, freshWhitecap), whiteCrests) * smoothstep(0.03, 0.12, waterDepth);
-    // (It is a heap of froth: lumps that face the sun and lumps that do not.)
-    vec2 lumps = lacesSmall.rg + lacesFine.rg - 1.0 + (whitecapBillows.rg - 0.5) * WHITECAP_BILLOWS_TILT;
-    float facesSun = dot(normalize(waveNormal + vec3(lumps.x, 0.0, lumps.y) * WHITECAP_LUMPS), uSunDirection);
-    vec3 shade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
-    float outOfCreases = smoothstep(WHITECAP_CREASED.x, WHITECAP_CREASED.y, whitecapBillows.a) * mix(WHITECAP_FOOT, 1.0, aboveFoot);
-    shade *= mix(vec3(1.0), mix(SHADED_FOAM * WHITECAP_CREASES, vec3(1.0), outOfCreases), freshWhitecap);
-    colour = mix(colour, foamInThisLight(uDaylight, NIGHT) * shade, min(whitecap, 0.94));
+    float white = max(whatWhitecapsLeave(windFoam, foamSmall, foamFine, 0.5, 1.0, dotAcross, inLagoon), whiteCrests)
+      * smoothstep(0.03, 0.12, waterDepth);
+    if (white > whitecapHere.x) {
+      whitecapHere = vec4(white, windFoam, frothFacesSun(waveNormal, foamSmall.rg + foamFine.rg - 1.0), 1.0);
+    }
+  }
+  #endif
+  #if defined(WATER_HAS_WHITECAPS) || !defined(WATER_STANDS_STEEP)
+  if (whitecapHere.y > 0.0 || whitecapHere.x > 0.0) {
+    colour = mix(colour, UNDER_WHITECAP * (0.45 + 0.55 * uDaylight) * (1.0 - 0.8 * NIGHT), 0.3 * whitecapHere.y);
+    vec3 shade = mix(SHADED_FOAM, vec3(1.06), whitecapHere.z) * mix(SHADED_FOAM * WHITECAP_CREASES, vec3(1.0), whitecapHere.w);
+    colour = mix(colour, foamInThisLight(uDaylight, NIGHT) * shade, min(whitecapHere.x, 0.94));
   }
   #endif
 
@@ -2825,7 +2834,40 @@ void main() {
   // which puts its own in waveFoam. The wind's is drawn by now.)
   bool wavesMayFoam = IS_FLAT_SHEET < 0.5 && (wavesFoam || nearWhiteWater || isLip);
   #ifndef WATER_WITHOUT_FOAM
+  #ifdef WATER_STANDS_STEEP
+  vec2 foamStepX = dFdx(laceFrom);
+  vec2 foamStepY = dFdy(laceFrom);
+  vec2 roundShoreSteps = vec2(dFdx(directionFromCentre), dFdy(directionFromCentre));
+  vec2 fromBeachSteps = vec2(dFdx(metresOffBeach), dFdy(metresOffBeach));
+  vec2 upWaterSteps = vec2(dFdx(overSeaLevel), dFdy(overSeaLevel));
+  #endif
   if (wavesMayFoam) {
+    // Foam lies on the water and goes with it, slowly, while the ripples run through under it: so its lace and its
+    // bubbles have readings of their own that only drift, one as fine as the small ripples and one finer, 1.3 m across.
+    vec4 foamSmall = vec4(0.5);
+    vec4 foamFine = vec4(0.5);
+    vec4 laceBends = vec4(0.5);
+    vec4 foamBroad = vec4(0.5);
+    float shoreStreak = 0.5;
+    vec4 steepFoam = vec4(0.5);
+    #ifdef WATER_STANDS_STEEP
+    foamSmall = smallLaceAt(laceFrom, foamStepX, foamStepY);
+    foamFine = fineLaceAt(laceFrom, foamStepX, foamStepY);
+    foamBroad = broadLaceAt(laceFrom, foamStepX, foamStepY, laceBends);
+    // Streaks that run the way the waves travel, laid out along the shore and stretched 3.6 times across it: foam drawn out
+    // behind white water.
+    vec4 shoreStreaks = detailAt(vec2(directionFromCentre * 25.4648, metresOffBeach * 0.035 - uTime * 0.004),
+      vec2(roundShoreSteps.x * 25.4648, fromBeachSteps.x * 0.035), vec2(roundShoreSteps.y * 25.4648, fromBeachSteps.y * 0.035));
+    shoreStreak = mix(0.5, shoreStreaks.a * 0.6 + shoreStreaks.b * 0.4, awayFromSeam);
+    // Along the shore and up the water's height alike, for foam on steep water - the front of white water, the mass
+    // a landed lip throws up - where the readings laid on from above would be smeared down it.
+    // (It runs down the water as white water tumbles: STEEP_FOAM_FALLS metres a second.)
+    if (steep > STEEP_ENOUGH.x || overSeaLevel > PILED_FROM.x) {
+      steepFoam = detailAt(vec2(directionFromCentre * STEEP_FOAM_ROUND, (overSeaLevel + uTime * STEEP_FOAM_FALLS) * 0.33),
+        vec2(roundShoreSteps.x * STEEP_FOAM_ROUND, upWaterSteps.x * 0.33),
+        vec2(roundShoreSteps.y * STEEP_FOAM_ROUND, upWaterSteps.y * 0.33));
+    }
+    #endif
     // The wave model says how much (waveFoam); the detail texture turns that into lace where it is thin and a white
     // sheet with holes where it is thick (soft patches only, further away, where the lace would be too fine to see).
     // The pattern drifts slowly with the ripples instead of racing ashore.
