@@ -93,8 +93,9 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
     // (a corner of the skirt stands under the ball's rim)
     const out = lengthOfSides(x, z);
     const across = isSkirt ? 1 : out;
-    const rimX = isSkirt ? x / out : x;
-    const rimZ = isSkirt ? z / out : z;
+    // (the ball's lowest corner, which no triangle has, is out in no direction)
+    const rimX = isSkirt ? x / (out || 1) : x;
+    const rimZ = isSkirt ? z / (out || 1) : z;
     const angle = Math.atan2(z, x);
     const outline =
       1.03 +
