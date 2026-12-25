@@ -162,6 +162,8 @@ export const worldConfig = {
      * WETTED_TO in terrain-colour.glsl, above which nothing wets the sand.
      */
     dryLandAbove: 1,
+    /** A tile whose nearest point is further than this from the eye (m) is one draw, for all its kinds of ground. */
+    oneDrawBeyond: 60,
     /**
      * In the picture of what is under the sea, a tile whose nearest point is further than this
      * from the eye (m) is drawn in its coarser triangles (terrain-tiles.ts).

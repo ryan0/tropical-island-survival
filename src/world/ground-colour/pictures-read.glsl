@@ -105,7 +105,7 @@ vec4 gravelTileSunward = gravelTileAt(stonesSunward / (GRAVEL_TILE_SPAN * asRubb
 // (bedAt): here, for its scuffs; laid far larger, for the rolls of the whole beach; and finer, for its grains.
 #if defined( INTO_SEA_PICTURE )
 const bool isSeaFloor = true;
-#elif defined( ON_DRY_LAND )
+#elif defined( ABOVE_STILL_SEA )
 const bool isSeaFloor = false;
 #else
 bool isSeaFloor = waterDepth > 0.0;
@@ -161,7 +161,7 @@ vec2 windRipplesAt = vec2(dot(xz, vec2(-WIND_RIPPLES_MARCH.y, WIND_RIPPLES_MARCH
 vec2 ripplesReadWest = texture2D(map, isSeaFloor
   ? vec2((atan(-xz.y, -xz.x) / FULL_TURN + 0.5) * ripplesGoRound, ripplesOut)
   : windRipplesAt).rb;
-#ifndef ON_DRY_LAND
+#ifndef ABOVE_STILL_SEA
 vec2 sandRipples = mix(
   texture2D(map, vec2(directionFromCentre / FULL_TURN * ripplesGoRound, ripplesOut)).rb,
   ripplesReadWest,
