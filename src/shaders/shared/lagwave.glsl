@@ -1,4 +1,4 @@
-// Small wind waves coming ashore on the lagoon's beaches. water.frag.glsl draws them on the water,
+// Small wind waves coming ashore on the lagoon's beaches. sea/water-colour/lagoon-shore-waves.glsl draws them on the water,
 // terrain-colour.glsl draws what they do on the sand, and in a high wind lagoon-shore-band.vert.glsl gives them real
 // height; all three must agree, so all three use this.
 //   no wind: none (the lagoon's edge only laps)

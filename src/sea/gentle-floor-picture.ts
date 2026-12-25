@@ -12,7 +12,8 @@ import { seaConfig } from './sea-config';
 //
 // It is for one thing. Where the sea lies as a thin sheet on sand or rock that a wave has run up
 // over or drawn back from, the sea's surface reads its picture of what is under it shifted, to
-// where that sand was drawn, and in deeper water it does not (water.frag.glsl, A_SHEET_ON_THE_SAND).
+// where that sand was drawn, and in deeper water it does not (A_SHEET_ON_THE_SAND in
+// water-colour/what-is-behind.glsl).
 // From a low eye the shift is a metre and more along the water. Let go as fast as the ground
 // falls away at a ridge's edge, the reading stood still or ran backwards: the floor was drawn out
 // into streaks and the ridge was drawn a second time, afloat beyond itself. How thick the water

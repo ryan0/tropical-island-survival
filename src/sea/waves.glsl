@@ -49,10 +49,10 @@ uniform sampler2D uBreakTimes;
 uniform vec2 uSwellStrengths;
 
 // How much water lies behind the surface of a wave, level with it, where the wave's shape is not known: for the
-// colouring, which lets the light through a wave's thin top (water.frag.glsl). A wave is thinner the nearer its
+// colouring, which lets the light through a wave's thin top (water-colour/looking-through.glsl). A wave is thinner the nearer its
 // top, and the water stands higher there. So, roughly: so many metres where the water stands at the still sea's
 // level, less by so many for each metre it stands above that, and never less than a sheet. (At the still sea's
-// level it must be more than any thickness the light comes through - water.frag.glsl's LIGHT_COMES_THROUGH - or
+// level it must be more than any thickness the light comes through - LIGHT_COMES_THROUGH there - or
 // the flat sea would glow.)
 const float WATER_BEHIND_AT_REST = 3.6;
 const float WATER_BEHIND_THINS = 2.4;

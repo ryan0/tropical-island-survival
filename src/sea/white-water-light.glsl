@@ -1,4 +1,4 @@
-// The light on white water that stands: on the solid water of a breaking wave (water.frag.glsl) and on the cloud it
+// The light on white water that stands: on the solid water of a breaking wave (water-colour/foam-shaded.glsl) and on the cloud it
 // throws up (surf-cloud.frag.glsl). One rule for both, so that the cloud and what is under it are one thing.
 //
 // Spray is lit as a cloud is: light goes a long way into it before it comes out. So it is bright along its top and where

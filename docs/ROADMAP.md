@@ -119,7 +119,7 @@ looked at again on the screen: look before mending.
 ## Waiting for Ryan's word
 
 1. **The floor of the shallows** goes soft with distance, and every judge names it: photographs have it sharp and broken up by the ripples. It is soft on purpose, for sharp it crawled as he walked
-   (`SMEARED_BY_FINE_RIPPLES` in `water.frag.glsl`).
+   (`SMEARED_BY_FINE_RIPPLES` in `src/sea/water-colour/what-is-behind.glsl`).
 2. **A first piece of the game:** what it should be, before `src/game/` has a shape.
 3. **The player's body:** what his legs and arms look like, seen through the water (H "The feeling of depth: a plan", part 4).
 4. **The ground heaped against wood** (D 49): a change to how the ground is drawn.

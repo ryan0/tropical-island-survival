@@ -5,7 +5,7 @@ import { repeatingPicture } from '../shaders/repeating-picture';
 import { seaConfig } from './sea-config';
 
 // The ripples the wind raises, as one small repeating picture that the sea's surface reads at four
-// sizes (water.frag.glsl).
+// sizes (water-colour/functions/reading-ripples.glsl).
 //
 // It is a real sea's: hundreds of trains of waves of every length from a fifth of the picture to a
 // seventieth, each as steep as the next, more of them running with the wind than against it, so that

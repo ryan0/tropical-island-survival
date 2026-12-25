@@ -6,6 +6,7 @@ import {
   RGBAFormat,
 } from 'three';
 import { createCanvas } from '../core/canvas';
+import { glslFloat } from '../shaders/defines';
 import surfPuffs from './pictures/surf-puffs.webp';
 
 // The puffs of spray a breaking wave throws up (surf-cloud.vert.glsl), worked out beforehand as
@@ -19,7 +20,12 @@ import surfPuffs from './pictures/surf-puffs.webp';
 export const surfPuffsFile = surfPuffs;
 const ROWS = 4;
 
-/** The puffs side by side in one row: the first five are billows, the last three thrown up from a point. */
+/** So many puffs side by side in a row: the first of them billows, the rest thrown up from a point at their foot. */
+export const surfPuffsDefines = {
+  PUFFS_IN_PICTURE: glslFloat(8),
+  BILLOWS_IN_PICTURE: glslFloat(5),
+};
+
 export function createSurfPuffsPicture(file: HTMLImageElement): DataTexture {
   const { width } = file;
   const height = file.height / ROWS;
