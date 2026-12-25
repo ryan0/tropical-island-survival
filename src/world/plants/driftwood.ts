@@ -87,6 +87,8 @@ function grainPlaces(positions: Float32Array, normals: Float32Array, within: num
     const near: number[] = [];
     const middle = [0, 0, 0];
     for (let other = 0; other < corners; other++) {
+      // (a piece is long and lies along x: most of its corners are too far off by that alone)
+      if (Math.abs(positions[other * 3] - x) > within) continue;
       const [ox, oy, oz] = [
         positions[other * 3],
         positions[other * 3 + 1],
