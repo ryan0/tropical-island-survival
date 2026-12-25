@@ -71,6 +71,8 @@ export function drawSprigPictures(
   renderer.render(scene, camera);
   const dots = new Uint8Array(side * side * 4);
   renderer.readRenderTargetPixels(target, 0, 0, side, side, dots);
+  // (a card that fails to draw says nothing of it: the debug panel then does)
+  if (dots.every((value) => value === 0)) console.warn('the card drew no sprigs of leaves');
   renderer.setRenderTarget(before);
   renderer.setClearAlpha(clearAlphaBefore);
   target.dispose();
