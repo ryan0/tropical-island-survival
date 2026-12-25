@@ -51,6 +51,7 @@ varying vec3 vViewDirection;
 #include "../shaders/shared/noise"
 #include "sky-picture"
 #include "sky-gradient"
+#include "clouds-over-sky"
 #include "../shaders/shared/through-water"
 #include "../shaders/shared/on-the-screen"
 
@@ -160,12 +161,7 @@ void main() {
     // The low sun's light is redder and weaker on a cloud's lower parts than on its top.
     float fullSunlight = clamp(uDaylight * 2.2 + smoothstep(0.04, 0.26, asin(aboveHorizon)), 0.0, 1.0);
     vec3 cloudInSun = uCloudInSun * mix(LOW_SUN_ON_CLOUD, vec3(1.0), fullSunlight);
-    // (the sky shows where the clouds do not hide it, and through cloud lost in haze, which takes its colour)
-    float skyShows = 1.0 - clouds.a + clouds.b;
-    // (red was divided by 2.3 to fit in the picture)
-    vec3 sunlitCloud = cloudInSun * clouds.r * mix(2.4, 1.85, uDaylight);
-    vec3 shadedCloud = uCloudInShade * clouds.g * 0.82;
-    sky = sky * skyShows + sunlitCloud + shadedCloud;
+    sky = cloudsOverSky(sky, clouds, cloudInSun);
     clearOfCloud = 1.0 - clouds.a;
   }
   sky += beyond * clearOfCloud;

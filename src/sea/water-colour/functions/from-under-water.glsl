@@ -102,9 +102,7 @@ vec3 seenFromUnderWater(vec3 towardsCamera, float cameraDistance, vec3 surfaceUp
     float upSky = -0.5 + sqrt(0.25 + 2.0 * asin(clamp(intoAir.y, 0.0, 1.0)) / QUARTER_TURN);
     vec4 clouds = mix(texture2DLodEXT(uSkyPictureFrom, vec2(across, upSky), 0.0), texture2DLodEXT(uSkyPictureTo, vec2(across, upSky), 0.0),
       uSkyPictureBlend);
-    // (red was divided by 2.3 to fit in the picture)
-    sky = sky * (1.0 - clouds.a + clouds.b)
-      + uCloudInSun * clouds.r * mix(2.4, 1.85, uDaylight) + uCloudInShade * clouds.g * 0.82;
+    sky = cloudsOverSky(sky, clouds, uCloudInSun);
   }
   float lensed = 1.0 + WINDOW_LENSED * (gathered.x - 0.5);
   vec3 window = sky * WINDOW_BRIGHTER * lensed;

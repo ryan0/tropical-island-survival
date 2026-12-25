@@ -42,9 +42,10 @@ const float LIP_CLEAR = 0.40;
 const float LIP_SHEET_PALE = 0.8;
 
 // (the foam's own readings, turned back as they were turned: the small lumps of its surface)
-vec2 f3 = foamSmall.rg - 0.5;
-vec2 f4 = foamFine.rg - 0.5;
-vec2 foamSlope = vec2(f3.x * 0.28 - f3.y * 0.96, f3.x * 0.96 + f3.y * 0.28) + vec2(-f4.x - f4.y, f4.x - f4.y) * 0.71;
+vec2 small = foamSmall.rg - 0.5;
+vec2 fine = foamFine.rg - 0.5;
+vec2 foamSlope = vec2(small.x * 0.28 - small.y * 0.96, small.x * 0.96 + small.y * 0.28)
+  + vec2(-fine.x - fine.y, fine.x - fine.y) * 0.71;
 // Foam is white where it is thick and blue-grey where it thins; the ripples under it catch the sun, so it looks
 // frothy.
 float closeUp = 1.0 - smoothstep(5.0, 22.0, cameraDistance);
@@ -102,7 +103,7 @@ if (whiteMass > 0.0) {
 vec3 foamNormal = normalize(waveNormal + (rippleTilt + lumps) * laidFromAbove
   + steepLumps * piledUp * (1.0 - whiteMass) + massTilt * whiteMass);
 float facesSun = dot(foamNormal, uSunDirection);
-vec3 foamShade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
+vec3 foamShade = mix(SHADED_FOAM, SUNLIT_FOAM, clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
 foamShade *= 1.0 - PILED_HOLLOWS * piledUp * (1.0 - smoothstep(0.25, 0.6, lace)) * (1.0 - whiteMass);
 if (whiteMass > 0.0) {
   float massLit = MASS_LIT.x + MASS_LIT.y * facesSun;

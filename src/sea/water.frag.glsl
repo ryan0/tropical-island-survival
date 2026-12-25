@@ -174,6 +174,7 @@ centroid varying float vStrip;
 #include "../shaders/shared/lagwave"
 #include "wave-timing/timing"
 #include "../sky/sky-gradient"
+#include "../sky/clouds-over-sky"
 #include "../shaders/shared/sky-in-water"
 #include "../shaders/shared/through-water"
 #include "../shaders/shared/water-veil"
@@ -241,8 +242,9 @@ const float SHORE_FACE_HIDES = 0.6;
 const float SHORE_FACE_RIPPLES = 0.25;
 // And its face is this much darker than the water before it, or it would have no form.
 const float SHORE_FACE_SHADE = 0.16;
-// Foam turned away from the sun.
+// Foam turned away from the sun, and full to it.
 const vec3 SHADED_FOAM = vec3(0.76, 0.85, 0.90);
+const vec3 SUNLIT_FOAM = vec3(1.06);
 // The white mass hides all that is behind it from the second of these, 0 to 1, and nothing at the first.
 const vec2 SOLID_WHITE = vec2(0.5, 0.9);
 // Fresh foam closes over the holes of its lace from this much of it, 0 to 1 (on the sand sheet; off it, from a little less).

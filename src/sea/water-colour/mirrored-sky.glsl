@@ -156,11 +156,7 @@ if (fresnel > 0.05 && !isAllWhite) {
   vec4 fromPictureA = texture2DLodEXT(uSkyPictureFrom, cloudUv, cloudCopy);
   vec4 fromPictureB = texture2DLodEXT(uSkyPictureTo, cloudUv, cloudCopy);
   vec4 clouds = mix(fromPictureA, fromPictureB, uSkyPictureBlend);
-  float skyShows = 1.0 - clouds.a + clouds.b;
-  // (red was divided by 2.3 to fit in the picture)
-  vec3 sunlitCloud = uCloudInSun * clouds.r * mix(2.4, 1.85, uDaylight);
-  vec3 shadedCloud = uCloudInShade * clouds.g * 0.82;
-  skyMirrored = skyMirrored * skyShows + sunlitCloud + shadedCloud;
+  skyMirrored = cloudsOverSky(skyMirrored, clouds, uCloudInSun);
 }
 
 #ifdef WATER_STANDS_STEEP

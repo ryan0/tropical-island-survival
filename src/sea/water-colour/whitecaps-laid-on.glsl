@@ -29,7 +29,7 @@ if (windFoam > LEAST_WIND_FOAM || whiteCrests > 0.003) {
 #if defined(WATER_HAS_WHITECAPS) || !defined(WATER_STANDS_STEEP)
 if (whitecapHere.y > 0.0 || whitecapHere.x > 0.0) {
   colour = mix(colour, UNDER_WHITECAP * (0.45 + 0.55 * uDaylight) * (1.0 - 0.8 * NIGHT), 0.3 * whitecapHere.y);
-  vec3 shade = mix(SHADED_FOAM, vec3(1.06), whitecapHere.z) * mix(SHADED_FOAM * WHITECAP_CREASES, vec3(1.0), whitecapHere.w);
+  vec3 shade = mix(SHADED_FOAM, SUNLIT_FOAM, whitecapHere.z) * mix(SHADED_FOAM * WHITECAP_CREASES, vec3(1.0), whitecapHere.w);
   colour = mix(colour, foamInThisLight(uDaylight, NIGHT) * shade, min(whitecapHere.x, 0.94));
 }
 #endif
