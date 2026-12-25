@@ -3,7 +3,7 @@ import { glslFloat } from '../../shaders/defines';
 import { patched } from '../../shaders/patched';
 import { lightLeavesFromBothSides } from '../../world/plants/leaf-light';
 import { seaBirdsConfig } from './sea-birds-config';
-import type { WingHinges } from './sea-bird-shapes';
+import type { WingHinges } from './sea-bird-kinds';
 import { seenByNight } from '../seen-by-night';
 
 // A bird's wings beat in the shader. Each is a sheet that bends at two hinges, the shoulder and

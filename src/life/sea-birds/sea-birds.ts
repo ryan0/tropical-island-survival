@@ -29,7 +29,8 @@ import {
 } from './sea-bird-roost';
 import { seaBirdsConfig as config } from './sea-birds-config';
 import { createSeaBirdShadows } from './sea-bird-shadows';
-import { BLACK_NODDY, createSeaBirdShape, WHITE_TERN, type SeaBirdShape } from './sea-bird-shapes';
+import { BLACK_NODDY, WHITE_TERN, type SeaBirdKind } from './sea-bird-kinds';
+import { createSeaBirdShape } from './sea-bird-shape';
 import { createSeaBirdMaterial } from './sea-bird-wings';
 
 export interface SeaBirdsDependencies extends FlightRoom {
@@ -75,17 +76,17 @@ export function createSeaBirds(dependencies: SeaBirdsDependencies): SeaBirds {
   let freePalms = palmHearts;
   function addFlock(
     name: string,
-    bird: SeaBirdShape,
+    kind: SeaBirdKind,
     flights: readonly Flight[],
     isInPairs: boolean,
   ): Flock {
-    const shape = createSeaBirdShape(bird);
+    const shape = createSeaBirdShape(kind);
     const beats = new InstancedBufferAttribute(new Float32Array(flights.length * 4), 4);
     shape.setAttribute('aBeat', beats);
     const mesh = addInstances(
       scene,
       shape,
-      createSeaBirdMaterial(name, bird.hinges, dependencies.uniforms.uNight),
+      createSeaBirdMaterial(name, kind.hinges, dependencies.uniforms.uNight),
       flights.length,
     );
     mesh.name = name;

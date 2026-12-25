@@ -1,7 +1,7 @@
 // The shadow of a flying bird on the ground (sea-bird-shadows.ts): its body and its two bent wings, blurred by how far
 // it has come, for the sun is a disc and not a point.
 
-// The bird's outline, for a white tern and a noddy alike (sea-bird-shapes.ts; metres): how long and wide its body is, how
+// The bird's outline, for a white tern and a noddy alike (sea-bird-kinds.ts; metres): how long and wide its body is, how
 // far out its wings reach and bend, how broad they are, and where their middle line runs.
 const vec2 HALF_BODY = vec2(0.13, 0.026);
 const float WINGS_REACH = 0.385;
