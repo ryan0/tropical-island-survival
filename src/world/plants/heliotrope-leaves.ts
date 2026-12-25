@@ -1,15 +1,11 @@
 import type { BufferGeometry } from 'three';
-import type { Triple } from '../../core/maths';
+import { type Triple, GOLDEN_ANGLE } from '../../core/maths';
 import type { Random } from '../../core/random';
-import {
-  addBerry,
-  createRosette,
-  plainSpotOf,
-  withItsMidribAndMargin,
-  type Gathered,
-  type LeafsLines,
-  type RosetteLeaf,
-} from './leaf-rosettes';
+import { addBerry } from './rosette-flowers';
+import { createRosette } from './leaf-rosettes';
+import { plainSpotOf } from './plain-patch';
+import type { Gathered } from './rosette-leaf';
+import { withItsMidribAndMargin, type LeafsLines, type RosetteLeaf } from './rosette-leaf';
 import { withItsBroadTonesEvened } from './photographs';
 
 // Tree heliotrope's leaf and its rosette (leaf-rosettes.ts builds them), with its buds: at every
@@ -87,7 +83,7 @@ const BUDS = {
 function adorn(gathered: Gathered, which: number, random: Random): void {
   if (!IN_BUD.includes(which)) return;
   for (let bud = 0; bud < BUDS.count; bud++) {
-    const round = bud * 2.39996 + random() * 0.5;
+    const round = bud * GOLDEN_ANGLE + random() * 0.5;
     // (evenly from the ball's top to a little under its middle: the rest is hidden by them)
     const height = 1 - (1.4 * (bud + 0.5)) / BUDS.count;
     const level = Math.sqrt(1 - height * height);

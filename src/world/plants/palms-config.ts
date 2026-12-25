@@ -436,7 +436,7 @@ export const palmsConfig = {
      * brown skirt; one worn thin by age and storms; and one combed by the wind to one side. (All
      * were of one build, four tiers of six fronds, and differed by a few degrees and a cast of
      * green: a clump of five was "one crown several times over", 24 December 2026.) No two next
-     * to each other in a clump have the same: palms.ts, `formOf`.
+     * to each other in a clump have the same: palm-placed.ts, `formsOf`.
      */
     forms: [
       {

@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
-import { createFallenLeaf, createRosette, type RosetteLeaf } from './leaf-rosettes';
+import { createFallenLeaf, type RosetteLeaf } from './rosette-leaf';
+import { createRosette } from './leaf-rosettes';
 
 // Pisonia's leaf and the spray it grows in (leaf-rosettes.ts builds them): at a twig's end a
 // loose whorl of large, soft, light-green leaves, each a broad pointed oval on a short stalk,

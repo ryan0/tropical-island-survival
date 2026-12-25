@@ -1,13 +1,10 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
-import {
-  addPlain,
-  createRosette,
-  plainSpotOf,
-  type Gathered,
-  type RosetteLeaf,
-} from './leaf-rosettes';
+import { addPlain, plainSpotOf } from './plain-patch';
+import type { Gathered } from './rosette-leaf';
+import { createRosette } from './leaf-rosettes';
+import type { RosetteLeaf } from './rosette-leaf';
 
 // Cordia's leaf and the spray it grows in (leaf-rosettes.ts builds them), with its flowers: at a
 // shoot's end the leaves stand out one by one on long stalks, broad and heart-based, held flat;

@@ -1,16 +1,11 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, type Triple, between } from '../../core/maths';
 import type { Random } from '../../core/random';
-import {
-  addBerry,
-  addPetals,
-  createRosette,
-  withItsMidribAndMargin,
-  plainSpotOf,
-  type Gathered,
-  type LeafsLines,
-  type RosetteLeaf,
-} from './leaf-rosettes';
+import { addBerry, addPetals } from './rosette-flowers';
+import { createRosette } from './leaf-rosettes';
+import { withItsMidribAndMargin, type LeafsLines, type RosetteLeaf } from './rosette-leaf';
+import { plainSpotOf } from './plain-patch';
+import type { Gathered } from './rosette-leaf';
 import { withItsBroadTonesEvened } from './photographs';
 
 // Naupaka's leaf and its rosette (leaf-rosettes.ts builds them), with its flowers and its fruit.

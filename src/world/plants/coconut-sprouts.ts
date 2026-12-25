@@ -3,7 +3,8 @@ import { FULL_TURN, mix, type Triple, between } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
-import { addStrapStem, createLeafRandom, IN_THE_PICTURE as LILYS_PICTURE } from './spider-lily';
+import { addStrapStem, createLeafRandom } from './strap-leaves';
+import { IN_THE_PICTURE as LILYS_PICTURE } from './spider-lily-picture';
 import { coconut, coconutFromAfar } from './things-on-the-ground';
 
 // A coconut that has sprouted where it fell (docs/ISLET.md, "the stages of the coconut"): the

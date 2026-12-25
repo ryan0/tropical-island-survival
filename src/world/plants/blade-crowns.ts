@@ -1,4 +1,4 @@
-import type { Triple } from '../../core/maths';
+import { type Triple, GOLDEN_ANGLE } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { addLeafStrip, type ShapeLevels, type LeafRow, type Triangles } from './plant-triangles';
 import { lengthOfSides } from '../../core/maths';
@@ -46,7 +46,7 @@ function growBlade(random: Random, crown: BladeCrown, i: number): Blade {
   const { centre, blades, length, uprightness: up, green = USUAL_GREEN } = crown;
   const isDead = i >= blades;
   const f = isDead ? 1 : (i + 0.5) / blades;
-  const az = i * 2.39996 + centre[0] * 5 + centre[2] * 3;
+  const az = i * GOLDEN_ANGLE + centre[0] * 5 + centre[2] * 3;
   const el = isDead
     ? -0.75 - 0.4 * random()
     : 1.35 * up * (1 - f) + -0.15 * f + (random() - 0.5) * 0.3;

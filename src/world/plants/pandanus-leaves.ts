@@ -1,4 +1,4 @@
-import { lengthOfSides, type Triple } from '../../core/maths';
+import { lengthOfSides, type Triple, GOLDEN_ANGLE } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { cross, mixed, unit, wayFrom } from '../../core/triples';
 import { addFruit, FRUIT } from './pandanus-fruit';
@@ -195,7 +195,7 @@ function leavesOf(random: Random, shape: PandanusShape): PlantModel {
     ];
     for (let k = 0; k < LEAVES.toAHead; k++) {
       const age = (k + 0.5) / LEAVES.toAHead;
-      const round = k * 2.39996 + which * 1.3;
+      const round = k * GOLDEN_ANGLE + which * 1.3;
       const off =
         LEAVES.setsOff[0] +
         (LEAVES.setsOff[1] - LEAVES.setsOff[0]) * age ** 0.85 +
@@ -246,7 +246,7 @@ function leavesOf(random: Random, shape: PandanusShape): PlantModel {
     // (a skirt's fullness and length go by its head's number)
     const skirt = which % SKIRT.toAHead.length;
     for (let k = 0; k < SKIRT.toAHead[skirt]; k++) {
-      const round = k * 2.39996 + which * 0.7;
+      const round = k * GOLDEN_ANGLE + which * 0.7;
       const out = outwards(round);
       const hangsOut = SKIRT.hangsOut[0] + (SKIRT.hangsOut[1] - SKIRT.hangsOut[0]) * random();
       const shade = 0.6 + 0.4 * random();

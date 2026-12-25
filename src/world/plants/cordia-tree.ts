@@ -17,7 +17,7 @@ import { frameWood } from './tree-frames';
 // crooked limbs; a dense round crown whose skirts hang; orange flowers at its shoots' ends. Its
 // leaves are its own (cordia-leaves.ts).
 
-/** How much its roots taper as they run out (plant-shape.ts, `tapers`). */
+/** How much its roots taper as they run out (plant-stems.ts, `tapers`). */
 const ROOTS_TAPER = 0.24;
 
 const CORDIA_LIMBS: readonly Limb[] = [

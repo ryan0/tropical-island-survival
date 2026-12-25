@@ -11,7 +11,8 @@ import {
   skyOnItsLeaves,
   type Gloss,
 } from '../leaf-light';
-import { readsPlainPatch, ROSETTE_SHAPES, withPlainPatch } from '../leaf-rosettes';
+import { readsPlainPatch, withPlainPatch } from '../plain-patch';
+import { ROSETTE_SHAPES } from '../leaf-rosettes';
 import { tonedPicture, withItsVeinsDeepened } from '../photographs';
 import type { KindDependencies, LeafyLook, PlantPart } from '../plant-kind';
 import { plantsConfig } from '../plants-config';

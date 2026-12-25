@@ -1,8 +1,15 @@
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
-import { distanceBetween, wayFrom } from '../../core/triples';
-import { BARK_STRIP_IS_LONG } from './leaf-atlas';
+import { distanceBetween, mixed } from '../../core/triples';
 import type { SprigPlace } from './leaf-masses';
-import type { PlantShape, Stem } from './plant-shape';
+import type { PlantShape } from './plant-shape';
+import {
+  lay,
+  ofItsOwn,
+  ringsAtEvenSteps,
+  ringsOnACurve,
+  ringsThrough,
+  SIDES_OF_A_BOWED_STEM,
+} from './wood-in-rings';
 
 // The wood that carries rosettes of leaves: for the shrubs whose every twig ends in one
 // (leafy-plants.ts) and for the crowns of the trees that grow so (rosette-tree.ts).
@@ -37,10 +44,7 @@ const A_TREES_TWIG_GOES_THROUGH = 0.02;
 const UNDER_THE_ROOF_ABOVE = 0.3;
 /** And a tree's twigs that climb more steeply than this from the end of their limb are above the rest of its crown. */
 const UNDER_A_CROWNS_TOP_ABOVE = 0.28;
-/** How much darker a shrub's wood is on the side turned in and down, and how far down that side faces (as against in). */
-const DARK_UNDERNEATH = { by: 0.62, down: 0.7 };
-/** A shrub's stems and branches have so many sides, seen at arm's length; its twigs, and a tree's, three. */
-const SIDES_OF_A_BOWED_STEM = 5;
+
 /**
  * And near to, the wood of a tree's crown bends in so many lengths, a stem's in one more, and is
  * round from this thickness on (m): with every branch of every crown as round as its stems, a
@@ -99,55 +103,6 @@ export interface CrownsWood extends WoodUnderRosettes {
   crooks: { by: number; leaveOver: number };
 }
 
-/** A number from 0 to 1 that is a point's own: the same wherever it is asked, and no stream's. */
-function ofItsOwn([x, y, z]: Triple, which: number): number {
-  const mixed = Math.sin(x * 12.9898 + y * 51.431 + z * 78.233 + which * 37.719) * 43758.5453;
-  return mixed - Math.floor(mixed);
-}
-
-/**
- * Where along the strip of bark each point of a run of wood reads it: as much of the strip as the
- * run is long, up it or back down it, so that two lengths of the run read it alike where they meet
- * and share their corners there. A run begins at a place of its own; one that ends in a rosette
- * ends at the strip's end, where its rings are fainter (leaf-atlas.ts).
- */
-function alongTheBark(points: readonly Triple[], endsInARosette = false): number[] {
-  const inTurn = endsInARosette ? [...points].reverse() : points;
-  const spans = inTurn
-    .slice(1)
-    .map((to, before) => Math.min(0.95, distanceBetween(inTurn[before], to) / BARK_STRIP_IS_LONG));
-  const itsOwn = ofItsOwn(points[0], 12) * (1 - spans[0]);
-  // (of several lengths the first goes back down the strip, and turns where the rings are strong:
-  // turning at the faint end, a stem had none where it comes out of the ground)
-  const reads = [endsInARosette ? 1 : spans.length === 1 ? itsOwn : itsOwn + spans[0]];
-  for (const span of spans) {
-    const last = reads[reads.length - 1];
-    // (a length too long for what is left either way goes where most is left: squeezed into the
-    // faint end, the twigs before one's face had no rings at all)
-    const goesUp = last < 0.5 || (!endsInARosette && last + span <= 1);
-    reads.push(goesUp ? Math.min(1, last + span) : Math.max(0, last - span));
-  }
-  return endsInARosette ? reads.reverse() : reads;
-}
-
-const midway = (a: Triple, b: Triple, share: number): Triple => [
-  a[0] + (b[0] - a[0]) * share,
-  a[1] + (b[1] - a[1]) * share,
-  a[2] + (b[2] - a[2]) * share,
-];
-
-/** A point so far along the curve from `from` to `to` that is drawn towards `towards` on its way. */
-function onACurve(from: Triple, towards: Triple, to: Triple, share: number): Triple {
-  const a = (1 - share) * (1 - share);
-  const b = 2 * (1 - share) * share;
-  const c = share * share;
-  return [
-    a * from[0] + b * towards[0] + c * to[0],
-    a * from[1] + b * towards[1] + c * to[1],
-    a * from[2] + b * towards[2] + c * to[2],
-  ];
-}
-
 function meanOf(points: readonly Triple[]): Triple {
   const sum: [number, number, number] = [0, 0, 0];
   for (const [x, y, z] of points) {
@@ -168,125 +123,6 @@ function gathered<Thing>(things: readonly Thing[], keyOf: (thing: Thing) => numb
     else group.push(thing);
   }
   return [...groups.values()];
-}
-
-/** One ring of a run of wood: where it is and which way the wood runs there, how thick, and its colour. */
-interface Ring {
-  at: Triple;
-  runs: Triple;
-  radius: number;
-  shade: Triple;
-}
-
-type HowLaid = Partial<Pick<Stem, 'drawnIn' | 'opensFrom' | 'sides'>> & {
-  endsInARosette?: boolean;
-  /** Its side turned in to this point of the ground, and down, is dark: for wood under a roof of leaves. */
-  darkTowards?: Triple;
-};
-
-/** The way from a point of a bush's wood in to the bush's middle, and down. */
-function inAndDown([x, , z]: Triple, foot: Triple): Triple {
-  const inwards = lengthOfSides(foot[0] - x, foot[2] - z) || 1;
-  const length = lengthOfSides(1, DARK_UNDERNEATH.down);
-  return [
-    (foot[0] - x) / inwards / length,
-    -DARK_UNDERNEATH.down / length,
-    (foot[2] - z) / inwards / length,
-  ];
-}
-
-/**
- * Lays wood from ring to ring. Two lengths that meet have the one ring between them, alike in
- * everything, so that its corners are drawn once and no seam shows there.
- */
-function lay(
-  shape: PlantShape,
-  rings: readonly Ring[],
-  { endsInARosette, darkTowards, ...how }: HowLaid,
-): void {
-  const reads = alongTheBark(
-    rings.map(({ at }) => at),
-    endsInARosette,
-  );
-  for (let next = 1; next < rings.length; next++) {
-    const [foot, top] = [rings[next - 1], rings[next]];
-    shape.addStem({
-      from: foot.at,
-      to: top.at,
-      fromRadius: foot.radius,
-      toRadius: top.radius,
-      bark: { atFoot: reads[next - 1], atTop: reads[next] },
-      shade: foot.shade,
-      shadeAtTop: top.shade,
-      sides: 3,
-      runs: { atFoot: foot.runs, atTop: top.runs },
-      darkTowards:
-        darkTowards === undefined
-          ? undefined
-          : {
-              atFoot: inAndDown(foot.at, darkTowards),
-              atTop: inAndDown(top.at, darkTowards),
-              by: DARK_UNDERNEATH.by,
-            },
-      ...how,
-    });
-  }
-}
-
-/** Rings along the curve from `from` to `to` that is drawn towards `towards`, each so far along it. */
-function ringsOnACurve(
-  from: Triple,
-  towards: Triple,
-  to: Triple,
-  rings: readonly (readonly [share: number, radius: number, shade: Triple])[],
-): Ring[] {
-  return rings.map(([share, radius, shade]) => ({
-    at: onACurve(from, towards, to, share),
-    runs: midway(wayFrom(from, towards), wayFrom(towards, to), share),
-    radius,
-    shade,
-  }));
-}
-
-/** Rings at even steps along that curve, from one thickness and one colour to another. */
-const ringsAtEvenSteps = (
-  [from, towards, to]: readonly [Triple, Triple, Triple],
-  [fromRadius, toRadius]: readonly [number, number],
-  [fromShade, toShade]: readonly [Triple, Triple],
-  pieces: number,
-): Ring[] =>
-  ringsOnACurve(
-    from,
-    towards,
-    to,
-    Array.from({ length: pieces + 1 }, (_, ring) => [
-      ring / pieces,
-      fromRadius + (toRadius - fromRadius) * (ring / pieces),
-      midway(fromShade, toShade, ring / pieces),
-    ]),
-  );
-
-/** The rings of wood that runs straight from point to point: at a knee, square to the way half between the two. */
-function ringsThrough(
-  points: readonly Triple[],
-  radii: readonly number[],
-  shades: readonly Triple[],
-): Ring[] {
-  const ways = points.slice(1).map((to, before) => {
-    const [x, y, z] = wayFrom(points[before], to);
-    const length = lengthOfSides(x, y, z) || 1;
-    return [x / length, y / length, z / length] as const;
-  });
-  return points.map((at, which) => {
-    const [x, y, z] = ways[Math.max(0, which - 1)];
-    const [nextX, nextY, nextZ] = ways[Math.min(ways.length - 1, which)];
-    return {
-      at,
-      runs: [x + nextX, y + nextY, z + nextZ],
-      radius: radii[which],
-      shade: shades[which],
-    };
-  });
 }
 
 /** How far round a foot and how far up from it a point lies, each as a share of the whole way. */
@@ -326,14 +162,14 @@ function forksUnder(
       Math.min(round - 1, Math.floor(roundTheFoot(centre, foot) * round)) * 16 +
       Math.min(up - 1, Math.max(0, Math.floor(upFromTheFoot(centre, foot) * up))),
   ).map((group): Fork => ({
-    at: midway(foot, meanOf(group.map(({ centre }) => centre)), forksAt.twig),
+    at: mixed(foot, meanOf(group.map(({ centre }) => centre)), forksAt.twig),
     rosettes: group,
     isLowest: upFromTheFoot(group[0].centre, foot) * up < 1,
   }));
   return gathered(forks, ({ at }) =>
     Math.min(branchGroups - 1, Math.floor(roundTheFoot(at, foot) * branchGroups)),
   ).map((group) => ({
-    at: midway(foot, meanOf(group.map(({ at }) => at)), forksAt.branch),
+    at: mixed(foot, meanOf(group.map(({ at }) => at)), forksAt.branch),
     forks: group,
   }));
 }
@@ -371,7 +207,7 @@ export function growShrubsWood(
   /** A point for a curve from `from` to `to` to be drawn towards: off their middle by the wood's bow, each its own way, and a little up. */
   const bowsTowards = (from: Triple, to: Triple): Triple => {
     const bow = wood.bows * distanceBetween(from, to);
-    const [x, y, z] = midway(from, to, 0.5);
+    const [x, y, z] = mixed(from, to, 0.5);
     return [
       x + (ofItsOwn(to, 9) - 0.5) * 2 * bow,
       y + (0.3 + 0.7 * ofItsOwn(to, 10)) * bow,
@@ -401,7 +237,7 @@ export function growShrubsWood(
       shrub,
       ringsOnACurve(fork, turnsUpAt, bud, [
         [0, thick.twig, inside],
-        [drawsInFrom, thick.tip, midway(inside, young, 0.25)],
+        [drawsInFrom, thick.tip, mixed(inside, young, 0.25)],
         [1, 0, young],
       ]),
       { opensFrom: tip, endsInARosette: true, darkTowards: foot },
@@ -453,7 +289,7 @@ export function growShrubsWood(
       inTheGround[2] + (fork[2] - inTheGround[2]) * 0.3,
     ];
     const aside = bowsTowards(inTheGround, fork);
-    const middle = midway(inTheGround, fork, 0.5);
+    const middle = mixed(inTheGround, fork, 0.5);
     lay(
       shrub,
       ringsAtEvenSteps(
@@ -495,7 +331,7 @@ export function growCrownsWood(
   /** A point off the straight line, `by` of the way's length at most, some way along it; `salt` tells one use from another. */
   const kneeOf = (from: Triple, to: Triple, along: readonly [number, number], salt: number) => {
     const aside = distanceBetween(from, to) * crooks.by * 2;
-    const [x, y, z] = midway(from, to, along[0] + along[1] * ofItsOwn(to, salt));
+    const [x, y, z] = mixed(from, to, along[0] + along[1] * ofItsOwn(to, salt));
     return [
       x + (ofItsOwn(to, salt + 1) - 0.5) * aside,
       y + (ofItsOwn(to, salt + 2) - 0.5) * aside,
@@ -506,7 +342,7 @@ export function growCrownsWood(
   function growTwig(fork: Triple, branchFork: Triple, rosette: SprigPlace): void {
     const tip = beyond(rosette, SHUT_BEHIND);
     const end = beyond(rosette, A_TREES_TWIG_GOES_THROUGH);
-    const leavesAt = midway(fork, branchFork, crooks.leaveOver * ofItsOwn(tip, 0));
+    const leavesAt = mixed(fork, branchFork, crooks.leaveOver * ofItsOwn(tip, 0));
     // (a twig that climbs to the crown's top has the crown between it and an eye underneath,
     // and is one straight length: a third of the twigs, and an eighth of a near crown's triangles)
     const isStraight = upFromTheFoot(rosette.centre, foot) > UNDER_A_CROWNS_TOP_ABOVE;
@@ -533,13 +369,13 @@ export function growCrownsWood(
       ringsThrough(
         [from, knee, to],
         [radii[0], (radii[0] + radii[1]) / 2, radii[1]],
-        [shadeAtFoot, midway(shadeAtFoot, shade, 0.5), shade],
+        [shadeAtFoot, mixed(shadeAtFoot, shade, 0.5), shade],
       ),
       { drawnIn: 'the full shape' },
     );
     // (a curve passes half way between its middle and what it is drawn towards: through the knee,
     // so that the branch is where it is from further off)
-    const middle = midway(from, to, 0.5);
+    const middle = mixed(from, to, 0.5);
     const isRound = radii[0] >= A_CROWNS_WOOD.isRoundFrom;
     lay(
       crown,

@@ -4,7 +4,7 @@ import { tonedWhole } from '../looks/plant-picture';
 import { softenedPicture, withItsVeinsDeepened } from '../photographs';
 import type { KindDependencies, PlantKind } from '../plant-kind';
 import { plantsConfig } from '../plants-config';
-import { withItsPetals } from '../spider-lily';
+import { withItsPetals } from '../spider-lily-picture';
 
 /** The lily's own picture, a stretch of its leaf and the white of its petals: a sprouted nut's leaves are drawn with it too. */
 export function spiderLilyLook(dependencies: KindDependencies) {

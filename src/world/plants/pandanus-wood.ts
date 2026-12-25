@@ -8,7 +8,8 @@ import {
   YOUNG_PANDANUS,
 } from './pandanus-shape';
 import type { PlantModel } from './plant-shape';
-import { createWoodRuns, frameWood } from './tree-frames';
+import { createWoodRuns } from './wood-runs';
+import { frameWood } from './tree-frames';
 
 // A screw pine's wood (pandanus-shape.ts): its trunk and branches, and the cone of roots that
 // carries them.

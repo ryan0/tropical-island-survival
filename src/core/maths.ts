@@ -7,6 +7,9 @@ export type Rgb = readonly [red: number, green: number, blue: number];
 export const FULL_TURN = Math.PI * 2;
 export const HALF_TURN = Math.PI;
 
+/** The golden angle (radians): each of many turned by it from the last, no two line up. */
+export const GOLDEN_ANGLE = 2.39996;
+
 /**
  * Which way the nth of many things stands from their middle, each turned by the golden angle from the
  * one before: however many there are, they are spread evenly and none stands behind another.

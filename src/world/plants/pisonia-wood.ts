@@ -4,7 +4,8 @@ import { type Bough, boughFrom } from './boughs';
 import type { PlantModel } from './plant-shape';
 import { ROOTS_RUN_OUT } from './rosette-tree';
 import type { Limb } from './rosette-wood';
-import { closedBetween, createWoodRuns, pastIt, type WoodItLeaves } from './tree-frames';
+import { closedBetween, pastIt } from './tree-frames';
+import { createWoodRuns, type WoodItLeaves } from './wood-runs';
 
 // A Pisonia's stems and limbs, for the shapes of it in pisonia-tree.ts: each stem on a foot of roots,
 // and each limb out of the stem that carries it.
