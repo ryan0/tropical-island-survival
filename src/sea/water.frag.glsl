@@ -182,8 +182,8 @@ centroid varying vec4 vLip;
 #include "../shaders/shared/water-veil"
 #include "../shaders/shared/depth-in-sea-picture"
 #include "../shaders/shared/raised-through-surface"
-#ifdef WATER_STANDS_STEEP
 uniform sampler2D uBillows;    // the billows of white water (billows-picture.ts)
+#ifdef WATER_STANDS_STEEP
 #include "billows"
 #ifdef WATER_IS_BREAKER
 #include "held-crest"
@@ -236,11 +236,28 @@ const float WHITECAPS_LEFT_ON_BACKS = 5.0;
 const float RIPPLES_BREAK_ON_CHOP = 0.55;
 const float WHITECAPS_TRAIL = 1.7;
 const float WHITECAPS_LEAVE = 0.62;
-// How ragged the fresh crest is, by the small net of foam and by the finest. The foam left behind comes on over so many
-// typical heights before the crest breaks and after: far wider than the crest. (In the weather service's photographs of a
-// force 5 to 7 sea the crest is a slim bright line, and beside it lies a wide patch of fine net, with the blue in every mesh.
-// One solid white all over both, they were paper cut out with scissors.)
+// The breaking crest is a heap of froth, white all over along its top and torn down its front, by how far the water slopes down
+// the wind there (from the first of WHITECAPS_TORN_ON_SLOPES to the second). It begins so many typical heights past breaking,
+// higher down the front; its edge is ragged by the small net of foam and the finest, more so down the front, and there by the
+// streaks along the wind; and it comes to its full white over so many more. (White over front and top alike, a crest near the
+// eye was a hill under snow; torn over its top as well, small crests lost the bright line that photographs have.)
+const vec2 WHITECAPS_TORN_ON_SLOPES = vec2(0.03, 0.23);
+const vec2 WHITECAPS_BEGIN = vec2(0.45, 2.85);
 const vec2 WHITECAPS_RAGGED = vec2(2.2, 1.6);
+const float WHITECAPS_RAGGED_DOWN_FRONT = 2.2;
+const float WHITECAPS_STREAKED_DOWN_FRONT = 5.0;
+const vec2 WHITECAPS_COME_OVER = vec2(0.9, 1.7);
+// Its lumps are the billows of white water, a picture laid so many times to a metre, which go down the wind with the crest at so
+// many metres a second. They tear its edge by so many typical heights, tilt it by so much, and are so dark in their creases,
+// which are as deep and as shallow as these. (Without them it was a smooth white sheet, however ragged its edge.)
+const float WHITECAP_BILLOWS_A_METRE = 0.45;
+const float WHITECAP_ROLLS = 1.2;
+const float WHITECAP_BILLOWS_TEAR = 4.0;
+const float WHITECAP_BILLOWS_TILT = 4.5;
+const float WHITECAP_CREASES = 0.80;
+const vec2 WHITECAP_CREASED = vec2(0.15, 0.75);
+// The foam left behind comes on over so many typical heights before the crest breaks and after: far wider than the crest. (In
+// the weather service's photographs of a force 5 to 7 sea it is a wide patch of fine net, with the blue in every mesh.)
 const vec2 WHITECAPS_LEFT_OVER = vec2(1.2, 1.4);
 // That net shows where its pattern is above these, where it is thickest and where it is gone, comes on over so much more,
 // and hides so much of the water.
@@ -340,6 +357,13 @@ const float EDGE_ON = 0.03;
 const float FAR_SIDES_EDGE_ON = 0.45;
 // Nor a slope than this share of how squarely the eye meets level water there.
 const float SLOPES_EDGE_ON = 0.5;
+// Over deep water those limits go by degrees with how far a ripple is turned from the eye: lower by so much where it is turned
+// away by this (the cosine of its angle), and its near side passes into its far side over so much. And it is deep from here
+// (metres) to here.
+const float FAR_SIDES_GRADED = 0.6;
+const float FAR_SIDES_GRADED_OVER = 0.2;
+const float NEAR_TO_FAR_SIDE = 0.08;
+const vec2 MIRROR_GRADED_FROM_DEPTH = vec2(2.0, 5.0);
 const float SPARKLE_IN_A_CALM = 0.004;
 const float SPARKLE_BY_WIND = 0.009;
 const float SPARKLE_DOTS_ACROSS = 2.4;
@@ -491,10 +515,14 @@ const float FACE_LINES_ROUND = 816.0 / FULL_TURN;
 const float FACE_LINES_TILT = 0.8;
 const float FACE_LINES_SHADE = 0.2;
 const float FACE_LINES_BETWEEN = 0.15;
-// A face is glassier than the sea round it: its ripples are lower by this share where it stands upright. And they show
-// in it, lighter and darker, by the light that each bends towards the eye or away: so much for each unit of their slope.
-const float CALMER_ON_FACES = 0.6;
-const float FACE_RIPPLES_SHADE = 0.65;
+// A face is glassier than the sea round it: the wave draws its water up and stretches it smooth. Of the open sea's ripples
+// this share is left where the water slopes by the second number (the tangent of its angle), and all of them where it slopes by
+// the first. (Lowered by a fifth on a steep face, they covered it with short dark strokes, all of a size: combed fur.) And a
+// face's own ripples show in it, lighter and darker, by the light that each bends towards the eye or away: so much for each
+// unit of their slope.
+const float SEA_RIPPLES_LEFT_ON_FACES = 0.18;
+const vec2 RIPPLES_STRETCHED_FROM = vec2(0.0, 0.8);
+const float FACE_RIPPLES_SHADE = 0.42;
 // And it has ripples of its own. (Without them a face was a smooth sheet of coloured glass between a rippled sea before
 // it and a rippled sea behind.) The picture of ripples read twice more, the second time finer and the other way about, laid
 // out along the shore, its waves running up the face. How many metres of shore go to a radian; how high a ripple is, as a share of its length (a wave
@@ -503,11 +531,11 @@ const float FACE_RIPPLES_SHADE = 0.65;
 // in patches; how much steeper than flat water the face must be for them to begin, and to be all there; and how little
 // of them is left in a calm.
 const float FACE_RIPPLES_ROUND = 300.0;
-const float FACE_RIPPLES_LONG = 0.45;
+const float FACE_RIPPLES_LONG = 0.30;
 const float FACE_RIPPLES_LEAN = 0.14;
 const float FACE_RIPPLES_BROAD = 0.13;
 const float FACE_RIPPLES_FINE = 0.41;
-const vec2 FACE_RIPPLES_STEEP = vec2(1.2, 1.4);
+const vec2 FACE_RIPPLES_STEEP = vec2(1.2, 0.8);
 const vec2 FACE_RIPPLES_PATCHY = vec2(0.5, 1.4);
 const vec2 FACE_RIPPLES_FROM = vec2(0.02, 0.12);
 // What is drawn on steep water alone (these ripples, the lines up a face, foam that runs down) comes in as it is so steep:
@@ -908,9 +936,12 @@ const float LEAST_WAY_DOWN = 0.33;
 const vec2 FACE_STANDS_FROM = vec2(0.06, 0.40);
 const float FACE_LIT_OFF_FLOOR = 0.24;
 const vec3 SCATTERED_IN_FACE = vec3(0.014, 0.027, 0.004);
-// The light that comes through a wave from behind it, and how much of each colour a metre of the wave takes from it.
-const vec3 LIGHT_BEHIND_WAVE = vec3(0.23, 0.36, 0.41);
-const vec3 TAKEN_THROUGH_WAVE = vec3(0.8, 0.28, 0.18);
+// The light that comes through a wave from behind it, and how much of each colour a metre of the wave takes from it. (It has
+// come a longer way through the water than straight across: more of its red is gone. Photographs of waves lit from behind:
+// crest OKLCH lightness 0.60 to 0.67, chroma 0.07 to 0.10, hue 156 to 191; the body below it lightness 0.41 to 0.46. Bluer than
+// that, it looked dyed.)
+const vec3 LIGHT_BEHIND_WAVE = vec3(0.25, 0.50, 0.41);
+const vec3 TAKEN_THROUGH_WAVE = vec3(1.3, 0.26, 0.32);
 // How bright that light is with the sun behind the eye, and looking straight towards the sun.
 const float LIGHT_THROUGH_DIM = 0.75;
 const float LIGHT_THROUGH_PATCHY = 1.1;
@@ -918,7 +949,10 @@ const float LIGHT_THROUGH_GLOW = 1.06;
 // Light comes through a wave's water freely up to the first of these thicknesses (metres), and not at all through
 // the second: through more than that the wave is a wall, as deep in colour as the sea behind it. (Only its lip and the
 // water just under its crest are thin enough. Let through three metres, it lit the whole of a face, as if dyed.)
-const vec2 LIGHT_COMES_THROUGH = vec2(0.3, 1.6);
+const vec2 LIGHT_COMES_THROUGH = vec2(0.4, 2.2);
+// And only to an eye whose way on through the water goes down less steeply than this (0 level, 1 straight down): wholly up to
+// the first. (The rounded top of a crest is among them. Without it the thinnest of the wave was its darkest.)
+const vec2 LIGHT_SEEN_DOWN_TO = vec2(0.30, 0.74);
 
 const float BORE_EDGES_MOVE = 1.2;
 const float NEARER_CREST_COUNTS = 0.001;
@@ -2110,7 +2144,9 @@ void main() {
   // On steep water - a wave's face, the lip - they are joined by fine lines running up the face, which tilt it to one
   // side and the other along the wave's length.
   vec2 alongWave = vec2(-waveNormal.z, waveNormal.x) / max(length(waveNormal.xz), 1e-3);
-  vec2 ripplesOnSlope = surfaceSlope * (1.0 - CALMER_ON_FACES * steep) - alongWave * faceLine * FACE_LINES_TILT * steep;
+  float seasRipplesLeft = mix(1.0, SEA_RIPPLES_LEFT_ON_FACES,
+    smoothstep(RIPPLES_STRETCHED_FROM.x, RIPPLES_STRETCHED_FROM.y, length(waveNormal.xz) / max(abs(waveNormal.y), 0.05)));
+  vec2 ripplesOnSlope = surfaceSlope * seasRipplesLeft - alongWave * faceLine * FACE_LINES_TILT * steep;
   ripplesOnSlope += vec2(-xz.y, xz.x) / max(distanceFromCentre, 1e-3) * lipGroove * LIP_GROOVES;
   float isFace = 0.0;
   #ifdef WATER_STANDS_STEEP
@@ -2152,7 +2188,15 @@ void main() {
   float rippleFacesEye = clamp(dot(normal, towardsCamera), 0.0, 1.0);
   // (And the front of a small swell, looked down on from behind it: most of it is hidden by its own crest. Mirroring as
   // the sliver that was drawn of it did, edge on, it was a thin violet line along every swell over the shallows.)
-  float facesEye = max(max(rippleFacesEye, flatFacesEye * FAR_SIDES_EDGE_ON), towardsCamera.y * SLOPES_EDGE_ON);
+  float edgeOnAtMost = max(flatFacesEye * FAR_SIDES_EDGE_ON, towardsCamera.y * SLOPES_EDGE_ON);
+  // (By degrees, over deep water: the further a ripple is turned from the eye the more of the sky it mirrors, and its near
+  // side passes into its far side without an edge. All far sides alike, a breeze was flat blue plates with cut edges. Over
+  // clear shallows, where the floor shows between the ripples, the grades between were a milky veil, and there are none.)
+  float byDegrees = smoothstep(MIRROR_GRADED_FROM_DEPTH.x, MIRROR_GRADED_FROM_DEPTH.y, waterDepth);
+  edgeOnAtMost *= 1.0 + byDegrees * FAR_SIDES_GRADED * clamp(dot(normal, towardsCamera) / FAR_SIDES_GRADED_OVER, -1.0, 0.25);
+  float passesOver = max(NEAR_TO_FAR_SIDE * byDegrees, 1e-3);
+  float isNearSide = clamp(0.5 + 0.5 * (rippleFacesEye - edgeOnAtMost) / passesOver, 0.0, 1.0);
+  float facesEye = mix(edgeOnAtMost, rippleFacesEye, isNearSide) + passesOver * isNearSide * (1.0 - isNearSide);
   // (RIPPLES_SLOPES_SQUARED, above: rougher in a gust's patch, smoother in a slick; in broad patches the size
   // of the gusts themselves, the 37 m reading and the slow one together, so that neither's repeat shows)
   float ruffled = (1.0 - slick) * (0.2 + 1.5 * blotchesLarge * (0.5 + windPatches));
@@ -2176,7 +2220,7 @@ void main() {
   // (The clouds are looked for by the broad ripples alone. Each small ripple mirrors its own bit of sky, and where
   // that bit was now a white cloud and now the blue beside it, a breeze was a speckle of white dashes: the eye
   // sees the small ripples' clouds run together.)
-  vec2 broadSlope = ripplesOnSlope - smallRipplesSlope * (1.0 - CALMER_ON_FACES * steep);
+  vec2 broadSlope = ripplesOnSlope - smallRipplesSlope * seasRipplesLeft;
   vec3 cloudsMirrored = reflect(-towardsCamera, normalize(waveNormal + vec3(-broadSlope.x, 0.0, -broadSlope.y)));
   cloudsMirrored.y = abs(cloudsMirrored.y) + 0.02;
   cloudsMirrored = normalize(cloudsMirrored);
@@ -2332,7 +2376,7 @@ void main() {
   // the sky, and the sun in the water. Otherwise it goes on into the sea beyond, down to the floor.
   float pathToSea = liftedWater / wayDown;
   float pathToFarSide = vWaterBehind / wayAlong;
-  float runsLevel = 1.0 - smoothstep(0.12, 0.55, wayDown);
+  float runsLevel = 1.0 - smoothstep(LIGHT_SEEN_DOWN_TO.x, LIGHT_SEEN_DOWN_TO.y, wayDown);
   float thinEnough = 1.0 - smoothstep(LIGHT_COMES_THROUGH.x, LIGHT_COMES_THROUGH.y, pathToFarSide);
   float seesThrough = smoothstep(0.7, 1.5, pathToSea / max(pathToFarSide, 1e-3)) * runsLevel * thinEnough;
   float pathInLift = min(liftedWater / max(wayDown, LEAST_WAY_DOWN), pathToFarSide);
@@ -2370,7 +2414,7 @@ void main() {
   waterColour *= 1.0 + FACE_LINES_SHADE * faceLine * steep;
   waterColour *= 0.96 + 0.09 * slick;
   float ripplesShade = dot(surfaceSlope, DEEPER_THROUGH_NEAR_SIDES * towardsCamera.xz - LIGHTER_TO_THE_SUN * uDaylight * uSunDirection.xz);
-  waterColour *= 1.0 + clamp(ripplesShade, -RIPPLES_SHADE_AT_MOST, RIPPLES_SHADE_AT_MOST) * (1.0 - steep);
+  waterColour *= 1.0 + clamp(ripplesShade, -RIPPLES_SHADE_AT_MOST, RIPPLES_SHADE_AT_MOST) * seasRipplesLeft;
   // Aerated water: where waves have just broken the water is full of bubbles and turns pale and milky.
   waterColour = mix(waterColour, AERATED_WATER, clamp(bubblesInWater * 0.8, 0.0, 0.72));
   waterColour *= waterInThisLight(uDaylight, NIGHT);
@@ -2574,6 +2618,7 @@ void main() {
   // freshWhitecap: the crest that is breaking now, which is white all through.
   float windFoam = 0.0;
   float freshWhitecap = 0.0;
+  vec4 whitecapBillows = vec4(0.5, 0.5, 0.5, 1.0);
   float whiteCrests = 0.0;
   #ifdef WATER_HAS_WHITECAPS
   {
@@ -2608,8 +2653,14 @@ void main() {
     }
     #endif
     if (mayBreak) {
-      float raggedAt = breaksAt + 0.45 + WHITECAPS_RAGGED.x * (0.5 - foamSmall.b) + WHITECAPS_RAGGED.y * (0.45 - foamFine.a);
-      freshWhitecap = smoothstep(raggedAt, raggedAt + 0.9, stands);
+      whitecapBillows = texture2DGradEXT(uBillows, (laceFrom - WIND_DIR * uTime * WHITECAP_ROLLS) * WHITECAP_BILLOWS_A_METRE,
+        laceStepX * WHITECAP_BILLOWS_A_METRE, laceStepY * WHITECAP_BILLOWS_A_METRE);
+      float downFront = smoothstep(WHITECAPS_TORN_ON_SLOPES.x, WHITECAPS_TORN_ON_SLOPES.y, downTheWind);
+      float raggedAt = breaksAt + mix(WHITECAPS_BEGIN.x, WHITECAPS_BEGIN.y, downFront)
+        + dot(WHITECAPS_RAGGED, vec2(0.5 - foamSmall.b, 0.45 - foamFine.a)) * (1.0 + WHITECAPS_RAGGED_DOWN_FRONT * downFront)
+        + WHITECAPS_STREAKED_DOWN_FRONT * downFront * (0.5 - windStreaks.b)
+        + WHITECAP_BILLOWS_TEAR * (0.55 - whitecapBillows.a);
+      freshWhitecap = smoothstep(raggedAt, raggedAt + mix(WHITECAPS_COME_OVER.x, WHITECAPS_COME_OVER.y, downFront), stands);
       float leftBehind = smoothstep(breaksAt - WHITECAPS_LEFT_OVER.x, breaksAt + WHITECAPS_LEFT_OVER.y, behindIt);
       windFoam = max(freshWhitecap, WHITECAPS_LEAVE * leftBehind * (1.0 - SHELTERED_FOAM_THINNER * sheltered));
     }
@@ -2672,9 +2723,11 @@ void main() {
     whitecap = mix(whitecap, WHITECAP_NET_HIDES * veil, smoothstep(12.0, 55.0, cameraDistance)) * (1.0 - 0.3 * inLagoon);
     whitecap = max(max(whitecap, freshWhitecap), whiteCrests) * smoothstep(0.03, 0.12, waterDepth);
     // (It is a heap of froth: lumps that face the sun and lumps that do not.)
-    vec2 lumps = foamSmall.rg + foamFine.rg - 1.0;
+    vec2 lumps = foamSmall.rg + foamFine.rg - 1.0 + (whitecapBillows.rg - 0.5) * WHITECAP_BILLOWS_TILT;
     float facesSun = dot(normalize(waveNormal + vec3(lumps.x, 0.0, lumps.y) * WHITECAP_LUMPS), uSunDirection);
     vec3 shade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
+    float outOfCreases = smoothstep(WHITECAP_CREASED.x, WHITECAP_CREASED.y, whitecapBillows.a);
+    shade *= mix(vec3(1.0), mix(SHADED_FOAM * WHITECAP_CREASES, vec3(1.0), outOfCreases), freshWhitecap);
     colour = mix(colour, foamInThisLight(uDaylight, NIGHT) * shade, min(whitecap, 0.94));
   }
   #endif
