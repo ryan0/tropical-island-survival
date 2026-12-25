@@ -12,6 +12,7 @@ import {
   type Scene,
   type Texture,
 } from 'three';
+import { lengthOfSides } from '../../core/maths';
 import type { SeaReach } from '../../sea/sea-reach';
 import { glslFloat, glslVec2, glslVec3 } from '../../shaders/defines';
 import { worldConfig } from '../world-config';
@@ -189,10 +190,18 @@ export function createTouchShades(dependencies: TouchShadesDependencies): void {
   mesh.name = 'touch shades';
   // On the ground, before the sea and whatever else is seen through.
   mesh.renderOrder = 1;
-  // Of all the atoll's cards only the strip from north to south that the eye may see is drawn.
+  // Of all the atoll's cards only the strip from north to south that the eye may see is drawn, and from
+  // out at sea, further off than any is seen from, none.
   const eye = uniforms.uCameraPosition as IUniform<Vector3>;
+  const seenTo = config.seenWithin[1] + CARD_REACHES;
+  const furthestOut = Math.max(
+    ...things.map(({ matrix }) => lengthOfSides(matrix.elements[12], matrix.elements[14])),
+  );
   mesh.onBeforeRender = () => {
-    const seenTo = config.seenWithin[1] + CARD_REACHES;
+    if (lengthOfSides(eye.value.x, eye.value.z) > furthestOut + seenTo) {
+      cards.shape.setDrawRange(0, 0);
+      return;
+    }
     const from = cards.beginEastOf(eye.value.x - seenTo);
     cards.shape.setDrawRange(from, cards.beginEastOf(eye.value.x + seenTo) - from);
   };
