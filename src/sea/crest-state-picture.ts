@@ -3,10 +3,10 @@ import {
   HalfFloatType,
   LinearFilter,
   RGBAFormat,
+  Vector3,
   WebGLRenderTarget,
   type IUniform,
   type Texture,
-  type Vector3,
   type WebGLRenderer,
 } from 'three';
 import { glslFloat } from '../shaders/defines';
@@ -19,11 +19,20 @@ import { seaConfig } from './sea-config';
 // front. The breaker's mesh and its cloud of puffs read it (crest-state.glsl), whose every corner
 // once asked the wave model for the same: from the beach some thirty thousand corners, where the
 // picture has six thousand dots.
+//
+// It is the one picture that corners read. A phone's card places the corners of one frame while it
+// still colours the dots of the last; but corners that read a picture drawn in their own frame must
+// wait for it, and it for all the colouring before it, so that the card did the two in turn. So each frame
+// draws the picture for the next one, for the time that is due to be drawn at, and reads
+// the one drawn a frame ago. Only where that one is for another time than the frame came to have (or the
+// eye has leapt) is it drawn afresh and waited for: after a slow frame, as a tab comes back, or
+// as the breaker comes into view again, for while none of it is drawn neither is the picture.
 
 export interface CrestStatePictureDependencies {
   renderer: WebGLRenderer;
   /** The uniforms every shader shares: it reads the waves' and sets uCrestState and uCrestStateCentre. */
   uniforms: Record<string, IUniform> & {
+    uTime: { value: number };
     uCrestState: { value: Texture | null };
     uCrestStateCentre: { value: number };
   };
@@ -32,8 +41,20 @@ export interface CrestStatePictureDependencies {
 }
 
 export interface CrestStatePicture {
-  /** Once a frame, when the waves and the eye are where the frame is drawn from. */
-  update(eye: Vector3): void;
+  /**
+   * Once a frame in which the breaker or its cloud is drawn, when the waves and the eye are where the frame is
+   * drawn from: `untilNextFrame` is how long after it the next is expected, on the waves' clock (s).
+   */
+  update(eye: Vector3, untilNextFrame: number): void;
+}
+
+/** One of the two pictures, and the moment it was drawn for. */
+interface StateAtAMoment {
+  readonly picture: WebGLRenderTarget;
+  time: number;
+  /** Where the eye was as it was drawn, and the direction abreast of it, which the picture is centred on. */
+  readonly eye: Vector3;
+  centre: number;
 }
 
 const config = seaConfig.crestStatePicture;
@@ -52,28 +73,56 @@ export function createCrestStatePicture(
   const { renderer, uniforms, breakerDefines } = dependencies;
   if (!canDrawHalfFloats(renderer)) return null;
 
-  const picture = new WebGLRenderTarget(config.directions, ROWS, {
-    format: RGBAFormat,
-    type: HalfFloatType,
-    minFilter: LinearFilter,
-    magFilter: LinearFilter,
-    wrapS: ClampToEdgeWrapping,
-    wrapT: ClampToEdgeWrapping,
-    generateMipmaps: false,
-    depthBuffer: false,
-    stencilBuffer: false,
+  const newState = (): StateAtAMoment => ({
+    picture: new WebGLRenderTarget(config.directions, ROWS, {
+      format: RGBAFormat,
+      type: HalfFloatType,
+      minFilter: LinearFilter,
+      magFilter: LinearFilter,
+      wrapS: ClampToEdgeWrapping,
+      wrapT: ClampToEdgeWrapping,
+      generateMipmaps: false,
+      depthBuffer: false,
+      stencilBuffer: false,
+    }),
+    time: Number.NaN,
+    eye: new Vector3(),
+    centre: 0,
   });
+  let forThisFrame = newState();
+  let forNextFrame = newState();
+
+  const uTime = { value: 0 };
+  const uCrestStateCentre = { value: 0 };
   const painter = createPicturePainter(renderer, {
     fragmentShader: stateShader,
     defines: { ...breakerDefines, CREST_STATE_DOTS: glslFloat(config.directions) },
-    uniforms: { ...uniforms },
+    uniforms: { ...uniforms, uTime, uCrestStateCentre },
   });
-  uniforms.uCrestState.value = picture.texture;
+  uniforms.uCrestState.value = forThisFrame.picture.texture;
+
+  function draw(state: StateAtAMoment, time: number, eye: Vector3): void {
+    state.time = time;
+    state.eye.copy(eye);
+    state.centre = Math.atan2(eye.z, eye.x);
+    uTime.value = state.time;
+    uCrestStateCentre.value = state.centre;
+    painter.paint(state.picture);
+  }
+
+  /** (A picture not drawn yet is for no time, and serves none.) */
+  const serves = (state: StateAtAMoment, time: number, eye: Vector3) =>
+    Math.abs(state.time - time) <= config.servesWithin.seconds &&
+    state.eye.distanceTo(eye) <= config.servesWithin.metres;
 
   return {
-    update(eye) {
-      uniforms.uCrestStateCentre.value = Math.atan2(eye.z, eye.x);
-      painter.paint(picture);
+    update(eye, untilNextFrame) {
+      const time = uniforms.uTime.value;
+      [forThisFrame, forNextFrame] = [forNextFrame, forThisFrame];
+      if (!serves(forThisFrame, time, eye)) draw(forThisFrame, time, eye);
+      uniforms.uCrestState.value = forThisFrame.picture.texture;
+      uniforms.uCrestStateCentre.value = forThisFrame.centre;
+      draw(forNextFrame, time + untilNextFrame, eye);
     },
   };
 }

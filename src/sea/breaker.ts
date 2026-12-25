@@ -14,6 +14,7 @@ import { FULL_TURN, HALF_TURN, wrap } from '../core/maths';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
 import type { BreakLines } from './crest-picture';
 import { seaConfig, type BreakerStrip } from './sea-config';
+import type { SeaInView } from './sea-in-view';
 import { waterConfig } from './water-config';
 import cloudFragmentShader from './surf-cloud.frag.glsl';
 import cloudVertexShader from './surf-cloud.vert.glsl';
@@ -54,13 +55,17 @@ export interface Breaker {
   /** A debug switch: the cloud of puffs over its white water, by itself. */
   showCloud: (isShown: boolean) => void;
   /**
-   * Shows each piece that any of the sea may show at (sea-in-view.ts), at the level of detail its
-   * distance from the eye calls for.
+   * Shows each piece that any of the sea may show at (sea-in-view.ts), and the cloud over it, at the
+   * level of detail its distance from the eye calls for.
    */
-  chooseDetail(eye: Vector3, seaShowsWithin: Frustum): void;
+  chooseDetail(eye: Vector3, seaShows: SeaShows): void;
+  /** Whether any of it, or of its cloud, was shown when its detail was last chosen. */
+  readonly isAnyInView: boolean;
   /** Its size, for the debug panel. */
   readonly description: string;
 }
+
+type SeaShows = Pick<SeaInView, 'from' | 'to' | 'within'>;
 
 interface Piece {
   mesh: Mesh;
@@ -336,6 +341,12 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     }
   }
   const pieces = joined.flatMap((together) => together.pieces);
+  let isAnyInView = false;
+  /** (Within null, nothing is.) */
+  function showIfWithin(mesh: Mesh, within: Frustum | null): void {
+    mesh.visible = within !== null && mayShow(mesh, within);
+    if (mesh.visible) isAnyInView = true;
+  }
 
   return {
     description: `${columns * config.rows} vertices in ${pieces.length} pieces`,
@@ -351,7 +362,12 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
       clouds.visible = isShown;
     },
 
-    chooseDetail(eye, seaShowsWithin) {
+    get isAnyInView() {
+      return isAnyInView;
+    },
+    chooseDetail(eye, seaShows) {
+      isAnyInView = false;
+      const within = group.visible && seaShows.from < seaShows.to ? seaShows.within : null;
       for (const { pieces: together, farOff, cloudFarOff } of joined) {
         let areAllFarOff = true;
         for (const { mesh, cloud, shapes, cloudShapes, ofStrip, probes } of together) {
@@ -364,11 +380,13 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
           if (cloud.visible) cloud.geometry = cloudShapes[cloudLevel];
           if (level < shapes.length - 1) areAllFarOff = false;
         }
-        farOff.visible = areAllFarOff && mayShow(farOff, seaShowsWithin);
-        if (cloudFarOff !== null) cloudFarOff.visible = areAllFarOff;
+        const joinedWithin = areAllFarOff ? within : null;
+        const eachWithin = areAllFarOff ? null : within;
+        showIfWithin(farOff, joinedWithin);
+        if (cloudFarOff !== null) showIfWithin(cloudFarOff, joinedWithin);
         for (const { mesh, cloud } of together) {
-          mesh.visible = !areAllFarOff && mayShow(mesh, seaShowsWithin);
-          if (areAllFarOff) cloud.visible = false;
+          showIfWithin(mesh, eachWithin);
+          showIfWithin(cloud, cloud.visible ? eachWithin : null);
         }
       }
     },

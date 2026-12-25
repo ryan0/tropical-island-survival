@@ -368,6 +368,11 @@ export const seaConfig = {
      * they are 0.4 m apart along the reef there, a metre at a hundred metres and three on the far side.
      */
     gathers: 134,
+    /**
+     * It is drawn a frame ahead, for a time and an eye that the frame may turn out not to have: it still serves one no further
+     * off than this. (A frame lost at 60 a second is one of 0.017 s, in which a lip falls a few centimetres.)
+     */
+    servesWithin: { seconds: 0.02, metres: 1.5 },
   },
 
   /** The breaker's own mesh (breaker.ts). */

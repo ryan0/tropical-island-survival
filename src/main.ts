@@ -900,9 +900,11 @@ function frame(now: number): void {
   const chosenFrom = testHooks.shapesChosenFrom();
   if (chosenFrom === undefined) shapesChosenFrom.copy(camera.position);
   else shapesChosenFrom.set(chosenFrom[0], chosenFrom[1], chosenFrom[2]);
-  breaker.chooseDetail(shapesChosenFrom, seaInView.within);
+  breaker.chooseDetail(shapesChosenFrom, seaInView);
   foamPicture?.update(camera);
-  crestState?.update(camera.position);
+  if (breaker.isAnyInView) {
+    crestState?.update(camera.position, isClockStopped ? 0 : realSeconds);
+  }
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
   instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);
