@@ -7,7 +7,7 @@ import {
   HOLLOWS,
   type RosetteTree,
 } from './rosette-tree';
-import type { Limb } from './rosette-wood';
+import type { Limb } from './wood-forks';
 import type { SprigOutline } from './sprig-outlines';
 import { frameWood } from './tree-frames';
 

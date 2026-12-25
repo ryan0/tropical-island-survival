@@ -2,7 +2,7 @@ import type { Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { boughFrom } from './boughs';
 import { createPlantShape, type PlantModel } from './plant-shape';
-import { growShrubsWood, type ShrubsWood } from './rosette-wood';
+import { growShrubsWood, type ShrubsWood } from './shrubs-wood';
 
 // Beach sunflower (Wollastonia biflora; docs/ISLET.md): a scrambling thicket waist to chest
 // high at the top of a beach and the wood's edge, of rough, toothed leaves the size of a hand,

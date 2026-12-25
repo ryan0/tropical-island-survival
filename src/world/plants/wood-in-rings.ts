@@ -5,7 +5,7 @@ import type { PlantShape } from './plant-shape';
 import type { Stem } from './plant-stems';
 
 // Wood laid from ring to ring along a curve, for the twigs, branches and stems under rosettes
-// (rosette-wood.ts).
+// (shrubs-wood.ts, crowns-wood.ts).
 
 /** How much darker a shrub's wood is on the side turned in and down, and how far down that side faces (as against in). */
 export const DARK_UNDERNEATH = { by: 0.62, down: 0.7 };

@@ -46,7 +46,7 @@ const NAUPAKA_LEAF: RosetteLeaf = {
   // with no leaf's edge in it)
   laidOpen: { rises: [0.5, 0.1], bendsBack: 0.25, shades: [1.32, 0.68] },
   fold: 0.16,
-  // (over its last three centimetres: as thick there as rosette-wood.ts draws a twig in)
+  // (over its last three centimetres: as thick there as shrubs-wood.ts draws a twig in)
   claspsItsShoot: { down: 0.09, out: [0.008, 0.016] },
   facesAcross: { atMidrib: -0.06, atEdge: 0.42 },
   differs: { sways: 0.1, rolls: 0.34, waves: 0.14 },

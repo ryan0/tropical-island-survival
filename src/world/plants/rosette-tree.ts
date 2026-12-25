@@ -3,7 +3,8 @@ import type { Random } from '../../core/random';
 import type { Bough } from './boughs';
 import type { LeafMass, SprigPlace } from './leaf-masses';
 import { createPlantShape, type PlantModel } from './plant-shape';
-import { type CrownsWood, growCrownsWood, type Limb } from './rosette-wood';
+import { type CrownsWood, growCrownsWood } from './crowns-wood';
+import type { Limb } from './wood-forks';
 import type { SprigOutline } from './sprig-outlines';
 import { boughsOf, type TreeFrame } from './tree-frames';
 

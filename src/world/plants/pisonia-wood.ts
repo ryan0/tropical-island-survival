@@ -3,7 +3,7 @@ import { wayFrom } from '../../core/triples';
 import { type Bough, boughFrom } from './boughs';
 import type { PlantModel } from './plant-shape';
 import { ROOTS_RUN_OUT } from './rosette-tree';
-import type { Limb } from './rosette-wood';
+import type { Limb } from './wood-forks';
 import { closedBetween, pastIt } from './tree-frames';
 import { createWoodRuns, type WoodItLeaves } from './wood-runs';
 
