@@ -25,10 +25,15 @@ export type TurtleBand = keyof typeof TURTLE_BANDS;
 const HALF_WIDTHS = [0.13, 0.27, 0.36, 0.41, 0.435, 0.44, 0.425, 0.39, 0.33, 0.25, 0.15, 0.04];
 export const SHELL_LENGTH = 1.05;
 
+/** What a list of values taken in even steps comes to, a share of the way along it. */
+export function valueAlong(list: readonly number[], share: number): number {
+  const at = clamp(share, 0, 1) * (list.length - 1);
+  const before = Math.min(list.length - 2, Math.floor(at));
+  return mix(list[before], list[before + 1], at - before);
+}
+
 export function halfWidthOfShell(along: number): number {
-  const at = clamp(along, 0, 1) * (HALF_WIDTHS.length - 1);
-  const before = Math.min(HALF_WIDTHS.length - 2, Math.floor(at));
-  return mix(HALF_WIDTHS[before], HALF_WIDTHS[before + 1], at - before);
+  return valueAlong(HALF_WIDTHS, along);
 }
 
 /** The small plates round the rim begin this far out, and there are so many down each side. */
