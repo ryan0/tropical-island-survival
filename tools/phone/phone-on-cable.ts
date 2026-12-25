@@ -60,6 +60,8 @@ export interface PhoneOnCable {
   open(address: string): void;
   /** Chrome's port, as a port of this computer. */
   chromesPort(): number;
+  /** Takes the ports away again. */
+  letGo(): void;
   /** How warm it is, and how full: a warm phone is a slow one. */
   warmth(): string;
   /**
@@ -88,10 +90,13 @@ export function phoneOnCable(): PhoneOnCable {
     shell('am', 'force-stop', CHROME);
   }
 
+  const portsHere: number[] = [];
+  const portsThere: number[] = [];
   return {
     model: shell('getprop', 'ro.product.model').trim(),
     bringServer(port) {
       adb('-s', name, 'reverse', `tcp:${port}`, `tcp:${port}`);
+      portsThere.push(port);
     },
     open(address) {
       // (the phone's own shell reads the words again: the address is put in quotes for it)
@@ -105,8 +110,18 @@ export function phoneOnCable(): PhoneOnCable {
         CHROME,
       );
     },
-    chromesPort: () =>
-      Number(adb('-s', name, 'forward', 'tcp:0', 'localabstract:chrome_devtools_remote').trim()),
+    chromesPort() {
+      const port = Number(
+        adb('-s', name, 'forward', 'tcp:0', 'localabstract:chrome_devtools_remote').trim(),
+      );
+      portsHere.push(port);
+      return port;
+    },
+    letGo() {
+      for (const port of portsHere.splice(0)) adb('-s', name, 'forward', '--remove', `tcp:${port}`);
+      for (const port of portsThere.splice(0))
+        adb('-s', name, 'reverse', '--remove', `tcp:${port}`);
+    },
     startChromeWith(switches) {
       const before = shell(`cat ${CHROMES_SWITCHES} 2>/dev/null || true`).trim();
       setSwitches(['chrome', ...switches].join(' '));

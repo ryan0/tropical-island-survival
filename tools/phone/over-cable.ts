@@ -109,9 +109,13 @@ async function run(): Promise<void> {
   const server = await createServer({ root: repository, logLevel: 'warn' });
   await server.listen();
   const putChromeBack = values['past-60'] ? cable?.startChromeWith(PAST_60) : undefined;
+  const putBack = () => {
+    putChromeBack?.();
+    cable?.letGo();
+  };
   // (stopped by hand, it still puts things back)
   process.once('SIGINT', () => {
-    putChromeBack?.();
+    putBack();
     process.exit(130);
   });
   try {
@@ -139,7 +143,7 @@ async function run(): Promise<void> {
     wire.close();
     if (cable !== null) console.log(cable.warmth());
   } finally {
-    putChromeBack?.();
+    putBack();
     await server.close();
   }
 }

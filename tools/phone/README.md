@@ -56,7 +56,7 @@ cable, and a yes to the question the phone then asks; it says in words which of 
   <https://ui.perfetto.dev>.
 - `--past-60` takes off the hold at 60 for the run and asks Chrome for the card's own timer. Once, by
   hand on the phone: `chrome://flags/#enable-command-line-on-non-rooted-devices` on, and Smooth Display on
-  (Settings → Display). It **closes Chrome and starts it again, twice**: once with the switches, once to be as it was. The results say
+  (Settings → Display). It **closes Chrome and starts it again, twice**: once with the switches, once to be as it was (private tabs are lost). The results say
   whether the page was in fact given more than 60, and whether the timer answered.
 
 ## Files
