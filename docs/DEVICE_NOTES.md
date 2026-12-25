@@ -480,6 +480,10 @@ What was changed for the phone's sake, and what the desktop's card said of it, i
 - The crest's state is drawn a frame ahead, and what is drawn into changes 7 times a frame and not 11.
 - The page holds 337 MB where it held 531 (on the desktop). Whether the phone keeps the page alive longer beside other tabs.
 - Whether its browser gives a lost context back: the page opens itself afresh only then.
+- **A pale thread round leaves before the ground, one frame long,** most likely while something else on the page moves or fades. The
+  desktop's canvas lost its samples so (`DECISIONS.md`, 284), and Chrome keeps them the same way on Android wherever the driver offers
+  it. The measuring page asks the phone's card and says so. If it loses them, time a buffer of our own there before using one.
+- With the screen off the surf is silent, and comes back with it. The first walk after opening should be smoother: 14 leaf shaders were built during it.
 
 ## New on 25 December 2026, by day: the sea's surface, and not yet on the phone
 
