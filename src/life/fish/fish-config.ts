@@ -84,6 +84,15 @@ export const fishConfig = {
 
   /** In ones and twos round the coral heads. */
   butterflyfish: {
+    /** A head wider than this has a pair; of the others so great a share has one. */
+    pairRoundHeadsOver: 3.2,
+    shareOfHeadsWithOne: 0.5,
+    /** How far out it circles, in head's widths: clear of the coral. And how far up the head, 0 to 1. */
+    circle: [1.15, 1.45],
+    upTheHead: [0.3, 0.8],
+    /** Radians a second round a small head; a great one it goes round more slowly. */
+    speed: [0.16, 0.36],
+    length: [0.13, 0.17],
     /** The eye keeps so much water round it, however it and a butterflyfish swim at one another (m). */
     partsRound: 0.8,
     /** The fish of a head are drawn only when the head is within this distance of the camera. */

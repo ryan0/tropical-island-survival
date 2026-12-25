@@ -1,5 +1,6 @@
 import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
 import { within, type Random } from '../../core/random';
+import { yawAlong } from '../yaw-along';
 import { seaBirdsConfig } from './sea-birds-config';
 import {
   createAttitude,
@@ -186,8 +187,8 @@ export function createRoost(
   return {
     heart: wayIn.heart,
     perch: wayIn.way.to,
-    yawIn: Math.atan2(-wayIn.way.arrives[2], wayIn.way.arrives[0]),
-    yawOut: Math.atan2(-wayOut.way.leaves[2], wayOut.way.leaves[0]),
+    yawIn: yawAlong(wayIn.way.arrives[0], wayIn.way.arrives[2]),
+    yawOut: yawAlong(wayOut.way.leaves[0], wayOut.way.leaves[2]),
     wayIn: wayIn.way,
     wayOut: wayOut.way,
     turnsOffAt: wayIn.angle,
@@ -254,7 +255,7 @@ function flyWay(way: Way, flight: Flight, time: number, gone: number, attitude: 
   attitude.x = along(way, 0, share);
   attitude.height = along(way, 1, share);
   attitude.z = along(way, 2, share);
-  attitude.yaw = Math.atan2(-speedZ, speedX);
+  attitude.yaw = yawAlong(speedX, speedZ);
   holdWings(flight, time, climbs, attitude);
 }
 

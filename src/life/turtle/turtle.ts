@@ -5,7 +5,8 @@ import { staysUnderTheSea } from '../../sea/under-water-picture';
 import { glslFloat, glslVec3 } from '../../shaders/defines';
 import type { GroundHeight } from '../../world/landmarks';
 import { turtleConfig as config } from './turtle-config';
-import { partRoundTheEye } from '../part-round-the-eye';
+import { partRoundTheEye, type Eye } from '../part-round-the-eye';
+import { yawAlong } from '../yaw-along';
 import { createTurtlePicture } from './turtle-picture';
 import { createTurtleShape, HIP, SHOULDER } from './turtle-shape';
 
@@ -16,8 +17,6 @@ export interface TurtleDependencies {
   /** How many reads the graphics card may make along a surface seen edge on (its most anisotropy). */
   sharpness: number;
 }
-
-type Eye = Readonly<{ x: number; y: number; z: number }>;
 
 export interface Turtle {
   update(time: number, waterLevel: number, eye: Eye): void;
@@ -146,7 +145,7 @@ export function createTurtle({
       turtle.position.y = swimsAt;
       turtle.rotation.set(
         0.05 * Math.sin(time * 0.31),
-        Math.atan2(-aheadZ, aheadX),
+        yawAlong(aheadX, aheadZ),
         -Math.atan2(sinks, swims) + 0.035 * effort * Math.cos(stroke - 0.5),
         'YZX',
       );

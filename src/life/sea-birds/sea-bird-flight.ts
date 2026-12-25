@@ -3,6 +3,7 @@ import { within, type Random } from '../../core/random';
 import type { GroundHeight, Point } from '../../world/landmarks';
 import { ANY_DIRECTION } from '../../world/placing';
 import type { StandingRoom } from '../../world/standing-room';
+import { yawAlong } from '../yaw-along';
 import { seaBirdsConfig as config } from './sea-birds-config';
 
 // The way each sea bird flies: round and round a figure of eight of its own, which is known from
@@ -211,7 +212,7 @@ export function findAttitude(flight: Flight, time: number, attitude: Attitude): 
   attitude.x = onFigure.x;
   attitude.height = height;
   attitude.z = onFigure.z;
-  attitude.yaw = Math.atan2(-way * dz, way * dx);
+  attitude.yaw = yawAlong(way * dx, way * dz);
   holdWings(flight, time, climbs, attitude);
   // What it leans by balances what the turn throws it out by: how fast it goes, times how fast it turns.
   const thrownOut = (way * pace * pace * (dx * ddz - dz * ddx)) / metresAnAngle;

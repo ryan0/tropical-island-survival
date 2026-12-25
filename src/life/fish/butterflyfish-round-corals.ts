@@ -1,13 +1,12 @@
-import { Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Scene } from 'three';
+import { Vector3, type Scene } from 'three';
 import { FULL_TURN, lengthOfSides } from '../../core/maths';
-import type { Random } from '../../core/random';
-import type { Point } from '../../world/landmarks';
+import { within, type Random } from '../../core/random';
 import type { CoralHead } from '../../world/reef/coral-heads';
-import { staysUnderTheSea } from '../../sea/under-water-picture';
+import { partRoundTheEye, type Eye } from '../part-round-the-eye';
+import { yawAlong } from '../yaw-along';
 import { BUTTERFLYFISH } from './butterflyfish';
-import { createFishModel } from './fish-model';
 import { fishConfig } from './fish-config';
-import { partRoundTheEye } from '../part-round-the-eye';
+import { createFishInSight } from './fish-in-sight';
 
 // Butterflyfish, in ones and twos round the coral heads: every head but the smallest may have some,
 // and the great ones have a pair.
@@ -21,15 +20,10 @@ export interface ButterflyfishDependencies {
 
 export interface Butterflyfish {
   /**
-   * `time` is the clock the waves run by. Only the fish of heads near the viewer are drawn;
-   * `seenWithin` is how far off a fish can be made out from where the viewer is.
+   * `time` is the clock the waves run by. Only the fish of heads near the eye are drawn;
+   * `seenWithin` is how far off a fish can be made out from where it is.
    */
-  update(
-    time: number,
-    viewer: Point & { y: number },
-    seenWithin: number,
-    isEyeAboveSea: boolean,
-  ): void;
+  update(time: number, eye: Eye, seenWithin: number, isEyeAboveSea: boolean): void;
 }
 
 interface OneFish {
@@ -58,42 +52,36 @@ export function createButterflyfish({
   for (const head of heads) {
     if (head.radius <= smallestHead) continue;
 
-    const count = head.radius > 3.2 ? 2 : random() < 0.5 ? 1 : 0;
+    const isGreat = head.radius > config.pairRoundHeadsOver;
+    const count = isGreat ? 2 : random() < config.shareOfHeadsWithOne ? 1 : 0;
     for (let i = 0; i < count; i++) {
-      // Round the outside of the head, clear of the coral on top.
       const startsAt = random() * FULL_TURN;
-      const circle = (1.15 + random() * 0.3) * head.radius;
-      const height = head.floor + head.height * (0.3 + random() * 0.5);
+      const circle = within(random, config.circle) * head.radius;
+      const height = head.floor + head.height * within(random, config.upTheHead);
       const pace =
-        ((0.16 + random() * 0.2) * (random() < 0.5 ? 1 : -1)) / Math.max(1, head.radius * 0.3);
+        (within(random, config.speed) * (random() < 0.5 ? 1 : -1)) / Math.max(1, head.radius * 0.3);
       const phase = random() * FULL_TURN;
-      const length = 0.13 + random() * 0.04;
+      const length = within(random, config.length);
       fish.push({ head, startsAt, circle, height, pace, phase, length });
     }
   }
 
-  const model = createFishModel(BUTTERFLYFISH);
-  const mesh = new InstancedMesh(model.shape, model.material, Math.max(1, fish.length));
-  mesh.name = 'butterflyfish';
-  // Only the first `count` places are drawn, and those are wherever the fish are.
-  mesh.frustumCulled = false;
-  staysUnderTheSea(mesh);
-  scene.add(mesh);
-
-  const matrix = new Matrix4();
-  const facing = new Quaternion();
-  const scale = new Vector3();
-  const position = new Vector3();
+  const inSight = createFishInSight(
+    scene,
+    'butterflyfish',
+    BUTTERFLYFISH,
+    Math.max(1, fish.length),
+  );
+  const place = new Vector3();
   const ahead = new Vector3();
-  const heading = new Euler(0, 0, 0, 'YZX');
 
   // Circling its coral head, now faster now slower (never backwards: the sway is kept smaller
   // than its steady speed), drifting in and out and up and down.
-  function findPlace(one: OneFish, time: number, place: Vector3): void {
+  function findPlace(one: OneFish, time: number, found: Vector3): void {
     const angle =
       one.startsAt + one.pace * (time + (0.55 / 0.7) * Math.sin(time * 0.7 + one.phase));
     const circle = one.circle * (1 + 0.08 * Math.sin(time * 0.37 + one.phase * 2));
-    place.set(
+    found.set(
       one.head.x + Math.cos(angle) * circle,
       Math.min(highest, one.height + 0.1 * Math.sin(time * 0.9 + one.phase)),
       one.head.z + Math.sin(angle) * circle,
@@ -101,37 +89,25 @@ export function createButterflyfish({
   }
 
   return {
-    update(time, viewer, seenWithin, isEyeAboveSea) {
-      // The mesh's first places are filled afresh with the fish near enough to be drawn.
-      let shown = 0;
-      model.swimming.value = time;
-      mesh.geometry = isEyeAboveSea ? model.shapeFromAbove : model.shape;
-      const within = Math.min(config.shownWithin, seenWithin);
+    update(time, eye, seenWithin, isEyeAboveSea) {
+      inSight.begin(time, isEyeAboveSea);
+      const drawnWithin = Math.min(config.shownWithin, seenWithin);
       for (const one of fish) {
-        const fromViewer = lengthOfSides(one.head.x - viewer.x, one.head.z - viewer.z);
-        if (fromViewer > within) continue;
+        const { head, phase } = one;
+        if (lengthOfSides(head.x - eye.x, head.z - eye.z) > drawnWithin) continue;
 
-        findPlace(one, time, position);
+        findPlace(one, time, place);
         findPlace(one, time + SECONDS_AHEAD, ahead);
-        const dx = ahead.x - position.x;
-        const dy = ahead.y - position.y;
-        const dz = ahead.z - position.z;
-        const alongTheFloor = lengthOfSides(dx, dz);
         // Its nose along the way it is actually moving, its body wagging as it swims.
-        // (A turn about the upright axis carries the nose, +x, to (cos, 0, -sin).)
-        heading.set(
-          0,
-          Math.atan2(-dz, dx) + 0.05 * Math.sin(time * (7 + one.phase) + one.phase),
-          Math.atan2(dy, Math.max(alongTheFloor, 1e-4)) * 0.8,
-        );
-        facing.setFromEuler(heading);
-        partRoundTheEye(viewer, position, config.partsRound);
-        position.y = Math.min(highest, position.y);
-        matrix.compose(position, facing, scale.set(one.length, one.length, one.length));
-        mesh.setMatrixAt(shown++, matrix);
+        ahead.sub(place);
+        const alongTheFloor = lengthOfSides(ahead.x, ahead.z);
+        const yaw = yawAlong(ahead.x, ahead.z) + 0.05 * Math.sin(time * (7 + phase) + phase);
+        const pitch = Math.atan2(ahead.y, Math.max(alongTheFloor, 1e-4)) * 0.8;
+        partRoundTheEye(eye, place, config.partsRound);
+        place.y = Math.min(highest, place.y);
+        inSight.put(place, yaw, pitch, one.length);
       }
-      mesh.count = shown;
-      mesh.instanceMatrix.needsUpdate = true;
+      inSight.end();
     },
   };
 }

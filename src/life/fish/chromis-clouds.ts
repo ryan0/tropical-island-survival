@@ -1,22 +1,23 @@
 import {
   DynamicDrawUsage,
   Euler,
-  InstancedMesh,
-  Matrix4,
   Quaternion,
   Vector3,
+  type InstancedMesh,
   type Scene,
 } from 'three';
 import { FULL_TURN, lengthOfSides, smoothstep } from '../../core/maths';
 import { within, type Random } from '../../core/random';
 import { staysUnderTheSea } from '../../sea/under-water-picture';
-import type { CoralHead } from '../../world/reef/coral-heads';
+import { addInstances, createInstancePlacer } from '../../world/instances';
 import type { GroundHeight } from '../../world/landmarks';
+import type { CoralHead } from '../../world/reef/coral-heads';
 import { seaPlantsConfig } from '../../world/sea-plants/sea-plants-config';
+import { partRoundTheEye, type Eye } from '../part-round-the-eye';
+import { yawAlong } from '../yaw-along';
 import { CHROMIS } from './chromis';
-import { createFishModel } from './fish-model';
 import { fishConfig } from './fish-config';
-import { partRoundTheEye } from '../part-round-the-eye';
+import { createFishModel } from './fish-model';
 
 // Blue-green chromis, the small fish that hang in a cloud over every great coral of a lagoon and pick what the
 // water brings them: each about its own place, all heading into the current and rocked by one swell, and those
@@ -34,8 +35,6 @@ export interface ChromisClouds {
   /** `time` is the clock the waves run by. */
   update(time: number, eye: Eye, isEyeAboveSea: boolean): void;
 }
-
-type Eye = Readonly<{ x: number; y: number; z: number }>;
 
 interface OneChromis {
   /** Its own place, from the coral's middle, as shares of the coral's width and height. */
@@ -119,19 +118,15 @@ export function createChromisClouds(dependencies: ChromisCloudsDependencies): Ch
 
   const model = createFishModel(CHROMIS);
   const [near, far] = [model.shape, model.shapeFromAbove].map((shape) => {
-    const mesh = new InstancedMesh(shape, model.material, config.mostShown);
+    const mesh = addInstances(scene, shape, model.material, config.mostShown);
     mesh.name = 'chromis';
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-    // (only the first `count` places are drawn, and those are wherever the fish are)
-    mesh.frustumCulled = false;
     staysUnderTheSea(mesh);
-    scene.add(mesh);
     return mesh;
   });
 
-  const matrix = new Matrix4();
+  const placeInstance = createInstancePlacer();
   const facing = new Quaternion();
-  const scale = new Vector3();
   const place = new Vector3();
   const ahead = new Vector3();
   const heading = new Euler(0, 0, 0, 'YZX');
@@ -194,10 +189,9 @@ export function createChromisClouds(dependencies: ChromisCloudsDependencies): Ch
           const throughX = (config.turnsTo * (ahead.x - place.x)) / SECONDS_AHEAD - currentX;
           const throughZ = (config.turnsTo * (ahead.z - place.z)) / SECONDS_AHEAD - currentZ;
           const rises = (ahead.y - place.y) / SECONDS_AHEAD;
-          // (A turn about the upright axis carries the nose, +x, to (cos, 0, -sin).)
           heading.set(
             0,
-            Math.atan2(-throughZ, throughX) + 0.12 * Math.sin(one.phase * 5),
+            yawAlong(throughX, throughZ) + 0.12 * Math.sin(one.phase * 5),
             0.6 * Math.atan2(rises, lengthOfSides(throughX, throughZ) + 0.05),
           );
           facing.setFromEuler(heading);
@@ -205,11 +199,20 @@ export function createChromisClouds(dependencies: ChromisCloudsDependencies): Ch
           // They part round the eye, however straight it swims at them.
           partRoundTheEye(eye, place, config.partsRound);
           place.y = Math.min(highest - 0.5 * one.length, place.y);
-          matrix.compose(place, facing, scale.setScalar(one.length));
           const fromEye = lengthOfSides(place.x - eye.x, place.y - eye.y, place.z - eye.z);
-          if (fromEye < config.finelyWithin && nearShown < config.mostShown)
-            near.setMatrixAt(nearShown++, matrix);
-          else if (farShown < config.mostShown) far.setMatrixAt(farShown++, matrix);
+          const isNear = fromEye < config.finelyWithin && nearShown < config.mostShown;
+          if (!isNear && farShown === config.mostShown) continue;
+          placeInstance(
+            isNear ? near : far,
+            isNear ? nearShown++ : farShown++,
+            place.x,
+            place.y,
+            place.z,
+            facing,
+            one.length,
+            one.length,
+            one.length,
+          );
         }
       }
       show(near, nearShown);

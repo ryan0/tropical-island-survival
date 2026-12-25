@@ -1,23 +1,12 @@
-import { Euler, Quaternion, type Scene } from 'three';
 import { within, type Random, type Range } from '../../core/random';
-import { staysUnderTheSea } from '../../sea/under-water-picture';
-import { addInstances, createInstancePlacer } from '../../world/instances';
 import type { GroundHeight, Landmarks, Point } from '../../world/landmarks';
-import {
-  ANY_DIRECTION,
-  findPlace,
-  mustFindPlace,
-  squareAround,
-  type Place,
-} from '../../world/placing';
-import { GOATFISH } from './goatfish';
-import { createFishModel } from './fish-model';
+import { ANY_DIRECTION, mustFindPlace, squareAround, type Place } from '../../world/placing';
 import { fishConfig } from './fish-config';
-import { partRoundTheEye } from '../part-round-the-eye';
-import { clamp, lengthOfSides } from '../../core/maths';
 
-export interface GoatfishDependencies {
-  scene: Scene;
+// Where the goatfish are: schools that mill about one spot of the lagoon's sand, the first of them by the pier, and
+// small parties that travel wide loops.
+
+export interface GoatfishSchoolsDependencies {
   random: Random;
   groundHeight: GroundHeight;
   /** The middle of the home islet. */
@@ -25,18 +14,8 @@ export interface GoatfishDependencies {
   pier: Landmarks['pier'];
 }
 
-export interface Goatfish {
-  /** Only the fish within `seenWithin` of the viewer are drawn. */
-  update(
-    time: number,
-    viewer: Point & { y: number },
-    seenWithin: number,
-    isEyeAboveSea: boolean,
-  ): void;
-}
-
 /** A school's middle travels a loop round a spot; its fish circle the middle. */
-interface School {
+export interface School {
   x: number;
   z: number;
   reachX: number;
@@ -49,7 +28,7 @@ interface School {
   deepestGround: number;
 }
 
-interface OneFish {
+export interface Goatfish {
   school: School;
   phase: number;
   /** How far from the middle of the school it circles. */
@@ -62,28 +41,21 @@ interface OneFish {
 }
 
 const config = fishConfig.goatfish;
-// A fish is drawn pointing at where it will be this much later.
-const SECONDS_AHEAD = 0.2;
-// How much of its distance from the school's spot a fish keeps when it has strayed out of its
-// depth, and the ground it is then taken to swim over if even that is too shallow.
-const KEPT_WHEN_OUT_OF_DEPTH = 0.25;
-const GROUND_IF_STILL_TOO_SHALLOW = -0.9;
+const { homeSchools, roamingParties, byThePier } = config;
 
 function isBetween(height: number, [lowest, highest]: Range): boolean {
   return height > lowest && height < highest;
 }
 
-export function createGoatfish(dependencies: GoatfishDependencies): Goatfish {
-  const { scene, random, groundHeight, home, pier } = dependencies;
-  const { homeSchools, roamingParties, byThePier } = config;
-  const fishCount =
-    homeSchools.count * homeSchools.fishInEach + roamingParties.count * roamingParties.fishInEach;
-  const { shape, shapeFromAbove, material, swimming } = createFishModel(GOATFISH);
-  const mesh = addInstances(scene, shape, material, fishCount);
-  mesh.name = 'goatfish';
-  staysUnderTheSea(mesh);
-
-  const placeByThePier = findPlace(
+/** Every goatfish there is, each in its school. */
+export function createGoatfishSchools({
+  random,
+  groundHeight,
+  home,
+  pier,
+}: GoatfishSchoolsDependencies): Goatfish[] {
+  const placeByThePier = mustFindPlace(
+    'the school of fish by the pier',
     random,
     groundHeight,
     {
@@ -109,13 +81,10 @@ export function createGoatfish(dependencies: GoatfishDependencies): Goatfish {
   }
 
   function homeSchool(index: number): School {
-    let place = placeByThePier;
-    if (index > 0) place = placeToSettle(homeSchools.reachFromHome);
-    if (place === null) throw new Error('nowhere found by the pier for a school of fish');
-
+    const { x, z } = index === 0 ? placeByThePier : placeToSettle(homeSchools.reachFromHome);
     return {
-      x: place.x,
-      z: place.z,
+      x,
+      z,
       reachX: homeSchools.wander,
       reachZ: homeSchools.wander,
       paceX: homeSchools.wanderPaceX,
@@ -168,7 +137,7 @@ export function createGoatfish(dependencies: GoatfishDependencies): Goatfish {
     return party;
   }
 
-  const fish: OneFish[] = [];
+  const fish: Goatfish[] = [];
   const schoolCount = homeSchools.count + roamingParties.count;
   for (let index = 0; index < schoolCount; index++) {
     const roams = index >= homeSchools.count;
@@ -184,73 +153,5 @@ export function createGoatfish(dependencies: GoatfishDependencies): Goatfish {
       fish.push({ school, phase, circle, pace, paceVariation, length });
     }
   }
-  const placeInstance = createInstancePlacer();
-  const heading = new Euler();
-  const facing = new Quaternion();
-  const spot = { x: 0, z: 0 };
-  const place = { x: 0, y: 0, z: 0 };
-
-  function findSpot(one: OneFish, time: number): void {
-    const { school } = one;
-    const angle = one.pace * time * one.paceVariation + one.phase;
-    const middleX = school.x + school.reachX * Math.sin(school.paceX * time + school.phaseX);
-    const middleZ = school.z + school.reachZ * Math.cos(school.paceZ * time + school.phaseZ);
-    spot.x = middleX + one.circle * Math.cos(angle) + 0.8 * Math.sin(2.3 * angle + one.phase);
-    spot.z = middleZ + one.circle * Math.sin(angle * 0.8 + one.phase);
-  }
-
-  return {
-    update(time, viewer, seenWithin, isEyeAboveSea) {
-      swimming.value = time;
-      mesh.geometry = isEyeAboveSea ? shapeFromAbove : shape;
-      const drawnWithin = Math.min(config.shownWithin, seenWithin);
-      let shown = 0;
-      for (const one of fish) {
-        const { school } = one;
-        findSpot(one, time);
-        let x = spot.x;
-        let z = spot.z;
-        if (lengthOfSides(x - viewer.x, z - viewer.z) > drawnWithin) continue;
-        findSpot(one, time + SECONDS_AHEAD);
-        let aheadX = spot.x;
-        let aheadZ = spot.z;
-
-        let ground = groundHeight(x, z);
-        if (ground > config.shallowestGround || ground < school.deepestGround) {
-          x = school.x + (x - school.x) * KEPT_WHEN_OUT_OF_DEPTH;
-          z = school.z + (z - school.z) * KEPT_WHEN_OUT_OF_DEPTH;
-          aheadX = school.x + (aheadX - school.x) * KEPT_WHEN_OUT_OF_DEPTH;
-          aheadZ = school.z + (aheadZ - school.z) * KEPT_WHEN_OUT_OF_DEPTH;
-          ground = groundHeight(x, z);
-          if (ground > config.shallowestGround) ground = GROUND_IF_STILL_TOO_SHALLOW;
-        }
-
-        const lowest = ground + config.clearOfGround;
-        const room = Math.max(0, config.belowSurface - lowest);
-        const y = lowest + room * (0.5 + 0.4 * Math.sin(time * 0.7 + one.phase * 3));
-        const wiggle = 0.05 * Math.sin(time * 9 + one.phase);
-        heading.set(0, Math.atan2(-(aheadZ - z), aheadX - x) + wiggle, 0);
-        facing.setFromEuler(heading);
-        place.x = x;
-        place.y = y;
-        place.z = z;
-        partRoundTheEye(viewer, place, config.partsRound);
-        place.y = clamp(place.y, lowest, Math.max(lowest, config.belowSurface));
-        placeInstance(
-          mesh,
-          shown,
-          place.x,
-          place.y,
-          place.z,
-          facing,
-          one.length,
-          one.length,
-          one.length,
-        );
-        shown++;
-      }
-      mesh.count = shown;
-      mesh.instanceMatrix.needsUpdate = true;
-    },
-  };
+  return fish;
 }

@@ -11,10 +11,11 @@ import { createChromisClouds } from './fish/chromis-clouds';
 import { createCrabs } from './crabs/crabs';
 import { createDolphins } from './dolphins';
 import { createFireflies } from './fireflies';
-import { createGoatfish } from './fish/goatfish-schools';
+import { createSwimmingGoatfish } from './fish/goatfish-swimming';
 import { lifeConfig } from './life-config';
 import { createButterflyfish } from './fish/butterflyfish-round-corals';
 import { fishConfig } from './fish/fish-config';
+import type { Eye } from './part-round-the-eye';
 import { createSeaBirds } from './sea-birds/sea-birds';
 import { createTurtle } from './turtle/turtle';
 
@@ -53,8 +54,7 @@ export interface LifeFrame {
   night: number;
   /** Height of the sea's surface where the turtle and the dolphins break it. */
   waterLevel: number;
-  /** The eye. */
-  player: Point & { y: number };
+  player: Eye;
 }
 
 export interface Life {
@@ -77,7 +77,7 @@ export function createLife(dependencies: LifeDependencies): Life {
     palmHearts: dependencies.palmHearts,
     uniforms,
   });
-  const goatfish = createGoatfish({
+  const goatfish = createSwimmingGoatfish({
     scene,
     random: randomStream('fish'),
     groundHeight,
