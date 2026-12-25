@@ -43,9 +43,10 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`src/shaders/shared/water-veil.glsl`). That picture's dots are large, a stride of the floor from a beach: whatever is
   finer than a dot goes by degrees, or it crawls (`docs/DECISIONS.md`, 110). A thing's own shader
   draws only the light that reaches it (`src/shaders/shared/light-under-sea.glsl`).
-- The ground is drawn in tiles, and its colouring reads pictures made at start-up wherever it once worked a
-  formula out for every dot: its noise and random numbers, the shore, the reef's cover, the turf's patterns
-  (`src/world/terrain-declarations.glsl`). The islet's ground is coral sand from shore to shore; stones, the
+- The ground is drawn in tiles, and coloured by one long shader: `src/world/terrain-colour.glsl` is the order it goes
+  in, and each part, with its numbers, is a file of `src/world/ground-colour/`. It reads pictures made at start-up
+  wherever it once worked a formula out for every dot: its noise and random numbers, the shore, the reef's cover, the
+  turf's patterns (`src/world/terrain-declarations.glsl`). The islet's ground is coral sand from shore to shore; stones, the
   trees' litter and creepers are pictures of the real things laid over it (`src/world/ground-tiles/`), by the
   land's broad patterns and a map of what stands over each spot (`src/world/tree-cover-map.ts`). The sea's
   floor is sand, rubble and rock by how much of each belongs in a place; the rock is a picture of reef

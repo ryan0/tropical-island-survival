@@ -8,7 +8,7 @@ import type { IsInRock } from '../rocks/rocks';
 import { createGrassBeds } from '../sea-plants/grass-beds';
 import { addSeaPlants } from '../sea-plants/sea-plants';
 import { seaPlantsConfig } from '../sea-plants/sea-plants-config';
-import type { ReefRockTile } from '../terrain';
+import type { ReefRockTile } from '../terrain-materials';
 import { worldConfig } from '../world-config';
 import { createCoralsFromAfar } from './coral-from-afar';
 import type { CoralHead } from './coral-heads';

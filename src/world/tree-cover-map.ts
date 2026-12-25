@@ -4,10 +4,13 @@ import { worldConfig } from './world-config';
 
 // A map of what stands over the ground, for the ground's colouring: under a palm's crown lie its
 // dead fronds and husks, under a tree its leaves, and creepers run out over the sand from the foot
-// of a shrub. Without it the litter lay where a pattern of noise put it, which was nowhere in
-// particular. It is drawn once, from where the palms and the plants were put.
+// of a shrub. (Without it the litter lay where a pattern of noise put it, which was nowhere in
+// particular.) It is drawn once, from where the palms, the plants and the rocks were put.
 
 const { span, size } = worldConfig.treeCoverMap;
+
+/** A place on the ground: x and z. */
+type Place = readonly [x: number, z: number];
 
 /** What kind of plant a crown is: each drops its litter differently. */
 export type CrownKind = 'palm' | 'tree' | 'shrub';
@@ -23,17 +26,19 @@ export interface Crown {
   foot?: { x: number; z: number; radius: number };
 }
 
-/**
- * How a trunk marks the ground at its foot: what the tree drops lies thickest against it, from so
- * far out from the bark to so far. A trunk met litter that ran flat and unchanged to its bark:
- * "the ground at base of tree... should more visually match the fact there is a tree sprouting
- * from it" (Ryan, 7 December 2026). The dark at its foot is no longer drawn here but by
- * touch-shades/, to the shape of the trunk itself: a dot of this map is two fifths of a metre.
- */
-const AT_A_TRUNKS_FOOT = {
-  litter: 1,
-  litterBetween: [0.4, 1.7],
-} as const;
+/** A thing lying on the ground, from end to end, and half its thickness (m): the rocks are told so. */
+export interface LyingThing {
+  from: Place;
+  to: Place;
+  halfThick: number;
+}
+
+/** Where a tussock of grass stands, and how far its blades reach from its middle (m). */
+export interface TussockStands {
+  x: number;
+  z: number;
+  reach: number;
+}
 
 /**
  * How each kind marks the ground, by how many of its reaches out a spot lies. Litter is all there
@@ -56,159 +61,162 @@ const marks: Record<
   // its foot.
   shrub: { litter: [0.6, 1.35], plantsAtFoot: [1.0, 2.4], litterMost: 0.7, isALowRoof: true },
 };
+/** Dots are drawn for a crown this many reaches out, beyond the reach of any mark. */
+const CROWN_DRAWN_WITHIN = 2.5;
+/** The shade of one crown is whole within the first of these reaches out and gone by the second. */
+const CROWNS_SHADE: readonly [number, number] = [0.7, 1.1];
+/** How deep the shade is (blue) is full where this many crowns stand over a spot. */
+const CROWNS_FOR_DEEP_SHADE = 3;
 /** The ground is darkest under a low roof within the first of these reaches out, and as open ground by the second. */
 const UNDER_A_LOW_ROOF: readonly [number, number] = [0.45, 1.15];
 /**
  * A bush of this reach (m) and more is a roof the sky does not come through; a smaller one shades
  * the ground by its share of it. (With the hedge's dark, each seedling on the open beach stood in
- * a soft black spot, seen from above as if sprayed there.)
+ * a soft black spot, as if sprayed there.)
  */
 const A_WHOLE_ROOF_REACHES = 1.4;
 
-/** Dots are drawn for a crown this many reaches out, beyond the reach of any mark. */
-const DRAWN_WITHIN = 2.5;
-/** Blue, how deep the shade is, is full where this many crowns stand over a spot. */
-const CROWNS_FOR_DEEP_SHADE = 3;
+/**
+ * What a tree drops lies thickest against its trunk: all there so far out from the bark, and gone
+ * by so far (m). (A trunk whose litter ran flat and unchanged to its bark did not sprout from the
+ * ground. The dark at its foot is touch-shades/', to the shape of the trunk itself: this map's
+ * dots are two fifths of a metre.)
+ */
+const LITTER_AT_A_TRUNKS_FOOT: readonly [number, number] = [0.4, 1.7];
 
-/** Where a distance from the atoll's centre falls on the map, in dots from its edge. */
-function dotsAcross(fromCentre: number): number {
-  return (fromCentre / span) * size + size / 2;
+/**
+ * A rock's own shade beside and under it, so dark at the rock (as a share of a shrub's low roof's)
+ * and gone so far out from it (m). That is as narrow as the map can draw: soft and wide, and right
+ * only for what is large. Whatever is smaller has its shade from touch-shades/.
+ */
+const BESIDE_A_ROCK = { shade: 1, goneBy: 0.55 } as const;
+
+/**
+ * A tussock's own shade under its heart, so dark (as a share of a shrub's low roof's) and gone by
+ * so many of its reaches out. (The grass casts no shadow, and stood on the sand as if laid there.)
+ */
+const UNDER_A_TUSSOCK = { shade: 0.62, goneBy: 0.95 } as const;
+
+/** Where the map keeps each thing it says of a spot: a dot's red, green, blue and alpha. */
+const LITTER = 0;
+const NEAR_A_SHRUBS_FOOT = 1;
+const DEEP_SHADE = 2;
+const UNDER_A_ROOF = 3;
+
+/**
+ * The map, `span` metres square about the atoll's centre. Red: how much litter lies here, under
+ * a crown. Green: how near the foot of a shrub this is, where creepers gather. Blue: how deep the
+ * shade is, by how many crowns stand over the spot. Alpha: how far under a shrub's low roof it
+ * is, or in the shade round a rock or under a tussock. Smoothly filtered and without mipmaps, so
+ * that it may be read inside a branch (docs/DEVICE_NOTES.md).
+ */
+export function createTreeCoverMap(
+  crowns: readonly Crown[],
+  rocks: readonly LyingThing[],
+  tussocks: readonly TussockStands[],
+): DataTexture {
+  const pixels = new Uint8Array(size * size * 4);
+  for (const crown of crowns) {
+    drawCrown(pixels, crown);
+    if (crown.foot !== undefined) drawTrunksFoot(pixels, crown.foot);
+  }
+  for (const rock of rocks) drawRock(pixels, rock);
+  for (const tussock of tussocks) drawTussock(pixels, tussock);
+  const map = new DataTexture(pixels, size, size, RGBAFormat);
+  map.magFilter = LinearFilter;
+  map.minFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
 }
 
 function drawCrown(pixels: Uint8Array, crown: Crown): void {
-  const mark = marks[crown.kind];
-  const middleColumn = dotsAcross(crown.x);
-  const middleRow = dotsAcross(crown.z);
-  const reach = ((crown.reach * DRAWN_WITHIN) / span) * size;
-  const firstRow = Math.max(0, Math.floor(middleRow - reach));
-  const lastRow = Math.min(size - 1, Math.ceil(middleRow + reach));
-  const firstColumn = Math.max(0, Math.floor(middleColumn - reach));
-  const lastColumn = Math.min(size - 1, Math.ceil(middleColumn + reach));
-
-  for (let row = firstRow; row <= lastRow; row++) {
-    for (let column = firstColumn; column <= lastColumn; column++) {
-      const metresAcross = ((column + 0.5 - middleColumn) / size) * span;
-      const metresDown = ((row + 0.5 - middleRow) / size) * span;
-      const reachesOut = lengthOfSides(metresAcross, metresDown) / crown.reach;
-      const red = (row * size + column) * 4;
-      const litter = mark.litterMost * (1 - smoothstep(mark.litter[0], mark.litter[1], reachesOut));
-      pixels[red] = Math.max(pixels[red], Math.round(255 * litter));
-      if (mark.plantsAtFoot !== null) {
-        const atFoot = 1 - smoothstep(mark.plantsAtFoot[0], mark.plantsAtFoot[1], reachesOut);
-        pixels[red + 1] = Math.max(pixels[red + 1], Math.round(255 * atFoot));
-      }
-      if (mark.isALowRoof) {
-        const under =
-          Math.min(1, crown.reach / A_WHOLE_ROOF_REACHES) *
-          (1 - smoothstep(UNDER_A_LOW_ROOF[0], UNDER_A_LOW_ROOF[1], reachesOut));
-        pixels[red + 3] = Math.max(pixels[red + 3], Math.round(255 * under));
-      }
-      const shade = 1 - smoothstep(0.7, 1.1, reachesOut);
-      pixels[red + 2] = Math.min(
-        255,
-        pixels[red + 2] + Math.round((255 * shade) / CROWNS_FOR_DEEP_SHADE),
-      );
+  const { litter, litterMost, plantsAtFoot, isALowRoof } = marks[crown.kind];
+  const roof = Math.min(1, crown.reach / A_WHOLE_ROOF_REACHES);
+  const middle: Place = [crown.x, crown.z];
+  forDotsNear(middle, middle, crown.reach * CROWN_DRAWN_WITHIN, (dot, x, z) => {
+    const reachesOut = lengthOfSides(x - crown.x, z - crown.z) / crown.reach;
+    raiseTo(pixels, dot + LITTER, litterMost * fallingFrom(litter, reachesOut));
+    if (plantsAtFoot !== null) {
+      raiseTo(pixels, dot + NEAR_A_SHRUBS_FOOT, fallingFrom(plantsAtFoot, reachesOut));
     }
-  }
+    if (isALowRoof) {
+      raiseTo(pixels, dot + UNDER_A_ROOF, roof * fallingFrom(UNDER_A_LOW_ROOF, reachesOut));
+    }
+    const shade = fallingFrom(CROWNS_SHADE, reachesOut);
+    pixels[dot + DEEP_SHADE] = Math.min(
+      255,
+      pixels[dot + DEEP_SHADE] + Math.round((255 * shade) / CROWNS_FOR_DEEP_SHADE),
+    );
+  });
 }
 
-/** A thing lying on the ground, from end to end, and half its thickness (m): the rocks are told so. */
-export interface LyingThing {
-  from: readonly [x: number, z: number];
-  to: readonly [x: number, z: number];
-  halfThick: number;
+function drawTrunksFoot(pixels: Uint8Array, foot: NonNullable<Crown['foot']>): void {
+  const middle: Place = [foot.x, foot.z];
+  forDotsNear(middle, middle, foot.radius + LITTER_AT_A_TRUNKS_FOOT[1], (dot, x, z) => {
+    const fromBark = lengthOfSides(x - foot.x, z - foot.z) - foot.radius;
+    raiseTo(pixels, dot + LITTER, fallingFrom(LITTER_AT_A_TRUNKS_FOOT, fromBark));
+  });
+}
+
+function drawRock(pixels: Uint8Array, { from, to, halfThick }: LyingThing): void {
+  const { shade, goneBy } = BESIDE_A_ROCK;
+  const reach = halfThick + goneBy;
+  const shaded = [halfThick, reach] as const;
+  const alongX = to[0] - from[0];
+  const alongZ = to[1] - from[1];
+  const lengthSquared = alongX * alongX + alongZ * alongZ || 1;
+  forDotsNear(from, to, reach, (dot, x, z) => {
+    // (how far the dot is from the nearest point of the rock's length)
+    const along = Math.min(
+      1,
+      Math.max(0, ((x - from[0]) * alongX + (z - from[1]) * alongZ) / lengthSquared),
+    );
+    const out = lengthOfSides(x - from[0] - alongX * along, z - from[1] - alongZ * along);
+    raiseTo(pixels, dot + UNDER_A_ROOF, shade * fallingFrom(shaded, out));
+  });
+}
+
+function drawTussock(pixels: Uint8Array, tussock: TussockStands): void {
+  const middle: Place = [tussock.x, tussock.z];
+  const reach = tussock.reach * UNDER_A_TUSSOCK.goneBy;
+  const shaded = [0, reach] as const;
+  forDotsNear(middle, middle, reach, (dot, x, z) => {
+    const out = lengthOfSides(x - tussock.x, z - tussock.z);
+    raiseTo(pixels, dot + UNDER_A_ROOF, UNDER_A_TUSSOCK.shade * fallingFrom(shaded, out));
+  });
 }
 
 /**
- * How lying wood marks the ground: the sand is in the wood's own shade beside and under it, so
- * dark at the wood (as a share of a shrub's low roof's) and gone so far out from it (m). Every
- * judge of the driftwood said the same of it, in five rounds: it "lies on the ground instead of
- * in it... little or no dark line where wood meets sand" (8 December 2026).
+ * Calls `mark` for every dot of the map in the rectangle between two places and so many metres round
+ * it, with where the dot's four bytes begin and where on the ground its middle lies.
  */
-// (wide for a thing a hand thick: the map's dots are two fifths of a metre, and a shade gone
-// in that distance was not to be seen at all. Gone by four fifths of a metre it was taken in
-// five blind pairs of five, and was still "soft, wide and on both sides of the wood, where the
-// photographs have it crisp, narrow and on one side... a painted grey pool on open sand":
-// so darker at the wood and gone sooner, which is as narrow as the map can draw. That is why
-// wood now has its shade from touch-shades/, and this is left to the rocks, which are large.)
-const BESIDE_LYING_WOOD = { shade: 1, goneBy: 0.55 } as const;
-
-function drawLyingThing(pixels: Uint8Array, { from, to, halfThick }: LyingThing): void {
-  const { shade, goneBy } = BESIDE_LYING_WOOD;
-  const reach = halfThick + goneBy;
+function forDotsNear(
+  from: Place,
+  to: Place,
+  reach: number,
+  mark: (dot: number, x: number, z: number) => void,
+): void {
+  const dotsAcross = (fromCentre: number) => (fromCentre / span + 0.5) * size;
   const firstColumn = Math.max(0, Math.floor(dotsAcross(Math.min(from[0], to[0]) - reach)));
   const lastColumn = Math.min(size - 1, Math.ceil(dotsAcross(Math.max(from[0], to[0]) + reach)));
   const firstRow = Math.max(0, Math.floor(dotsAcross(Math.min(from[1], to[1]) - reach)));
   const lastRow = Math.min(size - 1, Math.ceil(dotsAcross(Math.max(from[1], to[1]) + reach)));
-  const alongX = to[0] - from[0];
-  const alongZ = to[1] - from[1];
-  const lengthSquared = alongX * alongX + alongZ * alongZ || 1;
   for (let row = firstRow; row <= lastRow; row++) {
+    const z = ((row + 0.5) / size - 0.5) * span;
     for (let column = firstColumn; column <= lastColumn; column++) {
-      const x = ((column + 0.5) / size - 0.5) * span;
-      const z = ((row + 0.5) / size - 0.5) * span;
-      // (how far the dot is from the nearest point of the wood's length)
-      const along = Math.min(
-        1,
-        Math.max(0, ((x - from[0]) * alongX + (z - from[1]) * alongZ) / lengthSquared),
-      );
-      const fromWood = lengthOfSides(x - from[0] - alongX * along, z - from[1] - alongZ * along);
-      const shaded = shade * (1 - smoothstep(halfThick, reach, fromWood));
-      const alpha = (row * size + column) * 4 + 3;
-      pixels[alpha] = Math.max(pixels[alpha], Math.round(255 * shaded));
+      mark((row * size + column) * 4, ((column + 0.5) / size - 0.5) * span, z);
     }
   }
 }
 
-/** Where a tussock of grass stands, and how far its blades reach from its middle (m). */
-export interface TussockStands {
-  x: number;
-  z: number;
-  reach: number;
+/** 1 up to the first of two distances, 0 from the second. */
+function fallingFrom(between: readonly [number, number], distance: number): number {
+  return 1 - smoothstep(between[0], between[1], distance);
 }
 
-/**
- * How a tussock marks the ground: in its own shade under its heart, so dark (as a share of a
- * shrub's low roof's), and as open sand by so many of its reaches out. The grass casts no
- * shadow, and stood on the sand as if laid there.
- */
-const UNDER_A_TUSSOCK = { shade: 0.62, goneBy: 0.95 } as const;
-
-function drawTussock(pixels: Uint8Array, { x, z, reach }: TussockStands): void {
-  const middleColumn = dotsAcross(x);
-  const middleRow = dotsAcross(z);
-  const goneBy = reach * UNDER_A_TUSSOCK.goneBy;
-  const dots = Math.ceil((goneBy / span) * size) + 1;
-  for (let row = Math.floor(middleRow) - dots; row <= middleRow + dots; row++) {
-    for (let column = Math.floor(middleColumn) - dots; column <= middleColumn + dots; column++) {
-      if (row < 0 || row >= size || column < 0 || column >= size) continue;
-      const out = (lengthOfSides(column + 0.5 - middleColumn, row + 0.5 - middleRow) / size) * span;
-      const shaded = UNDER_A_TUSSOCK.shade * (1 - smoothstep(0, goneBy, out));
-      const alpha = (row * size + column) * 4 + 3;
-      pixels[alpha] = Math.max(pixels[alpha], Math.round(255 * shaded));
-    }
-  }
-}
-
-function drawFoot(pixels: Uint8Array, { x, z, radius }: NonNullable<Crown['foot']>): void {
-  const { litter, litterBetween } = AT_A_TRUNKS_FOOT;
-  const middleColumn = dotsAcross(x);
-  const middleRow = dotsAcross(z);
-  const reach = ((radius + litterBetween[1]) / span) * size + 1;
-  const firstRow = Math.max(0, Math.floor(middleRow - reach));
-  const lastRow = Math.min(size - 1, Math.ceil(middleRow + reach));
-  const firstColumn = Math.max(0, Math.floor(middleColumn - reach));
-  const lastColumn = Math.min(size - 1, Math.ceil(middleColumn + reach));
-  for (let row = firstRow; row <= lastRow; row++) {
-    for (let column = firstColumn; column <= lastColumn; column++) {
-      const metresAcross = ((column + 0.5 - middleColumn) / size) * span;
-      const metresDown = ((row + 0.5 - middleRow) / size) * span;
-      const fromBark = lengthOfSides(metresAcross, metresDown) - radius;
-      const red = (row * size + column) * 4;
-      const lies = litter * (1 - smoothstep(litterBetween[0], litterBetween[1], fromBark));
-      pixels[red] = Math.max(pixels[red], Math.round(255 * lies));
-    }
-  }
+/** Marks are laid over one another: a spot keeps the strongest. */
+function raiseTo(pixels: Uint8Array, byte: number, share: number): void {
+  pixels[byte] = Math.max(pixels[byte], Math.round(255 * share));
 }
 
 /** The side of a square of the grid `crownsOver` keeps, in metres. */
@@ -242,31 +250,4 @@ export function crownsOver(crowns: readonly Crown[]): (x: number, z: number) => 
     if (row < 0 || row >= squares || column < 0 || column >= squares) return false;
     return isUnder[row * squares + column] === 1;
   };
-}
-
-/**
- * The map, `span` metres square about the atoll's centre. Red: how much litter lies here, under
- * a crown. Green: how near the foot of a shrub this is, where creepers gather. Blue: how deep the
- * shade is, by how many crowns stand over the spot. Alpha: how far under a shrub's low roof it
- * is, or in the shade round a rock or under a tussock. Smoothly filtered and without
- * mipmaps, so
- * that it may be read inside a branch (docs/DEVICE_NOTES.md).
- */
-export function createTreeCoverMap(
-  crowns: readonly Crown[],
-  lyingWood: readonly LyingThing[] = [],
-  tussocks: readonly TussockStands[] = [],
-): DataTexture {
-  const pixels = new Uint8Array(size * size * 4);
-  for (const crown of crowns) {
-    drawCrown(pixels, crown);
-    if (crown.foot !== undefined) drawFoot(pixels, crown.foot);
-  }
-  for (const wood of lyingWood) drawLyingThing(pixels, wood);
-  for (const tussock of tussocks) drawTussock(pixels, tussock);
-  const map = new DataTexture(pixels, size, size, RGBAFormat);
-  map.magFilter = LinearFilter;
-  map.minFilter = LinearFilter;
-  map.needsUpdate = true;
-  return map;
 }

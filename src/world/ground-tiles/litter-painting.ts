@@ -1,21 +1,16 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RepeatWrapping,
-  RGBAFormat,
-} from 'three';
+import type { Rgb } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { addSmoothNoise } from '../sea-bed/floor-painting';
 import type { GroundTile } from './ground-tile';
-import type { LitterPiece } from './litter-pieces';
-import { createLitterPicture, paintBlade, type LitterPicture, type Rgb } from './litter-raster';
+import { createLitterPicture, paintBlade, type LitterPicture } from './litter-raster';
 import { litterTileConfig } from './litter-tile-config';
+import type { LitterPiece } from './lying-pieces';
+import { repeatingPicture } from './repeating-picture';
 import { alphaOf, alphasByGround, laidAs } from './thing-ranks';
 
 const { size: SIZE } = litterTileConfig;
-// The average colour and the spread of ranks are taken from every so many dots: as good as from all of them, in a third of the
-// time. (Odd, so that the dots taken are not the same columns in every row.)
+// The average colour and the spread of ranks are taken from every so many dots: as good as from all of
+// them, in a third of the time. (Odd, so that the dots taken are not the same columns in every row.)
 const DOTS_SAMPLED_EVERY = 3;
 
 /** Red, green, blue and rank for each dot. */
@@ -112,9 +107,8 @@ function layMat({ colour, laid, noise }: LitterPicture, mat: Mat, orders: number
  *
  * `mat`, where there is one, is what they lie on: a layer of crumbs too small to paint one by one.
  *
- * Every thing is painted straight into the dots rather than on a canvas: a canvas keeps its colour
- * multiplied by alpha, losing it where alpha is low, and thousands of canvas calls cost too much
- * at start-up.
+ * Every thing is painted straight into the dots rather than on a canvas, thousands of whose calls
+ * cost too much at start-up.
  */
 export function paintLitter(
   pieces: readonly LitterPiece[],
@@ -129,13 +123,5 @@ export function paintLitter(
     for (const blade of piece.blades) paintBlade(picture, blade, piece.look, ofMat + index + 1);
   });
   const { data, average } = finishPicture(picture);
-
-  const texture = new DataTexture(data, SIZE, SIZE, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return { texture, span, averageColour: average };
+  return { texture: repeatingPicture(data, SIZE), span, averageColour: average };
 }

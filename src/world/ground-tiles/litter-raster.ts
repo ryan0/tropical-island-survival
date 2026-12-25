@@ -1,8 +1,7 @@
 import { litterTileConfig } from './litter-tile-config';
-import { lengthOfSides } from '../../core/maths';
+import { lengthOfSides, type Rgb } from '../../core/maths';
 import { evenRanks, laidAs, RANK_FALLS_OUTSIDE, rankDot, shareOfRank } from './thing-ranks';
-
-export type Rgb = readonly [red: number, green: number, blue: number];
+import { findColumns, rowsOf, type TurnedBox } from './turned-box';
 
 const { size: SIZE, contactShadow, edgeShade } = litterTileConfig;
 const WRAP = SIZE - 1;
@@ -121,6 +120,22 @@ export const PLAIN_LOOK: Look = {
   grain: 0,
 };
 
+/** The part of a blade between two of its points, in the picture's dots. */
+interface Stretch {
+  x: number;
+  y: number;
+  length: number;
+  /** How wide it is to each side where it begins, and how much wider where it ends. */
+  left: number;
+  leftChange: number;
+  right: number;
+  rightChange: number;
+  /** Where it may mark the picture, about where it begins. */
+  box: TurnedBox;
+  isFirst: boolean;
+  isLast: boolean;
+}
+
 /** How far a blade turns where one stretch meets the next, in radians. */
 function turnAt(blade: Blade, point: number): number {
   const { xs, ys } = blade;
@@ -132,6 +147,86 @@ function turnAt(blade: Blade, point: number): number {
   return Math.abs(Math.atan2(inX * outY - inY * outX, inX * outX + inY * outY));
 }
 
+/** A blade's stretches. `margin` is how far beyond its edge it marks the picture. */
+function stretchesOf(blade: Blade, margin: number): Stretch[] {
+  const { xs, ys, left, right } = blade;
+  const last = xs.length - 2;
+  const stretches: Stretch[] = [];
+  for (let i = 0; i <= last; i++) {
+    const length = lengthOfSides(xs[i + 1] - xs[i], ys[i + 1] - ys[i]);
+    if (length === 0) continue;
+    const reach = Math.max(left[i], left[i + 1], right[i], right[i + 1]) + margin;
+    // Where a blade bends, two stretches leave a wedge between them on the outside of the bend, so
+    // each reaches into its neighbour by as much; the ends get a soft edge of their own.
+    const intoNeighbour = (point: number) => reach * Math.min(1, turnAt(blade, point)) + 0.3;
+    stretches.push({
+      x: xs[i],
+      y: ys[i],
+      length,
+      left: left[i],
+      leftChange: left[i + 1] - left[i],
+      right: right[i],
+      rightChange: right[i + 1] - right[i],
+      box: {
+        cos: (xs[i + 1] - xs[i]) * (1 / length),
+        sin: (ys[i + 1] - ys[i]) * (1 / length),
+        alongFrom: -(i === 0 ? RANK_FALLS_OUTSIDE : intoNeighbour(i)),
+        alongTo: length + (i === last ? RANK_FALLS_OUTSIDE : intoNeighbour(i + 1)),
+        acrossFrom: -reach,
+        acrossTo: reach,
+      },
+      isFirst: i === 0,
+      isLast: i === last,
+    });
+  }
+  return stretches;
+}
+
+/**
+ * What a thing's own colour is multiplied by at a place on it: `alongShare` of its length along it, and
+ * across it -1 its left edge to 1 its right, which is `acrossDots` from its middle.
+ */
+type ShadeAt = (alongShare: number, acrossShare: number, acrossDots: number) => number;
+
+function shadingOf(look: Look, length: number, order: number, noise: Float32Array): ShadeAt {
+  const { fold, litSide, twistAt, midribWidth, midribShade, streaks, streakRun, streakStrength } =
+    look;
+  const { veinSpacing, veinSlant, veinShade, centreBand, centreShade, rolled, rolledShade } = look;
+  const { patchFrom, patchTo, patchShade } = look;
+  const patchMiddle = (patchFrom + patchTo) / 2;
+  const perPatchHalf = 2 / Math.max(1e-6, patchTo - patchFrom);
+  const runsPerShare = length / streakRun;
+  const veinsPerShare = 1 / Math.max(1e-6, veinSpacing);
+  const streakSeed = order * 13;
+
+  return (alongShare, acrossShare, acrossDots) => {
+    const outward = acrossShare < 0 ? -acrossShare : acrossShare;
+    let shade = 1;
+    if (fold !== 0) {
+      const side = alongShare < twistAt ? litSide : -litSide;
+      shade *= acrossShare * side > 0 ? 1 + fold : 1 - fold;
+    }
+    if (outward < centreBand) shade *= 1 + (centreShade - 1) * (1 - outward / centreBand);
+    if (acrossShare < rolled - 1) shade *= rolledShade;
+    if (alongShare > patchFrom && alongShare < patchTo && outward < 1) {
+      const fromPatch = (alongShare - patchMiddle) * perPatchHalf;
+      shade *= 1 + (patchShade - 1) * (1 - fromPatch * fromPatch) * (1 - outward * outward);
+    }
+    if (streaks > 0) {
+      const streak = Math.floor((acrossShare + 1) * streaks * 0.5) + streakSeed;
+      const run = Math.floor(alongShare * runsPerShare);
+      shade *= 1 + streakStrength * noise[((run & NOISE_WRAP) << 8) + (streak & NOISE_WRAP)];
+    }
+    if (veinSpacing > 0 && outward < 0.85) {
+      const slanted = (alongShare - veinSlant * outward) * veinsPerShare;
+      const offVein = Math.abs(slanted - Math.round(slanted)) * veinSpacing * length;
+      if (offVein < 0.5 && slanted > 0.5) shade *= veinShade;
+    }
+    if (acrossDots < midribWidth) shade *= midribShade;
+    return shade;
+  };
+}
+
 /**
  * Paints a blade into the picture as the thing of the given order, one stretch between two of its
  * points at a time, over just the dots each stretch covers. A dot takes the thing's colour as far
@@ -141,97 +236,48 @@ function turnAt(blade: Blade, point: number): number {
  */
 export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, order: number): void {
   const { colour, laid, ranks, noise } = picture;
-  const { xs, ys, left, right } = blade;
   const [red, green, blue] = look.colour;
   const [skinRed, skinGreen, skinBlue] = look.skin;
-  const { fold, litSide, twistAt, midribWidth, midribShade, streaks, streakRun, streakStrength } =
-    look;
-  const { veinSpacing, veinSlant, veinShade, centreBand, centreShade, rolled, rolledShade } = look;
-  const { skinFrom, patchFrom, patchTo, patchShade, grain } = look;
-  const patchMiddle = (patchFrom + patchTo) / 2;
-  const perPatchHalf = 2 / Math.max(1e-6, patchTo - patchFrom);
-  const { shadowReach: rim, shadowDarkness } = look;
-  const margin = Math.max(rim, RANK_FALLS_OUTSIDE);
+  const { skinFrom, grain, shadowReach: rim, shadowDarkness } = look;
   const whole = laidAs(order, 1);
   const edgeTone = 1 - edgeShade.darkness;
-  const last = xs.length - 1;
-  let length = 0;
-  for (let i = 0; i < last; i++) length += lengthOfSides(xs[i + 1] - xs[i], ys[i + 1] - ys[i]);
-  if (length === 0) return;
-  const perLength = 1 / length;
-  const runsPerShare = length / streakRun;
-  const veinsPerShare = 1 / Math.max(1e-6, veinSpacing);
-  const streakSeed = order * 13;
+  const stretches = stretchesOf(blade, Math.max(rim, RANK_FALLS_OUTSIDE));
+  const bladeLength = stretches.reduce((sum, { length }) => sum + length, 0);
+  const perBladeLength = 1 / bladeLength;
+  const shadeAt = shadingOf(look, bladeLength, order, noise);
 
+  const columns = { from: 0, to: 0 };
   let alongBefore = 0;
-  for (let i = 0; i < last; i++) {
-    const x0 = xs[i];
-    const y0 = ys[i];
-    const stretch = lengthOfSides(xs[i + 1] - x0, ys[i + 1] - y0);
-    if (stretch === 0) continue;
-    const perStretch = 1 / stretch;
-    const alongX = (xs[i + 1] - x0) * perStretch;
-    const alongY = (ys[i + 1] - y0) * perStretch;
-    const left0 = left[i];
-    const leftChange = left[i + 1] - left0;
-    const right0 = right[i];
-    const rightChange = right[i + 1] - right0;
-    const reach = Math.max(left0, left[i + 1], right0, right[i + 1]) + margin;
-    const isFirst = i === 0;
-    const isLast = i === last - 1;
-    // Where a blade bends, two stretches leave a wedge between them on the outside of the bend, so
-    // each reaches into its neighbour by as much; the ends get a soft edge of their own.
-    const before = isFirst ? RANK_FALLS_OUTSIDE : reach * Math.min(1, turnAt(blade, i)) + 0.3;
-    const after = isLast ? RANK_FALLS_OUTSIDE : reach * Math.min(1, turnAt(blade, i + 1)) + 0.3;
-
-    const startY = -alongY * before;
-    const endY = alongY * (stretch + after);
-    const top = y0 + Math.min(startY, endY) - Math.abs(alongX) * reach;
-    const bottom = y0 + Math.max(startY, endY) + Math.abs(alongX) * reach;
-    for (let row = Math.floor(top); row <= Math.ceil(bottom); row++) {
+  for (const stretch of stretches) {
+    const { x: x0, y: y0, length, box, isFirst, isLast } = stretch;
+    const { left, leftChange, right, rightChange } = stretch;
+    const perLength = 1 / length;
+    const { cos, sin } = box;
+    const [top, bottom] = rowsOf(box);
+    for (let row = Math.floor(y0 + top); row <= Math.ceil(y0 + bottom); row++) {
       const y = row + 0.5 - y0;
-      // The dots of this row inside the stretch's box: from its start to its end, and within its reach to each side.
-      const fromStart = alongY * y + before;
-      const toEnd = stretch + after - alongY * y;
-      const toLeft = alongX * y + reach;
-      const toRight = reach - alongX * y;
-      let from = -Infinity;
-      let to = Infinity;
-      if (alongX > 1e-9) {
-        from = -fromStart / alongX;
-        to = toEnd / alongX;
-      } else if (alongX < -1e-9) {
-        from = toEnd / alongX;
-        to = -fromStart / alongX;
-      } else if (fromStart < 0 || toEnd < 0) continue;
-      if (alongY > 1e-9) {
-        from = Math.max(from, -toRight / alongY);
-        to = Math.min(to, toLeft / alongY);
-      } else if (alongY < -1e-9) {
-        from = Math.max(from, toLeft / alongY);
-        to = Math.min(to, -toRight / alongY);
-      } else if (toLeft < 0 || toRight < 0) continue;
+      findColumns(box, y, columns);
       const rowOfDots = (row & WRAP) * SIZE;
       const rowOfNoise = (row & NOISE_WRAP) * NOISE_SIZE;
-
-      const firstColumn = Math.ceil(from + x0 - 0.5);
-      const lastColumn = Math.floor(to + x0 - 0.5);
+      const firstColumn = Math.ceil(columns.from + x0 - 0.5);
+      const lastColumn = Math.floor(columns.to + x0 - 0.5);
       const x = firstColumn + 0.5 - x0;
-      let alongDots = x * alongX + y * alongY;
-      let across = y * alongX - x * alongY;
+      let alongDots = x * cos + y * sin;
+      let across = y * cos - x * sin;
       for (
         let column = firstColumn;
         column <= lastColumn;
-        column++, alongDots += alongX, across -= alongY
+        column++, alongDots += cos, across -= sin
       ) {
-        const along = alongDots * perStretch;
+        const along = alongDots * perLength;
         const share = along < 0 ? 0 : along > 1 ? 1 : along;
-        const leftWidth = left0 + leftChange * share;
-        const rightWidth = right0 + rightChange * share;
+        const leftWidth = left + leftChange * share;
+        const rightWidth = right + rightChange * share;
         let outside = across < 0 ? -across - leftWidth : across - rightWidth;
         if (isFirst && along < 0) outside = Math.max(outside, -alongDots);
-        if (isLast && along > 1) outside = Math.max(outside, alongDots - stretch);
+        if (isLast && along > 1) outside = Math.max(outside, alongDots - length);
         const dot = rowOfDots + (column & WRAP);
+        const at = dot * 3;
         const under = laid[dot];
         const rankShare = shareOfRank(outside, (leftWidth + rightWidth) / 2);
         // (whatever lies here was laid down before, and ranks lower)
@@ -243,13 +289,13 @@ export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, ord
           const inOverlap = (along < 0 && !isFirst) || (along > 1 && !isLast);
           if (outside < rim && under > 0 && under < order && !inOverlap) {
             const darkening = 1 - shadowDarkness * (1 - outside / rim);
-            colour[dot * 3] *= darkening;
-            colour[dot * 3 + 1] *= darkening;
-            colour[dot * 3 + 2] *= darkening;
+            colour[at] *= darkening;
+            colour[at + 1] *= darkening;
+            colour[at + 2] *= darkening;
           } else if (under === 0 && rankShare > 0) {
-            colour[dot * 3] = red * edgeTone;
-            colour[dot * 3 + 1] = green * edgeTone;
-            colour[dot * 3 + 2] = blue * edgeTone;
+            colour[at] = red * edgeTone;
+            colour[at + 1] = green * edgeTone;
+            colour[at + 2] = blue * edgeTone;
           }
           continue;
         }
@@ -257,42 +303,18 @@ export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, ord
         const coverage = outside < -0.5 || under === 0 ? 1 : 0.5 - outside;
         const width = across < 0 ? leftWidth : rightWidth;
         const acrossShare = width > 0.01 ? across / width : 0;
-        const outward = acrossShare < 0 ? -acrossShare : acrossShare;
-        const alongShare = (alongBefore + share * stretch) * perLength;
-
-        let shade = 1 + grain * noise[rowOfNoise + (column & NOISE_WRAP)];
+        const alongShare = (alongBefore + share * length) * perBladeLength;
+        let shade = shadeAt(alongShare, acrossShare, Math.abs(across));
+        shade *= 1 + grain * noise[rowOfNoise + (column & NOISE_WRAP)];
         if (outside > -edgeShade.width) {
           shade *= 1 - edgeShade.darkness * Math.min(1, 1 + outside / edgeShade.width);
         }
-        if (fold !== 0) {
-          const side = alongShare < twistAt ? litSide : -litSide;
-          shade *= acrossShare * side > 0 ? 1 + fold : 1 - fold;
-        }
-        if (outward < centreBand) shade *= 1 + (centreShade - 1) * (1 - outward / centreBand);
-        if (acrossShare < rolled - 1) shade *= rolledShade;
-        const fromPatch = (alongShare - patchMiddle) * perPatchHalf;
-        if (fromPatch > -1 && fromPatch < 1 && outward < 1) {
-          shade *= 1 + (patchShade - 1) * (1 - fromPatch * fromPatch) * (1 - outward * outward);
-        }
-        if (streaks > 0) {
-          const streak = Math.floor((acrossShare + 1) * streaks * 0.5) + streakSeed;
-          const run = Math.floor(alongShare * runsPerShare);
-          shade *= 1 + streakStrength * noise[((run & NOISE_WRAP) << 8) + (streak & NOISE_WRAP)];
-        }
-        if (veinSpacing > 0 && outward < 0.85) {
-          const slanted = (alongShare - veinSlant * outward) * veinsPerShare;
-          const offVein = Math.abs(slanted - Math.round(slanted)) * veinSpacing * length;
-          if (offVein < 0.5 && slanted > 0.5) shade *= veinShade;
-        }
-        if ((across < 0 ? -across : across) < midribWidth) shade *= midribShade;
-
         const onSkin = acrossShare > skinFrom;
-        const at = dot * 3;
         colour[at] += ((onSkin ? skinRed : red) * shade - colour[at]) * coverage;
         colour[at + 1] += ((onSkin ? skinGreen : green) * shade - colour[at + 1]) * coverage;
         colour[at + 2] += ((onSkin ? skinBlue : blue) * shade - colour[at + 2]) * coverage;
       }
     }
-    alongBefore += stretch;
+    alongBefore += length;
   }
 }

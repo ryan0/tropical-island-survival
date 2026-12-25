@@ -1,21 +1,18 @@
+import type { Rgb } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
-import { PLAIN_LOOK, type Blade, type Look, type Rgb } from './litter-raster';
+import { PLAIN_LOOK } from './litter-raster';
 import { litterTileConfig } from './litter-tile-config';
+import {
+  either,
+  layBlade,
+  layLine,
+  pickColour,
+  type LitterPiece,
+  type Placement,
+  type Width,
+} from './lying-pieces';
 
-/** One thing lying in the litter: one blade or a few, all coloured alike. */
-export interface LitterPiece {
-  /** Its place in the heap: low lies under the others and only in a deep mat, high on top and alone. */
-  key: number;
-  blades: Blade[];
-  look: Look;
-}
-
-/** Where a thing lies in the picture, in dots, and which way its length points. */
-export interface Placement {
-  x: number;
-  y: number;
-  angle: number;
-}
+// Each kind of thing in the litter under coconut palms and beach trees.
 
 const {
   size,
@@ -36,74 +33,12 @@ export function dots(random: Random, metres: Range): number {
   return within(random, metres) * DOTS_PER_METRE;
 }
 
-function either(random: Random): number {
-  return random() < 0.5 ? -1 : 1;
-}
-
-/** A colour between two of a palette's, a little lighter or darker than either. */
-export function pickColour(random: Random, palette: readonly Rgb[], shade = 1): Rgb {
-  const one = palette[Math.floor(random() * palette.length)];
-  const other = palette[Math.floor(random() * palette.length)];
-  const share = random();
-  const lightness = shade * (1 + colours.lightnessSpread * (2 * random() - 1));
-  return [
-    (one[0] + (other[0] - one[0]) * share) * lightness,
-    (one[1] + (other[1] - one[1]) * share) * lightness,
-    (one[2] + (other[2] - one[2]) * share) * lightness,
-  ];
-}
-
-type Width = (s: number) => number;
 /**
  * Half the width of the thinnest thing the picture can hold unbroken, in dots. (Thinner, a rib,
  * a twig or a strand is whole in the picture only where it runs along the dots: where the litter
- * lies thin it showed as "dotted pencil lines".)
+ * lies thin it showed as a dotted line.)
  */
 const THINNEST = 1;
-
-/**
- * A blade `length` dots long from the placement along its angle, `samples` stretches, its middle
- * bowed `bend` of its length to one side, as wide to each side as `left(s)` and `right(s)` say
- * for s from 0 to 1 along it.
- */
-function layBlade(
-  place: Placement,
-  samples: number,
-  length: number,
-  bend: number,
-  left: Width,
-  right: Width,
-): Blade {
-  const cos = Math.cos(place.angle);
-  const sin = Math.sin(place.angle);
-  const blade: Blade = { xs: [], ys: [], left: [], right: [] };
-  for (let i = 0; i <= samples; i++) {
-    const s = i / samples;
-    const along = s * length;
-    const aside = bend * length * 4 * s * (1 - s);
-    blade.xs.push(place.x + along * cos - aside * sin);
-    blade.ys.push(place.y + along * sin + aside * cos);
-    blade.left.push(left(s));
-    blade.right.push(right(s));
-  }
-  return blade;
-}
-
-/** A blade of even width through points given in the placement's own frame. */
-function layLine(
-  place: Placement,
-  points: readonly (readonly [number, number])[],
-  halfWidth: number,
-): Blade {
-  const cos = Math.cos(place.angle);
-  const sin = Math.sin(place.angle);
-  return {
-    xs: points.map(([u, v]) => place.x + u * cos - v * sin),
-    ys: points.map(([u, v]) => place.y + u * sin + v * cos),
-    left: points.map(() => halfWidth),
-    right: points.map(() => halfWidth),
-  };
-}
 
 export interface LeafletLook {
   colour: Rgb;

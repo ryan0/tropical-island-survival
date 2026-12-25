@@ -1,11 +1,4 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RepeatWrapping,
-  RGBAFormat,
-} from 'three';
-import type { Random } from '../../core/random';
+import { quickRandom, type Random } from '../../core/random';
 import type { GroundTile } from './ground-tile';
 import { growLowPlants } from './low-plants-growth';
 import {
@@ -21,6 +14,7 @@ import {
   type Painting,
 } from './low-plants-painting';
 import { lowPlantsTileConfig } from './low-plants-tile-config';
+import { repeatingPicture } from './repeating-picture';
 import { alphaOf, alphasByGround } from './thing-ranks';
 
 const { size: SIZE, span, grain } = lowPlantsTileConfig;
@@ -36,7 +30,6 @@ interface Pixels {
 
 /** Red, green, blue and alpha for each dot: the plants' colours, their rank, and under bare dots their average colour. */
 function pixelsOf({ dots, ranks }: Painting, random: Random): Pixels {
-  // The plants' average colour, from every so many dots.
   const sum = [0, 0, 0];
   let coverage = 0;
   const dotsOf = new Uint32Array(ranks.length);
@@ -60,7 +53,7 @@ function pixelsOf({ dots, ranks }: Painting, random: Random): Pixels {
   const bareRed = Math.round(average[0] * 255);
   const bareGreen = Math.round(average[1] * 255);
   const bareBlue = Math.round(average[2] * 255);
-  let grainState = Math.floor(random() * 0xffffffff) | 1;
+  const ofGrain = quickRandom(random);
   for (let dot = 0; dot < DOTS; dot++) {
     const at = dot * VALUES_A_DOT;
     const pixel = dot * 4;
@@ -71,10 +64,7 @@ function pixelsOf({ dots, ranks }: Painting, random: Random): Pixels {
       pixels[pixel + 2] = bareBlue;
       continue;
     }
-    grainState ^= grainState << 13;
-    grainState ^= grainState >>> 17;
-    grainState ^= grainState << 5;
-    const shade = ((1 + grain * ((grainState >>> 0) / 0x80000000 - 1)) * 255) / cover;
+    const shade = ((1 + grain * (2 * ofGrain() - 1)) * 255) / cover;
     pixels[pixel] = Math.min(255, dots[at + RED] * shade + 0.5);
     pixels[pixel + 1] = Math.min(255, dots[at + GREEN] * shade + 0.5);
     pixels[pixel + 2] = Math.min(255, dots[at + BLUE] * shade + 0.5);
@@ -101,13 +91,5 @@ export function createLowPlantsTile(random: Random): GroundTile {
     for (const leaf of plant.leaves) paintLeaf(painting, leaf, index + 1);
   });
   const { pixels, average } = pixelsOf(painting, random);
-
-  const texture = new DataTexture(pixels, SIZE, SIZE, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return { texture, span, averageColour: average };
+  return { texture: repeatingPicture(pixels, SIZE), span, averageColour: average };
 }

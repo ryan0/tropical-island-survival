@@ -418,14 +418,11 @@ export function frameCostSwitches(
       },
     },
     {
-      // What the ground's colouring costs: the ground in the plain colour of its corners, with none of
-      // terrain-colour.glsl worked out (TERRAIN_BARE). What is left is its triangles.
+      // What the ground's colouring costs: the ground as plain sand, with none of terrain-colour.glsl
+      // worked out. What is left is its triangles.
       label: 'plain ground',
       set(on) {
-        for (const material of [land.terrain.material, land.terrain.materialOnDryLand]) {
-          material.defines = { ...material.defines, TERRAIN_BARE: on ? '' : false };
-          material.needsUpdate = true;
-        }
+        land.terrain.drawBare(on);
       },
     },
     {

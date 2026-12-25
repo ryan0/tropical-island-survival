@@ -575,7 +575,7 @@ small shelf at its foot for a moment; the white water at the beach is broad when
 ### The wider reef, first batch: the ocean floor (15 November 2026)
 
 The reef off the ocean beach was 45 m of flat and a drop to 9.5 m. It is now about 230 m wide due south and 0.55
-of that round the north (`island-shape/shore.glsl` has where each zone begins, `island.glsl` its ground):
+of that round the north (`island-shape/shore.glsl` has where each zone begins, `reef-height.glsl` its ground):
 
 | Zone | Metres off the beach, due south | Depth |
 |---|---|---|

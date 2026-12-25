@@ -2,7 +2,7 @@ import { DoubleSide, FrontSide, MeshLambertMaterial, type IUniform } from 'three
 import { glslFloat, glslVec3 } from '../../shaders/defines';
 import { SEA_TINT_DEFINES, SEA_TINT_UNIFORMS } from '../../shaders/sea-tint';
 import { withColouring } from '../../shaders/sunlight-under-water';
-import type { ReefRockTile } from '../terrain';
+import type { ReefRockTile } from '../terrain-materials';
 import colourShader from './coral-colour.glsl';
 import declarations from './coral-declarations.glsl';
 import { coralSurfaceConfig } from './coral-surface-config';

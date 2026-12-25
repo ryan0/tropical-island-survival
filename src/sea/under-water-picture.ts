@@ -45,7 +45,7 @@ import type { WaterMaterials } from './water-materials';
 //
 // It costs the scene's triangles near the sea's surface drawn twice. What lies so deep that the
 // surface always covers it is drawn into the picture alone, while there is a picture: the ground
-// by leaving out the triangles of each tile that lie so deep (world/terrain.ts), and coral and
+// by leaving out the triangles of each tile that lie so deep (world/terrain-tiles.ts), and coral and
 // the like by a layer of their own. No depth texture is read (docs/DEVICE_NOTES.md): the depth
 // is a number each thing writes beside its colour. While the eye is under the water the picture
 // is not drawn, and the water between the eye and a thing is the fog's (through-water.glsl).
@@ -64,7 +64,7 @@ const ONLY_IN_PICTURE = 2;
 // they are left out of the frame, but for the shadows they cast on the floor. (They were drawn
 // behind the surface: two fifths of a frame's triangles at a coral head, 22 December 2026.)
 const CLEAR_OF_SEA = 3;
-// The ground is drawn second of all that is solid (world/terrain.ts), and the sea's backing after it.
+// The ground is drawn second of all that is solid (world/terrain-tiles.ts), and the sea's backing after it.
 const BACKING_DRAWN_AFTER_GROUND = 2;
 // Where in an instance's matrix its place is.
 const X_IN_MATRIX = 12;

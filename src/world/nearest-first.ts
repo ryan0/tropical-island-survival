@@ -6,7 +6,7 @@
 
 /** Things within so many metres of one another keep three.js's own order, by shader: each change of shader costs the program time. */
 const STEP = 8;
-/** (all of them before the ground, which stands at 1: terrain.ts) */
+/** (all of them before the ground, which stands at 1: terrain-tiles.ts) */
 const BEFORE_THE_GROUND = 0.99;
 const FURTHEST_STEP = 100;
 

@@ -11,6 +11,7 @@
 #include "../shaders/shared/turns"
 #include "../shaders/shared/noise"
 #include "island-shape/island"
+#include "island-shape/reef-cover"
 
 void main() {
   vec2 xz = (gl_FragCoord.xy / REEF_COVER_SIZE - 0.5) * REEF_COVER_SPAN;

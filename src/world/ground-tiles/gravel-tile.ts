@@ -1,14 +1,8 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RepeatWrapping,
-  RGBAFormat,
-} from 'three';
-import type { Random } from '../../core/random';
+import { quickRandom, type Random } from '../../core/random';
 import { layGravel, type Piece } from './gravel-laying';
 import { gravelTileConfig } from './gravel-tile-config';
 import type { GroundTile } from './ground-tile';
+import { repeatingPicture } from './repeating-picture';
 
 const { dotsEachWay: SIZE, span: SPAN, contactShadow } = gravelTileConfig;
 const WRAP = SIZE - 1;
@@ -75,15 +69,8 @@ function writeWrappingNoise(
 
 function createSurface(random: Random): Float32Array {
   const surface = new Float32Array(DOTS * NUMBERS_TO_A_DOT);
-  // A million numbers, one for each dot: drawn by a quick shift-and-mix generator seeded from
-  // the stream, since the stream's own would take several times as long at start-up.
-  let state = Math.floor(random() * 0xffffffff) | 1;
-  for (let at = SPECKLE; at < surface.length; at += NUMBERS_TO_A_DOT) {
-    state ^= state << 13;
-    state ^= state >>> 17;
-    state ^= state << 5;
-    surface[at] = (state >>> 0) / 0x100000000;
-  }
+  const ofSpeckle = quickRandom(random);
+  for (let at = SPECKLE; at < surface.length; at += NUMBERS_TO_A_DOT) surface[at] = ofSpeckle();
   writeWrappingNoise(random, 2, surface, FINE);
   writeWrappingNoise(random, 8, surface, BLOTCHES);
   return surface;
@@ -214,8 +201,6 @@ function bytesOf(bed: Float32Array): {
  * of a beach: broken fingers of branching coral, lumps, plates, shells and pebbles over fine
  * gravel and coarse sand. Red, green and blue are the whole bed; alpha is each stone's rank, 0
  * in the bed between them, so that a shader can show only the bigger stones over its own sand.
- * It is a DataTexture, not a canvas: a canvas keeps colour multiplied by alpha, and would lose
- * the bed's colour wherever the rank is 0.
  */
 export function createGravelTile(random: Random): GroundTile {
   const surface = createSurface(random);
@@ -225,12 +210,5 @@ export function createGravelTile(random: Random): GroundTile {
   for (const piece of layGravel(random)) paintPiece(bed, surface, piece, scratch);
 
   const { bytes, averageColour } = bytesOf(bed);
-  const texture = new DataTexture(bytes, SIZE, SIZE, RGBAFormat);
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return { texture, span: SPAN, averageColour };
+  return { texture: repeatingPicture(bytes, SIZE), span: SPAN, averageColour };
 }

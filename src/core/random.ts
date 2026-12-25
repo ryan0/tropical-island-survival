@@ -29,3 +29,17 @@ export function createRandomStreams(seed: number): RandomStreams {
     };
   };
 }
+
+/**
+ * A stream seeded from another, by a quick shift-and-mix generator: for the million numbers of a
+ * picture, one for each dot, which the stream's own would take several times as long to give.
+ */
+export function quickRandom(random: Random): Random {
+  let state = Math.floor(random() * 0xffffffff) | 1;
+  return () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 0x100000000;
+  };
+}

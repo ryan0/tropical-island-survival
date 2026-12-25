@@ -1,9 +1,9 @@
-import { FULL_TURN } from '../../core/maths';
-import { within, type Random, type Range } from '../../core/random';
+import type { Random } from '../../core/random';
 import type { GroundTile } from './ground-tile';
 import { paintLitter } from './litter-painting';
-import type { LitterPiece, Placement } from './litter-pieces';
 import { litterTileConfig } from './litter-tile-config';
+import type { LitterPiece } from './lying-pieces';
+import { anywhere, inADrift, scattered } from './scattering';
 import {
   createCrumb,
   createGrassBlade,
@@ -16,37 +16,21 @@ import { wrackTileConfig } from './wrack-tile-config';
 const { size: SIZE } = litterTileConfig;
 const { span, colours, mat, grass, weed, sticks, splinters, crumbs } = wrackTileConfig;
 
-function anywhere(random: Random): Placement {
-  return { x: random() * SIZE, y: random() * SIZE, angle: random() * FULL_TURN };
-}
-
 function heapWrack(random: Random): LitterPiece[] {
-  const pieces: LitterPiece[] = [];
-  const scatter = (
-    count: number,
-    rank: Range,
-    create: (random: Random, place: Placement, key: number) => LitterPiece,
-  ) => {
-    for (let i = 0; i < count; i++) {
-      pieces.push(create(random, anywhere(random), within(random, rank)));
-    }
-  };
-  scatter(grass.count, grass.rank, createGrassBlade);
-  scatter(weed.count, weed.rank, createWeedTuft);
-  scatter(sticks.count, sticks.rank, createStick);
-  scatter(splinters.count, splinters.rank, createSplinter);
+  const pieces = [
+    ...scattered(random, grass, createGrassBlade),
+    ...scattered(random, weed, createWeedTuft),
+    ...scattered(random, sticks, createStick),
+    ...scattered(random, splinters, createSplinter),
+  ];
 
   // Crumbs lie at every depth, so that they fill the heap and are strewn beyond its edge.
   const drifts = Array.from({ length: crumbs.drifts }, () => anywhere(random));
   const reach = (crumbs.driftReach * SIZE) / span;
+  // (two random numbers added together: thickest in the middle)
+  const stray = () => (random() + random() - 1) * 2 * reach;
   for (let i = 0; i < crumbs.count; i++) {
-    const place = anywhere(random);
-    if (random() > crumbs.shareLoose) {
-      const drift = drifts[Math.floor(random() * drifts.length)];
-      // (two random numbers added together: thickest in the middle)
-      place.x = drift.x + (random() + random() - 1) * 2 * reach;
-      place.y = drift.y + (random() + random() - 1) * 2 * reach;
-    }
+    const place = inADrift(random, drifts, crumbs.shareLoose, stray);
     pieces.push(createCrumb(random, place, random()));
   }
   return pieces.sort((one, other) => one.key - other.key);

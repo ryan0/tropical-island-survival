@@ -50,7 +50,7 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
     differ in more than the switch):
     `more dots` draws half as many dots again each way,
     so that costs hidden by the screen's 60 frames a second can be read; hiding the plants, the rocks, the
-    coral or the ground; the ground in the plain colour of its corners (`plain ground`); the sky in one colour; no shadows; hiding the wave mesh, the far sea, the
+    coral or the ground; the ground as plain sand (`plain ground`); the sky in one colour; no shadows; hiding the wave mesh, the far sea, the
     breaker's own mesh or the spray along the breaking crest; the wave mesh drawn no finer than its second
     level (`coarse wave mesh`) or in one flat colour (`bare wave mesh`); the floor's height, or the shore,
     worked out by formula for every dot as they were until 19 November 2026 (`floor from the formula`, `shore
@@ -93,7 +93,7 @@ Build 22 removed all three and the bug was gone. Which of them was the trigger w
   the floor for the depth round about, one more of it 16 m on along the line of sight, and near a coral head
   four of the reef's map, inside a branch (neither picture has mipmaps); and for a film of water with no floor
   beyond it, the ground's height once more, in a branch of its own. The ground's vertex shader tilts the normal
-  of ground under water towards level before three.js lights it (`terrain.ts`). On the phone since 18 November
+  of ground under water towards level before three.js lights it (`terrain-materials.ts`). On the phone since 18 November
   2026; Ryan named no fault in either.
 - New to the phone on 18 November 2026, and seen there since with no fault named. A second small repeating
   texture, the caustics texture (`caustics-texture.ts`), read twice by the ground, the rocks and the coral,
@@ -536,7 +536,7 @@ the break looking back: part of it, then, and not all.
   its fragment shader (how far the corner was raised). And in that picture only, every dot of the ground
   works out by the law of refraction which point of itself it shows (one normalising, one square root, two
   divisions, behind a test on a uniform, before any picture is read) and moves the place it looks its shadow
-  up at to match (`shaders/shared/seen-through-surface.glsl`, `world/terrain.ts`). If the frame rate has
+  up at to match (`shaders/shared/seen-through-surface.glsl`, `world/terrain-materials.ts`). If the frame rate has
   fallen, the picture's size (`shareOfScreen`) and these are where to look first.
 - New the same night and not yet on the phone: the sea's fragment shader reads one picture more, the gentle
   floor's (`sea/gentle-floor-picture.ts`: 1024 dots square, one channel of half floats, no smaller copies,
