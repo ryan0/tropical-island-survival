@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { askTheReference, builtPage } from './pages';
+import { builtPage } from './pages';
 import { comparePictures } from './picture-difference';
+import { askTheReference } from './reference-answers';
 import { referenceViews, type ReferenceView } from './reference-views';
 import { recordPicture } from './review-records';
 import { openScenePage, showMoment, takePicture } from './scene-page';
@@ -16,6 +18,8 @@ const LONG_PRESS_MILLISECONDS = 1600;
 const WAIT_FOR_A_CONTROL_MILLISECONDS = 20_000;
 /** On the review page these come after every view. */
 const FIRST_ORDER = 1_000_000;
+
+const THIS_TEST = readFileSync(import.meta.filename, 'utf8');
 
 type Use = (page: Page) => Promise<void>;
 
@@ -47,9 +51,15 @@ async function usePage(context: BrowserContext, file: string, use: Use) {
 }
 
 function useOf(what: string, order: number, use: Use): void {
-  test(what, async ({ context }) => {
+  test(what, async ({ context, browser }) => {
     const now = await usePage(context, builtPage, use);
-    const before = await askTheReference(async (page) => (await usePage(context, page, use)).used);
+    const question = {
+      name: `control-${order}`,
+      askedBy: THIS_TEST + JSON.stringify(referenceViews),
+    };
+    const before = await askTheReference(browser, question, async (page) => [
+      (await usePage(context, page, use)).used,
+    ]);
 
     recordPicture(
       {
@@ -58,7 +68,7 @@ function useOf(what: string, order: number, use: Use): void {
         shows: 'the page after its controls were used',
         when: what,
       },
-      before,
+      before?.[0] ?? null,
       now.used,
     );
     const changedByUse = comparePictures(now.untouched, now.used).differingPixels;

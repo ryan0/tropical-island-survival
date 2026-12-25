@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { askTheReference, builtPage } from './pages';
+import { builtPage } from './pages';
+import { askTheReferenceInWords } from './reference-answers';
 import { referenceViews, type Moment, type ReferenceView } from './reference-views';
 import { recordFinding } from './review-records';
 import { openScenePage, showMoment } from './scene-page';
@@ -154,9 +156,15 @@ function whatHasMoved(reference: SceneStates, now: SceneStates): string[] {
   });
 }
 
-test('the scene can be watched as time passes', { tag: '@quick' }, async ({ context }) => {
+test('the scene can be watched as time passes', { tag: '@quick' }, async ({ context, browser }) => {
   const now = await watchTheScene(context, builtPage);
-  const reference = await askTheReference((page) => watchTheScene(context, page));
+  const question = {
+    name: 'scene',
+    askedBy: readFileSync(import.meta.filename, 'utf8') + JSON.stringify(referenceViews),
+  };
+  const reference = await askTheReferenceInWords(browser, question, (page) =>
+    watchTheScene(context, page),
+  );
 
   recordFinding(
     {
