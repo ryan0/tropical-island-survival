@@ -1533,11 +1533,16 @@ void colourTheWater() {
   // (Both meshes reach metres up the beach, under the sand, which is drawn after them and covers them. To an eye on the
   // beach that is half the screen: all of it was coloured, and not a dot of it seen. They are given the colour the screen
   // is cleared to, for main.ts says where a thread of that can show, and are not left out by "discard": water.vert.glsl
-  // says what that costs, at LEFT_OUT_FROM.)
+  // says what that costs, at LEFT_OUT_FROM. But a shader that leaves out dots in any case leaves out these: from high up
+  // the card tells depths apart only to a hand or two, and the mesh showed through the dry sand in specks.)
   #ifdef WATER_STANDS_STEEP
   if (groundHeightAt(vWaterPosition.xz) > vWaterPosition.y + LAND_COVERS_FROM) {
+    #if defined(WATER_LEAVES_STRIP_BY_DOT) || defined(WATER_IS_BREAKER)
+    discard;
+    #else
     gl_FragColor = vec4(uSkyHorizon * CLEARED_TO_OF_HORIZON, 1.0);
     return;
+    #endif
   }
   #endif
   // (WATER_BARE: a debug switch draws the wave mesh in one colour and works out nothing more, to see what all of
