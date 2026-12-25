@@ -50,6 +50,16 @@ const float LEE_WALL_WIDTH = 40.0;
 // it where it leaves the sandbar, shoals away within 40 m, and ends in a fan of sand that spreads out over the reef and
 // down across the sill.
 const float INLET_DEPTH = 3.5;
+const float INLET_ENDS = 40.0;
+
+// The wall that the reef's sheltered side falls away in: its line wanders, rounded masses stand out of it, and it has
+// three ledges on the way down. `leePattern` is leeMounds there.
+float leeWall(float along, float lumps, float leePattern) {
+  float downTheWall = smoothstep(FORE_REEF_BEGINS + 2.0, FORE_REEF_BEGINS + 2.0 + LEE_WALL_WIDTH,
+    along - 8.0 * wallMasses(lumps, leePattern) + 6.0 * leePattern);
+  return -LEE_SILL_DEPTH - 0.5
+    - (SEA_FLOOR_DEPTH - LEE_SILL_DEPTH - 0.5) * (downTheWall + 0.05 * sin(downTheWall * 18.85));
+}
 
 // The height of the reef from the crest out, where each zone runs into the next over a few metres: the crest, the fore
 // reef and its grooves, the drop-off and the storm notches. `inside` is the height of the gardens they begin from,
@@ -84,13 +94,7 @@ float reefPastGardens(
   float terrace = -TERRACE_DEPTH - (FORE_REEF_FOOT - TERRACE_DEPTH) * downTheTerrace + ripples
     + TERRACE_HEAD_HEIGHT * terraceHeads(lumps, gardenPattern);
   float swellSide = mix(spurTops, terrace, smoothstep(spursEnd - 1.0, spursEnd + 7.0, along));
-  // On the sheltered side, the wall: its line wanders, rounded masses stand out of it, and it has three ledges
-  // on the way down.
-  float downTheWall = smoothstep(FORE_REEF_BEGINS + 2.0, FORE_REEF_BEGINS + 2.0 + LEE_WALL_WIDTH,
-    along - 8.0 * wallMasses(lumps, leePattern) + 6.0 * leePattern);
-  float leeWall = -LEE_SILL_DEPTH - 0.5
-    - (SEA_FLOOR_DEPTH - LEE_SILL_DEPTH - 0.5) * (downTheWall + 0.05 * sin(downTheWall * 18.85));
-  float foreReef = mix(swellSide, leeWall, lee);
+  float foreReef = lee > 0.0 ? mix(swellSide, leeWall(along, lumps, leePattern), lee) : swellSide;
   // The drop-off: rounded masses stand out of its face too, most halfway down.
   float downTheDrop = max(smoothstep(dropBegins, dropBegins + DROP_OFF_ENDS - DROP_OFF_BEGINS, along), lee);
   float dropOff = -FORE_REEF_FOOT - (SEA_FLOOR_DEPTH - FORE_REEF_FOOT) * downTheDrop
@@ -134,12 +138,11 @@ float reefPastShallows(
     : reef;
 }
 
-// The height of the ocean's reef at (x, z), `offshore` metres outside the shoreline (on land, of what lies under it);
-// `inlet` is how much of the inlet lies there.
-float reefHeight(float x, float z, float direction, float distanceFromCentre, float offshore, float inlet) {
-  // Where the beach reaches SHALLOWS_DEPTH of water the shallows begin. `along` is how far off the beach this is, as
-  // it would lie due south, a little more or less so that the zones' edges wander.
-  float along = alongReefZones(x, z, alongReef(offshore, direction));
+// The height of the reef up to its outer end, `along` it. The rest is as in reefHeight.
+float reefWithinItsEnd(
+  float x, float z, float direction, float distanceFromCentre, float offshore, float along, float inlet
+) {
+  // Where the beach reaches SHALLOWS_DEPTH of water the shallows begin.
   float ripples = 0.1 * reefBumps(x, z);
   float shallows = -SHALLOWS_DEPTH - 0.012 * min(max(offshore, 0.0), GARDENS_BEGIN) + ripples;
   // (What lies further out is not worked out on the land and in the shallows, where it has no share: most of the
@@ -152,6 +155,18 @@ float reefHeight(float x, float z, float direction, float distanceFromCentre, fl
   // itself is cut into it by the sandbar and shoals away.
   float fanLevel = -mix(1.2, 2.2, smoothstep(10.0, 80.0, offshore)) + ripples;
   reef = mix(reef, fanLevel, inletFan(direction, distanceFromCentre, offshore));
-  reef -= INLET_DEPTH * inlet * (1.0 - smoothstep(6.0, 40.0, offshore));
+  reef -= INLET_DEPTH * inlet * (1.0 - smoothstep(6.0, INLET_ENDS, offshore));
   return along > pastShallows ? cutByThePass(reef, x, z, along) : reef;
+}
+
+// The height of the ocean's reef at (x, z), `offshore` metres outside the shoreline (on land, of what lies under it);
+// `inlet` is how much of the inlet lies there.
+float reefHeight(float x, float z, float direction, float distanceFromCentre, float offshore, float inlet) {
+  // `along` is how far off the beach this is, as it would lie due south, a little more or less so that the zones'
+  // edges wander. Beyond the pass's fan, which reaches furthest out, all is the level sea floor.
+  // (On the land and in the beach's own shallows it is that distance itself.)
+  float along = offshore > REEF_BEGINS ? alongReefZones(x, z, alongReef(offshore, direction)) : offshore;
+  return along > PASS_LOBE_ENDS
+    ? -SEA_FLOOR_DEPTH
+    : reefWithinItsEnd(x, z, direction, distanceFromCentre, offshore, along, inlet);
 }
