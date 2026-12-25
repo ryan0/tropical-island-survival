@@ -10,6 +10,7 @@
     "dev": "vite",
     "dev:phone": "vite --host",
     "build": "vite build",
+    "build:measuring": "vite build --config tools/phone/measuring-page.config.ts",
     "types": "tsc -b",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

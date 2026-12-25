@@ -1,7 +1,7 @@
 // Builds the whole GitHub Pages site into site/:
 //
-//   site/index.html                    main
-//   site/preview/<branch>/index.html   each branch not yet merged into main
+//   site/index.html                    main, and beside it measure.html, which measures a phone's frames
+//   site/preview/<branch>/index.html   each branch not yet merged into main, and the same beside it
 //   site/preview/index.html            links to every page here
 //
 // A Pages deployment replaces the entire site, so every run builds every page again from its
@@ -50,7 +50,10 @@ function buildPage(branch: string, folder: string): Page {
   try {
     execFileSync('npm', ['ci'], { cwd: checkout, stdio: 'inherit' });
     execFileSync('npm', ['run', 'build'], { cwd: checkout, stdio: 'inherit' });
-    cpSync(path.join(checkout, 'dist', 'index.html'), path.join(site, folder, 'index.html'));
+    // The page that measures a phone's frames lies beside the island's (tools/phone/README.md).
+    execFileSync('npm', ['run', 'build:measuring', '--if-present'], { cwd: checkout });
+    // (a branch from before it has none)
+    cpSync(path.join(checkout, 'dist'), path.join(site, folder), { recursive: true });
   } catch {
     // One branch that does not build must not take every other page off the site. Its own
     // checks fail on its own push; here it is left out and reported.

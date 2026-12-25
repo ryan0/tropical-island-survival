@@ -16,6 +16,9 @@ node_modules/
 # the raw notes behind a research report: kept on the machine; the report itself is in docs/research/
 research_notes/
 
+# what a phone measured (tools/phone/README.md), and builds put there for it to measure
+phone-readings/
+
 # editors and operating systems
 .DS_Store
 .idea/
