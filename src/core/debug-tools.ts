@@ -204,6 +204,7 @@ export interface LandToLeaveOut {
   sky: ShaderMaterial;
   skyLamp: DirectionalLight;
   lights: Pick<Lights, 'redrawsShadowsFinely' | 'redrawShadowsFinely'>;
+  drawSolidFirst: (isOn: boolean) => void;
 }
 
 /** The heading over `frameCostSwitches`. */
@@ -257,6 +258,7 @@ export function frameCostSwitches(
     },
     isOn: () => !land.instanceCells.isNamedShown(names[0]),
   });
+  let isSolidFirst = false;
   return [
     {
       // Once the frame rate is at the screen's own 60, which hides what anything costs: half as many dots
@@ -335,6 +337,16 @@ export function frameCostSwitches(
       label: 'draw the hidden sea',
       set: seaInView.drawAlways,
       isOn: () => seaInView.isAlwaysDrawn,
+    },
+    {
+      // Whether the phone's graphics card would sooner have all that is solid before any cut-out leaf
+      // (solid-first.ts has why either might be the quicker). The picture is the same.
+      label: 'solid things first',
+      set(on) {
+        land.drawSolidFirst(on);
+        isSolidFirst = on;
+      },
+      isOn: () => isSolidFirst,
     },
     // (each kind of thing left out of the picture and of the shadows)
     leaveOut('plants'),

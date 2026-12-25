@@ -29,6 +29,7 @@ import {
 } from './core/frame-recording';
 import { keepWarnings } from './core/kept-warnings';
 import { createRandomStreams } from './core/random';
+import { drawSolidFirst } from './core/solid-first';
 import { startShaders } from './core/start-shaders';
 import { createSharedUniforms, DEBUG_COLOURS, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
@@ -620,7 +621,16 @@ const debugPanel = createDebugPanel(
         foamPicture,
         spray,
         quality,
-        { instanceCells, terrain, sky: skyDome.material, skyLamp: lights.skyLamp, lights },
+        {
+          instanceCells,
+          terrain,
+          sky: skyDome.material,
+          skyLamp: lights.skyLamp,
+          lights,
+          drawSolidFirst(isOn) {
+            drawSolidFirst(renderer, isOn);
+          },
+        },
         underWaterPicture,
         seaInView,
         clouds,
