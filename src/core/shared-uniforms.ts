@@ -111,7 +111,7 @@ export type SharedUniforms = Record<string, IUniform> &
     uPictureScale: { value: Vector2 };
     /**
      * Levels the debug panel's sliders set, for what only an eye can find the right amount of
-     * (core/debug-tools.ts). How strongly the sea bends light, as a share of what water does:
+     * (debug/seen-through-water.ts). How strongly the sea bends light, as a share of what water does:
      * at 1 what is under it is drawn where it seems to be through water, at nought where it is
      * (shaders/shared/raised-through-surface.glsl). How much the ripples bend it, 1 as designed. The share of the
      * fine ripples' slope that bends what is

@@ -2,42 +2,20 @@ import { Vector3 } from 'three';
 import { createAudio } from './audio/audio';
 import { createAutomaticQuality } from './core/automatic-quality';
 import { createClock } from './core/clock';
-import {
-  debugSwitches,
-  describeBuild,
-  describeEye,
-  describeSpeed,
-  FLYING_KEYS,
-  FRAME_COST_HEADING,
-  frameCostSwitches,
-  shadowCostsInTurn,
-  waterPartsInTurn,
-  waterStagesInTurn,
-  placesToFlyTo,
-  SEEN_THROUGH_WATER_HEADING,
-  SEEN_THROUGH_WATER_SHOWN_BY,
-  seenThroughWaterSliders,
-  steadyEyeSwitch,
-  WATER_STAGES_HEADING,
-  waterStageSwitches,
-} from './core/debug-tools';
-import { recordingLeftUnfinished } from './core/frame-recording';
 import { keepWarnings } from './core/kept-warnings';
 import { letPicturesGoOnceSent } from './core/let-go-once-sent';
 import { reopenWhenContextIsLost } from './core/lost-context';
 import { createRandomStreams } from './core/random';
-import { drawSolidFirst } from './core/solid-first';
 import { createShaderStarter } from './core/start-shaders';
 import { createSharedUniforms, tellShaders, SEA_DRAINED } from './core/shared-uniforms';
-import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
 import { createFrameWatch } from './core/frame-watch';
 import { createMoment } from './core/moment';
 import { createScreen } from './core/onto-the-screen';
 import { createStage } from './core/stage';
+import { createIslandPanel } from './debug/island-panel';
 import { createTestHooks } from './core/test-hooks';
 import { createView } from './core/view';
-import { whoHoldsTheFrameInTurn } from './core/who-holds-the-frame';
 import { createLife } from './life/life';
 import { createMarks } from './player/marks';
 import { createPlayer } from './player/player';
@@ -60,11 +38,9 @@ import { createLights } from './sky/lights';
 import { createSkyDome } from './sky/sky-dome';
 import { createSunGlare } from './sky/sun-glare';
 import { createWeather, windDirection } from './sky/weather';
-import { windSpeedAt } from './sky/wind-speed';
 import { createWeatherMap } from './sky/weather-map';
 import { showBuildLabel } from './ui/build-label';
 import { watchCornerButton } from './ui/corner-button';
-import { createDebugPanel } from './ui/debug-panel';
 import { createFrameRateLabel } from './ui/frame-rate-label';
 import { createSceneMenu } from './ui/scene-menu';
 import { watchSoundButton } from './ui/sound-button';
@@ -197,7 +173,7 @@ const sea = createSea({
   maxAnisotropy,
   cloudShadeSpan,
 });
-const { waves, water, breaker } = sea;
+const { waves } = sea;
 
 // ---- what stands and grows on the island, and what lives there ----
 uniforms.uCoralRock.value = createCoralRockPicture(plantPhotographs.coralRock, maxAnisotropy);
@@ -449,153 +425,33 @@ const menu = createSceneMenu(document.body, {
   chooseGroundswell: sea.state.groundswell.choose,
   soundButton,
 });
-// (what the button `look into the shadows` last found: core/shadows-report.ts)
-let shadowsFound = '';
-// (and what `record the frames` last found: core/frame-recording.ts)
-const endedUnder = recordingLeftUnfinished();
-let framesFound: string[] =
-  endedUnder === null
-    ? []
-    : [`THE LAST RECORDING OF THE FRAMES DID NOT FINISH: the page ended under "${endedUnder}"`, ''];
-/**
- * Shuts the debug panel for a recording of the frames, and gives what is to be done with what the
- * recording finds: it goes to the head of the panel, with what the recording was made under, and
- * the panel opens again.
- */
-function shutPanelUntilFramesAreFound(): (found: string[]) => void {
-  const switchesOn = debugPanel.switchesOn.join(', ');
-  debugPanel.toggle();
-  return (found) => {
-    framesFound = [
-      ...found,
-      `switches on: ${switchesOn}`,
-      `wind ${Math.round(windSpeedAt(weather.wind.now))} km/h · cloud cover ${weather.cloudCover.now.toFixed(2)} · ${day.light.timeOfDay}`,
-      describeEye(camera.position, island),
-      '',
-    ];
-    if (!debugPanel.isOpen) debugPanel.toggle();
-  };
-}
-/** Draws more dots until the frames are found: the screen's own 60 a second hides whatever is quicker. */
-function withMoreDots(whenFound: (found: string[]) => void): (found: string[]) => void {
-  const wereMore = quality.isDrawingMoreDots;
-  quality.drawMoreDots(true);
-  return (found) => {
-    quality.drawMoreDots(wereMore);
-    whenFound(found);
-  };
-}
-const debugPanel = createDebugPanel(
-  document.body,
-  () => [
-    ...framesFound,
-    ...describeBuild(renderer, build, water, quality, sea.seaFloor, breaker),
-    describeSpeed(renderer, frameWatch.meter),
-    describeEye(camera.position, island),
-    FLYING_KEYS,
-    ...(shadowsFound === '' ? [] : [shadowsFound]),
-    ...keptWarnings.lines(),
-  ],
-  [
-    {
-      switches: debugSwitches(water, uniforms, testHooks, player, frameRateLabel, sea.crestLine),
-    },
-    {
-      heading: SEEN_THROUGH_WATER_HEADING,
-      shownBy: SEEN_THROUGH_WATER_SHOWN_BY,
-      sliders: seenThroughWaterSliders(uniforms),
-      switches: [steadyEyeSwitch(player)],
-    },
-    {
-      heading: FRAME_COST_HEADING,
-      actions: [
-        {
-          label: 'record the frames',
-          run() {
-            frameWatch.recording.begin(shutPanelUntilFramesAreFound());
-          },
-        },
-        {
-          label: 'record who holds the frame, in turn',
-          run() {
-            frameWatch.recording.beginUnderEach(
-              whoHoldsTheFrameInTurn(renderer),
-              shutPanelUntilFramesAreFound(),
-            );
-          },
-        },
-        {
-          label: "record the shadows' costs in turn",
-          run() {
-            frameWatch.recording.beginUnderEach(
-              shadowCostsInTurn(renderer, {
-                scene,
-                terrain,
-                instanceCells,
-                skyLamp: lights.skyLamp,
-              }),
-              shutPanelUntilFramesAreFound(),
-            );
-          },
-        },
-        {
-          label: "record the water's stages in turn",
-          run() {
-            frameWatch.recording.beginUnderEach(
-              waterStagesInTurn(water),
-              withMoreDots(shutPanelUntilFramesAreFound()),
-            );
-          },
-        },
-        {
-          label: "record the water's parts in turn",
-          run() {
-            frameWatch.recording.beginUnderEach(
-              waterPartsInTurn(water, breaker, sea.foamPicture, clouds),
-              withMoreDots(shutPanelUntilFramesAreFound()),
-            );
-          },
-        },
-      ],
-      switches: frameCostSwitches(
-        water,
-        uniforms,
-        breaker,
-        sea.foamPicture,
-        spray,
-        quality,
-        {
-          instanceCells,
-          terrain,
-          sky: skyDome.material,
-          skyLamp: lights.skyLamp,
-          lights,
-          drawSolidFirst(isOn) {
-            drawSolidFirst(renderer, isOn);
-          },
-          canvas,
-        },
-        underWaterPicture,
-        seaInView,
-        clouds,
-        marks,
-      ),
-    },
-    { heading: WATER_STAGES_HEADING, switches: waterStageSwitches(water) },
-    {
-      heading: 'for a fault that shows on one device only',
-      actions: [
-        {
-          label: 'look into the shadows',
-          run() {
-            shadowsFound = describeShadows(renderer, lights.skyLamp, lights.timesShadowsDrawn);
-          },
-        },
-      ],
-    },
-    { heading: 'fly to', actions: placesToFlyTo(player) },
-  ],
-);
+const debugPanel = createIslandPanel({
+  renderer,
+  canvas,
+  scene,
+  camera,
+  uniforms,
+  build,
+  keptWarnings,
+  testHooks,
+  frameWatch,
+  frameRateLabel,
+  quality,
+  island,
+  terrain,
+  sea,
+  spray,
+  seaInView,
+  underWaterPicture,
+  instanceCells,
+  skyDome,
+  lights,
+  clouds,
+  weather,
+  day,
+  player,
+  marks,
+});
 // (a tap opens the menu; a long press, the debug panel)
 watchCornerButton(timeButton, { onTap: menu.toggle, onLongPress: debugPanel.toggle });
 showBuildLabel(document.body, build);
