@@ -46,7 +46,7 @@ outOfShadow = getShadowMask();
 float sunOnRelief = uDaylight * mix(RELIEF_IN_SHADE, 1.0, outOfShadow);
 float height = groundPoint.y;
 vec2 xz = groundPoint.xz;
-#ifdef ON_DRY_LAND
+#ifdef ABOVE_STILL_SEA
 const float waterDepth = 0.0;
 #else
 float waterDepth = max(uSeaLevel - height, 0.0);

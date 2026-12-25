@@ -1,10 +1,10 @@
-import { Box3, Mesh, Vector3, type BufferGeometry, type Group, type Material } from 'three';
+import { Box3, BufferGeometry, Mesh, Vector3, type Group, type Material } from 'three';
 import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { createStillGroup } from '../core/still-group';
 import { stretchOfBox, type BehindLand } from '../sea/behind-land';
 import type { SeaReach } from '../sea/sea-reach';
 import { waterConfig } from '../sea/water-config';
-import { cutIntoTiles, type GroundTile } from './terrain-cutting';
+import { cutIntoTiles } from './terrain-cutting';
 import type { TerrainMaterials } from './terrain-materials';
 import type { TerrainShape } from './terrain-shape';
 import { worldConfig } from './world-config';
@@ -13,9 +13,26 @@ import { worldConfig } from './world-config';
 // drawing of the scene leaves out.
 
 const config = worldConfig.terrain;
+// Where the ground comes in the order things are drawn (three.js's renderOrder): after the plants, rocks and props, so that
+// its costly colouring is skipped wherever they hide it; that far off after all that is nearer, which three.js would
+// see to only among things of one material; or after the last of the sea's sheets as they are drawn after the land, and
+// before the sky (sea/water-config.ts).
+const DRAWN_AFTER_PLANTS = 1;
+const DRAWN_AFTER_NEARER_GROUND = 2;
+const DRAWN_AFTER_SEA = 8;
 
-/** What of the ground the next drawing shows. One of these is called before each. */
+/** What of the ground the next drawing shows. */
 export interface TerrainDrawing {
+  /**
+   * First in a frame. Near the eye each kind of ground is drawn with the shader made for it; a tile further off has few
+   * dots, and is one draw with the shader for them all.
+   *
+   * And where the sea is drawn after the land (sea/sea-drawn-when.ts) the shallows round the eye come after them both:
+   * all the floor under the waves about an eye that wades was coloured first, by the dearest shader there is on land, and
+   * then covered. (Only those round the eye: a shore far off hides more of the sea behind it than the sea hides of it.)
+   */
+  arrangeFor(eye: Vector3, isSeaAfterLand: boolean): void;
+  // One of these before each drawing:
   /**
    * For a drawing onto the screen. Whether it shows the ground that lies so deep that the sea's
    * surface always covers it (sea/sea-reach.ts): only when there is no surface between it and the
@@ -54,91 +71,127 @@ export function createTerrainTiles(
   const tiles = cutIntoTiles(ground, {
     isAlwaysCovered: (x, height, z) => height < seaLevel - seaReach.alwaysUnder(x, z),
     isAlwaysClear: (x, height, z) => height > seaLevel + seaReach.clearAbove(x, z),
+    isAboveStillSea: (height) => height > seaLevel,
     isDry: (height) => height > seaLevel + config.dryLandAbove,
   }).map((tile) => {
-    const { shape, cornersNotCovered, cornersClear, fromAfar } = tile;
-    const onScreen = materialsOf(tile, materials);
-    const mesh = createTileMesh(shape, onScreen);
-    mesh.name = 'ground';
-    mesh.receiveShadow = true;
-    meshes.add(mesh);
+    const { shape, cornersDry, cornersClear, cornersAboveStillSea, cornersNotCovered } = tile;
+    const { anywhere, aboveStillSea, onDryLand, inSeaPicture } = materials;
+    const cornersInAll = shape.getIndex()?.count ?? 0;
+    const dryLand = createPart(shape, 0, cornersDry, onDryLand);
+    const beach = createPart(shape, cornersDry, cornersAboveStillSea, aboveStillSea);
+    const shallows = createPart(shape, cornersAboveStillSea, cornersInAll, anywhere);
     // (shown only while the picture of what is under the sea is drawn)
-    let meshFromAfar: Mesh | null = null;
-    if (fromAfar !== null) {
-      meshFromAfar = createTileMesh(fromAfar, materials.inSeaPicture);
-      meshFromAfar.name = 'ground from afar';
-      meshFromAfar.visible = false;
-      meshes.add(meshFromAfar);
+    const floor = createPart(shape, cornersClear, cornersInAll, inSeaPicture);
+    const floorFromAfar = tile.fromAfar && createTileMesh(tile.fromAfar, inSeaPicture);
+    if (floorFromAfar !== null) floorFromAfar.name = 'ground from afar';
+    for (const mesh of [dryLand, beach, shallows, floor, floorFromAfar]) {
+      if (mesh !== null) meshes.add(mesh);
     }
-    const { center, radius } = shape.boundingSphere ?? { center: new Vector3(), radius: 0 };
-    // (what matters of it in the picture under the sea is no higher than the water)
-    const underWater = stretchOfBox(
-      shape.boundingBox ?? new Box3(),
-      waterConfig.behindLand.standsUpTo.ocean,
-    );
+    const { center, radius } = shape.boundingSphere ?? {
+      center: new Vector3(),
+      radius: 0,
+    };
     return {
-      mesh,
-      meshFromAfar,
-      onScreen,
+      dryLand,
+      beach,
+      shallows,
+      shallowsFrom: cornersAboveStillSea,
       cornersNotCovered,
-      cornersClear,
-      corners: shape.getIndex()?.count ?? 0,
+      isOneDraw: false,
+      floor,
+      floorFromAfar,
       center,
       radius,
-      underWater,
+      // (what matters of it in the picture under the sea is no higher than the water)
+      underWater: stretchOfBox(
+        shape.boundingBox ?? new Box3(),
+        waterConfig.behindLand.standsUpTo.ocean,
+      ),
     };
   });
 
   return {
     meshes,
+    arrangeFor(eye, isSeaAfterLand) {
+      for (const tile of tiles) {
+        const { shallows, center, radius } = tile;
+        if (shallows === null) continue;
+        const metresOff = eye.distanceTo(center) - radius;
+        tile.isOneDraw = metresOff > config.oneDrawBeyond;
+        if (tile.isOneDraw) shallows.renderOrder = DRAWN_AFTER_NEARER_GROUND;
+        else if (isSeaAfterLand && metresOff < 0) shallows.renderOrder = DRAWN_AFTER_SEA;
+        else shallows.renderOrder = DRAWN_AFTER_PLANTS;
+      }
+    },
     drawWhatSeaCovers(isDrawn) {
-      for (const { mesh, onScreen, cornersNotCovered, meshFromAfar } of tiles) {
-        mesh.material = onScreen;
-        mesh.geometry.setDrawRange(0, isDrawn ? Infinity : cornersNotCovered);
+      for (const tile of tiles) {
+        const { dryLand, beach, shallows, isOneDraw, cornersNotCovered } = tile;
+        show(dryLand, !isOneDraw);
+        show(beach, !isOneDraw);
+        const from = isOneDraw ? 0 : tile.shallowsFrom;
         // (a tile with nothing to draw is not handed to the graphics card at all)
-        mesh.visible = isDrawn || cornersNotCovered > 0;
-        if (meshFromAfar !== null) meshFromAfar.visible = false;
+        show(shallows, isDrawn || cornersNotCovered > from);
+        shallows?.geometry.setDrawRange(from, isDrawn ? Infinity : cornersNotCovered - from);
+        show(tile.floor, false);
+        show(tile.floorFromAfar, false);
       }
     },
     drawWhatSeaReaches(eye, behindLand) {
-      for (const each of tiles) {
-        const { mesh, meshFromAfar, cornersClear, corners, center, radius } = each;
+      for (const tile of tiles) {
+        const { floor, floorFromAfar } = tile;
+        hideFromScreen(tile);
         // (Behind the ring of land there is no water to see it through.)
-        const isHidden = behindLand.hides(each.underWater);
-        const isFar =
-          meshFromAfar !== null && eye.distanceTo(center) - radius > config.coarserBeyond;
-        mesh.material = materials.inSeaPicture;
-        mesh.geometry.setDrawRange(cornersClear, Infinity);
-        mesh.visible = !isFar && !isHidden && corners > cornersClear;
-        if (meshFromAfar !== null) meshFromAfar.visible = isFar && !isHidden;
+        const isHidden = behindLand.hides(tile.underWater);
+        const metresOff = eye.distanceTo(tile.center) - tile.radius;
+        const isFar = floorFromAfar !== null && metresOff > config.coarserBeyond;
+        show(floor, !isFar && !isHidden);
+        show(floorFromAfar, isFar && !isHidden);
       }
     },
     drawWhatWaterLetsThrough(eye, hidesBeyond) {
-      for (const { mesh, center, radius } of tiles) {
-        if (eye.distanceTo(center) - radius > hidesBeyond) mesh.visible = false;
+      for (const tile of tiles) {
+        if (eye.distanceTo(tile.center) - tile.radius > hidesBeyond) hideFromScreen(tile);
       }
     },
   };
 }
 
-function createTileMesh(shape: BufferGeometry, material: Material | Material[]): Mesh {
-  letShapeGoOnceSent(shape);
-  const mesh: Mesh = new Mesh(shape, material);
-  mesh.matrixAutoUpdate = false;
-  // Drawn after the plants, rocks and props: its costly colouring is then skipped wherever they
-  // hide the ground.
-  mesh.renderOrder = 1;
+function show(mesh: Mesh | null, isShown: boolean): void {
+  if (mesh !== null) mesh.visible = isShown;
+}
+
+/** The meshes of a tile that are drawn onto the screen. */
+type OnScreen = Record<'dryLand' | 'beach' | 'shallows', Mesh | null>;
+
+function hideFromScreen({ dryLand, beach, shallows }: OnScreen): void {
+  show(dryLand, false);
+  show(beach, false);
+  show(shallows, false);
+}
+
+/** A mesh of some of a tile's triangles, from one of their corners up to another; null for none. */
+function createPart(
+  shape: BufferGeometry,
+  from: number,
+  to: number,
+  material: Material,
+): Mesh | null {
+  if (from === to) return null;
+  const part = new BufferGeometry();
+  part.attributes = shape.attributes;
+  part.index = shape.index;
+  part.boundingSphere = shape.boundingSphere;
+  part.setDrawRange(from, to - from);
+  const mesh = createTileMesh(part, material);
+  mesh.name = 'ground';
+  mesh.receiveShadow = true;
   return mesh;
 }
 
-/** What a tile is drawn with on the screen. One with dry land and other ground both is two draws. */
-function materialsOf(
-  { shape, cornersDry }: GroundTile,
-  { anywhere, onDryLand }: TerrainMaterials,
-): Material | Material[] {
-  if (cornersDry === 0) return anywhere;
-  if (cornersDry === shape.getIndex()?.count) return onDryLand;
-  shape.addGroup(0, cornersDry, 0);
-  shape.addGroup(cornersDry, Infinity, 1);
-  return [onDryLand, anywhere];
+function createTileMesh(shape: BufferGeometry, material: Material): Mesh {
+  letShapeGoOnceSent(shape);
+  const mesh: Mesh = new Mesh(shape, material);
+  mesh.matrixAutoUpdate = false;
+  mesh.renderOrder = DRAWN_AFTER_PLANTS;
+  return mesh;
 }

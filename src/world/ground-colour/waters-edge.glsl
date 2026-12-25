@@ -15,86 +15,98 @@ const float LAGOON_RUN_UP = 0.42;
 const float SKY_IN_WET_SAND = 0.92;
 
 if (isByWatersEdge) {
-  // Soaked sand is dark, tan and packed flat. Damp sand, above it, is still drying, in patches. Both fade out just below
-  // the waterline: wet sand is dark in the air, and seen through water the same sand is bright again.
-  float aboveWaterline = smoothstep(-0.3, 0.0, height);
-  float dampPatches = groundNoise(xz * 1.3) - 0.5;
-  #ifdef SWASH_KEPT
-  // (the ocean's beach is wetted by its swash: below)
-  float soaked = 0.0;
-  float damp = 0.0;
-  #else
-  float soaked = (1.0 - smoothstep(0.03, 0.30, height + zoneWander * 0.14)) * aboveWaterline;
-  float damp = (1.0 - smoothstep(0.22, 0.60, height + zoneWander * 0.28 + dampPatches * 0.16)) * aboveWaterline;
-  #endif
-
-  // The lagoon's edge has no swash: only a film of water that laps a hand's breadth up the sand and slides back. So there
-  // the wet sand is a narrow strip (and paler), and lapHeight is how high the film reaches at this moment.
-  float slowLap = 0.028 * sin(uTime * 1.25 + 6.0 * groundNoise(xz * 0.13));
-  float quickLap = 0.012 * sin(uTime * 2.7 + xz.x * 0.9 + xz.y * 0.7);
-  float lapUnevenness = 0.02 * (groundNoise(xz * 0.9) - 0.5);
-  float lapHeight = 0.035 + slowLap + quickLap + lapUnevenness;
-
-  // From a medium wind up, small waves break on the lagoon's beaches (lagwave.glsl; sea/water-colour/lagoon-shore-waves.glsl draws them on the
-  // water). Each runs up the sand as a sheet with a foaming edge, a hand or two high, and slides back before the next:
-  // then lapHeight is that sheet's edge, and the sand is wet as high as the biggest of them reach.
-  float shoreWaves = lagoonSide > 0.01 ? lagExposure(xz) : 0.0;
-  float sheetRunningUp = 0.0;   // the sheet is still running up (its edge foams)
-  float waveFoam = 0.0;   // how much foam the wave that last came in has left
-  float waveLight = 0.0;   // the light the waves throw on the sand under them
-  if (shoreWaves > 0.003 && height > WETTED_FROM - lagHi() && height < 0.5) {
-    vec3 wave = lagWave(xz, -height, uTime);
-    float sinceCrest = wave.x;
-    float waveSize = wave.y;
-    float nextWaveSize = wave.z;
-    float wavePhase = sinceCrest / LW_T;   // 0 as a crest comes in, 1 as the next one does
-    float crestJustIn = waveSize * (1.0 - smoothstep(0.0, 0.12, wavePhase));
-
-    // (in a high wind the waves stand up, and the sun through them falls on the sand as moving bands: bright under a
-    // crest, where the water gathers the light like a lens, dim under its face)
-    float nextCrest = smoothstep(0.93, 1.0, wavePhase) * 0.9;
-    float nextFace = smoothstep(0.72, 0.9, wavePhase) * (1.0 - smoothstep(0.9, 0.95, wavePhase)) * 0.55;
-    float bands = crestJustIn * 0.9 + nextWaveSize * (nextCrest - nextFace);
-    float shallowEnough = 1.0 - smoothstep(0.5, 1.4, -height);
-    float deepEnough = smoothstep(0.03, 0.2, -height);
-    waveLight = lagHi() * lagEx(xz) * shallowEnough * deepEnough * bands;
-
-    // (how far a wave runs up differs along the beach, higher here and lower a few steps on, and its edge is never
-    // straight; in a high wind the big ones reach a foot up: a step and a half of sand)
-    float strength = min(shoreWaves, 1.0);
-    float alongBeach = 0.55 + 0.9 * groundNoise(xz * 0.7 + 3.0);
-    float runUp = LAGOON_RUN_UP * (1.0 - exp(-0.2 * waveSize * alongBeach * shoreWaves / LAGOON_RUN_UP));
-    float sheetTop = runUp * smoothstep(0.0, 0.3, wavePhase);   // as far as the sheet has got
-    float sheetEdge = sheetTop * (1.0 - smoothstep(0.3, 0.95, wavePhase));
-    float edgeWobble = 0.02 * (groundNoise(xz * 3.1) - 0.5);
-    float edgeDrop = 0.03 * (nextWaveSize * smoothstep(0.7, 1.0, wavePhase) + crestJustIn);
-    lapHeight = lapHeight * (1.0 - 0.6 * strength) + sheetEdge + strength * (edgeWobble - edgeDrop);
-
-    // (the foam comes up the sand with the sheet's edge: none above where that has got to)
-    float reach = 1.0 - smoothstep(-0.004, 0.006, height - 0.01 - sheetTop);
-    float breakerSize = waveSize * shoreWaves;
-    float bigEnough = smoothstep(0.06, 0.28, breakerSize);
-    sheetRunningUp = bigEnough * smoothstep(0.0, 0.08, wavePhase) * (1.0 - smoothstep(0.25, 0.6, wavePhase));
-    waveFoam = lagFoam(sinceCrest, breakerSize, lagSecondsInADot(-height, groundInADot)) * reach;
-  }
-  float lagoonSoakedHeight = height + zoneWander * 0.03;
-  float lagoonSoaked = 1.0 - smoothstep(0.07 + 0.10 * shoreWaves, 0.14 + 0.13 * shoreWaves, lagoonSoakedHeight);
-  soaked = mix(soaked, lagoonSoaked * aboveWaterline, lagoonSide);
-  float lagoonDampHeight = height + zoneWander * 0.10 + dampPatches * 0.08;
-  float lagoonDamp = 1.0 - smoothstep(0.10 + 0.12 * shoreWaves, 0.28 + 0.14 * shoreWaves, lagoonDampHeight);
-  damp = mix(damp, lagoonDamp * aboveWaterline, lagoonSide);
-
-  float dampShows = damp * (0.6 + 0.4 * smoothstep(0.3, 0.7, groundNoise(xz * 0.4 + 21.0)));
-  vec3 dampTint = mix(vec3(1.0), vec3(0.955, 0.94, 0.91), dampShows);
-  vec3 soakedColour = mix(vec3(0.92, 0.895, 0.85), vec3(0.945, 0.925, 0.89), lagoonSide);
-  vec3 soakedTint = mix(vec3(1.0), soakedColour, soaked);
-  sand *= dampTint * soakedTint;
-
-  // Soaked sand is glossy: at a low angle it mirrors the sky a little.
-  // (To an eye in the air. To one under water it is sand like any other: the beach met the surface in a dark blue band.)
+  // How strongly a film of water mirrors the sky at the slant it is seen at, and what sky. (To an eye in the air. To one
+  // under water it is sand like any other: the beach met the surface in a dark blue band.)
   float grazing = (1.0 - clamp(normalize(toCamera).y, 0.0, 1.0)) * (1.0 - uUnderWater);
   vec3 skyInWetSand = skyInWater(uSkyHorizon, uNight);
-  sand = mix(sand, skyInWetSand * 0.80, soaked * smoothstep(-0.02, 0.06, height) * grazing * grazing * grazing * 0.38);
+
+  // The lagoon's small waves, as far as what is drawn after the ocean's swash goes by them:
+  float lapHeight = 0.0;        // how high the water's film reaches up the sand at this moment
+  float sheetRunningUp = 0.0;   // the sheet is still running up (its edge foams)
+  float waveFoam = 0.0;         // how much foam the wave that last came in has left
+  float waveLight = 0.0;        // the light the waves throw on the sand under them
+
+  // The lagoon laps at its sand. (The ocean's beach is wetted by its swash, below, where the browser can keep that.)
+  #ifdef SWASH_KEPT
+  bool isLappedAt = lagoonSide > 0.0;
+  #else
+  const bool isLappedAt = true;
+  #endif
+  if (isLappedAt) {
+    // Soaked sand is dark, tan and packed flat. Damp sand, above it, is still drying, in patches. Both fade out just below
+    // the waterline: wet sand is dark in the air, and seen through water the same sand is bright again.
+    float aboveWaterline = smoothstep(-0.3, 0.0, height);
+    float dampPatches = groundNoise(xz * 1.3) - 0.5;
+    #ifdef SWASH_KEPT
+    float soaked = 0.0;
+    float damp = 0.0;
+    #else
+    float soaked = (1.0 - smoothstep(0.03, 0.30, height + zoneWander * 0.14)) * aboveWaterline;
+    float damp = (1.0 - smoothstep(0.22, 0.60, height + zoneWander * 0.28 + dampPatches * 0.16)) * aboveWaterline;
+    #endif
+
+    // The lagoon's edge has no swash: only a film of water that laps a hand's breadth up the sand and slides back. So there
+    // the wet sand is a narrow strip (and paler), and lapHeight is how high the film reaches at this moment.
+    float slowLap = 0.028 * sin(uTime * 1.25 + 6.0 * groundNoise(xz * 0.13));
+    float quickLap = 0.012 * sin(uTime * 2.7 + xz.x * 0.9 + xz.y * 0.7);
+    float lapUnevenness = 0.02 * (groundNoise(xz * 0.9) - 0.5);
+    lapHeight = 0.035 + slowLap + quickLap + lapUnevenness;
+
+    // From a medium wind up, small waves break on the lagoon's beaches (lagwave.glsl; sea/water-colour/lagoon-shore-waves.glsl
+    // draws them on the water). Each runs up the sand as a sheet with a foaming edge, a hand or two high, and slides back
+    // before the next: then lapHeight is that sheet's edge, and the sand is wet as high as the biggest of them reach.
+    float shoreWaves = lagoonSide > 0.01 ? lagExposure(xz) : 0.0;
+    if (shoreWaves > 0.003 && height > WETTED_FROM - lagHi() && height < 0.5) {
+      vec3 wave = lagWave(xz, -height, uTime);
+      float sinceCrest = wave.x;
+      float waveSize = wave.y;
+      float nextWaveSize = wave.z;
+      float wavePhase = sinceCrest / LW_T;   // 0 as a crest comes in, 1 as the next one does
+      float crestJustIn = waveSize * (1.0 - smoothstep(0.0, 0.12, wavePhase));
+
+      // (in a high wind the waves stand up, and the sun through them falls on the sand as moving bands: bright under a
+      // crest, where the water gathers the light like a lens, dim under its face)
+      float nextCrest = smoothstep(0.93, 1.0, wavePhase) * 0.9;
+      float nextFace = smoothstep(0.72, 0.9, wavePhase) * (1.0 - smoothstep(0.9, 0.95, wavePhase)) * 0.55;
+      float bands = crestJustIn * 0.9 + nextWaveSize * (nextCrest - nextFace);
+      float shallowEnough = 1.0 - smoothstep(0.5, 1.4, -height);
+      float deepEnough = smoothstep(0.03, 0.2, -height);
+      waveLight = lagHi() * lagEx(xz) * shallowEnough * deepEnough * bands;
+
+      // (how far a wave runs up differs along the beach, higher here and lower a few steps on, and its edge is never
+      // straight; in a high wind the big ones reach a foot up: a step and a half of sand)
+      float strength = min(shoreWaves, 1.0);
+      float alongBeach = 0.55 + 0.9 * groundNoise(xz * 0.7 + 3.0);
+      float runUp = LAGOON_RUN_UP * (1.0 - exp(-0.2 * waveSize * alongBeach * shoreWaves / LAGOON_RUN_UP));
+      float sheetTop = runUp * smoothstep(0.0, 0.3, wavePhase);   // as far as the sheet has got
+      float sheetEdge = sheetTop * (1.0 - smoothstep(0.3, 0.95, wavePhase));
+      float edgeWobble = 0.02 * (groundNoise(xz * 3.1) - 0.5);
+      float edgeDrop = 0.03 * (nextWaveSize * smoothstep(0.7, 1.0, wavePhase) + crestJustIn);
+      lapHeight = lapHeight * (1.0 - 0.6 * strength) + sheetEdge + strength * (edgeWobble - edgeDrop);
+
+      // (the foam comes up the sand with the sheet's edge: none above where that has got to)
+      float reach = 1.0 - smoothstep(-0.004, 0.006, height - 0.01 - sheetTop);
+      float breakerSize = waveSize * shoreWaves;
+      float bigEnough = smoothstep(0.06, 0.28, breakerSize);
+      sheetRunningUp = bigEnough * smoothstep(0.0, 0.08, wavePhase) * (1.0 - smoothstep(0.25, 0.6, wavePhase));
+      waveFoam = lagFoam(sinceCrest, breakerSize, lagSecondsInADot(-height, groundInADot)) * reach;
+    }
+    float lagoonSoakedHeight = height + zoneWander * 0.03;
+    float lagoonSoaked = 1.0 - smoothstep(0.07 + 0.10 * shoreWaves, 0.14 + 0.13 * shoreWaves, lagoonSoakedHeight);
+    soaked = mix(soaked, lagoonSoaked * aboveWaterline, lagoonSide);
+    float lagoonDampHeight = height + zoneWander * 0.10 + dampPatches * 0.08;
+    float lagoonDamp = 1.0 - smoothstep(0.10 + 0.12 * shoreWaves, 0.28 + 0.14 * shoreWaves, lagoonDampHeight);
+    damp = mix(damp, lagoonDamp * aboveWaterline, lagoonSide);
+
+    float dampShows = damp * (0.6 + 0.4 * smoothstep(0.3, 0.7, groundNoise(xz * 0.4 + 21.0)));
+    vec3 dampTint = mix(vec3(1.0), vec3(0.955, 0.94, 0.91), dampShows);
+    vec3 soakedColour = mix(vec3(0.92, 0.895, 0.85), vec3(0.945, 0.925, 0.89), lagoonSide);
+    vec3 soakedTint = mix(vec3(1.0), soakedColour, soaked);
+    sand *= dampTint * soakedTint;
+
+    // Soaked sand is glossy: at a low angle it mirrors the sky a little.
+    sand = mix(sand, skyInWetSand * 0.80, soaked * smoothstep(-0.02, 0.06, height) * grazing * grazing * grazing * 0.38);
+  }
 
   #ifdef SWASH_KEPT
   if (lagoonSide < 0.99) {

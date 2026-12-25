@@ -14,20 +14,23 @@ export interface CornersAndSea {
   isAlwaysCovered: (x: number, height: number, z: number) => boolean;
   /** So high that the sea's surface never reaches it. */
   isAlwaysClear: (x: number, height: number, z: number) => boolean;
+  /** Not under the still sea. */
+  isAboveStillSea: (height: number) => boolean;
   /** So high that no water does, its spray and its swash among them. */
   isDry: (height: number) => boolean;
 }
 
 /**
  * A tile of the ground. Its triangles come in this order: those on dry land; the others the sea
- * never reaches; those it sometimes does; and those it always covers. The counts are of the
- * triangles' corners, each from the first: up to where the dry ones end, the clear and the not
- * always covered.
+ * never reaches; those it sometimes does, first the ones above the still sea; and those it always
+ * covers. The counts are of the triangles' corners, each from the first: up to where the dry ones
+ * end, the clear, those above the still sea and the not always covered.
  */
 export interface GroundTile {
   shape: BufferGeometry;
   cornersDry: number;
   cornersClear: number;
+  cornersAboveStillSea: number;
   cornersNotCovered: number;
   /**
    * The tile from afar: the same corners, and of its coarser triangles those that the sea can
@@ -40,7 +43,8 @@ export interface GroundTile {
 interface TilesTriangles {
   dry: number[];
   clear: number[];
-  between: number[];
+  sometimesReached: number[];
+  sometimesBare: number[];
   covered: number[];
   fromAfar: number[];
 }
@@ -59,7 +63,7 @@ export function cutIntoTiles(ground: TerrainShape, corners: CornersAndSea): Grou
 
 function sortIntoTiles(
   { shape, orderFromAfar }: TerrainShape,
-  { isAlwaysCovered, isAlwaysClear, isDry }: CornersAndSea,
+  { isAlwaysCovered, isAlwaysClear, isAboveStillSea, isDry }: CornersAndSea,
 ): TilesTriangles[] {
   const position = shape.getAttribute('position');
   const order = shape.getIndex();
@@ -74,6 +78,7 @@ function sortIntoTiles(
   }
   const all = (are: Uint8Array, a: number, b: number, c: number) => are[a] + are[b] + are[c] === 3;
   const isOnDryLand = (corner: number) => isDry(position.getY(corner));
+  const isAbove = (corner: number) => isAboveStillSea(position.getY(corner));
 
   const tiles = new Map<string, TilesTriangles>();
   const tileWith = (a: number, b: number, c: number) => {
@@ -83,14 +88,23 @@ function sortIntoTiles(
     );
     let tile = tiles.get(name);
     if (tile === undefined) {
-      tile = { dry: [], clear: [], between: [], covered: [], fromAfar: [] };
+      tile = {
+        dry: [],
+        clear: [],
+        sometimesReached: [],
+        sometimesBare: [],
+        covered: [],
+        fromAfar: [],
+      };
       tiles.set(name, tile);
     }
     return tile;
   };
   const kindOf = (a: number, b: number, c: number) => {
     if (all(isCovered, a, b, c)) return 'covered';
-    if (!all(isClear, a, b, c)) return 'between';
+    if (!all(isClear, a, b, c)) {
+      return isAbove(a) && isAbove(b) && isAbove(c) ? 'sometimesReached' : 'sometimesBare';
+    }
     return isOnDryLand(a) && isOnDryLand(b) && isOnDryLand(c) ? 'dry' : 'clear';
   };
 
@@ -127,10 +141,14 @@ function nameOfTile(x: OfThreeCorners, z: OfThreeCorners): string {
 }
 
 function tileOf(ground: BufferGeometry, triangles: TilesTriangles): GroundTile {
-  const { dry, clear, between, covered, fromAfar } = triangles;
+  const { dry, clear, sometimesReached, sometimesBare, covered, fromAfar } = triangles;
   // The tile's own corners, numbered as its triangles first name them.
   const ownNumber = new Map<number, number>();
-  const order = [...dry, ...clear, ...between, ...covered].map((corner) => {
+  const inOrder = [dry, clear, sometimesReached, sometimesBare, covered];
+  const [cornersDry, cornersClear, cornersAboveStillSea, cornersNotCovered] = inOrder.map(
+    (_, last) => inOrder.slice(0, last + 1).flat().length,
+  );
+  const order = inOrder.flat().map((corner) => {
     let own = ownNumber.get(corner);
     if (own === undefined) {
       own = ownNumber.size;
@@ -156,9 +174,10 @@ function tileOf(ground: BufferGeometry, triangles: TilesTriangles): GroundTile {
 
   return {
     shape,
-    cornersDry: dry.length,
-    cornersClear: dry.length + clear.length,
-    cornersNotCovered: dry.length + clear.length + between.length,
+    cornersDry,
+    cornersClear,
+    cornersAboveStillSea,
+    cornersNotCovered,
     fromAfar: fromAfar.length > 0 ? sameCornersIn(shape, fromAfar, ownNumber) : null,
   };
 }

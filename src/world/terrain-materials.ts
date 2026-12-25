@@ -101,6 +101,11 @@ export interface TerrainMaterials {
   /** The whole colouring. */
   anywhere: MeshLambertMaterial;
   /**
+   * For ground no part of which lies under the still sea, the beach that the waves run up and down:
+   * the colouring without the sea's floor, which is half of it.
+   */
+  aboveStillSea: MeshLambertMaterial;
+  /**
    * For ground so high that no water ever reaches it: the colouring without all that only the
    * sea's floor, the water's edge and wet sand need. (From among the trees all the ground in view is
    * such, and every dot of it was coloured by a shader that is two thirds sea floor.)
@@ -182,9 +187,11 @@ export function createTerrainMaterials(
     return material;
   };
   const anywhere = createMaterial({});
-  const onDryLand = createMaterial({ ON_DRY_LAND: '' });
+  const aboveStillSea = createMaterial({ ABOVE_STILL_SEA: '' });
+  const onDryLand = createMaterial({ ABOVE_STILL_SEA: '', ON_DRY_LAND: '' });
   return {
     anywhere,
+    aboveStillSea,
     onDryLand,
     inSeaPicture: createMaterial({ INTO_SEA_PICTURE: '' }),
     reefRock: tileLayers && {
@@ -194,7 +201,7 @@ export function createTerrainMaterials(
     },
     noise,
     drawBare(isBare) {
-      for (const material of [anywhere, onDryLand]) {
+      for (const material of [anywhere, aboveStillSea, onDryLand]) {
         material.defines = { ...material.defines, TERRAIN_BARE: isBare ? '' : false };
         material.needsUpdate = true;
       }

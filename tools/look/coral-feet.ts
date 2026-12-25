@@ -128,9 +128,12 @@ function measureFeet({ seenToHang, justBeside, footWithin }: Bounds): Hanging[] 
     }
   }
   // (a build from before the ground had its name is measured against the ground's formula)
-  for (const tile of scene.getObjectByName('ground tiles')?.children ?? []) {
-    const { name, geometry } = tile as unknown as Drawing;
-    if (name !== 'ground') continue;
+  // (the meshes of one tile, each of a part of it, share the numbers of all its corners)
+  const taken = new Set<unknown>();
+  for (const part of scene.getObjectByName('ground tiles')?.children ?? []) {
+    const { name, geometry } = part as unknown as Drawing;
+    if (name !== 'ground' || taken.has(geometry.index)) continue;
+    taken.add(geometry.index);
     const { attributes, index } = geometry;
     const places = attributes.position.array;
     const corners = index?.array ?? [];

@@ -69,6 +69,8 @@ const float THREADS_THINNEST = 0.36;
 // lighter. (Without it the sheet was told from the wet sand by a twentieth of its lightness, and faded out.)
 const float LIP_WIDE = 0.009;
 const vec2 LIP_SHOWS = vec2(0.14, 0.25);
+// (of its widths, before and behind the edge: further off there is nothing of it)
+const float LIP_IS_GONE = 4.0;
 // Between waves the sea has an edge of its own, which goes down the sand after each and comes up with the next
 // (swash-picture.frag.glsl says where it stands). It is as uneven as this, over a stride and over a hand's breadth (metres of
 // height); and its lip shows here more and there less, between these shares of a running sheet's. (A sheet slides back to
@@ -78,6 +80,11 @@ const vec2 STILL_LIP = vec2(0.12, 0.75);
 // A running sheet's lip comes and goes too, in patches of a hand or two, down to this share of itself.
 const float LIP_LEAST = 0.12;
 const float LIPS_TO_A_METRE = 3.0;
+// What of a sheet lies ahead of its edge (the outline of its froth, its lip, its thread of foam) is no further ahead than so
+// many metres of sand and so many of its softened edges; and behind its front the froth is gone within so many times its
+// width. Beyond these nothing of it is worked out: change them with what they bound.
+const vec2 AHEAD_OF_AN_EDGE = vec2(0.4, 6.0);
+const float FROTH_IS_GONE = 2.8;
 // A sheet with a reach of the first of these is only a film of water, one of the second has all of this.
 const vec2 SHEET_IS_BIG = vec2(0.05, 0.30);
 // The thread of foam left where it stopped is so wide (metres) and lasts so long (seconds).
@@ -156,8 +163,19 @@ vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float seasEdge
   // (how much of the slope a dot takes in, in metres, by which every edge is softened)
   float soft = clamp(0.7 * groundInADot, 0.010, 0.6);
 
-  // How far this is behind the sheet's edge, in metres down the sand; ahead of it below 0.
+  // The sand: dark and flat as far up as the largest waves come.
   vec2 alongTheEdge = xz + outwards * height * (1.0 - STRAYS_DOWN_THE_SAND) / BEACH_RISES;
+  float wetEdge = sheetEdgeAt(alongTheEdge * 0.5, before.w, 0.0);
+  float wet = 1.0 - smoothstep(-0.015, 0.02 + 0.3 * soft, height - wetEdge);
+  sand *= mix(vec3(1.0), WET_SAND, wet) * (1.0 + WET_GRAINS * grain * wet);
+  wettedBySwash = wet;
+
+  // Above where any sheet has just been, or the sea stands, that is all.
+  float aheadOfAnEdge = AHEAD_OF_AN_EDGE.x + AHEAD_OF_AN_EDGE.y * soft;
+  float highestEdge = max(TONGUES_REACH * max(max(sheet.x, next.x), max(reach, before.x)), seasEdge);
+  if (height > highestEdge + aheadOfAnEdge * BEACH_RISES) return sand;
+
+  // How far this is behind the sheet's edge, in metres down the sand; ahead of it below 0.
   float behindEdge = (sheetEdgeAt(alongTheEdge, sheet.x, number) - height) / BEACH_RISES;
   // The front whose froth may lie here: the sheet's own, or that of the next, which runs up over it. (Drawn only once it
   // was the higher of the two, the next one's froth was there from nowhere, in patches.)
@@ -171,71 +189,85 @@ vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float seasEdge
   float behindTheFront = isOfNext ? behindNext : behindEdge;
   float frontBig = smoothstep(SHEET_IS_BIG.x, SHEET_IS_BIG.y, front.z);
   float fresh = (1.0 - smoothstep(FROTH_GOES.x, FROTH_GOES.y, front.y)) * smoothstep(FROTH_FLOATS.x, FROTH_FLOATS.y, height - seasEdge);
-  vec2 onFront = xz + outwards * front.x / BEACH_RISES + front.w * 5.3;
-  // What lies on the water goes with it: so it is read where this water was when the sheet set out.
-  float drawnOut = DRAWN_OUT.x + DRAWN_OUT.y * max(on - 1.0, 0.0);
-  vec2 onSheet = xz + outwards * sheet.x / BEACH_RISES + number * 5.3;
-  // (By the true metres from the shoreline, and not by how far behind the edge its height says it is: that goes by one
-  // slope for every beach, and where one is half as steep again the lace was drawn out without end, into a comb.)
-  float metresFromEdge = offTheShore + sheet.x / BEACH_RISES;
-  vec2 onNet = onSheet - outwards * metresFromEdge * (1.0 - 1.0 / drawnOut);
-  vec4 bends = laidOnSheet(onNet, LACE_BENDS);
-  vec2 bent = onNet + LACE_BENDS_BY * (bends.rg - 0.5);
-  vec4 broadLace = laidOnSheet(bent, BROAD_LACE);
-  vec4 smallLace = laidOnSheet(bent, SMALL_LACE);
-  vec4 lumps = laidOnSheet(onFront, LUMPS);
-  vec4 bubbles = laidOnSheet(onFront, BUBBLES);
 
-  // The sand: dark and flat as far up as the largest waves come, shining where the last sheets have just been.
-  float wetEdge = sheetEdgeAt(alongTheEdge * 0.5, before.w, 0.0);
-  float wet = 1.0 - smoothstep(-0.015, 0.02 + 0.3 * soft, height - wetEdge);
-  sand *= mix(vec3(1.0), WET_SAND, wet) * (1.0 + WET_GRAINS * grain * wet);
-  wettedBySwash = wet;
-  float agoHighest = (on - 1.0) * SHEET_SLIDES_FOR_ONE * sqrt(max(reach, 1e-4));
-  vec2 trace = max(traceOfSheet(alongTheEdge, height, reach, on < 1.0 ? -1.0 : agoHighest, number, soft),
-    traceOfSheet(alongTheEdge, height, before.x, before.y, before.z, soft));
+  // The froth at the front is a heap of lumps, and its outline (which is the sheet's too) swells and draws in with them.
+  float frothWide = mix(FROTH_WIDE.x, FROTH_WIDE.y, frontBig);
+  bool isByTheFront = behindTheFront > -aheadOfAnEdge && behindTheFront < FROTH_LOBES + FROTH_IS_GONE * frothWide;
+  vec4 lumps = vec4(0.5);
+  vec4 bubbles = vec4(0.5);
+  float heaped = 0.6;
+  float lobes = 0.0;
+  if (fresh > 0.0 && (isByTheFront || abs(behindEdge) < aheadOfAnEdge)) {
+    vec2 onFront = xz + outwards * front.x / BEACH_RISES + front.w * 5.3;
+    lumps = laidOnSheet(onFront, LUMPS);
+    bubbles = laidOnSheet(onFront, BUBBLES);
+    heaped = 1.0 - 0.55 * smoothstep(FROTH_CREVICES.x, FROTH_CREVICES.y, lumps.a)
+      - 0.45 * smoothstep(FROTH_CREVICES.x, FROTH_CREVICES.y, bubbles.a);
+    lobes = FROTH_LOBES * fresh * (0.75 * (lumps.b - 0.5) + 0.35 * (heaped - 0.6));
+  }
 
-  float heaped = 1.0 - 0.55 * smoothstep(FROTH_CREVICES.x, FROTH_CREVICES.y, lumps.a)
-    - 0.45 * smoothstep(FROTH_CREVICES.x, FROTH_CREVICES.y, bubbles.a);
-  float lobes = FROTH_LOBES * fresh * (0.75 * (lumps.b - 0.5) + 0.35 * (heaped - 0.6));
+  // The water: under a sheet, and under the sea that stands beyond.
   float inSheet = smoothstep(-soft, soft, behindEdge + lobes);
   // (There is water on it under a sheet and under the still sea alike: a sheet slides back to below that, and there its
   // edge was a line that stood on the floor until the next wave.)
   float edgeHere = seasEdge + dot(LAPS_UNEVENLY, vec2(groundNoise(xz * 0.62 + 40.0), groundNoise(xz * 2.7 + uTime * 0.12)) - 0.5);
   float behindStillEdge = (edgeHere - height) / BEACH_RISES;
   float underWater = max(inSheet, smoothstep(-soft, soft, behindStillEdge));
+  // (shining where the last sheets have just been)
+  float agoHighest = (on - 1.0) * SHEET_SLIDES_FOR_ONE * sqrt(max(reach, 1e-4));
+  vec2 trace = max(traceOfSheet(alongTheEdge, height, reach, on < 1.0 ? -1.0 : agoHighest, number, soft),
+    traceOfSheet(alongTheEdge, height, before.x, before.y, before.z, soft));
   float shines = max(trace.x * wet, underWater);
-  sand *= mix(vec3(1.0), SHINING_SAND, shines);
-
-  // The water: clear, over a net of light, and a mirror at a low angle, shaken by its own ripples.
-  vec2 ripples = (broadLace.rg + smallLace.rg - 1.0) * 0.5;
-  // (not by the sheet's number, as its foam is: where one sheet gives way to the next the net would leap)
-  // (and it goes down the sand with the sea's own edge where that is the higher)
-  vec2 underRipples = xz + outwards * max(sheet.x, seasEdge) / BEACH_RISES + 0.25 * (bends.rg - 0.5);
-  float netLight = lightOnSheet(underRipples + SMALL_NET_DRIFTS * uTime, SMALL_NET)
-    * (0.45 + 0.55 * lightOnSheet(underRipples + SMALLEST_NET_DRIFTS * uTime, SMALLEST_NET)) - SMALL_NET_LEAVES;
+  sand *= mix(vec3(1.0), SHINING_SAND, shines) * mix(vec3(1.0), SHEET_TINT, underWater);
   float comesInOver = mix(SMALL_NET_COMES_IN.x, SMALL_NET_COMES_IN.y, smoothstep(0.9, 1.8, on));
   float netShows = max(inSheet * smoothstep(0.0, comesInOver, behindEdge), smoothstep(SMALL_NET_UNDER.x, SMALL_NET_UNDER.y, seasEdge - height));
-  sand *= mix(vec3(1.0), SHEET_TINT, underWater) * (1.0 + SMALL_NET_LIGHTS * clamp(netLight, -1.0, 1.6) * daylight * netShows);
-  float cosine = towardsEye.y + dot(ripples, towardsEye.xz) * mix(0.05, 0.5, underWater);
-  // (to an eye in the air: one under water has the sheet's other side before it)
-  skyInSwash = shines * mirrors(cosine) * (1.0 - uUnderWater);
-  sand *= 1.0 - skyInSwash;
+
+  // It is clear, over a net of light, and a mirror at a low angle, shaken by its own ripples.
+  vec4 bends = vec4(0.5);
+  vec4 broadLace = vec4(0.5);
+  vec4 smallLace = vec4(0.5);
+  if (max(shines, netShows) > 0.0) {
+    // What lies on the water goes with it: so it is read where this water was when the sheet set out.
+    float drawnOut = DRAWN_OUT.x + DRAWN_OUT.y * max(on - 1.0, 0.0);
+    vec2 onSheet = xz + outwards * sheet.x / BEACH_RISES + number * 5.3;
+    // (By the true metres from the shoreline, and not by how far behind the edge its height says it is: that goes by one
+    // slope for every beach, and where one is half as steep again the lace was drawn out without end, into a comb.)
+    float metresFromEdge = offTheShore + sheet.x / BEACH_RISES;
+    vec2 onNet = onSheet - outwards * metresFromEdge * (1.0 - 1.0 / drawnOut);
+    bends = laidOnSheet(onNet, LACE_BENDS);
+    vec2 bent = onNet + LACE_BENDS_BY * (bends.rg - 0.5);
+    broadLace = laidOnSheet(bent, BROAD_LACE);
+    smallLace = laidOnSheet(bent, SMALL_LACE);
+    if (netShows * daylight > 0.0) {
+      // (not by the sheet's number, as its foam is: where one sheet gives way to the next the net would leap)
+      // (and it goes down the sand with the sea's own edge where that is the higher)
+      vec2 underRipples = xz + outwards * max(sheet.x, seasEdge) / BEACH_RISES + 0.25 * (bends.rg - 0.5);
+      float netLight = lightOnSheet(underRipples + SMALL_NET_DRIFTS * uTime, SMALL_NET)
+        * (0.45 + 0.55 * lightOnSheet(underRipples + SMALLEST_NET_DRIFTS * uTime, SMALLEST_NET)) - SMALL_NET_LEAVES;
+      sand *= 1.0 + SMALL_NET_LIGHTS * clamp(netLight, -1.0, 1.6) * daylight * netShows;
+    }
+    vec2 ripples = (broadLace.rg + smallLace.rg - 1.0) * 0.5;
+    float cosine = towardsEye.y + dot(ripples, towardsEye.xz) * mix(0.05, 0.5, underWater);
+    // (to an eye in the air: one under water has the sheet's other side before it)
+    skyInSwash = shines * mirrors(cosine) * (1.0 - uUnderWater);
+    sand *= 1.0 - skyInSwash;
+  }
 
   // (drawn wider where a dot takes in more than its width, and by so much fainter)
   float lipWide = max(LIP_WIDE, 1.3 * soft);
-  float ofSheet = smoothstep(-lipWide, lipWide, behindEdge + lobes - behindStillEdge);
   float withinLip = max(behindEdge + lobes, behindStillEdge) / lipWide;
-  float lip = LIP_SHOWS.y * exp(-(withinLip - 1.1) * (withinLip - 1.1)) - LIP_SHOWS.x * exp(-2.0 * (withinLip + 0.3) * (withinLip + 0.3));
-  lip *= mix(mix(STILL_LIP.x, STILL_LIP.y, smoothstep(0.3, 0.7, groundNoise(xz * 0.9 + uTime * 0.08))),
-    mix(LIP_LEAST, 1.0, smoothstep(0.40, 0.63, groundNoise(xz * LIPS_TO_A_METRE + uTime * 0.05))), ofSheet);
-  sand *= 1.0 + lip * sqrt(LIP_WIDE / lipWide) * daylight * (1.0 - 0.8 * fresh * frontBig);
+  if (abs(withinLip) < LIP_IS_GONE) {
+    float ofSheet = smoothstep(-lipWide, lipWide, behindEdge + lobes - behindStillEdge);
+    float lip = LIP_SHOWS.y * exp(-(withinLip - 1.1) * (withinLip - 1.1)) - LIP_SHOWS.x * exp(-2.0 * (withinLip + 0.3) * (withinLip + 0.3));
+    lip *= mix(mix(STILL_LIP.x, STILL_LIP.y, smoothstep(0.3, 0.7, groundNoise(xz * 0.9 + uTime * 0.08))),
+      mix(LIP_LEAST, 1.0, smoothstep(0.40, 0.63, groundNoise(xz * LIPS_TO_A_METRE + uTime * 0.05))), ofSheet);
+    sand *= 1.0 + lip * sqrt(LIP_WIDE / lipWide) * daylight * (1.0 - 0.8 * fresh * frontBig);
+  }
 
   // The foam: froth heaped at the front, with its shade on the sand before it; lace behind; a thread where it stopped. Both
   // are one pattern, that shows where it is higher than the foam is thin.
-  float wide = mix(FROTH_WIDE.x, FROTH_WIDE.y, frontBig);
   float behindFront = max(behindTheFront + lobes, 0.0);
-  float froth = fresh * mix(0.6, 1.0, frontBig) * exp(-behindFront * behindFront / (wide * wide))
+  float froth = fresh * mix(0.6, 1.0, frontBig) * exp(-behindFront * behindFront / (frothWide * frothWide))
     * smoothstep(-soft, soft, behindTheFront + lobes);
   float laceThick = LACE_THICKEST * big * (1.0 - smoothstep(LACE_GOES.x, LACE_GOES.y, on))
     * (1.0 - smoothstep(0.0, mix(LACE_REACHES.x, LACE_REACHES.y, big), max(behindEdge, 0.0))) * (0.45 + 1.1 * bends.b);

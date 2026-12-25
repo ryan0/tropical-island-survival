@@ -11,7 +11,7 @@ import { seaConfig } from './sea-config';
 // does in clear shallows: shows that the water has a surface, and where it lies over the floor.
 
 const config = seaConfig.wake;
-// Where the wader is said to be while no wake is made: far from any water that is drawn.
+// Where the wader is said to be while no wake can be seen: far from any water that is drawn.
 const NOWHERE = 1e6;
 
 export interface WakeDependencies {
@@ -63,26 +63,36 @@ export function createWake({ uniforms, player }: WakeDependencies): Wake {
     return chance;
   };
 
+  const isSeenAt = (time: number) =>
+    isMade && steps[newest].w > 0 && time - steps[newest].z < config.goneAfter;
+
+  // (The shaders look for a wake only near the wader, each dot step by step: with none to be seen
+  // he is put where nothing is near.)
+  function sayWhereToLook(isAnySeen: boolean): void {
+    if (isAnySeen) wader.set(position.x, position.z, 0, 0);
+    else wader.set(NOWHERE, NOWHERE, 0, 0);
+  }
+
   return {
     get isMade() {
       return isMade;
     },
     make(made) {
       isMade = made;
-      // (The shaders look for a wake only near the wader: he is put where nothing is near.)
-      if (!made) wader.set(NOWHERE, NOWHERE, 0, 0);
+      if (!made) sayWhereToLook(false);
     },
 
-    isSeenAt: (time) => isMade && steps[newest].w > 0 && time - steps[newest].z < config.goneAfter,
+    isSeenAt,
 
     update(time, dt) {
       if (!isMade) return;
+
+      sayWhereToLook(isSeenAt(time));
 
       const movedX = position.x - last.x;
       const movedZ = position.z - last.z;
       last.x = position.x;
       last.z = position.z;
-      wader.set(position.x, position.z, 0, 0);
 
       const sinceStepX = position.x - lastStep.x;
       const sinceStepZ = position.z - lastStep.z;
@@ -116,6 +126,7 @@ export function createWake({ uniforms, player }: WakeDependencies): Wake {
       newest = (newest + 1) % config.steps;
       steps[newest].set(position.x, position.z, time, strength * (0.75 + 0.25 * anotherChance()));
       ways[newest].set(wayX, wayZ, speed, unlike);
+      sayWhereToLook(true);
     },
   };
 }

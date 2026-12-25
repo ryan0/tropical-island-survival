@@ -7,10 +7,11 @@
 // shadowFilledIn, sunPastBody and outOfShadow, which say what becomes of the sun's light (shaders/sunlight-under-water.ts).
 // The parts are pieces of one long main(): each goes by names that the parts before it have set, and says which at its head.
 //
-// It is built as one of three programs. With INTO_SEA_PICTURE it is drawn for the picture of what is under the sea: there
+// It is built as one of four programs. With INTO_SEA_PICTURE it is drawn for the picture of what is under the sea: there
 // it finds which point the eye sees through the surface, and leaves out all that lies on dry land and nowhere else, which
-// the sea never stands over. With ON_DRY_LAND it draws ground that no water ever reaches, and leaves out all that only
-// the sea's floor, the water's edge or wet sand needs. With neither it is drawn onto the screen.
+// the sea never stands over. With ABOVE_STILL_SEA it draws ground no part of which is under the still sea, and leaves out
+// the sea's floor; and with ON_DRY_LAND as well, ground that no water ever reaches, and leaves out the water's edge and wet
+// sand too. With none of them it is drawn onto the screen.
 //
 // Needs from three.js: diffuseColor, and the ground's grit picture: the material's map, vUv, and texelColor (the map
 //   already read at vUv). Only the map's green is grit: its red and blue are the slopes of the sea floor's sand
@@ -93,7 +94,7 @@ netOfLight = sunOnSlopes;
 
 // ---- The sea floor ----
 
-#ifndef ON_DRY_LAND
+#ifndef ABOVE_STILL_SEA
 if (waterDepth > 0.0) {
   #include "ground-colour/reef-layout"
   #include "ground-colour/grass-bed"
@@ -115,6 +116,6 @@ sunPastBody = sunPastOwnBody(groundPoint);
 float groundsBrightness = dot(diffuseColor.rgb, vec3(1.0 / 3.0));
 shadowFilledIn = max(shadowFilledIn, GROUND_FILLS_SHADOWS * groundsBrightness);
 
-#if !defined( INTO_SEA_PICTURE ) && !defined( ON_DRY_LAND )
+#if !defined( INTO_SEA_PICTURE ) && !defined( ABOVE_STILL_SEA )
 #include "ground-colour/depth-lines"
 #endif

@@ -4,7 +4,9 @@ import { waterConfig } from './water-config';
 // Whether the sea is drawn before the land or after it. Both are solid, so the picture is the same either
 // way, but whichever comes second is coloured only where the first has not hidden it. From the open beach
 // the sea hides the ground under the waves, and comes first; among the plants, or looking along them, the
-// leaves hide the sea, which cost a tenth to a sixth of a frame to colour behind them.
+// leaves hide the sea, which cost a tenth to a sixth of a frame to colour behind them. (But to an
+// eye that wades towards the beach the plants are ahead and the waves at its feet: so the shallows round the eye come after
+// the sea either way, world/terrain-tiles.ts.)
 
 export interface SeaDrawnWhen {
   /** Whether it is drawn after the land in the frame last chosen for. */
