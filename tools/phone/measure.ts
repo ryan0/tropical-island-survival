@@ -1,7 +1,7 @@
 import { findBuilds } from './builds.ts';
 import { keepScreenLit } from './keep-awake.ts';
 import { keep, lastRunKept, send } from './kept-run.ts';
-import { CONDITIONS, PLACES, PLACES_COMPARED } from './places.ts';
+import { CONDITIONS, PLACES, PLACES_COMPARED, WHO_HOLDS_THE_FRAME } from './places.ts';
 import { describeRun } from './run-in-words.ts';
 import { describeStep, stepsForOne, stepsForTwo, type BuildToMeasure, type Run } from './run.ts';
 import { minutesLeft, takeSteps } from './take-steps.ts';
@@ -85,6 +85,13 @@ function newRun(
 
 const runComparing = () => newRun([builds.before ?? builds.now, builds.now], PLACES_COMPARED, []);
 const runOfOne = () => newRun([builds.now], ALL_PLACES, USUAL_CONDITIONS);
+// (each twice, some way apart: one disturbed reading would name the wrong one)
+const runAskingWhoHoldsIt = () =>
+  newRun(
+    [builds.now],
+    ALL_PLACES.slice(0, 1),
+    [...WHO_HOLDS_THE_FRAME, ...WHO_HOLDS_THE_FRAME].map(({ name }) => name),
+  );
 const runChosen = () =>
   newRun(buildsTicked(), tickedIn(element('places')), tickedIn(element('conditions')));
 
@@ -186,6 +193,7 @@ const starts = [
     runs: runComparing,
   },
   { id: 'one', words: `measure ${builds.now.name}, place by place`, runs: runOfOne },
+  { id: 'who', words: 'say who holds the frame', runs: runAskingWhoHoldsIt },
   { id: 'chosen', words: 'measure what is ticked', runs: runChosen },
 ];
 const sayHowLong = () => {

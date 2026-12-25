@@ -40,6 +40,7 @@ import { pixelsPerMetreAtAMetre } from './core/maths';
 import { createStage } from './core/stage';
 import { createTestHooks } from './core/test-hooks';
 import { createView } from './core/view';
+import { whoHoldsTheFrameInTurn } from './core/who-holds-the-frame';
 import { createLife, type LifeFrame } from './life/life';
 import { createBody } from './player/body';
 import { createFootprints } from './player/footprints';
@@ -599,6 +600,15 @@ const debugPanel = createDebugPanel(
           label: 'record the frames',
           run() {
             frameRecording.begin(shutPanelUntilFramesAreFound());
+          },
+        },
+        {
+          label: 'record who holds the frame, in turn',
+          run() {
+            frameRecording.beginUnderEach(
+              whoHoldsTheFrameInTurn(renderer),
+              shutPanelUntilFramesAreFound(),
+            );
           },
         },
         {

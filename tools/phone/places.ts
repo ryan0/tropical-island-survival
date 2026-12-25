@@ -1,3 +1,5 @@
+import { ASKED_LESS_AND_LESS, type AskedOfTheCard } from '../../src/core/who-holds-the-frame.ts';
+
 // Where the phone's frames are measured: the spots Ryan has read them at (docs/DEVICE_NOTES.md),
 // and the one switch at a time that says what a part of a frame costs there.
 
@@ -37,6 +39,12 @@ export const PLACES_COMPARED: readonly string[] = [
   'the grove',
 ];
 
+/** The conditions that say, side by side, who holds the frame (src/core/who-holds-the-frame.ts). */
+export const WHO_HOLDS_THE_FRAME: readonly Condition[] = ASKED_LESS_AND_LESS.map((asksOnly) => ({
+  name: asksOnly,
+  asksOnly,
+}));
+
 /** A frame drawn otherwise, to be measured beside the frame as it is. */
 export interface Condition {
   name: string;
@@ -44,6 +52,8 @@ export interface Condition {
   switches?: readonly string[];
   /** Style laid over the page's own while it lasts. */
   style?: string;
+  /** No more than this asked of the graphics card. */
+  asksOnly?: AskedOfTheCard;
 }
 
 export const AS_IT_IS: Condition = { name: 'as it is' };
@@ -65,4 +75,5 @@ export const CONDITIONS: readonly Condition[] = [
     name: 'nothing laid over the page',
     style: '#glare, #wash, .pill, #joy, #hint { display: none !important; }',
   },
+  ...WHO_HOLDS_THE_FRAME,
 ];

@@ -1,3 +1,4 @@
+import { askOnly } from '../../src/core/who-holds-the-frame.ts';
 import type { PlaceToMeasure, Condition } from './places.ts';
 import { watchTheStart, type StartTimes, type WatchedWindow } from './watch-the-start.ts';
 
@@ -36,6 +37,7 @@ interface IslandWindow extends WatchedWindow {
     scene: { traverse(visit: (object: { material?: unknown }) => void): void };
     renderer: {
       getContext(): WebGL2RenderingContext;
+      resetState(): void;
       getPixelRatio(): number;
       setPixelRatio(ratio: number): void;
       info: { autoReset: boolean; reset(): void; render: { calls: number; triangles: number } };
@@ -199,6 +201,7 @@ export async function openIsland(frame: HTMLIFrameElement, address: string): Pro
     [...document.querySelectorAll('button')].find(({ textContent }) => textContent === label);
   const style = document.createElement('style');
   document.head.append(style);
+  let askAllAgain: (() => void) | null = null;
 
   return {
     gl,
@@ -238,6 +241,9 @@ export async function openIsland(frame: HTMLIFrameElement, address: string): Pro
 
     set(condition, isOn) {
       style.textContent = isOn ? (condition.style ?? '') : '';
+      askAllAgain?.();
+      askAllAgain =
+        isOn && condition.asksOnly !== undefined ? askOnly(condition.asksOnly, renderer) : null;
       const missing: string[] = [];
       for (const label of condition.switches ?? []) {
         const button = buttonNamed(label);
