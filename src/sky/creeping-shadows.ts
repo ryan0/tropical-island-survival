@@ -73,6 +73,8 @@ export function createCreepingShadows(
   let timesDrawn = 0;
   /** Whether the drawing due goes into both halves of the picture. */
   let isIntoBoth = true;
+  /** Whether it is drawn only because the box has moved on. */
+  let hasOnlyMoved = false;
 
   const slid = new Matrix4();
   const slide = new Vector3();
@@ -145,12 +147,15 @@ export function createCreepingShadows(
     gl.colorMask(true, true, true, true);
   };
 
+  const shadowsFall = { x: 0, z: 0 };
+
   return {
     follow(lampDirection, isLive, half, middleWanted) {
       const turned = lampDirection.distanceTo(drawnFor[latest]);
       const isAtOnce = !isLive || !wasLive || turned > turnsBetween * shadows.leapsAfterTurns;
       wasLive = isLive;
       if (isAtOnce) {
+        hasOnlyMoved = false;
         placeBox(lampDirection, half, middleWanted);
         // (a dark lamp's shadows are not drawn; they are when it shines again)
         if (isLive) askForDrawing();
@@ -163,6 +168,7 @@ export function createCreepingShadows(
         if (gone === 1) {
           const isLeantFar = drawnFor[latest].distanceTo(box.from) > shadows.leansNoFurther;
           if (isBoxWantedElsewhere || isLeantFar) {
+            hasOnlyMoved = true;
             placeBox(drawnFor[latest], half, middleWanted);
             askForDrawing();
           } else if (turned >= turnsBetween) {
@@ -171,6 +177,7 @@ export function createCreepingShadows(
             box.slideFor(lampDirection, slides[latest]);
             gone = 0;
             isIntoBoth = false;
+            hasOnlyMoved = false;
             askForDrawing();
           }
         }
@@ -192,6 +199,16 @@ export function createCreepingShadows(
       return timesDrawn;
     },
     box: {
+      get shadowsFall() {
+        const { x, y, z } = drawnFor[latest];
+        const height = Math.max(y, Math.sin(shadows.raysMeetGroundAt));
+        shadowsFall.x = -x / height;
+        shadowsFall.z = -z / height;
+        return shadowsFall;
+      },
+      get hasOnlyMoved() {
+        return hasOnlyMoved;
+      },
       holds: (x, y, z, reach) => box.holds(x, y, z, reach, slides[latest]),
     },
   };
