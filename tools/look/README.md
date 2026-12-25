@@ -18,6 +18,7 @@ Each tool's opening lines say how it is run and what misleads.
 | **Is it the same, or what has changed?** | |
 | Do two builds draw the same pictures, dot for dot? What a tidying must prove | `same-pictures.ts` (on this machine's card, some 250 pictures in a minute) |
 | Do two builds ask the same of the graphics card in every frame of a walk, a swim, a flight and a few leaps? What a change to what is made, sorted or picked out for a frame must prove, and no still can | `same-draws.ts` (some thirteen hundred frames in a minute, for it draws none) |
+| Do two builds say the very same to the graphics card, every call with every number, shader and picture it is given; and is all they have built the same? What a change that only moves code about must prove (one that tells the card something else to the same end asks the tool above) | `same-calls.ts` (from the page's opening through 133 frames, in half a minute; it draws none) |
 | What do the tests' views look like, before and after? | `npm run compare`, and not a tool here |
 | **What does it look like?** | |
 | What do the look's views show, in one build? | `draw-views.ts`; the views are in `look-views.ts`, in groups: `colour`, `evening`, `weather`, `underWater`, `ground`, `reef`, `seaFloor`, `waterDepth`, `steepFloor`, `pairs`, `flyRound`, `ripples`, `nightSky` |
