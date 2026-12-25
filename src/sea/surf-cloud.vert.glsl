@@ -228,17 +228,17 @@ void main() {
   vec2 heading = crestPlace.yz;
   vec2 crestPoint = outwards * crestPlace.x;
   vec4 breaking = breakingOfCrest(outwards, th, wavesAgo, onShore);
+  vec4 levels = levelsOfCrest(outwards, th, wavesAgo, onShore);
   float smaller = 1.0 / mix(1.0, SHORE_WAVE_SMALLER, onShore);
   float alongCrest = alongTheCrest(outwards, th, wavesAgo, onShore);
   float heaviness = heavinessHere(breaking.w, heading);
   float clear = fallsClear(heaviness);
   // (as the mesh has it, which breaks a little sooner here than there: by the whole wave's stage the burst was before the lip)
-  float crestStage = stageOfLip(breaking.x, alongCrest, heaviness);
+  float crestStage = stageOfLip(stageOfCrest(breaking, levels), alongCrest, heaviness);
   float waveHeight = max(breaking.z, 0.1);
   float isHeld = smoothstep(HELD_TO_STAND.x, HELD_TO_STAND.y, held);
   float stoodUp = standsAsBreaker(crestStage) * breaking.y * isHeld;
   float landed = landedAt(crestStage, heaviness);
-  vec4 levels = levelsOfCrest(outwards, th, wavesAgo, onShore);
   float crestLevel = levels.x;
 
   // A roller's puff: on the front, a little further down it at each moment of its life.

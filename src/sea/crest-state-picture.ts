@@ -30,11 +30,12 @@ import { seaConfig } from './sea-config';
 
 export interface CrestStatePictureDependencies {
   renderer: WebGLRenderer;
-  /** The uniforms every shader shares: it reads the waves' and sets uCrestState and uCrestStateCentre. */
+  /** The uniforms every shader shares: it reads the waves' and sets uCrestState, uCrestStateCentre and uCrestStateLate. */
   uniforms: Record<string, IUniform> & {
     uTime: { value: number };
     uCrestState: { value: Texture | null };
     uCrestStateCentre: { value: number };
+    uCrestStateLate: { value: number };
   };
   /** The defines breaker-front.glsl needs (water-materials.ts). */
   breakerDefines: Readonly<Record<string, string>>;
@@ -92,12 +93,12 @@ export function createCrestStatePicture(
   let forThisFrame = newState();
   let forNextFrame = newState();
 
-  const uTime = { value: 0 };
+  const uDrawnFor = { value: 0 };
   const uCrestStateCentre = { value: 0 };
   const painter = createPicturePainter(renderer, {
     fragmentShader: stateShader,
     defines: { ...breakerDefines, CREST_STATE_DOTS: glslFloat(config.directions) },
-    uniforms: { ...uniforms, uTime, uCrestStateCentre },
+    uniforms: { ...uniforms, uDrawnFor, uCrestStateCentre },
   });
   uniforms.uCrestState.value = forThisFrame.picture.texture;
 
@@ -105,7 +106,7 @@ export function createCrestStatePicture(
     state.time = time;
     state.eye.copy(eye);
     state.centre = Math.atan2(eye.z, eye.x);
-    uTime.value = state.time;
+    uDrawnFor.value = state.time;
     uCrestStateCentre.value = state.centre;
     painter.paint(state.picture);
   }
@@ -122,6 +123,7 @@ export function createCrestStatePicture(
       if (!serves(forThisFrame, time, eye)) draw(forThisFrame, time, eye);
       uniforms.uCrestState.value = forThisFrame.picture.texture;
       uniforms.uCrestStateCentre.value = forThisFrame.centre;
+      uniforms.uCrestStateLate.value = time - forThisFrame.time;
       draw(forNextFrame, time + untilNextFrame, eye);
     },
   };

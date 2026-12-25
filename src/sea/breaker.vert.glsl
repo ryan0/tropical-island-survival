@@ -123,9 +123,10 @@ void main() {
   vec2 heading = crestPlace.yz;
   vec2 crestPoint = outwards * crestPlace.x;
   vec4 breaking = breakingOfCrest(outwards, th, 0.0, onShore);
+  vec4 levels = levelsOfCrest(outwards, th, 0.0, onShore);
   float alongCrest = alongTheCrest(outwards, th, 0.0, onShore);
   float heaviness = heavinessHere(breaking.w, heading);
-  float crestStage = stageOfLip(breaking.x, alongCrest, heaviness);
+  float crestStage = stageOfLip(stageOfCrest(breaking, levels), alongCrest, heaviness);
   float waveHeight = max(breaking.z, 0.1);
   // (whether it throws a lip, and whether that falls clear or goes down the face as a roller)
   float throws = throwsLip(heaviness);
@@ -155,7 +156,6 @@ void main() {
 
   // And on the front of a wave that has stood up. How far it is there rather than on the surface: by how far the wave
   // has stood up, and less near its foot, where the front leaves the surface.
-  vec4 levels = levelsOfCrest(outwards, th, 0.0, onShore);
   float crestLevel = levels.x;
   float frontHeight = heightOfFront(crestLevel, levels.y, waveHeight);
   vec4 onFront = frontPoint(partWay, crestStage, heaviness);

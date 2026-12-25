@@ -90,6 +90,8 @@ export type SharedUniforms = Record<string, IUniform> &
     /** How the wave stands along its crest, and the direction the picture is finest in (sea/crest-state-picture.ts). */
     uCrestState: { value: Texture | null };
     uCrestStateCentre: { value: number };
+    /** How long after the moment that picture was drawn for this frame is (s). */
+    uCrestStateLate: { value: number };
     /** The directions that mesh can follow a crest in: the middle of their arc, and half its width. */
     /** The camera's position, for materials three.js does not give it to. */
     uCameraPosition: { value: Vector3 };
@@ -186,6 +188,7 @@ export function createSharedUniforms(
     uFoamCentre: { value: 0 },
     uCrestState: { value: null },
     uCrestStateCentre: { value: 0 },
+    uCrestStateLate: { value: 0 },
     uCameraPosition: { value: new Vector3() },
     uDotsOfView: { value: new Vector3(1, 1, 1) },
     uUnderWaterPicture: { value: null },

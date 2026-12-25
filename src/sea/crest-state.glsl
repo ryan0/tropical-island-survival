@@ -44,7 +44,8 @@ vec4 breakingWorkedOut(vec2 outwards, float th, float wavesAgo, float onShore) {
 }
 
 // (how high the sea stands at its crest; how high at the foot of its front; how far the main swell's wave has turned white
-// at its crest, 0 to 1; nothing). In metres above the still sea, with the wind's chop, for an eye at `eye`.
+// at its crest, 0 to 1; nothing: there the picture holds how much further its breaking goes in a second). In metres above
+// the still sea, with the wind's chop, for an eye at `eye`.
 vec4 levelsWorkedOut(vec2 outwards, float th, float wavesAgo, float onShore, vec3 eye) {
   vec4 crestPlace = crestOfWave(outwards, th, wavesAgo, onShore);
   float held = (1.0 - wavesAgo) * crestPlaceAt(outwards, th, onShore).w;
@@ -75,6 +76,7 @@ vec4 levelsWorkedOut(vec2 outwards, float th, float wavesAgo, float onShore, vec
 
 #ifdef CREST_STATE_FROM_PICTURE
 uniform sampler2D uCrestState;
+uniform float uCrestStateLate;    // how long after the moment the picture was drawn for this frame is (s)
 vec4 readCrestState(float th, float row) {
   return texture2D(uCrestState, vec2(acrossCrestState(th), (row + 0.5) / CREST_STATE_ROWS));
 }
@@ -84,11 +86,19 @@ vec4 breakingOfCrest(vec2 outwards, float th, float wavesAgo, float onShore) {
 vec4 levelsOfCrest(vec2 outwards, float th, float wavesAgo, float onShore) {
   return readCrestState(th, crestStateRow(wavesAgo, onShore, 1.0));
 }
+// The stage of its breaking, at this frame's moment. (On the shore a lip falls in a third of a second: by the picture's moment,
+// the puffs of the cloud shook wherever the frames came unevenly.)
+float stageOfCrest(vec4 breaking, vec4 levels) {
+  return breaking.x + levels.w * uCrestStateLate;
+}
 #else
 vec4 breakingOfCrest(vec2 outwards, float th, float wavesAgo, float onShore) {
   return breakingWorkedOut(outwards, th, wavesAgo, onShore);
 }
 vec4 levelsOfCrest(vec2 outwards, float th, float wavesAgo, float onShore) {
   return levelsWorkedOut(outwards, th, wavesAgo, onShore, cameraPosition);
+}
+float stageOfCrest(vec4 breaking, vec4 levels) {
+  return breaking.x;
 }
 #endif
