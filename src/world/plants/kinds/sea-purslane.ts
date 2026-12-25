@@ -2,7 +2,7 @@ import { hedgeBegins, inBelt } from '../growing-places';
 import { cutOutLook } from '../looks/cut-out-look';
 import { tonedWhole } from '../looks/plant-picture';
 import type { KindDependencies, PlantKind } from '../plant-kind';
-import { plantsConfig } from '../plants-config';
+import { looksConfig } from '../looks/looks-config';
 import { withItsRunnerAndFlower } from '../sea-purslane';
 
 /**
@@ -13,8 +13,8 @@ export function seaPurslaneKind(dependencies: KindDependencies): PlantKind {
   const { models, photographs } = dependencies;
   const { maySeaReach, fewerFarFromHome } = dependencies.places;
   const look = cutOutLook(
-    withItsRunnerAndFlower(tonedWhole(photographs.seaPurslane, plantsConfig.tones.seaPurslane)),
-    plantsConfig.leastLightOnALeaf.ofABush,
+    withItsRunnerAndFlower(tonedWhole(photographs.seaPurslane, looksConfig.tones.seaPurslane)),
+    looksConfig.leastLightOnALeaf.ofABush,
     dependencies,
   );
   return {

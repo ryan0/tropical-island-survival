@@ -5,6 +5,7 @@ import { lightLeavesFromBothSides } from '../leaf-light';
 import { plantPicture, tonedWhole } from '../looks/plant-picture';
 import type { KindDependencies, PlantKind } from '../plant-kind';
 import type { PlantModel } from '../plant-models';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 import { EDGE_OF, smoothEdged } from '../smooth-edges';
 import { grainedAlongItsLength } from '../wood-grain';
@@ -19,7 +20,7 @@ export function deadWoodKinds(dependencies: KindDependencies): PlantKind[] {
   // A photograph of a bleached branch's grain and long cracks, laid round a limb and along it. (In a tree's bark, silvered, a limb was "a smooth pipe" to
   // every critic who saw one.)
   const weatheredWood = plantPicture(
-    tonedWhole(photographs.driftwood, plantsConfig.tones.driftwood),
+    tonedWhole(photographs.driftwood, looksConfig.tones.driftwood),
     maxAnisotropy,
     'both ways',
   );
@@ -49,11 +50,11 @@ export function deadWoodKinds(dependencies: KindDependencies): PlantKind[] {
   const scannedWood = (scansPicture: HTMLImageElement) =>
     grainedAlongItsLength(
       new MeshLambertMaterial({
-        map: plantPicture(tonedWhole(scansPicture, plantsConfig.tones.driftwood), maxAnisotropy),
+        map: plantPicture(tonedWhole(scansPicture, looksConfig.tones.driftwood), maxAnisotropy),
         vertexColors: true,
       }),
       weatheredWood,
-      plantsConfig.driftwoodsGrain,
+      looksConfig.driftwoodsGrain,
     );
   const limb = scannedWood(photographs.driftwoodLimb);
   const log = scannedWood(photographs.driftwoodLog);

@@ -3,12 +3,13 @@ import { cutOutLook } from '../looks/cut-out-look';
 import { tonedWhole } from '../looks/plant-picture';
 import { softenedPicture, withItsVeinsDeepened } from '../photographs';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 import { withItsPetals } from '../spider-lily-picture';
 
 /** The lily's own picture, a stretch of its leaf and the white of its petals: a sprouted nut's leaves are drawn with it too. */
 export function spiderLilyLook(dependencies: KindDependencies) {
-  const { tones, blueOfGreen, softened } = plantsConfig;
+  const { tones, blueOfGreen, softened } = looksConfig;
   const { by, rows, veinsDeepened } = softened.crinum;
   const leaf = softenedPicture(
     tonedWhole(dependencies.photographs.crinum, tones.crinum, blueOfGreen.crinum),
@@ -17,7 +18,7 @@ export function spiderLilyLook(dependencies: KindDependencies) {
   );
   return cutOutLook(
     withItsPetals(withItsVeinsDeepened(leaf, veinsDeepened)),
-    plantsConfig.leastLightOnALeaf.pale,
+    looksConfig.leastLightOnALeaf.pale,
     dependencies,
   );
 }

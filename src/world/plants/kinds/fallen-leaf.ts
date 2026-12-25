@@ -3,6 +3,7 @@ import { growingAsTheEyeNears } from '../as-the-eye-nears';
 import { lightLeavesFromBothSides } from '../leaf-light';
 import { plantPicture, tonedWhole } from '../looks/plant-picture';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 // They grow in over so many metres, as the eye comes near.
@@ -18,7 +19,7 @@ export function fallenLeafKind(dependencies: KindDependencies): PlantKind {
   // Pisonia's leaf from its photograph, toned to a dead leaf's tan, lit from both sides, and grown in
   // as the eye comes near (they are drawn only round the eye).
   const picture = plantPicture(
-    tonedWhole(photographs.pisoniaLeaf, plantsConfig.tones.fallenLeaf),
+    tonedWhole(photographs.pisoniaLeaf, looksConfig.tones.fallenLeaf),
     maxAnisotropy,
   );
   const { shownWithin } = plantsConfig.kinds.fallenLeaf;
@@ -54,7 +55,7 @@ export function fallenLeafKind(dependencies: KindDependencies): PlantKind {
         return;
       }
       if (fell < leavesGoneYellow + leavesStillGreen) {
-        const [red, green, blue] = plantsConfig.tones.fallenLeafStillGreen;
+        const [red, green, blue] = looksConfig.tones.fallenLeafStillGreen;
         const lightness = 0.68 + random() * 0.22;
         const yellowing = random() * 0.5;
         colour.setRGB(

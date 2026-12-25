@@ -3,15 +3,15 @@ import { cutOutLook } from '../looks/cut-out-look';
 import { tonedWhole } from '../looks/plant-picture';
 import { withItsBark } from '../noni';
 import type { KindDependencies, PlantKind } from '../plant-kind';
-import { plantsConfig } from '../plants-config';
+import { looksConfig } from '../looks/looks-config';
 
 /** Noni, in the shade behind the hedge and at the woodland's edge, most of all under a tree. */
 export function noniKind(dependencies: KindDependencies): PlantKind {
   const { models, photographs } = dependencies;
   const { isUnderATree, fewerFarFromHome } = dependencies.places;
   const look = cutOutLook(
-    withItsBark(tonedWhole(photographs.noni, plantsConfig.tones.noni)),
-    plantsConfig.leastLightOnALeaf.ofABush,
+    withItsBark(tonedWhole(photographs.noni, looksConfig.tones.noni)),
+    looksConfig.leastLightOnALeaf.ofABush,
     dependencies,
     'leaves on their twigs',
   );

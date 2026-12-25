@@ -3,15 +3,15 @@ import { hedgeEnds } from '../growing-places';
 import { cutOutLook } from '../looks/cut-out-look';
 import { tonedWhole } from '../looks/plant-picture';
 import type { KindDependencies, PlantKind } from '../plant-kind';
-import { plantsConfig } from '../plants-config';
+import { looksConfig } from '../looks/looks-config';
 
 /** Arrowroot, half wild: behind the hedge, and most of all under the palms. */
 export function arrowrootKind(dependencies: KindDependencies): PlantKind {
   const { models, photographs, landmarks } = dependencies;
   const { isUnderAPalm } = dependencies.places;
   const look = cutOutLook(
-    withItsStalk(tonedWhole(photographs.arrowrootLeaf, plantsConfig.tones.arrowrootLeaf)),
-    plantsConfig.leastLightOnALeaf.fern,
+    withItsStalk(tonedWhole(photographs.arrowrootLeaf, looksConfig.tones.arrowrootLeaf)),
+    looksConfig.leastLightOnALeaf.fern,
     dependencies,
   );
   return {

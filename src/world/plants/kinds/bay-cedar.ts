@@ -3,7 +3,7 @@ import { hedgeBegins, inBelt } from '../growing-places';
 import { cutOutLook } from '../looks/cut-out-look';
 import { tonedWhole } from '../looks/plant-picture';
 import type { KindDependencies, PlantKind } from '../plant-kind';
-import { plantsConfig } from '../plants-config';
+import { looksConfig } from '../looks/looks-config';
 
 /**
  * Bay cedar, on open sand in the salt: at the hedge's front, and at the lagoon's edge, where
@@ -13,8 +13,8 @@ export function bayCedarKind(dependencies: KindDependencies): PlantKind {
   const { models, photographs } = dependencies;
   const { isUnderATree, maySeaReach, fewerFarFromHome } = dependencies.places;
   const look = cutOutLook(
-    paintBayCedarShoots(tonedWhole(photographs.bayCedar, plantsConfig.tones.bayCedar)),
-    plantsConfig.leastLightOnALeaf.ofABush,
+    paintBayCedarShoots(tonedWhole(photographs.bayCedar, looksConfig.tones.bayCedar)),
+    looksConfig.leastLightOnALeaf.ofABush,
     dependencies,
     'leaves on their twigs',
   );

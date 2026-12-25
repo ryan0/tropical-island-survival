@@ -4,6 +4,7 @@ import { createCordiaSpray } from '../cordia-leaves';
 import { hedgeEnds } from '../growing-places';
 import { rosetteLook } from '../looks/rosette-look';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 const { rosettes } = plantsConfig;
@@ -19,13 +20,13 @@ export function broadleafTreeKind(
   const { look, asLeaves } = rosetteLook(
     {
       leaf: photographs.cordiaLeaf,
-      tone: plantsConfig.tones.cordiaLeaf,
+      tone: looksConfig.tones.cordiaLeaf,
       createShape: createCordiaSpray,
       atMost: rosettes.atMostOfATree,
       through: rosettes.through,
       opens: plantsConfig.closeUpOpensOnATree,
       // (a dense crown, looked up into from under it)
-      lightInItsShade: plantsConfig.lightInARoofsShade,
+      lightInItsShade: looksConfig.lightInARoofsShade,
     },
     dependencies,
   );
@@ -38,7 +39,7 @@ export function broadleafTreeKind(
         model: models.broadleafTree,
         ...look,
         sprigAsLeaves: asLeaves,
-        tint: plantsConfig.cordiaLeavesTint,
+        tint: looksConfig.cordiaLeavesTint,
         larger: {
           model: models.broadleafTreeOld,
           fromSize: plantsConfig.broadleafTreeIsOldFromSize,

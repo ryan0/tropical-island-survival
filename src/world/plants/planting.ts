@@ -16,6 +16,7 @@ import { footprintOf, laidOnTheGround, type Footprint } from './laid-on-the-grou
 import { castByItsHealth, type HealthDiffers } from './plant-health';
 import type { PlantKind, PlantKindName } from './plant-kind';
 import type { PlantModel } from './plant-models';
+import { looksConfig } from './looks/looks-config';
 import { plantsConfig, type PlantKindConfig } from './plants-config';
 
 // How a kind is planted: spots are tried on the ring of land, or by others of its group; its own
@@ -156,7 +157,7 @@ export function createPlanting(
         stands === undefined || stands.storey === 'ground' ? underfoot : waistHighAndOver,
       lies: config.liesOnTheGround === true ? footprintOf(model.full) : null,
       fromAfar: fromAfar === undefined ? null : { colour: fromAfar, top: heightOf(model) },
-      healthDiffers: (plantsConfig.healthDiffers as ForSomeKinds<HealthDiffers>)[name],
+      healthDiffers: (looksConfig.healthDiffers as ForSomeKinds<HealthDiffers>)[name],
       standing,
       gathersBy: gathers?.beside?.flatMap((beside) => standingOf.get(beside) ?? []) ?? [],
     };

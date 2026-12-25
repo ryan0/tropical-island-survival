@@ -2,7 +2,7 @@ import { paintFernFronds } from '../atoll-fern-picture';
 import { hedgeEnds } from '../growing-places';
 import { cutOutLook } from '../looks/cut-out-look';
 import type { KindDependencies, PlantKind } from '../plant-kind';
-import { plantsConfig } from '../plants-config';
+import { looksConfig } from '../looks/looks-config';
 
 /**
  * The fern: in the shade inland, under the palms and at the trees' feet and thickest at the grove's
@@ -11,7 +11,7 @@ import { plantsConfig } from '../plants-config';
 export function fernKind(dependencies: KindDependencies): PlantKind {
   const { models } = dependencies;
   const { isUnderAPalm } = dependencies.places;
-  const look = cutOutLook(paintFernFronds(), plantsConfig.leastLightOnALeaf.fern, dependencies);
+  const look = cutOutLook(paintFernFronds(), looksConfig.leastLightOnALeaf.fern, dependencies);
   return {
     name: 'fern',
     parts: [{ model: models.fern, ...look }],

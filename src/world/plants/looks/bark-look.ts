@@ -3,14 +3,14 @@ import type { Rgb } from '../../../core/maths';
 import { barkLaidWithoutRepeating, meanBrightness, type BarkLaying } from '../bark-laying';
 import { tonedPicture } from '../photographs';
 import type { KindDependencies } from '../plant-kind';
-import { plantsConfig } from '../plants-config';
+import { looksConfig } from './looks-config';
 import { stirredByTheWind } from '../wind-in-plants';
 import { plantPicture } from './plant-picture';
 
 // How large the picture of a tree's bark is, each way (dots).
 const BARK_PICTURE = 512;
 
-/** How a tree's bark is cut from its photograph and laid (plants-config.ts, `barks`). */
+/** How a tree's bark is cut from its photograph and laid (looks-config.ts, `barks`). */
 type Bark = Pick<BarkLaying, 'broad' | 'winds' | 'softened' | 'shownFrom' | 'foot' | 'scars'> & {
   tone: Rgb;
   lightened: number;
@@ -56,7 +56,7 @@ export function treeBark(
     {
       ...laying,
       mean: meanBrightness(toned),
-      offTheGround: plantsConfig.lightOffTheGroundOnBark,
+      offTheGround: looksConfig.lightOffTheGroundOnBark,
     },
   );
   return stirredByTheWind(bark, uniforms, 'wood');

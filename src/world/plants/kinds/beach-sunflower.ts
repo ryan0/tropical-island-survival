@@ -1,6 +1,7 @@
 import { hedgeEnds, inBelt } from '../growing-places';
 import { leafyLookFrom } from '../looks/leafy-look';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 const { belts } = plantsConfig;
@@ -14,9 +15,9 @@ export function beachSunflowerKind(dependencies: KindDependencies): PlantKind {
   const { fewerFarFromHome } = dependencies.places;
   const sunflower = leafyLookFrom(
     photographs.beachSunflower,
-    plantsConfig.tones.beachSunflower,
+    looksConfig.tones.beachSunflower,
     dependencies,
-    { blueOfGreen: plantsConfig.blueOfGreen.beachSunflower },
+    { blueOfGreen: looksConfig.blueOfGreen.beachSunflower },
   );
   return {
     name: 'beachSunflower',

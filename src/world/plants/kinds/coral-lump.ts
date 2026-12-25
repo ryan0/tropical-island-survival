@@ -1,7 +1,7 @@
 import { createRockMaterial } from '../../rocks/rock-material';
 import { isOnTheTidesLine } from '../growing-places';
 import type { KindDependencies, PlantKind } from '../plant-kind';
-import { plantsConfig } from '../plants-config';
+import { looksConfig } from '../looks/looks-config';
 
 /**
  * Lumps of dead coral, scattered over the beach, thickest along the drift line and at the back where storms throw it.
@@ -9,7 +9,7 @@ import { plantsConfig } from '../plants-config';
 export function coralLumpKind(dependencies: KindDependencies): PlantKind {
   const { models, landmarks, uniforms } = dependencies;
   // (rock, finer in its pits and grain than the shore's boulders)
-  const coralRock = createRockMaterial(plantsConfig.coralLumpSurface, uniforms);
+  const coralRock = createRockMaterial(looksConfig.coralLumpSurface, uniforms);
   return {
     name: 'coralLump',
     parts: [{ model: models.coralLump, material: coralRock }],

@@ -28,12 +28,13 @@ import type { PlantPhotographs } from './photographs';
 import type { KindDependencies, PlantKind, PlantKindName } from './plant-kind';
 import { createPlantModels } from './plant-models';
 import { createPlanting, type PlantingDependencies } from './planting';
-import { plantsConfig } from './plants-config';
+import { looksConfig } from './looks/looks-config';
 import type { PlantScans } from './scans';
 
 // The island's plants other than the palms and the grass, and what lies on the ground under them.
 // Each kind has a file in kinds/: what it is drawn with, where it grows, and its colours. Its counts
-// and distances are in plants-config.ts. Here they are gathered, and planted one kind after another.
+// and distances are in plants-config.ts, and what its leaves and bark look like in
+// looks/looks-config.ts. Here they are gathered, and planted one kind after another.
 
 export interface PlantsDependencies extends PlantingDependencies {
   /** The leaves that are cut from photographs. */
@@ -107,7 +108,7 @@ const PLANTED_IN_ORDER = [
 /** Every kind, with what it is drawn with. (Where nothing else decides, three.js draws first what is made first.) */
 function createKinds(dependencies: KindDependencies, palmBarkPicture: Texture): PlantKind[] {
   const { photographs } = dependencies;
-  const { barks } = plantsConfig;
+  const { barks } = looksConfig;
   const kinds = [...naupakaKinds(dependencies), treeHeliotropeKind(dependencies)];
   // (the woodland's barks before any of its leaves)
   const pisoniaBark = treeBark(photographs.pisoniaBark, barks.pisonia, dependencies);

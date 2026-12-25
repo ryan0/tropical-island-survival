@@ -110,7 +110,7 @@ const LILY = {
   /**
    * What a living leaf's colour is multiplied by. (Its picture is of a leaf with the sun behind
    * it, which has next to no blue, and that is put back in the picture itself,
-   * `plantsConfig.blueOfGreen`. Lighter than the picture: in shade the lily was "a heavy
+   * `looksConfig.blueOfGreen`. Lighter than the picture: in shade the lily was "a heavy
    * mid-green" and "dark olive", 0.38 as light as the sand beside it where its photographs
    * have 0.46 to 0.56, and a fresh judge shown it two fifths lighter chose that in five pairs
    * of five. But two fifths put it at 0.60 in the sun, lighter than any photograph: this

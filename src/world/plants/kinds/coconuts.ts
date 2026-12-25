@@ -3,6 +3,7 @@ import { isOnTheTidesLine } from '../growing-places';
 import { plantPicture, tonedWhole } from '../looks/plant-picture';
 import { softenedPicture } from '../photographs';
 import type { KindDependencies, PlantKind, PlantPart } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 // The nuts that fell from the palms: those that lie, and those that have sprouted.
@@ -16,7 +17,7 @@ import { plantsConfig } from '../plants-config';
 export function nutsHusk({ photographs, maxAnisotropy }: KindDependencies): MeshLambertMaterial {
   const huskPicture = plantPicture(
     softenedPicture(
-      tonedWhole(photographs.coconutHusk, plantsConfig.tones.coconutHusk),
+      tonedWhole(photographs.coconutHusk, looksConfig.tones.coconutHusk),
       plantsConfig.fallenFromPalms.husksFibresSoftened,
     ),
     maxAnisotropy,

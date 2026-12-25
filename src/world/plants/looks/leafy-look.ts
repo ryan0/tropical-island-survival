@@ -17,6 +17,7 @@ import {
   type SkyOnALeaf,
 } from '../leaf-light';
 import type { KindDependencies, LeafyLook } from '../plant-kind';
+import { looksConfig } from './looks-config';
 import { plantsConfig } from '../plants-config';
 import { smoothEdged } from '../smooth-edges';
 import { stirredByTheWind } from '../wind-in-plants';
@@ -27,7 +28,7 @@ import { cutOutPicture, LEAF_CUTOFF } from './plant-picture';
 
 /** How much sky the leaves of a kind have to mirror: a tree's crown, whose shade is lit through its own leaves, is a roof. */
 export const skyOver = (lightInItsShade: number): SkyOnALeaf =>
-  lightInItsShade === 0 ? plantsConfig.skyOnALeaf.inTheOpen : plantsConfig.skyOnALeaf.inARoof;
+  lightInItsShade === 0 ? looksConfig.skyOnALeaf.inTheOpen : looksConfig.skyOnALeaf.inARoof;
 
 /** The look of a kind whose sprigs are cut from a photograph of them, toned. */
 export function leafyLookFrom(
@@ -64,7 +65,7 @@ export function leafyLookOf(
 ): LeafyLook {
   // (a tree's roof is seen from underneath, where its leaves glow; a bush's leaves are seen
   // from beside it, and their undersides are in its shade)
-  const undersideGives = lightInItsShade === 0 ? plantsConfig.undersideOfABushsLeafGives : 1;
+  const undersideGives = lightInItsShade === 0 ? looksConfig.undersideOfABushsLeafGives : 1;
   const leafMaterial = () => {
     const plain = smoothEdged(
       new MeshLambertMaterial({
@@ -78,17 +79,17 @@ export function leafyLookOf(
       inTheOpen === null
         ? neverBlackInShade(
             lightLeavesFromBothSides(plain, null, undersideGives),
-            plantsConfig.leastLightOnALeaf.ofABush,
+            looksConfig.leastLightOnALeaf.ofABush,
           )
         : lightLeavesInTheOpen(plain, {
             through: inTheOpen,
             undersideGives,
-            fromTheSand: plantsConfig.sandsLightOnALeafInTheOpen,
+            fromTheSand: looksConfig.sandsLightOnALeafInTheOpen,
           });
     const underItsSky = skyOnItsLeaves(lit, skyOver(lightInItsShade));
     return lightInItsShade === 0
       ? underItsSky
-      : inShadeOfLeaves(underItsSky, lightInItsShade, plantsConfig.sunComesRoundALeafInACrown);
+      : inShadeOfLeaves(underItsSky, lightInItsShade, looksConfig.sunComesRoundALeafInACrown);
   };
   const shadowMaterial = () =>
     new MeshDepthMaterial({

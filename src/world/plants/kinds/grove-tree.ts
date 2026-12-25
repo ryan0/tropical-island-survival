@@ -4,6 +4,7 @@ import { worldConfig } from '../../world-config';
 import { rosetteLook } from '../looks/rosette-look';
 import { createPisoniaSpray } from '../pisonia-leaves';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 
 const { rosettes } = plantsConfig;
@@ -26,11 +27,11 @@ export function groveTreeKind(
   const { look } = rosetteLook(
     {
       leaf: photographs.pisoniaLeaf,
-      tone: plantsConfig.tones.pisoniaLeaf,
+      tone: looksConfig.tones.pisoniaLeaf,
       createShape: createPisoniaSpray,
       atMost: 0,
       through: rosettes.through,
-      lightInItsShade: plantsConfig.lightInARoofsShade,
+      lightInItsShade: looksConfig.lightInARoofsShade,
     },
     dependencies,
   );

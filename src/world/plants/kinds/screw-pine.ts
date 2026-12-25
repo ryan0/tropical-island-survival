@@ -7,6 +7,7 @@ import { asPandanusLeaves } from '../pandanus-leaf-picture';
 import { bearingFruitOnSome } from '../pandanus-fruit';
 import { tonedPicture } from '../photographs';
 import type { KindDependencies, PlantKind } from '../plant-kind';
+import { looksConfig } from '../looks/looks-config';
 import { plantsConfig } from '../plants-config';
 import { stirredByTheWind } from '../wind-in-plants';
 
@@ -30,7 +31,7 @@ export function screwPineKind(
   // again and again along a leaf.
   const leafPicture = plantPicture(
     asPandanusLeaves(
-      tonedPicture(photographs.pandanusLeaf, 512, 256, plantsConfig.tones.pandanusLeaf),
+      tonedPicture(photographs.pandanusLeaf, 512, 256, looksConfig.tones.pandanusLeaf),
     ),
     maxAnisotropy,
     'along',
@@ -47,9 +48,9 @@ export function screwPineKind(
             }),
             plantsConfig.pandanus.through,
           ),
-          plantsConfig.leastLightOnALeaf.pale,
+          looksConfig.leastLightOnALeaf.pale,
         ),
-        plantsConfig.skyOnALeaf.inTheOpen,
+        looksConfig.skyOnALeaf.inTheOpen,
       ),
       plantsConfig.pandanus.bearFruit,
     ),
