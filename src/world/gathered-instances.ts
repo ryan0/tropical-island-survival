@@ -56,6 +56,10 @@ export interface GatheredOptions {
 export interface ShadowsBox {
   /** Whether a thing that reaches so far from this place can throw a shadow into the box. */
   holds(x: number, y: number, z: number, reach: number): boolean;
+  /** How far over the ground a thing's shadow lies from its foot, for each metre it is tall. */
+  readonly shadowsFall: { x: number; z: number };
+  /** Whether the drawing due is the last one again in a box that has moved on: what changed in it would change at once, and not by degrees. */
+  readonly hasOnlyMoved: boolean;
 }
 
 export interface GatheredInstances {
@@ -101,6 +105,11 @@ const HOLDS_ON_FOR = 0.5;
 // An eye that has gone further than this between two gatherings (m) has leapt: all is as it should
 // be there at once.
 const A_LEAP = 1;
+
+// A plant whose shadow comes no nearer to the eye than this (m) casts it with its furthest shape: from
+// here on a dot of the screen is more than half as large as a dot of the shadows' picture. It goes by
+// where the shadow lies: in a low sun a tree sixty metres off throws its crown's at the player's feet.
+const SHADOW_IS_FAR_BEYOND = 25;
 
 // A plant's shapes by the eye's distance, the nearest first.
 const FULL = 0;
@@ -207,13 +216,13 @@ export function gatherInstances(
   const order = Uint16Array.from({ length: count }, (_, plant) => plant);
   const distances = new Float32Array(count);
 
-  // The simpler shape casts every plant's shadow: a shadow's dot on the ground is a hand across.
-  // It is a mesh of its own, for a plant behind the eye casts one too, and is there only for the
-  // frames that draw the shadows; on the screen it is told it has no instances. (three.js 0.128
-  // asks a mesh before and after it is drawn on the screen, and not for a shadow.)
-  let caster: Shown | null = null;
-  if (whole.castShadow) {
-    const casting = show(shapes.simpler.shape, material, false);
+  // The simpler shape casts a plant's shadow near the eye, for a shadow's dot on the ground is a hand
+  // across, and the furthest shape does further off. Each is a mesh of its own, for a plant behind the
+  // eye casts a shadow too, and is there only for the frames that draw the shadows; on the screen it is
+  // told it has no instances. (three.js 0.128 asks a mesh before and after it is drawn on the screen,
+  // and not for a shadow.)
+  function castWith(shape: BufferGeometry): Shown {
+    const casting = show(shape, material, false);
     const { mesh } = casting;
     // (three.js's types say every mesh has one; most have none)
     const { customDepthMaterial } = whole as { customDepthMaterial?: Material };
@@ -225,8 +234,12 @@ export function gatherInstances(
     mesh.onAfterRender = () => {
       mesh.count = casting.held;
     };
-    caster = casting;
+    return casting;
   }
+  const castsNear = whole.castShadow ? castWith(shapes.simpler.shape) : null;
+  const castsFar =
+    whole.castShadow && shapes.farther !== null ? castWith(shapes.farther.shape) : castsNear;
+  const casters = [...new Set([castsNear, castsFar])].filter((shown) => shown !== null);
 
   function put(shown: Shown, plant: number, gone: number, takesWhatIsLeft: boolean): void {
     const { mesh, goes, held } = shown;
@@ -359,36 +372,68 @@ export function gatherInstances(
     return isAnyTurning;
   }
 
-  /** Those whose shadows fall in the box. */
-  function gatherCasters(casting: Shown, box: ShadowsBox): void {
-    casting.held = 0;
+  /** Whether the eye is far from all of the shadow of a plant: it lies from beneath the plant to where its top's falls. */
+  function isShadowFar(ball: number, eye: Vector3, box: ShadowsBox): boolean {
+    // (its height over the sea: the land is low, and a shadow taken for longer than it is only comes nearer)
+    const top = balls[ball + 1] + balls[ball + 3];
+    const alongX = box.shadowsFall.x * top;
+    const alongZ = box.shadowsFall.z * top;
+    const [toEyeX, toEyeZ] = [eye.x - balls[ball], eye.z - balls[ball + 2]];
+    // (with the sun overhead a shadow has no length, and nought may not be divided by)
+    const nearest =
+      (toEyeX * alongX + toEyeZ * alongZ) / (alongX * alongX + alongZ * alongZ + 1e-6);
+    const share = Math.min(1, Math.max(0, nearest));
+    return (
+      lengthOfSides(toEyeX - share * alongX, Math.max(0, eye.y - top), toEyeZ - share * alongZ) >
+      SHADOW_IS_FAR_BEYOND
+    );
+  }
+
+  // Which plants cast with the furthest shape, and in which of the drawings each was last.
+  const castsFromAfar = new Uint8Array(count);
+  const lastCast = new Uint32Array(count);
+  let castings = 1;
+
+  /** Those whose shadows fall in the box. A plant goes from casting with one shape to the other only where that shows by degrees. */
+  function gatherCasters(
+    near: Shown,
+    far: Shown,
+    eye: Vector3,
+    box: ShadowsBox,
+    hasLeapt: boolean,
+  ): void {
+    castings++;
+    const isEachAsItWas = box.hasOnlyMoved && !hasLeapt;
+    for (const casting of casters) casting.held = 0;
     for (let plant = 0; plant < count; plant++) {
       const ball = plant * NUMBERS_IN_A_BALL;
       if (box.holds(balls[ball], balls[ball + 1], balls[ball + 2], balls[ball + 3])) {
-        put(casting, plant, 0, false);
+        if (!isEachAsItWas || lastCast[plant] !== castings - 1) {
+          castsFromAfar[plant] = isShadowFar(ball, eye, box) ? 1 : 0;
+        }
+        lastCast[plant] = castings;
+        put(castsFromAfar[plant] === 1 ? far : near, plant, 0, false);
       }
     }
-    handOver(casting);
+    for (const casting of casters) handOver(casting);
   }
 
   const gatheredFrom = new Vector3(Infinity, Infinity, Infinity);
   let isAnyTurning = false;
   return {
-    meshes:
-      caster === null
-        ? onScreen.map(({ mesh }) => mesh)
-        : [...onScreen, caster].map(({ mesh }) => mesh),
+    meshes: [...onScreen, ...casters].map(({ mesh }) => mesh),
     places: matrices,
 
     update(eye, view, shadowsDue, seconds) {
       const gone = eye.distanceTo(gatheredFrom);
+      const hasLeapt = !(gone < A_LEAP);
       if (view.hasChanged || isAnyTurning || !(gone < GATHERED_AGAIN_AFTER)) {
-        isAnyTurning = gather(eye, view, seconds, !(gone < A_LEAP));
+        isAnyTurning = gather(eye, view, seconds, hasLeapt);
         gatheredFrom.copy(eye);
       }
-      if (caster === null) return;
-      if (shadowsDue === null) caster.mesh.visible = false;
-      else gatherCasters(caster, shadowsDue);
+      if (castsNear === null || castsFar === null) return;
+      if (shadowsDue !== null) gatherCasters(castsNear, castsFar, eye, shadowsDue, hasLeapt);
+      else for (const { mesh } of casters) mesh.visible = false;
     },
   };
 }
