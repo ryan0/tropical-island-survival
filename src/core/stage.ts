@@ -13,6 +13,8 @@ export interface Stage {
   scene: Scene;
   camera: PerspectiveCamera;
   fog: Fog;
+  /** Whether the page smooths the screen's edges itself, for a canvas that cannot be trusted with them (onto-the-screen.ts). */
+  smoothsItsOwnEdges: boolean;
   /** What every material is told, for drawing the picture of what is under the sea (water-as-fog.ts). */
   intoSeaPicture: IntoSeaPicture;
 }
@@ -44,13 +46,13 @@ export function createStage(errorMessage: HTMLElement, hint: HTMLElement): Stage
     browsersReason = (event as WebGLContextEvent).statusMessage;
   });
 
+  // (Never on a phone, whose card keeps a canvas's samples in its own small memory and would have to send ours out and
+  // fetch them back.)
+  const isPhone = window.matchMedia('(pointer: coarse)').matches;
+  const smoothsItsOwnEdges = !isPhone && canvasLosesSamples();
   let renderer: WebGLRenderer;
   try {
-    // Where a canvas cannot be trusted with them, the edges are smoothed in a buffer of our own (onto-the-screen.ts).
-    // Not on a phone, whose card keeps a canvas's samples in its own small memory and would have to send ours out and
-    // fetch them back.
-    const isPhone = window.matchMedia('(pointer: coarse)').matches;
-    renderer = new WebGLRenderer({ canvas, antialias: isPhone || !canvasLosesSamples() });
+    renderer = new WebGLRenderer({ canvas, antialias: !smoothsItsOwnEdges });
   } catch (error) {
     errorMessage.style.display = 'flex';
     errorMessage.style.whiteSpace = 'pre-line';
@@ -89,5 +91,5 @@ export function createStage(errorMessage: HTMLElement, hint: HTMLElement): Stage
   const [fogNear, fogFar] = seaConfig.fogInAir;
   const fog = new Fog(FOG_COLOUR_BEFORE_THE_FIRST_FRAME, fogNear, fogFar);
   scene.fog = fog;
-  return { renderer, canvas, scene, camera, fog, intoSeaPicture };
+  return { renderer, canvas, scene, camera, fog, smoothsItsOwnEdges, intoSeaPicture };
 }

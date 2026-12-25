@@ -93,10 +93,8 @@ const testHooks = createTestHooks();
 /** On screens with so many dots to a page's pixel, or more, leaves start with hard edges (plants/smooth-edges.ts). */
 const HARD_LEAF_EDGES_FROM = 2;
 
-const { renderer, canvas, scene, camera, fog, intoSeaPicture } = createStage(
-  pageElement('err'),
-  pageElement('hint'),
-);
+const stage = createStage(pageElement('err'), pageElement('hint'));
+const { renderer, canvas, scene, camera, fog, intoSeaPicture } = stage;
 const lostContext = reopenWhenContextIsLost(canvas);
 const randomStream = createRandomStreams(worldConfig.seed);
 // (the browser reads these pictures, and the shapes that are scans of real things, in its own time)
@@ -497,7 +495,7 @@ const seaForTheEye = createSeaForTheEye({
 });
 /** Where the plants' shapes are chosen from: the eye, but for a tool (test-hooks.ts). */
 const shapesChosenFrom = new Vector3();
-const screen = createScreen(renderer, scene, camera, uniforms.uSkyHorizon);
+const screen = createScreen(stage, uniforms.uSkyHorizon);
 const clock = createClock(moment, uniforms.uTime);
 
 function frame(now: number): void {

@@ -389,10 +389,10 @@ export function gatherInstances(
     far: Shown,
     eye: Vector3,
     box: ShadowsBox,
-    hasLeapt: boolean,
+    isChosenAnew: boolean,
   ): void {
     castings++;
-    const isEachAsItWas = box.hasOnlyMoved && !hasLeapt;
+    const isEachAsItWas = box.hasOnlyMoved && !isChosenAnew;
     const { shadowsFall } = box;
     for (const casting of casters) casting.held = 0;
     for (let plant = 0; plant < count; plant++) {
@@ -410,6 +410,8 @@ export function gatherInstances(
 
   const gatheredFrom = new Vector3(Infinity, Infinity, Infinity);
   let isAnyTurning = false;
+  // (the shadows are drawn some frames after the eye has leapt, and then every plant's shape is chosen anew)
+  let hasLeaptSinceShadows = true;
   return {
     meshes: [...onScreen, ...casters].map(({ mesh }) => mesh),
     places: matrices,
@@ -422,8 +424,13 @@ export function gatherInstances(
         gatheredFrom.copy(eye);
       }
       if (castsNear === null || castsFar === null) return;
-      if (shadowsDue !== null) gatherCasters(castsNear, castsFar, eye, shadowsDue, hasLeapt);
-      else for (const { mesh } of casters) mesh.visible = false;
+      if (hasLeapt) hasLeaptSinceShadows = true;
+      if (shadowsDue === null) {
+        for (const { mesh } of casters) mesh.visible = false;
+        return;
+      }
+      gatherCasters(castsNear, castsFar, eye, shadowsDue, hasLeaptSinceShadows);
+      hasLeaptSinceShadows = false;
     },
   };
 }

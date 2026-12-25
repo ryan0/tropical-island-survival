@@ -1,5 +1,6 @@
-import { Color, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three';
+import { Color, type WebGLRenderer } from 'three';
 import { waterConfig } from '../sea/water-config';
+import type { Stage } from './stage';
 
 const SAMPLES = 4;
 
@@ -54,16 +55,20 @@ function smoothEdgesOurselves(gl: WebGL2RenderingContext, renderer: WebGLRendere
  * thread on the sea. Between the sky's colour and the sea's it is not seen.
  */
 export function createScreen(
-  renderer: WebGLRenderer,
-  scene: Scene,
-  camera: PerspectiveCamera,
+  {
+    renderer,
+    scene,
+    camera,
+    smoothsItsOwnEdges,
+  }: Pick<Stage, 'renderer' | 'scene' | 'camera' | 'smoothsItsOwnEdges'>,
   uSkyHorizon: { readonly value: Color },
 ): { draw: () => void } {
   const clearedTo = new Color();
   const gl = renderer.getContext();
-  const isSmoothedByUs =
-    gl instanceof WebGL2RenderingContext && gl.getContextAttributes()?.antialias === false;
-  const ours = isSmoothedByUs ? smoothEdgesOurselves(gl, renderer) : null;
+  const ours =
+    smoothsItsOwnEdges && gl instanceof WebGL2RenderingContext
+      ? smoothEdgesOurselves(gl, renderer)
+      : null;
 
   return {
     draw() {
