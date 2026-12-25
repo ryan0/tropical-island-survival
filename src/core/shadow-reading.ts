@@ -1,15 +1,16 @@
 import { ShaderChunk } from 'three';
 
-// How every lit shader reads the sun's shadows: three.js 0.128's own lines, changed in five
+// How every lit shader reads the sun's shadows: three.js 0.128's own lines, changed in six
 // ways. Three are for the graphics driver of Ryan's phone, a Pixel 10, on which three.js's own
 // took no shadow at all and, once they did, lost the graphics context
-// (docs/DEVICE_NOTES.md, "Shadows on the Pixel 10", 27 to 30 November 2026). All five hold for
+// (docs/DEVICE_NOTES.md, "Shadows on the Pixel 10", 27 to 30 November 2026). All six hold for
 // one lamp that casts, which is what the island has (src/sky/lights.ts).
 
 /** The pieces of three.js's shaders that are changed. */
 export const SHADOW_READING_CHUNKS = [
   'shadowmap_pars_fragment',
   'shadowmap_pars_vertex',
+  'shadowmap_vertex',
   'shadowmask_pars_fragment',
   'lights_fragment_begin',
   'packing',
@@ -76,9 +77,9 @@ const BY_ITSELF = 'getShadow( directionalShadowMap, ';
 // phone (6 December 2026: only just more than chance, by the measure's own spread). It changes no
 // picture.
 const TAKEN_OR_ONE =
-  /shadow \*= receiveShadow \? (getShadow\( directionalShadowMap, [^;]*?\)) : 1\.0;/;
+  /shadow \*= receiveShadow \? (getShadow\( directionalShadowMap, [^;]*\)) : 1\.0;/;
 const LIT_AND_TAKEN_OR_ONE =
-  /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap, [^;]*?\)) : 1\.0;/;
+  /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap, [^;]*\)) : 1\.0;/;
 
 // 5. Two drawings of the shadows in one picture (src/sky/creeping-shadows.ts): a depth is written in two of a
 // dot's four colours, 65 thousand steps over 450 m, and a reading gives the depths of both. Both hold the ground
@@ -127,6 +128,17 @@ const LEANT_AND_BIASED = [
   '#endif',
 ].join('\n');
 
+// 6. Three numbers for where a corner lies in the shadows' picture, and not four. The fourth is what
+// a lamp's place divides by, for a lamp that spreads its light as a camera's view spreads. The sun's
+// rays run side by side, and theirs is 1 at every corner; and whatever a corner hands on, a phone writes out.
+const FOUR_FOR_A_CORNER = 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];';
+const THREE_FOR_A_CORNER = 'varying vec3 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];';
+const ALL_FOUR_WORKED_OUT = '= directionalShadowMatrix[ i ] * shadowWorldPosition;';
+const THREE_WORKED_OUT = '= ( directionalShadowMatrix[ i ] * shadowWorldPosition ).xyz;';
+const READ_AT_FOUR = /vDirectionalShadowCoord\[ i \]/g;
+/** Where a dot lies in the shadows' picture, as `getShadow` is told it. */
+export const PLACE_IN_SHADOW_PICTURE = 'vec4( vDirectionalShadowCoord[ i ], 1.0 )';
+
 /** (nothing is left unchanged silently: a three.js whose text is not as expected stops here) */
 function change(piece: string, from: string | RegExp, to: string): string {
   const found = typeof from === 'string' ? piece.includes(from) : piece.search(from) >= 0;
@@ -142,6 +154,8 @@ function changeKeeping(piece: string, from: RegExp, to: string): string {
   return piece.replace(from, to);
 }
 
+const readAtThree = (piece: string) => change(piece, READ_AT_FOUR, PLACE_IN_SHADOW_PICTURE);
+
 /**
  * Has every material made afterwards read its shadows so. A three.js whose shader text is not as
  * expected stops here: a phone that takes no shadows, or loses its picture, says nothing of why.
@@ -154,17 +168,23 @@ export function readShadowsAsTheIslandDoes(): void {
   reading = change(reading, READS_ONE_DEPTH, READS_TWO_DEPTHS);
   reading = changeKeeping(reading, SIZE_IN_STRUCT, LEAN_IN_STRUCT);
   reading = change(reading, BIASED, LEANT_AND_BIASED);
+  reading = change(reading, FOUR_FOR_A_CORNER, THREE_FOR_A_CORNER);
   ShaderChunk.shadowmap_pars_fragment = reading;
   // (both of a shader's halves must say the same of what they are told)
-  ShaderChunk.shadowmap_pars_vertex = changeKeeping(
-    ShaderChunk.shadowmap_pars_vertex,
-    SIZE_IN_STRUCT,
-    LEAN_IN_STRUCT,
+  ShaderChunk.shadowmap_pars_vertex = change(
+    changeKeeping(ShaderChunk.shadowmap_pars_vertex, SIZE_IN_STRUCT, LEAN_IN_STRUCT),
+    FOUR_FOR_A_CORNER,
+    THREE_FOR_A_CORNER,
+  );
+  ShaderChunk.shadowmap_vertex = change(
+    ShaderChunk.shadowmap_vertex,
+    ALL_FOUR_WORKED_OUT,
+    THREE_WORKED_OUT,
   );
   ShaderChunk.packing = change(ShaderChunk.packing, PACKED_IN_FOUR, PACKED_IN_TWO);
 
   ShaderChunk.shadowmask_pars_fragment = changeKeeping(
-    change(ShaderChunk.shadowmask_pars_fragment, FROM_THE_LIST, BY_ITSELF),
+    change(readAtThree(ShaderChunk.shadowmask_pars_fragment), FROM_THE_LIST, BY_ITSELF),
     TAKEN_OR_ONE,
     'if ( receiveShadow ) shadow *= $1;',
   );
@@ -172,7 +192,11 @@ export function readShadowsAsTheIslandDoes(): void {
   // that a material of another kind, if one is ever added, reads shadows as the rest do)
   ShaderChunk.lights_fragment_begin = changeKeeping(
     change(
-      change(ShaderChunk.lights_fragment_begin, LIT_AND_TAKING_BY_VECTORS, LIT_AND_TAKING_PLAINLY),
+      change(
+        readAtThree(ShaderChunk.lights_fragment_begin),
+        LIT_AND_TAKING_BY_VECTORS,
+        LIT_AND_TAKING_PLAINLY,
+      ),
       FROM_THE_LIST,
       BY_ITSELF,
     ),
