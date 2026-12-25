@@ -28,45 +28,34 @@ function opacityReachedBy(share: number, opacities: Uint8ClampedArray, dots: num
  */
 function colourTheClearBesideTheDrawn(dots: ImageData, dotsOut: number): void {
   const { data, width, height } = dots;
-  let isColoured = new Uint8Array(width * height);
-  for (let dot = 0; dot < isColoured.length; dot++) isColoured[dot] = data[dot * 4 + 3] > 0 ? 1 : 0;
-  for (let ring = 0; ring < dotsOut; ring++) {
-    const after = Uint8Array.from(isColoured);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const dot = y * width + x;
-        if (isColoured[dot] === 1) continue;
-        let red = 0;
-        let green = 0;
-        let blue = 0;
-        let beside = 0;
-        for (const [stepX, stepY] of NEIGHBOURS) {
-          const nextX = x + stepX;
-          const nextY = y + stepY;
-          if (nextX < 0 || nextX >= width || nextY < 0 || nextY >= height) continue;
-          const next = nextY * width + nextX;
-          if (isColoured[next] === 0) continue;
-          red += data[next * 4];
-          green += data[next * 4 + 1];
-          blue += data[next * 4 + 2];
-          beside++;
-        }
-        if (beside === 0) continue;
-        data[dot * 4] = red / beside;
-        data[dot * 4 + 1] = green / beside;
-        data[dot * 4 + 2] = blue / beside;
-        after[dot] = 1;
+  // The ring that coloured each dot: 0 for a drawn one. One coloured in this ring gives none of its colour in it.
+  const colouredIn = new Uint8Array(width * height).fill(NOT_COLOURED);
+  for (let dot = 0; dot < colouredIn.length; dot++) if (data[dot * 4 + 3] > 0) colouredIn[dot] = 0;
+  for (let ring = 1; ring <= dotsOut; ring++) {
+    for (let dot = 0; dot < colouredIn.length; dot++) {
+      if (colouredIn[dot] !== NOT_COLOURED) continue;
+      const x = dot % width;
+      const hasLeft = x > 0 && colouredIn[dot - 1] < ring;
+      const hasRight = x < width - 1 && colouredIn[dot + 1] < ring;
+      // (past the first or the last row there is no such dot, and undefined is less than nothing)
+      const hasAbove = colouredIn[dot - width] < ring;
+      const hasBelow = colouredIn[dot + width] < ring;
+      const beside = Number(hasLeft) + Number(hasRight) + Number(hasAbove) + Number(hasBelow);
+      if (beside === 0) continue;
+      const at = dot * 4;
+      for (let channel = at; channel < at + 3; channel++) {
+        let sum = 0;
+        if (hasLeft) sum += data[channel - 4];
+        if (hasRight) sum += data[channel + 4];
+        if (hasAbove) sum += data[channel - width * 4];
+        if (hasBelow) sum += data[channel + width * 4];
+        data[channel] = sum / beside;
       }
+      colouredIn[dot] = ring;
     }
-    isColoured = after;
   }
 }
-const NEIGHBOURS = [
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [0, 1],
-] as const;
+const NOT_COLOURED = 255;
 /** How many dots out from a drawn one the clear ones are coloured: the card reads the next dot, and its smaller copies' next. */
 const COLOURED_OUT_BY = 2;
 
