@@ -5,6 +5,7 @@ import { createClock } from './core/clock';
 import { createFrameWatch } from './core/frame-watch';
 import { keepWarnings } from './core/kept-warnings';
 import { letPicturesGoOnceSent } from './core/let-go-once-sent';
+import { letThePageAnswer } from './core/let-the-page-answer';
 import { reopenWhenContextIsLost } from './core/lost-context';
 import { createMoment } from './core/moment';
 import { createScreen } from './core/onto-the-screen';
@@ -96,9 +97,9 @@ const { renderer, canvas, scene, camera, fog, intoSeaPicture } = createStage(
   pageElement('err'),
   pageElement('hint'),
 );
+const lostContext = reopenWhenContextIsLost(canvas);
 const randomStream = createRandomStreams(worldConfig.seed);
-// (the only wait before the island is built: the browser reads these pictures, and the shapes
-// that are scans of real things, in its own time)
+// (the browser reads these pictures, and the shapes that are scans of real things, in its own time)
 const [plantPhotographs, plantScans, surfPuffs] = await Promise.all([
   readPlantPhotographs(),
   readPlantScans(),
@@ -138,13 +139,17 @@ const cloudShadeSpan = cloudsConfig.shadeMapSpan * 1000;
 const island = createIslandShape();
 const landmarks = createLandmarks(island.groundHeight, island.radius);
 const seaReach = createSeaReach(island);
+await letThePageAnswer();
+const groundTiles = createGroundTiles(randomStream, maxAnisotropy);
+const seaBed = createSeaBedPicture(randomStream('sea bed'), maxAnisotropy);
+await letThePageAnswer();
 const terrain = createTerrain({
   scene,
   renderer,
   random: randomStream('terrain'),
   randomOfRipples: randomStream('sand ripples'),
-  groundTiles: createGroundTiles(randomStream, maxAnisotropy),
-  seaBed: createSeaBedPicture(randomStream('sea bed'), maxAnisotropy),
+  groundTiles,
+  seaBed,
   groundHeight: island.groundHeight,
   landmarks,
   seaReach,
@@ -163,6 +168,7 @@ const skyDome = createSkyDome({
 const sunGlare = createSunGlare(pageElement('glare'), camera);
 
 // ---- the sea ----
+await letThePageAnswer();
 const sea = createSea({
   renderer,
   scene,
@@ -177,6 +183,7 @@ const sea = createSea({
 const { waves } = sea;
 
 // ---- what stands and grows on the island, and what lives there ----
+await letThePageAnswer();
 uniforms.uCoralRock.value = createCoralRockPicture(plantPhotographs.coralRock, maxAnisotropy);
 const rocks = createRocks({
   random: randomStream('rocks'),
@@ -210,6 +217,7 @@ const palms = createPalms({
   maxAnisotropy,
   photographs: plantPhotographs,
 });
+await letThePageAnswer();
 const plants = createPlants({
   randomFor: (kind) => randomStream(`plants: ${kind}`),
   standingRoom,
@@ -229,6 +237,7 @@ const plants = createPlants({
   maxAnisotropy,
   scene,
 });
+await letThePageAnswer();
 // (after the palms and the plants: no tuft grows inside one)
 const tussocks = createGrass({
   random: randomStream('grass'),
@@ -289,7 +298,8 @@ sortScene();
 shaders.startThoseOfNewThings();
 sea.materials.buildForAll(shaders.startThoseOf);
 
-const reef = createReef({
+await letThePageAnswer();
+const reef = await createReef({
   randomStream,
   island,
   groundHeight: island.groundHeight,
@@ -314,6 +324,7 @@ if (hasCamp) {
     landmarks,
   });
 }
+await letThePageAnswer();
 const life = createLife({
   scene,
   randomStream,
@@ -334,6 +345,8 @@ const life = createLife({
 });
 
 // ---- the player, and the sea round the player ----
+// (the last turn: from here on there is what listens to the player, who is not to be heard before all is there)
+await letThePageAnswer();
 const player = createPlayer({
   camera,
   canvas,
@@ -552,7 +565,7 @@ instanceCells.sortThoseMadeLater((square) => {
 });
 shaders.startThoseOfNewThings();
 letPicturesGoOnceSent(scene, uniforms);
-reopenWhenContextIsLost(canvas, camera, player, day.cycle);
+lostContext.islandStands(camera, player, day.cycle);
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the
 // screen, with nothing moved between. The frame does it once (above).
