@@ -27,7 +27,7 @@ import { lightsConfig } from './lights-config';
 // (src/core/shadow-reading.ts).
 
 /** What the shader is told besides three.js's own of a lamp's shadows (tools/three-patches-plugin.ts hands it over). */
-export interface TwoDrawings {
+interface TwoDrawings {
   /** How far the second drawing has a thing from the first for each metre it stands over the ground, in the picture's measure; and how much the second counts, 0 to 1. */
   lean: Vector4;
   /** With a place in the picture's measure: how high over the ground it stands. */
