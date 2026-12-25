@@ -361,12 +361,13 @@ export function gatherInstances(
   }
 
   /** Whether the eye is far from all of the shadow of a plant: it lies from beneath the plant to where its top's falls. */
-  function isShadowFar(ball: number, eye: Vector3, box: ShadowsBox): boolean {
+  function isShadowFar(ball: number, eye: Vector3, falls: ShadowsBox['shadowsFall']): boolean {
     // (its height over the sea: the land is low, and a shadow taken for longer than it is only comes nearer)
     const top = balls[ball + 1] + balls[ball + 3];
-    const alongX = box.shadowsFall.x * top;
-    const alongZ = box.shadowsFall.z * top;
-    const [toEyeX, toEyeZ] = [eye.x - balls[ball], eye.z - balls[ball + 2]];
+    const alongX = falls.x * top;
+    const alongZ = falls.z * top;
+    const toEyeX = eye.x - balls[ball];
+    const toEyeZ = eye.z - balls[ball + 2];
     // (with the sun overhead a shadow has no length, and nought may not be divided by)
     const nearest =
       (toEyeX * alongX + toEyeZ * alongZ) / (alongX * alongX + alongZ * alongZ + 1e-6);
@@ -392,12 +393,13 @@ export function gatherInstances(
   ): void {
     castings++;
     const isEachAsItWas = box.hasOnlyMoved && !hasLeapt;
+    const { shadowsFall } = box;
     for (const casting of casters) casting.held = 0;
     for (let plant = 0; plant < count; plant++) {
       const ball = plant * NUMBERS_IN_A_BALL;
       if (box.holds(balls[ball], balls[ball + 1], balls[ball + 2], balls[ball + 3])) {
         if (!isEachAsItWas || lastCast[plant] !== castings - 1) {
-          castsFromAfar[plant] = isShadowFar(ball, eye, box) ? 1 : 0;
+          castsFromAfar[plant] = isShadowFar(ball, eye, shadowsFall) ? 1 : 0;
         }
         lastCast[plant] = castings;
         put(castsFromAfar[plant] === 1 ? far : near, plant, 0, false);
