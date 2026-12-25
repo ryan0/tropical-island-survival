@@ -6,7 +6,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
-import { smoothstep } from '../core/maths';
+import { clamp, smoothstep } from '../core/maths';
 import type { ShadowsBox } from '../world/gathered-instances';
 import { createCreepingShadows } from './creeping-shadows';
 import { lightsConfig } from './lights-config';
@@ -94,7 +94,7 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
         1 +
         sun.lowSunBoost *
           (1 - smoothstep(sun.boostFullElevation, sun.boostGoneElevation, sunElevation));
-      const fadeIn = Math.max(0, Math.min(1, sunElevation * sun.fadeInSlope + sun.fadeInOffset));
+      const fadeIn = clamp(sunElevation * sun.fadeInSlope + sun.fadeInOffset, 0, 1);
       skyLamp.color.setRGB(frame.sunColour[0], frame.sunColour[1], frame.sunColour[2]);
       // The sun is warm and strong and the sky fills the shade with blue, so shade is clearly cooler than
       // sunlit ground.

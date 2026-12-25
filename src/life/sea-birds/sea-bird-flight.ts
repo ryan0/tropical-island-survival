@@ -1,4 +1,4 @@
-import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
+import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep, wrap } from '../../core/maths';
 import { within, type Random } from '../../core/random';
 import type { GroundHeight, Point } from '../../world/landmarks';
 import { ANY_DIRECTION } from '../../world/placing';
@@ -183,7 +183,7 @@ export function createMatesFlight(of: Flight, random: Random): Flight {
 
 /** Its height at an angle round the figure, by a curve through the four points about it. */
 function heightAt(heights: Float32Array, angle: number): number {
-  const along = ((((angle / FULL_TURN) % 1) + 1) % 1) * POINTS;
+  const along = wrap(angle / FULL_TURN, 1) * POINTS;
   const from = Math.floor(along);
   const share = along - from;
   const a = heights[(from + POINTS - 1) % POINTS];

@@ -1,5 +1,5 @@
 import { Mesh, MeshLambertMaterial, Vector2, type IUniform, type Scene } from 'three';
-import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, smoothstep, wrap } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { staysUnderTheSea } from '../../sea/under-water-picture';
 import { glslFloat, glslVec3 } from '../../shaders/defines';
@@ -109,7 +109,7 @@ export function createTurtle({
   const ring = measureRing(groundHeight);
 
   function ringDistance(direction: number): number {
-    const along = ((((direction / FULL_TURN) % 1) + 1) % 1) * RING_POINTS;
+    const along = wrap(direction / FULL_TURN, 1) * RING_POINTS;
     const from = Math.floor(along);
     return mix(ring[from % RING_POINTS], ring[(from + 1) % RING_POINTS], along - from);
   }

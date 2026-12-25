@@ -3,7 +3,7 @@
 // camera, which dims the sun's lamp and its glare. The two must change together.
 // Distances are kilometres.
 
-import { lengthOfSides, mix, smoothstep } from '../core/maths';
+import { clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
 import type { CloudMoment } from './cloud-moment';
 import {
   createShapeNoiseReader,
@@ -151,7 +151,7 @@ export function createCloudField(noisePixels: Uint8Array, weatherPixels: Uint8Ar
         ((moment.boil * shapeRise) % 1),
     );
     const aboveThreshold = (shape - (1 - fullness)) / Math.max(fullness, 0.05);
-    return Math.max(0, Math.min(1, aboveThreshold * edgeSharpness));
+    return clamp(aboveThreshold * edgeSharpness, 0, 1);
   }
 
   return {

@@ -1,4 +1,4 @@
-import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
+import { clamp, FULL_TURN, lengthOfSides, mix, smoothstep, wrap } from '../../core/maths';
 import { yawAlong } from '../yaw-along';
 import { along, type Way } from './flown-way';
 import { findAttitude, holdWings, type Attitude, type Flight } from './sea-bird-flight';
@@ -22,8 +22,7 @@ export interface Whereabouts {
 /** When the bird is next at an angle round its figure, from a time on. */
 function nextAt({ pace, phase }: Flight, angle: number, from: number): number {
   const stillToGo = (angle - phase - pace * from) * Math.sign(pace);
-  const round = ((stillToGo % FULL_TURN) + FULL_TURN) % FULL_TURN;
-  return from + round / Math.abs(pace);
+  return from + wrap(stillToGo, FULL_TURN) / Math.abs(pace);
 }
 
 /** Has a bird set out for home or for the sea once the light says so and it is done with the journey before. */

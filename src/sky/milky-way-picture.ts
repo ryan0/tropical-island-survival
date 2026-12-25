@@ -1,5 +1,5 @@
 import { RepeatWrapping, type DataTexture } from 'three';
-import { mix, RADIANS_IN_A_DEGREE, smoothstep } from '../core/maths';
+import { mix, RADIANS_IN_A_DEGREE, smoothstep, wrap } from '../core/maths';
 import type { Random } from '../core/random';
 import { createGreyPicture } from './grey-picture';
 import { createLumps, type Lumps } from './lumps';
@@ -137,7 +137,7 @@ function lookUp(table: readonly TableRow[], longitude: number, outside: Values):
 
 /** Galactic longitude in degrees brought into -180 up to 180. */
 function wrapLongitude(degrees: number): number {
-  return ((((degrees + 180) % 360) + 360) % 360) - 180;
+  return wrap(degrees + 180, 360) - 180;
 }
 
 /** How much of a patch covers a place: a bell, 1 at its middle, a third at its radius. */
