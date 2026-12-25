@@ -3,6 +3,7 @@ import { mix, pixelsPerMetreAtAMetre, smoothstep } from '../core/maths';
 import type { SharedUniforms } from '../core/shared-uniforms';
 import { createLightShafts, type LightShaftsFrame } from './light-shafts';
 import { seaConfig } from './sea-config';
+import { underWaterConfig } from './under-water-config';
 import { createUnderWaterSpecks, type UnderWaterSpecksFrame } from './under-water-specks';
 import { FOG_BEGINS_UNDER_WATER } from './water-as-fog';
 import type { WaveModel } from './wave-model';
@@ -50,10 +51,9 @@ export interface UnderWater {
 const JUST_UNDER = 0.0;
 const SHALLOWEST = 0.12;
 
-const config = seaConfig.underWater;
-const { crossing } = seaConfig;
+const { crossing, water } = underWaterConfig;
 
-/** The nearest the camera draws at, for an eye so far from the sea's surface (seaConfig.crossing). */
+/** The nearest the camera draws at, for an eye so far from the sea's surface (underWaterConfig.crossing). */
 function drawsFromAt(fromSurface: number, usually: number): number {
   for (const { within, from } of crossing.drawsFrom) {
     if (fromSurface < within) return from;
@@ -89,13 +89,13 @@ export function createUnderWater(dependencies: UnderWaterDependencies): UnderWat
 
   /** The water's colour looking level: brighter over pale sand than over the deep, and by the light there is. */
   function colourTheWater(floorDepth: number, frame: UnderWaterFrame): void {
-    const deep = smoothstep(config.sandLightsItTo, config.deepFrom, floorDepth);
+    const deep = smoothstep(water.sandLightsItTo, water.deepFrom, floorDepth);
     const light =
-      mix(config.lightAtSunset, 1, frame.daylight) *
-      (1 - config.nightDimming * frame.night) *
-      mix(config.lightUnderCloud, 1, frame.sunThrough);
-    const [sandRed, sandGreen, sandBlue] = config.colourOverSand;
-    const [deepRed, deepGreen, deepBlue] = config.colourOverDeep;
+      mix(water.lightAtSunset, 1, frame.daylight) *
+      (1 - water.nightDimming * frame.night) *
+      mix(water.lightUnderCloud, 1, frame.sunThrough);
+    const [sandRed, sandGreen, sandBlue] = water.colourOverSand;
+    const [deepRed, deepGreen, deepBlue] = water.colourOverDeep;
     uniforms.uUnderWaterColour.value.setRGB(
       mix(sandRed, deepRed, deep) * light,
       mix(sandGreen, deepGreen, deep) * light,
@@ -104,7 +104,7 @@ export function createUnderWater(dependencies: UnderWaterDependencies): UnderWat
   }
 
   /**
-   * The eye's passage through the surface (seaConfig.crossing): how near the camera draws, and
+   * The eye's passage through the surface (underWaterConfig.crossing): how near the camera draws, and
    * the water's wash over the view. `eyeOverSurface` is less than nought under water.
    */
   function passThroughSurface(eyeOverSurface: number, isInWater: boolean): void {

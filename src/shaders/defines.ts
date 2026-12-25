@@ -13,3 +13,13 @@ export function glslVec2(x: number, y: number): string {
 export function glslVec3(x: number, y: number, z: number): string {
   return `vec3(${glslFloat(x)},${glslFloat(y)},${glslFloat(z)})`;
 }
+
+export function glslVec4(x: number, y: number, z: number, w: number): string {
+  return `vec4(${[x, y, z, w].map(glslFloat).join(',')})`;
+}
+
+/** The names a shader asks `#ifdef` of, each defined or left out. */
+export function switchedOn(switches: Readonly<Record<string, boolean>>): Record<string, string> {
+  const on = Object.keys(switches).filter((name) => switches[name]);
+  return Object.fromEntries(on.map((name) => [name, '']));
+}

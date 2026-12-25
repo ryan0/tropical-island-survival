@@ -26,7 +26,7 @@ export function createFarSea({ scene, island, createMaterial }: FarSeaDependenci
   // How far from the centre its rows lie in each column's direction, the outermost first.
   const rowsOf = Array.from({ length: columns }, (_, column) => {
     const direction = (column / columns) * FULL_TURN;
-    const begins = island.radius(direction) + island.offshoreOfReef(waveMeshEnds, direction);
+    const begins = island.reefFromCentre(waveMeshEnds, direction);
     return [radius, ...rowsBeyondWaveMesh.map((by) => begins + by), begins];
   });
   const { mesh } = createWaterStrip(

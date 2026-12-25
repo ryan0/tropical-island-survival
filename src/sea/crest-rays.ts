@@ -1,5 +1,5 @@
 import { FULL_TURN, smoothstep, wrap } from '../core/maths';
-import { seaConfig, type CrestsOfBreak } from './sea-config';
+import { breakerConfig, type CrestsOfBreak } from './breaker-config';
 
 // The main swell looked at along rays: straight lines in to the atoll's centre, one for each of the
 // directions the crest picture has across (crest-picture.ts). Along most of them the swell arrives
@@ -7,7 +7,7 @@ import { seaConfig, type CrestsOfBreak } from './sea-config';
 // round a mound or round the lee of the atoll from both sides. There the breaker's own mesh has no
 // crest to follow, and so no wave throws a lip.
 
-const { directions, followedFrom, lookedForEvery } = seaConfig.crestPicture;
+const { directions, followedFrom, lookedForEvery } = breakerConfig.crestPicture;
 // A swell whose arrival runs back by more than this many seconds, somewhere along a ray, has no one crest there.
 const RUNS_BACK = 0.02;
 
@@ -56,7 +56,7 @@ export function followAlongRay(
 
 /**
  * How well the breaker's mesh can follow the main swell's crest along each ray, 0 to 1: it lets go by
- * degrees on the way to a ray along which there is no one crest (`seaConfig.crestPicture.followedFrom`).
+ * degrees on the way to a ray along which there is no one crest (`breakerConfig.crestPicture.followedFrom`).
  */
 export function howWellFollowed(
   arrivalAt: ArrivalAt,

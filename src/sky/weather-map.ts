@@ -1,7 +1,7 @@
 import { DataTexture, LinearFilter, RepeatWrapping, RGBAFormat } from 'three';
 import { mix, smoothstep } from '../core/maths';
-import type { Random } from '../core/random';
-import { createCloudRandom, type CloudPicture } from './cloud-noise';
+import { randomFrom, type Random } from '../core/random';
+import type { CloudPicture } from './cloud-noise';
 import { cloudsConfig } from './clouds-config';
 
 // The weather map: where over the sea there is cloud, repeating every `weatherMapSpan` km.
@@ -69,7 +69,7 @@ function addLayer(field: Float32Array, random: Random, [across, down, weight]: L
 }
 
 export function createWeatherMap(): CloudPicture {
-  const random = createCloudRandom(SEED);
+  const random = randomFrom(SEED);
   const pixels = new Uint8Array(SIZE * SIZE * 4);
 
   LAYERS_OF_EACH_CHANNEL.forEach((layers, channel) => {

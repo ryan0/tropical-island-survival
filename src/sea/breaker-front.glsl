@@ -3,7 +3,7 @@
 //
 // Needs waves.glsl, noise (shaders/shared/noise) and billows.glsl; uBreakerShapes, uBillows, uTime, uWind and uDebugMode,
 // declared by the includer; WIND_BLOWS (the way it blows, of unit length); and the numbers of the shapes' picture and of
-// the path (SHAPE..., water-materials.ts).
+// the path (SHAPE..., sea-defines.ts).
 
 // The strip's rows: the run ahead of the wave ends at the first of these shares of the way along, and there its front
 // begins; the front ends at the second, which is the crest, and from there on it is the wave's back.

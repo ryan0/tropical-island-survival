@@ -60,11 +60,13 @@ import { createCrestLine } from './sea/crest-line';
 import { createBreaker } from './sea/breaker';
 import { createBillowsPicture } from './sea/billows-picture';
 import { createRipplesPicture } from './sea/ripples-picture';
-import { createBreakerShapes, frontPoint } from './sea/breaker-shapes';
+import { frontPoint } from './sea/breaker-shapes';
+import { createBreakerShapesPicture } from './sea/breaker-shapes-picture';
 import { createCrestStatePicture } from './sea/crest-state-picture';
-import { createCrestPicture } from './sea/crest-picture';
+import { createCrestPicture, type BreakLines } from './sea/crest-picture';
 import { createFoamPicture } from './sea/foam-picture';
 import { createFloorHeightPicture } from './sea/floor-height-picture';
+import { createSeaDefines, waveShaderSource } from './sea/sea-defines';
 import { createSeaFloorPictures } from './sea/sea-floor-pictures';
 import { createShoreRoundPicture } from './sea/shore-round-picture';
 import { createSeaDrawnWhen } from './sea/sea-drawn-when';
@@ -74,7 +76,7 @@ import { withSurfObstacles } from './sea/surf-obstacles';
 import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
 import { createWaveModel } from './sea/wave-model';
 import { createCausticsTexture } from './shaders/caustics-texture';
-import { canDrawHalfFloats } from './shaders/picture-drawn-once';
+import { canDrawHalfFloats } from './shaders/half-float-pictures';
 import { createDetailTexture } from './shaders/detail-texture';
 import { createCloudNoise } from './sky/cloud-noise';
 import { createClouds, type CloudsFrame } from './sky/clouds';
@@ -213,24 +215,20 @@ const skyDome = createSkyDome({
 const sunGlare = createSunGlare(pageElement('glare'), camera);
 
 // ---- the sea ----
-/** How far from the atoll's centre the line its waves break on lies, in a direction. */
-const breakLineFromCentre = (direction: number) =>
-  island.radius(direction) + island.offshoreOfReef(seaConfig.reefBreak, direction);
-const seaFloor = createSeaFloorPictures(island.groundHeight, breakLineFromCentre);
+const breakLines: BreakLines = {
+  reef: (direction) => island.reefFromCentre(seaConfig.reefBreak, direction),
+  shore: (direction) => island.reefFromCentre(seaConfig.shoreBreak, direction),
+};
+const seaFloor = createSeaFloorPictures(island.groundHeight, breakLines.reef);
 uniforms.uSeaFloor.value = seaFloor.floor;
 uniforms.uBreakTimes.value = seaFloor.breaks;
 const floorHeight = createFloorHeightPicture(renderer);
 uniforms.uFloorHeight.value = floorHeight?.texture ?? null;
 uniforms.uGentleFloor.value = createGentleFloorPicture(renderer, uniforms.uFloorHeight.value);
 uniforms.uShoreRound.value = createShoreRoundPicture();
-const breakLines = {
-  reef: breakLineFromCentre,
-  shore: (direction: number) =>
-    island.radius(direction) + island.offshoreOfReef(seaConfig.shoreBreak, direction),
-};
 const crests = createCrestPicture(seaFloor, breakLines);
 uniforms.uCrests.value = crests.texture;
-uniforms.uBreakerShapes.value = createBreakerShapes().texture;
+uniforms.uBreakerShapes.value = createBreakerShapesPicture();
 uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
 uniforms.uRipples.value = createRipplesPicture(randomStream('ripples'), maxAnisotropy);
 uniforms.uSurfPuffs.value = createSurfPuffsPicture(surfPuffs);
@@ -240,12 +238,15 @@ const chop = createChop(windDirection(), island.inlet, {
 });
 const seaState = createSeaState(uniforms.uSwellStrengths.value, chop);
 const waves = createWaveModel(island, seaFloor, uniforms.uSwellStrengths.value, chop);
-const waterMaterials = createWaterMaterials({
-  uniforms,
+const seaDefines = createSeaDefines({
   cloudShadeSpan,
   windDirection: windDirection(),
   chopDefines: chop.defines,
   openSeaSpeed: seaFloor.openSeaSpeed,
+});
+const waterMaterials = createWaterMaterials({
+  uniforms,
+  defines: seaDefines.water,
   isPictureSoftened: canPictureBeSoftened(renderer),
   isFoamKept: canDrawHalfFloats(renderer),
 });
@@ -253,17 +254,17 @@ const foamPicture = createFoamPicture({
   renderer,
   uniforms,
   islandRadius: island.radius,
-  waveDefines: waterMaterials.waveDefines,
+  waveDefines: seaDefines.waves,
 });
 const crestState = createCrestStatePicture({
   renderer,
   uniforms,
-  breakerDefines: waterMaterials.breakerDefines,
+  breakerDefines: seaDefines.breaker,
 });
 const drawSwash = createSwashPicture({
   renderer,
   uniforms,
-  waveDefines: waterMaterials.waveDefines,
+  waveDefines: seaDefines.waves,
 });
 const water = createWater({
   scene,
@@ -272,12 +273,12 @@ const water = createWater({
   sandbank: island.sandbank,
   createMaterial: waterMaterials.create,
 });
-const crestLine = createCrestLine({ scene, uniforms, waveDefines: waterMaterials.waveDefines });
+const crestLine = createCrestLine({ scene, uniforms, waveDefines: seaDefines.waves });
 const breaker = createBreaker({
   scene,
   createMaterial: waterMaterials.create,
   uniforms,
-  breakerDefines: waterMaterials.breakerDefines,
+  breakerDefines: seaDefines.breaker,
   breakLines,
   crestFollowed: { reef: seaFloor.crestFollowed, shore: crests.shoreCrestFollowed },
   uBreakerShown: uniforms.uBreakerShown,
@@ -494,16 +495,15 @@ const spray = createSpray({
   uniforms,
   waves,
   crestOutsideLine: crests.crestOutsideLine,
-  islandRadius: island.radius,
-  offshoreOfReef: island.offshoreOfReef,
+  island,
+  reefBreakLine: breakLines.reef,
   obstacles: rocksInSurf,
 });
 const surfHeard = createSurfHeard({
   camera,
   random: randomStream('surf heard'),
   waves,
-  islandRadius: island.radius,
-  offshoreOfReef: island.offshoreOfReef,
+  island,
   hear: audio.hearSurf,
 });
 
@@ -684,7 +684,7 @@ testHooks.install({
   waveHeight: waves.heightAt,
   swellStrengths: uniforms.uSwellStrengths.value,
   chop: { long: uniforms.uChopLong.value, short: uniforms.uChopShort.value },
-  waveShaderSource: waterMaterials.waveShaderSource,
+  waveShaderSource: () => waveShaderSource(seaDefines),
   seaFloor,
   breakerFrontPoint: frontPoint,
   standing: () => standingRoom.count(),

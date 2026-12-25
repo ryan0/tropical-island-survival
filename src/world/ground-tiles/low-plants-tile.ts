@@ -14,7 +14,7 @@ import {
   type Painting,
 } from './low-plants-painting';
 import { lowPlantsTileConfig } from './low-plants-tile-config';
-import { repeatingPicture } from './repeating-picture';
+import { repeatingPicture } from '../../shaders/repeating-picture';
 import { alphaOf, alphasByGround } from './thing-ranks';
 
 const { size: SIZE, span, grain } = lowPlantsTileConfig;

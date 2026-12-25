@@ -2,7 +2,7 @@ import { quickRandom, type Random } from '../../core/random';
 import { layGravel, type Piece } from './gravel-laying';
 import { gravelTileConfig } from './gravel-tile-config';
 import type { GroundTile } from './ground-tile';
-import { repeatingPicture } from './repeating-picture';
+import { repeatingPicture } from '../../shaders/repeating-picture';
 
 const { dotsEachWay: SIZE, span: SPAN, contactShadow } = gravelTileConfig;
 const WRAP = SIZE - 1;

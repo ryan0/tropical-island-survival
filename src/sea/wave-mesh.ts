@@ -73,7 +73,7 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
         directions,
         rows: tileDistances.length,
         pointAt(direction, row) {
-          const r = island.radius(direction) + island.offshoreOfReef(tileDistances[row], direction);
+          const r = island.reefFromCentre(tileDistances[row], direction);
           return { x: Math.cos(direction) * r, z: Math.sin(direction) * r };
         },
         detail: isFarOut ? config.detailFarOut : config.detail,

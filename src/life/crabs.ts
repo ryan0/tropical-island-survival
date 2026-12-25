@@ -10,7 +10,7 @@ import {
 } from 'three';
 import { FULL_TURN } from '../core/maths';
 import { within, type Random } from '../core/random';
-import { staysOnLand } from '../sea/under-water-picture';
+import { staysOnLand } from '../sea/sea-layers';
 import { addInstances, coloursAreSet, createInstancePlacer } from '../world/instances';
 import type { GroundHeight, Point } from '../world/landmarks';
 import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';

@@ -1,18 +1,15 @@
 import {
-  ClampToEdgeWrapping,
-  HalfFloatType,
-  LinearFilter,
-  RGBAFormat,
   Vector3,
-  WebGLRenderTarget,
   type IUniform,
   type Texture,
   type WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three';
 import { glslFloat } from '../shaders/defines';
-import { canDrawHalfFloats, createPicturePainter } from '../shaders/picture-drawn-once';
+import { canDrawHalfFloats, halfFloatTarget } from '../shaders/half-float-pictures';
+import { createPicturePainter } from '../shaders/picture-drawn-once';
+import { breakerConfig } from './breaker-config';
 import stateShader from './crest-state-picture.frag.glsl';
-import { seaConfig } from './sea-config';
 
 // How the wave stands all along its crest at this moment, worked out once a frame for directions
 // round the atoll: how it breaks, and how high the sea stands at its crest and at the foot of its
@@ -37,7 +34,7 @@ export interface CrestStatePictureDependencies {
     uCrestStateCentre: { value: number };
     uCrestStateLate: { value: number };
   };
-  /** The defines breaker-front.glsl needs (water-materials.ts). */
+  /** The defines breaker-front.glsl needs (sea-defines.ts). */
   breakerDefines: Readonly<Record<string, string>>;
 }
 
@@ -58,7 +55,7 @@ interface StateAtAMoment {
   centre: number;
 }
 
-const config = seaConfig.crestStatePicture;
+const config = breakerConfig.crestStatePicture;
 /** Rows down it (crest-state.glsl). */
 const ROWS = 6;
 
@@ -75,17 +72,7 @@ export function createCrestStatePicture(
   if (!canDrawHalfFloats(renderer)) return null;
 
   const newState = (): StateAtAMoment => ({
-    picture: new WebGLRenderTarget(config.directions, ROWS, {
-      format: RGBAFormat,
-      type: HalfFloatType,
-      minFilter: LinearFilter,
-      magFilter: LinearFilter,
-      wrapS: ClampToEdgeWrapping,
-      wrapT: ClampToEdgeWrapping,
-      generateMipmaps: false,
-      depthBuffer: false,
-      stencilBuffer: false,
-    }),
+    picture: halfFloatTarget(config.directions, ROWS),
     time: Number.NaN,
     eye: new Vector3(),
     centre: 0,

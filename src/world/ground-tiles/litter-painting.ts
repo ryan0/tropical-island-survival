@@ -5,7 +5,7 @@ import type { GroundTile } from './ground-tile';
 import { createLitterPicture, paintBlade, type LitterPicture } from './litter-raster';
 import { litterTileConfig } from './litter-tile-config';
 import type { LitterPiece } from './lying-pieces';
-import { repeatingPicture } from './repeating-picture';
+import { repeatingPicture } from '../../shaders/repeating-picture';
 import { alphaOf, alphasByGround, laidAs } from './thing-ranks';
 
 const { size: SIZE } = litterTileConfig;

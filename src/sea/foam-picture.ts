@@ -1,11 +1,6 @@
 import {
-  ClampToEdgeWrapping,
-  HalfFloatType,
-  LinearFilter,
   RepeatWrapping,
-  RGBAFormat,
   Vector3,
-  WebGLRenderTarget,
   type IUniform,
   type PerspectiveCamera,
   type Texture,
@@ -14,7 +9,8 @@ import {
 import { FULL_TURN, lengthOfSides } from '../core/maths';
 import type { IslandRadius } from '../world/landmarks';
 import { glslFloat, glslVec2 } from '../shaders/defines';
-import { canDrawHalfFloats, createPicturePainter } from '../shaders/picture-drawn-once';
+import { canDrawHalfFloats, halfFloatTarget } from '../shaders/half-float-pictures';
+import { createPicturePainter } from '../shaders/picture-drawn-once';
 import stepShader from './foam-picture.frag.glsl';
 import { seaConfig } from './sea-config';
 
@@ -39,7 +35,7 @@ export interface FoamPictureDependencies {
     uFoamCentre: { value: number };
   };
   islandRadius: IslandRadius;
-  /** The wave model's defines (water-materials.ts). */
+  /** The wave model's defines (sea-defines.ts). */
   waveDefines: Readonly<Record<string, string>>;
 }
 
@@ -75,19 +71,8 @@ export function createFoamPicture(dependencies: FoamPictureDependencies): FoamPi
   if (!canDrawHalfFloats(renderer)) return null;
 
   const [across, down] = config.dots;
-  const newPicture = () =>
-    new WebGLRenderTarget(across, down, {
-      format: RGBAFormat,
-      type: HalfFloatType,
-      minFilter: LinearFilter,
-      magFilter: LinearFilter,
-      // (round the atoll it joins up with itself)
-      wrapS: RepeatWrapping,
-      wrapT: ClampToEdgeWrapping,
-      generateMipmaps: false,
-      depthBuffer: false,
-      stencilBuffer: false,
-    });
+  // (round the atoll it joins up with itself)
+  const newPicture = () => halfFloatTarget(across, down, { wrapS: RepeatWrapping });
   let picture = newPicture();
   let before = newPicture();
 

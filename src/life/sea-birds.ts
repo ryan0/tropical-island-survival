@@ -9,7 +9,7 @@ import {
 import type { Triple } from '../core/maths';
 import { within, type Random } from '../core/random';
 import { addInstances, createInstancePlacer } from '../world/instances';
-import { staysOnLand } from '../sea/under-water-picture';
+import { staysOnLand } from '../sea/sea-layers';
 import type { Point } from '../world/landmarks';
 import type { DrawnGround } from '../world/touch-shades/cut-from-ground';
 import { lifeConfig } from './life-config';

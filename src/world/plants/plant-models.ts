@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import type { Random } from '../../core/random';
+import { randomFrom } from '../../core/random';
 import { beachCreeper, beachPea } from './beach-creeper';
 import { drawLeafPictures } from './leaf-atlas';
 import { beachShrub, beachSunflower, scrubBush, youngBeachShrub } from './leafy-plants';
@@ -161,25 +161,13 @@ const DRAWN_BY_THE_OLD_ROSETTE = 75;
 // (counted as it ran)
 const DRAWN_BY_THE_OLD_CREEPER = 1611;
 
-/**
- * The random numbers the plants' shapes and pictures are made with. Not the island's layout: the
- * same plants are built whatever the layout seed.
- */
-function createShapeRandom(seed: number): Random {
-  let state = seed;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
 function onlyShape(full: BufferGeometry): PlantModel {
   return { full, simpler: null };
 }
 
 /** Every picture and model, made in the order that their one stream of random numbers expects. */
 export function createPlantModels(scans: PlantScans): PlantModels {
-  const random = createShapeRandom(SHAPE_SEED);
+  const random = randomFrom(SHAPE_SEED);
   const { leafAtlas, bark } = drawLeafPictures(random);
   // (what the cards of each kind that has leaves of its own are cut to)
   const naupaka = outlinesOfSprigs(createNaupakaRosette);
@@ -195,70 +183,67 @@ export function createPlantModels(scans: PlantScans): PlantModels {
   return {
     leafAtlas,
     bark,
-    beachShrub: inPlaceOf(
-      DRAWN_BY_THE_OLD_HEDGE,
-      beachShrub(createShapeRandom(HEDGE_SEED), naupaka, 1),
-    ),
-    beachShrubTall: beachShrub(createShapeRandom(HEDGE_SEED + 1), naupaka, TALL_HEDGE_GROWN),
-    beachShrubYoung: youngBeachShrub(createShapeRandom(HEDGE_SEED + 2), naupaka),
+    beachShrub: inPlaceOf(DRAWN_BY_THE_OLD_HEDGE, beachShrub(randomFrom(HEDGE_SEED), naupaka, 1)),
+    beachShrubTall: beachShrub(randomFrom(HEDGE_SEED + 1), naupaka, TALL_HEDGE_GROWN),
+    beachShrubYoung: youngBeachShrub(randomFrom(HEDGE_SEED + 2), naupaka),
     broadleafTree: inPlaceOf(
       DRAWN_BY_THE_OLD_BROADLEAF,
-      broadleafTree(createShapeRandom(CORDIA_SEED), cordia),
+      broadleafTree(randomFrom(CORDIA_SEED), cordia),
     ),
     broadleafTreeWood: broadleafTreeWood(),
-    broadleafTreeOld: broadleafTreeOld(createShapeRandom(CORDIA_OLD_SEED), cordia),
+    broadleafTreeOld: broadleafTreeOld(randomFrom(CORDIA_OLD_SEED), cordia),
     broadleafTreeOldWood: broadleafTreeOldWood(),
-    scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(createShapeRandom(SCRUB_SEED), naupaka)),
+    scrubBush: inPlaceOf(DRAWN_BY_THE_OLD_SCRUB, scrubBush(randomFrom(SCRUB_SEED), naupaka)),
     rosette: inPlaceOf(
       DRAWN_BY_THE_OLD_ROSETTE,
-      spiderLily(() => createShapeRandom(LILY_SEED), false),
+      spiderLily(() => randomFrom(LILY_SEED), false),
     ),
-    rosetteInFlower: spiderLily(() => createShapeRandom(LILY_SEED), true),
-    fern: atollFern(() => createShapeRandom(FERN_SEED)),
-    peaMat: beachPea(createShapeRandom(PEA_SEED)),
-    coconutSprout: coconutSprout(() => createShapeRandom(SPROUT_SEED)),
+    rosetteInFlower: spiderLily(() => randomFrom(LILY_SEED), true),
+    fern: atollFern(() => randomFrom(FERN_SEED)),
+    peaMat: beachPea(randomFrom(PEA_SEED)),
+    coconutSprout: coconutSprout(() => randomFrom(SPROUT_SEED)),
     sproutedNut: sproutedNut(),
     screwPineLeaves: inPlaceOf(
       DRAWN_BY_THE_OLD_PANDANUS,
-      pandanusLeaves(createShapeRandom(PANDANUS_SEED)),
+      pandanusLeaves(randomFrom(PANDANUS_SEED)),
     ),
     screwPineStems: pandanusWood(),
     screwPineRoots: pandanusRoots(),
-    screwPineOldLeaves: pandanusOldLeaves(createShapeRandom(PANDANUS_OLD_SEED)),
+    screwPineOldLeaves: pandanusOldLeaves(randomFrom(PANDANUS_OLD_SEED)),
     screwPineOldStems: pandanusOldWood(),
     screwPineOldRoots: pandanusOldRoots(),
     fallenFrond: dryFrond(),
-    freshFrond: freshFrond(createShapeRandom(FRESH_FROND_SEED)),
-    vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(createShapeRandom(CREEPER_SEED))),
-    stump: lowStump(() => createShapeRandom(STUMP_SEED)),
-    stumpTall: tallStump(() => createShapeRandom(STUMP_SEED + 1)),
-    fallenTrunk: fallenTrunk(() => createShapeRandom(FALLEN_TRUNK_SEED)),
+    freshFrond: freshFrond(randomFrom(FRESH_FROND_SEED)),
+    vineMat: inPlaceOf(DRAWN_BY_THE_OLD_CREEPER, beachCreeper(randomFrom(CREEPER_SEED))),
+    stump: lowStump(() => randomFrom(STUMP_SEED)),
+    stumpTall: tallStump(() => randomFrom(STUMP_SEED + 1)),
+    fallenTrunk: fallenTrunk(() => randomFrom(FALLEN_TRUNK_SEED)),
     coralLump: createCoralLump(),
     driftwood: driftwood(scans.driftwoodLimb, 'limb'),
     driftwoodLog: driftwood(scans.driftwoodLog, 'log'),
     driftwoodStickBroken: driftwood(scans.driftwoodSticks.broken, 'brokenStick'),
     driftwoodStickCrooked: driftwood(scans.driftwoodSticks.crooked, 'crookedStick'),
     driftwoodStickForked: driftwood(scans.driftwoodSticks.forked, 'forkedStick'),
-    deadBush: deadBush(() => createShapeRandom(DEAD_BUSH_SEED)),
+    deadBush: deadBush(() => randomFrom(DEAD_BUSH_SEED)),
     fallenLeaf: onlyShape(createFallenPisoniaLeaf()),
     coconut: { full: coconut(), simpler: coconutFromAfar() },
-    emptyHusk: emptyHusk(() => createShapeRandom(HUSK_SEED)),
+    emptyHusk: emptyHusk(() => randomFrom(HUSK_SEED)),
     // (the kinds added since come last, so that the older ones keep the shapes they had)
     treeHeliotrope: inPlaceOf(
       DRAWN_BY_THE_OLD_HELIOTROPE,
-      treeHeliotrope(createShapeRandom(HELIOTROPE_SEED), outlinesOfSprigs(createHeliotropeRosette)),
+      treeHeliotrope(randomFrom(HELIOTROPE_SEED), outlinesOfSprigs(createHeliotropeRosette)),
     ),
     treeHeliotropeWood: treeHeliotropeWood(),
     // (the last kind that drew from the shared stream: nothing after it needs its numbers dropped)
-    groveTree: groveTree(createShapeRandom(GROVE_SEED), pisonia),
+    groveTree: groveTree(randomFrom(GROVE_SEED), pisonia),
     groveTreeWood: groveTreeWood(),
-    groveTreeOld: groveTreeOld(createShapeRandom(GROVE_OLD_SEED), pisonia),
+    groveTreeOld: groveTreeOld(randomFrom(GROVE_OLD_SEED), pisonia),
     groveTreeOldWood: groveTreeOldWood(),
-    beachSunflower: beachSunflower(createShapeRandom(SUNFLOWER_SEED)),
-    arrowroot: arrowroot(() => createShapeRandom(ARROWROOT_SEED)),
-    bayCedar: bayCedar(() => createShapeRandom(BAY_CEDAR_SEED)),
-    seaPurslane: seaPurslane(() => createShapeRandom(SEA_PURSLANE_SEED)),
-    otherSeaPurslane: seaPurslane(() => createShapeRandom(OTHER_SEA_PURSLANE_SEED)),
-    noni: noni(() => createShapeRandom(NONI_SEED)),
+    beachSunflower: beachSunflower(randomFrom(SUNFLOWER_SEED)),
+    arrowroot: arrowroot(() => randomFrom(ARROWROOT_SEED)),
+    bayCedar: bayCedar(() => randomFrom(BAY_CEDAR_SEED)),
+    seaPurslane: seaPurslane(() => randomFrom(SEA_PURSLANE_SEED)),
+    otherSeaPurslane: seaPurslane(() => randomFrom(OTHER_SEA_PURSLANE_SEED)),
+    noni: noni(() => randomFrom(NONI_SEED)),
   };
 }

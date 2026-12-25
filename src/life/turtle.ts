@@ -1,7 +1,7 @@
 import { Mesh, MeshLambertMaterial, Vector2, type IUniform, type Scene } from 'three';
 import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
-import { staysUnderTheSea } from '../sea/under-water-picture';
+import { staysUnderTheSea } from '../sea/sea-layers';
 import { glslFloat, glslVec3 } from '../shaders/defines';
 import type { GroundHeight } from '../world/landmarks';
 import { lifeConfig } from './life-config';

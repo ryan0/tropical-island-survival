@@ -8,7 +8,7 @@ import {
   type Shader,
 } from 'three';
 import { within, type Random, type Range } from '../core/random';
-import { staysOnLand } from '../sea/under-water-picture';
+import { staysOnLand } from '../sea/sea-layers';
 import { glslFloat, glslVec3 } from '../shaders/defines';
 import type { GroundHeight, Point } from '../world/landmarks';
 import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';

@@ -33,9 +33,7 @@ const config = waterConfig.lagoonMesh;
  */
 function reaches(island: IslandShape, directions: readonly number[]): Map<number, number> {
   const { innerEdge } = waterConfig.waveMesh.rows;
-  const waveMeshBegins = directions.map(
-    (direction) => island.radius(direction) + island.offshoreOfReef(innerEdge, direction),
-  );
+  const waveMeshBegins = directions.map((direction) => island.reefFromCentre(innerEdge, direction));
   const own = directions.map((direction, column) => {
     const [x, z] = [Math.cos(direction), Math.sin(direction)];
     let r = waveMeshBegins[column];
