@@ -46,6 +46,8 @@ opened in turns), with every place, turn, size and colour the same number for nu
 - **A cheap "too low here" before a plant asks for the height**: 0.06 s, for those askings are the cheap ones now.
 - **Beginning on the scene's shaders before the plants are built**: 0.9 s *slower* while canvases were the graphics
   card's, for each reading of a canvas then waits behind the shaders. They are the processor's now; not tried again.
+- **Beginning on the shaders of the clouds and of the pictures made each frame when their painters are made**: the
+  waiting for shaders came to 347 ms and not 381, three openings each, which differ among themselves by 150.
 
 ## Canvases that come back empty
 

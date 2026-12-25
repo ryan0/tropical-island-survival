@@ -74,6 +74,7 @@ cable, and a yes to the question the phone then asks; it says in words which of 
 | `places.ts` | Where it stands and what it can leave out: change these to measure something else |
 | `run.ts`, `take-steps.ts`, `run-in-words.ts` | What a run is, how it is done, how it is told |
 | `island-in-frame.ts`, `frames.ts` | A build opened inside the page, its clock held; the two ways of timing |
+| `watch-the-start.ts` | How long the island took to stand, and what it waited for |
 | `prices.ts`, `card-bench.ts` | What the card charges for single things |
 | `builds.ts`, `readings-server.ts` | Which builds there are to measure; the computer's end |
 | `over-cable.ts`, `phone-on-cable.ts`, `browser-by-wire.ts` | The command for a phone on a cable |
