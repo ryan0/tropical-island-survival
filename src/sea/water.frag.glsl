@@ -277,6 +277,9 @@ const float WHITECAP_NET_BEGINS = 0.12;
 const float WHITECAP_NET_COMES_OVER = 0.62;
 const float WHITECAP_NET_HIDES = 0.92;
 const float WHITECAP_FILM = 0.10;
+// Its meshes are drawn out along the wind: this much of the pattern's length that way is taken up. (Round, they were lace, or
+// the light on a pool's floor.)
+const float WHITECAP_NET_DRAWN_OUT = 0.55;
 // Where a dot of the screen is so many metres across the threads begin to be too fine for it, and are gone; from there it is
 // a veil, by its broadest patterns alone: cut at these heights of them, and hiding at most so much.
 const vec2 WHITECAP_THREADS_LOST = vec2(0.05, 0.20);
@@ -1299,6 +1302,11 @@ vec2 turnedForSmall(vec2 place) {
   return vec2(place.x * 0.28 + place.y * 0.96, -place.x * 0.96 + place.y * 0.28);
 }
 
+// (for a whitecap's, whose meshes are longer along the wind: WHITECAP_NET_DRAWN_OUT)
+vec2 drawnOutAlongWind(vec2 place) {
+  return place - WIND_DIR * (WHITECAP_NET_DRAWN_OUT * dot(place, WIND_DIR));
+}
+
 vec4 smallLaceAt(vec2 laceFrom, vec2 stepX, vec2 stepY) {
   return detailAt(turnedForSmall(laceFrom) * 0.23 + uTime * vec2(0.031, 0.017), turnedForSmall(stepX) * 0.23, turnedForSmall(stepY) * 0.23);
 }
@@ -1785,8 +1793,11 @@ void main() {
   vec4 whitecapHere = vec4(0.0, 0.0, 1.0, 1.0);
   #ifdef WATER_HAS_WHITECAPS
   if (mayBreak) {
-    vec4 lacesSmall = smallLaceAt(laceFrom, laceStepX, laceStepY);
-    vec4 lacesFine = fineLaceAt(laceFrom, laceStepX, laceStepY);
+    vec2 netFrom = drawnOutAlongWind(laceFrom);
+    vec2 netStepX = drawnOutAlongWind(laceStepX);
+    vec2 netStepY = drawnOutAlongWind(laceStepY);
+    vec4 lacesSmall = smallLaceAt(netFrom, netStepX, netStepY);
+    vec4 lacesFine = fineLaceAt(netFrom, netStepX, netStepY);
     vec4 windStreaks = detailAt(alongAndLeft(xz, WIND_DIR).yx * WIND_STREAKS_A_METRE + uTime * vec2(0.008, 0.02),
       alongAndLeft(pixelStepX, WIND_DIR).yx * WIND_STREAKS_A_METRE,
       alongAndLeft(pixelStepY, WIND_DIR).yx * WIND_STREAKS_A_METRE);
