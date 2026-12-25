@@ -66,7 +66,7 @@ const float ROLLER_THICK = 0.8;
 const float ROLLER_STANDS_OUT = 0.22;
 // Where the wave is a low bore, they stand on it as far ahead of its crest as its white does, which the water's shader draws (so
 // many wave heights, but within these, in metres; and drawn in, as the bore dies, to such a share of it, between these
-// whitenesses: BORE_FOOT, BORE_FOOT_WITHIN, BORE_STARTS_NARROW and BORE_SPREADS in water.frag.glsl). (With no limit those at the
+// whitenesses: BORE_FOOT, BORE_FOOT_WITHIN, BORE_STARTS_NARROW and BORE_SPREADS in water-colour/functions/bores.glsl). (With no limit those at the
 // foot of a big one stood a metre beyond it, a row of pale pads on clear water.)
 const float WHITE_FOOT = 2.1;
 const vec2 WHITE_FOOT_WITHIN = vec2(0.6, 1.9);
@@ -123,7 +123,7 @@ const float SHORE_PUFFS_COME_IN = 0.26;
 const vec2 PUFFS_ON_WHITE = vec2(0.08, 0.40);
 const float PUFFS_UNDER_LIP = 0.40;
 // And they stand on white water alone: from where the wave is this white to where it is so much so. (As a bore dies the
-// water's shader draws it in to a line and then not at all, BORE_WHITE_FROM and BORE_SPREADS in water.frag.glsl: puffs
+// water's shader draws it in to a line and then not at all, BORE_WHITE_FROM and BORE_SPREADS in water-colour/functions/bores.glsl: puffs
 // that only thinned with it were left hanging before it, a ladder of white bars on clear water.)
 const vec2 ROLLERS_STAND_ON_WHITE = vec2(0.50, 0.95);
 // On a low bore they are no narrower than this many metres either side, or there would be gaps between them.

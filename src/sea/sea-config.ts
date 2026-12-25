@@ -255,7 +255,7 @@ export const seaConfig = {
   },
 
   /**
-   * Shorter swell lines far out, beyond the wave mesh: shaded, not modelled (water.frag.glsl). They
+   * Shorter swell lines far out, beyond the wave mesh: shaded, not modelled (water-colour/swell-lines.glsl). They
    * give the open sea its variety of period and height.
    */
   openSeaLines: [
@@ -319,7 +319,7 @@ export const seaConfig = {
     samples: 2,
     /**
      * How many smaller copies of it are ever read, each half as large as the last: the smallest is the one next softer than
-     * MOST_SMEARED_OVER dots by SMEAR_COPYS_DOT asks for (water.frag.glsl).
+     * MOST_SMEARED_OVER dots by SMEAR_COPYS_DOT asks for (water-colour/what-is-behind.glsl).
      */
     copiesRead: 3,
     /**

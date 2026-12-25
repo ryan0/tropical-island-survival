@@ -36,7 +36,7 @@ import type { WaterMaterials } from './water-materials';
 // reaches it leaves it, with its depth under the sea beside its colour, and raised to where it
 // seems to be through a flat surface (water-as-fog.ts, raised-through-surface.glsl). The surface
 // then draws all that the water does to the look of each thing, by the thing's own depth, and
-// adds its ripples' bending (water.frag.glsl, shaders/shared/water-veil.glsl): nothing under the
+// adds its ripples' bending (water-colour/what-is-behind.glsl, shaders/shared/water-veil.glsl): nothing under the
 // sea draws any of that on itself, and the surface need not guess at what lies behind it.
 //
 // It costs the scene's triangles near the sea's surface drawn twice. What lies so deep that the
@@ -120,7 +120,7 @@ export function createUnderWaterPicture(
   const { seaReach, ground } = dependencies;
   // Where the graphics card can make them for a picture of any size (WebGL 2), the picture keeps
   // smaller copies of itself, each half the last: the surface reads a small one where the fine
-  // ripples would smear what is under them (water.frag.glsl, SMEARED_BY_FINE_RIPPLES). They are
+  // ripples would smear what is under them (SMEARED_BY_FINE_RIPPLES, water-colour/what-is-behind.glsl). They are
   // made every frame, as many as are ever read and whether or not any is: a picture that is to have
   // copies and has none reads as nothing at all, and the sea lost its floor.
   const hasSofterCopies = canPictureBeSoftened(renderer);

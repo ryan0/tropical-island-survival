@@ -11,7 +11,7 @@
 // lines, as everything is. So that it holds what the eye would see through a flat sea, everything under the sea
 // is drawn into it on the line it seems to lie on: every corner of every thing, by this one rule, in the one
 // place every material's vertex shader passes through (sea/water-as-fog.ts), so that nothing moves against
-// anything else. The surface's own shader then has only its ripples' bending to add (sea/water.frag.glsl).
+// anything else. The surface's own shader then has only its ripples' bending to add (sea/water-colour/what-is-behind.glsl).
 // Into the picture only: on the screen things stand where they are, under the surface that hides them. (Moved
 // there too, the far floor of the reef, which seems to lie a hand's depth under the sea, stood up out of the
 // troughs of the waves.)
@@ -76,7 +76,7 @@ const float FARTHEST_DRAWN = 3000.0;
 // hand's breadth off the screen's own, along a line as straight as the triangle's edge. (A corner drawn lower
 // and a corner drawn further off are moved along the same line from the eye, to a first reckoning: between
 // them the waterline stays on its own. What is drawn lower is out of the water, and the surface reads nothing
-// of it, but for the sand a wave has run up over: the surface allows for that, sea/water.frag.glsl.)
+// of it, but for the sand a wave has run up over: the surface allows for that, sea/water-colour/what-is-behind.glsl.)
 const float LOWERED_OUT_OF_SEA_WITHIN = 0.6;
 
 // The share of its depth by which a thing just under the surface seems higher than it is (and of its height,

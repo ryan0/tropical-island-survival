@@ -19,7 +19,7 @@
 // each side at every step, each with crests of its own: too small to hold more than one crest apiece, and no
 // two agreeing, they could not be seen at all.)
 //
-// One shape, used three ways: the sea's surface takes its slope and its crinkle (sea/water.frag.glsl), and the
+// One shape, used three ways: the sea's surface takes its slope and its crinkle (sea/water-colour/wind-on-water.glsl), and the
 // ground, the rocks and the coral take the light it throws on them (terrain-colour.glsl, seatint.glsl).
 //
 // Needs the define WAKE_STEPS (how many steps are kept) and the uniforms uWakeSteps[WAKE_STEPS] (each step's

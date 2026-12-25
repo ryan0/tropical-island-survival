@@ -35,7 +35,8 @@ export interface SeaDefinesDependencies {
   openSeaSpeed: number;
 }
 
-// The speed the open sea's shaded swell lines travel at, in metres a second, as water.frag.glsl has it.
+// The speed the open sea's shaded swell lines travel at, in metres a second, as
+// water-colour/swell-lines.glsl has it.
 const OPEN_SEA_LINES_SPEED = 4.95;
 // The channel of the floor picture that holds each swell's delay.
 const DELAY_CHANNELS = ['x', 'y'];
@@ -54,7 +55,7 @@ function swellsDefine(): string {
 }
 
 /**
- * One MODELLED_SWELL_LINE(...) of water.frag.glsl for each swell, added together: the swell as
+ * One MODELLED_SWELL_LINE(...) of water-colour/functions/swell-lines.glsl for each swell, added together: the swell as
  * the far sea shades it, out past the wave mesh. Its slope is the swell's steepness in deep water.
  */
 function modelledSwellDefine(openSeaSpeed: number): string {
@@ -69,7 +70,7 @@ function modelledSwellDefine(openSeaSpeed: number): string {
     .join('+');
 }
 
-/** One SWELL_LINE(...) of water.frag.glsl for each family of the open sea's lines, added together. */
+/** One SWELL_LINE(...) of the same file for each family of the open sea's lines, added together. */
 function openSeaLinesDefine(): string {
   return seaConfig.openSeaLines
     .map((lines) => {

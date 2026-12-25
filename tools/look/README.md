@@ -115,7 +115,7 @@ A still cannot show one thing sliding over another: rocks once slid over the gro
 picture here showed it. `--later 0.6` draws each view a second time, that many seconds on; lay the two side by
 side, or take their difference (`ffmpeg ... blend=all_mode=difference`): what stands on the floor and the
 floor's own markings must move together, and with the surface's bend set to nought for one build (`BENDS`,
-`water.frag.glsl`) must not move at all.
+`src/sea/water-colour/what-is-behind.glsl`) must not move at all.
 
 A board's figure for a row is the average of its photographs. Where they differ in kind (the sea at sunset
 under storm cloud, in a pink calm, under an orange sky) the average is a colour none of them has, and the
@@ -159,7 +159,7 @@ HEAD`, with `node_modules` linked into it) in which three things are changed and
    gl_FragColor.rgb = vec3( fract( eyeInWorld.xz + fromEyeInWorld.xz ), 0.0 );
    ```
 
-2. `src/sea/water.frag.glsl`, as the last line of `main`: the surface shows only what it reads from behind
+2. `src/sea/water.frag.glsl`, as the last line of `colourTheWater`: the surface shows only what it reads from behind
    itself, and marks itself in blue.
 
    ```glsl

@@ -15,7 +15,7 @@ export const DEBUG_COLOURS: readonly number[] = [3, 4];
 /**
  * The share of the fine ripples' slope that bends what is under the water (`uFineRipplesBend`).
  * It was all of it, and then none, when Ryan found the water "a bit busy for eyes" and the fine
- * ripples' bending was the shiver in it: they smear what is under them instead (water.frag.glsl).
+ * ripples' bending was the shiver in it: they smear what is under them instead (what-is-behind.glsl).
  * A quarter is where he set it, with the sliders in hand, the evening of 26 November 2026; the
  * ripples of 23 December are finer, steeper and run faster, and of them a sixteenth does the same. (The
  * other levels he left as designed, at 1: the bending of light at the surface, which is water's

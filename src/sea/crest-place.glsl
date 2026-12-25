@@ -71,8 +71,9 @@ vec4 crestOfWave(vec2 outwards, float th, float wavesAgo, float onShore) {
 }
 
 // How much the water before that wave has to do with it, 0 to 1: it mirrors the wave's dark face and lies in its white's
-// shade (water.frag.glsl). Only a wave that stands up for the depth it is in has either: before a long low swell over deep
-// water, the likeness of a face it has not was a dark crease along its crest. `height` is the wave's, `at` where the water is.
+// shade (water-colour/functions/wave-in-the-mirror.glsl, water-colour/shade-before-white-water.glsl). Only a wave that
+// stands up for the depth it is in has either: before a long low swell over deep water, the likeness of a face it has not
+// was a dark crease along its crest. `height` is the wave's, `at` where the water is.
 const vec2 STANDS_FOR_ITS_DEPTH = vec2(0.14, 0.34);
 float toldOfWave(float held, float height, vec2 at) {
   float depth = texture2D(uSeaFloor, at / SEA_PICTURE_SPAN + 0.5).z;

@@ -27,7 +27,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). On the ocean's beach the thin sheet each wave throws up the sand, its froth and
   the wet sand are the sand's to draw, not the sea's, from a picture of the shore made each frame (`src/sea/swash-picture.ts`,
   `src/world/swash-on-sand.glsl`; 111 to 113). All water is coloured by one rule, how much of it the eye looks through
-  (`src/sea/water.frag.glsl`; the colour is light the water has let by, and not a paint: 105;
+  (`src/sea/water.frag.glsl`, which is the order of its parts, each a file of `src/sea/water-colour/`; the colour is light the water has let by, and not a paint: 105;
   what the sea costs the phone is in `docs/DEVICE_NOTES.md`). The sea is solid and drawn before the land, or after it where plants stand before the eye (`src/sea/sea-drawn-when.ts`; 162), and then only across the part of the view
   that the card says it shows in (`src/sea/sea-in-view.ts`; 210), and its shader
   holds only what the eye can meet now (`suit` in `src/sea/water-materials.ts`; 120, 121, 164). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
@@ -131,7 +131,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`src/shaders/shared/through-water.glsl`). Every material gets that from three.js's fog, which has a second
   case for it (`src/sea/water-as-fog.ts`: the same place writes each thing's depth into the picture above); the
   surface from below is a window of sky and a mirror beyond it
-  (`seenFromUnderWater` in `src/sea/water.frag.glsl`); `src/sea/under-water.ts` owns what hangs in the water,
+  (`seenFromUnderWater` in `src/sea/water-colour/functions/from-under-water.glsl`); `src/sea/under-water.ts` owns what hangs in the water,
   but for the bubbles a breaking wave drives down, which are the spray's (`src/sea/bubble-plumes.ts`).
 - The refactor is finished (`docs/REFACTOR_PLAN.md` is its record). What comes next, in the order agreed, is in
   `docs/ROADMAP.md`. Read all of it before starting work (it is short): where things stand, what to do first, what

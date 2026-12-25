@@ -28,7 +28,7 @@ export const ONLY_IN_PICTURE = 2;
 /**
  * What stands still and wholly above the sea. It is not drawn into the picture either; and an eye under
  * the water never sees any of it, since the surface over it is a window of sky and a mirror, and
- * nothing shows through (water.frag.glsl, seenFromUnderWater). So for such an eye it is left out of the
+ * nothing shows through (seenFromUnderWater in water-colour/functions/from-under-water.glsl). So for such an eye it is left out of the
  * frame, but for the shadows it casts on the floor. (It was drawn behind the surface: two fifths of a
  * frame's triangles at a coral head, 22 December 2026.)
  */
