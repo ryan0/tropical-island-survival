@@ -22,6 +22,7 @@ import {
   Texture,
   type WebGLRenderer,
 } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { FULL_TURN, lengthOfSides, mix, type Rgb, smoothstep } from '../../core/maths';
 import type { Random, Range } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
@@ -275,13 +276,12 @@ const measuredAlong = (reachShare: { value: number }) =>
 /**
  * Has a material draw each instance of a shape at its full size within the first of two distances
  * from the eye and at none at the second: what is drawn only for the nearest of a kind rises out
- * of what is drawn there anyway, and is not suddenly there. `name` is its shader's.
+ * of what is drawn there anyway, and is not suddenly there.
  */
 function growingAsTheEyeNears(
   material: MeshLambertMaterial,
   uniforms: Record<string, IUniform>,
   [fully, notAtAll]: readonly [number, number],
-  name: string,
   reachShare: { value: number } = NO_POOL_TO_FILL,
   /** Only where the pool reaches so far: none of it up to the first share, all from the second. */
   growsWhereReaching: readonly [none: number, all: number] | null = null,
@@ -291,10 +291,7 @@ function growingAsTheEyeNears(
       ? ''
       : ` transformed *= clamp( ( uNearReach - ${growsWhereReaching[0].toFixed(3)} ) / ${(growsWhereReaching[1] - growsWhereReaching[0]).toFixed(3)}, 0.0, 1.0 );`;
   const measured = measuredAlong(reachShare);
-  const patchBefore = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => name;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
     shader.uniforms.uNearReach = reachShare;
@@ -316,7 +313,7 @@ function growingAsTheEyeNears(
           '#endif',
         ].join('\n'),
       );
-  };
+  });
   return material;
 }
 
@@ -324,12 +321,11 @@ function growingAsTheEyeNears(
  * Has a material move each corner of a shape for close up between where it is when open and
  * where it is when shut (plant-triangles.ts, `addOpening`), by how far the corner is from the eye.
  * The shadows' material is given the same, or a shrub's shadow would be its open shape's from
- * any distance. `name` must differ for each material's shader (leaf-light.ts says why).
+ * any distance.
  */
 function openingByDegrees<Opening extends Material>(
   material: Opening,
   uniforms: Record<string, IUniform>,
-  name: string,
   { from, by }: { from: number; by: number },
   reachShare: { value: number } = NO_POOL_TO_FILL,
 ): Opening {
@@ -342,11 +338,7 @@ function openingByDegrees<Opening extends Material>(
     '#endif',
     `float shut = smoothstep( ${by.toFixed(1)} * uNearReach, ${from.toFixed(1)} * uNearReach, distance( cornerPlaced.${measured}, uCameraPosition.${measured} ) );`,
   ].join('\n');
-  const patchBefore = material.onBeforeCompile.bind(material);
-  // (its distances are part of its shader, and so of its shader's name)
-  material.customProgramCacheKey = () => `${name}, from ${from} m by ${by} m, ${measured}`;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = uniforms.uCameraPosition;
     shader.uniforms.uNearReach = reachShare;
@@ -370,7 +362,7 @@ function openingByDegrees<Opening extends Material>(
             '#include <begin_vertex>',
             `${howFarShut}\n${howFarShutIfWood}\nvec3 transformed = mix( position, shutPosition, shut );`,
           ));
-  };
+  });
   return material;
 }
 
@@ -485,16 +477,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     reachShare: { value: number },
     inTheOpen: Rgb | null = null,
   ): LeafyLook {
-    // (a look whose shader differs has a name of its own: leaf-light.ts says why)
     // (a tree's roof is seen from underneath, where its leaves glow; a bush's leaves are seen
     // from beside it, and their undersides are in its shade)
     const undersideGives = lightInItsShade === 0 ? plantsConfig.undersideOfABushsLeafGives : 1;
-    const named = (name: string) =>
-      (lightInItsShade === 0
-        ? `${name}, its undersides ${undersideGives} as light`
-        : `${name}, ${lightInItsShade} of the light in its shade`) +
-      (inTheOpen === null ? '' : ', in the open');
-    const leafMaterial = (name: string) => {
+    const leafMaterial = () => {
       const plain = smoothEdged(
         new MeshLambertMaterial({
           map: picture,
@@ -506,10 +492,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       const lit =
         inTheOpen === null
           ? neverBlackInShade(
-              lightLeavesFromBothSides(plain, named(name), null, undersideGives),
+              lightLeavesFromBothSides(plain, null, undersideGives),
               plantsConfig.leastLightOnALeaf.ofABush,
             )
-          : lightLeavesInTheOpen(plain, named(name), {
+          : lightLeavesInTheOpen(plain, {
               through: inTheOpen,
               undersideGives,
               fromTheSand: plantsConfig.sandsLightOnALeafInTheOpen,
@@ -528,21 +514,14 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     const inTheWind = (material: MeshLambertMaterial) =>
       stirredByTheWind(material, dependencies.uniforms, 'leaves on their twigs');
     return {
-      material: inTheWind(leafMaterial('leaf atlas')),
+      material: inTheWind(leafMaterial()),
       shadowMaterial: shadowMaterial(),
       closeUpMaterial: inTheWind(
-        openingByDegrees(
-          leafMaterial('leaf atlas'),
-          dependencies.uniforms,
-          named('leaf atlas, close up'),
-          opens,
-          reachShare,
-        ),
+        openingByDegrees(leafMaterial(), dependencies.uniforms, opens, reachShare),
       ),
       closeUpShadowMaterial: openingByDegrees(
         shadowMaterial(),
         dependencies.uniforms,
-        "leaf atlas's shadow, close up",
         opens,
         reachShare,
       ),
@@ -553,7 +532,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // each is a card bearing a picture of those same leaves, so that near and far are the one plant.
   const { rosettes } = plantsConfig;
   function rosetteLook({
-    name,
     leaf,
     tone,
     createShape,
@@ -565,8 +543,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     opens = plantsConfig.closeUpOpens,
     lightInItsShade = 0,
   }: {
-    /** Names its shaders. */
-    name: string;
     leaf: HTMLImageElement;
     tone: Rgb;
     createShape: (which: number, isLaidOpen: boolean) => BufferGeometry;
@@ -599,10 +575,8 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         petalsKeepTheirOwnColour(
           lightLeavesFromBothSides(
             new MeshLambertMaterial({ map: picture, side: DoubleSide, vertexColors: true }),
-            name,
             through,
           ),
-          through,
           (at) => readsPlainPatch(leafPicture, at),
         ),
         plantsConfig.leastLightOnALeaf.ofABush,
@@ -652,7 +626,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
                 : rosettes.grownWithinOnATree,
               rosettes.within,
             ],
-            name,
             reachShare,
             opens === plantsConfig.closeUpOpens ? null : rosettes.growOnATreeWhereReaching,
           ),
@@ -668,7 +641,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     lookInTheOpen: naupakaLookInTheOpen,
     asLeaves: naupakaRosette,
   } = rosetteLook({
-    name: 'naupaka leaves',
     leaf: photographs.naupakaLeaf,
     tone: plantsConfig.tones.naupakaLeaf,
     createShape: createNaupakaRosette,
@@ -680,7 +652,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const naupakaInTheOpen = naupakaLookInTheOpen();
   // (a heliotrope's leaf is silky with down, and does not shine)
   const { look: heliotrope, asLeaves: heliotropeRosette } = rosetteLook({
-    name: 'heliotrope leaves',
     leaf: photographs.heliotropeLeaf,
     tone: plantsConfig.tones.heliotropeLeaf,
     createShape: createHeliotropeRosette,
@@ -694,7 +665,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   });
   /** A tree's bark, cut from a photograph, laid along and round its wood without its repeating showing. */
   function treeBark(
-    name: string,
     photograph: HTMLImageElement,
     {
       tone,
@@ -743,7 +713,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         vertexColors: true,
       }),
       {
-        name,
         mean: meanBrightness(picture.image as HTMLCanvasElement),
         broad,
         winds,
@@ -756,18 +725,10 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     );
     return stirredByTheWind(bark, dependencies.uniforms, 'wood');
   }
-  const heliotropeBark = treeBark(
-    'heliotrope bark',
-    photographs.heliotropeBark,
-    plantsConfig.barks.heliotrope,
-  );
-  const pisoniaBark = treeBark('pisonia bark', photographs.pisoniaBark, plantsConfig.barks.pisonia);
-  const cordiaBark = treeBark('cordia bark', photographs.cordiaBark, plantsConfig.barks.cordia);
-  const pandanusBark = treeBark(
-    'pandanus bark',
-    photographs.pandanusBark,
-    plantsConfig.barks.pandanus,
-  );
+  const heliotropeBark = treeBark(photographs.heliotropeBark, plantsConfig.barks.heliotrope);
+  const pisoniaBark = treeBark(photographs.pisoniaBark, plantsConfig.barks.pisonia);
+  const cordiaBark = treeBark(photographs.cordiaBark, plantsConfig.barks.cordia);
+  const pandanusBark = treeBark(photographs.pandanusBark, plantsConfig.barks.pandanus);
   // The pandanus's leaves, the dead ones under its heads and its fruit read one picture, laid
   // again and again along a leaf.
   const pandanusLeafPicture = new CanvasTexture(
@@ -787,7 +748,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
               side: DoubleSide,
               vertexColors: true,
             }),
-            'pandanus leaves',
             plantsConfig.pandanus.through,
           ),
           plantsConfig.leastLightOnALeaf.pale,
@@ -800,7 +760,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     'leaves on their twigs',
   );
   const { look: cordia, asLeaves: cordiaSpray } = rosetteLook({
-    name: 'cordia leaves',
     leaf: photographs.cordiaLeaf,
     tone: plantsConfig.tones.cordiaLeaf,
     createShape: createCordiaSpray,
@@ -813,7 +772,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   // (its roof is far overhead: none of its sprays is drawn leaf by leaf. It is looked at from
   // underneath, where its leaves glow with the light that comes through the ones above.)
   const { look: pisonia } = rosetteLook({
-    name: 'pisonia leaves',
     leaf: photographs.pisoniaLeaf,
     tone: plantsConfig.tones.pisoniaLeaf,
     createShape: createPisoniaSpray,
@@ -866,11 +824,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   const fallenLeaves = growingAsTheEyeNears(
     lightLeavesFromBothSides(
       new MeshLambertMaterial({ map: fallenLeafPicture, side: DoubleSide, vertexColors: true }),
-      'fallen leaves',
     ),
     dependencies.uniforms,
     [kinds.fallenLeaf.shownWithin - 3, kinds.fallenLeaf.shownWithin],
-    'fallen leaves',
   );
   // (its fibres' lights and darks softened: a whole nut wears a skin, through which they show,
   // and as stark as the photograph's bare fibre they were "combed hair")
@@ -918,7 +874,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         }),
         EDGE_OF.aLeaflet,
       ),
-      'dead wood and its twigs',
     ),
     shadowMaterial: new MeshDepthMaterial({
       depthPacking: RGBADepthPacking,
@@ -928,7 +883,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
   };
   // A piece of driftwood is a scan, and wears the scan's own picture, every part of it its own
   // patch: under bare wood's grain, which runs on however near the eye is.
-  function scannedWood(picture: HTMLImageElement, name: string): MeshLambertMaterial {
+  function scannedWood(picture: HTMLImageElement): MeshLambertMaterial {
     const toned = new CanvasTexture(
       tonedPicture(
         picture,
@@ -942,16 +897,14 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       new MeshLambertMaterial({ map: toned, vertexColors: true }),
       weatheredWoodPicture,
       plantsConfig.driftwoodsGrain,
-      name,
     );
   }
-  const driftwoodLimb = scannedWood(photographs.driftwoodLimb, 'the limb of driftwood');
-  const driftwoodLog = scannedWood(photographs.driftwoodLog, 'the log of driftwood');
-  const driftwoodSticks = scannedWood(photographs.driftwoodSticks, 'the sticks of driftwood');
+  const driftwoodLimb = scannedWood(photographs.driftwoodLimb);
+  const driftwoodLog = scannedWood(photographs.driftwoodLog);
+  const driftwoodSticks = scannedWood(photographs.driftwoodSticks);
   /** What a plant built of its own cut-out photograph is drawn with, and its shadow. */
   function cutOutLook(
     cutOut: HTMLCanvasElement,
-    name: string,
     leastLight: number,
     stirs: Stirs = 'a low plant',
   ): Pick<PlantPart, 'material' | 'shadowMaterial'> {
@@ -972,7 +925,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
                 }),
                 EDGE_OF.aLeaflet,
               ),
-              name,
             ),
             leastLight,
           ),
@@ -1006,10 +958,9 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         plantsConfig.softened.crinum.veinsDeepened,
       ),
     ),
-    'spider lily',
     plantsConfig.leastLightOnALeaf.pale,
   );
-  const fern = cutOutLook(paintFernFronds(), 'atoll fern', plantsConfig.leastLightOnALeaf.fern);
+  const fern = cutOutLook(paintFernFronds(), plantsConfig.leastLightOnALeaf.fern);
   const arrowroot = cutOutLook(
     withItsStalk(
       tonedPicture(
@@ -1019,7 +970,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         plantsConfig.tones.arrowrootLeaf,
       ),
     ),
-    'arrowroot',
     plantsConfig.leastLightOnALeaf.fern,
   );
   const bayCedar = cutOutLook(
@@ -1031,7 +981,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         plantsConfig.tones.bayCedar,
       ),
     ),
-    'bay cedar',
     plantsConfig.leastLightOnALeaf.ofABush,
     'leaves on their twigs',
   );
@@ -1044,7 +993,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         plantsConfig.tones.seaPurslane,
       ),
     ),
-    'sea purslane',
     plantsConfig.leastLightOnALeaf.ofABush,
   );
   const noni = cutOutLook(
@@ -1056,7 +1004,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
         plantsConfig.tones.noni,
       ),
     ),
-    'noni',
     plantsConfig.leastLightOnALeaf.ofABush,
     'leaves on their twigs',
   );
@@ -1069,7 +1016,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       new MeshLambertMaterial({ map: deadFrond, alphaTest: FROND_CUTOFF, side: DoubleSide }),
       EDGE_OF.aLeaflet,
     ),
-    'fallen fronds',
   );
   // One lately fallen is green to yellow, its leaflets all but whole.
   const freshFronds = lightLeavesFromBothSides(
@@ -1082,7 +1028,6 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       }),
       EDGE_OF.aLeaflet,
     ),
-    'fronds lately fallen',
   );
   const isUnderAPalm = crownsOver(dependencies.palmCrowns);
   const isUnderAPalmsBunch = crownsOver(

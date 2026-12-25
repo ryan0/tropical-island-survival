@@ -1,4 +1,5 @@
 import { MeshLambertMaterial, type IUniform } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { seaConfig } from '../../sea/sea-config';
 import { glslFloat } from '../../shaders/defines';
 import { SEA_TINT_DEFINES, SEA_TINT_UNIFORMS } from '../../shaders/sea-tint';
@@ -53,7 +54,7 @@ export function createRockMaterial(
     FLOOR_HEIGHT_SPAN: glslFloat(seaConfig.floorHeightPicture.span),
   };
   // The colouring runs inside three.js's own Lambert shader, so its lighting and shadows still apply.
-  material.onBeforeCompile = (shader) => {
+  changeShader(material, (shader) => {
     for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
     // (and not written into the shader, so that the kinds share one: each is built afresh whenever the page opens)
     shader.uniforms.uRockScale = { value: surface.scale };
@@ -71,6 +72,6 @@ export function createRockMaterial(
       `varying vec3 vSurfacePosition;varying vec3 vSurfaceNormal;varying float vOverSand;\n` +
       shader.vertexShader.replace('#include <project_vertex>', WORLD_POSITION_AND_FACING);
     shader.fragmentShader = declarations + withColouring(shader.fragmentShader, colourShader);
-  };
+  });
   return material;
 }

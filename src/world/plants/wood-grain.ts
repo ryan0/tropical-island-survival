@@ -1,4 +1,5 @@
 import type { MeshLambertMaterial, Texture } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 
 /**
  * The attribute a shape says where the grain is read with, corner by corner: how far round its
@@ -16,8 +17,7 @@ export const GRAIN = 'grain';
  *
  * `grain` is laid `round` times round the limb and `alongAMetre` times a metre along it; its
  * mean lightness is `mean` (0 to 1), which the multiplying takes out again; and its cracks
- * darken the wood to `darkestCrack` of its colour at most. `name` must differ for every
- * material this is called on (leaf-light.ts).
+ * darken the wood to `darkestCrack` of its colour at most.
  */
 export function grainedAlongItsLength(
   material: MeshLambertMaterial,
@@ -28,12 +28,8 @@ export function grainedAlongItsLength(
     mean,
     darkestCrack,
   }: { round: number; alongAMetre: number; mean: number; darkestCrack: number },
-  name: string,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => name;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     shader.uniforms.uGrain = { value: grain };
     shader.vertexShader =
       `attribute vec2 ${GRAIN};\nvarying vec2 vGrainUv;\n` +
@@ -53,6 +49,6 @@ export function grainedAlongItsLength(
           `diffuseColor.rgb *= max( texture2D( uGrain, vGrainUv ).rgb * ${(1 / mean).toFixed(3)}, vec3( ${darkestCrack.toFixed(3)} ) );`,
         ].join('\n'),
       );
-  };
+  });
   return material;
 }

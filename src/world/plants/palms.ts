@@ -16,6 +16,7 @@ import {
   type BufferGeometry,
   type IUniform,
 } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { FULL_TURN, lengthOfSides, mix, smoothstep, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { InstanceCells } from '../instance-cells';
@@ -285,7 +286,7 @@ function createFrondMaterial(
     new MeshLambertMaterial({ map: picture, alphaTest: FROND_CUTOFF, side: DoubleSide }),
     EDGE_OF.aLeaflet,
   );
-  material.onBeforeCompile = (shader) => {
+  changeShader(material, (shader) => {
     shader.vertexShader = frondBlown(
       oneFrondOfThePicture(shader.vertexShader).replace(
         '#include <color_vertex>',
@@ -293,11 +294,11 @@ function createFrondMaterial(
       ),
     );
     blownBy(shader, uniforms);
-  };
+  });
   // A frond is thin: sunlight on its upper side glows through, yellow-green, when you look up at it from below.
   return inShadeOfLeaves(
     skyOnItsLeaves(
-      lightLeavesFromBothSides(material, 'palm fronds', [0.46, 0.59, 0.36]),
+      lightLeavesFromBothSides(material, [0.46, 0.59, 0.36]),
       palmsConfig.fronds.skyOnIt,
     ),
     palmsConfig.fronds.lightInItsShade,
@@ -765,11 +766,10 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     map: frondPicture,
     alphaTest: FROND_CUTOFF,
   });
-  frondShadowMaterial.customProgramCacheKey = () => "palm fronds' shadows";
-  frondShadowMaterial.onBeforeCompile = (shader) => {
+  changeShader(frondShadowMaterial, (shader) => {
     shader.vertexShader = frondBlown(oneFrondOfThePicture(shader.vertexShader), true);
     blownBy(shader, uniforms);
-  };
+  });
   for (let drawn = 0; drawn < DRAWN_BY_THE_PAINTED_BARK; drawn++) random();
   const { bark } = palmsConfig;
   const barkPicture = new CanvasTexture(
@@ -789,7 +789,6 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   rootsPicture.needsUpdate = true;
   const barkMaterial = wearingRootStubs(
     barkLaidWithoutRepeating(new MeshLambertMaterial({ map: barkPicture, vertexColors: true }), {
-      name: 'palm bark',
       mean: barksMean,
       broad: {
         across: bark.broad.along,

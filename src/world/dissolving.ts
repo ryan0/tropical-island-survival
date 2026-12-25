@@ -1,4 +1,5 @@
 import { InstancedBufferAttribute, type IUniform, type Material, type Mesh } from 'three';
+import { changeShader, changeShaderAsThatOf } from '../core/changed-shaders';
 
 // A square of plants changes its shape, or comes and goes, over a few metres of the eye's way
 // and not in one frame (instance-cells.ts): while it does, a shape is drawn through a stipple
@@ -73,25 +74,13 @@ function dissolvingByStipple(material: Material | Material[], dotsOfView: IUnifo
   for (const each of Array.isArray(material) ? material : [material]) {
     if (dissolving.has(each)) continue;
     dissolving.add(each);
-    drawAsAnotherThroughStipple(each, each, dotsOfView);
+    drawThroughTheStipple(each, dotsOfView);
   }
 }
 
-/** Has `material` draw as `another` does (which may be itself, as it is until now), but through the stipple. */
-function drawAsAnotherThroughStipple(
-  material: Material,
-  another: Material,
-  dotsOfView: IUniform,
-): void {
-  const changeBefore = another.onBeforeCompile.bind(another);
-  // (a shader's name must tell it from every other: three.js names one, unless told, by the
-  // text of what changes it, which from here on is this function's for all of them)
-  const nameBefore = another.customProgramCacheKey.bind(another);
-  const changedBefore = another.onBeforeCompile.toString();
-  material.customProgramCacheKey = () =>
-    `${nameBefore()}, ${changedBefore}, ${isDrawnWholeForNow(material) ? 'whole' : 'dissolving'}`;
-  material.onBeforeCompile = (shader, renderer) => {
-    changeBefore(shader, renderer);
+/** Has a material draw through the stipple, whatever else its shader does. */
+function drawThroughTheStipple(material: Material, dotsOfView: IUniform): void {
+  changeShader(material, (shader) => {
     if (isDrawnWholeForNow(material)) return;
     shader.uniforms.uDotsOfView = dotsOfView;
     shader.vertexShader =
@@ -103,7 +92,7 @@ function drawAsAnotherThroughStipple(
       shader.fragmentShader.slice(0, end) +
       STIPPLE +
       shader.fragmentShader.slice(end);
-  };
+  });
   // (what three.js gives a shader for an attribute its mesh has none of: whole, and not
   // whatever the graphics driver happens to hold there)
   const withDefaults = material as Material & { defaultAttributeValues?: Record<string, number[]> };
@@ -124,7 +113,8 @@ function twinOf(material: Material, dotsOfView: IUniform): Material {
   if (existing !== undefined) return existing;
   const twin = material.clone();
   twin.defines = material.defines;
-  drawAsAnotherThroughStipple(twin, material, dotsOfView);
+  changeShaderAsThatOf(twin, material);
+  drawThroughTheStipple(twin, dotsOfView);
   twins.set(material, twin);
   return twin;
 }
@@ -194,10 +184,7 @@ export function comingInFromAfar(
   cameraPosition: IUniform,
   dotsOfView: IUniform,
 ): void {
-  const changeBefore = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => 'a far shape, coming in from afar';
-  material.onBeforeCompile = (shader, renderer) => {
-    changeBefore(shader, renderer);
+  changeShader(material, (shader) => {
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = cameraPosition;
     shader.uniforms.uDotsOfView = dotsOfView;
@@ -218,7 +205,7 @@ export function comingInFromAfar(
       shader.fragmentShader.slice(0, end) +
       STIPPLE +
       shader.fragmentShader.slice(end);
-  };
+  });
 }
 
 /** Where a thing's nearer form and its further one change places. */
@@ -246,12 +233,7 @@ export function changingPlacesNear(
   form: 'nearer' | 'further',
   { between: [nearerAlone, furtherAlone], reachShare, cameraPosition, dotsOfView }: ChangesPlaces,
 ): void {
-  const changeBefore = material.onBeforeCompile.bind(material);
-  const nameBefore = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () =>
-    `${nameBefore()}, the ${form} form between ${nearerAlone} and ${furtherAlone}`;
-  material.onBeforeCompile = (shader, renderer) => {
-    changeBefore(shader, renderer);
+  changeShader(material, (shader) => {
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = cameraPosition;
     shader.uniforms.uNearReach = reachShare;
@@ -275,7 +257,7 @@ export function changingPlacesNear(
       shader.fragmentShader.slice(0, end) +
       `  if ( vNearer > 0.0 && vNearer < 1.0 && fallsInTheStipple() ${form === 'nearer' ? '>=' : '<'} vNearer ) discard;\n` +
       shader.fragmentShader.slice(end);
-  };
+  });
 }
 
 /** How far gone a mesh is, for all of its instances: whole to begin with. */

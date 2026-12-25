@@ -1,4 +1,5 @@
-import { DoubleSide, MeshLambertMaterial, type IUniform, type Shader } from 'three';
+import { DoubleSide, MeshLambertMaterial, type IUniform } from 'three';
+import { changeShader } from '../core/changed-shaders';
 import { glslFloat } from '../shaders/defines';
 import { lightLeavesFromBothSides } from '../world/plants/leaf-light';
 import { lifeConfig } from './life-config';
@@ -20,13 +21,9 @@ const FOLDED = { from: 0.06, length: 0.37, shorter: 0.64, height: 0.012, deep: 0
  * raised than its arms (radians), how far back the hands are swept (metres for each metre out), and 0 with
  * its wings open to 1 with them folded.
  */
-export function createSeaBirdMaterial(
-  name: string,
-  hinges: WingHinges,
-  uNight: IUniform,
-): MeshLambertMaterial {
+export function createSeaBirdMaterial(hinges: WingHinges, uNight: IUniform): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
-  material.onBeforeCompile = (shader: Shader) => {
+  changeShader(material, (shader) => {
     for (const chunk of [NORMAL_OF_VERTEX, POSITION_OF_VERTEX]) {
       if (!shader.vertexShader.includes(chunk)) {
         throw new Error(`three.js's Lambert shader has no "${chunk}"`);
@@ -67,10 +64,9 @@ ${shader.vertexShader
     aWing * (mix(${glslFloat(FOLDED.wide)}, 0.008, backEnd) - 0.25 * position.x));
   transformed = mix(transformed, folded, isWing * aBeat.w);`,
   )}`;
-  };
+  });
   return lightLeavesFromBothSides(
     seenByNight(material, uNight),
-    name,
     lifeConfig.seaBirds.lightThroughWings,
   );
 }
