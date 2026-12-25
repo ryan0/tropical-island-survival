@@ -1,29 +1,32 @@
 import {
-  Box3,
   BufferGeometry,
   Color,
+  DynamicDrawUsage,
   Float32BufferAttribute,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   MeshLambertMaterial,
   Quaternion,
-  Sphere,
   Vector3,
   type IUniform,
 } from 'three';
 import { FULL_TURN, lengthOfSides } from '../../core/maths';
-import { comingInFromAfar, SHOWN_BEYOND_ATTRIBUTE } from '../dissolving';
+import { staysOnLand } from '../../sea/under-water-picture';
+import { comingInFromAfar, DISSOLVES_OVER, SHOWN_BEYOND_ATTRIBUTE } from '../dissolving';
+import { drawnInTurn } from '../nearest-first';
 import { withCornersShared } from '../shared-corners';
+import type { ViewToSpare } from '../view-to-spare';
 
 // A bush or a small tree is drawn only within some distance (plants-config.ts, `shownWithin`),
 // and beyond it there was nothing: a far shore "can look odd/barren that there are no bushes",
 // and it was "odd too to see them appear/disappear if watching far shore" (Ryan, 7 December
 // 2026). Beyond that distance each stands as a mound of some twenty triangles in its kind's colour
-// from afar, the mounds of every kind together in squares, so that those behind the eye are left
-// out. A mound comes in through the
-// same stipple its plant's square goes out by (dissolving.ts), so one takes the other's place
-// dot by dot; nearer than that it is drawn at no size.
+// from afar. A mound comes in through the same stipple its plant's square goes out by
+// (dissolving.ts), so one takes the other's place dot by dot. The mounds of every kind are one
+// mesh, filled as the eye moves with those that are in view and past where they begin. (In squares
+// of ground 90 m wide, a square with any in view was drawn whole: on the beach nine mounds in ten, and
+// from the water four in five, stood beside the view or too near, and were drawn at no size.)
 
 /** A mound has so many sides, and one ring of corners between its foot and its top, this far up it. */
 const SIDES = 7;
@@ -80,9 +83,6 @@ function createMound(): BufferGeometry {
   mound.setAttribute('color', new Float32BufferAttribute(colours, 3));
   return mound;
 }
-
-/** The mounds stand in squares this wide (m). */
-const SQUARE = 90;
 
 /** One plant as it stands from afar. */
 export interface FarPlant {
@@ -159,25 +159,25 @@ function inClumpsOfLeaves(material: MeshLambertMaterial, cameraPosition: IUnifor
 
 export interface FarShapes {
   add(plant: FarPlant): void;
-  /** A mesh for each square that has plants in it: made once, when all are planted. */
-  build(cameraPosition: IUniform, dotsOfView: IUniform): InstancedMesh[];
+  /** Made once, when all are planted. */
+  build(cameraPosition: IUniform, dotsOfView: IUniform): FarMounds;
 }
 
-/** The mounds of one square's plants. */
-function createSquare(
-  plants: readonly FarPlant[],
-  mound: BufferGeometry,
-  material: MeshLambertMaterial,
-): InstancedMesh {
-  // (the mound's own corners, shared by every square, beside what is this square's alone)
-  const shape = new BufferGeometry();
-  shape.setIndex(mound.getIndex());
-  for (const [name, attribute] of Object.entries(mound.attributes)) {
-    shape.setAttribute(name, attribute);
-  }
+export interface FarMounds {
+  mesh: InstancedMesh;
+  /** Once a frame: picks out the mounds that show from `eye`. */
+  update(eye: Vector3, view: ViewToSpare): void;
+}
+
+// The mounds are picked out again after so much of the eye's way (m): one that comes in is taken that much early.
+const PICKED_AGAIN_AFTER = 0.5;
+const NUMBERS_IN_A_MATRIX = 16;
+
+function createMounds(plants: readonly FarPlant[], material: MeshLambertMaterial): FarMounds {
+  const shape = withCornersShared(createMound());
   const mesh = new InstancedMesh(shape, material, plants.length);
-  const shownBeyond = new Float32Array(plants.length);
-  const covers = new Box3();
+  const shownBeyond = new InstancedBufferAttribute(new Float32Array(plants.length), 1);
+  shape.setAttribute(SHOWN_BEYOND_ATTRIBUTE, shownBeyond);
   const placed = new Matrix4();
   const place = new Vector3();
   const turned = new Quaternion();
@@ -190,22 +190,59 @@ function createSquare(
     size.set(plant.reach, plant.to - plant.from, plant.reach);
     mesh.setMatrixAt(which, placed.compose(place, turned, size));
     mesh.setColorAt(which, plant.colour);
-    shownBeyond[which] = plant.shownBeyond;
-    const reach = plant.reach * (1 + UNEVEN.out);
-    covers.expandByPoint(place.set(plant.x - reach, plant.from, plant.z - reach));
-    covers.expandByPoint(place.set(plant.x + reach, plant.to, plant.z + reach));
   });
-  shape.setAttribute(SHOWN_BEYOND_ATTRIBUTE, new InstancedBufferAttribute(shownBeyond, 1));
-  // (three.js leaves a mesh out by its shape's sphere: this one's is round all its plants. It
-  // leaves out no mesh of instances until it is told to.)
-  shape.boundingSphere = covers.getBoundingSphere(new Sphere());
-  mesh.frustumCulled = true;
+  const colours = mesh.instanceColor as InstancedBufferAttribute;
+  const allMatrices = Float32Array.from(mesh.instanceMatrix.array);
+  const allColours = Float32Array.from(colours.array);
+  const reaches = plants.map(({ from, to, reach }) =>
+    lengthOfSides(reach * (1 + UNEVEN.out), (to - from) / 2),
+  );
+  const held = [mesh.instanceMatrix, colours, shownBeyond];
+  for (const attribute of held) attribute.setUsage(DynamicDrawUsage);
+  // (its instances are wherever the eye looks: three.js cannot know its bounds)
+  mesh.frustumCulled = false;
   mesh.name = 'plants from afar';
-  // (it stands still: what sorts the scene by whether a thing stands clear of the sea then
-  // asks it of every mound, as of a square of plants, and leaves the mesh out of the picture
-  // of what is under the sea: under-water-picture.ts)
   mesh.matrixAutoUpdate = false;
-  return mesh;
+  staysOnLand(mesh);
+
+  const pickedFrom = new Vector3(Infinity, Infinity, Infinity);
+  return {
+    mesh,
+    update(eye, view) {
+      if (!view.hasChanged && eye.distanceTo(pickedFrom) < PICKED_AGAIN_AFTER) return;
+
+      pickedFrom.copy(eye);
+      let count = 0;
+      let nearest = Infinity;
+      plants.forEach((plant, which) => {
+        const distance = lengthOfSides(plant.x - eye.x, plant.z - eye.z);
+        if (distance < plant.shownBeyond - DISSOLVES_OVER - PICKED_AGAIN_AFTER) return;
+        if (!view.maySee(plant.x, (plant.from + plant.to) / 2, plant.z, reaches[which])) return;
+        nearest = Math.min(nearest, distance);
+        copyNumbers(allMatrices, which, mesh.instanceMatrix.array, count, NUMBERS_IN_A_MATRIX);
+        copyNumbers(allColours, which, colours.array, count, 3);
+        shownBeyond.setX(count, plant.shownBeyond);
+        count++;
+      });
+      mesh.count = count;
+      mesh.visible = count > 0;
+      mesh.renderOrder = drawnInTurn(nearest);
+      for (const attribute of held) {
+        attribute.updateRange.count = count * attribute.itemSize;
+        attribute.needsUpdate = true;
+      }
+    },
+  };
+}
+
+function copyNumbers(
+  from: ArrayLike<number>,
+  which: number,
+  into: ArrayLike<number>,
+  at: number,
+  each: number,
+): void {
+  for (let i = 0; i < each; i++) (into as number[])[at * each + i] = from[which * each + i];
 }
 
 export function createFarShapes(): FarShapes {
@@ -218,15 +255,7 @@ export function createFarShapes(): FarShapes {
       const material = new MeshLambertMaterial({ vertexColors: true });
       inClumpsOfLeaves(material, cameraPosition);
       comingInFromAfar(material, cameraPosition, dotsOfView);
-      const mound = withCornersShared(createMound());
-      const squares = new Map<string, FarPlant[]>();
-      for (const plant of plants) {
-        const square = `${Math.floor(plant.x / SQUARE)} ${Math.floor(plant.z / SQUARE)}`;
-        const others = squares.get(square);
-        if (others) others.push(plant);
-        else squares.set(square, [plant]);
-      }
-      return [...squares.values()].map((itsPlants) => createSquare(itsPlants, mound, material));
+      return createMounds(plants, material);
     },
   };
 }

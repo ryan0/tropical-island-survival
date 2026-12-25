@@ -907,6 +907,7 @@ function frame(now: number): void {
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
   instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);
   nearInstances.update(shapesChosenFrom, viewToSpare);
+  plants.update(shapesChosenFrom, viewToSpare);
 
   underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
   underWaterPictureFrame.isSeaDrained = isSeaDrained;

@@ -31,6 +31,7 @@ import { soilPatches } from '../ground-patterns';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
 import { spotBeside } from '../placing';
 import type { StandingRoom } from '../standing-room';
+import type { ViewToSpare } from '../view-to-spare';
 import type { SeaReach } from '../../sea/sea-reach';
 import { createRockMaterial } from '../rocks/rock-material';
 import type { IsInRock } from '../rocks/rocks';
@@ -188,6 +189,8 @@ export interface Plants {
   crowns: Crown[];
   /** Every hard thing that lies or stands on the ground, for its shade where it touches it. */
   touching: TouchingThing[];
+  /** Once a frame, for what stands in the plants' place from afar. */
+  update(eye: Vector3, view: ViewToSpare): void;
 }
 
 const PLANTED_IN_ORDER = [
@@ -2320,12 +2323,15 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
     if (kind === undefined) throw new Error(`no kind of plant is called ${name}`);
     plant(kind);
   }
-  for (const square of farShapes.build(
-    dependencies.uniforms.uCameraPosition,
-    dependencies.uniforms.uDotsOfView,
-  )) {
-    dependencies.scene.add(square);
-    instanceCells.adopt('plants', square);
-  }
-  return { crowns, touching };
+  const { uCameraPosition, uDotsOfView } = dependencies.uniforms;
+  const mounds = farShapes.build(uCameraPosition, uDotsOfView);
+  dependencies.scene.add(mounds.mesh);
+  instanceCells.adopt('plants', mounds.mesh);
+  return {
+    crowns,
+    touching,
+    update(eye, view) {
+      mounds.update(eye, view);
+    },
+  };
 }
