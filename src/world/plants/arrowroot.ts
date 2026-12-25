@@ -161,16 +161,21 @@ function addStalk(
   }
 }
 
-/** One division of a leaf, from the stalk's top out the way it lies, `length` long. */
+/** How a division of a leaf lies: from the stalk's top out that level way (radians), so long. */
+interface DivisionLies {
+  foot: Triple;
+  way: number;
+  length: number;
+  /** How far the leaf's outer side is tipped down this way (radians). */
+  tipsOut: number;
+  isNear: boolean;
+}
+
 function addDivision(
   triangles: Triangles,
   random: Random,
   division: Division,
-  foot: Triple,
-  way: number,
-  length: number,
-  tipsOut: number,
-  isNear: boolean,
+  { foot, way, length, tipsOut, isNear }: DivisionLies,
 ): void {
   const isMirrored = random() < 0.5 ? -1 : 1;
   const rises = within(random, ARROWROOT.rises) - tipsOut;
@@ -255,16 +260,13 @@ function arrowrootShape(random: Random, isNear: boolean): Triangles {
     const tipsOut = within(random, ARROWROOT.tipsOut);
     ARROWROOT.divisions.forEach(({ round, long }, at) => {
       const standsOff = round + (random() - 0.5) * 2 * ARROWROOT.wanders;
-      addDivision(
-        triangles,
-        random,
-        DIVISIONS[(first + at) % DIVISIONS.length],
-        to,
-        way + standsOff,
-        blade * long * (0.92 + 0.16 * random()),
-        tipsOut * Math.cos(standsOff),
+      addDivision(triangles, random, DIVISIONS[(first + at) % DIVISIONS.length], {
+        foot: to,
+        way: way + standsOff,
+        length: blade * long * (0.92 + 0.16 * random()),
+        tipsOut: tipsOut * Math.cos(standsOff),
         isNear,
-      );
+      });
     });
   });
   return triangles;

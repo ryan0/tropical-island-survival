@@ -68,16 +68,20 @@ const NONI = {
   fruitShade: [1.6, 1.36, 1.95],
 } as const;
 
-/** One leaf from its foot, going out that way. */
+interface Leaf {
+  foot: Triple;
+  /** The level way it goes out, and how steeply it rises (radians). */
+  way: number;
+  rises: number;
+  long: number;
+  light: number;
+  isNear: boolean;
+}
+
 function addLeaf(
   triangles: Triangles,
   random: Random,
-  foot: Triple,
-  way: number,
-  rises: number,
-  long: number,
-  light: number,
-  isNear: boolean,
+  { foot, way, rises, long, light, isNear }: Leaf,
 ): void {
   const bendsOver = within(random, NONI.bendsOver);
   const twist = (random() - 0.5) * 0.5;
@@ -258,16 +262,14 @@ function shrub(random: Random, isNear: boolean): Triangles {
         const outward = Math.cos(way - round) * level;
         const leaf = createLeafRandom(numbers[2 + side]);
         if (!isDrawn) continue;
-        addLeaf(
-          triangles,
-          leaf,
-          [end[0], end[1] + pair * NONI.pairsApart - NONI.downTheBranch, end[2]],
+        addLeaf(triangles, leaf, {
+          foot: [end[0], end[1] + pair * NONI.pairsApart - NONI.downTheBranch, end[2]],
           way,
-          rises - outward * 0.3 + (numbers[side] - 0.5) * 0.4,
-          long * (isNear ? 1 : NONI.largerFromAfar),
+          rises: rises - outward * 0.3 + (numbers[side] - 0.5) * 0.4,
+          long: long * (isNear ? 1 : NONI.largerFromAfar),
           light,
           isNear,
-        );
+        });
       }
     }
     if (hasFruit) {

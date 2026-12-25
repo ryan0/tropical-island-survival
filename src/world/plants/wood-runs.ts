@@ -246,13 +246,12 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
       // many, the rounder trunks were 28 thousand triangles more to a frame looking inland)
       const curveSeen = (aLengthTurnsBy: number): Pick<Laying, 'rings' | 'flutes'> => {
         const { flutedBy, ...rings } = alongACurve(
-          points,
-          radii,
-          leaves?.runs,
-          thin?.lengthsAtMost ?? LENGTHS_TO_A_STRETCH_AT_MOST,
-          aLengthTurnsBy,
-          flutes?.by ?? [],
-          flutes?.narrows !== undefined,
+          { points, radii, flutedBy: flutes?.by ?? [], leaves: leaves?.runs },
+          {
+            lengthsAtMost: thin?.lengthsAtMost ?? LENGTHS_TO_A_STRETCH_AT_MOST,
+            aLengthTurnsBy,
+            isKnotty: flutes?.narrows !== undefined,
+          },
         );
         return { rings, flutes: flutes && { ...flutes, by: flutedBy } };
       };

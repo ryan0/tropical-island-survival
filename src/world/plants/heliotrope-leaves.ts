@@ -5,7 +5,8 @@ import { addBerry } from './rosette-flowers';
 import { createRosette } from './leaf-rosettes';
 import { plainSpotOf } from './plain-patch';
 import type { Gathered } from './rosette-leaf';
-import { withItsMidribAndMargin, type LeafsLines, type RosetteLeaf } from './rosette-leaf';
+import { withItsMidribAndMargin, type LeafsLines } from './leaf-outline';
+import type { RosetteLeaf } from './rosette-leaf';
 import { withItsBroadTonesEvened } from './photographs';
 
 // Tree heliotrope's leaf and its rosette (leaf-rosettes.ts builds them), with its buds: at every

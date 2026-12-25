@@ -183,11 +183,13 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
         springsOut: LILY.neck.radius[1] * 0.8,
         pictureStretches: LILY.pictureStretches[isNear ? 0 : 1],
       },
-      way,
-      leaf / (LILY.leaves - 1),
-      leaf >= LILY.leaves - LILY.old,
-      LILY.pieces[isNear ? 0 : 1],
-      wider,
+      {
+        way,
+        outwards: leaf / (LILY.leaves - 1),
+        isOld: leaf >= LILY.leaves - LILY.old,
+        pieces: LILY.pieces[isNear ? 0 : 1],
+        widthTimes: wider,
+      },
     );
   }
   const { dry } = LILY;
@@ -207,11 +209,13 @@ function lilyShape(random: Random, isInFlower: boolean, isNear: boolean): Triang
         pictureStretches: 2,
         lengthsGather: 1,
       },
-      way,
-      sheath / (dry.count - 1),
-      true,
-      isNear ? 5 : 2,
-      wider,
+      {
+        way,
+        outwards: sheath / (dry.count - 1),
+        isOld: true,
+        pieces: isNear ? 5 : 2,
+        widthTimes: wider,
+      },
     );
   }
   if (isInFlower) {

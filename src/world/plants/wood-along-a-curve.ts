@@ -14,27 +14,42 @@ const A_LENGTH_IS_SO_MANY_THICKNESSES = 0.9;
 export const LENGTHS_TO_A_STRETCH_AT_MOST = 3;
 
 const LENGTHS_TO_A_BEND_AT_MOST = 8;
-/** A trunk that `isKnotty` swells and thins along its length by so much of its thickness, once in about so many of its thicknesses. */
+/** A knotty trunk swells and thins along its length by so much of its thickness, once in about so many of its thicknesses. */
 const KNOTS = { by: 0.05, apart: 7 } as const;
 
 /** The angle between two ways, each one long. */
 const angleBetween = (a: Triple, b: Triple): number =>
   Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
 
+/** The points a run of wood goes through. */
+interface BentLine {
+  points: readonly Triple[];
+  /** How thick the wood is at each, and by what share of that its ridges stand out (none, if empty). */
+  radii: readonly number[];
+  flutedBy: readonly number[];
+  /**
+   * The way the wood it springs from runs, which it sets out: so that a limb leaves its trunk as a
+   * real one does, along it at first, and swings out.
+   */
+  leaves: Triple | undefined;
+}
+
+/** How finely a curve is followed. */
+interface LengthsOfACurve {
+  /** So many lengths to a stretch between two points at most, but where it bends: there one for so much turning (radians). */
+  lengthsAtMost: number;
+  aLengthTurnsBy: number;
+  /** Whether it swells and thins along its length. */
+  isKnotty: boolean;
+}
+
 /**
- * The points of a curve through `points`, and how thick the wood is at each: it passes each
- * point heading from the one before to the one after, and sets out the way `leaves` runs, if
- * that is given (the wood it springs from: so that a limb leaves its trunk as a real one does,
- * along it at first, and swings out).
+ * The points of a curve through a bent line's, and how thick the wood is at each: it passes each
+ * point heading from the one before to the one after.
  */
 export function alongACurve(
-  points: readonly Triple[],
-  radii: readonly number[],
-  leaves: Triple | undefined,
-  lengthsAtMost: number,
-  aLengthTurnsBy: number,
-  flutedBy: readonly number[],
-  isKnotty: boolean,
+  { points, radii, leaves, flutedBy }: BentLine,
+  { lengthsAtMost, aLengthTurnsBy, isKnotty }: LengthsOfACurve,
 ): { points: Triple[]; radii: number[]; flutedBy: number[]; liesAt: number[] } {
   const last = points.length - 1;
   const heading = (at: number): Triple =>

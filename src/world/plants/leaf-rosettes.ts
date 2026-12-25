@@ -116,26 +116,22 @@ export function createRosette(
       clasps === undefined ? 0 : -clasps.down * outward,
       Math.sin(goes) * offTheShoot,
     ];
-    addLeaf(
-      drawnKind,
-      gathered,
+    addLeaf(gathered, drawnKind, {
+      from: shoot === undefined ? inAWhorl : [shoot.to + (shoot.from - shoot.to) * outward, 0, 0],
       // (along a shoot, each to a side of its own and any way from nearly along it to as far
       // round as the splay: evenly fanned, a spray was "a hand", a schefflera's leaf)
-      shoot === undefined ? goes : toOneSide * shoot.splay * (0.18 + 0.82 * round),
-      isOld && !isLaidOpen ? rise - AN_OLD_LEAF_HANGS : rise,
+      goes: shoot === undefined ? goes : toOneSide * shoot.splay * (0.18 + 0.82 * round),
+      rise: isOld && !isLaidOpen ? rise - AN_OLD_LEAF_HANGS : rise,
       length,
       bendsBack,
       // (the young leaves in the middle are the lightest: pale, tight, standing up)
-      shade * (1 + upTo(LEAVES_DIFFER.lightness)),
-      isOld ? kind.yellowed.tint : ofItsOwnGreen(upTo(LEAVES_DIFFER.warmth)),
-      shoot === undefined ? inAWhorl : [shoot.to + (shoot.from - shoot.to) * outward, 0, 0],
-      {
-        sways: upTo(kind.differs.sways),
-        rolls: upTo(kind.differs.rolls),
-        waves: kind.differs.waves * (0.4 + 0.6 * differs()),
-        wavesFrom: differs() * FULL_TURN,
-      },
-    );
+      shade: shade * (1 + upTo(LEAVES_DIFFER.lightness)),
+      tint: isOld ? kind.yellowed.tint : ofItsOwnGreen(upTo(LEAVES_DIFFER.warmth)),
+      sways: upTo(kind.differs.sways),
+      rolls: upTo(kind.differs.rolls),
+      waves: kind.differs.waves * (0.4 + 0.6 * differs()),
+      wavesFrom: differs() * FULL_TURN,
+    });
   }
   if (shoot !== undefined) addShoot(gathered, shoot, plainSpotOf(kind.picture));
   // (after the leaves, so that they are the leaves they were before there were flowers)
