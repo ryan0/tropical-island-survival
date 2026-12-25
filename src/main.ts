@@ -29,7 +29,8 @@ import {
 } from './core/frame-recording';
 import { keepWarnings } from './core/kept-warnings';
 import { createRandomStreams } from './core/random';
-import { startShaders } from './core/start-shaders';
+import { drawSolidFirst } from './core/solid-first';
+import { createShaderStarter } from './core/start-shaders';
 import { createSharedUniforms, DEBUG_COLOURS, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
@@ -369,6 +370,12 @@ createTouchShades({
   seaReach,
   uniforms,
 });
+// Every shader is asked for before the first picture, so that none is waited for as it is first met in play:
+// and those of what there is so far already here, for the graphics driver builds them while the program goes on.
+const shaders = createShaderStarter(renderer, scene, camera);
+shaders.startThoseOfNewThings();
+waterMaterials.buildForAll(shaders.startThoseOf);
+
 const reef = createReef({
   randomStream,
   island,
@@ -620,7 +627,17 @@ const debugPanel = createDebugPanel(
         foamPicture,
         spray,
         quality,
-        { instanceCells, scene, terrain, sky: skyDome.material, skyLamp: lights.skyLamp, lights },
+        {
+          instanceCells,
+          terrain,
+          sky: skyDome.material,
+          skyLamp: lights.skyLamp,
+          lights,
+          drawSolidFirst(isOn) {
+            drawSolidFirst(renderer, isOn);
+          },
+          canvas,
+        },
         underWaterPicture,
         seaInView,
         clouds,
@@ -793,6 +810,7 @@ function frame(now: number): void {
   // (Whoever asks the wave model asks for the sea that is drawn, and with the clock stopped that one stands still.)
   const seaTime = isClockStopped ? uniforms.uTime.value : time;
 
+  shaders.makeOneReady();
   quality.update(realSeconds, player.isIntroRunning);
   view.update();
 
@@ -915,7 +933,7 @@ function frame(now: number): void {
     playerFrame.cameraOverride === undefined ? player.liftedByWaves : 0;
   // Where everything is, worked out once for the frame's two drawings (the scene is told not to
   // work it out again at each: `scene.autoUpdate`, below).
-  if (!scene.autoUpdate) scene.updateMatrixWorld();
+  scene.updateMatrixWorld();
   underWaterPicture.update(underWaterPictureFrame);
   // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
   // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a
@@ -954,11 +972,7 @@ const seaDrawnWhen = createSeaDrawnWhen({
 underWaterPicture.sortScene(
   new Map([...nearInstances.placesOfEach, ...instanceCells.placesOfEach]),
 );
-// (Every shader is asked for now, so that none is waited for as it is first met in play.)
-startShaders(renderer, scene, camera);
-waterMaterials.buildForAll((isWaters) => {
-  startShaders(renderer, scene, camera, isWaters);
-});
+shaders.startThoseOfNewThings();
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the
 // screen, with nothing moved between. The frame does it once (above).

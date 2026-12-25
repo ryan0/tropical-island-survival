@@ -18,17 +18,27 @@ const PATCHES: Patch[] = [
   // attributes are (a vertex array object), so that a draw has only to name the record. But of an
   // instanced mesh it sets every attribute again at every draw, because two such meshes may share
   // one shape and differ in their instances, and the record is kept by the shape alone. Ours
-  // never share: each square of plants, rocks or coral has a shape object of its own
-  // (src/world/instance-cells.ts). They are nine draws in ten, twice a frame, and setting their
-  // attributes again was a fifth of all the program did in a frame, by the browser's profiler on
-  // 27 November 2026.
-  //
-  // So a mesh that says it keeps its bindings (`userData.keepsItsBindings`) is spared that. Any
-  // other instanced mesh is treated as three.js treats it.
+  // seldom share, and nearly all we draw is instanced. So the record also holds whose instances it
+  // was last set for, and is set again only for others.
   {
     lost: "three.js no longer sets an instanced mesh's attributes",
     from: /if\s*\(\s*object\.isInstancedMesh\s*===\s*true\s*\)\s*\{\s*updateBuffers\s*=\s*true;?\s*\}/,
-    to: 'if ( object.isInstancedMesh === true && object.userData.keepsItsBindings !== true ) { updateBuffers = true; }',
+    to: `if ( object.isInstancedMesh === true && ( currentState.places !== object.instanceMatrix || currentState.colours !== object.instanceColor ) ) {
+      currentState.places = object.instanceMatrix; currentState.colours = object.instanceColor; updateBuffers = true; }`,
+  },
+  // three.js goes through every object of the scene at each drawing, the shown and the hidden, and
+  // again for the shadows. The squares of plants and corals are some forty thousand meshes, of which
+  // a few hundred are shown (src/world/squares-shown.ts): so a group may name those of its children
+  // that are, and three.js then goes through those alone.
+  {
+    lost: 'three.js no longer goes through a scene to draw it',
+    from: /object\.children(;\s*for\s*\(\s*let i = 0, l = children\.length; i < l; i\s?\+\+\s*\)\s*\{\s*projectObject\()/,
+    to: '( object.childrenShown || object.children )$1',
+  },
+  {
+    lost: 'three.js no longer goes through a scene to draw its shadows',
+    from: /object\.children(;\s*for\s*\(\s*let i = 0, l = children\.length; i < l; i\s?\+\+\s*\)\s*\{\s*renderObject\()/,
+    to: '( object.childrenShown || object.children )$1',
   },
   // three.js names a lamp's shadow picture to a shader as a list of pictures, of one for one lamp,
   // and hands the list over. The graphics driver of Ryan's phone (a Pixel 10) loses the graphics
@@ -49,6 +59,14 @@ const PATCHES: Patch[] = [
     lost: 'three.js no longer hands a shader the size of the shadow picture',
     from: /shadowUniforms\.shadowMapSize\s*=\s*shadow\.mapSize;/,
     to: '$& shadowUniforms.shadowLean = shadow.lean || [ 0, 0, 0, 0 ]; shadowUniforms.shadowLevel = shadow.level || [ 0, 0, 0, 0 ];',
+  },
+  // The shadows' picture is read by its colours, which have the depths packed into them. Its depths proper
+  // are done with as the drawing ends, and a phone's card, told so before the picture is left, need not
+  // write them out of its tile's memory.
+  {
+    lost: 'three.js no longer ends the drawing of the shadows',
+    from: /shadow\.needsUpdate\s*=\s*false;/,
+    to: 'if ( _capabilities.isWebGL2 ) _renderer.getContext().invalidateFramebuffer( 36160, [ 36096 ] ); $&',
   },
   // The picture of what is under the sea (src/sea/under-water-picture.ts) gathers several samples to
   // a dot and keeps smaller copies of itself. three.js 0.128 makes the copies first, from the frame
@@ -87,7 +105,8 @@ const PATCHES: Patch[] = [
   // its uniforms are, so that they are built one after another: here half a second for each of the
   // sea's. Asked for together, the graphics driver builds them side by side. So a shader is asked
   // about only when it is first drawn with, and `renderer.onlyStartsShaders` has a call of
-  // `renderer.compile` ask for all of them and wait for none (src/core/start-shaders.ts).
+  // `renderer.compile` ask for all of them and wait for none (src/core/start-shaders.ts), nor for one that it
+  // is asked for a second time.
   {
     lost: 'three.js no longer asks after errors as it builds a shader',
     from: /if\s*\(\s*renderer\.debug\.checkShaderErrors\s*\)\s*\{/,
@@ -105,7 +124,7 @@ const PATCHES: Patch[] = [
   },
   {
     lost: 'three.js no longer keeps a new shader with its material',
-    from: /(programs\.set\(\s*programCacheKey\s*,\s*program\s*\);\s*materialProperties\.uniforms\s*=\s*parameters\.uniforms;)/,
+    from: /(programs\.set\(\s*programCacheKey\s*,\s*program\s*\);\s*materialProperties\.uniforms\s*=\s*parameters\.uniforms;\s*\})/,
     to: '$1 if ( _this.onlyStartsShaders === true ) return program;',
   },
 ];

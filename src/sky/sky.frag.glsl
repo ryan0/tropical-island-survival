@@ -52,6 +52,7 @@ varying vec3 vViewDirection;
 #include "sky-picture"
 #include "sky-gradient"
 #include "../shaders/shared/through-water"
+#include "../shaders/shared/on-the-screen"
 
 // The colours of the sky's parts (the gradient's are in sky-gradient.glsl).
 const vec3 SHOOTING_STAR_COLOUR = vec3(1.0, 0.95, 0.8);
@@ -75,7 +76,7 @@ float angleBetween(vec3 a, vec3 b) {
 void main() {
   // (SKY_BARE: a debug switch draws the dome in one colour and works out nothing more, to read what the sky costs.)
   #ifdef SKY_BARE
-  gl_FragColor = vec4(uSkyHorizon, 1.0);
+  gl_FragColor = vec4(onTheScreen(uSkyHorizon), 1.0);
   return;
   #endif
   vec3 direction = normalize(vViewDirection);
@@ -175,5 +176,5 @@ void main() {
   sky = mix(sky, waterLightFrom(uUnderWaterColour, direction.y), uUnderWater);
   // (a dot's worth of noise: it breaks up the bands a smooth gradient shows in 8-bit colour)
   sky += (hash(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0);
-  gl_FragColor = vec4(sky, 1.0);
+  gl_FragColor = vec4(onTheScreen(sky), 1.0);
 }

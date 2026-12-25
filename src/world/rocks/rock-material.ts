@@ -65,12 +65,6 @@ export function createRockMaterial(
 ): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
   material.defines = {
-    ROCK_SCALE: glslFloat(surface.scale),
-    ROCK_RELIEF: glslFloat(surface.relief),
-    ROCK_PIT: glslFloat(surface.pit),
-    ROCK_BARE: glslFloat(surface.bare),
-    ROCK_BLEACH: glslFloat(surface.bleach),
-    ROCK_BARNACLE: glslFloat(surface.barnacle),
     ...(surface.beds === undefined ? {} : { ROCK_BEDS_APART: glslFloat(surface.beds) }),
     CORAL_ROCK_STEEPEST: glslFloat(CORAL_ROCK_STEEPEST),
     CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
@@ -81,6 +75,13 @@ export function createRockMaterial(
   // The colouring runs inside three.js's own Lambert shader, so its lighting and shadows still apply.
   material.onBeforeCompile = (shader) => {
     for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
+    // (and not written into the shader, so that the kinds share one: each is built afresh whenever the page opens)
+    shader.uniforms.uRockScale = { value: surface.scale };
+    shader.uniforms.uRockRelief = { value: surface.relief };
+    shader.uniforms.uRockPit = { value: surface.pit };
+    shader.uniforms.uRockBare = { value: surface.bare };
+    shader.uniforms.uRockBleach = { value: surface.bleach };
+    shader.uniforms.uRockBarnacle = { value: surface.barnacle };
     // (there is no such picture where the graphics card cannot draw one)
     if (uniforms.uFloorHeight.value !== null) {
       shader.uniforms.uFloorHeight = uniforms.uFloorHeight;

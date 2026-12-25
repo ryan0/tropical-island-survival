@@ -10,6 +10,7 @@ varying float vDotsAcross;
 
 #include "foam-in-this-light"
 #include "../shaders/shared/noise"
+#include "../shaders/shared/on-the-screen"
 
 // A sprite of droplets has this many cells to a side, each with at most one droplet somewhere in it, no wider than so
 // much of the cell.
@@ -51,5 +52,5 @@ void main() {
   float alpha = (vIsMist > 0.5 ? mistHere(gl_PointCoord) : dropletsHere(gl_PointCoord)) * vOpacity;
   // (0.004 is about one step of 8-bit colour: nothing that could be seen is dropped)
   if (alpha < 0.004) discard;
-  gl_FragColor = vec4(foamInThisLight(uDaylight, uNight), alpha);
+  gl_FragColor = vec4(onTheScreen(foamInThisLight(uDaylight, uNight)), alpha);
 }

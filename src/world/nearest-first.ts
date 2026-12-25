@@ -15,3 +15,12 @@ export function drawnInTurn(distance: number): number {
   const step = Math.min(FURTHEST_STEP, Math.max(0, Math.floor(distance / STEP)));
   return (step / FURTHEST_STEP) * BEFORE_THE_GROUND;
 }
+
+/** How far that distance may change before `drawnInTurn` does (m). */
+export function staysInTurnFor(distance: number): number {
+  const intoStep = distance - Math.floor(distance / STEP) * STEP;
+  if (distance < STEP) return STEP - distance;
+  return distance >= FURTHEST_STEP * STEP
+    ? distance - FURTHEST_STEP * STEP
+    : Math.min(intoStep, STEP - intoStep);
+}

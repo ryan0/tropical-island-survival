@@ -170,8 +170,6 @@ export function gatherInstances(
     // (its instances are wherever the eye looks: three.js cannot know its bounds)
     mesh.frustumCulled = false;
     mesh.receiveShadow = whole.receiveShadow;
-    // (its shape object is its own: tools/three-patches-plugin.ts)
-    mesh.userData.keepsItsBindings = true;
     // (for whoever asks where the kind stands: what the mesh holds is what is in view)
     mesh.userData.standsAt = matrices;
     parent.add(mesh);

@@ -198,16 +198,14 @@ export interface LandToLeaveOut {
     | 'isNothingCutOut'
     | 'cutLeavesHard'
     | 'areLeavesCutHard'
-    | 'keepBindings'
-    | 'setKeepBindings'
   >;
-  /** The scene, which the frame goes through once to work out where everything is. */
-  scene: { autoUpdate: boolean };
   terrain: Terrain;
   /** The sky dome's material. */
   sky: ShaderMaterial;
   skyLamp: DirectionalLight;
   lights: Pick<Lights, 'redrawsShadowsFinely' | 'redrawShadowsFinely'>;
+  drawSolidFirst: (isOn: boolean) => void;
+  canvas: HTMLCanvasElement;
 }
 
 /** The heading over `frameCostSwitches`. */
@@ -261,6 +259,7 @@ export function frameCostSwitches(
     },
     isOn: () => !land.instanceCells.isNamedShown(names[0]),
   });
+  let isSolidFirst = false;
   return [
     {
       // Once the frame rate is at the screen's own 60, which hides what anything costs: half as many dots
@@ -339,6 +338,26 @@ export function frameCostSwitches(
       label: 'draw the hidden sea',
       set: seaInView.drawAlways,
       isOn: () => seaInView.isAlwaysDrawn,
+    },
+    {
+      // Whether the phone's graphics card would sooner have all that is solid before any cut-out leaf
+      // (solid-first.ts has why either might be the quicker). The picture is the same.
+      label: 'solid things first',
+      set(on) {
+        land.drawSolidFirst(on);
+        isSolidFirst = on;
+      },
+      isOn: () => isSolidFirst,
+    },
+    {
+      // What it saves that the picture's contrast is the shaders' to give (on-the-screen.glsl): with this on the
+      // browser lays a filter over the canvas again, though one that changes nothing, and puts the whole screen
+      // together by it in every frame. (No count of the page's own shows that: only the frame rate and the heat.)
+      label: "the browser's filter over it all",
+      set(on) {
+        land.canvas.style.filter = on ? 'contrast(1) saturate(1)' : '';
+      },
+      isOn: () => land.canvas.style.filter !== '',
     },
     // (each kind of thing left out of the picture and of the shadows)
     leaveOut('plants'),
@@ -424,24 +443,6 @@ export function frameCostSwitches(
         land.skyLamp.castShadow = !on;
       },
       isOn: () => !land.skyLamp.castShadow,
-    },
-    {
-      // What it saves in the program's own time that three.js sets the attributes of each square of
-      // plants, rocks and coral once: with this on it sets them again at every draw, as it did.
-      label: 'attributes set at every draw',
-      set(on) {
-        land.instanceCells.setKeepBindings(!on);
-      },
-      isOn: () => !land.instanceCells.keepBindings,
-    },
-    {
-      // And that the scene is gone through once a frame to work out where everything is: with this
-      // on, once for each of the frame's drawings, as it was.
-      label: 'places worked out at every drawing',
-      set(on) {
-        land.scene.autoUpdate = on;
-      },
-      isOn: () => land.scene.autoUpdate,
     },
     {
       // What it saves that the shadows are redrawn for every third of a degree the sun turns: with this

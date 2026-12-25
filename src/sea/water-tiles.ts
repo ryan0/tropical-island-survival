@@ -1,13 +1,14 @@
 import {
-  Group,
   Sphere,
   Vector3,
   type Frustum,
+  type Group,
   type Mesh,
   type Scene,
   type ShaderMaterial,
 } from 'three';
 import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
+import { createStillGroup, listThoseShown } from '../core/still-group';
 import type { Point } from '../world/landmarks';
 import { waterConfig } from './water-config';
 import { createWaterStrip } from './water-strip';
@@ -110,7 +111,7 @@ export function createWaterTiles(
   config: WaterTilesConfig,
   renderOrder: number,
 ): WaterTiles {
-  const group = new Group();
+  const group = createStillGroup();
   scene.add(group);
   const tiles: Tile[] = [];
   const probeBall = new Sphere(new Vector3(), config.probeRadius);
@@ -206,6 +207,7 @@ export function createWaterTiles(
           levels[level].visible = level === shownLevel;
         }
       }
+      listThoseShown(group);
     },
 
     drawCoarsely(isCoarse) {

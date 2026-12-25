@@ -17,7 +17,7 @@ export interface AutomaticQuality {
 }
 
 /** The stage at which it stops measuring, having either stepped down three times or found the phone fast enough. */
-export const SETTLED = 3;
+const SETTLED = 3;
 
 // Frames are timed in batches of this many. A batch slower than about 28 a second takes a step
 // down; one faster than about 42 settles it.

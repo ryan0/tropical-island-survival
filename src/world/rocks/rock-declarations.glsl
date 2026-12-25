@@ -1,7 +1,13 @@
 // Declarations for the rock colouring, put in front of three.js's Lambert fragment shader by rock-material.ts.
-// rock-colour.glsl also needs the defines ROCK_SCALE, ROCK_RELIEF, ROCK_PIT, ROCK_BARE, ROCK_BLEACH, ROCK_BARNACLE
-// and CORAL_ROCK_STEEPEST:
-// one set for each kind of rock, written by rock-material.ts; and, for a rock that lies in beds, ROCK_BEDS_APART (m).
+// rock-colour.glsl also needs the define CORAL_ROCK_STEEPEST; and, for a rock that lies in beds, ROCK_BEDS_APART (m).
+
+// one kind of rock's surface (rocks-config.ts)
+uniform float uRockScale;
+uniform float uRockRelief;
+uniform float uRockPit;
+uniform float uRockBare;
+uniform float uRockBleach;
+uniform float uRockBarnacle;
 
 // the height of the still sea surface
 uniform float uSeaLevel;

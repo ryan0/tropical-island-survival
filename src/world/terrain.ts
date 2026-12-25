@@ -1,11 +1,11 @@
 import {
   BufferAttribute,
-  Group,
   Mesh,
   MeshLambertMaterial,
   ShaderChunk,
   Vector3,
   type BufferGeometry,
+  type Group,
   type IUniform,
   type Material,
   type Scene,
@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { beachRises, sheetSlidesFor } from 'virtual:wave-timing';
 import type { Random } from '../core/random';
+import { createStillGroup } from '../core/still-group';
 import { CAUSTICS_BRIGHTEST } from '../shaders/caustics-texture';
 import { glslFloat, glslVec2, glslVec3 } from '../shaders/defines';
 import { withColouring } from '../shaders/sunlight-under-water';
@@ -344,7 +345,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
   materialInSeaPicture.defines = { ...defines, INTO_SEA_PICTURE: '' };
   materialInSeaPicture.onBeforeCompile = colourTheGround;
 
-  const tiles = new Group();
+  const tiles = createStillGroup();
   tiles.name = 'ground tiles';
   const seaLevel = uniforms.uSeaLevel.value as number;
   const { seaReach } = dependencies;

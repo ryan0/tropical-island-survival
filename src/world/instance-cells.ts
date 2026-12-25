@@ -9,18 +9,12 @@ import {
   type Material,
   type Scene,
 } from 'three';
-import {
-  createGoes,
-  DISSOLVES_OVER,
-  dissolvingByStipple,
-  drawnWholeForNow,
-  GOES_ATTRIBUTE,
-  setGoes,
-} from './dissolving';
-import { lengthOfSides, mix, smoothstep } from '../core/maths';
+import { createGoes, dissolvingByStipple, drawnWholeForNow, GOES_ATTRIBUTE } from './dissolving';
+import { lengthOfSides } from '../core/maths';
+import { createStillGroup } from '../core/still-group';
 import { gatherInstances, type GatheredInstances, type ShadowsBox } from './gathered-instances';
-import { drawnInTurn } from './nearest-first';
 import { withCornersShared } from './shared-corners';
+import { createSquaresShown, createTurning, type Turning } from './squares-shown';
 import type { ViewToSpare } from './view-to-spare';
 import { cutHardForNow } from './plants/smooth-edges';
 
@@ -160,91 +154,12 @@ export interface InstanceCells {
   meshesOf(kind: InstanceKind): readonly InstancedMesh[];
   /** Counts a mesh made elsewhere (near-instances.ts) as one of a kind's, so that the debug switch leaves it out with them. */
   adopt(kind: InstanceKind, mesh: InstancedMesh): void;
-  /**
-   * A cost switch: whether three.js sets every square's attributes once, and not again at each
-   * draw (tools/three-patches-plugin.ts). It does, but for the switch.
-   */
-  readonly keepBindings: boolean;
-  setKeepBindings(areKept: boolean): void;
 }
 
-/** The shapes of a square that changes them by time, the finest first. */
-const CLOSE_UP = 0;
-const FULL = 1;
-const SIMPLER = 2;
-
-interface Turning {
-  /** Seconds a change takes. */
-  takes: number;
-  standsAs: number;
-  turnsInto: number;
-  /** How much of the change is done, 0 to 1. */
-  done: number;
-  goesOfCloseUp: InstancedBufferAttribute | null;
-}
-
-interface Cell {
-  full: InstancedMesh;
-  simpler: InstancedMesh | null;
-  closeUp: InstancedMesh | null;
-  farther: InstancedMesh | null;
-  /** How far gone the full shape, the simpler one and the furthest are drawn (dissolving.ts). */
-  goes: {
-    full: InstancedBufferAttribute;
-    simpler: InstancedBufferAttribute | null;
-    farther: InstancedBufferAttribute | null;
-  };
-  closeUpWithin: number;
-  /** For a square whose shapes change places by time: which it stands in, and which it is turning into. */
-  turning: Turning | null;
-  middle: Vector3;
-  radius: number;
-  /** Whether it was in sight at the last update, for one whose shapes change places by time. */
-  isShown: boolean;
-  /** The square by which it comes and goes: itself, or a wider one it shares with others. */
-  goesBy: { middle: Vector3; radius: number };
-  simplerBeyond: number;
-  fartherBeyond: number;
-  shownWithin: number;
-  shownBeyond: number;
-  shareFromAboveSea: number;
-  /**
-   * For a square whose simpler shape casts its shadows: whether that shape is there for the
-   * shadows alone, and draws nothing on the screen (the full shape is on it).
-   */
-  simplerOnlyCasts: { now: boolean } | null;
-}
-
-/**
- * The squares of one stretch of ground that are shown to one distance, whatever their kinds.
- * three.js walks through every object of the scene for each picture and each shadow it draws,
- * shown or not: a block none of whose squares is near enough to be shown is passed over as one.
- * (The corals round the whole atoll had doubled the scene, to sixteen thousand objects, and a
- * frame's own program took a fifth longer, over land as over the reef: 22 December 2026.)
- */
-interface Block {
-  group: Group;
-  middle: Vector3;
-  /** Further from its middle than this, none of its squares is shown. */
-  reach: number;
-  cells: Cell[];
-}
-
-const BLOCK_SIZE = 64;
 const USUAL_CELL_SIZE = 64;
 // A layer the camera does not draw: a kind that is left out is put on it. (Not `visible`, which says
 // which of a square's two shapes is drawn.)
 const NOT_DRAWN_LAYER = 31;
-// `shareFromAboveSea` comes in between these heights of the eye (m above the still sea).
-const WELL_ABOVE_SEA = { from: 0.4, to: 3 };
-// A square that changes its shape by time takes its nearer one again only this much nearer (m), or an eye
-// that the swell rocks would have it change to and fro; and at once if the eye has leapt further than this
-// since the frame before, for then nobody saw it as it was.
-const HOLDS_ON_FOR = 0.3;
-// (an eye this high above the still sea, m, until it is this low again, has its nearer shapes only this near)
-const OVER_THE_SEA = { from: 1, to: 0.6 };
-const NEAR_OVER_THE_SEA = 3;
-const A_LEAP = 1;
 const NUMBERS_IN_A_MATRIX = 16;
 // Where in an instance's matrix its position is.
 const X = 12;
@@ -253,8 +168,6 @@ const Z = 14;
 
 /** `dotsOfView`: the shared uniform the stipple goes by (dissolving.ts). */
 export function createInstanceCells(scene: Scene, dotsOfView: IUniform): InstanceCells {
-  // Only the squares that change with distance; the rest are left to three.js.
-  const blocks = new Map<string, Block>();
   const meshesOfKind: Record<InstanceKind, InstancedMesh[]> = { plants: [], rocks: [], coral: [] };
   const gathered: GatheredInstances[] = [];
   const placesOfEach = new Map<InstancedMesh, Float32Array>();
@@ -266,37 +179,13 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
   let areLeavesCutHard = false;
   /** What each material's picture cuts out below, while the debug switch has it cut nothing out. */
   const cutOutBelow = new Map<Material, number>();
-  let keepBindings = true;
-  /** Where the eye was at the last update, and whether it has leapt since. */
-  const eyeBefore = new Vector3(Infinity, 0, 0);
-  let hasLeapt = false;
-  let isOverTheSea = false;
   const layersWhenShown = new Map<InstancedMesh, number>();
-  // The squares stand still, and where each is in the world is worked out once, as it is made.
-  // (three.js works it out for every object of the scene afresh at every frame: with the
-  // island's two thousand squares that was a fifth of the program's own time.)
-  const squares = new Group();
+  // (Where each square is in the world is worked out once, as it is made.)
+  const squares = createStillGroup();
   squares.name = 'squares';
-  squares.matrixAutoUpdate = false;
-  squares.updateMatrixWorld = () => undefined;
   scene.add(squares);
-
-  /** The block a square is in that stands here and is shown so far off (0: however far). */
-  function blockAt(middle: Vector3, shownWithin: number): Block {
-    const [across, down] = [Math.floor(middle.x / BLOCK_SIZE), Math.floor(middle.z / BLOCK_SIZE)];
-    const key = `${shownWithin} ${across} ${down}`;
-    const existing = blocks.get(key);
-    if (existing !== undefined) return existing;
-    const block: Block = {
-      group: new Group(),
-      middle: new Vector3((across + 0.5) * BLOCK_SIZE, 0, (down + 0.5) * BLOCK_SIZE),
-      reach: 0,
-      cells: [],
-    };
-    blocks.set(key, block);
-    squares.add(block.group);
-    return block;
-  }
+  // (only the squares that change with distance: the rest are left to three.js)
+  const squaresShown = createSquaresShown(squares);
 
   /** Takes a mesh out of every drawing while its kind or its name is left out, and puts it back on the layers it was on. */
   function sortOntoLayers(kind: InstanceKind, mesh: InstancedMesh): void {
@@ -342,8 +231,6 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
     mesh.updateMatrix();
     mesh.matrixAutoUpdate = false;
     mesh.matrixWorld.copy(mesh.matrix);
-    // (its shape object is its own, with its own instances: tools/three-patches-plugin.ts)
-    mesh.userData.keepsItsBindings = keepBindings;
     // three.js switches culling off for instanced meshes; a square has known bounds.
     mesh.frustumCulled = true;
     mesh.castShadow = whole.castShadow;
@@ -355,145 +242,6 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
     if (depthMaterial !== undefined) mesh.customDepthMaterial = depthMaterial;
     parent.add(mesh);
     return mesh;
-  }
-
-  function putInTurn(cell: Cell, distance: number): void {
-    const turn = drawnInTurn(distance);
-    cell.full.renderOrder = turn;
-    if (cell.simpler !== null) cell.simpler.renderOrder = turn;
-    if (cell.farther !== null) cell.farther.renderOrder = turn;
-    if (cell.closeUp !== null) cell.closeUp.renderOrder = turn;
-  }
-
-  /** Shows a square that is drawn only from a distance on, where another shape gives way to it. */
-  function updateFarCell(cell: Cell, distance: number, shownBeyond: number): void {
-    const cameIn = Math.min(1, Math.max(0, 1 + (distance - shownBeyond) / DISSOLVES_OVER));
-    const gone = Math.min(1, Math.max(0, 1 + (distance - cell.shownWithin) / DISSOLVES_OVER));
-    cell.full.visible = cameIn > 0 && gone < 1;
-    if (gone > 0) setGoes(cell.goes.full, gone, false);
-    else setGoes(cell.goes.full, 1 - cameIn, true);
-  }
-
-  /** Shows a square whose shapes change places by time: one of them, or two while it turns from one into the other. */
-  function updateTurning(
-    cell: Cell,
-    turning: Turning,
-    distance: number,
-    goneFromSight: number,
-    seconds: number,
-  ): void {
-    const holdsOnTo = (shape: number) => (turning.standsAs === shape ? HOLDS_ON_FOR : 0);
-    const reach = (within: number) => (isOverTheSea ? Math.min(within, NEAR_OVER_THE_SEA) : within);
-    const isClose = distance < reach(cell.closeUpWithin) + holdsOnTo(CLOSE_UP);
-    const isFar = distance > reach(cell.simplerBeyond) - holdsOnTo(SIMPLER);
-    const wanted =
-      cell.closeUp !== null && isClose ? CLOSE_UP : cell.simpler !== null && isFar ? SIMPLER : FULL;
-    // (what was out of sight is as it should be at once)
-    const isUnseen = hasLeapt || !cell.isShown;
-    cell.isShown = goneFromSight < 1;
-    if (isUnseen) turning.standsAs = turning.turnsInto = wanted;
-    if (turning.turnsInto === turning.standsAs && wanted !== turning.standsAs) {
-      turning.turnsInto = wanted;
-      turning.done = 0;
-    }
-    const isTurning = turning.turnsInto !== turning.standsAs;
-    if (isTurning) {
-      // (back again, if the eye has turned back)
-      turning.done += ((wanted === turning.standsAs ? -1 : 1) * seconds) / turning.takes;
-      if (turning.done >= 1) turning.standsAs = turning.turnsInto;
-      else if (turning.done <= 0) turning.turnsInto = turning.standsAs;
-    }
-    showTurning(cell.closeUp, turning.goesOfCloseUp, CLOSE_UP, turning, goneFromSight);
-    showTurning(cell.full, cell.goes.full, FULL, turning, goneFromSight);
-    showTurning(cell.simpler, cell.goes.simpler, SIMPLER, turning, goneFromSight);
-  }
-
-  function showTurning(
-    mesh: InstancedMesh | null,
-    goes: InstancedBufferAttribute | null,
-    shape: number,
-    { standsAs, turnsInto, done }: Turning,
-    goneFromSight: number,
-  ): void {
-    if (mesh === null || goes === null) return;
-
-    mesh.visible = goneFromSight < 1 && (shape === standsAs || shape === turnsInto);
-    if (!mesh.visible) return;
-    if (standsAs === turnsInto || goneFromSight > 0) setGoes(goes, goneFromSight, false);
-    else if (shape === standsAs) setGoes(goes, done, false);
-    else setGoes(goes, 1 - done, true);
-  }
-
-  /** Shows the shape of one square that belongs at the eye's distance from it. */
-  function updateCell(
-    cell: Cell,
-    cameraPosition: Vector3,
-    areShadowsDue: boolean,
-    seconds: number,
-  ): void {
-    const distance = cameraPosition.distanceTo(cell.middle) - cell.radius;
-    putInTurn(cell, distance);
-    const goesByDistance =
-      cell.goesBy.middle === cell.middle
-        ? distance
-        : cameraPosition.distanceTo(cell.goesBy.middle) - cell.goesBy.radius;
-    const share =
-      cell.shareFromAboveSea === 1
-        ? 1
-        : mix(
-            1,
-            cell.shareFromAboveSea,
-            smoothstep(WELL_ABOVE_SEA.from, WELL_ABOVE_SEA.to, cameraPosition.y),
-          );
-    if (cell.shownBeyond > 0) {
-      updateFarCell(cell, goesByDistance, cell.shownBeyond * share);
-      return;
-    }
-    const shownWithin = cell.shownWithin * share;
-    // How far it has gone from sight altogether, over the last of the way to where it is
-    // shown no more; and how far its full shape has given way to its simpler one.
-    const goneFromSight =
-      shownWithin === 0
-        ? 0
-        : Math.min(1, Math.max(0, 1 + (goesByDistance - shownWithin) / DISSOLVES_OVER));
-    if (cell.turning !== null) {
-      updateTurning(cell, cell.turning, distance, goneFromSight, seconds);
-      return;
-    }
-    const fullGone =
-      cell.simpler === null
-        ? 0
-        : Math.min(1, Math.max(0, 1 + (distance - cell.simplerBeyond) / DISSOLVES_OVER));
-    const isShown = goneFromSight < 1;
-    const isCloseUp = cell.closeUp !== null && distance < cell.closeUpWithin;
-    cell.full.visible = isShown && fullGone < 1 && !isCloseUp;
-    if (cell.closeUp !== null) cell.closeUp.visible = isShown && isCloseUp;
-    if (cell.simpler === null || cell.goes.simpler === null) {
-      setGoes(cell.goes.full, goneFromSight, false);
-      return;
-    }
-    setGoes(cell.goes.full, fullGone, false);
-    // (the simpler shape takes the dots the full one leaves; and it is the one that goes
-    // from sight, far beyond where the two change places)
-    // (and where there is a third shape, it is that one, and the simpler one gives way to it
-    // as the full one did to the simpler)
-    const simplerGone =
-      cell.farther === null
-        ? 0
-        : Math.min(1, Math.max(0, 1 + (distance - cell.fartherBeyond) / DISSOLVES_OVER));
-    if (cell.farther !== null && cell.goes.farther !== null) {
-      cell.farther.visible = isShown && simplerGone > 0;
-      if (goneFromSight > 0) setGoes(cell.goes.farther, goneFromSight, false);
-      else setGoes(cell.goes.farther, 1 - simplerGone, true);
-    }
-    if (simplerGone > 0) setGoes(cell.goes.simpler, simplerGone, false);
-    else if (goneFromSight > 0) setGoes(cell.goes.simpler, goneFromSight, false);
-    else setGoes(cell.goes.simpler, 1 - fullGone, true);
-
-    const isOnScreen = fullGone > 0 && simplerGone < 1;
-    const casts = areShadowsDue && cell.simplerOnlyCasts !== null;
-    cell.simpler.visible = isShown && (isOnScreen || casts);
-    if (cell.simplerOnlyCasts !== null) cell.simplerOnlyCasts.now = !isOnScreen;
   }
 
   /** Has a kind drawn plant by plant: those the sea may reach, and the rest. */
@@ -589,8 +337,7 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
         const goesBy = sharedSquares?.at(middle.x, middle.z) ?? { middle, radius };
 
         const count = instances.length;
-        const block = comesAndGoes ? blockAt(middle, shownWithin) : null;
-        const parent = block?.group ?? squares;
+        const parent = comesAndGoes ? squaresShown.groupFor(middle, shownWithin) : squares;
         const full = addCellMesh(whole, fullShape, count, middle, radius + reach, parent, null);
         const cellMatrices = full.instanceMatrix.array as Float32Array;
         instances.forEach((instance, index) => {
@@ -672,7 +419,7 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
           };
           simplerOnlyCasts = onlyCasts;
         }
-        if (block !== null) {
+        if (comesAndGoes) {
           // Each of the square's shapes that comes and goes by degrees carries how far gone it
           // is: in a list of attributes of its own, the shape's own being every square's.
           const goes = {
@@ -706,15 +453,9 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
                 [GOES_ATTRIBUTE]: goesOfCloseUp,
               };
             }
-            const [standsAs, turnsInto, done] = [FULL, FULL, 0];
-            turning = { takes: changesShapeIn, standsAs, turnsInto, done, goesOfCloseUp };
+            turning = createTurning(changesShapeIn, goesOfCloseUp);
           }
-          const shownTo = shownWithin === 0 ? Infinity : shownWithin;
-          block.reach = Math.max(
-            block.reach,
-            block.middle.distanceTo(goesBy.middle) + goesBy.radius + shownTo,
-          );
-          block.cells.push({
+          squaresShown.add({
             full,
             simpler: simplerMesh,
             closeUp: closeUpMesh,
@@ -722,7 +463,6 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
             goes,
             closeUpWithin: closeUp?.within ?? 0,
             turning,
-            isShown: false,
             middle,
             radius,
             goesBy,
@@ -741,17 +481,7 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
 
     update(cameraPosition, view, shadowsDue, seconds) {
       for (const group of gathered) group.update(cameraPosition, view, shadowsDue, seconds);
-      const areShadowsDue = shadowsDue !== null;
-      hasLeapt = !(cameraPosition.distanceTo(eyeBefore) < A_LEAP);
-      eyeBefore.copy(cameraPosition);
-      const { from, to } = OVER_THE_SEA;
-      isOverTheSea = cameraPosition.y > (isOverTheSea && !hasLeapt ? to : from);
-      for (const block of blocks.values()) {
-        const isNear = cameraPosition.distanceTo(block.middle) < block.reach;
-        block.group.visible = isNear;
-        if (!isNear) continue;
-        for (const cell of block.cells) updateCell(cell, cameraPosition, areShadowsDue, seconds);
-      }
+      squaresShown.update(cameraPosition, shadowsDue !== null, seconds);
     },
 
     show(kind, isShown) {
@@ -815,16 +545,6 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
     meshesOf: (kind) => meshesOfKind[kind],
     adopt(kind, mesh) {
       meshesOfKind[kind].push(mesh);
-    },
-
-    get keepBindings() {
-      return keepBindings;
-    },
-    setKeepBindings(areKept) {
-      keepBindings = areKept;
-      for (const meshes of Object.values(meshesOfKind)) {
-        for (const mesh of meshes) mesh.userData.keepsItsBindings = areKept;
-      }
     },
   };
 }

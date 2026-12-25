@@ -7,7 +7,7 @@
 // braces; three.js lights the diffuseColor it leaves, with the sun's light as netOfLight and shadowFilledIn say
 // (shaders/sunlight-under-water.ts). Needs vColor from three.js, and from rock-declarations.glsl uCoralRock, uDetail,
 // uSeaLevel, uSunDirection, uDaylight, vSurfacePosition, vSurfaceNormal, vOverSand, seaTint, netOfLightUnderSea,
-// shadowFilledUnderSea and the ROCK_ defines.
+// shadowFilledUnderSea and the uRock uniforms.
 
 // The skin read again so much finer, and shifted, so that the two sizes' patterns do not line up: what is seen of a
 // rock at arm's length.
@@ -54,7 +54,7 @@ sideWeights *= sideWeights;
 sideWeights /= sideWeights.x + sideWeights.y + sideWeights.z;
 
 // The skin at its two sizes: how light, how high, and how it slopes
-vec3 onSkin = rockPoint * ROCK_SCALE;
+vec3 onSkin = rockPoint * uRockScale;
 vec4 broadX = texture2D(uCoralRock, onSkin.zy);
 vec4 broadY = texture2D(uCoralRock, onSkin.xz);
 vec4 broadZ = texture2D(uCoralRock, onSkin.xy);
@@ -74,7 +74,7 @@ float level = 0.5 + 0.5 * fineness;
 vec2 slopeX = (broadX.ba + fineness * finerX.ba - level) * sideWeights.x;
 vec2 slopeY = (broadY.ba + fineness * finerY.ba - level) * sideWeights.y;
 vec2 slopeZ = (broadZ.ba + fineness * finerZ.ba - level) * sideWeights.z;
-vec3 rises = 2.0 * CORAL_ROCK_STEEPEST * ROCK_RELIEF
+vec3 rises = 2.0 * CORAL_ROCK_STEEPEST * uRockRelief
   * vec3(slopeY.x + slopeZ.x, slopeX.y + slopeZ.y, slopeX.x + slopeY.y);
 vec3 facing = normalize(rockNormal - rises + dot(rises, rockNormal) * rockNormal);
 
@@ -84,14 +84,14 @@ float blotches = texture2D(uDetail, (rockPoint.xz + rockPoint.y * vec2(0.8, 0.6)
 vec3 rockColour = vColor * AS_LIGHT_AGAIN * (0.72 + 0.56 * blotches) * pow(max(light, 0.05) / MEAN_LIGHT, 1.1)
   * mix(WEATHERED, WORN, smoothstep(0.45, 0.8, light));
 float bareCoral = smoothstep(BARE_CORAL_FROM.x, BARE_CORAL_FROM.y, light) * smoothstep(0.3, 0.6, blotches);
-rockColour = mix(rockColour, BARE_CORAL * (0.7 + 0.5 * finer.r), ROCK_BARE * bareCoral);
+rockColour = mix(rockColour, BARE_CORAL * (0.7 + 0.5 * finer.r), uRockBare * bareCoral);
 
 // Bleached by the sun: tops, clear of the sea, in patches
 float heightAboveSea = rockPoint.y - uSeaLevel;
 float onTop = smoothstep(0.2, 0.85, facing.y);
 float clearOfTheSea = smoothstep(0.2, 0.9, heightAboveSea);
 float bleachPatches = smoothstep(0.35, 0.75, 0.5 * blotches + 0.5 * broad.g);
-rockColour = mix(rockColour, BLEACHED_COLOUR * light / MEAN_LIGHT, ROCK_BLEACH * onTop * clearOfTheSea * bleachPatches);
+rockColour = mix(rockColour, BLEACHED_COLOUR * light / MEAN_LIGHT, uRockBleach * onTop * clearOfTheSea * bleachPatches);
 
 // A film of algae where it is kept damp
 float damp = smoothstep(ALGAE_FADE.x, ALGAE_FADE.y, heightAboveSea + 0.5 * (blotches - 0.5));
@@ -100,7 +100,7 @@ rockColour = mix(rockColour, rockColour * ALGAE, damp * (0.55 + 0.45 * smoothste
 // Barnacles and oysters: pale crusty specks in clusters (the finer skin's pale spots, where the blotches allow), in a band
 // that fades out 0.35 m below the still surface and 0.8 m above it
 float barnacleBand = smoothstep(0.80, 0.45, heightAboveSea) * smoothstep(-0.35, 0.1, heightAboveSea);
-float barnacles = barnacleBand * smoothstep(0.66, 0.8, finer.r) * smoothstep(0.35, 0.6, blotches) * ROCK_BARNACLE;
+float barnacles = barnacleBand * smoothstep(0.66, 0.8, finer.r) * smoothstep(0.35, 0.6, blotches) * uRockBarnacle;
 rockColour = mix(rockColour, BARNACLE_COLOUR, barnacles);
 
 // Wet rock is dark at the waterline; well under water it is not seen as wet, only through the water
@@ -121,7 +121,7 @@ rockColour *= 1.0 - asDark * smoothstep(0.16, 0.02, abs(bedsUp - bedEdge)) * smo
 // the sky above
 float inHollow = smoothstep(HOLLOWS.x, HOLLOWS.y, broad.g)
   + (PORES + fineness) * smoothstep(HOLLOWS.x, HOLLOWS.y, finer.g);
-rockColour *= 1.0 - ROCK_PIT * min(inHollow, 1.0);
+rockColour *= 1.0 - uRockPit * min(inHollow, 1.0);
 // Sand laps against its foot, higher in its hollows and on what is level: a ragged edge and no cut
 float sandLies = 0.55 * (1.0 - broad.g) + 0.45 * (1.0 - finer.g) + 0.3 * (blotches - 0.5);
 float sandOnIt = smoothstep(0.45, -0.1, vOverSand / SAND_LAPS - 1.6 * sandLies * (0.6 + 0.4 * facing.y) + 0.35);

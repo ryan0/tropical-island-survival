@@ -1,4 +1,4 @@
-import { clamp, lengthOfSides, mix, type Rgb, smoothstep } from '../core/maths';
+import { clamp, lengthOfSides, mix, mixedColours, type Rgb, smoothstep } from '../core/maths';
 
 // The three kinds of fish, each as seen from its side: its outline, its fins and how it is marked. All is
 // in lengths of the fish, nose towards +x at 0.5 and the ends of its tail at -0.5, belly down; taken from
@@ -20,12 +20,6 @@ export interface FishKind {
   /** The colour of its side at a point. */
   paint: (x: number, y: number) => Rgb;
 }
-
-const mixed = (from: Rgb, to: Rgb, share: number): Rgb => [
-  mix(from[0], to[0], share),
-  mix(from[1], to[1], share),
-  mix(from[2], to[2], share),
-];
 
 const darkened = ([red, green, blue]: Rgb, by: number): Rgb => [red * by, green * by, blue * by];
 
@@ -67,8 +61,8 @@ function withEye(
   reach: number,
   ring: Rgb,
 ): Rgb {
-  const ringed = mixed(colour, ring, spot(x, y, at, reach));
-  return mixed(ringed, BLACK, spot(x, y, at, 0.58 * reach));
+  const ringed = mixedColours(colour, ring, spot(x, y, at, reach));
+  return mixedColours(ringed, BLACK, spot(x, y, at, 0.58 * reach));
 }
 
 // ---- threadfin butterflyfish (Chaetodon auriga): a white disc with a snout, lined in chevrons, its stern yellow ----
@@ -99,19 +93,19 @@ function paintButterflyfish(x: number, y: number): Rgb {
   const lines = mix(shoulderLines, flankLines, behindTheBorder);
   const lined =
     smoothstep(0.35, 0.95, lines) * smoothstep(0.33, 0.25, x) * smoothstep(-0.2, -0.13, y);
-  let colour = mixed(SNOW, CHEVRON, 0.72 * lined);
+  let colour = mixedColours(SNOW, CHEVRON, 0.72 * lined);
 
   // The stern is yellow behind a line from the back to the tail's root, with the dark smoked up to it.
   const beforeStern = x + 0.27 - 0.86 * Math.max(y, -0.04);
   const smoked = smoothstep(0.15, 0, beforeStern) * smoothstep(0.02, 0.12, y);
-  colour = mixed(colour, darkened(CHEVRON, 0.7), 0.72 * smoked);
-  colour = mixed(colour, STERN_YELLOW, smoothstep(0.012, -0.012, beforeStern));
+  colour = mixedColours(colour, darkened(CHEVRON, 0.7), 0.72 * smoked);
+  colour = mixedColours(colour, STERN_YELLOW, smoothstep(0.012, -0.012, beforeStern));
   // (and the fin under it, by its rim)
   const lowFin =
     smoothstep(0.02, -0.03, upTheSide(BUTTERFLYFISH_BODY, x, y)) * smoothstep(0.06, 0, x);
-  colour = mixed(colour, STERN_YELLOW, lowFin);
-  colour = mixed(colour, BLACK, spot(x, y, [-0.205, 0.255], 0.036, 0.62));
-  colour = mixed(
+  colour = mixedColours(colour, STERN_YELLOW, lowFin);
+  colour = mixedColours(colour, BLACK, spot(x, y, [-0.205, 0.255], 0.036, 0.62));
+  colour = mixedColours(
     colour,
     darkened(STERN_YELLOW, 0.3),
     smoothstep(0.008, 0, Math.abs(x + 0.465)) * 0.8,
@@ -120,8 +114,8 @@ function paintButterflyfish(x: number, y: number): Rgb {
   // The black bar through the eye, narrow above it and broad under it.
   const barMiddle = 0.345 + 0.16 * y;
   const barHalf = mix(0.045, 0.017, smoothstep(-0.05, 0.08, y));
-  colour = mixed(colour, SNOUT, smoothstep(0.36, 0.4, x));
-  colour = mixed(
+  colour = mixedColours(colour, SNOUT, smoothstep(0.36, 0.4, x));
+  colour = mixedColours(
     colour,
     BLACK,
     smoothstep(barHalf + 0.008, barHalf - 0.008, Math.abs(x - barMiddle)),
@@ -191,8 +185,8 @@ const CHROMIS_FIN: Rgb = [0.24, 0.52, 0.56];
 
 function paintChromis(x: number, y: number): Rgb {
   const up = upTheSide(CHROMIS_BODY, x, y);
-  let colour = mixed(CHROMIS_BELLY, CHROMIS_SIDE, smoothstep(0.05, 0.4, up));
-  colour = mixed(colour, CHROMIS_BACK, smoothstep(0.55, 1, up));
+  let colour = mixedColours(CHROMIS_BELLY, CHROMIS_SIDE, smoothstep(0.05, 0.4, up));
+  colour = mixedColours(colour, CHROMIS_BACK, smoothstep(0.55, 1, up));
   colour = darkened(colour, 1 - 0.26 * scaleRim(x, y, 0.036) * smoothstep(0.36, 0.28, x));
   // (the gill's edge)
   const fromGill = Math.abs(lengthOfSides(x - 0.42, y + 0.01) - 0.17);
@@ -203,10 +197,14 @@ function paintChromis(x: number, y: number): Rgb {
     smoothstep(-0.28, -0.33, x),
   );
   const rays = 0.84 + 0.16 * Math.sin((y - 0.35 * x) * 260);
-  colour = mixed(colour, darkened(CHROMIS_FIN, rays), onFin);
+  colour = mixedColours(colour, darkened(CHROMIS_FIN, rays), onFin);
   // (a line of blue from the eye to the lip)
   const toLip = Math.abs(y - 0.02 - 0.42 * (0.39 - x));
-  colour = mixed(colour, [0.2, 0.55, 0.8], smoothstep(0.007, 0, toLip) * smoothstep(0.4, 0.42, x));
+  colour = mixedColours(
+    colour,
+    [0.2, 0.55, 0.8],
+    smoothstep(0.007, 0, toLip) * smoothstep(0.4, 0.42, x),
+  );
   return withEye(colour, x, y, [0.385, 0.018], 0.036, [0.5, 0.66, 0.66]);
 }
 
@@ -264,21 +262,21 @@ const GOATFISH_STRIPE: Rgb = [0.72, 0.56, 0.14];
 
 function paintGoatfish(x: number, y: number): Rgb {
   const up = upTheSide(GOATFISH_BODY, x, y);
-  let colour = mixed(GOATFISH_BELLY, GOATFISH_SIDE, smoothstep(0.15, 0.5, up));
-  colour = mixed(colour, GOATFISH_BACK, smoothstep(0.6, 0.95, up));
+  let colour = mixedColours(GOATFISH_BELLY, GOATFISH_SIDE, smoothstep(0.15, 0.5, up));
+  colour = mixedColours(colour, GOATFISH_BACK, smoothstep(0.6, 0.95, up));
   colour = darkened(colour, 1 - 0.13 * scaleRim(x, y, 0.03) * smoothstep(0.34, 0.27, x));
   const fromStripe = Math.abs(y - 0.016) / 0.012;
   const stripe =
     smoothstep(1.5, 0.3, fromStripe) * smoothstep(0.36, 0.3, x) * smoothstep(-0.4, -0.25, x);
-  colour = mixed(colour, GOATFISH_STRIPE, 0.75 * stripe);
-  colour = mixed(colour, BLACK, 0.8 * spot(x, y, [0.1, 0.014], 0.026, 0.5));
+  colour = mixedColours(colour, GOATFISH_STRIPE, 0.75 * stripe);
+  colour = mixedColours(colour, BLACK, 0.8 * spot(x, y, [0.1, 0.014], 0.026, 0.5));
   const onFin = Math.max(
     smoothstep(1, 1.12, up),
     smoothstep(0, -0.12, up),
     smoothstep(-0.32, -0.36, x),
   );
   const rays = 0.92 + 0.08 * Math.sin((y - 0.5 * x) * 300);
-  colour = mixed(colour, darkened([0.47, 0.5, 0.48], rays), onFin);
+  colour = mixedColours(colour, darkened([0.47, 0.5, 0.48], rays), onFin);
   return withEye(colour, x, y, [0.385, 0.012], 0.024, [0.66, 0.62, 0.5]);
 }
 

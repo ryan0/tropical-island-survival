@@ -1,10 +1,19 @@
-import type { Camera, InstancedMesh, Material, Mesh, Object3D, Scene, WebGLRenderer } from 'three';
+import type {
+  Camera,
+  InstancedMesh,
+  Material,
+  Mesh,
+  Object3D,
+  Scene,
+  WebGLProgram as Shader,
+  WebGLRenderer,
+} from 'three';
 
 /** Set, `compile` asks the graphics driver for shaders and waits for none (tools/three-patches-plugin.ts). */
 type PatchedRenderer = WebGLRenderer & { onlyStartsShaders?: boolean };
 
-/** One thing of each sort that three.js builds a shader for: so many share a material that its own `compile` takes seconds. */
-function oneOfEachSort(scene: Scene): Object3D[] {
+/** One thing of each sort that three.js builds a shader for, by the sort's name: so many share a material that its own `compile` takes seconds. */
+function oneOfEachSort(scene: Scene): Map<string, Object3D> {
   const found = new Map<string, Object3D>();
   scene.traverse((thing) => {
     const { material } = thing as Partial<Mesh>;
@@ -19,7 +28,20 @@ function oneOfEachSort(scene: Scene): Object3D[] {
     ].join();
     if (!found.has(sort)) found.set(sort, thing);
   });
-  return [...found.values()];
+  return found;
+}
+
+export interface ShaderStarter {
+  /** Has the driver begin on the shaders of whatever has come into the scene since this was last called. */
+  startThoseOfNewThings: () => void;
+  /** Has it begin on those of some materials, whose shaders have changed. */
+  startThoseOf: (isWanted: (material: Material) => boolean) => void;
+  /**
+   * Once a frame: has one of those the driver has done with made ready to draw with, though nothing in
+   * sight needs it yet. (To ask the driver where a shader's uniforms are halts the program till the
+   * graphics process has caught up; and a dive into the sea wants seven new shaders in one frame.)
+   */
+  makeOneReady: () => void;
 }
 
 /**
@@ -27,22 +49,55 @@ function oneOfEachSort(scene: Scene): Object3D[] {
  * by side. Each is waited for only when it is first drawn with: asked for one at a time, as things
  * came into view, each was a halt.
  */
-export function startShaders(
+export function createShaderStarter(
   renderer: WebGLRenderer,
   scene: Scene,
   camera: Camera,
-  isWanted: (material: Material) => boolean = () => true,
-): void {
-  const things = oneOfEachSort(scene).filter((thing) =>
-    [(thing as Mesh).material].flat().some(isWanted),
-  );
-  // (the scene in all but what `compile` goes through for its materials)
-  const sceneOfThem = Object.create(scene) as Scene;
-  sceneOfThem.traverse = (visit) => {
-    things.forEach(visit);
+): ShaderStarter {
+  const sortsStarted = new Set<string>();
+  const gl = renderer.getContext();
+  const sideBySide = gl.getExtension('KHR_parallel_shader_compile');
+  const areReady = new WeakSet<Shader>();
+
+  function start(things: Object3D[]): void {
+    // (the scene in all but what `compile` goes through for its materials)
+    const sceneOfThem = Object.create(scene) as Scene;
+    sceneOfThem.traverse = (visit) => {
+      things.forEach(visit);
+    };
+    const patched: PatchedRenderer = renderer;
+    patched.onlyStartsShaders = true;
+    renderer.compile(sceneOfThem, camera);
+    patched.onlyStartsShaders = false;
+  }
+
+  return {
+    startThoseOfNewThings() {
+      const things: Object3D[] = [];
+      for (const [sort, thing] of oneOfEachSort(scene)) {
+        if (sortsStarted.has(sort)) continue;
+        sortsStarted.add(sort);
+        things.push(thing);
+      }
+      start(things);
+    },
+    startThoseOf(isWanted) {
+      const isOfThem = (thing: Object3D) => [(thing as Mesh).material].flat().some(isWanted);
+      start([...oneOfEachSort(scene).values()].filter(isOfThem));
+    },
+    makeOneReady() {
+      const shaders = renderer.info.programs;
+      if (sideBySide === null || shaders === null) return;
+      for (const shader of shaders) {
+        if (areReady.has(shader)) continue;
+        // (this alone the driver answers without a halt)
+        const { COMPLETION_STATUS_KHR: isBuilt } = sideBySide;
+        if (gl.getProgramParameter(shader.program as WebGLProgram, isBuilt) !== true) continue;
+        shader.getUniforms();
+        shader.getAttributes();
+        areReady.add(shader);
+        return;
+      }
+    },
   };
-  const patched: PatchedRenderer = renderer;
-  patched.onlyStartsShaders = true;
-  renderer.compile(sceneOfThem, camera);
-  patched.onlyStartsShaders = false;
 }
