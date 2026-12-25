@@ -203,7 +203,7 @@ function handOverTrunks(
   const { trunksReach, simplerBeyond, closeUpWithin } = palmsConfig;
   drawnBy.instanceCells.split(mesh, {
     kind: 'plants',
-    plantByPlant: { maySeaReach: seaMayReach(drawnBy) },
+    plantByPlant: { maySeaReach: seaMayReach(drawnBy), blown: 'stirred' },
     reach: trunksReach,
     simpler: { shape: simplerShape, beyond: simplerBeyond },
     closeUp: { shape: closeUpShape, within: closeUpWithin },
@@ -222,7 +222,11 @@ function handOverFronds(
   const { reach, simplerBeyond, acrossTheLagoonBeyond, onTheFarShoreBeyond } = palmsConfig;
   drawnBy.instanceCells.split(mesh, {
     kind: 'plants',
-    plantByPlant: { maySeaReach: seaMayReach(drawnBy), instancesOfEach: ofEach },
+    plantByPlant: {
+      maySeaReach: seaMayReach(drawnBy),
+      instancesOfEach: ofEach,
+      blown: 'about its origin',
+    },
     reach,
     simpler: {
       shape: createFrondShape(frondsConfig.piecesAcrossTheLagoon),

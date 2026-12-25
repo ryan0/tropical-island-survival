@@ -8,6 +8,8 @@ import {
   type IUniform,
   type Material,
 } from 'three';
+import { lengthOfSides } from '../core/maths';
+import { ballsAbout, ballsOfOneSize, NUMBERS_IN_A_BALL, type Blown } from './balls-about';
 import { asGoes, DISSOLVES_OVER, GOES_ATTRIBUTE, materialWhilePartGone } from './dissolving';
 import { sendFirst, showFirst } from './instances';
 import { drawnInTurn } from './nearest-first';
@@ -42,6 +44,8 @@ export interface GatheredOptions {
   shapes: GatheredShapes;
   /** How far a plant can reach from its first instance's origin. */
   reach: number;
+  /** How the wind moves it, for a plant: what is in view is then asked by each one's own size, and not by `reach`. */
+  blown: Blown | null;
   /** A plant further off than this is not drawn; 0 for no limit. */
   shownWithin: number;
   /** The shared uniform the stipple goes by (dissolving.ts). */
@@ -122,7 +126,7 @@ function copy(
 /** Draws some of a finished mesh's instances plant by plant. Its meshes are added to `parent`. */
 export function gatherInstances(
   whole: InstancedMesh,
-  { plants, shapes, reach, shownWithin, dotsOfView }: GatheredOptions,
+  { plants, shapes, reach, blown, shownWithin, dotsOfView }: GatheredOptions,
   parent: Group,
 ): GatheredInstances {
   const count = plants.length;
@@ -190,6 +194,13 @@ export function gatherInstances(
     ...new Set([full, simpler, farther].flatMap((shape) => shape && [shape.whole, shape.partGone])),
     closeUp,
   ].filter((shown): shown is Shown => !!shown);
+
+  const otherShapes = [shapes.simpler, shapes.farther, shapes.closeUp];
+  const allShapes = [shapes.full, ...otherShapes.flatMap((its) => its?.shape ?? [])];
+  const balls =
+    blown === null
+      ? ballsOfOneSize(reach, matrices, firstOf)
+      : ballsAbout(allShapes, blown, matrices, firstOf);
 
   // The plants, nearest first, and how far off each is. The order is kept from one gathering to the
   // next, when it is nearly right already.
@@ -335,13 +346,13 @@ export function gatherInstances(
     let isAnyTurning = false;
     for (let i = 0; i < count; i++) {
       const plant = order[i];
-      const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;
-      const [x, y, z] = [matrices[at + X], matrices[at + Y], matrices[at + Z]];
-      if (!view.maySee(x, y, z, reach)) continue;
+      const ball = plant * NUMBERS_IN_A_BALL;
+      if (!view.maySee(balls[ball], balls[ball + 1], balls[ball + 2], balls[ball + 3])) continue;
       const wasInView = lastInView[plant] === gathering - 1;
       lastInView[plant] = gathering;
       turn(plant, distances[plant], seconds, hasLeapt || !wasInView);
-      const onMap = Math.sqrt((x - eye.x) * (x - eye.x) + (z - eye.z) * (z - eye.z));
+      const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;
+      const onMap = lengthOfSides(matrices[at + X] - eye.x, matrices[at + Z] - eye.z);
       if (putAsItStands(plant, distances[plant], onMap)) isAnyTurning = true;
     }
     for (const shown of onScreen) handOver(shown);
@@ -352,8 +363,8 @@ export function gatherInstances(
   function gatherCasters(casting: Shown, box: ShadowsBox): void {
     casting.held = 0;
     for (let plant = 0; plant < count; plant++) {
-      const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;
-      if (box.holds(matrices[at + X], matrices[at + Y], matrices[at + Z], reach)) {
+      const ball = plant * NUMBERS_IN_A_BALL;
+      if (box.holds(balls[ball], balls[ball + 1], balls[ball + 2], balls[ball + 3])) {
         put(casting, plant, 0, false);
       }
     }

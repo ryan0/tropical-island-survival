@@ -9,6 +9,7 @@ import {
   type Material,
   type Scene,
 } from 'three';
+import type { Blown } from './balls-about';
 import { createGoes, dissolves, drawnWholeForNow } from './dissolving';
 import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { lengthOfSides } from '../core/maths';
@@ -64,6 +65,8 @@ export type InstanceKind = 'plants' | 'rocks' | 'coral';
 export interface PlantByPlant {
   maySeaReach: (x: number, y: number, z: number) => boolean;
   instancesOfEach?: readonly number[];
+  /** How the wind moves it, for a plant. */
+  blown?: Blown;
 }
 
 export interface SplitOptions {
@@ -313,7 +316,7 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
     whole: InstancedMesh,
     { reach, shownWithin = 0, farther = null, closeUp = null }: SplitOptions,
     simpler: SimplerShape,
-    { maySeaReach, instancesOfEach }: PlantByPlant,
+    { maySeaReach, instancesOfEach, blown }: PlantByPlant,
   ): InstancedMesh[] {
     const places = whole.instanceMatrix.array;
     const inTheSea: number[][] = [];
@@ -339,7 +342,7 @@ export function createInstanceCells(scene: Scene, dotsOfView: IUniform): Instanc
       if (plants.length === 0) return [];
       const group = gatherInstances(
         whole,
-        { plants, shapes, reach, shownWithin, dotsOfView },
+        { plants, shapes, reach, blown: blown ?? null, shownWithin, dotsOfView },
         squares,
       );
       gathered.push(group);

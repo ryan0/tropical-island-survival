@@ -120,7 +120,7 @@ export function handOver(
   instanceCells.split(mesh, {
     kind: 'plants',
     // (whether the sea may reach the foot of what stands at a place: the still sea lies at 0)
-    plantByPlant: { maySeaReach: (x, y, z) => y <= seaReach.clearAbove(x, z) },
+    plantByPlant: { maySeaReach: (x, y, z) => y <= seaReach.clearAbove(x, z), blown: 'stirred' },
     reach: config.reach,
     shownWithin: config.shownWithin,
     cellSize,
