@@ -1,4 +1,4 @@
-import type { Random } from '../core/random';
+import type { Random } from './random';
 
 const easing = (share: number): number => share * share * (3 - 2 * share);
 

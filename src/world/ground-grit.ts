@@ -4,7 +4,7 @@ import { lengthOfSides } from '../core/maths';
 import type { Random } from '../core/random';
 import type { SandRippleSlopes } from './sand-ripples';
 import { worldConfig } from './world-config';
-import { createWrappingNoise } from './wrapping-noise';
+import { createWrappingNoise } from '../core/wrapping-noise';
 
 export interface GroundGrit {
   texture: CanvasTexture;

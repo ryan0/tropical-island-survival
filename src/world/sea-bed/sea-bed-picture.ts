@@ -1,6 +1,6 @@
 import type { DataTexture } from 'three';
 import type { Random } from '../../core/random';
-import { repeatingPicture } from '../ground-tiles/repeating-picture';
+import { repeatingPicture } from '../../shaders/repeating-picture';
 import { DOTS, MASK, ranked, SIZE } from './floor-painting';
 import { paintHardFloorRelief } from './hard-floor-relief';
 import { paintHardFloorSurface } from './hard-floor-surface';

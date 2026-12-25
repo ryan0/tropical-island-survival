@@ -1,6 +1,6 @@
 import type { Rgb } from '../../core/maths';
 import { within, type Random } from '../../core/random';
-import { createWrappingNoise } from '../wrapping-noise';
+import { createWrappingNoise } from '../../core/wrapping-noise';
 import {
   createFinger,
   createLump,

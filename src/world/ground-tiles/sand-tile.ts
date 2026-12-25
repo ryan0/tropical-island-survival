@@ -18,7 +18,7 @@ import {
   wanderingLine,
   type Place,
 } from '../sea-bed/floor-painting';
-import { repeatingPicture } from './repeating-picture';
+import { repeatingPicture } from '../../shaders/repeating-picture';
 import { sandTileConfig } from './sand-tile-config';
 
 // The relief of loose dry sand, seen from straight above. The beach was a plane with grey ovals

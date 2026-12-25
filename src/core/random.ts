@@ -31,6 +31,18 @@ export function createRandomStreams(seed: number): RandomStreams {
 }
 
 /**
+ * A stream from a seed of its own: for a picture or a shape that is to stay as it is whatever else is
+ * drawn, and whatever seed the island is laid out by.
+ */
+export function randomFrom(seed: number): Random {
+  let state = seed;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+/**
  * A stream seeded from another, by a quick shift-and-mix generator: for the million numbers of a
  * picture, one for each dot, which the stream's own would take several times as long to give.
  */
