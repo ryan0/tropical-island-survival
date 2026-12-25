@@ -13,7 +13,7 @@ import { heightOverTriangles } from '../height-over-triangles';
 import type { InstanceCells } from '../instance-cells';
 import { createInstancePlacer, whiteMaterial } from '../instances';
 import type { GroundHeight, Point } from '../landmarks';
-import { ANY_DIRECTION, findPlace, squareAround } from '../placing';
+import { ANY_DIRECTION, findPlace, squareAround, type Place } from '../placing';
 import type { IsInRock } from '../rocks/rocks';
 import type { TouchingThing } from '../touch-shades/touch-shades';
 import { worldConfig } from '../world-config';
@@ -100,6 +100,26 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): BeachFin
     matrix.premultiply(lean).setPosition(x, sandAt(x, z) + lift * size, z);
   }
 
+  /** A place on the sand for one more: its own, or beside one of those that began a group. Null if every try misses. */
+  function placeFor({ random, gathers }: Find, firstOfEach: Point[]): Place | null {
+    const isFirst = firstOfEach.length < gathers.groups;
+    const [lowestGround, highestGround] =
+      isFirst && random() < config.onTheTidesLine ? worldConfig.tidesLine : config.ground;
+    const area = isFirst
+      ? squareAround(home, config.reachFromHome)
+      : squareAround(firstOfEach[Math.floor(random() * firstOfEach.length)], gathers.within);
+    const place = findPlace(
+      random,
+      groundHeight,
+      area,
+      config.triesEach,
+      (height, x, z) =>
+        height > lowestGround && height < highestGround && !isInRock(x, z, config.clearOfRocks),
+    );
+    if (isFirst && place !== null) firstOfEach.push(place);
+    return place;
+  }
+
   // As many as find a place: one whose every try lands off the sand, or by a rock, is left out.
   function scatter(find: Find): void {
     const { random } = find;
@@ -112,22 +132,8 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): BeachFin
     let placedCount = 0;
     const firstOfEach: Point[] = [];
     for (let i = 0; i < find.count; i++) {
-      const isFirst = firstOfEach.length < find.gathers.groups;
-      const [lowestGround, highestGround] =
-        isFirst && random() < config.onTheTidesLine ? worldConfig.tidesLine : config.ground;
-      const area = isFirst
-        ? squareAround(home, config.reachFromHome)
-        : squareAround(firstOfEach[Math.floor(random() * firstOfEach.length)], find.gathers.within);
-      const place = findPlace(
-        random,
-        groundHeight,
-        area,
-        config.triesEach,
-        (height, x, z) =>
-          height > lowestGround && height < highestGround && !isInRock(x, z, config.clearOfRocks),
-      );
+      const place = placeFor(find, firstOfEach);
       if (place === null) continue;
-      if (isFirst) firstOfEach.push(place);
 
       tilt.set(
         find.liesFlat ? 0 : within(random, TILT),
