@@ -1,4 +1,4 @@
-import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
+import { FULL_TURN, HALF_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
 import { worldConfig } from './world-config';
 
@@ -9,11 +9,10 @@ import { worldConfig } from './world-config';
 // laid over them, and a number of extra lengths of ridge let in, each of which ends in a fork at
 // both of its ends.
 //
-// (Twice it was made as the sum of many plain waves of nearly one length and direction. Such a
-// sum comes to nothing along lines that run across the ridges, and on either side of such a line
-// the ridges are out of step: as heights that was bands of ripples and bands of none, and as
-// ridges of one height it was a seam down the picture at which every ridge kinked. Ryan found
-// both.)
+// (Not the sum of many plain waves of nearly one length and direction. Such a sum comes to nothing
+// along lines that run across the ridges, and on either side of such a line the ridges are out of
+// step: as heights that is bands of ripples and bands of none, and as ridges of one height a seam
+// down the picture at which every ridge kinks.)
 //
 // They are kept as slopes, for shading against the sun, in two channels of the ground's grit
 // picture (ground-grit.ts): the ground's shader has no picture unit to spare for them
@@ -22,7 +21,6 @@ import { worldConfig } from './world-config';
 // sand there, as the real thing does to the eye.
 
 const config = worldConfig.sandRipples;
-const HALF_TURN = FULL_TURN / 2;
 
 /** How steeply the rippled sand rises at each dot of a square picture: across it, and down it. */
 export interface SandRippleSlopes {

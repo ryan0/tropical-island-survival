@@ -6,16 +6,16 @@
 // Heights are metres above the still sea. A sheet's edge stands higher here and lower a stride on, in tongues, shaped by
 // that sheet's own number; and what lies on it goes up the sand and back with it.
 //
-// Needs groundNoise, groundInADot, groundStepX and groundStepY (terrain-declarations.glsl), BEACH_RISES and SHEET_SLIDES_FOR_ONE (terrain.ts),
-// and TRACE_SINKS (sea/swash-picture.ts).
+// Needs groundNoise, groundInADot, groundStepX and groundStepY (ground-colour/noise.glsl), BEACH_RISES and
+// SHEET_SLIDES_FOR_ONE (terrain-materials.ts), and TRACE_SINKS (sea/swash-picture.ts).
 
 #ifdef SWASH_KEPT
 #include "swash-edge"
 
 // How wet the swash has made the sand here, 0 to 1: sandWithSwash says, for whoever draws the sand's relief.
 float wettedBySwash = 0.0;
-// And how much of the sky it mirrors, 0 to 1. (The sky's own light, which no lamp lights: it is added to the sand's when that
-// has been lit. Mixed into the sand's colour, it was dimmed as the evening dims the sand, and a wet beach at sundown was brown.)
+// And how much of the sky it mirrors, 0 to 1. (The sky's own light, which no lamp lights: it is added to the sand's when
+// that has been lit. Mixed into the sand's colour it was dimmed with it, and a wet beach at sundown was brown.)
 float skyInSwash = 0.0;
 
 const float TONGUES_REACH = 1.0 + 0.5 * (1.05 + 0.24 + 0.16);
@@ -24,9 +24,9 @@ const float TONGUES_REACH = 1.0 + 0.5 * (1.05 + 0.24 + 0.16);
 const vec2 FROTH_WIDE = vec2(0.10, 0.42);
 const vec2 FROTH_GOES = vec2(0.75, 1.45);
 const float FROTH_LOBES = 0.36;
-// It floats, and so lies on no sand that is under the sea: it comes between these heights over the sea's edge. (A sheet sets out from below
-// that level, and its froth, drawn on the sea's floor there, was seen through the water: a hard white band of large dots that ran up
-// the beach a metre ahead of each wave.)
+// It floats, and so lies on no sand that is under the sea: it comes between these heights over the sea's edge. (A sheet sets
+// out from below that level, and its froth, drawn on the sea's floor there, was seen through the water: a hard white band
+// that ran up the beach a metre ahead of each wave.)
 const vec2 FROTH_FLOATS = vec2(-0.05, 0.015);
 // The lace behind it reaches so far back, in metres, is so thick at its thickest, and is gone when the sheet is so far on.
 const vec2 LACE_REACHES = vec2(0.7, 3.6);
@@ -50,7 +50,8 @@ const vec2 DRAWN_OUT = vec2(1.25, 0.65);
 // (light-net.glsl).
 const mat2 SMALL_NET = mat2(1.9, 0.0, 0.0, 1.9);
 const mat2 SMALLEST_NET = mat2(2.5, -3.3, 3.3, 2.5);
-// They drift, each its own way, in metres a second: with the sheet alone, the net stood still wherever the sheet had come to rest.
+// They drift, each its own way, in metres a second: with the sheet alone, the net stood still wherever the sheet had come
+// to rest.
 const vec2 SMALL_NET_DRIFTS = vec2(0.075, 0.040);
 const vec2 SMALLEST_NET_DRIFTS = vec2(-0.055, 0.085);
 // A film of water has none: it comes in over so many metres behind the edge of a sheet running up, and of one that has slid
@@ -65,8 +66,7 @@ const vec2 THREADS_CUT = vec2(0.25, 0.95);
 const float THREADS_THINNEST = 0.36;
 // The lip of a film of water, where no froth hides it: rounded, as a drop's edge is, it bends the sun's light in from the
 // sand just outside it, which is a thin dark line, to a thin bright one just within. So wide (metres), so much darker and
-// lighter. (Without it the sheet was told from the wet sand by a twentieth of its lightness, and "ended in an airbrushed
-// fade".)
+// lighter. (Without it the sheet was told from the wet sand by a twentieth of its lightness, and faded out.)
 const float LIP_WIDE = 0.009;
 const vec2 LIP_SHOWS = vec2(0.14, 0.25);
 // Between waves the sea has an edge of its own, which goes down the sand after each and comes up with the next
@@ -75,8 +75,7 @@ const vec2 LIP_SHOWS = vec2(0.14, 0.25);
 // below that edge, and until the next wave there was none anywhere. Even all along, it was a drawn line.)
 const vec2 LAPS_UNEVENLY = vec2(0.045, 0.014);
 const vec2 STILL_LIP = vec2(0.12, 0.75);
-// A running sheet's lip comes and goes too, in patches of a hand or two, down to this share of itself. (As strong all along,
-// it was "a cord under cloth".)
+// A running sheet's lip comes and goes too, in patches of a hand or two, down to this share of itself.
 const float LIP_LEAST = 0.12;
 const float LIPS_TO_A_METRE = 3.0;
 // A sheet with a reach of the first of these is only a film of water, one of the second has all of this.
@@ -141,10 +140,9 @@ float mirrors(float cosine) {
 }
 
 // The beach's sand at xz, `height` above the still sea, with the swash on it. grain: how light its grains are here, about 0.
-// seasEdge: how high the sea's edge stands now where no sheet covers it, in metres above the still sea.
-// roundTheShore: the direction from the
-// centre, 0 to 1. offTheShore: metres out from the shoreline there, below 0 up the beach. outwards: the way out to sea.
-// towardsEye: of length 1. towardsSun: the level way to it. daylight: 0 to 1.
+// seasEdge: how high the sea's edge stands now where no sheet covers it, in metres above the still sea. roundTheShore: the
+// direction from the centre, 0 to 1. offTheShore: metres out from the shoreline there, below 0 up the beach. outwards: the
+// way out to sea. towardsEye: of length 1. towardsSun: the level way to it. daylight: 0 to 1.
 vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float seasEdge, float roundTheShore, float offTheShore,
                    vec2 outwards, vec3 towardsEye, vec2 towardsSun, float daylight) {
   vec4 sheet = swashRow(roundTheShore, SWASH_ROW_OF_SHEET, vec4(0.0, 0.0, 0.0, 1.0));
@@ -177,8 +175,8 @@ vec3 sandWithSwash(vec3 sand, float grain, vec2 xz, float height, float seasEdge
   // What lies on the water goes with it: so it is read where this water was when the sheet set out.
   float drawnOut = DRAWN_OUT.x + DRAWN_OUT.y * max(on - 1.0, 0.0);
   vec2 onSheet = xz + outwards * sheet.x / BEACH_RISES + number * 5.3;
-  // (By the true metres from the shoreline, and not by how far behind the edge its height says it is: that goes by one slope for
-  // every beach, and where one is half as steep again the lace was drawn out without end, into a comb.)
+  // (By the true metres from the shoreline, and not by how far behind the edge its height says it is: that goes by one
+  // slope for every beach, and where one is half as steep again the lace was drawn out without end, into a comb.)
   float metresFromEdge = offTheShore + sheet.x / BEACH_RISES;
   vec2 onNet = onSheet - outwards * metresFromEdge * (1.0 - 1.0 / drawnOut);
   vec4 bends = laidOnSheet(onNet, LACE_BENDS);

@@ -1,6 +1,6 @@
 // The turf's broad patterns at each dot of the turf picture (turf-picture.ts): ground-patterns/turf.glsl's four
 // formulas, worked out once for every dot, so that the ground's colouring can read them in place of working them
-// out itself. Red is how lush the turf is, green how dried out, blue the patches of bare soil (-1 to 1, kept as
+// out itself. Red is how lush the turf is, green how dried out, blue the banks of bare gravel (-1 to 1, kept as
 // 0 to 1), alpha how far the layers' edges wander (metres either way up to TURF_WANDER_KEPT, kept as 0 to 1).
 //
 // Needs the defines TURF_PICTURE_SPAN (the side of the square the picture covers, in metres, centred on the

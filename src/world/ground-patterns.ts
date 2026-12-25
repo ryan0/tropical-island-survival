@@ -6,8 +6,8 @@ import { layerEdgeWander, soilPatches, turfDryness, turfLushness } from 'virtual
 export { layerEdgeWander, soilPatches, turfDryness, turfLushness };
 
 /**
- * The turf's colours: yellow-green where it is thin, greener where it is lush, straw where it has
- * dried out. terrain.ts writes them into the terrain's shader.
+ * What the grass takes on of the ground it stands in: yellow-green where the turf is thin, greener
+ * where it is lush, straw where it has dried out.
  */
 export const turfColours = {
   thin: [0.43, 0.47, 0.33],
