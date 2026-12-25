@@ -2,6 +2,7 @@ import type { Device } from './device.ts';
 import type { FlatOut, Played } from './frames.ts';
 import { AS_IT_IS } from './places.ts';
 import type { Prices } from './prices.ts';
+import type { StartTimes } from './watch-the-start.ts';
 
 // One run of the measuring page: what is to be done, how far it has got and what it has found. It
 // is plain data, for it is kept between two loads of the page and sent to the computer.
@@ -39,6 +40,7 @@ interface Opening {
   /** What the page's corner says of it. */
   label: string;
   milliseconds: number;
+  start: StartTimes;
 }
 
 export interface Run {

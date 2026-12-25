@@ -2,6 +2,7 @@ import type { Device } from './device.ts';
 import { AS_IT_IS } from './places.ts';
 import { PRICES_IN_WORDS, type Prices } from './prices.ts';
 import { dotsShare, type Reading, type Run, type Step } from './run.ts';
+import type { StartTimes } from './watch-the-start.ts';
 
 // A run of the measuring page told in words, for a person and for whoever is handed them: on the
 // phone's glass, and in the file beside the figures.
@@ -158,6 +159,13 @@ function describePrices(prices: Prices): string[] {
   ];
 }
 
+function describeStart({ stoodStill, forShaders, forReadBacks }: StartTimes): string {
+  const [still, shaders, readBacks] = [stoodStill, forShaders, forReadBacks].map((time) =>
+    one(time / 1000),
+  );
+  return `stood still for ${still} s at a stretch, waited ${shaders} s for shaders and ${readBacks} s for pictures read back`;
+}
+
 export function describeRun(run: Run): string {
   const { device, prices, refresh } = run;
   return [
@@ -173,9 +181,9 @@ export function describeRun(run: Run): string {
     ...(refresh === null ? [] : [ceiling(refresh)]),
     ...run.notes,
     ...run.openings.map(
-      ({ build, label, milliseconds }) =>
+      ({ build, label, milliseconds, start }) =>
         `${run.builds.length > 1 ? `${LETTERS[build]} is ` : ''}${run.builds[build].name} (${label}): ` +
-        `opened in ${one(milliseconds / 1000)} s`,
+        `opened in ${one(milliseconds / 1000)} s; ${describeStart(start)}`,
     ),
     ...run.troubles.map((trouble) => `TROUBLE: ${trouble}`),
     ...(run.underWay === null ? [] : [`(it was at: ${run.underWay})`]),
