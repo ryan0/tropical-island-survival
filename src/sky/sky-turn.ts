@@ -1,5 +1,5 @@
 import { Matrix3, Vector3 } from 'three';
-import { FULL_TURN } from '../core/maths';
+import { FULL_TURN, RADIANS_IN_A_DEGREE } from '../core/maths';
 import { skyConfig } from './sky-config';
 import { GALACTIC_CENTRE, GALACTIC_NORTH_POLE, type SkyPlace } from './star-places';
 
@@ -16,7 +16,6 @@ export interface SkyTurn {
 
 const { latitude, dueSouthAtMidnight } = skyConfig.starrySky;
 const RADIANS_IN_AN_HOUR = FULL_TURN / 24;
-const RADIANS_IN_A_DEGREE = Math.PI / 180;
 
 /** A place among the stars as a direction in the frame of the sky's equator: x towards right ascension 0, z its pole. */
 function directionAlongEquator({ rightAscension, declination }: SkyPlace): Vector3 {

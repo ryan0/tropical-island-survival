@@ -1,5 +1,5 @@
 import { RepeatWrapping, type DataTexture } from 'three';
-import { mix, smoothstep } from '../core/maths';
+import { mix, RADIANS_IN_A_DEGREE, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
 import { createGreyPicture } from './grey-picture';
 import { createLumps, type Lumps } from './lumps';
@@ -17,7 +17,6 @@ import { skyConfig } from './sky-config';
 // Auriga and Monoceros, almost nothing.
 
 const config = skyConfig.milkyWay;
-const RADIANS_IN_A_DEGREE = Math.PI / 180;
 
 /** A row of a table along the band: a galactic longitude (degrees), and three values there. */
 type TableRow = readonly [number, number, number, number];

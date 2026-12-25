@@ -1,5 +1,5 @@
 import type { DataTexture } from 'three';
-import { lengthOfSides, smoothstep } from '../core/maths';
+import { lengthOfSides, RADIANS_IN_A_DEGREE, smoothstep } from '../core/maths';
 import type { Random } from '../core/random';
 import { createGreyPicture } from './grey-picture';
 import { createLumps, type Lumps } from './lumps';
@@ -16,7 +16,6 @@ import { skyConfig } from './sky-config';
 // usual maps.
 
 const config = skyConfig.moon;
-const RADIANS_IN_A_DEGREE = Math.PI / 180;
 // How far the seas' soft edges reach to each side, and how far their outlines wander (degrees on the moon).
 const SEA_EDGE = 3.5;
 const SEA_OUTLINE_WANDERS = 7;
