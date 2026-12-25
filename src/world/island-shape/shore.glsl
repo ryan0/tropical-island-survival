@@ -27,8 +27,8 @@ const float SHELTER_EDGE_WIDTH = 0.02271;
 // The reef, off the ocean beach, as it lies due south, where it is widest: metres off the beach at which each of
 // its zones begins. The beach's own shallows reach REEF_BEGINS out; then come the shallows, the gardens (pools and
 // coral heads), the crest, the fore reef (its spurs, then a terrace) and the drop-off, which reaches the sea floor
-// at DROP_OFF_ENDS. Round the north the reef is REEF_NARROWEST as wide. (island.glsl shapes the ground of each; the
-// water's shaders and the wave mesh go by the same zones.)
+// at DROP_OFF_ENDS. Round the north the reef is REEF_NARROWEST as wide. (reef-height.glsl shapes the ground of each;
+// the water's shaders and the wave mesh go by the same zones.)
 const float REEF_BEGINS = 12.0;
 const float GARDENS_BEGIN = 45.0;
 const float CREST_BEGINS = 118.0;
@@ -39,8 +39,8 @@ const float REEF_NARROWEST = 0.55;
 
 // The reef's headlands and bays: how much wider the reef is in a direction than on either side of it (above 0, a
 // headland that bulges towards the sea) or narrower (below 0, a bay), as a share of its width. The most is
-// REEF_HEADLAND either way. (island.glsl reads it too: a crest that bulges is another thing than one that curves
-// away.)
+// REEF_HEADLAND either way. (reef-zones.glsl reads it too: a crest that bulges is another thing than one that
+// curves away.)
 const float REEF_HEADLAND = 0.15;
 float reefHeadlands(float direction) {
   return 0.09 * sin(4.0 * direction + 2.3) + 0.06 * sin(7.0 * direction + 4.1);
@@ -78,7 +78,6 @@ float islandR(float direction) {
 // A bias above 0 makes the land give way a little earlier: shoreH uses it to round off the horn tips.
 float passGapAt(float direction, float bias) {
   float northness = 0.5 - 0.5 * sin(direction);
-  // A smoothstep, written out: when this was written the converter knew neither smoothstep nor clamp.
   float t = min(max((northness + bias - PASS_EDGE) / PASS_EDGE_WIDTH, 0.0), 1.0);
   return t * t * (3.0 - 2.0 * t);
 }

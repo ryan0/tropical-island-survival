@@ -44,7 +44,7 @@ this. A number here is a good guide, not a fact.
 6. The sights that are placed once.
 
 The shape and depth work. Ryan agreed items 1 to 6 on 16 November 2026 and they are built
-(`src/world/island-shape/island.glsl`); 7 and 8 do not change where the swell breaks, and follow.
+(`src/world/island-shape/reef-height.glsl`); 7 and 8 do not change where the swell breaks, and follow.
 
 1. Two values shared round the rim: how exposed a stretch is to the swell, and whether the reef there bulges
    towards the sea or curves away from it. The rest reads them, so that the reef differs along the shore by
