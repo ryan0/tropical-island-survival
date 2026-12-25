@@ -12,6 +12,7 @@ import type { InstanceCells, InstanceKind } from './instance-cells';
 import { sendFirst, showFirst } from './instances';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
+import { letShapeGoOnceSent } from '../core/let-go-once-sent';
 import { lengthOfSides } from '../core/maths';
 
 // A shape too fine to be drawn for every one of a kind (a tussock's every blade) is drawn for
@@ -379,6 +380,7 @@ export function createNearInstances(scene: Scene, instanceCells: InstanceCells):
       else others.push(instance);
     }
     const corners = withCornersShared(shape);
+    letShapeGoOnceSent(corners);
     // (its own list of attributes: what each of its instances has is this pool's alone)
     const drawn = new BufferGeometry();
     drawn.attributes = { ...corners.attributes };

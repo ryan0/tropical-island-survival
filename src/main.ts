@@ -992,6 +992,9 @@ const seaDrawnWhen = createSeaDrawnWhen({
     isletZones.behindOceanBeach(x, z) > 0 && isletZones.behindLagoonBeach(x, z) > 0,
 });
 sortScene();
+instanceCells.sortThoseMadeLater((square) => {
+  underWaterPicture.sortSquare(square);
+});
 shaders.startThoseOfNewThings();
 letPicturesGoOnceSent(scene, uniforms);
 const { whereHeWas } = reopenWhenContextIsLost(canvas, () => ({

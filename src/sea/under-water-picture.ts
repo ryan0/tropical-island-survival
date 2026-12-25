@@ -8,6 +8,7 @@ import {
   Vector2,
   WebGLMultisampleRenderTarget,
   WebGLRenderTarget,
+  type InstancedMesh,
   type Object3D,
   type PerspectiveCamera,
   type Scene,
@@ -19,7 +20,13 @@ import type { BehindLand } from './behind-land';
 import { createSeaBacking } from './sea-backing';
 import { seaConfig } from './sea-config';
 import { projectionAcross } from './sea-in-view';
-import { CLEAR_OF_SEA, NOT_IN_PICTURE, ONLY_IN_PICTURE, sortBySea } from './sea-layers';
+import {
+  CLEAR_OF_SEA,
+  NOT_IN_PICTURE,
+  ONLY_IN_PICTURE,
+  sortBySea,
+  sortSquareBySea,
+} from './sea-layers';
 import type { SeaReach } from './sea-reach';
 import { WATER_HIDES_BEYOND, type IntoSeaPicture } from './water-as-fog';
 import type { WaterMaterials } from './water-materials';
@@ -82,6 +89,8 @@ export interface UnderWaterPicture {
    * everything is in the scene.
    */
   sortScene(comeAndGo: ReadonlyMap<Object3D, Float32Array>): void;
+  /** Sorts one square of instances made since then, of a shape and a material that were there. */
+  sortSquare(square: InstancedMesh): void;
   /**
    * Draws the picture for the frame about to be drawn, while the eye is above a sea that is there. (The
    * renderer is left drawing into it.)
@@ -278,6 +287,9 @@ export function createUnderWaterPicture(
 
     sortScene(comeAndGo) {
       sortBySea({ scene, seaLevel: uniforms.uSeaLevel.value, seaReach, comeAndGo });
+    },
+    sortSquare(square) {
+      sortSquareBySea(square, { seaLevel: uniforms.uSeaLevel.value, seaReach });
     },
 
     update(frame) {

@@ -6,7 +6,7 @@ import {
   type Mesh,
   type Scene,
 } from 'three';
-import { areCopiesKept } from './test-hooks';
+import { holdsEverything } from './test-hooks';
 
 // three.js keeps the program's copy of every picture and every corner it has sent to the graphics
 // card, to send them again should the browser take the graphics context away. This page opens
@@ -28,7 +28,7 @@ function letPictureGoOnceSent(picture: Texture): void {
 
 /** For every picture the scene is drawn with: those all shaders share, and each material's own. */
 export function letPicturesGoOnceSent(scene: Scene, shared: Record<string, IUniform>): void {
-  if (areCopiesKept()) return;
+  if (holdsEverything()) return;
 
   const holders = new Set<object>();
   scene.traverse((thing) => {
@@ -46,7 +46,7 @@ export function letPicturesGoOnceSent(scene: Scene, shared: Record<string, IUnif
 
 /** For a shape whose corners the program does not read once it is drawn. */
 export function letShapeGoOnceSent(shape: BufferGeometry): void {
-  if (areCopiesKept()) return;
+  if (holdsEverything()) return;
 
   // (three.js measures a shape from its corners when it first asks whether it is in view)
   if (shape.boundingSphere === null) shape.computeBoundingSphere();

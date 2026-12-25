@@ -11,7 +11,6 @@ import {
 import { asGoes, DISSOLVES_OVER, GOES_ATTRIBUTE, materialWhilePartGone } from './dissolving';
 import { sendFirst, showFirst } from './instances';
 import { drawnInTurn } from './nearest-first';
-import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
 
 // A kind of thing that stands far apart (trees, shrubs, palms' trunks and crowns, rocks: a few hundred on
@@ -140,11 +139,10 @@ export function gatherInstances(
   const colours = whole.instanceColor === null ? null : ofThePlants(whole.instanceColor.array, 3);
 
   function show(shape: BufferGeometry, itsMaterial: Material, comesAndGoes: boolean): Shown {
-    const corners = withCornersShared(shape);
     const own = new BufferGeometry();
-    own.attributes = { ...corners.attributes };
-    own.index = corners.index;
-    own.groups = corners.groups;
+    own.attributes = { ...shape.attributes };
+    own.index = shape.index;
+    own.groups = shape.groups;
     let goes: InstancedBufferAttribute | null = null;
     if (comesAndGoes) {
       goes = new InstancedBufferAttribute(new Float32Array(instances.length), 1);

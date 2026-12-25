@@ -56,25 +56,25 @@ function collectProblems(page: Page): string[] {
 }
 
 /**
- * Opens a build of the page. With `keepsCopies` its program keeps the pictures and the shapes it has
- * sent to the graphics card, for a test that reads them (src/core/let-go-once-sent.ts).
+ * Opens a build of the page. With `holdsEverything` its program makes all there is at once and keeps the
+ * pictures and shapes it has sent to the graphics card, for a test that reads them (let-go-once-sent.ts).
  */
 export async function openScenePage(
   context: BrowserContext,
   file: string,
-  keepsCopies = false,
+  holdsEverything = false,
 ): Promise<ScenePage> {
   const page = await context.newPage();
   const problems = collectProblems(page);
 
   await page.addInitScript(installSteppedClock);
   await page.addInitScript(
-    ([cloudPictureWidth, areCopiesKept]) => {
+    ([cloudPictureWidth, holdsEverything]) => {
       window.__isAutomaticQualityOff = true;
       window.__cloudPictureWidth = cloudPictureWidth;
-      window.__areCopiesKept = areCopiesKept;
+      window.__holdsEverything = holdsEverything;
     },
-    [CLOUD_PICTURE_WIDTH, keepsCopies] as const,
+    [CLOUD_PICTURE_WIDTH, holdsEverything] as const,
   );
 
   await page.goto(pathToFileURL(file).href);

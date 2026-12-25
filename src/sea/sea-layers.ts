@@ -95,6 +95,9 @@ function areAllAlwaysUnderSea(
   const corners = thing.geometry.getAttribute('position') as BufferAttribute;
   let box = boundsOfShape.get(corners);
   if (box === undefined) {
+    // (let-go-once-sent.ts)
+    if (corners.array.length === 0)
+      throw new Error('a shape measured after its corners were let go');
     box = new Box3().setFromBufferAttribute(corners);
     boundsOfShape.set(corners, box);
   }
@@ -154,11 +157,55 @@ function isClearOfSea(thing: Object3D, seaLevel: number): boolean {
   );
 }
 
-export interface SortBySeaDependencies {
-  scene: Scene;
+interface SeaToSortBy {
   seaLevel: number;
   /** How far the sea's surface ever goes from its still level, at a place. */
   seaReach: SeaReach;
+}
+
+/**
+ * Puts a thing onto its layer. Says whether it stands clear of the sea.
+ * `mayStandAt`: every place it may come to stand at, for one whose instances come and go.
+ */
+function sortThing(
+  thing: Object3D,
+  material: Material | Material[],
+  { seaLevel, seaReach }: SeaToSortBy,
+  mayStandAt?: Float32Array,
+): boolean {
+  const isSquareOfInstances = thing instanceof InstancedMesh && !thing.matrixAutoUpdate;
+  let isClear = thing.userData.staysOnLand === true;
+  if (!isClear) {
+    if (mayStandAt !== undefined) {
+      const count = mayStandAt.length / NUMBERS_IN_A_MATRIX;
+      isClear = areAllClearOfSea(mayStandAt, count, seaLevel, seaReach);
+    } else if (isSquareOfInstances) {
+      const { instanceMatrix, count, position } = thing;
+      isClear = areAllClearOfSea(instanceMatrix.array, count, seaLevel, seaReach, position);
+    } else isClear = isClearOfSea(thing, seaLevel);
+  }
+
+  if (takesNoFog(material)) {
+    thing.layers.set(NOT_IN_PICTURE);
+  } else if (isClear) {
+    thing.layers.set(CLEAR_OF_SEA);
+  } else if (
+    thing.userData.staysUnderTheSea === true ||
+    (isSquareOfInstances && !thing.castShadow && areAllAlwaysUnderSea(thing, seaLevel, seaReach))
+  ) {
+    thing.layers.set(ONLY_IN_PICTURE);
+    colourInsideEdges(material);
+  }
+  return isClear;
+}
+
+/** Puts one square of instances onto its layer that was made after the scene was sorted, of a shape and a material that were there then. */
+export function sortSquareBySea(square: InstancedMesh, sea: SeaToSortBy): void {
+  sortThing(square, square.material, sea);
+}
+
+export interface SortBySeaDependencies extends SeaToSortBy {
+  scene: Scene;
   /**
    * Each mesh whose instances come and go (the few of a kind near the eye), with every place one of
    * them may come to stand at, as matrices: it is sorted by those. (Unsorted, the hedge's leaves near
@@ -168,41 +215,18 @@ export interface SortBySeaDependencies {
   comeAndGo: ReadonlyMap<Object3D, Float32Array>;
 }
 
-/** Puts everything in the scene onto its layer. A thing added later is drawn into the picture whatever it is. */
-export function sortBySea({ scene, seaLevel, seaReach, comeAndGo }: SortBySeaDependencies): void {
+/** Puts everything in the scene onto its layer. A thing added later is drawn into the picture whatever it is, but for `sortSquareBySea`. */
+export function sortBySea({ scene, comeAndGo, ...sea }: SortBySeaDependencies): void {
   scene.updateMatrixWorld();
   const standClearOfSea = new Set<Material>();
   const mayBeInTheSea = new Set<Material>();
   scene.traverse((thing: Object3D & { material?: Material | Material[] }) => {
     if (thing.material === undefined) return;
 
-    const isSquareOfInstances = thing instanceof InstancedMesh && !thing.matrixAutoUpdate;
-    const mayStandAt = comeAndGo.get(thing);
-    let isClear = thing.userData.staysOnLand === true;
-    if (!isClear) {
-      if (mayStandAt !== undefined) {
-        const count = mayStandAt.length / NUMBERS_IN_A_MATRIX;
-        isClear = areAllClearOfSea(mayStandAt, count, seaLevel, seaReach);
-      } else if (isSquareOfInstances) {
-        const { instanceMatrix, count, position } = thing;
-        isClear = areAllClearOfSea(instanceMatrix.array, count, seaLevel, seaReach, position);
-      } else isClear = isClearOfSea(thing, seaLevel);
-    }
+    const isClear = sortThing(thing, thing.material, sea, comeAndGo.get(thing));
     // (the ground's tiles change their material as they are drawn, and stay as they are)
     const wearers = isClear && thing instanceof InstancedMesh ? standClearOfSea : mayBeInTheSea;
     for (const each of withTwins(thing.material)) wearers.add(each);
-
-    if (takesNoFog(thing.material)) {
-      thing.layers.set(NOT_IN_PICTURE);
-    } else if (isClear) {
-      thing.layers.set(CLEAR_OF_SEA);
-    } else if (
-      thing.userData.staysUnderTheSea === true ||
-      (isSquareOfInstances && !thing.castShadow && areAllAlwaysUnderSea(thing, seaLevel, seaReach))
-    ) {
-      thing.layers.set(ONLY_IN_PICTURE);
-      colourInsideEdges(thing.material);
-    }
   });
   for (const material of mayBeInTheSea) isNeverInTheSea(material, false);
   for (const material of standClearOfSea) {

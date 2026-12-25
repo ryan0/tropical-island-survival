@@ -49,8 +49,8 @@ declare global {
     __cloudCover?: number;
     __isAutomaticQualityOff?: boolean;
     __cloudPictureWidth?: number;
-    /** The program keeps its copy of everything it sends the graphics card (let-go-once-sent.ts). */
-    __areCopiesKept?: boolean;
+    /** The program makes all there is at once, and lets no copy go (instance-cells.ts, let-go-once-sent.ts). */
+    __holdsEverything?: boolean;
   }
 }
 
@@ -104,9 +104,9 @@ export interface TestHooks {
   install(systems: HookedSystems): void;
 }
 
-/** Whether a test or a tool, asking before the page was loaded, means to read the shapes that are drawn. */
-export function areCopiesKept(): boolean {
-  return window.__areCopiesKept === true;
+/** Whether a test or a tool, asking before the page was loaded, means to read all that is ever drawn. */
+export function holdsEverything(): boolean {
+  return window.__holdsEverything === true;
 }
 
 export function createTestHooks(): TestHooks {
