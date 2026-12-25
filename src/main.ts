@@ -636,6 +636,7 @@ const debugPanel = createDebugPanel(
           drawSolidFirst(isOn) {
             drawSolidFirst(renderer, isOn);
           },
+          canvas,
         },
         underWaterPicture,
         seaInView,

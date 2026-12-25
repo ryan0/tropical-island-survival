@@ -205,6 +205,7 @@ export interface LandToLeaveOut {
   skyLamp: DirectionalLight;
   lights: Pick<Lights, 'redrawsShadowsFinely' | 'redrawShadowsFinely'>;
   drawSolidFirst: (isOn: boolean) => void;
+  canvas: HTMLCanvasElement;
 }
 
 /** The heading over `frameCostSwitches`. */
@@ -347,6 +348,16 @@ export function frameCostSwitches(
         isSolidFirst = on;
       },
       isOn: () => isSolidFirst,
+    },
+    {
+      // What it saves that the picture's contrast is the shaders' to give (on-the-screen.glsl): with this on the
+      // browser lays a filter over the canvas again, though one that changes nothing, and puts the whole screen
+      // together by it in every frame. (No count of the page's own shows that: only the frame rate and the heat.)
+      label: "the browser's filter over it all",
+      set(on) {
+        land.canvas.style.filter = on ? 'contrast(1) saturate(1)' : '';
+      },
+      isOn: () => land.canvas.style.filter !== '',
     },
     // (each kind of thing left out of the picture and of the shadows)
     leaveOut('plants'),
