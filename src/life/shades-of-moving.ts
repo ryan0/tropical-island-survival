@@ -1,11 +1,11 @@
 import {
-  BufferGeometry,
   DataTexture,
-  Float32BufferAttribute,
-  InstancedMesh,
   LinearFilter,
   RGBAFormat,
+  type BufferGeometry,
+  type InstancedMesh,
   type IUniform,
+  type Scene,
 } from 'three';
 import { clamp, mix } from '../core/maths';
 import { glslFloat, glslVec2 } from '../shaders/defines';
@@ -17,6 +17,7 @@ import {
   type StandsOver,
 } from '../world/touch-shades/shade-under-model';
 import { touchShadesConfig } from '../world/touch-shades/touch-shades-config';
+import { addCardsOnGround } from './on-the-ground';
 import shadeShader from './shades-of-moving.glsl';
 
 // The shade of an animal on the ground: the dark under it, where it hides the sky, as every still
@@ -93,7 +94,9 @@ function pictureFrom(
 }
 
 /** Lays the shades: as many as the caller sets its count to, each by the matrix of its animal. */
-export function createShadesOfMoving(
+export function addShadesOfMoving(
+  scene: Scene,
+  name: string,
   model: BufferGeometry,
   count: number,
   uniforms: Record<string, IUniform>,
@@ -112,14 +115,6 @@ export function createShadesOfMoving(
   picture.needsUpdate = true;
 
   const { fromX, toX, fromZ, toZ } = extent;
-  const y = touchShadesConfig.aboveGround;
-  const card = new BufferGeometry();
-  card.setAttribute(
-    'position',
-    new Float32BufferAttribute([fromX, y, fromZ, fromX, y, toZ, toX, y, toZ, toX, y, fromZ], 3),
-  );
-  card.setIndex([0, 1, 2, 0, 2, 3]);
-
   const material = createGroundLightMaterial({
     uniforms: {
       uShade: { value: picture },
@@ -145,11 +140,8 @@ ${VARYINGS}`,
   vSeen = 1.0 - smoothstep(SEEN_WITHIN.x, SEEN_WITHIN.y, distance(instanceMatrix[3].xyz, uCameraPosition));`,
     fragmentShader: VARYINGS + shadeShader,
   });
-  const mesh = new InstancedMesh(card, material, count);
-  // three.js would hide them all whenever the one card at the origin is out of view.
-  mesh.frustumCulled = false;
-  mesh.receiveShadow = true;
-  mesh.renderOrder = 1;
+  const { aboveGround } = touchShadesConfig;
+  const mesh = addCardsOnGround(scene, name, extent, aboveGround, material, count);
   mesh.count = 0;
   mesh.visible = false;
   return mesh;
