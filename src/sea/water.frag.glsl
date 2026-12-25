@@ -240,12 +240,13 @@ const float WHITECAPS_LEAVE = 0.62;
 // the wind there (from the first of WHITECAPS_TORN_ON_SLOPES to the second). It begins so many typical heights past breaking,
 // higher down the front; its edge is ragged by the small net of foam and the finest, more so down the front, and there by the
 // streaks along the wind; and it comes to its full white over so many more. (White over front and top alike, a crest near the
-// eye was a hill under snow; torn over its top as well, small crests lost the bright line that photographs have.)
+// eye was a hill under snow; torn over its top as well, small crests lost the bright line that photographs have; and torn by the streaks above all, the front was three white tongues
+// with bare water between them, where a real one is one bank with a ragged foot.)
 const vec2 WHITECAPS_TORN_ON_SLOPES = vec2(0.03, 0.23);
-const vec2 WHITECAPS_BEGIN = vec2(0.45, 2.85);
+const vec2 WHITECAPS_BEGIN = vec2(0.45, 2.1);
 const vec2 WHITECAPS_RAGGED = vec2(2.2, 1.6);
 const float WHITECAPS_RAGGED_DOWN_FRONT = 2.2;
-const float WHITECAPS_STREAKED_DOWN_FRONT = 5.0;
+const float WHITECAPS_STREAKED_DOWN_FRONT = 2.0;
 const vec2 WHITECAPS_COME_OVER = vec2(0.9, 1.7);
 // Its lumps are the billows of white water, a picture laid so many times to a metre, which go down the wind with the crest at so
 // many metres a second. They tear its edge by so many typical heights, tilt it by so much, and are so dark in their creases,
@@ -256,16 +257,31 @@ const float WHITECAP_BILLOWS_TEAR = 4.0;
 const float WHITECAP_BILLOWS_TILT = 4.5;
 const float WHITECAP_CREASES = 0.80;
 const vec2 WHITECAP_CREASED = vec2(0.15, 0.75);
+// Down its front the bank greys from its white top to its foot, where it is this share as light in its creases, over so many
+// typical heights: so it stands, a heap with a side in shade. (A shade cast on the water before it was tried, and was a line of
+// ink drawn round every patch.)
+const float WHITECAP_FOOT_OVER = 4.5;
+const float WHITECAP_FOOT = 0.10;
 // The foam left behind comes on over so many typical heights before the crest breaks and after: far wider than the crest. (In
 // the weather service's photographs of a force 5 to 7 sea it is a wide patch of fine net, with the blue in every mesh.)
 const vec2 WHITECAPS_LEFT_OVER = vec2(1.2, 1.4);
-// That net shows where its pattern is above these, where it is thickest and where it is gone, comes on over so much more,
-// and hides so much of the water.
+// That net shows where its pattern is above these, where it is thickest and where it is gone; begins so much below them and
+// comes to its full white over so much; and hides at most so much of the water. (It thins by degrees: its threads faint
+// before they are gone, and a film of bubbles left in its meshes. Cut from a pattern at one height and in one tone, it was
+// wire netting near the eye and scraps of paper further off, as white as the crest that had left it.)
 const vec2 WHITECAP_NET_CUT = vec2(0.56, 1.05);
-const float WHITECAP_NET_SOFT = 0.30;
+const float WHITECAP_NET_BEGINS = 0.12;
+const float WHITECAP_NET_COMES_OVER = 0.62;
+const float WHITECAP_NET_HIDES = 0.92;
+const float WHITECAP_FILM = 0.10;
+// Where a dot of the screen is so many metres across the threads begin to be too fine for it, and are gone; from there it is
+// a veil, by its broadest patterns alone: cut at these heights of them, and hiding at most so much.
+const vec2 WHITECAP_THREADS_LOST = vec2(0.05, 0.20);
+const vec2 WHITECAP_VEIL_CUT = vec2(0.42, 0.95);
+const float WHITECAP_VEIL_COMES_OVER = 0.42;
+const float WHITECAP_VEIL_HIDES = 0.42;
 // (Where there is less of it than this none of its net shows, and none is worked out.)
 const float LEAST_WIND_FOAM = 0.08;
-const float WHITECAP_NET_HIDES = 0.66;
 // How far the lumps of its froth tilt it.
 const float WHITECAP_LUMPS = 0.9;
 // (the picture of ripples holds three typical heights to either side: ripples-picture.ts)
@@ -476,8 +492,9 @@ const vec3 RIPPLES_A_METRE = vec3(0.0245, 0.079, 0.251);
 // The shortest in the picture, at its smallest reading, is so long (m), and there are so many doublings from it to the
 // longest. And so much of the sea's roughness is in ripples that are shorter still, and never drawn.
 const float RIPPLES_FINEST = 0.055;
-// How steep each of the three is.
-const vec3 RIPPLES_STEEP = vec3(0.45, 0.85, 2.3);
+// How steep each of the three is. (The broadest are the waves of half a metre to a few metres that carry the ripples. At half
+// this, a swell had fine ripples on it and nothing between: a texture laid on a smooth hill.)
+const vec3 RIPPLES_STEEP = vec3(0.95, 1.05, 2.1);
 // A fourth reading, for the longest waves of the wind and for its gusts.
 const float LONG_RIPPLES_A_METRE = 0.004;
 const vec2 LONG_RIPPLES_WAY = vec2(WIND_DIR.x * 0.982 + WIND_DIR.y * 0.187, -WIND_DIR.x * 0.187 + WIND_DIR.y * 0.982);
@@ -614,6 +631,12 @@ const float NEVER_QUITE_STILL = 0.25;
 // heights), and never less nor more than these shares of what they are on level water.
 const vec3 RIPPLES_RIDE = vec3(0.30, 0.22, 0.30);
 const vec2 RIPPLES_RIDE_WITHIN = vec2(0.35, 1.8);
+// Ripples come in groups, a few strides across: where a soft blotch is between the first two of these the middling ones go from
+// this share of their usual height to that, and the small ones the other way, so that no patch is bare. (All as high as each
+// other, the middling ripples lay over the sea like combed hair.)
+const vec2 GROUPS_FROM = vec2(0.32, 0.68);
+const vec2 MIDDLING_IN_GROUPS = vec2(0.25, 1.75);
+const vec2 SMALL_BETWEEN_GROUPS = vec2(1.45, 0.60);
 // Between gusts the wind lets the water go smooth: where its pattern is above these, and by so much of the small ripples.
 const vec2 LULLS_FROM = vec2(0.44, 0.56);
 const float SMOOTH_IN_LULLS = 0.85;
@@ -631,6 +654,9 @@ const float SMALL_RIPPLES_STEEPEST = 1.0;
 // to straight up, before the square root that spreads the sky's colours): in a calm, and how much more from a
 // light air on.
 const vec2 MIRRORS_FROM_HIGHER = vec2(0.1, 0.3);
+// Under a low sun it is so much less: the sea is the colour of the sky a little way up, darkened, warm towards the sun and
+// cooler away from it. (Mirroring the blue from high up, the far sea was a violet band under an orange sky.)
+const float LOW_SUN_MIRRORS_LOWER = 0.8;
 
 // The big wave that comes in is mirrored in the water before it: its face dark, its white water in pale streaks. The
 // mirrored ray meets its front, which stands so many of its heights ahead of its crest, clear and white, and so many
@@ -2084,9 +2110,12 @@ void main() {
     * (1.0 + LONG_RIPPLES_SHOW * smoothstep(LONG_RIPPLES_SHOW_FROM.x, LONG_RIPPLES_SHOW_FROM.y, cameraDistance));
   float freshWind = max(windOverUsual - 1.0, 0.0);
   vec2 largeRipples = (largeSlope * RIPPLES_STEEP.x * (1.0 + LARGE_RIPPLES_BY_FRESH_WIND * freshWind) + longSlope * longRipplesSteep * openToWind) * rippleExposure;
-  vec2 mediumRipples = mediumSlope * RIPPLES_STEEP.y * mix(MIDDLING_RIPPLES_IN_SHELTER, 1.0, rippleExposure);
+  float inGroup = smoothstep(GROUPS_FROM.x, GROUPS_FROM.y, blotchesMedium);
+  vec2 mediumRipples = mediumSlope * RIPPLES_STEEP.y * mix(MIDDLING_IN_GROUPS.x, MIDDLING_IN_GROUPS.y, inGroup)
+    * mix(MIDDLING_RIPPLES_IN_SHELTER, 1.0, rippleExposure);
   float ridesOn = 1.0 + dot(RIPPLES_RIDE, vec3(vec2(ripplesMedium.z, ripplesLarge.z) / RIPPLES_TYPICAL_HEIGHT, chopStands));
-  vec2 smallRipples = smallSlope * RIPPLES_STEEP.z * (0.70 + 0.30 * rippleExposure) * gust
+  vec2 smallRipples = smallSlope * RIPPLES_STEEP.z * mix(SMALL_BETWEEN_GROUPS.x, SMALL_BETWEEN_GROUPS.y, inGroup)
+    * (0.70 + 0.30 * rippleExposure) * gust
     * clamp(ridesOn, RIPPLES_RIDE_WITHIN.x, RIPPLES_RIDE_WITHIN.y);
   // The wind ruffles the surface (windOverUsual = 1 in the island's usual breeze): none of it in a calm - the water
   // is glass - and more than usual when it blows fresh. The swell below is not the wind's and stays.
@@ -2262,7 +2291,7 @@ void main() {
   // shallows it lies on. Mirroring the sky's pale foot, the streaks were there but could not be seen.)
   float ruffledLooksHigher = MIRRORS_FROM_HIGHER.x + MIRRORS_FROM_HIGHER.y * lightAir
     + (1.0 - slick) * (0.12 + 0.14 * max(windOverUsual - 1.0, 0.0));
-  ruffledLooksHigher *= mix(NEVER_DRAWN, 1.0, ripplesUndrawn);
+  ruffledLooksHigher *= mix(NEVER_DRAWN, 1.0, ripplesUndrawn) * (1.0 - LOW_SUN_MIRRORS_LOWER * lowSun);
   // (The sky's own colours, as the sky dome draws them (sky/sky-gradient.glsl): at golden hour and in the evening
   // the sea takes the sky's warmth, its fire towards the sun and its mauve away from it. And the sun's broad glow
   // in the sky round it, which lies on the water under a low sun as a wide pale path.)
@@ -2738,7 +2767,9 @@ void main() {
     // (All it goes by is read here and nowhere sooner: carried through the mirror and the colouring, the same readings
     // cost every dot of the sea, whitecap or not.)
     // freshWhitecap: the crest that is breaking now, which is white all through.
+    // aboveFoot: 0 at the foot of its front to 1 towards its top.
     float freshWhitecap = 0.0;
+    float aboveFoot = 1.0;
     vec4 whitecapBillows = vec4(0.5, 0.5, 0.5, 1.0);
     vec4 windStreaks = vec4(0.5);
     vec4 lacesSmall = foamSmall;
@@ -2759,6 +2790,7 @@ void main() {
         + WHITECAPS_STREAKED_DOWN_FRONT * downFront * (0.5 - windStreaks.b)
         + WHITECAP_BILLOWS_TEAR * (0.55 - whitecapBillows.a);
       freshWhitecap = smoothstep(raggedAt, raggedAt + mix(WHITECAPS_COME_OVER.x, WHITECAPS_COME_OVER.y, downFront), stands);
+      aboveFoot = mix(1.0, smoothstep(0.0, WHITECAP_FOOT_OVER, stands - raggedAt), downFront);
       float leftBehind = smoothstep(breaksAt - WHITECAPS_LEFT_OVER.x, breaksAt + WHITECAPS_LEFT_OVER.y, behindIt);
       windFoam = max(max(windFoam, freshWhitecap), WHITECAPS_LEAVE * leftBehind * (1.0 - SHELTERED_FOAM_THINNER * sheltered));
     }
@@ -2767,17 +2799,20 @@ void main() {
     float net = threads * (0.60 + 0.80 * windStreaks.b);
     float netCut = mix(WHITECAP_NET_CUT.y, WHITECAP_NET_CUT.x, min(windFoam / WHITECAPS_LEAVE, 1.0));
     colour = mix(colour, UNDER_WHITECAP * (0.45 + 0.55 * uDaylight) * (1.0 - 0.8 * NIGHT), 0.3 * windFoam);
-    float whitecap = WHITECAP_NET_HIDES * smoothstep(netCut, netCut + WHITECAP_NET_SOFT, net);
-    // (in streaks: a veil that covered all of a patch was a pale blob lying on the sea)
-    float windLace = mix(threads, windStreaks.a * 0.65 + windStreaks.b * 0.35, 0.45);
-    float veil = smoothstep(0.1, 0.85, windFoam) * clamp(2.6 * windLace - 0.55, 0.0, 1.0);
-    whitecap = mix(whitecap, WHITECAP_NET_HIDES * veil, smoothstep(12.0, 55.0, cameraDistance)) * (1.0 - 0.3 * inLagoon);
+    float inThreads = clamp((net - netCut + WHITECAP_NET_BEGINS) / WHITECAP_NET_COMES_OVER, 0.0, 1.0);
+    float whitecap = WHITECAP_NET_HIDES * inThreads * inThreads * (0.45 + 0.55 * inThreads)
+      + WHITECAP_FILM * smoothstep(-0.25, 0.1, net - netCut);
+    float broadly = 0.45 * whitecapBillows.a + 0.30 * windStreaks.b + 0.25 * lacesSmall.b;
+    float veilCut = mix(WHITECAP_VEIL_CUT.y, WHITECAP_VEIL_CUT.x, min(windFoam / WHITECAPS_LEAVE, 1.0));
+    float veil = smoothstep(veilCut, veilCut + WHITECAP_VEIL_COMES_OVER, broadly) * smoothstep(0.08, 0.5, windFoam);
+    whitecap = mix(whitecap, WHITECAP_VEIL_HIDES * veil, smoothstep(WHITECAP_THREADS_LOST.x, WHITECAP_THREADS_LOST.y, dotAcross))
+      * (1.0 - 0.3 * inLagoon);
     whitecap = max(max(whitecap, freshWhitecap), whiteCrests) * smoothstep(0.03, 0.12, waterDepth);
     // (It is a heap of froth: lumps that face the sun and lumps that do not.)
     vec2 lumps = lacesSmall.rg + lacesFine.rg - 1.0 + (whitecapBillows.rg - 0.5) * WHITECAP_BILLOWS_TILT;
     float facesSun = dot(normalize(waveNormal + vec3(lumps.x, 0.0, lumps.y) * WHITECAP_LUMPS), uSunDirection);
     vec3 shade = mix(SHADED_FOAM, vec3(1.06), clamp(facesSun * 1.1 + 0.2, 0.0, 1.0));
-    float outOfCreases = smoothstep(WHITECAP_CREASED.x, WHITECAP_CREASED.y, whitecapBillows.a);
+    float outOfCreases = smoothstep(WHITECAP_CREASED.x, WHITECAP_CREASED.y, whitecapBillows.a) * mix(WHITECAP_FOOT, 1.0, aboveFoot);
     shade *= mix(vec3(1.0), mix(SHADED_FOAM * WHITECAP_CREASES, vec3(1.0), outOfCreases), freshWhitecap);
     colour = mix(colour, foamInThisLight(uDaylight, NIGHT) * shade, min(whitecap, 0.94));
   }

@@ -292,7 +292,7 @@ export const seaConfig = {
     size: 512,
     crestsAcross: [5, 90],
     runWithWind: 3,
-    shorterAreLower: 2.5,
+    shorterAreLower: 2.2,
     slopesHeld: 2.8,
     mostAnisotropy: 4,
   },

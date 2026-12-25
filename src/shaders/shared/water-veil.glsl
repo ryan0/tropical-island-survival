@@ -26,8 +26,9 @@ const float DEEP_GATHERS = 0.3;
 const vec3 LIGHT_OFF_THE_FLOOR = vec3(0.30, 0.44, 0.325);
 const vec3 TAKEN_THERE_AND_BACK = vec3(0.74, 0.17, 0.11);
 // What the water's colour is multiplied by when the sun is at the horizon (full daylight leaves it as it is),
-// and the share of it that goes with the night.
-const vec3 LOW_SUN_WATER_TINT = vec3(0.40, 0.42, 0.47);
+// and the share of it that goes with the night. (Dark, and nearly without a colour: in photographs of a sunset the water
+// beside the sun's path has a chroma of 0.01 to 0.02. With its blue kept, it looked dyed, and lit from within.)
+const vec3 LOW_SUN_WATER_TINT = vec3(0.40, 0.28, 0.28);
 const float NIGHT_TAKES_FROM_WATER = 0.82;
 // How many metres of clear water hide two thirds of what is behind them (half as many hide a fifth, twice as
 // many nearly all). It goes by degrees, with no depth at which the water turns solid.
