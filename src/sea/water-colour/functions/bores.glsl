@@ -3,11 +3,10 @@
 // A bore is vMainBore or vOtherBore: how white the wave is here, 0 to 1; how many metres behind its crest this is; how high
 // it stands, in metres; and how many metres along the reef its crest is.
 
-// Its foot lies so many times its height ahead of its crest, but within these (metres); and it is heaped as far behind the
-// crest as between these, or so many times as far, on a low one and on one a metre high; from there the foam lies on the
-// water.
-const float BORE_FOOT = 2.1;
-const vec2 BORE_FOOT_WITHIN = vec2(0.6, 1.9);
+#include "../../bore-size"
+
+// It is heaped as far behind its crest as between these, or so many times as far, on a low one and on one a metre high; from
+// there the foam lies on the water.
 const vec2 BORE_HEAPED_TO = vec2(0.2, 1.8);
 const vec2 BORE_HEAPED_BY = vec2(0.8, 2.0);
 // It is white nowhere further ahead of its crest than the first of these, nor further behind it than the second (m): its foot
@@ -19,25 +18,14 @@ const float SMALL_BORE_THINNER = 0.35;
 // (and what makes a big one thick here and thin there is metres: a small one was a slug, two metres of white on a wave a
 // hand high)
 const float SMALL_BORE_NARROWER = 0.35;
-// (and its white reaches so much less far down its front: from above, a wave of the wind's was a bar two metres wide)
-const float SMALL_BORE_FOOT_NEARER = 0.7;
 // (and it whitens along its crest by degrees, in flecks before it is whole, from a thread: turned white as quickly as a
 // big one, it ended in a block)
 const float SMALL_BORE_WHITE_AT = 0.85;
 const float SMALL_BORE_STARTS_NARROW = 0.08;
-// It is white where the wave model says the wave is so much so, a line this much as wide as it will be, and is at its
-// full width where the wave is as white as the last of these. (White at its full width from the first, a bore ended along
-// its crest as bluntly as a sausage.)
+// It is white where the wave model says the wave is so much so.
 const vec2 BORE_WHITE_FROM = vec2(0.20, 0.42);
-const vec2 BORE_SPREADS = vec2(0.30, 0.95);
-const float BORE_STARTS_NARROW = 0.28;
 // Within so many metres of the beach a bore is a wave on the shore: all of one at the first, none at the second.
 const vec2 ON_THE_SHORE = vec2(16.0, 40.0);
-// There, one lower than the second of these (metres) is torn, showing the water through it: SHORE_WAVE_GAPS.
-const vec2 SHORE_WAVE_TORN = vec2(0.35, 0.80);
-// (Out on the reef only one lower than the second of these: there it is what is left of a big wave, and full of air. Torn
-// as a shore wave of its height is, its front was a pane of glass with holes in it.)
-const vec2 REEF_WAVE_TORN = vec2(0.12, 0.42);
 // It is thick here and thin some metres on: by so much, in stretches so many to the full turn.
 const float BORE_UNEVEN = 1.7;
 const float BORE_UNEVEN_ROUND = 330.0 / FULL_TURN;
