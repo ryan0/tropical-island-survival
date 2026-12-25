@@ -76,6 +76,11 @@ export const grassConfig = {
      * turf's own green, the tufts were "vivid emerald stars" beside the beach's sage.
      */
     greyed: 0.5,
+    /**
+     * And so many times lighter. The turf's colour is a lawn's, seen from far, with its own shade in it; on
+     * white sand a tuft of it was olive-black, where a photograph's (Laysan, from above) is a mid green.
+     */
+    lighter: 1.35,
     // (Its cards alone, a tuft at the feet was "the same dark star" every time, cut off straight
     // along its foot: the nearest have blades of their own, as the taller grasses do.)
     tussock: {
@@ -96,7 +101,7 @@ export const grassConfig = {
       liesOut: 1.2,
       kinked: 0.2,
       // (greyed: of the turf's own green its tufts were "vivid emerald stars")
-      green: [0.98, 0.96, 0.92],
+      green: [0.88, 1, 0.86],
       straw: [1.2, 1.1, 0.84],
     },
   },

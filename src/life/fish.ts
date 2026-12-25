@@ -13,7 +13,8 @@ import {
 import { fishKinds } from './fish-kinds';
 import { createFishModel } from './fish-model';
 import { lifeConfig } from './life-config';
-import { lengthOfSides } from '../core/maths';
+import { partRoundTheEye } from './part-round-the-eye';
+import { clamp, lengthOfSides } from '../core/maths';
 
 export interface FishDependencies {
   scene: Scene;
@@ -26,7 +27,12 @@ export interface FishDependencies {
 
 export interface Fish {
   /** Only the fish within `seenWithin` of the viewer are drawn. */
-  update(time: number, viewer: Point, seenWithin: number, isEyeAboveSea: boolean): void;
+  update(
+    time: number,
+    viewer: Point & { y: number },
+    seenWithin: number,
+    isEyeAboveSea: boolean,
+  ): void;
 }
 
 /** A school's middle travels a loop round a spot; its fish circle the middle. */
@@ -182,6 +188,7 @@ export function createFish(dependencies: FishDependencies): Fish {
   const heading = new Euler();
   const facing = new Quaternion();
   const spot = { x: 0, z: 0 };
+  const place = { x: 0, y: 0, z: 0 };
 
   function findSpot(one: OneFish, time: number): void {
     const { school } = one;
@@ -224,7 +231,22 @@ export function createFish(dependencies: FishDependencies): Fish {
         const wiggle = 0.05 * Math.sin(time * 9 + one.phase);
         heading.set(0, Math.atan2(-(aheadZ - z), aheadX - x) + wiggle, 0);
         facing.setFromEuler(heading);
-        placeInstance(mesh, shown, x, y, z, facing, one.length, one.length, one.length);
+        place.x = x;
+        place.y = y;
+        place.z = z;
+        partRoundTheEye(viewer, place, config.partsRound);
+        place.y = clamp(place.y, lowest, Math.max(lowest, config.belowSurface));
+        placeInstance(
+          mesh,
+          shown,
+          place.x,
+          place.y,
+          place.z,
+          facing,
+          one.length,
+          one.length,
+          one.length,
+        );
         shown++;
       }
       mesh.count = shown;

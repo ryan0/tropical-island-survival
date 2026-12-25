@@ -47,7 +47,7 @@ export interface UnderWater {
 }
 
 // The camera counts as under water from this far below the surface, where the water is at least so deep.
-const JUST_UNDER = 0.02;
+const JUST_UNDER = 0.0;
 const SHALLOWEST = 0.12;
 
 const config = seaConfig.underWater;

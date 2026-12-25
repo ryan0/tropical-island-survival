@@ -26,9 +26,11 @@ uniform vec2 uPictureSize;
 
 // The walk gives up this far out.
 const float FURTHEST_WALKED = 105.0;
-// The walk out: this many steps, each walked in this many parts where cloud may be.
-const int STEPS_OUT = 64;
-const int PARTS_OF_A_STEP = 6;
+// The walk out: this many steps, each walked in this many parts where cloud may be. (Twice as many readings, 64 by 6,
+// drew clouds nobody could tell from these at twice the size, and took this card a tenth of every frame longer; fewer
+// again, 40 by 3, and the edges of the clouds crumble.)
+const int STEPS_OUT = 48;
+const int PARTS_OF_A_STEP = 4;
 // The walk from a bit of cloud towards the sun: this many steps, the first about this long, each the next this
 // many times longer.
 const int STEPS_TO_SUN = 6;

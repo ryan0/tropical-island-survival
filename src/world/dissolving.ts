@@ -21,14 +21,34 @@ export const DISSOLVES_OVER = 3;
 const EVERY_INSTANCE = 1 << 30;
 
 // Where a dot falls in the stipple, from 0 to 1: a pattern with no rows or lumps in it
-// (interleaved gradient noise), worked out from the dot's place on the screen with no table and
-// no picture. It is asked at the very end of a shader, when every picture has been read.
-const FALLS_IN_THE_STIPPLE =
-  'fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) )';
+// (interleaved gradient noise), worked out with no table and no picture. It is asked at the very
+// end of a shader, when every picture has been read, and only of what is part gone.
+// It is laid over the directions from the eye, a dot to a dot in the middle of the view, and so
+// turns with the world as the eye does. (Laid over the screen, whatever was part gone slid under
+// it as the head turned and sparkled all over: the tufts from three to seven metres round the
+// player always are part gone, 24 December 2026.) The shadows' picture has no eye, and keeps the
+// pattern on its own dots.
+const FALLS_IN_THE_STIPPLE = `
+#ifndef FALLS_IN_THE_STIPPLE
+#define FALLS_IN_THE_STIPPLE
+uniform vec3 uDotsOfView;
+float fallsInTheStipple() {
+  #ifdef DEPTH_PACKING
+    vec2 at = gl_FragCoord.xy;
+  #else
+    vec3 way = vec3( ( gl_FragCoord.xy - uDotsOfView.xy ) / uDotsOfView.z, -1.0 ) * mat3( viewMatrix );
+    vec2 at = floor( uDotsOfView.z * vec2( atan( way.x, way.z ), atan( way.y, length( way.xz ) ) ) );
+  #endif
+  return fract( 52.9829189 * fract( dot( at, vec2( 0.06711056, 0.00583715 ) ) ) );
+}
+#endif
+`;
 const STIPPLE = `
-  float goesStipple = ${FALLS_IN_THE_STIPPLE};
-  if ( vGoes.y > 0.5 ) goesStipple = 1.0 - goesStipple;
-  if ( goesStipple < vGoes.x ) discard;
+  if ( vGoes.x > 0.0 ) {
+    float goesStipple = fallsInTheStipple();
+    if ( vGoes.y > 0.5 ) goesStipple = 1.0 - goesStipple;
+    if ( goesStipple < vGoes.x ) discard;
+  }
 `;
 const MAIN_BEGINS = /void\s+main\s*\(\s*\)\s*\{/;
 
@@ -44,8 +64,9 @@ const isDrawnWholeForNow = (material: Material) => drawnWhole.has(material);
  * The debug panel can have the stipple taken out of the shader again, to read what it costs
  * (`drawnWholeForNow`): a shader that may leave a dot out is one the graphics card cannot take
  * its shortcuts with, and since 7 December 2026 that is every shader a square is drawn with.
+ * `dotsOfView` is the shared uniform of the screen's middle and its dots to a radian.
  */
-export function dissolvingByStipple(material: Material | Material[]): void {
+export function dissolvingByStipple(material: Material | Material[], dotsOfView: IUniform): void {
   for (const each of Array.isArray(material) ? material : [material]) {
     if (dissolving.has(each)) continue;
     dissolving.add(each);
@@ -59,12 +80,13 @@ export function dissolvingByStipple(material: Material | Material[]): void {
     each.onBeforeCompile = (shader, renderer) => {
       changeBefore(shader, renderer);
       if (isDrawnWholeForNow(each)) return;
+      shader.uniforms.uDotsOfView = dotsOfView;
       shader.vertexShader =
         `attribute vec2 ${GOES};\nvarying vec2 vGoes;\n` +
         shader.vertexShader.replace(MAIN_BEGINS, (begins) => `${begins}\n vGoes = ${GOES};`);
       const end = shader.fragmentShader.lastIndexOf('}');
       shader.fragmentShader =
-        'varying vec2 vGoes;\n' +
+        `varying vec2 vGoes;\n${FALLS_IN_THE_STIPPLE}` +
         shader.fragmentShader.slice(0, end) +
         STIPPLE +
         shader.fragmentShader.slice(end);
@@ -97,15 +119,21 @@ export const SHOWN_BEYOND_ATTRIBUTE = 'shownBeyond';
  * Has a material draw each instance of a far shape only beyond its own `shownBeyond` metres
  * from the eye, coming in through the stipple over the last of the way there: it takes the dots
  * that the square it stands for leaves as that goes from sight (instance-cells.ts). Nearer, the
- * instance is drawn at no size. `cameraPosition` is the shared uniform of where the eye is.
+ * instance is drawn at no size. `cameraPosition` is the shared uniform of where the eye is, and
+ * `dotsOfView` as in `dissolvingByStipple`.
  */
-export function comingInFromAfar(material: Material, cameraPosition: IUniform): void {
+export function comingInFromAfar(
+  material: Material,
+  cameraPosition: IUniform,
+  dotsOfView: IUniform,
+): void {
   const changeBefore = material.onBeforeCompile.bind(material);
   material.customProgramCacheKey = () => 'a far shape, coming in from afar';
   material.onBeforeCompile = (shader, renderer) => {
     changeBefore(shader, renderer);
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = cameraPosition;
+    shader.uniforms.uDotsOfView = dotsOfView;
     shader.vertexShader =
       `attribute float ${SHOWN_BEYOND_ATTRIBUTE};\nuniform vec3 uCameraPosition;\nvarying vec2 vGoes;\n` +
       shader.vertexShader.replace(
@@ -119,7 +147,7 @@ export function comingInFromAfar(material: Material, cameraPosition: IUniform): 
       );
     const end = shader.fragmentShader.lastIndexOf('}');
     shader.fragmentShader =
-      'varying vec2 vGoes;\n' +
+      `varying vec2 vGoes;\n${FALLS_IN_THE_STIPPLE}` +
       shader.fragmentShader.slice(0, end) +
       STIPPLE +
       shader.fragmentShader.slice(end);
@@ -132,8 +160,9 @@ export interface ChangesPlaces {
   between: readonly [nearerAlone: number, furtherAlone: number];
   /** Both distances are multiplied by this: how far the pool of nearer forms reaches (near-instances.ts). */
   reachShare: IUniform;
-  /** The shared uniform of where the eye is. */
+  /** The shared uniforms of where the eye is, and as in `dissolvingByStipple`. */
   cameraPosition: IUniform;
+  dotsOfView: IUniform;
 }
 
 /**
@@ -148,7 +177,7 @@ export interface ChangesPlaces {
 export function changingPlacesNear(
   material: Material,
   form: 'nearer' | 'further',
-  { between: [nearerAlone, furtherAlone], reachShare, cameraPosition }: ChangesPlaces,
+  { between: [nearerAlone, furtherAlone], reachShare, cameraPosition, dotsOfView }: ChangesPlaces,
 ): void {
   const changeBefore = material.onBeforeCompile.bind(material);
   const nameBefore = material.customProgramCacheKey.bind(material);
@@ -159,6 +188,7 @@ export function changingPlacesNear(
     // (the shared camera uniform, not three.js's own: docs/DEVICE_NOTES.md)
     shader.uniforms.uCameraPosition = cameraPosition;
     shader.uniforms.uNearReach = reachShare;
+    shader.uniforms.uDotsOfView = dotsOfView;
     shader.vertexShader =
       'uniform vec3 uCameraPosition;\nuniform float uNearReach;\nvarying float vNearer;\n' +
       shader.vertexShader.replace(
@@ -174,9 +204,9 @@ export function changingPlacesNear(
       );
     const end = shader.fragmentShader.lastIndexOf('}');
     shader.fragmentShader =
-      'varying float vNearer;\n' +
+      `varying float vNearer;\n${FALLS_IN_THE_STIPPLE}` +
       shader.fragmentShader.slice(0, end) +
-      `  if ( ${FALLS_IN_THE_STIPPLE} ${form === 'nearer' ? '>=' : '<'} vNearer ) discard;\n` +
+      `  if ( vNearer > 0.0 && vNearer < 1.0 && fallsInTheStipple() ${form === 'nearer' ? '>=' : '<'} vNearer ) discard;\n` +
       shader.fragmentShader.slice(end);
   };
 }

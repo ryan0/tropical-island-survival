@@ -23,8 +23,8 @@ export interface Swell {
   towards: readonly [number, number];
   /**
    * How high the waves of its biggest sets are on an ordinary day, trough to crest, in water 6 m
-   * deep (metres). They grow by a quarter before they break. The south side gets all of it, the
-   * sheltered north side about two thirds.
+   * deep (metres). They grow by a quarter before they break. The side of the atoll that faces the
+   * swell gets all of it, the lee about a third (`comesRoundTo` in wave-timing/timing.glsl).
    */
   size: number;
   /** An offset that gives the swell its own sets, and its waves their own peaks along the crest. */
@@ -105,6 +105,43 @@ export const seaConfig = {
   },
 
   /**
+   * The chop: the waves the wind raises here (chop.ts). With only the ripples to rise with it, a wind
+   * made the sea coarser and no rougher: it lay as flat in a gale as in a breeze.
+   */
+  chop: {
+    /**
+     * Its trains, the longest first: each one's `length` (m); how far off the wind's way it goes
+     * (radians); how much of its height it has behind the reef, where the wind has little sea to
+     * raise it on; and how near the eye it must be to be drawn (m), which goes by how far apart the
+     * corners of the sea's mesh are there (water-config.ts).
+     */
+    trains: [
+      { length: 34, offWind: 0.16, sheltered: 0.2, shownWithin: 800 },
+      { length: 24.5, offWind: -0.44, sheltered: 0.3, shownWithin: 600 },
+      { length: 17.7, offWind: 0.58, sheltered: 0.45, shownWithin: 320 },
+      { length: 12.9, offWind: -0.14, sheltered: 0.65, shownWithin: 220 },
+      { length: 9.4, offWind: 0.79, sheltered: 0.8, shownWithin: 130 },
+      { length: 6.9, offWind: -0.72, sheltered: 1, shownWithin: 60 },
+      { length: 5.1, offWind: 0.31, sheltered: 1, shownWithin: 40 },
+      { length: 3.8, offWind: -0.98, sheltered: 1, shownWithin: 28 },
+    ],
+    /** How steeply each train may rise (its height above the still sea, over its length by a full turn). */
+    steepness: { inLightAir: 0.04, inFullWind: 0.12 },
+    /** The length (m) past which a wind has not yet raised any: so much, and more by a power of the wind. */
+    longest: { inACalm: 4, more: 30, byWind: 0.9 },
+    /** In a calm there is none: it has come by this wind. */
+    noneBelowWind: 0.15,
+    /** Seconds in which it follows the wind from none to full. */
+    secondsToChange: 45,
+    /** No crest is straight: they are bent by so many metres, over so many (as angles to the metre). */
+    bentBy: 5,
+    bends: [0.031, 0.023] as const,
+    bendsFrom: [0.4, 2.1] as const,
+    /** A wave's crest is narrow and high and its trough broad and shallow: by this much of its second harmonic. */
+    peaked: 0.25,
+  },
+
+  /**
    * The ground's height as a picture, which the water's shader can read in place of the island's
    * formula (floor-height-picture.ts): the square it covers, centred on the atoll and reaching past
    * the wave mesh on every side, and its dots across, half a metre each.
@@ -159,6 +196,11 @@ export const seaConfig = {
      * (`turned`, radians: the bays, and their unevenness) was searched for, so that of the reef off
      * home the least comes down all at once. (How late says how slowly a break runs along its crest, and so how round
      * a heavy wave's tube is from its open end: at 2.4 s that was a long flat slit. Beyond 3.4 it gained nothing.)
+     *
+     * All that is for a reef that faces the swell. Where a swell runs along a reef or comes round into its lee, its
+     * crests stand square to the edge as it is, and made late in one bay and not in the next they folded back on
+     * themselves in deep water. `whereFacing`: how squarely the reef must face a swell for its bays to count at
+     * all, and for them to count whole (1 is head on, 0 along the reef).
      */
     bays: {
       secondsLate: 3.4,
@@ -166,7 +208,13 @@ export const seaConfig = {
       roundTheAtoll: 15,
       uneven: 1.4,
       turned: [2.62, 4.19],
+      whereFacing: [0.1, 0.6],
     },
+    /**
+     * A crest is a smooth line: when a swell gets to a spot is averaged over so many metres each way for every
+     * second of its period, so many `times` over (which weighs the near far more than the far).
+     */
+    crestsRounded: { metresASecond: 0.55, times: 3 },
     /** Times before and after a crossing are kept up to this many seconds. */
     longestKept: 30,
     /**
@@ -174,7 +222,9 @@ export const seaConfig = {
      * break by itself: the seconds since it broke fall away by so many for each metre along the crest, from no more
      * than `from`. (Fewer, and white water ran on over the deep passage; more, and the wave had a step in it.)
      */
-    whiteSpreads: { secondsAMetre: 0.35, from: 4 },
+    whiteSpreads: { secondsAMetre: 0.35, from: 7 },
+    /** Then the times since the crossings are averaged over so many dots each way, so many times over. */
+    crossingsEvened: { dotsEachWay: 2, times: 2 },
   },
 
   /**
@@ -431,16 +481,16 @@ export const seaConfig = {
      * little to one side of itself, must find there that the beach beside it is out of the
      * sea. With the beach left out, it found the deep, and drew a dark band along the shore.)
      */
-    clearOfTheSea: { offshore: 1.5, withinOuterShore: 0.5 },
+    clearOfTheSea: { offshore: 3.2, withinOuterShore: 0.5 },
     /**
      * And what lies this far under the still sea (m) is drawn into it alone, while the eye is
      * above the sea: the sea's surface is never so low, so on the screen the surface always hides
      * it, and drawing it there too was work thrown away (the ground's colouring most of all,
      * worked out for every dot of the screen the water then covered). The lagoon's water lies
-     * flat; the lowest the swell's troughs go anywhere else is 0.66 m, by the program's wave
-     * model, over a minute and a half of it.
+     * flat. Elsewhere the lowest troughs, by the program's wave model over a minute of the largest
+     * swell in a full wind, are 0.98 m behind the reef's crest and 1.78 m outside it.
      */
-    alwaysUnderSea: { inLagoon: 0.15, elsewhere: 1.0 },
+    alwaysUnderSea: { inLagoon: 0.15, behindReef: 1.05, outsideReef: 2.1 },
     /**
      * Under all of that, this far under the still sea (m), lies a level sheet as wide as this
      * each way from the eye (m), on which the screen shows the picture itself: the sea's sheets
@@ -450,7 +500,7 @@ export const seaConfig = {
      * sea's own sheet does, water-config.ts: past the sea's edge it showed as a dark line along
      * the horizon.)
      */
-    backing: { under: 1.1, reach: 2500 },
+    backing: { under: 2.2, reach: 2500 },
   },
 
   /**
@@ -471,6 +521,7 @@ export const seaConfig = {
    */
   crossing: {
     drawsFrom: [
+      { within: 0.035, from: 0.008 },
       { within: 0.14, from: 0.03 },
       { within: 0.6, from: 0.12 },
     ],

@@ -8,19 +8,15 @@ import {
   times,
   waysAllRound,
   type BranchStop,
-  type MouldedMesh,
 } from '../moulded-mesh';
 import { finishedCoral, type Surface } from './coral-mesh';
 import { lumpyField } from './lumpy-field';
 
-// The corals made of branches: bushy and staghorn Acropora, and cauliflower coral. Each model is
-// about a metre across at size 1. (reference-photos/coral: staghorn-acropora-clump-on-sand,
-// porites-lobata-dome-on-sand-side, pocillopora-cauliflower-coral.)
+// The corals made of branches: bushy and staghorn Acropora. Each model is about a metre across at
+// size 1. (reference-photos/coral: staghorn-acropora-clump-on-sand, porites-lobata-dome-on-sand-side.)
 
 /** An Acropora grows at its tips, which have no colour of their own yet: near white, a little violet. */
 const GROWING_TIP: Triple = [1.5, 1.42, 1.56];
-/** Deep between the branches there is little light and old bare coral. */
-const DEEP_INSIDE = 0.4;
 
 function towards(from: Triple, way: Triple, length: number): Triple {
   const size = lengthOfSides(...way);
@@ -29,14 +25,6 @@ function towards(from: Triple, way: Triple, length: number): Triple {
     from[1] + (way[1] / size) * length,
     from[2] + (way[2] / size) * length,
   ];
-}
-
-/** A dark ball in the heart of a bunch of branches, so that no light shows through it. */
-function addHeart(mesh: MouldedMesh, width: number, height: number, shade = DEEP_INSIDE): void {
-  addBall(mesh, 2, -0.3, (x, y, z) => ({
-    place: [x * width, Math.max(-0.05, y) * height, z * width],
-    paint: times([1, 0.96, 0.9], shade),
-  }));
 }
 
 /**
@@ -48,69 +36,111 @@ export interface CushionDetail {
   /** Every how many of its branches one is laid, and how much thicker it is for those left out. */
   oneIn: number;
   thicker: number;
-  /** Whether a branch has its foot, deep in the cushion, and its rounding over. */
+  /** Whether a branch has its foot, deep in the cushion, and its rounding over; or, on a bush, its bend and its buds. */
   isWhole: boolean;
 }
 export const BUSH_NEAR: CushionDetail = { sides: 5, oneIn: 1, thicker: 1, isWhole: true };
-export const BUSH_FURTHER: CushionDetail = { sides: 3, oneIn: 2, thicker: 1.25, isWhole: false };
-export const CAULIFLOWER_NEAR: CushionDetail = { sides: 7, oneIn: 1, thicker: 1, isWhole: true };
-export const CAULIFLOWER_FURTHER: CushionDetail = {
-  sides: 4,
-  oneIn: 1,
-  thicker: 1.12,
-  isWhole: false,
-};
+export const BUSH_FURTHER: CushionDetail = { sides: 3, oneIn: 3, thicker: 1.6, isWhole: false };
 
 // ---- Bushy coral ----
 
 const BUSH = {
-  fingers: 112,
+  fingers: 135,
   /** How wide and how high its fingers' tips reach, and how much shorter some are. */
-  reach: 0.46,
-  height: 0.4,
-  lengths: [0.84, 1.04] as Range,
-  /** The share of a finger, from the middle of the bush, that is hidden and not laid. */
-  hidden: 0.55,
+  reach: 0.47,
+  height: 0.42,
+  lengths: [0.82, 1.06] as Range,
+  /**
+   * The crusted base they stand on: how wide, how high, and how far it goes down below its foot (a bush on
+   * the side of a head stood on the tips of its outermost fingers).
+   */
+  base: { width: 0.37, height: 0.16, down: 0.1, shade: 0.36 },
   /** Its fingers spring from under their own tips, this share of the way out, and stand up. */
-  springsFrom: 0.8,
-  radius: { foot: 0.031, tip: 0.02 },
+  springsFrom: 0.66,
+  radius: { foot: 0.024, tip: 0.0165 },
+  /** A finger near the eye has some buds on its upper half: so many, so long, so thick. */
+  buds: { most: 1, lengths: [0.026, 0.046] as Range, radius: 0.0125 },
 };
 
 /** Bushy coral (corymbose Acropora): a cushion of short blunt fingers, pale at the tips. */
 export function bushyCoral(
   random: Random,
   surface: Surface,
-  { sides, oneIn, thicker }: CushionDetail,
+  { sides, oneIn, thicker, isWhole }: CushionDetail,
 ): BufferGeometry {
   const mesh = createMouldedMesh();
-  addHeart(mesh, BUSH.reach * 0.84, BUSH.height * 0.62, 0.5);
-  for (const [index, [x, y, z]] of waysAllRound(random, BUSH.fingers * 2, 0.4).entries()) {
-    if (y < -0.12) continue;
+  const { base } = BUSH;
+  addBall(mesh, 3, -0.3, (x, y, z) => ({
+    place: [x * base.width, y < 0 ? -base.down : y * base.height, z * base.width],
+    paint: times([1, 0.95, 0.88], base.shade * (0.75 + 0.5 * Math.max(0, y))),
+  }));
+  const growing = times(GROWING_TIP, 1.12);
+  for (const [index, [x, y, z]] of waysAllRound(random, BUSH.fingers * 2, 0.45).entries()) {
+    if (y < -0.04) continue;
     const length = within(random, BUSH.lengths);
-    const shade = 0.88 + 0.2 * random();
+    const shade = 0.86 + 0.24 * random();
+    const thick = thicker * (0.85 + 0.3 * random());
+    const buds = Array.from({ length: BUSH.buds.most }, () => ({
+      around: random() * FULL_TURN,
+      from: 0.5 + 0.35 * random(),
+      length: within(random, BUSH.buds.lengths),
+      isThere: random() < 0.75,
+    }));
     if (index % oneIn !== 0) continue;
 
     // (they bend up as they grow: a finger at the edge leans out and does not lie flat)
     const tip: Triple = [
       x * BUSH.reach * length,
-      (0.16 + 0.84 * Math.max(0, y)) * BUSH.height * length,
+      (0.26 + 0.74 * Math.max(0, y)) * BUSH.height * length,
       z * BUSH.reach * length,
     ];
-    const foot = times(tip, BUSH.hidden);
-    addBranch(
-      mesh,
-      [
-        {
-          at: [tip[0] * BUSH.springsFrom, foot[1] * 0.5, tip[2] * BUSH.springsFrom],
-          radius: BUSH.radius.foot * thicker,
-          paint: [0.62, 0.59, 0.56],
-        },
-        { at: tip, radius: BUSH.radius.tip * thicker, paint: times([1.06, 1, 0.98], shade) },
-      ],
-      sides,
-      1.1,
-      times(GROWING_TIP, 1.12),
-    );
+    const foot: Triple = [
+      tip[0] * BUSH.springsFrom,
+      tip[1] * 0.25 - 0.02,
+      tip[2] * BUSH.springsFrom,
+    ];
+    const upAlong = (share: number, bent = 0): Triple => [
+      mix(foot[0], tip[0], share + bent),
+      mix(foot[1], tip[1], share),
+      mix(foot[2], tip[2], share + bent),
+    ];
+    const radiusAt = (share: number) => mix(BUSH.radius.foot, BUSH.radius.tip, share) * thick;
+    const own = times([1.04, 0.99, 0.96], shade);
+    const footStop = { at: foot, radius: radiusAt(0), paint: times(own, 0.45) };
+    const stops = isWhole
+      ? [
+          footStop,
+          { at: upAlong(0.6, 0.12), radius: radiusAt(0.6), paint: times(own, 0.9) },
+          { at: tip, radius: radiusAt(1), paint: times(own, 1.22) },
+        ]
+      : [
+          footStop,
+          { at: upAlong(0.9), radius: radiusAt(1), paint: times(own, 1.1) },
+          // (rounded over: cut square, a finger of three sides was a post)
+          { at: tip, radius: 0.68 * radiusAt(1), paint: times(own, 1.2) },
+        ];
+    addBranch(mesh, stops, sides, isWhole ? 0.9 : 0.5, growing);
+    if (!isWhole) continue;
+
+    for (const bud of buds) {
+      if (!bud.isThere) continue;
+      const from = upAlong(bud.from, 0.1);
+      const way: Triple = [Math.cos(bud.around), 1.1, Math.sin(bud.around)];
+      addBranch(
+        mesh,
+        [
+          { at: from, radius: BUSH.buds.radius * thick, paint: own },
+          {
+            at: towards(from, way, bud.length),
+            radius: 0.7 * BUSH.buds.radius * thick,
+            paint: times(own, 1.2),
+          },
+        ],
+        3,
+        0.9,
+        growing,
+      );
+    }
   }
   return finishedCoral(mesh, surface);
 }
@@ -130,90 +160,22 @@ export function simpleBushyCoral(random: Random, surface: Surface, cuts: number)
   return finishedCoral(mesh, surface);
 }
 
-// ---- Cauliflower coral ----
-
-const CAULIFLOWER = {
-  branches: 40,
-  reach: 0.4,
-  height: 0.38,
-  lengths: [0.86, 1.06] as Range,
-  /** How thick a branch is at its foot, at its thick head, and where that rounds over to its end. */
-  radius: { foot: 0.045, head: 0.086, over: 0.076, end: 0.046 },
-  /** A branch's head is a blade, this many times wider than round, the least and the most. */
-  flattened: [1.3, 1.85] as Range,
-  /** Its edge, where it grows, is paler. */
-  edge: [1.62, 1.5, 1.6] as Triple,
-};
-
-/**
- * Cauliflower coral (Pocillopora): stout branches packed close, each ending in a thick warty blade
- * with a pale edge, turned any way (reference-photos/coral/pocillopora-verrucosa-on-rubble-maldives.jpg).
- * Round-headed, it was a heap of potatoes.
- */
-export function cauliflowerCoral(
-  random: Random,
-  surface: Surface,
-  { sides, thicker, isWhole }: CushionDetail,
-): BufferGeometry {
-  const mesh = createMouldedMesh();
-  addHeart(mesh, CAULIFLOWER.reach * 0.6, CAULIFLOWER.height * 0.6);
-  for (const [x, y, z] of waysAllRound(random, CAULIFLOWER.branches, 0.36)) {
-    if (y < -0.05) continue;
-    const length = within(random, CAULIFLOWER.lengths);
-    const end: Triple = [
-      x * CAULIFLOWER.reach * length,
-      (0.14 + 0.86 * Math.max(0, y)) * CAULIFLOWER.height * length,
-      z * CAULIFLOWER.reach * length,
-    ];
-    const thick = (0.85 + 0.35 * random()) * thicker;
-    const shade = 0.92 + 0.16 * random();
-    const { foot, head, over, end: last } = CAULIFLOWER.radius;
-    const flattened = within(random, CAULIFLOWER.flattened);
-    const turned = random() * FULL_TURN;
-    const broadside: Triple = [Math.cos(turned), 0.35 * Math.sin(turned * 3), Math.sin(turned)];
-    const deep = {
-      at: times(end, 0.35),
-      radius: foot * thick,
-      paint: times([1, 0.94, 0.94], 0.4),
-    };
-    const thickest = {
-      at: times(end, 0.74),
-      radius: head * thick,
-      paint: times([1, 0.98, 0.98], 0.8 * shade),
-      flattened: mix(1, flattened, 0.7),
-    };
-    const roundingOver = {
-      at: times(end, 0.92),
-      radius: over * thick,
-      paint: times([1.04, 1.02, 1.04], 1.02 * shade),
-      flattened,
-    };
-    const blunt = {
-      at: end,
-      radius: last * thick,
-      paint: times(CAULIFLOWER.edge, shade),
-      flattened,
-    };
-    const stops = isWhole ? [deep, thickest, roundingOver, blunt] : [deep, roundingOver];
-    addBranch(mesh, stops, sides, isWhole ? 0.3 : 0.7, blunt.paint, broadside);
-  }
-  return finishedCoral(mesh, surface);
-}
-
 // ---- Staghorn coral ----
 
 const STAGHORN = {
-  stems: 14,
-  lengths: [0.52, 0.8] as Range,
+  stems: 20,
+  lengths: [0.5, 0.8] as Range,
   /** How far from upright a stem leans, as its way out for each step up: the middle ones and the outer. */
   leans: [0.1, 1.15] as Range,
-  radius: { foot: 0.031, tip: 0.02 },
+  radius: { foot: 0.025, tip: 0.0155 },
   /** Where along a stem its side branches spring, and how long they are. */
   sideBranches: [0.34, 0.5, 0.64, 0.78, 0.9],
   sideLengths: [0.13, 0.27] as Range,
-  /** The share of side branches that fork again, and how long the nubs are. */
-  forks: 0.62,
-  nubLengths: [0.045, 0.085] as Range,
+  /** The share of side branches that fork again; how far up them, how long and how thick, as a share of the branch, the nubs are. */
+  forks: 0.8,
+  nubsFrom: [0.6, 0.9],
+  nubLengths: [0.035, 0.075] as Range,
+  nubsThick: 0.8,
 };
 
 /** How finely a staghorn is laid: near the eye, and from further off, where its nubs are left out and its branches a little thicker for it. */
@@ -222,21 +184,22 @@ export interface StaghornDetail {
   hasNubs: boolean;
   isBent: boolean;
   thicker: number;
-  everySideBranch: boolean;
+  /** Or every third stem is left out, and every other side branch. */
+  isEveryBranchLaid: boolean;
 }
 export const STAGHORN_NEAR: StaghornDetail = {
-  sides: 4,
+  sides: 5,
   hasNubs: true,
   isBent: true,
   thicker: 1,
-  everySideBranch: true,
+  isEveryBranchLaid: true,
 };
 export const STAGHORN_FURTHER: StaghornDetail = {
   sides: 3,
   hasNubs: false,
   isBent: false,
-  thicker: 1.3,
-  everySideBranch: false,
+  thicker: 1.45,
+  isEveryBranchLaid: false,
 };
 
 /**
@@ -249,9 +212,10 @@ export function staghornCoral(
   detail: StaghornDetail,
 ): BufferGeometry {
   const mesh = createMouldedMesh();
-  const { sides, hasNubs, isBent, thicker, everySideBranch } = detail;
+  const { sides, hasNubs, isBent, thicker, isEveryBranchLaid } = detail;
   const { foot, tip } = STAGHORN.radius;
   for (let stem = 0; stem < STAGHORN.stems; stem++) {
+    const isLaid = isEveryBranchLaid || stem % 3 !== 1;
     const angle = stem * FULL_TURN * 0.382 + random() * 0.7;
     const outwards = Math.sqrt((stem + 0.5) / STAGHORN.stems);
     const lean = mix(STAGHORN.leans[0], STAGHORN.leans[1], outwards);
@@ -297,11 +261,12 @@ export function staghornCoral(
       const around = random() * FULL_TURN;
       const sideLength = within(random, STAGHORN.sideLengths) * (1.15 - 0.5 * share);
       const isForked = random() < STAGHORN.forks;
-      const nubs = [0, 1].map(() => ({
+      const nubs = STAGHORN.nubsFrom.map((from) => ({
+        from,
         around: random() * FULL_TURN,
         length: within(random, STAGHORN.nubLengths),
       }));
-      if (!everySideBranch && which % 2 === 1) return;
+      if (!isLaid || (!isEveryBranchLaid && which % 2 === 1)) return;
 
       const from = at(share);
       const way: Triple = [
@@ -323,9 +288,9 @@ export function staghornCoral(
       if (!hasNubs || !isForked) return;
       for (const nub of nubs) {
         const nubFoot: Triple = [
-          mix(from[0], sideTip[0], 0.66),
-          mix(from[1], sideTip[1], 0.66),
-          mix(from[2], sideTip[2], 0.66),
+          mix(from[0], sideTip[0], nub.from),
+          mix(from[1], sideTip[1], nub.from),
+          mix(from[2], sideTip[2], nub.from),
         ];
         const nubWay: Triple = [
           Math.cos(nub.around) + way[0] * 0.5,
@@ -335,14 +300,18 @@ export function staghornCoral(
         addBranch(
           mesh,
           [
-            { at: nubFoot, radius: radius * 0.8, paint: times([1, 0.98, 0.97], 0.92) },
+            {
+              at: nubFoot,
+              radius: radius * STAGHORN.nubsThick,
+              paint: times([1, 0.98, 0.97], 0.92),
+            },
             {
               at: towards(nubFoot, nubWay, nub.length),
-              radius: radius * 0.6,
+              radius: radius * 0.75 * STAGHORN.nubsThick,
               paint: GROWING_TIP,
             },
           ],
-          sides,
+          3,
           0.8,
         );
       }

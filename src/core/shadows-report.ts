@@ -12,15 +12,16 @@ const ROWS_APART = 32;
 // to the far side (the picture is cleared to the far side itself).
 const NEARER_THAN_FAR = 0.999;
 
-/** three.js packs a depth of 0 to 1 into a dot's four colours; this is it unpacked. */
-function depthOf(dots: Uint8Array, at: number): number {
-  return (
-    (dots[at] / 255 / 16777216 +
-      dots[at + 1] / 255 / 65536 +
-      dots[at + 2] / 255 / 256 +
-      dots[at + 3] / 255) *
-    (255 / 256)
-  );
+/**
+ * How a depth of 0 to 1 is packed into a dot's four colours: into two of them, with that of the other
+ * drawing in the other two, as the island has it (shadow-reading.ts), or into all four, as three.js does.
+ */
+type DepthPacked = 'in two' | 'in four';
+
+function depthOf(dots: Uint8Array, at: number, packed: DepthPacked): number {
+  if (packed === 'in two') return (dots[at] * 256 + dots[at + 1]) / 65535;
+  // (the two finest steps are finer than anything asked of it here)
+  return (dots[at + 2] / 256 + dots[at + 3]) / 256;
 }
 
 export interface ShadowsPicture {
@@ -37,6 +38,7 @@ export interface ShadowsPicture {
 export function readShadowsPicture(
   renderer: WebGLRenderer,
   lamp: DirectionalLight,
+  packed: DepthPacked = 'in two',
 ): ShadowsPicture | null {
   // (three.js's types say the lamp always has one; it has none until the first is drawn)
   const picture = lamp.shadow.map as WebGLRenderTarget | null;
@@ -51,7 +53,7 @@ export function readShadowsPicture(
   for (let y = ROWS_APART / 2; y < height; y += ROWS_APART) {
     renderer.readRenderTargetPixels(picture, 0, y, width, 1, row);
     for (let at = 0; at < row.length; at += 4) {
-      const depth = depthOf(row, at);
+      const depth = depthOf(row, at, packed);
       dots++;
       if (depth < NEARER_THAN_FAR) holdACaster++;
       if (row[at] + row[at + 1] + row[at + 2] + row[at + 3] === 0) blank++;

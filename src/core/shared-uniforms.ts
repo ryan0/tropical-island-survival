@@ -82,12 +82,17 @@ export type SharedUniforms = Record<string, IUniform> &
     uBreakerShown: { value: number };
     /** How big the groundswell (x) and the windswell (y) are now, as shares of their usual size (sea/sea-state.ts). */
     uSwellStrengths: { value: Vector2 };
+    /** How high each train of the wind's chop stands (sea/chop.ts): the four long ones, and the four short. */
+    uChopLong: { value: Vector4 };
+    uChopShort: { value: Vector4 };
     /** The foam lying on the sea, and the direction of the stretch of shore the picture holds (sea/foam-picture.ts). */
     uFoam: { value: Texture | null };
     uFoamCentre: { value: number };
     /** The directions that mesh can follow a crest in: the middle of their arc, and half its width. */
     /** The camera's position, for materials three.js does not give it to. */
     uCameraPosition: { value: Vector3 };
+    /** The middle of the screen in its own dots, and how many of them a radian is there (world/dissolving.ts). */
+    uDotsOfView: { value: Vector3 };
     /**
      * The scene under the sea as a picture, for the sea's surface to read bent
      * (sea/under-water-picture.ts): the picture; 1 while it is drawn; one dot of the screen as a
@@ -180,9 +185,12 @@ export function createSharedUniforms(
     uSurfPuffs: { value: null },
     uBreakerShown: { value: 1 },
     uSwellStrengths: { value: new Vector2(1, 1) },
+    uChopLong: { value: new Vector4() },
+    uChopShort: { value: new Vector4() },
     uFoam: { value: null },
     uFoamCentre: { value: 0 },
     uCameraPosition: { value: new Vector3() },
+    uDotsOfView: { value: new Vector3(1, 1, 1) },
     uUnderWaterPicture: { value: null },
     uPictureDrawn: { value: 0 },
     uDotOfPicture: { value: new Vector2(1, 1) },

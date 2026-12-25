@@ -5,9 +5,12 @@ import {
   addBerry,
   createRosette,
   plainSpotOf,
+  withItsMidribAndMargin,
   type Gathered,
+  type LeafsLines,
   type RosetteLeaf,
 } from './leaf-rosettes';
+import { withItsBroadTonesEvened } from './photographs';
 
 // Tree heliotrope's leaf and its rosette (leaf-rosettes.ts builds them), with its buds: at every
 // twig's end a whorl of soft, pale, spoon-shaped leaves a hand long, silky with fine down, and in
@@ -37,14 +40,33 @@ const HELIOTROPE_LEAF: RosetteLeaf = {
   rises: [1.3, 0.5],
   lengths: [0.45, 1],
   bendsBack: [0.05, 0.55],
+  curlsUnder: 0.5,
   shades: [1.12, 0.94],
   laidOpen: { rises: [0.5, 0.1], bendsBack: 0.25, narrower: 0.74, shades: [1.3, 0.72] },
   fold: 0.22,
+  claspsItsShoot: { down: 0.035, out: [0.006, 0.012] },
   facesAcross: { atMidrib: -0.08, atEdge: 0.3 },
   differs: { sways: 0.08, rolls: 0.35, waves: 0.12 },
   // (few: a twentieth of the crown's dots were bright yellow, and the photographs have next to none)
   yellowed: { share: 0.015, tint: [1.18, 1.02, 0.68] },
 };
+
+// (the down stands out silver along its edge, and its midrib is broad and pale)
+const LINES: LeafsLines = {
+  midrib: { wideAtStalk: 11, wideAtTip: 3, colour: 'rgba(196, 208, 150, 0.42)' },
+  margin: { wide: 6, colour: 'rgba(222, 230, 196, 0.42)' },
+};
+/** The part of its picture that is all leaf (dots), and how far the broad tones in it are evened out. */
+const ALL_LEAF = { from: [30, 112], to: [330, 230], evened: 0.85 } as const;
+
+/**
+ * The leaf's picture as it is drawn, its broad tones evened: two fifths of one leaf laid along the
+ * whole of ours, the yellow between its veins was patches as broad as a finger, and near the eye
+ * the crown was tie-dyed.
+ */
+export function asAHeliotropesLeaf(picture: HTMLCanvasElement): HTMLCanvasElement {
+  return withItsMidribAndMargin(withItsBroadTonesEvened(picture, ALL_LEAF), HELIOTROPE_LEAF, LINES);
+}
 
 const PLAIN = plainSpotOf(HELIOTROPE_LEAF.picture);
 /** Two shapes of rosette in four hold a ball of buds in the middle. */

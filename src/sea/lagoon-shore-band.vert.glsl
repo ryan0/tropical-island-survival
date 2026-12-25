@@ -14,7 +14,7 @@ uniform float uWind;    // the wind's strength, 0 (none) to 1 (high)
 
 centroid varying vec3 vWaterPosition;      // this point's position in the world
 centroid varying vec3 vWaterNormal;      // the surface's normal
-centroid varying vec3 vWaveState;   // what water.vert.glsl hands on from the wave model; here always open, still water
+centroid varying vec4 vWaveState;   // what water.vert.glsl hands on from the wave model; here always open, still water
 centroid varying float vWaterBehind;   // metres of water behind the surface, level with it: here always more than matters
 
 #include "../shaders/shared/turns"
@@ -73,7 +73,7 @@ void main() {
   float isNormalWithinLimit = (abs(rawNormal.x) + abs(rawNormal.z) < 20.0) ? isWithinLimit : 0.0;
   wp.y = uSeaLevel + limited * isWithinLimit;
   vWaterNormal = normalize(vec3(rawNormal.x * isNormalWithinLimit, 1.0, rawNormal.z * isNormalWithinLimit));
-  vWaveState = vec3(0.0, 200.0, 0.0);
+  vWaveState = vec4(0.0, 200.0, 0.0, 0.0);
   vWaterBehind = 100.0;
   vWaterPosition = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;

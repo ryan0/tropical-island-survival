@@ -8,10 +8,14 @@ import {
   MeshLambertMaterial,
   type Scene,
 } from 'three';
+import { mix, smoothstep } from '../core/maths';
 import { within, type Random } from '../core/random';
+import { staysOnLand } from '../sea/under-water-picture';
+import { createKeptGroundHeight } from '../world/kept-ground-height';
 import type { GroundHeight, Point } from '../world/landmarks';
 import { ANY_DIRECTION, mustFindPlace, squareAround } from '../world/placing';
 import { lightLeavesFromBothSides } from '../world/plants/leaf-light';
+import type { StandingRoom } from '../world/standing-room';
 import { paintButterflies, whereAButterflyIs } from './butterfly-picture';
 import { lifeConfig } from './life-config';
 
@@ -22,6 +26,8 @@ export interface ButterfliesDependencies {
   scene: Scene;
   random: Random;
   groundHeight: GroundHeight;
+  /** What stands where: they fly over the scrub and not through it. */
+  standingRoom: StandingRoom;
   /** The middle of the home islet. */
   home: Point;
 }
@@ -42,6 +48,8 @@ interface Butterfly {
   wingPace: number;
   /** How far one wing reaches (m). */
   wing: number;
+  /** It goes down into the scrub for the night as the daylight falls to this. */
+  downAtDaylight: number;
 }
 
 const config = lifeConfig.butterflies;
@@ -76,7 +84,12 @@ function createWings(kinds: readonly number[]): BufferGeometry {
 }
 
 export function createButterflies(dependencies: ButterfliesDependencies): Butterflies {
-  const { scene, random, groundHeight, home } = dependencies;
+  const { scene, random, groundHeight, standingRoom, home } = dependencies;
+  const { roundScrub, scrubBeginsBelow } = config;
+  /** The height of the ground, or of the top of the scrub on it. (Kept, as the ground's is: they ask for it each frame.) */
+  const scrubHeight = createKeptGroundHeight(
+    (x, z) => groundHeight(x, z) + standingRoom.leavesOver(x, z, roundScrub, scrubBeginsBelow),
+  );
   const kinds = Array.from(
     { length: config.count },
     (_, i) => config.kinds[i % config.kinds.length],
@@ -97,6 +110,7 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
   mesh.receiveShadow = true;
   // (its corners move: three.js would hide it by where they were first)
   mesh.frustumCulled = false;
+  staysOnLand(mesh);
   scene.add(mesh);
   const positions = shape.getAttribute('position') as BufferAttribute;
   const normals = shape.getAttribute('normal') as BufferAttribute;
@@ -119,6 +133,7 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
       climb: within(random, config.climb),
       wingPace: within(random, config.wingPace),
       wing: config.wing[kinds[i]],
+      downAtDaylight: mix(...config.downAtDaylight, i / (config.count - 1)),
     });
   }
 
@@ -136,11 +151,14 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
 
   return {
     update(time, daylight) {
-      mesh.visible = daylight >= config.outAboveDaylight;
+      mesh.visible = daylight > config.downAtDaylight[0];
       if (!mesh.visible) return;
       for (let i = 0; i < butterflies.length; i++) {
         const butterfly = butterflies[i];
-        const { phase, wing } = butterfly;
+        const { phase, downAtDaylight } = butterfly;
+        // (as it goes down it folds away among the leaves, and none is there and then not)
+        const flies = smoothstep(0, config.goesDownOver, daylight - downAtDaylight);
+        const wing = butterfly.wing * Math.min(1, 2 * flies);
         findSpot(butterfly, time);
         const { x, z } = spot;
         findSpot(butterfly, time + SECONDS_AHEAD);
@@ -148,10 +166,11 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
         const goes = Math.sqrt(aheadX * aheadX + aheadZ * aheadZ) || 1;
         const [headX, headZ] = [aheadX / goes, aheadZ / goes];
         const y =
-          groundHeight(x, z) +
-          config.lowestFlight +
-          butterfly.climb * (0.5 + 0.5 * Math.sin(0.4 * time + phase)) +
-          0.15 * Math.sin(5 * time + phase);
+          scrubHeight(x, z) +
+          flies *
+            (config.lowestFlight +
+              butterfly.climb * (0.5 + 0.5 * Math.sin(0.4 * time + phase)) +
+              0.15 * Math.sin(5 * time + phase));
         // It beats its wings in bursts, and between them glides with them half raised.
         const beats = 0.55 + 0.45 * Math.sin(1.3 * time + 2 * phase);
         const raised = 0.4 + 0.95 * beats * Math.sin(time * butterfly.wingPace + phase);

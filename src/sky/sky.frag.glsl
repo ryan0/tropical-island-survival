@@ -60,7 +60,7 @@ const vec3 MOON_COLOUR = vec3(0.92, 0.95, 1.0);
 const float MOON_EDGE = 0.003;
 const float MOON_LIMB_DARKER = 0.16;
 // The disc is drawn in full from this far into the night (uNight, 0 day to 1 night).
-const float MOON_SHOWS_BY_NIGHT = 0.4;
+const float MOON_SHOWS_BY_NIGHT = 0.2;
 const vec3 MOON_GLOW_COLOUR = vec3(0.20, 0.26, 0.42);
 // What a full moon's light adds to the air of the sky towards the moon; less away from it.
 const vec3 MOONLIT_AIR = vec3(0.020, 0.030, 0.062);
@@ -89,7 +89,10 @@ void main() {
   float fromSun = angleBetween(direction, uSunDirection);
   float sunGlow = sunsBroadGlow(fromSun) + 0.5 * exp(-fromSun * 16.0);
   sky += uSunColour * sunGlow * sunShows;
-  sky = mix(sky, uSunColour * 1.5 + 0.3, smoothstep(0.034, 0.026, fromSun));
+  // What stands beyond the air and the clouds: the sun's disc, the Milky Way, shooting stars and the moon's disc, each as
+  // what it adds to the sky before it. (Cloud lost in haze takes the sky's colour, and these with it when they were part
+  // of that: the moon shone whole through a bank of cloud low down.)
+  vec3 beyond = (uSunColour * 1.5 + 0.3 - sky) * smoothstep(0.034, 0.026, fromSun);
 
   // The night sky: the Milky Way, shooting stars and the moon. (The stars are drawn over the dome: stars.ts.)
   if (uNight > 0.004) {
@@ -102,7 +105,7 @@ void main() {
     float moonUp = smoothstep(MOON_UP.x, MOON_UP.y, uMoonDirection.y);
     float clearOfHorizon = smoothstep(0.0, 0.25, direction.y);
     float milkyWayShows = uNight * clearOfHorizon * (1.0 - MILKY_WAY_LOST_TO_MOONLIGHT * moonUp);
-    sky += MILKY_WAY_COLOUR * milkyWayGlow * milkyWayShows;
+    beyond += MILKY_WAY_COLOUR * milkyWayGlow * milkyWayShows;
 
     // Shooting stars: a new one every 1/0.12 s, seen only for the first sixth of that (age 0 to 1).
     float shootingStarClock = uTime * 0.12;
@@ -122,7 +125,7 @@ void main() {
     float trailWidth = smoothstep(0.0045, 0.0, offTrail);
     float trailLength = smoothstep(0.13, 0.0, behindHead);
     float trail = trailWidth * trailLength * step(0.0, behindHead) * step(age, 1.0);
-    sky += trail * uNight * SHOOTING_STAR_COLOUR * 1.6;
+    beyond += trail * uNight * SHOOTING_STAR_COLOUR * 1.6;
 
     // The moon: its glow, and its disc. The disc is as wide as the sun's, as the real one is; it is paler towards
     // the middle than at the limb, with the seas of the real moon's face (moon-face-picture.ts). Its north points
@@ -142,12 +145,13 @@ void main() {
       vec3 face = MOON_COLOUR * ground * (1.0 - MOON_LIMB_DARKER * towardsLimb);
       // (it shows before the night has quite come: a full moon is up in the dusk)
       float moonShows = smoothstep(0.0, MOON_SHOWS_BY_NIGHT, uNight);
-      sky = mix(sky, face, moonShows * smoothstep(MOON_RADIUS, MOON_RADIUS - MOON_EDGE, fromMoon));
+      beyond = mix(beyond, face - sky, moonShows * smoothstep(MOON_RADIUS, MOON_RADIUS - MOON_EDGE, fromMoon));
     }
   }
 
   // The clouds: looked up in the two sky pictures the sky is sliding between (clouds.ts), each shifted to where
   // its clouds have drifted to by now.
+  float clearOfCloud = 1.0;
   if (direction.y > -0.012) {
     vec4 fromPictureA = lookUpSkyPicture(uSkyPictureFrom, direction, uSkyPictureDrift.xy);
     vec4 fromPictureB = lookUpSkyPicture(uSkyPictureTo, direction, uSkyPictureDrift.zw);
@@ -161,7 +165,9 @@ void main() {
     vec3 sunlitCloud = cloudInSun * clouds.r * mix(2.4, 1.85, uDaylight);
     vec3 shadedCloud = uCloudInShade * clouds.g * 0.82;
     sky = sky * skyShows + sunlitCloud + shadedCloud;
+    clearOfCloud = 1.0 - clouds.a;
   }
+  sky += beyond * clearOfCloud;
 
   // Haze low down, then the water's colour when under it.
   sky = mix(sky, uSkyHorizon, smoothstep(0.07, 0.0, direction.y) * 0.55);

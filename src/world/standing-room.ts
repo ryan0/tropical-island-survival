@@ -51,6 +51,11 @@ export interface StandingRoom {
    * (m) would lie against wood.
    */
   isTakenAt(x: number, z: number, reach?: number): boolean;
+  /**
+   * How high over the ground the highest leaves reach (m) of whatever has its crown within so far
+   * of a place, level, and its leaves beginning lower than `beginBelow`; 0 where there is none.
+   */
+  leavesOver(x: number, z: number, within: number, beginBelow?: number): number;
   /** How many things stand, and how many pairs of them break the rule: none, if everything asked first. */
   count(): { standing: number; clashes: number };
 }
@@ -153,6 +158,20 @@ export function createStandingRoom(): StandingRoom {
         if (other.wood > 0 && apart < other.wood + RULE.smallThingAtWood + reach) return true;
         return other.storey === 'shrub' && apart < RULE.smallThingInAShrub * other.crown;
       }),
+
+    leavesOver(x, z, within, beginBelow = Infinity) {
+      let highest = 0;
+      anyNear(x, z, (other) => {
+        if (
+          other.leavesFrom < beginBelow &&
+          lengthOfSides(other.x - x, other.z - z) < other.crown + within
+        ) {
+          highest = Math.max(highest, other.leavesTo);
+        }
+        return false;
+      });
+      return highest;
+    },
 
     count() {
       let clashes = 0;

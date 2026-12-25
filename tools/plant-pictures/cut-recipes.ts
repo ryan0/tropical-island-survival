@@ -295,11 +295,11 @@ export const sources: Record<string, Source> = {
     page: 'https://www.inaturalist.org/observations/37969169',
   },
   pisoniaBark: {
-    file: 'islet-plants/pisonia-trunks-and-bark-close-lady-musgrave.jpg',
-    title: 'Lady Musgrave Island. Intertwined Trees - panoramio',
-    author: 'Николай Максимович',
-    licence: 'CC BY 3.0',
-    page: 'https://commons.wikimedia.org/wiki/File:Lady_Musgrave_Island._Intertwined_Trees_-_panoramio.jpg',
+    file: 'islet-plants/for-pictures/pisonia-bark-young-trunk-close-flash-majuro-inat.jpg',
+    title: 'iNaturalist observation 346883367, Pisonia (photo 631718852)',
+    author: 'Mike Burnett',
+    licence: 'CC BY 4.0',
+    page: 'https://www.inaturalist.org/observations/346883367',
   },
   cordiaLeaf: {
     file: 'islet-plants/for-pictures/cordia-leaves-flat-on-branch-end-shade-kavaratti-inat.jpg',
@@ -775,10 +775,11 @@ export const sheets: Sheet[] = [
     ],
   },
   {
-    // Pisonia's bark: two fifths of a metre of a great trunk on Lady Musgrave Island (the one
-    // at the photograph's left, clear of the young stems twined beside it), pale and smooth,
-    // pitted with rows of small dark dots. Evened finely (the light on it is dappled) and
-    // lapped into itself both ways.
+    // Pisonia's bark: a hand's breadth of a trunk on Majuro, below its old branch scar, by flash:
+    // pale, dusted with lichen and with grime between, and dotted with raised dark pores. Its
+    // light, from one side, is evened. (From two fifths of a metre of a great trunk on Lady
+    // Musgrave Island, smooth and pale from edge to edge, the grove's trunks were "smooth as
+    // clay" from one pace to five; photographs of old trunks show this mottling on all of them.)
     name: 'pisonia-bark',
     size: [512, 512],
     lapsDown: 72,
@@ -786,12 +787,13 @@ export const sheets: Sheet[] = [
     cuts: [
       {
         from: 'pisoniaBark',
-        middle: [300, 1000],
-        side: 580,
+        middle: [715, 1070],
+        side: 610,
         kept: 'all',
-        levelledOver: [10, 10],
-        // (in the island's sun, less greyed, its trunks were a cream yellow)
-        greyed: 0.55,
+        // (evened no finer than halves: by fifths its shadows were lifted into black specks)
+        levelledOver: [2, 2],
+        // (the flash's light and the lichen are green)
+        greyed: 0.7,
         into: [0, 0, 512 + 72, 512 + 72],
       },
     ],

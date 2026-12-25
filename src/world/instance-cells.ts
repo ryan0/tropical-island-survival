@@ -5,6 +5,7 @@ import {
   InstancedMesh,
   Sphere,
   Vector3,
+  type IUniform,
   type Material,
   type Scene,
 } from 'three';
@@ -106,6 +107,14 @@ export interface SplitOptions {
     material?: Material;
     shadowMaterial?: Material;
   } | null;
+  /**
+   * Its finest shape, its full one and its simpler one change places in so many seconds, once the eye
+   * has passed the distance for it, and not over a stretch of the eye's way: for a kind of the
+   * sea's floor that is looked at from arm's length, where an eye that stops would have it half
+   * changed before it. An eye over the sea, which sees it through the moving surface and in a
+   * picture of half the screen's dots, has its finer shapes only of what is within a few metres.
+   */
+  changesShapeIn?: number;
 }
 
 export interface InstanceCells {
@@ -159,6 +168,21 @@ export interface InstanceCells {
   setKeepBindings(areKept: boolean): void;
 }
 
+/** The shapes of a square that changes them by time, the finest first. */
+const CLOSE_UP = 0;
+const FULL = 1;
+const SIMPLER = 2;
+
+interface Turning {
+  /** Seconds a change takes. */
+  takes: number;
+  standsAs: number;
+  turnsInto: number;
+  /** How much of the change is done, 0 to 1. */
+  done: number;
+  goesOfCloseUp: InstancedBufferAttribute | null;
+}
+
 interface Cell {
   full: InstancedMesh;
   simpler: InstancedMesh | null;
@@ -171,8 +195,12 @@ interface Cell {
     farther: InstancedBufferAttribute | null;
   };
   closeUpWithin: number;
+  /** For a square whose shapes change places by time: which it stands in, and which it is turning into. */
+  turning: Turning | null;
   middle: Vector3;
   radius: number;
+  /** Whether it was in sight at the last update, for one whose shapes change places by time. */
+  isShown: boolean;
   /** The square by which it comes and goes: itself, or a wider one it shares with others. */
   goesBy: { middle: Vector3; radius: number };
   simplerBeyond: number;
@@ -209,13 +237,22 @@ const USUAL_CELL_SIZE = 64;
 const NOT_DRAWN_LAYER = 31;
 // `shareFromAboveSea` comes in between these heights of the eye (m above the still sea).
 const WELL_ABOVE_SEA = { from: 0.4, to: 3 };
+// A square that changes its shape by time takes its nearer one again only this much nearer (m), or an eye
+// that the swell rocks would have it change to and fro; and at once if the eye has leapt further than this
+// since the frame before, for then nobody saw it as it was.
+const HOLDS_ON_FOR = 0.3;
+// (an eye this high above the still sea, m, until it is this low again, has its nearer shapes only this near)
+const OVER_THE_SEA = { from: 1, to: 0.6 };
+const NEAR_OVER_THE_SEA = 3;
+const A_LEAP = 1;
 const NUMBERS_IN_A_MATRIX = 16;
 // Where in an instance's matrix its position is.
 const X = 12;
 const Y = 13;
 const Z = 14;
 
-export function createInstanceCells(scene: Scene): InstanceCells {
+/** `dotsOfView`: the shared uniform the stipple goes by (dissolving.ts). */
+export function createInstanceCells(scene: Scene, dotsOfView: IUniform): InstanceCells {
   // Only the squares that change with distance; the rest are left to three.js.
   const blocks = new Map<string, Block>();
   const meshesOfKind: Record<InstanceKind, InstancedMesh[]> = { plants: [], rocks: [], coral: [] };
@@ -230,6 +267,10 @@ export function createInstanceCells(scene: Scene): InstanceCells {
   /** What each material's picture cuts out below, while the debug switch has it cut nothing out. */
   const cutOutBelow = new Map<Material, number>();
   let keepBindings = true;
+  /** Where the eye was at the last update, and whether it has leapt since. */
+  const eyeBefore = new Vector3(Infinity, 0, 0);
+  let hasLeapt = false;
+  let isOverTheSea = false;
   const layersWhenShown = new Map<InstancedMesh, number>();
   // The squares stand still, and where each is in the world is worked out once, as it is made.
   // (three.js works it out for every object of the scene afresh at every frame: with the
@@ -333,8 +374,63 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     else setGoes(cell.goes.full, 1 - cameIn, true);
   }
 
+  /** Shows a square whose shapes change places by time: one of them, or two while it turns from one into the other. */
+  function updateTurning(
+    cell: Cell,
+    turning: Turning,
+    distance: number,
+    goneFromSight: number,
+    seconds: number,
+  ): void {
+    const holdsOnTo = (shape: number) => (turning.standsAs === shape ? HOLDS_ON_FOR : 0);
+    const reach = (within: number) => (isOverTheSea ? Math.min(within, NEAR_OVER_THE_SEA) : within);
+    const isClose = distance < reach(cell.closeUpWithin) + holdsOnTo(CLOSE_UP);
+    const isFar = distance > reach(cell.simplerBeyond) - holdsOnTo(SIMPLER);
+    const wanted =
+      cell.closeUp !== null && isClose ? CLOSE_UP : cell.simpler !== null && isFar ? SIMPLER : FULL;
+    // (what was out of sight is as it should be at once)
+    const isUnseen = hasLeapt || !cell.isShown;
+    cell.isShown = goneFromSight < 1;
+    if (isUnseen) turning.standsAs = turning.turnsInto = wanted;
+    if (turning.turnsInto === turning.standsAs && wanted !== turning.standsAs) {
+      turning.turnsInto = wanted;
+      turning.done = 0;
+    }
+    const isTurning = turning.turnsInto !== turning.standsAs;
+    if (isTurning) {
+      // (back again, if the eye has turned back)
+      turning.done += ((wanted === turning.standsAs ? -1 : 1) * seconds) / turning.takes;
+      if (turning.done >= 1) turning.standsAs = turning.turnsInto;
+      else if (turning.done <= 0) turning.turnsInto = turning.standsAs;
+    }
+    showTurning(cell.closeUp, turning.goesOfCloseUp, CLOSE_UP, turning, goneFromSight);
+    showTurning(cell.full, cell.goes.full, FULL, turning, goneFromSight);
+    showTurning(cell.simpler, cell.goes.simpler, SIMPLER, turning, goneFromSight);
+  }
+
+  function showTurning(
+    mesh: InstancedMesh | null,
+    goes: InstancedBufferAttribute | null,
+    shape: number,
+    { standsAs, turnsInto, done }: Turning,
+    goneFromSight: number,
+  ): void {
+    if (mesh === null || goes === null) return;
+
+    mesh.visible = goneFromSight < 1 && (shape === standsAs || shape === turnsInto);
+    if (!mesh.visible) return;
+    if (standsAs === turnsInto || goneFromSight > 0) setGoes(goes, goneFromSight, false);
+    else if (shape === standsAs) setGoes(goes, done, false);
+    else setGoes(goes, 1 - done, true);
+  }
+
   /** Shows the shape of one square that belongs at the eye's distance from it. */
-  function updateCell(cell: Cell, cameraPosition: Vector3, areShadowsDue: boolean): void {
+  function updateCell(
+    cell: Cell,
+    cameraPosition: Vector3,
+    areShadowsDue: boolean,
+    seconds: number,
+  ): void {
     const distance = cameraPosition.distanceTo(cell.middle) - cell.radius;
     putInTurn(cell, distance);
     const goesByDistance =
@@ -360,6 +456,10 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       shownWithin === 0
         ? 0
         : Math.min(1, Math.max(0, 1 + (goesByDistance - shownWithin) / DISSOLVES_OVER));
+    if (cell.turning !== null) {
+      updateTurning(cell, cell.turning, distance, goneFromSight, seconds);
+      return;
+    }
     const fullGone =
       cell.simpler === null
         ? 0
@@ -419,7 +519,11 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     return [inTheSea, onLand].flatMap((plants) => {
       if (plants.length === 0) return [];
       const shapes = { full: whole.geometry, simpler, farther, closeUp };
-      const group = gatherInstances(whole, { plants, shapes, reach, shownWithin }, squares);
+      const group = gatherInstances(
+        whole,
+        { plants, shapes, reach, shownWithin, dotsOfView },
+        squares,
+      );
       gathered.push(group);
       for (const mesh of group.meshes) placesOfEach.set(mesh, group.places);
       for (const material of [whole.material].flat()) stippled.add(material);
@@ -434,6 +538,7 @@ export function createInstanceCells(scene: Scene): InstanceCells {
       const { kind, reach, shownWithin = 0, cellSize: side, simpler = null } = options;
       const { closeUp = null, farther = null, sharedSquares = null } = options;
       const { shownBeyond = 0, shareFromAboveSea = 1, plantByPlant = null } = options;
+      const { changesShapeIn } = options;
       if (plantByPlant !== null && simpler !== null) {
         const meshes = gather(whole, options, simpler, plantByPlant);
         meshesOfKind[kind].push(...meshes);
@@ -576,14 +681,14 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             farther: fartherMesh === null ? null : createGoes(),
           };
           full.geometry.attributes = { ...full.geometry.attributes, [GOES_ATTRIBUTE]: goes.full };
-          dissolvingByStipple(full.material);
+          dissolvingByStipple(full.material, dotsOfView);
           for (const each of [full.material].flat()) stippled.add(each);
           if (simplerMesh !== null && goes.simpler !== null) {
             simplerMesh.geometry.attributes = {
               ...simplerMesh.geometry.attributes,
               [GOES_ATTRIBUTE]: goes.simpler,
             };
-            dissolvingByStipple(simplerMesh.material);
+            dissolvingByStipple(simplerMesh.material, dotsOfView);
             for (const each of [simplerMesh.material].flat()) stippled.add(each);
           }
           if (fartherMesh !== null && goes.farther !== null) {
@@ -591,6 +696,18 @@ export function createInstanceCells(scene: Scene): InstanceCells {
               ...fartherMesh.geometry.attributes,
               [GOES_ATTRIBUTE]: goes.farther,
             };
+          }
+          let turning: Turning | null = null;
+          if (changesShapeIn !== undefined) {
+            const goesOfCloseUp = closeUpMesh === null ? null : createGoes();
+            if (closeUpMesh !== null && goesOfCloseUp !== null) {
+              closeUpMesh.geometry.attributes = {
+                ...closeUpMesh.geometry.attributes,
+                [GOES_ATTRIBUTE]: goesOfCloseUp,
+              };
+            }
+            const [standsAs, turnsInto, done] = [FULL, FULL, 0];
+            turning = { takes: changesShapeIn, standsAs, turnsInto, done, goesOfCloseUp };
           }
           const shownTo = shownWithin === 0 ? Infinity : shownWithin;
           block.reach = Math.max(
@@ -604,6 +721,8 @@ export function createInstanceCells(scene: Scene): InstanceCells {
             farther: fartherMesh,
             goes,
             closeUpWithin: closeUp?.within ?? 0,
+            turning,
+            isShown: false,
             middle,
             radius,
             goesBy,
@@ -623,11 +742,15 @@ export function createInstanceCells(scene: Scene): InstanceCells {
     update(cameraPosition, view, shadowsDue, seconds) {
       for (const group of gathered) group.update(cameraPosition, view, shadowsDue, seconds);
       const areShadowsDue = shadowsDue !== null;
+      hasLeapt = !(cameraPosition.distanceTo(eyeBefore) < A_LEAP);
+      eyeBefore.copy(cameraPosition);
+      const { from, to } = OVER_THE_SEA;
+      isOverTheSea = cameraPosition.y > (isOverTheSea && !hasLeapt ? to : from);
       for (const block of blocks.values()) {
         const isNear = cameraPosition.distanceTo(block.middle) < block.reach;
         block.group.visible = isNear;
         if (!isNear) continue;
-        for (const cell of block.cells) updateCell(cell, cameraPosition, areShadowsDue);
+        for (const cell of block.cells) updateCell(cell, cameraPosition, areShadowsDue, seconds);
       }
     },
 

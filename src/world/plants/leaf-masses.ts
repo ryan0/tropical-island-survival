@@ -102,6 +102,8 @@ export interface LeafMass {
    * the view, cup over cup.
    */
   cupsCutClosely?: boolean;
+  /** Whether its cups are so few that each would be missed: all are drawn, as cups, from further away too. */
+  isOfFewCups?: boolean;
 }
 
 /** Where a sprig of a mass was put, for whatever grows the branches that carry it. */
@@ -115,6 +117,8 @@ export interface SprigPlace {
   across: Triple;
   /** Which of the atlas's four sprigs its picture is, counted across the picture from its top left. */
   picture: number;
+  /** What its bough turns it by (near-instances.ts, `NearPart`). */
+  swings?: { runs: Triple; lever: number };
 }
 
 /** One sprig of a leaf mass, before it is drawn at its size. */
@@ -600,17 +604,25 @@ function addCardThatOpens(
  * the one shape can take the other's place with nothing seen to change.
  */
 export function addLeafMass(
-  { full, simpler, farther, closeUp }: ShapeLevels,
+  levels: ShapeLevels,
   random: Random,
   mass: LeafMass,
   region: AtlasRegion | undefined,
 ): SprigPlace[] {
+  const { full, simpler, farther, closeUp } = levels;
+  /** What is added next hangs on a twig that ends at a sprig's middle; or, with null, on none. */
+  const hangOn = (twigsEnd: Triple | null) => {
+    full.hangOn(twigsEnd);
+    simpler.hangOn(twigsEnd);
+    closeUp?.hangOn(twigsEnd);
+  };
   const places: SprigPlace[] = [];
   const pair = mass.fromAfar === undefined ? null : twoSideBySide(mass.outlines);
   const cupOutline = ({ outline }: Sprig) =>
     mass.cupsCutClosely === true ? outline.eight : outline.four;
   for (let i = 0; i < mass.sprigs; i++) {
     const sprig = placeSprig(random, mass, i);
+    hangOn(sprig.centre);
     const [ax, ay, az] = sprig.across;
     const [ex, ey, ez] = sprig.along;
     places.push({
@@ -645,7 +657,11 @@ export function addLeafMass(
       };
       const pairs = mass.fromAfar === undefined ? null : PAIRS[mass.fromAfar];
       const inPairs = pairs?.simpler ?? null;
-      if (inPairs === null) drawIn(simpler, SIMPLER_CUPS, null);
+      // (With every second of a dozen cups gone it was another plant, that turned into itself, and from
+      // dark to light where the ones left faced away from the lamp, as the eye came near.)
+      if (mass.isOfFewCups === true)
+        addStandingCup(simpler, sprig, sprig.outline.four, cupped, region);
+      else if (inPairs === null) drawIn(simpler, SIMPLER_CUPS, null);
       else drawIn(simpler, inPairs, pair);
       if (pairs !== null) drawIn(farther, pairs.farther, pair);
     }
@@ -669,13 +685,17 @@ export function addLeafMass(
     const placedBy = innerStreams(`inside ${mass.centre.join()} ${mass.sprigs}`);
     for (let i = 0; i < inside.sprigs; i++) {
       const sprig = placeSprig(placedBy, inside, i);
+      hangOn(sprig.centre);
       const dark = { ...sprig, shade: darkened(sprig.shade, shade) };
       addSprigCard(full, dark, sprig.size * larger, region);
       countWhole(full, createCardCorners(asCounted(dark), sprig.size * larger));
       if (closeUp !== null) addCardThatDrawsIn(closeUp, dark, larger, region);
     }
   }
-  if (closeUp === null || mass.hasNoSecondLayer === true) return places;
+  if (closeUp === null || mass.hasNoSecondLayer === true) {
+    hangOn(null);
+    return places;
+  }
   const inner: LeafMass = {
     ...mass,
     radii: [rx * INNER_SPRIGS.radii, ry * INNER_SPRIGS.radii, rz * INNER_SPRIGS.radii],
@@ -685,11 +705,13 @@ export function addLeafMass(
   for (let i = 0; i < inner.sprigs; i++) {
     // (flat cards: what is behind the outer leaves is not seen from the side)
     const sprig = placeSprig(placedBy, inner, i);
+    hangOn(sprig.centre);
     addCardThatOpens(
       closeUp,
       { ...sprig, shade: darkened(sprig.shade, INNER_SPRIGS.shade) },
       region,
     );
   }
+  hangOn(null);
   return places;
 }

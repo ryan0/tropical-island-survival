@@ -13,7 +13,8 @@ import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { BLADE_STRIPS, BLADES_PICTURE_DARKER_BY, STRIP_SHARE_WORN } from './grass-blades';
 import type { CrossedCards, Tussock } from './grass-config';
 import { lightLeavesFromBothSides } from './leaf-light';
-import { smoothEdged } from './smooth-edges';
+import { EDGE_OF, smoothEdged } from './smooth-edges';
+import { blownBy } from './wind-in-plants';
 
 /** Which way each of so many crossed cards runs from the middle to its right edge (radians, from x towards z). */
 export function cardDirections(count: number): number[] {
@@ -352,18 +353,25 @@ export function createTussock(kind: string, cards: CrossedCards, tussock: Tussoc
   return shape;
 }
 
+/** How far a blade's tip a metre up is laid over by a full wind, for a grass whose `sway` is 1 (m). */
+const GIVES_BEFORE_THE_WIND = 3.4;
+
 /**
- * Each tuft sways on its own beat, set by where it stands. The bend grows with the square of the
- * height, so the foot stays put and the tips move most.
+ * Each tuft is laid over down the wind, all by the one gust that goes through the trees, and
+ * trembles on a beat of its own, set by where it stands. The bend grows with the square of the
+ * height, so the foot stays put and the tips move most; and a blade laid over reaches less high.
+ * (Each swung to and fro across itself, and no tuft the way of its neighbour: none leant, and a
+ * gust was never seen to pass over them.)
  */
 function swayInTheWind(sway: number): string {
-  return [
-    '#include <begin_vertex>',
-    '#ifdef USE_INSTANCING',
-    ' float gph=instanceMatrix[3].x*.35+instanceMatrix[3].z*.27;float gw=sin(uTime*1.7+gph)+.5*sin(uTime*3.1+gph*1.7);',
-    ` float gk=position.y*position.y*uWind*1.5*${sway.toFixed(3)};transformed.x+=gw*gk;transformed.z+=gw*gk*.6;`,
-    '#endif',
-  ].join('\n');
+  return `#include <begin_vertex>
+#ifdef USE_INSTANCING
+ vec2 tuftAt = instanceMatrix[3].xz;
+ mat3 tuftLies = mat3( instanceMatrix );
+ vec3 laidOver = ( laidOverAt( tuftAt, dot( tuftAt, vec2( 0.35, 0.27 ) ) * 6.0 ) * tuftLies ) * ( inversesqrt( dot( tuftLies[0], tuftLies[0] ) ) * position.y * position.y * ${(GIVES_BEFORE_THE_WIND * sway).toFixed(3)} );
+ transformed += laidOver;
+ transformed.y -= 0.5 * dot( laidOver, laidOver ) / max( position.y, 0.05 );
+#endif`;
 }
 
 /** A tuft is drawn where its picture is more opaque than this. */
@@ -388,17 +396,20 @@ export function createSwayingMaterial(
   // (a tuft's blades are a dot or two across in its picture: coloured to their edges)
   keepCoverageFarOff(map, TUFT_CUTOFF, true);
   const material = lightLeavesFromBothSides(
-    smoothEdged(new MeshLambertMaterial({ map, alphaTest: TUFT_CUTOFF, side: DoubleSide })),
+    smoothEdged(
+      new MeshLambertMaterial({ map, alphaTest: TUFT_CUTOFF, side: DoubleSide }),
+      EDGE_OF.aLeaflet,
+    ),
     name,
   );
   const lightLeaves = material.onBeforeCompile.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     lightLeaves(shader, renderer);
-    shader.uniforms.uTime = uniforms.uTime;
-    shader.uniforms.uWind = uniforms.uWind;
-    shader.vertexShader =
-      'uniform float uTime,uWind;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      swayInTheWind(sway),
+    );
+    blownBy(shader, uniforms);
   };
   if (givesWay !== null) changingPlacesNear(material, 'further', givesWay);
   return material;
@@ -428,11 +439,11 @@ export function createSwayingBlades(
   const lightLeaves = material.onBeforeCompile.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     lightLeaves(shader, renderer);
-    shader.uniforms.uTime = uniforms.uTime;
-    shader.uniforms.uWind = uniforms.uWind;
-    shader.vertexShader =
-      'uniform float uTime,uWind;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', swayInTheWind(sway));
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      swayInTheWind(sway),
+    );
+    blownBy(shader, uniforms);
   };
   changingPlacesNear(material, 'nearer', takesTheirPlace);
   return material;

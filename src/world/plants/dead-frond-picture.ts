@@ -1,6 +1,6 @@
 import { CanvasTexture } from 'three';
 import { createCanvas } from '../../core/canvas';
-import { createRandomStreams, type Random } from '../../core/random';
+import { createRandomStreams, within, type Random } from '../../core/random';
 import { keepCoverageFarOff } from './cut-out-mipmaps';
 import { FROND_CUTOFF } from './palm-pictures';
 import { lengthOfSides } from '../../core/maths';
@@ -17,6 +17,10 @@ import { lengthOfSides } from '../../core/maths';
 // foliage", Ryan, 7 December 2026.)
 const WIDTH = 1024;
 const HEIGHT = 256;
+// It is painted on so many times the rows, everything here being given in dots as if it were not: of 6 mm
+// across the frond to 3.5 along it, its dots stepped along every leaflet's edge and fold, and at arm's
+// length a leaflet was knurled like a screw.
+const ROWS_FINER = 2;
 // The frond the picture is laid on is so long and so far across (things-on-the-ground.ts).
 const METRES_A_DOT = { along: 3.6 / WIDTH, across: 1.5 / HEIGHT };
 /** The rib: from so far along the picture to so far, so thick at its foot and its tip (dots). */
@@ -36,6 +40,11 @@ const LEAFLET = {
   goneTogether: 4,
   /** Its two halves either side of its fold: the one the light is on, and the other. */
   fold: [1.14, 0.8] as const,
+  /** Where one splits it does so down its fold, from so far along it, its halves this far apart at its end (dots). */
+  splitsFrom: [0.35, 0.75] as const,
+  splitsApart: 3.4,
+  /** Its fibres: a thin line down each half, this much lighter or darker than the rest, at most. */
+  fibres: 0.2,
 };
 
 type Colour = readonly [number, number, number];
@@ -48,6 +57,9 @@ interface Fallen {
   broken: number;
   kinked: number;
   liesOnItsNeighbour: number;
+  /** The share of them that are split down the fold towards the end, and how many specks of mould one has at most. */
+  split: number;
+  mould: number;
   /** How often a run of them is gone. */
   runGone: number;
   /** How far out of line its leaflets lie, as a share of a long-dead frond's. */
@@ -67,29 +79,32 @@ interface Fallen {
   rib: { foot: Colour; middle: Colour; tip: Colour; lit: string };
 }
 
-// A dry frond: straw where it has kept dry, grey-brown where sun and rain have had it, and a
-// few leaflets rusted.
+// A dry frond: brown where it has kept dry, grey where sun and rain have had it, and a few
+// leaflets rusted. (Not straw: with less blue in it than this, once the page had brightened it, it
+// was toffee, and a dead frond in a photograph is taupe.)
 const LONG_DEAD: Fallen = {
   name: 'a dead frond',
   broken: 0.3,
   kinked: 0.1,
   liesOnItsNeighbour: 0.22,
+  split: 0.45,
+  mould: 5,
   runGone: 0.05,
   outOfLine: 1,
   // (its leaflets from its very foot, as its picture has been since it was chosen blind)
   stalk: 0,
-  runsFrom: [98, 83, 56],
+  runsFrom: [92, 79, 65],
   // (browner than it looks out in the sun: in a grove's shade, where the light is the sky's, a truer
   // grey was "steel blue to navy")
-  runsTo: [84, 71, 52],
-  aFew: [66, 49, 34],
-  aFewShare: 0.1,
+  runsTo: [98, 92, 82],
+  aFew: [68, 53, 41],
+  aFewShare: 0.12,
   turnsTowardsItsEnd: 0,
   rib: {
-    foot: [56, 42, 28],
-    middle: [104, 84, 50],
-    tip: [88, 74, 50],
-    lit: 'rgba(150,128,88,0.55)',
+    foot: [54, 41, 31],
+    middle: [98, 84, 64],
+    tip: [88, 78, 63],
+    lit: 'rgba(146,128,100,0.55)',
   },
 };
 // One lately fallen: a yellow-green by the rib to a dull yellow, stretch by stretch, every
@@ -102,6 +117,8 @@ const LATELY_FALLEN: Fallen = {
   broken: 0.07,
   kinked: 0.05,
   liesOnItsNeighbour: 0.1,
+  split: 0.12,
+  mould: 0,
   runGone: 0.012,
   outOfLine: 0.45,
   // (a seventh of it: with leaflets from "the very end of a thin, straight rib" it was "a flat
@@ -142,6 +159,7 @@ function between(from: Colour, to: Colour, share: number): Colour {
 function paintLeaflet(
   context: CanvasRenderingContext2D,
   random: Random,
+  randomWear: Random,
   fallen: Fallen,
   x: number,
   ribY: number,
@@ -180,6 +198,9 @@ function paintLeaflet(
   const STEPS = 6;
   const middle: [number, number][] = [];
   const halves: number[] = [];
+  const apart: number[] = [];
+  const isSplit = randomWear() < fallen.split;
+  const splitsFrom = within(randomWear, LEAFLET.splitsFrom);
   for (let step = 0; step <= STEPS; step++) {
     const share = (step / STEPS) * endsAt;
     const bowed = 4 * share * (1 - share);
@@ -189,6 +210,11 @@ function paintLeaflet(
     ]);
     halves.push(
       LEAFLET.halfWidth * (1 - 0.6 * share ** 2.2) * (endsAt < 1 || step < STEPS ? 1 : 0),
+    );
+    apart.push(
+      isSplit
+        ? (Math.max(0, step / STEPS - splitsFrom) / (1 - splitsFrom)) * LEAFLET.splitsApart
+        : 0,
     );
   }
   // Folded down its middle: the half towards the frond's tip takes the light, the other is in
@@ -202,21 +228,47 @@ function paintLeaflet(
     context.beginPath();
     middle.forEach(([middleX, middleY], step) => {
       if (step === 0) context.moveTo(middleX, middleY);
-      else context.lineTo(middleX, middleY);
+      else context.lineTo(middleX + towards * apart[step], middleY);
     });
     for (let step = STEPS; step >= 0; step--) {
-      context.lineTo(middle[step][0] + towards * halves[step], middle[step][1]);
+      context.lineTo(middle[step][0] + towards * (apart[step] + halves[step]), middle[step][1]);
     }
     context.closePath();
     context.fill();
+
+    const tone = 1 + (randomWear() - 0.5) * 2 * LEAFLET.fibres;
+    context.strokeStyle = rgb(colour, bright * lit * tone);
+    context.lineWidth = 1.5;
+    context.beginPath();
+    middle.forEach(([middleX, middleY], step) => {
+      const fibreX = middleX + towards * (apart[step] + halves[step] * 0.55);
+      if (step === 0) context.moveTo(fibreX, middleY);
+      else context.lineTo(fibreX, middleY);
+    });
+    context.stroke();
   });
+  const specks = Math.floor(randomWear() ** 2 * (fallen.mould + 1));
+  context.fillStyle = rgb(fallen.aFew, 0.6);
+  for (let speck = 0; speck < specks; speck++) {
+    const [speckX, speckY] = middle[1 + Math.floor(randomWear() * (STEPS - 1))];
+    const across = (randomWear() - 0.5) * 2 * LEAFLET.halfWidth * 0.7;
+    context.fillRect(
+      speckX + across,
+      speckY + (randomWear() - 0.5) * 8,
+      1,
+      0.6 + randomWear() * 1.6,
+    );
+  }
   return degrees;
 }
 
 /** The picture of a fallen frond: its rib along the picture, its leaflets either side. */
 function paintFallenFrondPicture(fallen: Fallen, maxAnisotropy: number): CanvasTexture {
-  const { canvas, context } = createCanvas(WIDTH, HEIGHT, fallen.name);
+  const { canvas, context } = createCanvas(WIDTH, HEIGHT * ROWS_FINER, fallen.name);
+  context.scale(1, ROWS_FINER);
   const random = fallenFrondStreams(fallen.name);
+  // (its own stream, so that what it does to a leaflet moves none)
+  const randomWear = fallenFrondStreams(`the wear of ${fallen.name}`);
   const ribY = HEIGHT / 2;
   for (const side of [-1, 1]) {
     let weathered = random();
@@ -238,6 +290,7 @@ function paintFallenFrondPicture(fallen: Fallen, maxAnisotropy: number): CanvasT
       angleBefore = paintLeaflet(
         context,
         random,
+        randomWear,
         fallen,
         x,
         ribY,

@@ -33,13 +33,30 @@ const float PLAIN_FLOOR_DEPTH = 8.6;
 const vec3 PLAIN_FLOOR_SAND = vec3(0.77, 0.72, 0.61);
 
 // How strongly the light and dark of the sand's grains shows, at the feet.
-const float GRAINS_SHOW = 0.7;
+const float GRAINS_SHOW = 2.0;
+// How much of that goes where the swash has washed the sand flat: the picture has small dents too, and on wet sand, which has
+// none, they were a scatter of rice.
+const float GRAINS_WASHED_FLAT = 0.85;
+// (The grit's picture, whose dots are 14 mm, goes where a dot of the screen is this much of the ground (m) and less: drawn
+// larger than it is, its dots were soft smears, and the sand at the feet was plaster.)
+const vec2 GRIT_FROM = vec2(0.001, 0.005);
+// The crumbs of coral and shell among them: what each kind's colour is to the sand's, how light the grit is (from its average)
+// where they turn from pale to dark, and from dark to pink; and how much of the sand they cover by their picture's own reading.
+const vec3 PALE_CRUMB = vec3(1.13, 1.12, 1.1);
+const vec3 DARK_CRUMB = vec3(0.8, 0.76, 0.7);
+const vec3 PINK_CRUMB = vec3(0.98, 0.78, 0.7);
+const vec2 DARK_FROM = vec2(-0.05, 0.0);
+const vec2 PINK_FROM = vec2(0.06, 0.1);
+const float CRUMBS_COVER = 2.0;
 // The relief of loose dry sand (ground-tiles/sand-tile.ts), each as a share of the picture's own slopes: its scuffs and
 // dents where the sand is least trodden and where it is most; its grains, the same picture as many times finer as the
 // rock's; the beach's rolls, the same picture laid this many metres across, turned its own way; and the ripples the
 // wind leaves where nobody has walked, which are the picture of the sea floor's.
 const vec2 SCUFFS = vec2(0.45, 1.05);
-const float SAND_GRAINS = 0.3;
+// (the grains at the hand, and where one is less than a dot of the screen: between which lengths of ground to a dot, m, they go
+// from the one to the other. As strong everywhere, they flickered as the eye crept)
+const vec2 SAND_GRAINS = vec2(1.3, 0.35);
+const vec2 SAND_GRAINS_BETWEEN = vec2(0.0006, 0.0028);
 const float SAND_ROLLS = 0.4;
 const float SAND_ROLLS_SPAN = 21.0;
 // (and read from its mipmaps, so many steps down: laid so large a scuff's crisp wall was a giant's)
@@ -68,7 +85,16 @@ const float SKY_FROM_SUNS_SIDE = 0.16;
 const float HOLLOW_SEES_LESS_SKY = 0.13;
 
 // The wrack along the tide's line shows this near the eye (m).
-const float WRACK_WITHIN = 45.0;
+const float WRACK_WITHIN = 130.0;
+// Its picture is laid where the ground is lower than this, give or take half the second number (m).
+const float WRACK_BELOW = 1.3;
+const float WRACK_EDGE_WANDERS = 0.4;
+const float WRACK_CLUMPS_BY_GRIT = 1.6;
+// How often the kinds of the beach's bits, bleached, grey and pink, change places: so many times over a pattern's whole rise.
+const float BITS_KINDS = 7.0;
+// It is read so many steps down its mipmaps: its finest crumbs are one dot of the screen two steps away, and flickered as the eye
+// crept.
+const float WRACK_SOFTER = 0.8;
 
 // The highest a lagoon wave can run up the sand, as a height.
 const float LAGOON_RUN_UP = 0.42;
@@ -119,11 +145,21 @@ const vec3 SOIL = vec3(0.27, 0.24, 0.20);
 const vec3 STONE_IN_SOIL = vec3(0.72, 0.69, 0.64);
 const vec3 SOIL_GATHERS = vec3(0.3, 0.4, 0.3);
 const vec2 SOIL_BETWEEN = vec2(0.45, 0.8);
+// (And from where to where in what makes it there may be any: where the broad pattern alone had it gather, on clean sand with
+// nothing over it to shed a leaf, it was a puddle.)
+const vec2 SOIL_NEEDS = vec2(0.12, 0.26);
 // Litter that has lain in the open bleaches to straw and silver (its colour is multiplied by this).
 const vec3 BLEACHED_LITTER = vec3(1.14, 1.16, 1.18);
-// A path is sand trodden smooth and clean, paler than the grove's: the grove's sand is multiplied by this on it.
+// A path is sand trodden smooth and clean, a little paler than the grove's: the grove's sand is multiplied by this on it.
 // (As gravel like the ground round it, a path could not be told from a bank of gravel.)
-const vec3 PATH_SAND = vec3(1.095, 1.1, 1.115);
+const vec3 PATH_SAND = vec3(1.04, 1.04, 1.045);
+// It is a pair of feet wide: bare within the first of these of its middle and as the ground beside it by the second (m); and
+// litter and plants thin towards it over so much. (Twice as wide, and swept, it was "a made path on an uninhabited islet".)
+const vec2 PATH_WIDE = vec2(0.15, 0.55);
+const vec2 PATH_CLEARS = vec2(0.35, 1.1);
+// How far its edge crumbles, by the ground's fine noise (m); and how much of a path is left where it is most grown over.
+const float PATHS_EDGE_CRUMBLES = 1.5;
+const float LEAST_WORN = 0.35;
 // (Trodden unevenly: pale where feet have it clean, greyer where dust and grit gather, over a step or two and over a
 // hand's breadth, by so much either way. All of one shade it was "a poured floor".)
 const float PATH_TRODDEN_UNEVENLY = 0.2;
@@ -131,7 +167,9 @@ const float PATH_TRODDEN_UNEVENLY = 0.2;
 // lighter on one side than another, too, but not by much.
 const float RELIEF_IN_SHADE = 0.25;
 // What litter a path has beside the ground next to it: the few leaves that have fallen since it was last walked.
-const float LITTER_ON_PATH = 0.22;
+const float LITTER_ON_PATH = 0.45;
+// And below the height where the picture is the sea's wrack, which is all it can be there: a few sticks, and no heaps of weed.
+const float LITTER_AMONG_WRACK = 0.35;
 // The pictures' own colours are multiplied by these, to bring each to what the photographs measure with the game's
 // light on it (docs/LOOK.md, "Colour, measured"): the gravel a grey with next to no colour in it (the sun's
 // light warms it), the litter a greyer straw.
@@ -175,6 +213,9 @@ const vec2 OLD_REEF_BELOW = vec2(0.45, 1.3);
 // What lies on the ground (ground-tiles.ts), each as an amount from 0, none, to 1, as thick as its picture was
 // painted. The pictures' single things show within the first distance and have blurred to an average by the second.
 const vec2 THINGS_SHOW_WITHIN = vec2(9.0, 30.0);
+// (and between these lengths of ground to a dot, along its longer way (m), they go this far towards it)
+const vec2 THINGS_BLUR_BETWEEN = vec2(0.02, 0.12);
+const float THINGS_BLUR = 0.75;
 // The land's cover comes in between these heights of the plants' wandering edge (metres above the sea).
 const vec2 INLAND_BETWEEN = vec2(1.74, 1.84);
 // Stones: in a bank of gravel inland; in the band of rubble at the back of the beach. There are none on a path.
@@ -183,6 +224,12 @@ const vec2 INLAND_BETWEEN = vec2(1.74, 1.84);
 const vec2 STONES = vec2(0.97, 0.9);
 // (At a bank's edge, where they lie one by one, their shadow is this share of the bank's.)
 const float LONE_STONES_SHADOW = 0.65;
+// How round a stone stands in the sun: how strongly its picture's own light and dark say so, and the most either side takes or
+// gives; and how deep the pores of dead coral show in it, near the eye.
+const float STONES_ROUND = 1.0;
+const float STONES_FAR_SIDE = 0.38;
+const float STONES_SUNLIT_SIDE = 0.1;
+const float STONES_PORES = 3.0;
 // (Towards a bank's edge they thin out in clusters, by the crumb of the ground: how far it takes them up and down.
 // Thinned by the bank's own broad pattern alone, a bank was one rounded patch with an edge a hand wide.)
 const float STONES_GATHER = 0.7;
@@ -208,14 +255,32 @@ const float LITTER_DRIFTS = 0.7;
 const vec2 LITTER_GATHERS = vec2(0.22, 0.5);
 // And what has lain there longest is bleached: its colour is this far on its way to the sand's.
 const float LITTER_PALES_IN_THE_OPEN = 0.3;
-// The wrack the sea leaves along the tide line: how thickly, at most; and how much darker than the trees' litter
-// (its colour is multiplied by this).
-const float WRACK = 0.8;
+// The wrack the sea leaves along the tide line: how thickly, at most.
+const float WRACK = 0.86;
 // It lies in a narrow broken line of heaps, with a few loose things about them: how much of the drift line's middle
-// and of a stretch a spot must be in for any, and for all of it. (At half as thick and over the whole width of the
-// line only the largest things showed, "cut-outs scattered evenly on white sand".)
-const vec2 WRACK_HEAPS = vec2(0.42, 0.95);
-const vec3 WRACK_DARKER = vec3(0.62, 0.58, 0.54);
+// and of a stretch a spot must be in for any, and for all of it.
+const vec2 WRACK_HEAPS = vec2(0.3, 0.98);
+// (its line is this many times narrower than the drift's, squared, where there is least of it and where there is most)
+const vec2 WRACK_WIDTHS = vec2(3.0, 0.5);
+// From where to where in the pattern it goes from least to most, how much of it the lagoon leaves to the ocean, and what is
+// left of it where there is least.
+const vec2 WRACK_HEAPED = vec2(0.32, 0.68);
+const float WRACK_ON_LAGOON = 0.68;
+const float WRACK_LEAST = 0.68;
+// An older tide's line: so many of the drift line's widths above it, wandering by so many, so many times narrower; how much
+// of it there is to the new, what the sun has done to its colour, and in which part of the pattern any is left.
+const float OLDER_WRACK_ABOVE = 1.9;
+const float OLDER_WRACK_WANDERS = 1.6;
+const float OLDER_WRACK_NARROWER = 1.7;
+const float OLDER_WRACK = 0.85;
+const vec3 OLDER_WRACK_BLEACHED = vec3(1.4, 1.45, 1.45);
+const vec2 OLDER_WRACK_WHERE = vec2(0.36, 0.56);
+// The loose bits about the lines and between them, at most.
+const float WRACK_STRAYS = 0.36;
+// How high it stands (cm), how strongly its things and their shadows are shaded, and its lumps against that.
+const float WRACK_STANDS = 0.4;
+const float WRACK_SHADOWS = 1.5;
+const float WRACK_RELIEF = 2.4;
 // Bits of coral and shell on the open beach, from the loose sand's picture: what share of them shows anywhere, and
 // how much more along the line of the last high tide. (They come and go in stretches.) And their colours.
 const vec2 BEACH_BITS = vec2(0.3, 0.6);
@@ -243,6 +308,9 @@ const float STONES_STAND = 1.1;
 // (the litter by half a centimetre: by more, a leaf seen from a crouch lay over "an offset grey drop-shadow" of
 // itself, as a sticker does)
 const float LITTER_STANDS = 0.5;
+// (What lies on the sand touches its shadow. So the shadow of a leaf or a straw is never moved further from it than this, m,
+// however low the sun: moved further than a straw is thick, it lay beside it with bright sand between, and the straw hovered.)
+const float LYING_SHADOWS_REACH = 0.006;
 // (and only where the ground's fine noise is over the first of these, fully where it is over the second: about half
 // of the litter's edges)
 const vec2 LITTER_CURLS = vec2(0.42, 0.6);
@@ -282,6 +350,9 @@ const float KIND_IN_LAGOON = 0.12;
 // (and how far it wanders along the ramp over a few metres)
 const float KIND_WANDERS = 0.7;
 const float SAND_SHADED_AT_ROCK = 0.22;
+// The lowest of the rock that stands out of the sand is dusted with it: up to so far over the sand's level (of the
+// picture's heights), so much of it at most, and how far the rock's grain breaks that up into drifts and specks.
+const vec3 SAND_ON_ROCK = vec3(0.2, 0.7, 0.1);
 // (From far off a reef is this much rock and the rest the sand in its holes and gutters, which the eye no longer
 // picks out: it lightens the whole.)
 const float ROCK_FROM_AFAR = 0.8;
@@ -415,6 +486,9 @@ float cameraDistance = length(toCamera);
 float nearness = exp(-cameraDistance * 0.05);   // how much close-up detail shows: 1 at the camera, gone by 90 m
 // (and for the pictures of what lies on the ground: 0 where their single things show, 1 where they have blurred)
 float farOff = smoothstep(THINGS_SHOW_WITHIN.x, THINGS_SHOW_WITHIN.y, cameraDistance);
+// (and on land for the most part where a dot takes in several of them, however near: cut out of their pictures there, they
+// blinked as the eye went by)
+float thingsBlur = max(farOff, THINGS_BLUR * smoothstep(THINGS_BLUR_BETWEEN.x, THINGS_BLUR_BETWEEN.y, groundInADot));
 
 // Which side of the land this is: lagoonSide is 1 on the lagoon's side (still water, no surf), 0 on the ocean's.
 // (The shore's shape in this direction is read from its picture, which the water's shader reads too: the ocean
@@ -443,8 +517,9 @@ vec2 lightNetWobble = netWobbleOf(smallWaves);
 // Everything below replaces the colour outright, so the speckle is put back at the end; it fades out with distance.
 // It is read twice: grain close up (a dot is 1.4 cm), and the same picture four times larger for mottling further
 // off.
-float fineGrit = (texelColor.g - uGritAverage) * exp(-cameraDistance * 0.02);
-float coarseGrit = (texture2D(map, vUv * 0.23 + 0.37).g - uGritAverage) * 0.10 * exp(-cameraDistance * 0.006);
+float fineGrit = (texelColor.g - uGritAverage) * exp(-cameraDistance * 0.02) * smoothstep(GRIT_FROM.x, GRIT_FROM.y, groundInADot);
+float broadGrit = texture2D(map, vUv * 0.23 + 0.37).g - uGritAverage;
+float coarseGrit = broadGrit * 0.10 * exp(-cameraDistance * 0.006);
 
 // What lies on the ground, from its pictures (ground-tiles.ts). They have mipmaps, so they are read here, before
 // any branch. Each is laid at an angle of its own, so that the three never repeat together.
@@ -453,11 +528,14 @@ vec2 onGround = xz;
 // packed close, where a storm beach has cobbles. The two scales meet a little under the waterline, where
 // neither shows.)
 float asRubble = mix(1.0, RUBBLE_SCALE, step(RUBBLE_BELOW, waterDepth));
-vec4 gravelTile = gravelTileAt(onGround / (GRAVEL_TILE_SPAN * asRubble));
+vec4 gravelTile = gravelTileAt(onGround / (GRAVEL_TILE_SPAN * asRubble), 0.0);
 float gravelInADot = howFastItChanges(gravelTile);
 #ifndef INTO_SEA_PICTURE
+// (Up to the top of the last tide's line, an edge that wanders, it is what the sea leaves; above it, what the trees drop.)
+bool isWrack = height + WRACK_EDGE_WANDERS * broadGrit < WRACK_BELOW;
+float litterSpan = isWrack ? WRACK_TILE_SPAN : LITTER_TILE_SPAN;
 vec4 litterTile = litterTileAt(
-  vec2(onGround.x * 0.8 - onGround.y * 0.6, onGround.x * 0.6 + onGround.y * 0.8) / LITTER_TILE_SPAN);
+  vec2(onGround.x * 0.8 - onGround.y * 0.6, onGround.x * 0.6 + onGround.y * 0.8) / litterSpan, isWrack, isWrack ? WRACK_SOFTER : 0.0);
 float litterInADot = howFastItChanges(litterTile);
 vec4 lowPlantsTile = lowPlantsTileAt(
   vec2(onGround.x * 0.6 + onGround.y * 0.8, onGround.y * 0.6 - onGround.x * 0.8) / LOW_PLANTS_TILE_SPAN + 0.37);
@@ -468,7 +546,8 @@ float lowPlantsInADot = howFastItChanges(lowPlantsTile);
 // without that a painted stone is a stain. The shadow is longer the lower the sun.)
 vec2 shadowOfACentimetre = 0.01 * uSunDirection.xz / max(uSunDirection.y, LOWEST_SUN_FOR_SHADOWS);
 vec2 stonesSunward = onGround + shadowOfACentimetre * mix(STONES_STAND, RUBBLE_STANDS * RUBBLE_SCALE, step(RUBBLE_BELOW, waterDepth));
-vec4 gravelTileSunward = gravelTileAt(stonesSunward / (GRAVEL_TILE_SPAN * asRubble));
+vec4 gravelTileSunward = gravelTileAt(stonesSunward / (GRAVEL_TILE_SPAN * asRubble),
+  SHADOWS_SOFTER * (1.0 - step(RUBBLE_BELOW, waterDepth)));
 // The sea bed's own picture (sea-bed/sea-bed-picture.ts): the reef's hard floor, as its light and dark, what covers
 // it and how high it stands, and the humps and pits of sand that is lived in. It is read once more a little
 // towards the sun, for the slope of each: what faces the sun is lit and what faces away is shaded.
@@ -500,7 +579,8 @@ vec4 bedFinely = bedAt(onSeaBed * GRAIN_FINER + 0.31, isSeaFloor, 0.0);
 float rockGrain = bedFinely.r - SEA_BED_AVERAGES.r;
 // (The grains of the sand itself, light and dark. On land it is the same reading again, and costs a hundredth of the frame:
 // asked for only under the sea and near the eye, in a branch, it cost more.)
-float sandsGrain = bedAt(onSeaBed * GRAIN_FINER + 0.31, false, 0.0).b - 0.5;
+vec4 sandFinely = bedAt(onSeaBed * GRAIN_FINER + 0.31, false, 0.0);
+float sandsGrain = sandFinely.b - 0.5;
 // (The same finest reading is the grains of the sand at the feet, light and dark. Without it the sand a step away was
 // the grit's own dots drawn large and soft: plaster.)
 float grains = sandsGrain * GRAINS_SHOW * exp(-cameraDistance * 0.3);
@@ -545,9 +625,11 @@ vec2 sandRipples = mix(
   smoothstep(0.7, 0.9, abs(directionFromCentre) / HALF_TURN)) - 0.5;
 #endif
 #ifndef INTO_SEA_PICTURE
-vec2 litterSunward = onGround + shadowOfACentimetre * LITTER_STANDS;
+vec2 litterSunward = onGround + shadowOfACentimetre
+  * min(isWrack ? WRACK_STANDS : LITTER_STANDS, LYING_SHADOWS_REACH / max(length(shadowOfACentimetre), 1e-4));
 vec4 litterTileSunward = litterTileAt(
-  vec2(litterSunward.x * 0.8 - litterSunward.y * 0.6, litterSunward.x * 0.6 + litterSunward.y * 0.8) / LITTER_TILE_SPAN);
+  vec2(litterSunward.x * 0.8 - litterSunward.y * 0.6, litterSunward.x * 0.6 + litterSunward.y * 0.8) / litterSpan,
+  isWrack, SHADOWS_SOFTER);
 #endif
 
 // the net itself, read twice - the second time turned and finer - so that no repeat shows
@@ -587,6 +669,14 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
   // light they take (netOfLight, below: so that there is none of it in a shadow), and a little less of the sky's.
   // (It was soft ovals worked out one by one, shaded into the sand's colour: from standing height the beach was
   // plaster, and with the sun low, when a real one is all light and shade, it was the same plaster.)
+  // (Every grain of it was a creature's: near the eye the picture's bits, read so much finer, are crumbs of coral and shell among
+  // the grains, some whiter and some tan, grey or pink. How much of a dot is crumb goes straight by the reading, and which kind it
+  // is by the grit round it: cut out sharply, and its kind told from the same reading, each was a spark as the eye crept.)
+  float crumbKind = texelColor.g - uGritAverage;
+  vec3 crumbColour = mix(PALE_CRUMB, mix(DARK_CRUMB, PINK_CRUMB, smoothstep(PINK_FROM.x, PINK_FROM.y, crumbKind)),
+    smoothstep(DARK_FROM.x, DARK_FROM.y, crumbKind));
+  sand *= mix(vec3(1.0), crumbColour, min(CRUMBS_COVER * sandFinely.a, 1.0));
+
   float loose = smoothstep(0.30, 0.62, height + zoneWander * 0.2)
     * mix(1.0, INLAND_RELIEF, smoothstep(1.75, LOOSE_SAND_TO, height));
   sand *= mix(1.0, LOOSE_SAND_PALENESS, loose);
@@ -595,7 +685,8 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     float trodden = smoothstep(0.35, 0.6, groundNoise(xz * 0.17 + 50.0));
     float scuffed = mix(SCUFFS.x, SCUFFS.y, trodden);
     // (how the sand rises to the world's east and south, from each picture as it is laid)
-    vec2 slope = laidTurnedBack(scuffed * looseSandHere.rg + SAND_GRAINS * bedFinely.rg - 0.5 * (scuffed + SAND_GRAINS))
+    float grainy = mix(SAND_GRAINS.x, SAND_GRAINS.y, smoothstep(SAND_GRAINS_BETWEEN.x, SAND_GRAINS_BETWEEN.y, groundInADot));
+    vec2 slope = laidTurnedBack(scuffed * looseSandHere.rg + grainy * bedFinely.rg - 0.5 * (scuffed + grainy))
       + SAND_ROLLS * (looseSandRolls.rg - 0.5);
     slope = 2.0 * (SAND_STEEPEST * slope + WIND_RIPPLES * (1.0 - trodden)
       * smoothstep(WIND_RIPPLES_PATCHY.x, WIND_RIPPLES_PATCHY.y, broadPatches)
@@ -699,7 +790,8 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     sand *= dampTint * soakedTint;
 
     // soaked sand is glossy: at a low angle it mirrors the sky a little
-    float grazing = 1.0 - clamp(normalize(toCamera).y, 0.0, 1.0);
+    // (to an eye in the air. To one under water it is sand like any other: the beach met the surface in a dark blue band.)
+    float grazing = (1.0 - clamp(normalize(toCamera).y, 0.0, 1.0)) * (1.0 - uUnderWater);
     vec3 skyInWetSand = skyInWater(uSkyHorizon, uNight);
     sand = mix(sand, skyInWetSand * 0.80, soaked * smoothstep(-0.02, 0.06, height) * grazing * grazing * grazing * 0.38);
 
@@ -707,8 +799,8 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
     if (lagoonSide < 0.99) {
       // (Below the still sea that reading is of the floor's own picture: the grains have gone by there, or it drew a line.)
       float grainsOfWetSand = isSeaFloor ? 0.0 : (bedFinely.b - 0.5) * smoothstep(0.0, 0.05, height);
-      vec3 withSwash = sandWithSwash(sand, grainsOfWetSand, xz, height, roundTheShore, xz / max(length(xz), 1e-3), normalize(toCamera),
-        towardsSun, uDaylight);
+      vec3 withSwash = sandWithSwash(sand, grainsOfWetSand, xz, height, shoreRound.a, roundTheShore, metresOffshore,
+        xz / max(length(xz), 1e-3), normalize(toCamera), towardsSun, uDaylight);
       float drawnBySwash = (1.0 - lagoonSide) * smoothstep(WETTED_FROM, WETTED_FROM + 0.2, height);
       sand = mix(sand, withSwash, drawnBySwash);
       // (what the swash has wetted it has washed flat)
@@ -750,37 +842,58 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
 #endif
 
 #ifndef INTO_SEA_PICTURE
-  // ---- Shells, coral chips and pebbles ----
+  // ---- Shells, coral chips and pebbles, and the wrack ----
+
+  float wrack = 0.0;
 
   // Bits of coral and shell lie over the whole of the dry beach, thickest on the line where the last high tide left its
   // drift: coarse coral sand is never clean of them. They are the sand's own picture's, which has their relief.
   // (The lagoon's tide line is low and thin.)
   if (height > 0.2 && !isSeaFloor) {
     float driftLine = mix(0.85, 0.34, lagoonSide);
-    float driftWander = 0.25 * groundNoise(xz * 0.21) * (1.0 - 0.6 * lagoonSide);
+    float driftsNoise = groundNoise(xz * 0.21);
+    float driftWander = 0.25 * driftsNoise * (1.0 - 0.6 * lagoonSide);
     float driftWidth = mix(0.13, 0.07, lagoonSide);
     float onDrift = exp(-pow((height - driftLine - driftWander) / driftWidth, 2.0));
-    float bits = (BEACH_BITS.x + BEACH_BITS.y * onDrift) * (0.3 + 1.4 * groundNoise(xz * 0.45 + 17.0))
+    float twoStepsNoise = groundNoise(xz * 0.45 + 17.0);
+    float bits = (BEACH_BITS.x + BEACH_BITS.y * onDrift) * (0.3 + 1.4 * twoStepsNoise)
       * smoothstep(0.2, 0.45, height);
     // (never quite all of them: at that threshold the bare sand between them would be a bit too)
     bits = min(bits, 0.9);
     float bitCover = smoothstep(1.0 - bits, 1.03 - bits, looseSandHere.a);
     // (bleached for the most part, and now and then one grey, or tan, or with a little pink left)
-    float bitsKind = fract(looseSandHere.a * 7.0);
+    // (by the broad patterns, in bands a hand or two across: told from the reading that cuts it out, a bit was peppered with
+    // all three kinds along its edge, and twinkled as the eye crept)
+    float bitsKind = fract(BITS_KINDS * (twoStepsNoise + driftsNoise));
     vec3 bitColour = mix(BLEACHED_BIT, mix(GREY_BIT, PINK_BIT, step(0.8, bitsKind)), step(0.62, bitsKind));
     sand = mix(sand, bitColour, bitCover);
-    // And along the same line the sea leaves its wrack: bits of weed, twig and husk, dark from the water, thinly
-    // and in stretches, never a drawn line. (It is the litter's picture, darkened: ground-tiles.ts.)
-    // (stretches many steps long with short gaps between: a few steps long and far apart, they were "isolated brown
-    // patches, not a line following the shore". The lagoon's line is a hand wide, and as long as that it was a row of dots.)
-    float wrackGap = mix(0.27, 0.42, lagoonSide);
-    float wrackStretches = smoothstep(wrackGap, wrackGap + 0.24, groundNoise(xz * 0.17 + 31.0));
-    float wrackHeaps = onDrift * wrackStretches * (0.55 + 0.9 * groundNoise(xz * 1.7 + 12.0));
-    float wrack = WRACK * smoothstep(WRACK_HEAPS.x, WRACK_HEAPS.y, wrackHeaps) * (1.0 - smoothstep(0.6 * WRACK_WITHIN, WRACK_WITHIN, cameraDistance));
-    float wrackCover = coverOfThings(litterTile, litterInADot, wrack, LITTER_FULL_COVER, farOff);
-    float wrackTowardsSun = coverOfThings(litterTileSunward, litterInADot, wrack, LITTER_FULL_COVER, farOff);
-    sand = mix(sand, litterTile.rgb * WRACK_DARKER, wrackCover)
-      * litAgainstSun(wrackCover - wrackTowardsSun, (1.0 - farOff) * sunOnRelief);
+    // And along the same line the sea leaves its wrack: dead sea grass, weed and splinters of wood in a mass of crumbs,
+    // in stretches, never a drawn line (its own picture: ground-tiles/wrack-tile.ts).
+    // (Heaped here and nearly gone there, over a few steps and over many; by patterns read already: each reading more was a
+    // hundredth of the frame. Of one width it was a rope laid along the beach. The
+    // lagoon's small waves leave a loose scatter and no heaps: as a line, it was a row of dashes a hand wide.)
+    float wrackHeaped = smoothstep(WRACK_HEAPED.x, WRACK_HEAPED.y,
+      0.62 * groundNoise(xz * 0.17 + 31.0) + 0.38 * twoStepsNoise);
+    float wrackClump = 0.6 * groundNoise(xz * 1.7 + 12.0) + 0.4 * clamp(0.5 + WRACK_CLUMPS_BY_GRIT * broadGrit, 0.0, 1.0);
+    float wrackLine = pow(onDrift, mix(WRACK_WIDTHS.x, WRACK_WIDTHS.y, max(wrackHeaped, lagoonSide)))
+      * mix(WRACK_LEAST, 1.0, wrackHeaped) * mix(1.0, WRACK_ON_LAGOON, lagoonSide);
+    // (and higher up, in places, what is left of an older and higher tide's, thinner and bleached; with loose bits between)
+    float aboveDrift = (height - driftLine - driftWander) / driftWidth;
+    float olderLine = exp(-pow((aboveDrift - OLDER_WRACK_ABOVE - OLDER_WRACK_WANDERS * (broadPatches - driftsNoise)) * OLDER_WRACK_NARROWER, 2.0))
+      * smoothstep(OLDER_WRACK_WHERE.x, OLDER_WRACK_WHERE.y, 1.0 - twoStepsNoise + 0.5 * (broadPatches - 0.5));
+    float strays = WRACK_STRAYS * smoothstep(-1.5, 0.0, aboveDrift) * smoothstep(OLDER_WRACK_ABOVE + 1.5, OLDER_WRACK_ABOVE, aboveDrift);
+    float isOlder = clamp(olderLine - wrackLine, 0.0, 1.0);
+    float wrackHeaps = max(wrackLine, OLDER_WRACK * olderLine) * (0.2 + 1.3 * wrackClump);
+    wrack = max(WRACK * smoothstep(WRACK_HEAPS.x, WRACK_HEAPS.y, wrackHeaps), strays * wrackClump)
+      * (1.0 - smoothstep(0.6 * WRACK_WITHIN, WRACK_WITHIN, cameraDistance)) * (isWrack ? 1.0 : 0.0);
+    vec2 wrackFrom = thingsShowFrom(wrack);
+    float wrackCover = coverOfThings(litterTile, litterInADot, wrackFrom, wrack,
+      coverInClumps(wrack, WRACK_FULL_COVER * wrack, rankOfClump(wrackClump, 1.7)), thingsBlur);
+    // (a heap has a light side and a dark one, and the sand beside it lies in its shadow)
+    float wrackRelief = mix(wrackCover - inShadowOfThings(litterTileSunward, wrackFrom, wrack), WRACK_RELIEF * (litterTile.a - litterTileSunward.a),
+      wrackCover * smoothstep(0.3, 0.7, wrack));
+    sand = mix(sand, litterTile.rgb * mix(vec3(1.0), OLDER_WRACK_BLEACHED, isOlder), wrackCover) * litAgainstSun(wrackRelief, WRACK_SHADOWS * (1.0 - thingsBlur) * sunOnRelief);
+    sunOnSlopes *= 1.0 - wrackCover;
   }
 #endif
   diffuseColor.rgb = sand;
@@ -821,13 +934,20 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float deepShade = treeCover.b;
       float patchy = groundFbm(xz * 0.33 + 40.0) - 0.5;
 
-      // (A path's edge wanders by a step and more, and what lies beside it thins towards it over a couple of
-      // steps: with an edge a hand wide and a foot's wander it was a paved ribbon.)
+      float handsBreadthNoise = groundNoise(xz * 7.3 + 3.0);
+      float fingersBreadthNoise = groundNoise(xz * 23.0);
+      float halfStepNoise = groundNoise(xz * 1.9 + 21.0);
+      float crumb = 0.5 * halfStepNoise + 0.32 * handsBreadthNoise + 0.18 * fingersBreadthNoise;
+      float clump = rankOfClump(crumb, 1.9);
+
+      // (A path's edge wanders by a step and more, and crumbles: litter and creepers come in over it by tongues. With an edge
+      // a hand wide and a foot's wander it was a paved ribbon, and with an even one, from the air, a blurred white one.)
       float fromPath = footpathDistance(xz) + (groundNoise(xz * 0.23 + 3.0) - 0.5) * 1.3
-        + (groundNoise(xz * 0.9) - 0.5) * 0.8 + (groundNoise(xz * 4.0) - 0.5) * 0.25;
-      // (one pair of feet wide: twice as wide, and swept, it was "a made path on an uninhabited islet")
-      float onPath = smoothstep(0.8, 0.3, fromPath) * inland;
-      float offPath = 1.0 - smoothstep(1.7, 0.5, fromPath) * inland;
+        + (groundNoise(xz * 0.9) - 0.5) * 0.8 + (crumb - 0.5) * PATHS_EDGE_CRUMBLES;
+      // (and it is worn bare in one stretch and grown over in the next)
+      float worn = mix(LEAST_WORN, 1.0, smoothstep(0.3, 0.6, groundNoise(xz * 0.31 + 77.0))) * inland;
+      float onPath = smoothstep(PATH_WIDE.y, PATH_WIDE.x, fromPath) * worn;
+      float offPath = 1.0 - smoothstep(PATH_CLEARS.y, PATH_CLEARS.x, fromPath) * worn;
 
       // The sand itself, inland: a shade greyer for the dust of old leaves, and darker where the shade is deep
       // and what falls rots where it lies.
@@ -838,13 +958,11 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       // Soil, in small patches where the litter has rotted longest. Its edge is a crumb's: dark over pale in
       // specks and tongues, by the ground's fine noise, never a line.
       // (and by the ground's own wander over a step or two: without it a tree's patch of soil was a disc)
-      float soilGathers = dot(SOIL_GATHERS, vec3(underCrown, deepShade, lushness))
+      float soilIsMade = dot(SOIL_GATHERS, vec3(underCrown, deepShade, lushness));
+      float soilGathers = soilIsMade
         + 2.0 * (groundFbm(xz * 0.23 + 57.0) - 0.5) + 0.5 * patchy + 0.6 * (groundNoise(xz * 0.8 + 11.0) - 0.5);
-      float soil = smoothstep(SOIL_BETWEEN.x, SOIL_BETWEEN.y, soilGathers) * inland * offPath;
-      float handsBreadthNoise = groundNoise(xz * 7.3 + 3.0);
-      float fingersBreadthNoise = groundNoise(xz * 23.0);
-      float halfStepNoise = groundNoise(xz * 1.9 + 21.0);
-      float crumb = 0.5 * halfStepNoise + 0.32 * handsBreadthNoise + 0.18 * fingersBreadthNoise;
+      float soil = smoothstep(SOIL_BETWEEN.x, SOIL_BETWEEN.y, soilGathers) * inland * offPath
+        * smoothstep(SOIL_NEEDS.x, SOIL_NEEDS.y, soilIsMade);
       float soilCover = smoothstep(1.0 - soil, 1.12 - soil, crumb) * step(0.004, soil);
       ground = mix(ground, SOIL * (0.82 + 0.36 * groundNoise(xz * 5.1 + 8.0)), soilCover);
 
@@ -854,11 +972,12 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
         * (1.0 - inland);
       float gravelBanks = smoothstep(GRAVEL_BANKS.x, GRAVEL_BANKS.y, broadWaves + patchy * 1.2);
       float stones = max(rubbleBand * STONES.y, inland * STONES.x * gravelBanks);
-      stones *= 1.0 - onPath;
+      stones *= (1.0 - onPath) * (1.0 - wrack);
       float atBanksEdge = smoothstep(0.0, 0.2, stones) * (1.0 - smoothstep(0.7, 1.0, stones));
       stones = clamp(stones + STONES_GATHER * (crumb - 0.5) * atBanksEdge, 0.0, 1.0);
-      float stoneCover = coverOfThings(gravelTile, gravelInADot, stones, GRAVEL_FULL_COVER, farOff);
-      float stonesTowardsSun = coverOfThings(gravelTileSunward, gravelInADot, stones, GRAVEL_FULL_COVER, farOff);
+      vec2 stonesFrom = stonesShowFrom(stones);
+      float stoneCover = coverOfThings(gravelTile, gravelInADot, stonesFrom, stones, coverInClumps(stones, GRAVEL_FULL_COVER, clump), thingsBlur);
+      float stonesTowardsSun = inShadowOfThings(gravelTileSunward, stonesFrom, stones);
       // (thickest, it is the whole bed as painted, grit and all; and there a stone's rank stands for its height)
       // (its edge is broken by the crumb of the ground: cut off by the amount alone, a bank ended as a stain does)
       float wholeBed = smoothstep(0.82, 0.98, stones + 0.8 * (crumb - 0.5));
@@ -870,9 +989,14 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       vec3 stoneTint = mix(loneStoneTint, GRAVEL_TINT, inABank) * mix(vec3(1.0), STONE_IN_SOIL, soilCover);
       float trodden = 0.6 * groundNoise(xz * 0.62 + 17.0) + 0.25 * handsBreadthNoise + 0.15 * fingersBreadthNoise - 0.5;
       ground *= mix(vec3(1.0), PATH_SAND * (1.0 + PATH_TRODDEN_UNEVENLY * trodden), onPath);
-      ground = mix(ground, gravelTile.rgb * stoneTint, stoneCover);
+      float sunOnThings = (1.0 - thingsBlur) * sunOnRelief;
+      // (A stone's picture is light on top and darker down its sides: where it darkens towards the sun is its sunlit side, and
+      // where it lightens, its far one. And near the eye it is pocked as dead coral is, by the sand's finest picture.)
+      float roundness = clamp(STONES_ROUND * (gravelTile.g - gravelTileSunward.g), -STONES_FAR_SIDE, STONES_SUNLIT_SIDE) * sunOnThings;
+      float pores = STONES_PORES * clamp(sandsGrain, -0.08, 0.04)
+        * (1.0 - smoothstep(SAND_GRAINS_BETWEEN.x, SAND_GRAINS_BETWEEN.y, groundInADot));
+      ground = mix(ground, gravelTile.rgb * stoneTint * (1.0 + roundness + pores), stoneCover);
       sunOnSlopes *= 1.0 - stoneCover;
-      float sunOnThings = (1.0 - farOff) * sunOnRelief;
       ground *= litAgainstSun(stoneRelief, sunOnThings * mix(LONE_STONES_SHADOW, 1.0, inABank));
 
       // 2. Litter. A thin drift along the back of the beach; inland a little everywhere, and thick under the
@@ -881,11 +1005,12 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
       float drift = smoothstep(0.32, 0.68, 0.6 * groundNoise(xz * 0.7 + 5.0) + 0.4 * halfStepNoise);
       float litter = backOfBeach * LITTER.x + inland * LITTER.y + underCrown * LITTER.z + patchy * 0.5
         + LITTER_ON_SOIL * soilCover + LITTER_DRIFTS * (drift - 0.5);
-      litter = clamp(litter, 0.0, 1.0) * max(offPath, LITTER_ON_PATH) * backOfBeach;
+      litter = clamp(litter, 0.0, 1.0) * max(offPath, LITTER_ON_PATH) * backOfBeach * (isWrack ? LITTER_AMONG_WRACK : 1.0);
       float inTheOpen = (1.0 - inland) * (1.0 - smoothstep(0.1, 0.5, underCrown));
       litter *= mix(1.0, smoothstep(LITTER_GATHERS.x, LITTER_GATHERS.y, litter), inTheOpen);
-      float litterCover = coverOfThings(litterTile, litterInADot, litter, LITTER_FULL_COVER, farOff);
-      float litterTowardsSun = coverOfThings(litterTileSunward, litterInADot, litter, LITTER_FULL_COVER, farOff);
+      vec2 litterFrom = thingsShowFrom(litter);
+      float litterCover = coverOfThings(litterTile, litterInADot, litterFrom, litter, coverInClumps(litter, LITTER_FULL_COVER, clump), thingsBlur);
+      float litterTowardsSun = inShadowOfThings(litterTileSunward, litterFrom, litter);
       // (it bleaches to straw and grey where the ground is dried out, and is darker in deep shade)
       vec3 litterColour = litterTile.rgb * LITTER_TINT * mix(vec3(1.0), BLEACHED_LITTER, dryness * dryness)
         * mix(vec3(1.0), DEEP_SHADE_STAIN, deepShade);
@@ -906,7 +1031,9 @@ if (waterDepth > PLAIN_FLOOR_DEPTH) {
         - 0.4 * deepShade + LOW_PLANTS_UNDER_A_SHRUB * treeCover.a + patchy * 0.9;
       mats = smoothstep(LOW_PLANTS_IN_MATS.x, LOW_PLANTS_IN_MATS.y, mats);
       float lowPlants = clamp(max(runnersOut, inland * mats * THICKEST_MAT), 0.0, 1.0) * offPath;
-      float plantCover = coverOfThings(lowPlantsTile, lowPlantsInADot, lowPlants, LOW_PLANTS_FULL_COVER, farOff);
+      vec2 lowPlantsFrom = thingsShowFrom(lowPlants);
+      float plantCover = coverOfThings(lowPlantsTile, lowPlantsInADot, lowPlantsFrom, lowPlants,
+        coverInClumps(lowPlants, LOW_PLANTS_FULL_COVER, clump), thingsBlur);
       ground = mix(ground, lowPlantsTile.rgb, plantCover);
       sunOnSlopes *= 1.0 - plantCover;
 
@@ -932,7 +1059,7 @@ float sunThroughCloudHere = texture2D(uCloudShadeMap, xz / CLOUD_SHADE_SPAN_M + 
 float lightHere = mix(CLOUD_SHADOW_LIGHT, 1.0, sunThroughCloudHere);
 float lightAtCamera = mix(CLOUD_SHADOW_LIGHT, 1.0, texture2D(uCloudShadeMap, uCameraPosition.xz / CLOUD_SHADE_SPAN_M + 0.5).r);
 diffuseColor.rgb *= lightHere / lightAtCamera;
-diffuseColor.rgb *= 1.0 + grit * 0.55;
+diffuseColor.rgb *= 1.0 + (grit - GRAINS_WASHED_FLAT * wettedBySwash * grains) * 0.55;
 
 netOfLight = sunOnSlopes;
 #ifndef ON_DRY_LAND
@@ -1139,8 +1266,9 @@ if (waterDepth > 0.0) {
   // rock an apron of it (below, with the rock). None is scattered over open sand: thinned out, the picture shows
   // its largest pieces alone, and a few grey slabs on clean rippled sand is not what the photographs show.
   float rubble = RUBBLE_BANKS * rubbleBanks * smoothstep(0.3, 0.9, waterDepth);
-  float rubbleCover = coverOfThings(gravelTile, gravelInADot, rubble, GRAVEL_FULL_COVER, farOff);
-  float rubbleTowardsSun = coverOfThings(gravelTileSunward, gravelInADot, rubble, GRAVEL_FULL_COVER, farOff);
+  vec2 rubbleFrom = stonesShowFrom(rubble);
+  float rubbleCover = coverOfThings(gravelTile, gravelInADot, rubbleFrom, rubble, rubble * GRAVEL_FULL_COVER, farOff);
+  float rubbleTowardsSun = coverOfThings(gravelTileSunward, gravelInADot, rubbleFrom, rubble, rubble * GRAVEL_FULL_COVER, farOff);
   // (thickest, it is the whole bed as painted; and there a piece's rank stands for its height)
   float wholeBed = smoothstep(0.82, 0.98, rubble);
   float rubbleRelief = mix(rubbleCover - rubbleTowardsSun, BED_RELIEF * (gravelTile.a - gravelTileSunward.a), wholeBed);
@@ -1161,6 +1289,7 @@ if (waterDepth > 0.0) {
   // is rock, the lower the sand lies in it, so that the edge of a reef is knobs of rock standing out of sand and
   // then gutters of sand running into rock, as the real edge is, and never a line.
   if (hard > 0.004) {
+    vec3 looseSand = sand;
     // (the ground's noise at a few metres, which further down moves the level the sand lies at)
     float widelyShown = patternShown(0.6);
     float closelyShown = patternShown(2.1);
@@ -1212,7 +1341,10 @@ if (waterDepth > 0.0) {
       * litAgainstSun(apron * BED_RELIEF * (gravelTile.a - gravelTileSunward.a), sunOnRubble);
     // (the apron lies in shade against the rock)
     sand *= 1.0 - SAND_SHADED_AT_ROCK * smoothstep(sandLevel - 0.05 - bedInADot, sandLevel + bedInADot, seaBed.a) * (1.0 - farOff);
-    sand = mix(sand, rock, rockCover);
+    // (cut at the level alone, a pocket of sand had an edge like a cut in paper)
+    float dusted = SAND_ON_ROCK.y * (1.0 - farOff)
+      * (1.0 - smoothstep(0.0, SAND_ON_ROCK.x + bedInADot, seaBed.a - sandLevel - SAND_ON_ROCK.z * rockGrain));
+    sand = mix(sand, mix(rock, looseSand, dusted), rockCover);
   }
   diffuseColor.rgb = sand;
 

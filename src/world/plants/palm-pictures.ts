@@ -39,7 +39,11 @@ const FROND_STATES: readonly FrondState[] = [
 ];
 // The midrib runs from so far along the picture to so far, so thick at its foot and at its tip
 // (in dots); it bears so many leaflets a side.
-const MIDRIB = { from: 14, to: 896, thick: [7, 1.8] as const };
+const MIDRIB = { from: 14, to: 896, thick: [10, 1.8] as const };
+// Its leaflets begin only so far along it: a frond stands on a bare stalk as long as an arm, and a
+// crown's heart is stalks with the sky between them. (Leafed to their very feet, the fronds of a
+// crown closed round its trunk like a ruff.)
+const LEAFLETS_FROM = 122;
 const MIDRIBS_SHADED_SIDE = 'rgba(52,58,18,0.38)';
 const LEAFLETS_EACH_SIDE = 80;
 // A leaflet at the frond's foot, its middle and its tip: how long it is (metres), and the angle
@@ -120,7 +124,7 @@ export function frondReachesOut(alongPicture: number): number {
   let furthest = 0;
   for (let l = 0; l < LEAFLETS_EACH_SIDE; l++) {
     const alongFrond = l / (LEAFLETS_EACH_SIDE - 1);
-    const foot = MIDRIB.from + (MIDRIB.to - MIDRIB.from) * alongFrond;
+    const foot = LEAFLETS_FROM + (MIDRIB.to - LEAFLETS_FROM) * alongFrond;
     for (const swept of [-LEAFLET.sweptBy, LEAFLET.sweptBy]) {
       const tip = leafletReaches(alongFrond, 1 + LEAFLET.longerBy, swept);
       const share = (here - foot + LEAFLET.width) / tip.along;
@@ -228,7 +232,7 @@ export function paintFrondPicture(random: Random, maxAnisotropy: number): Canvas
     const midribY = FROND_HEIGHT * (which + 0.5);
     for (let i = 0; i < LEAFLETS_EACH_SIDE; i++) {
       const along = i / (LEAFLETS_EACH_SIDE - 1);
-      const x = MIDRIB.from + along * (MIDRIB.to - MIDRIB.from);
+      const x = LEAFLETS_FROM + along * (MIDRIB.to - LEAFLETS_FROM);
       for (const side of [-1, 1]) {
         paintLeaflet(context, paintedBy, state, x + (paintedBy() - 0.5) * 4, midribY, side, along);
       }

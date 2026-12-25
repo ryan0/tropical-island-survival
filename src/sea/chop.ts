@@ -1,0 +1,105 @@
+import type { Vector4 } from 'three';
+import { FULL_TURN, clamp, mix, smoothstep } from '../core/maths';
+import { glslFloat } from '../shaders/defines';
+import { seaConfig } from './sea-config';
+
+// The chop: the waves the wind raises here, too short for the swells' model and too long to be
+// ripples. Eight trains of them run through each other, each of its own length and going its own way
+// about the wind's; how high each stands goes by the wind. waves.glsl moves the sea's meshes by them,
+// four trains at a time; this holds the numbers both use, and the program's copy of the sum.
+
+const config = seaConfig.chop;
+const GRAVITY = 9.81;
+const TRAINS_AT_A_TIME = 4;
+
+export interface Chop {
+  /** The trains as the shader has them, for waves.glsl. */
+  readonly defines: Readonly<Record<string, string>>;
+  /** Has the sea be as this wind raises it once it has blown for a while (0 to 1). */
+  raise: (wind: number) => void;
+  /**
+   * How high the chop's surface stands over the still sea at a spot where so much of it stands (chopStandsAt),
+   * so open to the wind (chopIsOpen): waves.glsl's chopAt, for an eye close by.
+   */
+  heightAt: (x: number, z: number, time: number, stands: number, open: number) => number;
+}
+
+/** How high a train of this length (m) stands above the still sea in this wind (0 to 1), in metres. */
+function heightInWind(length: number, wind: number): number {
+  const { steepness, longest, noneBelowWind } = config;
+  const longestNow = longest.inACalm + longest.more * Math.pow(wind, longest.byWind);
+  const steep = mix(steepness.inLightAir, steepness.inFullWind, wind);
+  const isRaised = Math.exp(-0.625 * (length / longestNow) ** 2);
+  return (steep * length * isRaised * smoothstep(0, noneBelowWind, wind)) / FULL_TURN;
+}
+
+/**
+ * @param windDirection The way the wind blows, level and of unit length (x, z).
+ * @param heights Where the trains' heights are kept, the four longest first: uniforms of the waves' shaders.
+ */
+export function createChop(
+  windDirection: readonly [number, number],
+  heights: { long: Vector4; short: Vector4 },
+): Chop {
+  const trains = config.trains.map(({ length, offWind, sheltered, shownWithin }) => {
+    const turnsAMetre = FULL_TURN / length;
+    const [sine, cosine] = [Math.sin(offWind), Math.cos(offWind)];
+    return {
+      length,
+      sheltered,
+      shownWithin,
+      alongX: turnsAMetre * (windDirection[0] * cosine - windDirection[1] * sine),
+      alongZ: turnsAMetre * (windDirection[0] * sine + windDirection[1] * cosine),
+      // (as fast as a wave of that length goes in deep water)
+      pace: Math.sqrt(GRAVITY * turnsAMetre),
+    };
+  });
+  type Train = (typeof trains)[number];
+  const four = (from: number, numberOf: (train: Train) => number) =>
+    `vec4(${trains
+      .slice(from, from + TRAINS_AT_A_TIME)
+      .map((train) => glslFloat(numberOf(train)))
+      .join(',')})`;
+  const definesOf = (name: string, from: number) => ({
+    [`${name}_X`]: four(from, (train) => train.alongX),
+    [`${name}_Z`]: four(from, (train) => train.alongZ),
+    [`${name}_PACE`]: four(from, (train) => train.pace),
+    [`${name}_SHELTERED`]: four(from, (train) => train.sheltered),
+    [`${name}_SHOWN_WITHIN`]: four(from, (train) => train.shownWithin),
+  });
+  const now = trains.map(() => 0);
+  const { bentBy, bends, bendsFrom, peaked } = config;
+
+  return {
+    defines: {
+      ...definesOf('CHOP_LONG', 0),
+      ...definesOf('CHOP_SHORT', TRAINS_AT_A_TIME),
+      CHOP_BENT_BY: glslFloat(bentBy),
+      CHOP_BENDS: `vec2(${bends.map(glslFloat).join(',')})`,
+      CHOP_BENDS_FROM: `vec2(${bendsFrom.map(glslFloat).join(',')})`,
+      CHOP_PEAKED: glslFloat(peaked),
+    },
+
+    raise(wind) {
+      trains.forEach(({ length }, index) => {
+        now[index] = heightInWind(length, clamp(wind, 0, 1));
+      });
+      heights.long.set(now[0], now[1], now[2], now[3]);
+      heights.short.set(now[4], now[5], now[6], now[7]);
+    },
+
+    heightAt(x, z, time, stands, open) {
+      if (stands <= 0) return 0;
+      const bentX = x + bentBy * Math.sin(z * bends[0] + bendsFrom[0]);
+      const bentZ = z + bentBy * Math.sin(x * bends[1] + bendsFrom[1]);
+      let height = 0;
+      for (let i = 0; i < trains.length; i++) {
+        const { alongX, alongZ, pace, sheltered } = trains[i];
+        const cosine = Math.cos(bentX * alongX + bentZ * alongZ - time * pace);
+        const crest = cosine + peaked * (2 * cosine * cosine - 1);
+        height += now[i] * mix(sheltered, 1, open) * crest;
+      }
+      return stands * height;
+    },
+  };
+}

@@ -33,6 +33,7 @@ import { startShaders } from './core/start-shaders';
 import { createSharedUniforms, DEBUG_COLOURS, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
+import { pixelsPerMetreAtAMetre } from './core/maths';
 import { createStage } from './core/stage';
 import { createTestHooks } from './core/test-hooks';
 import { createView } from './core/view';
@@ -64,7 +65,7 @@ import { createSeaFloorPictures } from './sea/sea-floor-pictures';
 import { createShoreRoundPicture } from './sea/shore-round-picture';
 import { createSeaDrawnWhen } from './sea/sea-drawn-when';
 import { createSeaInView } from './sea/sea-in-view';
-import { createSwashPicture } from './sea/swash-picture';
+import { createSwashPicture, swashDefines } from './sea/swash-picture';
 import { writeSurfObstacles } from './sea/surf-obstacles';
 import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
 import { createWaveModel } from './sea/wave-model';
@@ -92,6 +93,7 @@ import { createCamp } from './world/camp/camp';
 import { createFire } from './world/camp/fire';
 import { createGentleFloorPicture } from './sea/gentle-floor-picture';
 import { createSeaReach } from './sea/sea-reach';
+import { createChop } from './sea/chop';
 import { createSeaState } from './sea/sea-state';
 import { createInstanceCells } from './world/instance-cells';
 import { createNearInstances } from './world/near-instances';
@@ -112,6 +114,7 @@ import { createRocks } from './world/rocks/rocks';
 import { createGroundTiles } from './world/ground-tiles/ground-tiles';
 import { createSeaBedPicture } from './world/sea-bed/sea-bed-picture';
 import { createTerrain } from './world/terrain';
+import { createDrawnGround } from './world/touch-shades/cut-from-ground';
 import { createTouchShades } from './world/touch-shades/touch-shades';
 import { createTreeCoverMap } from './world/tree-cover-map';
 import { worldConfig } from './world/world-config';
@@ -162,8 +165,6 @@ const clouds = createClouds({
   weatherMap: createWeatherMap(),
   pictureWidth: cloudPictureWidth,
 });
-const instanceCells = createInstanceCells(scene);
-const nearInstances = createNearInstances(scene, instanceCells);
 const viewToSpare = createViewToSpare();
 const standingRoom = createStandingRoom();
 const dayCycle = createDayCycle();
@@ -174,12 +175,14 @@ const uniforms = createSharedUniforms(
   skyLight.uniforms,
   clouds.uniforms,
 );
+const instanceCells = createInstanceCells(scene, uniforms.uDotsOfView);
+const nearInstances = createNearInstances(scene, instanceCells);
 const cloudShadeSpan = cloudsConfig.shadeMapSpan * 1000;
 
 // ---- the land, the lights and the sky ----
 const island = createIslandShape();
 const landmarks = createLandmarks(island.groundHeight, island.radius);
-const seaReach = createSeaReach(island.radius);
+const seaReach = createSeaReach(island);
 const terrain = createTerrain({
   scene,
   renderer,
@@ -225,12 +228,17 @@ uniforms.uBreakerShapes.value = createBreakerShapes().texture;
 uniforms.uBillows.value = createBillowsPicture(randomStream('billows'));
 uniforms.uRipples.value = createRipplesPicture(randomStream('ripples'), maxAnisotropy);
 uniforms.uSurfPuffs.value = createSurfPuffsPicture(surfPuffs);
-const seaState = createSeaState(uniforms.uSwellStrengths.value);
-const waves = createWaveModel(island, seaFloor, uniforms.uSwellStrengths.value);
+const chop = createChop(windDirection(), {
+  long: uniforms.uChopLong.value,
+  short: uniforms.uChopShort.value,
+});
+const seaState = createSeaState(uniforms.uSwellStrengths.value, chop);
+const waves = createWaveModel(island, seaFloor, uniforms.uSwellStrengths.value, chop);
 const waterMaterials = createWaterMaterials({
   uniforms,
   cloudShadeSpan,
   windDirection: windDirection(),
+  chopDefines: chop.defines,
   openSeaSpeed: seaFloor.openSeaSpeed,
   isPictureSoftened: canPictureBeSoftened(renderer),
   isFoamKept: canDrawHalfFloats(renderer),
@@ -345,11 +353,12 @@ const beachFinds = createBeachFinds({
   isInRock: rocks.isInRock,
   home: landmarks.home,
 });
+const drawnGround = createDrawnGround(terrain.shape);
 createTouchShades({
   scene,
   things: [...plants.touching, ...beachFinds.touching],
   palmFeet: palms.crowns.flatMap(({ foot }) => foot ?? []),
-  groundAsDrawn: terrain.shape,
+  cutFromGround: drawnGround.cut,
   seaReach,
   uniforms,
 });
@@ -383,11 +392,17 @@ const life = createLife({
   randomStream,
   // (The animals ask for hundreds of heights a frame: kept-ground-height.ts.)
   groundHeight: createKeptGroundHeight(island.groundHeight),
+  drawnGround,
+  standingRoom,
+  palmHearts: palms.hearts,
+  uniforms,
   islandRadius: island.radius,
   home: landmarks.home,
   hut: landmarks.hut,
   pier: landmarks.pier,
   coralHeads: reef.heads,
+  coralThickets: reef.thickets,
+  maxAnisotropy,
 });
 
 // ---- the player, and the sea round the player ----
@@ -410,8 +425,13 @@ const player = createPlayer({
 });
 const footprints = createFootprints({
   scene,
+  random: randomStream('footprints'),
   groundHeight: island.groundHeight,
+  cutFromGround: drawnGround.cut,
   waves,
+  groundNoise: terrain.noise,
+  swashDefines: swashDefines(renderer),
+  uniforms,
   player,
 });
 const wake = createWake({ uniforms, player });
@@ -580,7 +600,7 @@ const debugPanel = createDebugPanel(
           label: "record the water's parts in turn",
           run() {
             frameRecording.beginUnderEach(
-              waterPartsInTurn(water, breaker, foamPicture),
+              waterPartsInTurn(water, breaker, foamPicture, clouds),
               withMoreDots(shutPanelUntilFramesAreFound()),
             );
           },
@@ -596,6 +616,7 @@ const debugPanel = createDebugPanel(
         { instanceCells, scene, terrain, sky: skyDome.material, skyLamp: lights.skyLamp, lights },
         underWaterPicture,
         seaInView,
+        clouds,
         { wake, body },
       ),
     },
@@ -626,6 +647,7 @@ testHooks.install({
   islandRadius: island.radius,
   waveHeight: waves.heightAt,
   swellStrengths: uniforms.uSwellStrengths.value,
+  chop: { long: uniforms.uChopLong.value, short: uniforms.uChopShort.value },
   waveShaderSource: waterMaterials.waveShaderSource,
   seaFloor,
   breakerFrontPoint: frontPoint,
@@ -761,15 +783,17 @@ function frame(now: number): void {
   const time = (now - startedAt) / 1000;
   lastFrameAt = now;
   const isClockStopped = testHooks.isClockStopped();
+  // (Whoever asks the wave model asks for the sea that is drawn, and with the clock stopped that one stands still.)
+  const seaTime = isClockStopped ? uniforms.uTime.value : time;
 
   quality.update(realSeconds, player.isIntroRunning);
   view.update();
 
-  playerFrame.time = time;
+  playerFrame.time = seaTime;
   playerFrame.dt = dt;
   playerFrame.cameraOverride = testHooks.cameraPose();
   player.update(playerFrame);
-  footprints.update(time);
+  footprints.update();
   wake.update(time, dt);
   body.update();
   player.updatePlaceNames(dt);
@@ -786,6 +810,12 @@ function frame(now: number): void {
   if (!isClockStopped) uniforms.uTime.value = time;
   uniforms.uSeaLevel.value = seaConfig.level;
   uniforms.uCameraPosition.value.copy(camera.position);
+  const pixelRatio = renderer.getPixelRatio();
+  uniforms.uDotsOfView.value.set(
+    (view.width * pixelRatio) / 2,
+    (view.height * pixelRatio) / 2,
+    pixelsPerMetreAtAMetre(camera.fov, view.height * pixelRatio),
+  );
   fog.color.copy(uniforms.uSkyHorizon.value);
   skyDome.update(camera.position, dayCycle.phase, renderer.getPixelRatio());
 
@@ -798,7 +828,7 @@ function frame(now: number): void {
   clouds.update(cloudsFrame);
 
   const isSeaDrained = uniforms.uDebugMode.value === SEA_DRAINED;
-  underWaterFrame.time = time;
+  underWaterFrame.time = seaTime;
   underWaterFrame.daylight = light.daylight;
   underWaterFrame.night = light.night;
   underWaterFrame.sunThrough = clouds.sunThrough;
@@ -821,11 +851,10 @@ function frame(now: number): void {
   lifeFrame.dt = dt;
   lifeFrame.daylight = light.daylight;
   lifeFrame.night = light.night;
-  lifeFrame.waterLevel = waves.heightAt(waterLevelX, waterLevelZ, time);
+  lifeFrame.waterLevel = waves.heightAt(waterLevelX, waterLevelZ, seaTime);
   life.update(lifeFrame);
 
-  // With the clock stopped the spray follows the stopped wave.
-  sprayFrame.time = isClockStopped ? uniforms.uTime.value : time;
+  sprayFrame.time = seaTime;
   sprayFrame.dt = dt;
   sprayFrame.daylight = light.daylight;
   sprayFrame.night = light.night;
@@ -868,7 +897,7 @@ function frame(now: number): void {
   viewToSpare.update(camera);
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
   instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);
-  nearInstances.update(shapesChosenFrom.x, shapesChosenFrom.z, viewToSpare);
+  nearInstances.update(shapesChosenFrom, viewToSpare);
 
   underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
   underWaterPictureFrame.isSeaDrained = isSeaDrained;
@@ -892,7 +921,7 @@ function frame(now: number): void {
     frameRecorded.realSeconds = realSeconds;
     frameRecorded.programSeconds = programSeconds;
     frameRecorded.timesShadowsDrawn = lights.timesShadowsDrawn;
-    frameRecorded.seaAtEye = waves.heightAt(camera.position.x, camera.position.z, time);
+    frameRecorded.seaAtEye = waves.heightAt(camera.position.x, camera.position.z, seaTime);
     // (the wave model says what is breaking at the spot it was last asked the height of)
     frameRecorded.breakingAtEye = Math.max(
       waves.spot.bore,

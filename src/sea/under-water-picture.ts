@@ -25,7 +25,7 @@ import type { Terrain } from '../world/terrain';
 import { seaConfig } from './sea-config';
 import { projectionAcross } from './sea-in-view';
 import type { SeaReach } from './sea-reach';
-import type { IntoSeaPicture } from './water-as-fog';
+import { WATER_HIDES_BEYOND, type IntoSeaPicture } from './water-as-fog';
 import type { WaterMaterials } from './water-materials';
 
 // What is under the sea, as a picture drawn before each frame, for the sea's surface to read.
@@ -86,7 +86,7 @@ export interface UnderWaterPictureDependencies {
   /** How far the sea's surface ever goes from its still level, at a place. */
   seaReach: SeaReach;
   /** The ground, which leaves out of a drawing what the sea always covers, or what it never reaches. */
-  ground: Pick<Terrain, 'drawWhatSeaCovers' | 'drawWhatSeaReaches'>;
+  ground: Pick<Terrain, 'drawWhatSeaCovers' | 'drawWhatSeaReaches' | 'drawWhatWaterLetsThrough'>;
 }
 
 export interface UnderWaterPictureFrame {
@@ -449,6 +449,7 @@ export function createUnderWaterPicture(
       uniforms.uPictureDrawn.value = isDrawn ? 1 : 0;
       // (With no picture, the screen is all there is to draw what is under the sea.)
       drawWhatSeaCovers(true);
+      if (isLandLeftOut) ground.drawWhatWaterLetsThrough(camera.position, WATER_HIDES_BEYOND);
       waterMaterials.show(!isSeaDrained);
       if (!isDrawn) return;
 

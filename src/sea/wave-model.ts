@@ -18,10 +18,14 @@ import {
   breakerHeightOf,
   breakingDepthOf,
   brokenAt,
+  chopIsOpen,
+  chopStandsAt,
+  comesRoundTo,
   crestHalfLength,
   crestSinceBreaking,
   crumblesLate,
   depthWhiteFeels,
+  edgeBetweenSheets,
   frontLengthOf,
   highestCarried,
   offBeachWhereDeep,
@@ -37,6 +41,7 @@ import {
   shoreBreakerHeight,
   shoreBreakingDepth,
   shoreBreaksLate,
+  reefsWhiteLeft,
   shoreStageOf,
   shoreWaveHeight,
   shoreWaveIsWhite,
@@ -57,6 +62,7 @@ import {
 import { clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
 import type { IslandShape } from '../world/island-shape';
 import { seaConfig, type Swell } from './sea-config';
+import type { Chop } from './chop';
 import type { SeaFloorPictures } from './sea-floor-pictures';
 import { waterConfig } from './water-config';
 
@@ -123,6 +129,7 @@ export function createWaveModel(
   seaFloor: SeaFloorPictures,
   /** How big each swell is now, as a share of its usual size: read at every call (sea-state.ts). */
   swellStrengths: { readonly x: number; readonly y: number },
+  chop: Chop,
 ): WaveModel {
   const spot: WaveSpot = {
     groundHeight: 0,
@@ -247,7 +254,8 @@ export function createWaveModel(
       ) - shoreBreaksLate(th, Math.floor(turns), swell.canPlunge);
     const shoreStage = shoreStageOf(shoreBrokeAgo, lipFallSeconds(shoreBreaker));
     wave.whiteWater = Math.max(
-      whiteWaterAt(broken, runsInHigh * gate, Math.min(depthForWhite, depthAtBeach)),
+      whiteWaterAt(broken, runsInHigh * gate, Math.min(depthForWhite, depthAtBeach)) *
+        reefsWhiteLeft(shoreStage, swell.canPlunge),
       broken * shoreWaveIsWhite(shoreStage, swell.canPlunge),
     );
     wave.halfLength = crestHalfLength(wave.height, depth, wave.wavelength);
@@ -360,11 +368,10 @@ export function createWaveModel(
     site.depthForWhite = depthWhiteFeels(site.depth, read(floorValues, 2));
   }
 
-  /** The share of its open-sea size that a swell has at the spot. */
+  /** The share of its open-sea size that a swell has at the spot, but for how much comes round to this side of the atoll. */
   function swellReaching(offBeach: number, th: number): number {
     return (
       (1 - smoothstep(meshFadesFrom, meshEnds, island.alongReef(offBeach, th))) *
-      (0.68 + 0.32 * smoothstep(-0.4, 0.8, Math.sin(th))) *
       island.openSeaAt(th, offBeach)
     );
   }
@@ -413,30 +420,39 @@ export function createWaveModel(
       const swellStrength = swellReaching(offBeach, th);
       let surface = 0;
       let runUp = 0;
+      let edge = 0;
       for (let i = 0; i < swells.length; i++) {
         const swell = swells[i];
         const [towardsX, towardsZ] = swell.towards;
         const fullSize =
-          swell.size * strengthOf(i) * swellStrength * alongShoreSwing(th, time, swell.variety);
+          swell.size *
+          strengthOf(i) *
+          swellStrength *
+          comesRoundTo(-(Math.cos(th) * towardsX + Math.sin(th) * towardsZ)) *
+          alongShoreSwing(th, time, swell.variety);
         const arrival = (x * towardsX + z * towardsZ) / openSeaSpeed + (i === 0 ? delay0 : delay1);
         const arrivalAtWaterline =
           (waterlineX * towardsX + waterlineZ * towardsZ) / openSeaSpeed +
           (i === 0 ? delayAtWaterline0 : delayAtWaterline1);
         const turns = (time - arrival) / swell.period + 0.5;
         surface = addSwell(surface, swell, i, turns, fullSize);
+        const fullReach = swell.runUp * fullSize;
+        const turnsAtWaterline = (time - arrivalAtWaterline) / swell.period;
         runUp = Math.max(
           runUp,
-          runUpOf(
-            swell.runUp * fullSize,
-            th,
-            (time - arrivalAtWaterline) / swell.period,
-            swell.period,
-            swell.variety,
-          ),
+          runUpOf(fullReach, th, turnsAtWaterline, swell.period, swell.variety),
         );
+        edge += edgeBetweenSheets(fullReach, turnsAtWaterline, swell.period, swell.variety);
       }
       surface += CROSSING_STANDS * standing[0] * standing[1];
-      surface += SWASH_LIFTS * runUp * (1 - smoothstep(0, SWASH_LIFTS_WITHIN, offBeach));
+      surface += (SWASH_LIFTS * runUp + edge) * (1 - smoothstep(0, SWASH_LIFTS_WITHIN, offBeach));
+      surface += chop.heightAt(
+        x,
+        z,
+        time,
+        chopStandsAt(site.depth, offBeach),
+        chopIsOpen(island.alongReef(offBeach, th)),
+      );
       spot.runUp = runUp;
       spot.groundHeight = ground;
       return surface;
@@ -471,8 +487,13 @@ export function createWaveModel(
         const turns = turnsHere[i];
         if (Number.isNaN(turns)) continue;
         const swell = swells[i];
+        const [towardsX, towardsZ] = swell.towards;
         const fullSize =
-          swell.size * strengthOf(i) * swellStrength * alongShoreSwing(th, time, swell.variety);
+          swell.size *
+          strengthOf(i) *
+          swellStrength *
+          comesRoundTo(-(Math.cos(th) * towardsX + Math.sin(th) * towardsZ)) *
+          alongShoreSwing(th, time, swell.variety);
         findCrest(swell, turns);
         const waveSize = findStage(swell, turns, fullSize);
         if (wave.crestStage <= NOTHING_BREAKS_BEFORE_STAGE) continue;

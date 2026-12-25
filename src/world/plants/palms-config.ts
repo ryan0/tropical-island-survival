@@ -66,12 +66,25 @@ export interface TrunkDetail {
   oldFrondStubs: number;
 }
 
-/** A tier of fronds: how steeply they stand out from the crown, how much they arch, how big and what colour they are. */
-export interface FrondTier {
-  pitch: number;
-  arch: Spread;
-  size: number;
-  tint: Rgb;
+/**
+ * One of the forms a palm's crown has. Its fronds lie from the youngest, which stands, to the
+ * oldest that lives, each a little lower than the one that came after it (radians up from level).
+ */
+export interface CrownForm {
+  /** So many palms of all have it, as a share. */
+  share: number;
+  /** How many living fronds it has, and how many dead ones hang under them, from the least to the most. */
+  fronds: readonly [least: number, most: number];
+  dead: readonly [least: number, most: number];
+  /** How low its oldest living frond lies, from the highest to the lowest. */
+  oldestLies: readonly [highest: number, lowest: number];
+  /** Its fronds' length and how much they arch, beside the usual. */
+  length: number;
+  arch: number;
+  /** How far the trade wind has swept it, from the least to the most (`fronds.swept`). */
+  swept: readonly [least: number, most: number];
+  /** Its fronds have lost leaflets to storms, an old one the most: up to this share of its width (none if left out). */
+  torn?: number;
 }
 
 export const palmsConfig = {
@@ -199,6 +212,32 @@ export const palmsConfig = {
     old: { taller: { from: 1.55, range: 0.5 }, crown: 0.88 },
     others: { taller: { from: 1.02, range: 0.34 }, crown: 1 },
   },
+  /**
+   * What each trunk has of its own beside its shape (palms-in-the-wind.ts): it is slimmer by a
+   * share of its thickness, from the least to the most; bowed to one side by up to `bows` halfway
+   * up and winding by up to `winds` (m, for a palm of size 1); and bears each of its shape's
+   * bunches of nuts with the chance `bunchesBorne`.
+   * Its bark is multiplied by `heart` at its very top, for the brown fibre that its fronds'
+   * stalks stand in. (Pale to its end, it was a bare post between the stalks of an upright crown.)
+   */
+  trunkOfItsOwn: {
+    slimmer: [-0.04, 0.4],
+    bows: 0.34,
+    winds: 0.16,
+    bunchesBorne: 0.6,
+    heart: [0.5, 0.36, 0.24],
+  },
+  /**
+   * How a palm leans and sways before the wind (palms-in-the-wind.ts), its trunk as one curve from
+   * its foot. A crown ten metres over the sea is moved by `leans` at a full wind (m), and a taller
+   * one by more, as its height times the root of its height; `rings` of it to and fro at the
+   * trunk's own beat, half as far across the wind as along it, and the rest with the gusts, down
+   * the wind. (`beats` is in radians a second for a height of a metre, and a taller one is slower,
+   * by the root of its height.) Heights are taken from `from` over the sea, about as high as the
+   * ground they stand on goes: a palm with no trunk yet stands still.
+   */
+  sways: { from: 4, leans: 0.15, rings: 0.3, beats: 6.5 },
+
   /** A trunk's thickness where it enters the ground, from its middle, for a palm of size 1 (m): the ground is marked by it (tree-cover-map.ts). */
   footRadius: 0.48,
   /**
@@ -243,8 +282,8 @@ export const palmsConfig = {
       segmentsRound: 26,
       // (the upper ones for a leaning palm, which turns upward in its first metre)
       ringsAtItsFoot: [0, 0.04, 0.09, 0.16, 0.26, 0.4, 0.62, 0.9, 1.3],
-      coconutSegmentsRound: 6,
-      coconutSegmentsDown: 4,
+      coconutSegmentsRound: 8,
+      coconutSegmentsDown: 6,
       isBunchOneLump: false,
       oldFrondStubs: 5,
     },
@@ -252,8 +291,8 @@ export const palmsConfig = {
       segmentsAlong: 12,
       segmentsRound: 7,
       ringsAtItsFoot: [0, 0.1, 0.28, 0.6],
-      coconutSegmentsRound: 5,
-      coconutSegmentsDown: 3,
+      coconutSegmentsRound: 6,
+      coconutSegmentsDown: 4,
       isBunchOneLump: false,
       oldFrondStubs: 5,
     },
@@ -371,6 +410,7 @@ export const palmsConfig = {
   },
 
   fronds: {
+    /** No crown has more than this, its dead ones among them; every palm draws random numbers for so many. */
     perPalm: 24,
     /**
      * Those after the first so many draw their random numbers from a stream of their own: when
@@ -384,8 +424,9 @@ export const palmsConfig = {
      * against the sky was a pair of wings with a notch between them.)
      */
     fromLeafToLeaf: 2.4,
-    /** They spring from this far below the top of the trunk. */
+    /** The youngest springs from this far below the top of the trunk, and the oldest so much lower yet. */
     belowTop: 0.05,
+    oldestIsLower: 0.42,
     length: 5.2,
     halfWidth: 1.25,
     /** A frond's strip is made of this many pieces along its length, and fewer further away. */
@@ -395,33 +436,124 @@ export const palmsConfig = {
     piecesAcrossTheLagoon: 4,
     piecesOnTheFarShore: 2,
     /**
-     * Four tiers, frond by frond in turn: a spear and young fronds standing up, bright; the
-     * spreading crown; a skirt hanging down; and old yellowing fronds against the trunk. `arch` is
-     * how much of the strip's own bend a frond has: a young one stands nearly straight. (All bent
-     * alike, none stood: in photographs a sheaf of them tops every crown.)
+     * The forms of crown, as photographs have them: a young palm's sheaf that opens upwards; the
+     * usual one; a full globe whose oldest fronds hang down the trunk; one that keeps its dead, a
+     * brown skirt; one worn thin by age and storms; and one combed by the wind to one side. (All
+     * were of one build, four tiers of six fronds, and differed by a few degrees and a cast of
+     * green: a clump of five was "one crown several times over", 24 December 2026.) No two next
+     * to each other in a clump have the same: palms.ts, `formOf`.
      */
-    tiers: [
-      { pitch: 1.18, arch: { from: 0.28, range: 0.3 }, size: 0.8, tint: [1.12, 1.1, 0.9] },
-      { pitch: 0.7, arch: { from: 0.5, range: 0.36 }, size: 1, tint: [1.02, 1.01, 0.87] },
-      { pitch: 0.2, arch: { from: 0.58, range: 0.42 }, size: 1, tint: [1.01, 1, 0.84] },
-      { pitch: -0.42, arch: { from: 0.66, range: 0.5 }, size: 0.88, tint: [1.02, 0.97, 0.78] },
-    ] satisfies readonly FrondTier[],
+    forms: [
+      {
+        share: 0.17,
+        fronds: [15, 18],
+        dead: [0, 1],
+        oldestLies: [0.3, 0.05],
+        length: 1.08,
+        arch: 0.8,
+        swept: [0, 0.2],
+      },
+      {
+        share: 0.25,
+        fronds: [17, 20],
+        dead: [0, 1],
+        oldestLies: [-0.25, -0.5],
+        length: 1,
+        arch: 1,
+        swept: [0, 0.25],
+      },
+      {
+        share: 0.18,
+        fronds: [21, 24],
+        dead: [0, 0],
+        oldestLies: [-0.65, -0.95],
+        length: 1.02,
+        arch: 1.1,
+        swept: [0, 0.2],
+      },
+      {
+        share: 0.14,
+        fronds: [16, 18],
+        dead: [3, 5],
+        oldestLies: [-0.35, -0.6],
+        length: 1,
+        arch: 1,
+        swept: [0, 0.2],
+      },
+      {
+        share: 0.13,
+        // (nearly as many as the rest, and worn: of ten, a palm by itself was "nearly bare")
+        fronds: [16, 19],
+        dead: [0, 2],
+        oldestLies: [-0.15, -0.5],
+        length: 0.95,
+        arch: 0.95,
+        swept: [0.1, 0.4],
+        torn: 0.6,
+      },
+      {
+        share: 0.13,
+        fronds: [15, 18],
+        dead: [0, 1],
+        oldestLies: [-0.1, -0.35],
+        length: 1,
+        arch: 0.95,
+        swept: [0.55, 0.85],
+      },
+    ] satisfies readonly CrownForm[],
+    /** How the youngest frond of any crown stands (radians up from level). */
+    youngestStands: 1.36,
     /**
-     * On this share of palms every other old frond is dead: grey-brown, hanging down against
-     * the trunk (pitched so far below level, in radians), its leaflets fallen together to this
-     * share of a living frond's width. (Tinted orange and held out with the old fronds, a dead
-     * frond was "a plastic ribbon", and no palm showed its age.)
+     * By a frond's age, from the youngest to the oldest that lives: its length and its width beside
+     * a grown one's, reached by so much of the way (the newest is a spear, its leaflets still
+     * folded; the next few half open: full wide, one stood on every crown like a fern leaf in a
+     * bottle); how much of the strip's own bend it has; and what its picture is multiplied by.
      */
-    shareOfPalmsWithDeadFronds: 0.7,
-    deadTint: [0.95, 0.8, 0.85],
-    deadHangs: -1.22,
-    deadWidth: 0.5,
+    byAge: {
+      length: { youngest: 0.62, grownBy: 0.28 },
+      width: { youngest: 0.13, grownBy: 0.3 },
+      arch: { youngest: 0.25, oldest: 0.98, grownBy: 0.45, range: 0.4 },
+      tints: { young: [1.12, 1.1, 0.9], grown: [1.02, 1, 0.85], old: [1.02, 0.98, 0.8] },
+    },
+    /**
+     * On a few palms the two or three oldest fronds go gold before they fall, at most to this.
+     * (A third of the crown gone gold on every other palm, the far shore was olive: 1.10 of green
+     * to red where it had been 1.15, and with the gold left out it was 1.15 again.)
+     */
+    goldenOld: [1.26, 1.06, 0.7],
+    /**
+     * A dead frond: grey-brown, hanging down against the trunk (pitched so far below level, in
+     * radians), its leaflets fallen together to this share of a living frond's width. (Tinted
+     * orange and held out with the old fronds, a dead frond was "a plastic ribbon", and no palm
+     * showed its age.)
+     */
+    deadTint: [1.04, 0.83, 0.84],
+    deadHangs: -1.2,
+    deadWidth: 0.55,
+    /**
+     * And it has this share of the arch it had alive. (Hung straight down with a living frond's
+     * whole arch, its tip came round under it and back through the trunk.)
+     */
+    deadArches: 0.35,
+    /**
+     * No frond hangs nearer to its trunk than this (radians, between it and the trunk's line on
+     * that side), and by `arched` more for its arch: what of it droops beyond the way it is
+     * pitched. (Each hung by the upright, and a leaning trunk goes down through one side of its
+     * crown: of the dead ones, two in five lay through theirs.)
+     */
+    clearOfItsTrunk: { by: 0.29, arched: 0.44 },
+    /**
+     * Where a frond would lie through another palm's trunk, by its rib's coming nearer than
+     * `within` (m) in a calm or in a wind of `inAWind`, it has grown to one side of it: turned round
+     * its crown by the first of so many steps that clears it, to one side or the other (radians).
+     */
+    clearOfTrunks: { within: 0.5, inAWind: 0.5, step: 0.11, steps: 7 },
     /** Each frond is pitched and rolled at random by up to half these either way... */
-    pitchSpread: 0.36,
+    pitchSpread: 0.3,
     rollSpread: 0.5,
     /** ...and turned round the crown by up to this more. */
-    turnSpread: 0.6,
-    size: { from: 0.82, range: 0.36 },
+    turnSpread: 0.7,
+    size: { from: 0.86, range: 0.28 },
     brightness: { from: 0.73, range: 0.31 },
     /**
      * A frond is drawn as a strip, and its leaflets hang from it every way: how far the sun comes
@@ -433,33 +565,40 @@ export const palmsConfig = {
     sunComesRound: 0.2,
     lightInItsShade: 0.1,
     /**
+     * A frond is glossy, and mirrors the sky (leaf-light.ts, `skyOnItsLeaves`). In photographs a
+     * crown has 0.5 to 0.9 as much blue as red; ours had 0.45, and was the olive for it.
+     */
+    skyOnIt: { squarely: 0.05, atAGlance: 0.2 },
+    /**
      * How light a frond is at its foot, in the crown's heart, and how far along it (0 to 1) the shade
      * of the heart reaches. In nine photographs a crown's darkest third is 0.36 as light as its
      * lightest; ours, lit alike from heart to tip, was 0.46 (22 December 2026).
      */
     heart: { light: [0.42, 0.5, 0.44], within: 0.62 },
     /**
-     * From palm to palm ("need more variation", Ryan, 7 December 2026): how far a whole crown
-     * droops or stands beside the usual (radians, either way by half); its cast, between a deep
-     * green and a yellower one; and the share of palms whose crowns are thin, each having lost
-     * this share of its fronds.
+     * From palm to palm ("need more variation", Ryan, 7 December 2026), besides its form: its
+     * cast, between a deep green and a yellower one.
      */
     fromPalmToPalm: {
-      droop: 0.5,
       /** How far a crown is tipped off level, whichever way, at most (radians): held level, two palms side by side were one palm twice. */
-      tipped: 0.2,
+      tipped: 0.26,
       /**
-       * How far the trade wind has swept a crown, from the least to the most: each frond is turned
-       * towards the lee by so much (radians, for one square to the wind), and pitched up or down by
-       * `lifts` of that as it stands to windward or to leeward.
+       * How a crown is swept: each frond is turned towards the lee by its form's `swept` (radians,
+       * for one square to the wind), and pitched up or down by `lifts` of that as it stands to
+       * windward or to leeward.
        */
-      swept: [0.1, 0.5],
       lifts: 0.4,
       deepGreen: [0.98, 0.945, 1.015],
       yellowGreen: [1.11, 1.01, 0.9],
-      thinCrowns: 0.3,
-      lostFromAThinCrown: 0.3,
     },
+    /**
+     * How a frond hangs and blows (palms-in-the-wind.ts). Its leaflets hang from its rib, on a
+     * stiff palm a little and on a limp one down in a curtain (the pull down beside their own
+     * way out); a young frond's hardly, an old one's more. Before a full wind the rib is bent
+     * to the lee by `bends` at its tip and its leaflets by `streams`, and it bobs by `bobs`; and
+     * each bunch of its leaflets shivers by itself, by `shivers`.
+     */
+    inTheWind: { hangs: [0.1, 0.95], bends: 0.75, streams: 1.15, bobs: 0.085, shivers: 0.07 },
   },
 
   /**

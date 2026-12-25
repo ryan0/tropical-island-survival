@@ -8,8 +8,12 @@
 const vec3 DAY_FOAM = vec3(0.935, 0.95, 0.96);
 const vec3 LOW_SUN_FOAM = vec3(1.0, 0.86, 0.74);
 const vec3 MOONLIT_FOAM = vec3(0.66, 0.78, 1.0);
-const float NIGHT_TAKES_FROM_FOAM = 0.62;
+const float NIGHT_LEAVES_FOAM = 0.38;
+// With the sun on the horizon it has this much of its light, and most of it back soon after sunrise. (It had all of it, until
+// the night took some: before sunrise and after sunset the surf glowed, brighter than the sky, three times as light as the sand.)
+const float LOW_SUN_LEAVES_FOAM = 0.60;
 
 vec3 foamInThisLight(float daylight, float night) {
-  return mix(mix(LOW_SUN_FOAM, DAY_FOAM, daylight), MOONLIT_FOAM, night) * (1.0 - NIGHT_TAKES_FROM_FOAM * night);
+  float light = mix(mix(LOW_SUN_LEAVES_FOAM, 1.0, sqrt(max(daylight, 0.0))), NIGHT_LEAVES_FOAM, night);
+  return mix(mix(LOW_SUN_FOAM, DAY_FOAM, daylight), MOONLIT_FOAM, night) * light;
 }

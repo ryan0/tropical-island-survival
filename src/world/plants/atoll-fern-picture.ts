@@ -3,15 +3,25 @@ import { FULL_TURN } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
 
 // The picture the atoll fern's fronds are cut from (atoll-fern.ts): three fronds, drawn by rule
-// to the plant's photograph. A plant bears all three at once: old fronds cut nearly to the
-// midrib into four pairs of long wavy lobes, younger ones with three pairs, and the youngest a
-// plain strap. (They wore one frond cut out of a photograph, which had holes along its midrib and
+// to the plant's photographs. A plant bears all three at once: old fronds cut into six pairs of
+// long wavy lobes with a broad web left along the midrib and narrow round forks between them,
+// younger ones with three pairs, and the youngest a plain strap. (With four pairs and wide gaps an
+// old frond was an oak's leaf.) (They wore one frond cut out of a photograph, which had holes along its midrib and
 // scraps of litter between its lobes: "many narrow, close lobes with black dashes between them".)
 const WIDTH = 1024;
 const HEIGHT = 512;
 
 /** What a leaf's colour is, as the picture's numbers: measured on the photograph and toned to the island's sun. */
-const LEAF = { blade: [112, 138, 66], rib: [156, 168, 102], spot: [144, 164, 94] } as const;
+const LEAF = {
+  blade: [104, 133, 60],
+  rib: [138, 156, 84],
+  spot: [176, 190, 92],
+  /** The midrib is as dark as the stalk where it leaves it, and has gone green by this share of the frond. */
+  ribAtItsFoot: [58, 48, 28],
+  ribIsGreenBy: 0.55,
+} as const;
+/** The light on a lobe's halves: each is a shallow trough, dark along the rib and paler towards its edge. */
+const SHEEN = { alongTheRib: 'rgba(22,44,10,0.16)', onTheHalf: 'rgba(196,214,150,0.13)' } as const;
 const BLEMISH = 'rgba(52,34,20,0.8)';
 const STALK = 'rgb(74,62,40)';
 /** A patch of the stalk's colour: its middle, in dots, and half its side. */
@@ -44,8 +54,8 @@ export const FERN_FRONDS = {
     foot: [8, 190],
     length: 590,
     halfAcross: 0.31,
-    lobes: { pairs: 4, from: 0.08, to: 0.59, longest: 0.37, halfWide: 0.045 },
-    end: { from: 0.57, halfWide: 0.05 },
+    lobes: { pairs: 6, from: 0.05, to: 0.69, longest: 0.36, halfWide: 0.037 },
+    end: { from: 0.66, halfWide: 0.045 },
     blemishes: 5,
   },
   younger: {
@@ -91,6 +101,8 @@ function paintLobe(
   length: number,
   halfWide: number,
   isAnEnd: boolean,
+  /** The share of the lobe that its spots begin at: 1 for one that has none. */
+  spotsFrom: number,
 ): void {
   const STEPS = 28;
   const waves = 2 + random() * 1.5;
@@ -107,7 +119,7 @@ function paintLobe(
   // (a side lobe is broadest where it leaves the midrib, in a round fork with the next; an end
   // lobe or a whole blade comes in from a point: both keep their width, wavy, and run to a tip)
   const halfAt = (share: number, side: number) => {
-    const foot = isAnEnd ? Math.min(1, 0.25 + share * 3.4) : 1 + 0.9 * Math.exp(-share * 11);
+    const foot = isAnEnd ? Math.min(1, 0.25 + share * 3.4) : 1 + 0.7 * Math.exp(-share * 14);
     const tip = share < 0.5 ? 1 : 1 - ((share - 0.5) / 0.5) ** 1.9;
     const wavy = 1 + 0.13 * Math.sin(wavesFrom + side * 1.3 + share * waves * FULL_TURN);
     return halfWide * foot * tip * wavy;
@@ -137,7 +149,24 @@ function paintLobe(
   for (let step = STEPS; step >= 0; step--) context.lineTo(...edge(step, 1));
   context.closePath();
   context.fill();
-  context.strokeStyle = 'rgba(40,66,20,0.28)';
+  // (and each half is dark by the rib and catches the light between it and the edge)
+  for (const side of [-1, 1]) {
+    context.strokeStyle = SHEEN.onTheHalf;
+    context.lineWidth = halfWide * 0.42;
+    context.beginPath();
+    for (let step = 2; step < STEPS - 3; step++) {
+      const [middleX, middleY, way] = middle[step];
+      const out = halfAt(step / STEPS, side) * 0.62 * side;
+      context.lineTo(middleX - Math.sin(way) * out, middleY + Math.cos(way) * out);
+    }
+    context.stroke();
+  }
+  context.strokeStyle = SHEEN.alongTheRib;
+  context.lineWidth = halfWide * 0.5;
+  context.beginPath();
+  for (let step = 0; step < STEPS - 4; step++) context.lineTo(middle[step][0], middle[step][1]);
+  context.stroke();
+  context.strokeStyle = 'rgba(40,66,20,0.2)';
   context.lineWidth = 1;
   for (let step = 1; step < STEPS; step++) {
     const [middleX, middleY, way] = middle[step];
@@ -154,7 +183,7 @@ function paintLobe(
   }
   // (what marks this fern: the spots its spores ripen in show through, in a row to each side of a lobe's rib)
   context.fillStyle = rgb(LEAF.spot, light);
-  for (let step = isAnEnd ? 5 : 8; step < STEPS - 2; step += 1) {
+  for (let step = Math.ceil(spotsFrom * STEPS); step < STEPS - 2; step++) {
     const [middleX, middleY, way] = middle[step];
     for (const side of [-1, 1]) {
       if (random() < 0.25) continue;
@@ -163,7 +192,7 @@ function paintLobe(
       context.arc(
         middleX - Math.sin(way) * out,
         middleY + Math.cos(way) * out,
-        1.5 + random(),
+        1.7 + 1.1 * random(),
         0,
         FULL_TURN,
       );
@@ -190,10 +219,10 @@ function paintFrond(context: CanvasRenderingContext2D, random: Random, frond: Fr
     context.fillStyle = rgb(LEAF.blade, 0.9);
     context.beginPath();
     context.moveTo(footX, footY);
-    context.lineTo(footX + lobes.from * length, footY - 0.026 * length);
-    context.lineTo(footX + end.from * 1.12 * length, footY - 0.04 * length);
-    context.lineTo(footX + end.from * 1.12 * length, footY + 0.04 * length);
-    context.lineTo(footX + lobes.from * length, footY + 0.026 * length);
+    context.lineTo(footX + lobes.from * length, footY - 0.03 * length);
+    context.lineTo(footX + end.from * 1.12 * length, footY - 0.055 * length);
+    context.lineTo(footX + end.from * 1.12 * length, footY + 0.055 * length);
+    context.lineTo(footX + lobes.from * length, footY + 0.03 * length);
     context.closePath();
     context.fill();
     for (let pair = 0; pair < lobes.pairs; pair++) {
@@ -207,11 +236,13 @@ function paintFrond(context: CanvasRenderingContext2D, random: Random, frond: Fr
           context,
           random,
           [footX + along * length, footY],
-          side * (1.0 - 0.22 * share + 0.1 * (random() - 0.5)),
+          side * (1.12 - 0.34 * share + 0.1 * (random() - 0.5)),
           -side * (0.22 + 0.2 * random()),
           lobes.longest * reach * (0.92 + 0.14 * random()) * length,
           lobes.halfWide * (1 - 0.15 * share) * length,
           false,
+          // (its spores ripen on the outer half of an old frond, and towards the lobes' tips)
+          1 - 0.85 * Math.max(0, share - 0.15),
         );
       }
     }
@@ -225,12 +256,17 @@ function paintFrond(context: CanvasRenderingContext2D, random: Random, frond: Fr
     (1 - end.from) * length,
     end.halfWide * length,
     true,
+    lobes === null ? 0.4 : 0.15,
   );
-  context.strokeStyle = rgb(LEAF.rib, 1);
+  const alongTheMidrib = context.createLinearGradient(footX, 0, footX + length, 0);
+  alongTheMidrib.addColorStop(0, rgb(LEAF.ribAtItsFoot, 1));
+  alongTheMidrib.addColorStop(LEAF.ribIsGreenBy * 0.5, rgb(LEAF.ribAtItsFoot, 1.25));
+  alongTheMidrib.addColorStop(LEAF.ribIsGreenBy, rgb(LEAF.rib, 1));
+  context.strokeStyle = alongTheMidrib;
   context.lineWidth = 3.4;
   context.beginPath();
   context.moveTo(footX, footY);
-  context.lineTo(footX + Math.max(0.3, end.from) * length, footY);
+  context.lineTo(footX + Math.max(0.6, end.from) * length, footY);
   context.stroke();
   // Where it has been eaten and has browned, on what is painted already.
   context.save();

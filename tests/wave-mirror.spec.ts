@@ -99,6 +99,8 @@ function differencesBetweenShaderAndProgram([lines, samples, programIsAhead]: re
     gl.uniform1i(uniform(unit === 0 ? 'uSeaFloor' : 'uBreakTimes'), unit);
   });
   gl.uniform2f(uniform('uSwellStrengths'), hooks.swellStrengths.x, hooks.swellStrengths.y);
+  gl.uniform4fv(uniform('uChopLong'), hooks.chop.long.toArray());
+  gl.uniform4fv(uniform('uChopShort'), hooks.chop.short.toArray());
   // (a line reaches from up the beach out across the whole reef to the drop-off)
   const metresBetweenSamples = 1;
   const metresUpTheBeach = 8;

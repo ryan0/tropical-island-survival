@@ -1,5 +1,6 @@
 import { litterTileConfig } from './litter-tile-config';
 import { lengthOfSides } from '../../core/maths';
+import { evenRanks, laidAs, RANK_FALLS_OUTSIDE, rankDot, shareOfRank } from './thing-ranks';
 
 export type Rgb = readonly [red: number, green: number, blue: number];
 
@@ -9,12 +10,13 @@ const WRAP = SIZE - 1;
 const NOISE_SIZE = 256;
 const NOISE_WRAP = NOISE_SIZE - 1;
 
-/** The litter as it is painted: each dot's colour, and the order of the thing that lies on top there. */
+/** The litter as it is painted: each dot's colour, and the rank of the thing that lies on top there. */
 export interface LitterPicture {
   /** Red, green and blue of each dot, 0 to 1. */
   colour: Float32Array;
-  /** The order of the topmost thing (1 for the first laid down), blended over a soft edge; 0 is bare. */
-  order: Float32Array;
+  /** Which thing's rank each dot has, and how much of it (thing-ranks.ts). */
+  laid: Float32Array;
+  ranks: Float32Array;
   /** Random numbers from -0.5 to 0.5, the same each time. */
   noise: Float32Array;
 }
@@ -26,7 +28,7 @@ function hash(a: number, b: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-export function createLitterPicture([red, green, blue]: Rgb): LitterPicture {
+export function createLitterPicture([red, green, blue]: Rgb, things: number): LitterPicture {
   const colour = new Float32Array(SIZE * SIZE * 3);
   for (let i = 0; i < colour.length; i += 3) {
     colour[i] = red;
@@ -35,7 +37,7 @@ export function createLitterPicture([red, green, blue]: Rgb): LitterPicture {
   }
   const noise = new Float32Array(NOISE_SIZE * NOISE_SIZE);
   for (let i = 0; i < noise.length; i++) noise[i] = hash(i & NOISE_WRAP, i >> 8) - 0.5;
-  return { colour, order: new Float32Array(SIZE * SIZE), noise };
+  return { colour, laid: new Float32Array(SIZE * SIZE), ranks: evenRanks(things), noise };
 }
 
 /**
@@ -57,6 +59,8 @@ export interface Look {
   colour: Rgb;
   /** How far beyond its edge it darkens what lies under it, in dots: a thin thing casts a thin contact shadow. */
   shadowReach: number;
+  /** And by how much, where it lies on it. */
+  shadowDarkness: number;
   /** A folded blade: the half facing the sky this much lighter, the other this much darker. */
   fold: number;
   /** Which half faces the sky (1 the right, -1 the left) up to the twist, where they change sides. */
@@ -93,6 +97,7 @@ export interface Look {
 export const PLAIN_LOOK: Look = {
   colour: [0.5, 0.5, 0.5],
   shadowReach: contactShadow.reach,
+  shadowDarkness: contactShadow.darkness,
   fold: 0,
   litSide: 1,
   twistAt: 2,
@@ -129,13 +134,13 @@ function turnAt(blade: Blade, point: number): number {
 
 /**
  * Paints a blade into the picture as the thing of the given order, one stretch between two of its
- * points at a time, over just the dots each stretch covers. A dot takes the thing's colour and
- * order as far as the thing covers it (a soft edge about a dot wide), darker near the edge; a dot
- * just outside, where something earlier lies, is darkened by the contact shadow. Every dot wraps
- * round the picture's edges.
+ * points at a time, over just the dots each stretch covers. A dot takes the thing's colour as far
+ * as the thing covers it (a soft edge about a dot wide), darker near the edge; a dot just outside,
+ * where something earlier lies, is darkened by the contact shadow, and a bare one has the thing's
+ * colour as far out as its rank falls. Every dot wraps round the picture's edges.
  */
 export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, order: number): void {
-  const { colour, order: orders, noise } = picture;
+  const { colour, laid, ranks, noise } = picture;
   const { xs, ys, left, right } = blade;
   const [red, green, blue] = look.colour;
   const [skinRed, skinGreen, skinBlue] = look.skin;
@@ -145,7 +150,10 @@ export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, ord
   const { skinFrom, patchFrom, patchTo, patchShade, grain } = look;
   const patchMiddle = (patchFrom + patchTo) / 2;
   const perPatchHalf = 2 / Math.max(1e-6, patchTo - patchFrom);
-  const rim = look.shadowReach;
+  const { shadowReach: rim, shadowDarkness } = look;
+  const margin = Math.max(rim, RANK_FALLS_OUTSIDE);
+  const whole = laidAs(order, 1);
+  const edgeTone = 1 - edgeShade.darkness;
   const last = xs.length - 1;
   let length = 0;
   for (let i = 0; i < last; i++) length += lengthOfSides(xs[i + 1] - xs[i], ys[i + 1] - ys[i]);
@@ -168,13 +176,13 @@ export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, ord
     const leftChange = left[i + 1] - left0;
     const right0 = right[i];
     const rightChange = right[i + 1] - right0;
-    const reach = Math.max(left0, left[i + 1], right0, right[i + 1]) + rim;
+    const reach = Math.max(left0, left[i + 1], right0, right[i + 1]) + margin;
     const isFirst = i === 0;
     const isLast = i === last - 1;
     // Where a blade bends, two stretches leave a wedge between them on the outside of the bend, so
     // each reaches into its neighbour by as much; the ends get a soft edge of their own.
-    const before = isFirst ? 1 : reach * Math.min(1, turnAt(blade, i)) + 0.3;
-    const after = isLast ? 1 : reach * Math.min(1, turnAt(blade, i + 1)) + 0.3;
+    const before = isFirst ? RANK_FALLS_OUTSIDE : reach * Math.min(1, turnAt(blade, i)) + 0.3;
+    const after = isLast ? RANK_FALLS_OUTSIDE : reach * Math.min(1, turnAt(blade, i + 1)) + 0.3;
 
     const startY = -alongY * before;
     const endY = alongY * (stretch + after);
@@ -224,21 +232,29 @@ export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, ord
         if (isFirst && along < 0) outside = Math.max(outside, -alongDots);
         if (isLast && along > 1) outside = Math.max(outside, alongDots - stretch);
         const dot = rowOfDots + (column & WRAP);
+        const under = laid[dot];
+        const rankShare = shareOfRank(outside, (leftWidth + rightWidth) / 2);
+        // (whatever lies here was laid down before, and ranks lower)
+        if (rankShare === 1) laid[dot] = whole;
+        else if (rankShare > 0) rankDot(laid, dot, ranks, order, rankShare);
 
         if (outside >= 0.5) {
           // The overlap with a neighbouring stretch casts no second shadow.
           const inOverlap = (along < 0 && !isFirst) || (along > 1 && !isLast);
-          const under = orders[dot];
-          if (outside < rim && under > 0 && under < order - 0.5 && !inOverlap) {
-            const darkening = 1 - contactShadow.darkness * (1 - outside / rim);
+          if (outside < rim && under > 0 && under < order && !inOverlap) {
+            const darkening = 1 - shadowDarkness * (1 - outside / rim);
             colour[dot * 3] *= darkening;
             colour[dot * 3 + 1] *= darkening;
             colour[dot * 3 + 2] *= darkening;
+          } else if (under === 0 && rankShare > 0) {
+            colour[dot * 3] = red * edgeTone;
+            colour[dot * 3 + 1] = green * edgeTone;
+            colour[dot * 3 + 2] = blue * edgeTone;
           }
           continue;
         }
 
-        const coverage = outside < -0.5 ? 1 : 0.5 - outside;
+        const coverage = outside < -0.5 || under === 0 ? 1 : 0.5 - outside;
         const width = across < 0 ? leftWidth : rightWidth;
         const acrossShare = width > 0.01 ? across / width : 0;
         const outward = acrossShare < 0 ? -acrossShare : acrossShare;
@@ -275,7 +291,6 @@ export function paintBlade(picture: LitterPicture, blade: Blade, look: Look, ord
         colour[at] += ((onSkin ? skinRed : red) * shade - colour[at]) * coverage;
         colour[at + 1] += ((onSkin ? skinGreen : green) * shade - colour[at + 1]) * coverage;
         colour[at + 2] += ((onSkin ? skinBlue : blue) * shade - colour[at + 2]) * coverage;
-        orders[dot] += (order - orders[dot]) * coverage;
       }
     }
     alongBefore += stretch;

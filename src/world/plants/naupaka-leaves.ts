@@ -5,10 +5,13 @@ import {
   addBerry,
   addPetals,
   createRosette,
+  withItsMidribAndMargin,
   plainSpotOf,
   type Gathered,
+  type LeafsLines,
   type RosetteLeaf,
 } from './leaf-rosettes';
+import { withItsBroadTonesEvened } from './photographs';
 
 // Naupaka's leaf and its rosette (leaf-rosettes.ts builds them), with its flowers and its fruit.
 
@@ -34,18 +37,21 @@ const NAUPAKA_LEAF: RosetteLeaf = {
     [0.975, 0.078],
     [1, 0],
   ],
-  readInside: { edge: 0.82, fromStalk: 0.12 },
+  readInside: { edge: 0.86, fromStalk: 0.12 },
   leaves: 11,
   // (a rosette is a cup, a head like a lettuce's: its outer leaves too stand well up and only
   // their tips turn out. Lying nearly flat they were "plates on sticks".)
   rises: [1.38, 0.82],
   lengths: [0.5, 1],
   bendsBack: [0.04, 0.62],
+  curlsUnder: 0.9,
   shades: [1.16, 0.92],
   // (the lower ones in the upper ones' shade: all of one tone, a hedge from twenty paces was a haze
   // with no leaf's edge in it)
   laidOpen: { rises: [0.5, 0.1], bendsBack: 0.25, shades: [1.32, 0.68] },
   fold: 0.16,
+  // (over its last three centimetres: as thick there as rosette-wood.ts draws a twig in)
+  claspsItsShoot: { down: 0.09, out: [0.008, 0.016] },
   facesAcross: { atMidrib: -0.06, atEdge: 0.42 },
   differs: { sways: 0.1, rolls: 0.34, waves: 0.14 },
   // (a clear yellow going brown, on one rosette in three: a pale yellow-green on every rosette
@@ -53,32 +59,21 @@ const NAUPAKA_LEAF: RosetteLeaf = {
   yellowed: { share: 0.05, tint: [1.22, 0.98, 0.6] },
 };
 
-/** Its midrib: so many dots wide at the stalk and at the tip, and so pale. */
-const MIDRIB = { wideAtStalk: 8, wideAtTip: 2, pieces: 12, colour: 'rgba(190, 210, 140, 0.34)' };
+const LINES: LeafsLines = {
+  midrib: { wideAtStalk: 8, wideAtTip: 2, colour: 'rgba(190, 210, 140, 0.34)' },
+  // (faint: twice as strong, a leaf at a pace had "a pale jagged fringe")
+  margin: { wide: 4, colour: 'rgba(205, 215, 130, 0.17)' },
+};
+/** The part of its picture that is all leaf (dots), and how far the broad tones in it are evened out. */
+const ALL_LEAF = { from: [150, 84], to: [390, 190], evened: 0.9 } as const;
 
 /**
- * The leaf's picture with its midrib drawn along the line it is read along: thick and near white
- * on the plant, it is what tells the leaf's upper side from a smooth green paddle, and drawn at a
- * leaf's size on the screen the photograph's own was gone.
+ * The leaf's picture as it is drawn. Its broad tones are evened, for they were the sky that the
+ * photograph's leaf mirrored, blue-green, beside its own olive: read as the leaf's colour, each
+ * leaf was marbled.
  */
-export function withNaupakasMidrib(picture: HTMLCanvasElement): HTMLCanvasElement {
-  const context = picture.getContext('2d');
-  if (context === null) throw new Error("the naupaka's leaf cannot be drawn on");
-  const { stalk, tip, midribBows = 0 } = NAUPAKA_LEAF.picture;
-  const at = (share: number): readonly [number, number] => [
-    stalk[0] + (tip[0] - stalk[0]) * share,
-    stalk[1] + (tip[1] - stalk[1]) * share - midribBows * 4 * share * (1 - share),
-  ];
-  context.strokeStyle = MIDRIB.colour;
-  for (let piece = 0; piece < MIDRIB.pieces; piece++) {
-    const share = piece / MIDRIB.pieces;
-    context.lineWidth = MIDRIB.wideAtStalk + (MIDRIB.wideAtTip - MIDRIB.wideAtStalk) * share;
-    context.beginPath();
-    context.moveTo(...at(share));
-    context.lineTo(...at((piece + 1) / MIDRIB.pieces));
-    context.stroke();
-  }
-  return picture;
+export function asANaupakasLeaf(picture: HTMLCanvasElement): HTMLCanvasElement {
+  return withItsMidribAndMargin(withItsBroadTonesEvened(picture, ALL_LEAF), NAUPAKA_LEAF, LINES);
 }
 
 // What marks the plant: white half-flowers, a fan of five petals to one side as if the other half
@@ -95,7 +90,7 @@ const FLOWER = {
   // (as long as the last joint of a thumb: half as long again and square-ended, they were
   // "cream scraps with a serrated edge" among the leaves)
   long: 0.095,
-  wide: 0.017,
+  wide: 0.021,
   // (out among the outer leaves, where it is seen between them: in by the middle it was hidden
   // in the cup)
   out: [0.42, 0.62] as const,
@@ -105,8 +100,10 @@ const FLOWER = {
   // leaves, for two rounds of critics)
   blunt: 0.45,
   flares: 0.3,
-  petal: [1, 1, 0.96] as Triple,
-  throat: [0.96, 0.93, 0.7] as Triple,
+  // (white as the sand is, under a sun that is yellower than white: of pure white they were cream;
+  // and no lighter, or a low sun burns all five into one blot)
+  petal: [0.72, 0.82, 0.97] as Triple,
+  throat: [0.6, 0.62, 0.34] as Triple,
 };
 const BERRY = {
   count: 4,

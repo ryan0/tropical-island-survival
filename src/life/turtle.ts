@@ -1,24 +1,26 @@
-import {
-  ConeGeometry,
-  DoubleSide,
-  Group,
-  Mesh,
-  MeshLambertMaterial,
-  SphereGeometry,
-  type Scene,
-} from 'three';
-import { FULL_TURN, mix } from '../core/maths';
+import { Mesh, MeshLambertMaterial, Vector2, type IUniform, type Scene } from 'three';
+import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../core/maths';
+import type { Random } from '../core/random';
+import { staysUnderTheSea } from '../sea/under-water-picture';
+import { glslFloat, glslVec3 } from '../shaders/defines';
 import type { GroundHeight } from '../world/landmarks';
-import { merged, placed } from '../world/simple-shapes';
 import { lifeConfig } from './life-config';
+import { partRoundTheEye } from './part-round-the-eye';
+import { createTurtlePicture } from './turtle-picture';
+import { createTurtleShape, HIP, SHOULDER } from './turtle-shape';
 
 export interface TurtleDependencies {
   scene: Scene;
+  random: Random;
   groundHeight: GroundHeight;
+  /** How many reads the graphics card may make along a surface seen edge on (its most anisotropy). */
+  sharpness: number;
 }
 
+type Eye = Readonly<{ x: number; y: number; z: number }>;
+
 export interface Turtle {
-  update(time: number, waterLevel: number): void;
+  update(time: number, waterLevel: number, eye: Eye): void;
 }
 
 const config = lifeConfig.turtle;
@@ -42,35 +44,65 @@ function measureRing(groundHeight: GroundHeight): number[] {
   return ring;
 }
 
-export function createTurtle({ scene, groundHeight }: TurtleDependencies): Turtle {
-  const shellMaterial = new MeshLambertMaterial({ color: config.shell });
-  const flipperMaterial = new MeshLambertMaterial({ color: config.flippers, side: DoubleSide });
-  const turtle = new Group();
+const ROWS = `
+attribute vec3 limb;
+uniform vec2 uRowing;
+vec3 rowed(vec3 from) {
+  if (limb.x == 0.0) return from;
+  // How far a limb is turned about its root: up, forward, and with its leading edge down. The tip follows the root.
+  float stroke = uRowing.x - ${glslFloat(config.stroke.tipLags)} * limb.y;
+  vec3 turned = limb.z > 0.5
+    ? vec3(0.02 + 0.62 * sin(stroke), -0.18 + 0.34 * sin(stroke - 0.35), -0.42 * cos(stroke)) * uRowing.y
+      + vec3(0.06, -0.22, 0.0) * (1.0 - uRowing.y)
+    : vec3(0.04 + 0.1 * sin(stroke + 1.3), 0.1 * sin(0.5 * uRowing.x) * limb.x, 0.0);
+  vec3 c = cos(turned);
+  vec3 s = sin(turned);
+  vec3 p = vec3(from.xy, from.z * limb.x);
+  p.xy = vec2(p.x * c.z + p.y * s.z, p.y * c.z - p.x * s.z);
+  p.xz = vec2(p.x * c.y + p.z * s.y, p.z * c.y - p.x * s.y);
+  p.yz = vec2(p.y * c.x + p.z * s.x, p.z * c.x - p.y * s.x);
+  return vec3(p.xy, p.z * limb.x);
+}
+vec3 limbRoot() {
+  vec3 root = limb.z > 0.5 ? ${glslVec3(...SHOULDER)} : ${glslVec3(...HIP)};
+  return vec3(root.xy, root.z * limb.x) * abs(limb.x);
+}
+`;
+
+/** Its skin, whose shader has the limbs row: long slow strokes of the fore pair, the hind pair a rudder. */
+function createSkin(random: Random, sharpness: number, rowing: IUniform<Vector2>) {
+  const skin = new MeshLambertMaterial({
+    map: createTurtlePicture(random, sharpness),
+    vertexColors: true,
+  });
+  skin.onBeforeCompile = (shader) => {
+    shader.uniforms.uRowing = rowing;
+    shader.vertexShader =
+      ROWS +
+      shader.vertexShader
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = rowed(normal);')
+        .replace(
+          '#include <begin_vertex>',
+          'vec3 transformed = rowed(position - limbRoot()) + limbRoot();',
+        );
+  };
+  skin.customProgramCacheKey = () => 'turtle';
+  return skin;
+}
+
+export function createTurtle({
+  scene,
+  random,
+  groundHeight,
+  sharpness,
+}: TurtleDependencies): Turtle {
+  /** How far on in its stroke it is, in radians, and how hard it rows: 1 rowing, and less as it glides. */
+  const rowing = { value: new Vector2(0, 1) };
+  const turtle = new Mesh(createTurtleShape(), createSkin(random, sharpness, rowing));
+  turtle.name = 'turtle';
+  // (at its shallowest even a lifted flipper is under the lagoon's ripples)
+  staysUnderTheSea(turtle);
   scene.add(turtle);
-
-  // The head points along +x.
-  const shell = placed(new SphereGeometry(0.5, 12, 8), [0, 0, 0], [1.05, 0.38, 0.9]);
-  const head = placed(new SphereGeometry(0.1, 8, 6), [0.62, 0.02, 0], [1.3, 0.9, 0.9]);
-  const tail = placed(new ConeGeometry(0.04, 0.2, 5), [-0.58, -0.02, 0], undefined, [
-    0,
-    0,
-    FULL_TURN / 4,
-  ]);
-  turtle.add(new Mesh(merged([shell, head, tail]), shellMaterial));
-
-  function addFlipper(x: number, z: number, length: number, width: number, side: 1 | -1): Mesh {
-    const shape = new SphereGeometry(1, 8, 5);
-    shape.scale(width, 0.025, length);
-    shape.translate(0, 0, side * length * 0.9);
-    const flipper = new Mesh(shape, flipperMaterial);
-    flipper.position.set(x, -0.05, z);
-    turtle.add(flipper);
-    return flipper;
-  }
-  const frontRight = addFlipper(0.25, 0.3, 0.32, 0.1, 1);
-  const frontLeft = addFlipper(0.25, -0.3, 0.32, 0.1, -1);
-  const backRight = addFlipper(-0.3, 0.2, 0.15, 0.06, 1);
-  const backLeft = addFlipper(-0.3, -0.2, 0.15, 0.06, -1);
 
   const ring = measureRing(groundHeight);
 
@@ -87,27 +119,38 @@ export function createTurtle({ scene, groundHeight }: TurtleDependencies): Turtl
   }
 
   return {
-    update(time, waterLevel) {
+    update(time, waterLevel, eye) {
       const direction = time * config.pace + config.startsAt;
       const x = ringX(direction);
       const z = ringZ(direction);
+      turtle.visible = lengthOfSides(x - eye.x, waterLevel - eye.y, z - eye.z) < config.shownWithin;
+      if (!turtle.visible) return;
       const aheadX = ringX(direction + 0.01) - x;
       const aheadZ = ringZ(direction + 0.01) - z;
-      turtle.position.set(x, waterLevel - config.depth + config.drift * Math.sin(time * 0.5), z);
-      turtle.rotation.set(
-        0.04 * Math.sin(time * 0.8),
-        Math.atan2(-aheadZ, aheadX),
-        0.05 * Math.sin(time * 0.8 + 1),
-      );
+      // (a stroke down and back is quicker than the way up again; after some strokes it glides a while)
+      const { pace, glides } = config.stroke;
+      const beat = time * pace;
+      const stroke = beat + 0.4 * Math.sin(beat);
+      const effort = mix(glides.effort, 1, smoothstep(-0.7, 0.2, Math.sin(time * glides.pace)));
+      rowing.value.set(stroke % (2 * FULL_TURN), effort);
 
-      const frontStroke = 0.2 + 0.55 * Math.sin(time * 1.5);
-      const backStroke = 0.15 + 0.3 * Math.sin(time * 1.5 + 1);
-      frontRight.rotation.x = frontStroke;
-      frontLeft.rotation.x = -frontStroke;
-      backRight.rotation.x = backStroke;
-      backLeft.rotation.x = -backStroke;
-      frontRight.rotation.y = -0.3 * Math.cos(time * 1.5);
-      frontLeft.rotation.y = 0.3 * Math.cos(time * 1.5);
+      const { from, to, takes } = config.depth;
+      const dive = (time * FULL_TURN) / takes;
+      const depth = mix(from, to, 0.5 - 0.5 * Math.cos(dive));
+      const sinks = (0.5 * (to - from) * Math.sin(dive) * FULL_TURN) / takes;
+      const swims = config.pace * ringDistance(direction);
+      // (each stroke lifts it a little, and it leans with the turn of its ring)
+      turtle.position.set(x, waterLevel - depth - 0.025 * effort * Math.sin(stroke - 0.5), z);
+      // (it goes round a swimmer, and neither over nor under)
+      const swimsAt = turtle.position.y;
+      partRoundTheEye(eye, turtle.position, config.partsRound);
+      turtle.position.y = swimsAt;
+      turtle.rotation.set(
+        0.05 * Math.sin(time * 0.31),
+        Math.atan2(-aheadZ, aheadX),
+        -Math.atan2(sinks, swims) + 0.035 * effort * Math.cos(stroke - 0.5),
+        'YZX',
+      );
     },
   };
 }

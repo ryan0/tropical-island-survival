@@ -1,5 +1,5 @@
 import { Color, InstancedMesh, Matrix4, Quaternion, Vector3, type Material } from 'three';
-import { FULL_TURN, lengthOfSides, smoothstep } from '../../core/maths';
+import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
 import { within, type Random, type RandomStreams } from '../../core/random';
 import type { SeaReach } from '../../sea/sea-reach';
 import type { InstanceCells } from '../instance-cells';
@@ -45,6 +45,8 @@ export interface SeaPlantsDependencies {
 
 interface Spot extends Point {
   floor: number;
+  /** How thickly its kind stands there, 0 to 1. */
+  thick: number;
 }
 
 /** The tallest of them stands no higher over the floor than this (m). */
@@ -70,7 +72,12 @@ export function addSeaPlants(dependencies: SeaPlantsDependencies): void {
             thickest,
             isUnderCoral,
             random,
-            ({ x, z }, _, least) => beds.leaves(x, z, least),
+            ({ x, z }, _, least) => {
+              const [aside, along] = [random() + random() - 1, random() + random() - 1];
+              const by = seaPlantsConfig.beds.frayedBy;
+              const leaves = beds.leaves(x + by * aside, z + by * along, least);
+              return leaves <= least || beds.roomFor(x, z) <= least ? 0 : leaves;
+            },
           )
         : scatter(
             dependencies,
@@ -209,13 +216,14 @@ function scatter<Square extends Point>(
     for (let tried = 0; tried < count; tried++) {
       const place = { x: square.x + random() * side, z: square.z + random() * side };
       const wanted = random();
-      if (wanted >= thickness(place, square, wanted)) continue;
+      const thick = thickness(place, square, wanted);
+      if (wanted >= thick) continue;
       const drawn = floorAsDrawn(place.x, place.z);
       const floor = Number.isFinite(drawn) ? drawn : groundHeight(place.x, place.z);
       // (all of it always under water: what is not is drawn twice while the eye is above)
       if (floor + TALLEST > -seaReach.alwaysUnder(place.x, place.z)) continue;
       if (isInRock(place.x, place.z, seaPlantsConfig.clearOfRocks) || isUnderCoral(place)) continue;
-      spots.push({ ...place, floor });
+      spots.push({ ...place, floor, thick });
     }
   }
   return spots;
@@ -232,8 +240,9 @@ function turnAndTint(
   const matrix = new Matrix4();
   const turn = new Quaternion();
   const colour = new Color();
-  spots.forEach(({ x, z, floor }, index) => {
-    const size = within(random, sizes);
+  const smallest = kind === 'seagrass' ? seaPlantsConfig.beds.smallestAtEdge : 1;
+  spots.forEach(({ x, z, floor, thick }, index) => {
+    const size = within(random, sizes) * mix(smallest, 1, thick);
     turn.setFromAxisAngle(UP, random() * FULL_TURN);
     matrix.compose(new Vector3(x, floor, z), turn, new Vector3(size, size, size));
     mesh.setMatrixAt(index, matrix);

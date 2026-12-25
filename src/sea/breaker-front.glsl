@@ -157,6 +157,9 @@ const float ROLLER_UNEVEN = 3.6;
 const float LIP_ROLLER_UNEVEN = 0.60;
 const vec3 ROLLER_UNEVEN_ACROSS = vec3(5.0, 2.6, 1.5);
 const vec3 ROLLER_UNEVEN_SHARES = vec3(0.56, 0.30, 0.14);
+// The short patches and the shortest change so fast, in patches a second: slower than the wave's own breaking goes on, or a
+// place that has gone white goes clear again.
+const vec2 ROLLER_UNEVEN_CHANGES = vec2(0.2, 0.28);
 // It comes and goes over these stages: in fewer, the white of a place ahead of its time would draw back up the face.
 const vec2 ROLLER_UNEVEN_COMES = vec2(-2.4, 0.4);
 const vec2 ROLLER_UNEVEN_GOES = vec2(1.4, 4.4);
@@ -173,8 +176,8 @@ float stageOfLip(float crestStage, float alongCrest, float heaviness) {
   float lipLands = mix(mix(1.0 / ROLLER_PACE, SMALL_LIP_LANDS, throwsLip(heaviness)), 1.0, fallsFar);
   float ownStage = min(crestStage, 0.0) + clamp(crestStage / lipLands, 0.0, 1.0) + max(crestStage - lipLands, 0.0) * rollerPace;
   float letsGo = ROLLER_UNEVEN_SHARES.x * noise(vec2(alongCrest / ROLLER_UNEVEN_ACROSS.x, 8.3))
-    + ROLLER_UNEVEN_SHARES.y * noise(vec2(alongCrest / ROLLER_UNEVEN_ACROSS.y, 0.8 * uTime))
-    + ROLLER_UNEVEN_SHARES.z * noise(vec2(alongCrest / ROLLER_UNEVEN_ACROSS.z, 1.1 * uTime + 5.7)) - 0.5;
+    + ROLLER_UNEVEN_SHARES.y * noise(vec2(alongCrest / ROLLER_UNEVEN_ACROSS.y, ROLLER_UNEVEN_CHANGES.x * uTime))
+    + ROLLER_UNEVEN_SHARES.z * noise(vec2(alongCrest / ROLLER_UNEVEN_ACROSS.z, ROLLER_UNEVEN_CHANGES.y * uTime + 5.7)) - 0.5;
   return ownStage + LIP_UNEVEN * lipInTheAir * (noise(vec2(alongCrest / LIP_UNEVEN_ACROSS, 3.1)) - 0.5)
     + ROLLER_UNEVEN * mix(1.0, LIP_ROLLER_UNEVEN, throwsLip(heaviness)) * rolling * (1.0 - fallsFar) * letsGo;
 }

@@ -22,8 +22,16 @@ import { worldConfig } from '../world-config';
 import { createCoralShapes, type CoralShapes } from './coral-shapes';
 import { CORAL_KINDS, reefConfig, type CoralKind } from './reef-config';
 import { footOfAll, type Foot } from './reef-footing';
+import type { TurnedCoral } from './turned-coral';
 import { createCoralsFromAfar } from './coral-from-afar';
-import { layOutReef, type CoralHead, type ReefLayout, type ReefZones } from './reef-layout';
+import { withoutCrowded } from './crowded-corals';
+import {
+  layOutReef,
+  type CoralHead,
+  type PlacedCoral,
+  type ReefLayout,
+  type ReefZones,
+} from './reef-layout';
 import { createReefMap } from './reef-map';
 import { createCoralSurfacePicture } from './coral-surface-picture';
 import { createCoralMaterial } from './reef-material';
@@ -64,6 +72,8 @@ export interface Reef {
   map: DataTexture;
   /** The coral heads, which the reef fish school round. */
   heads: readonly CoralHead[];
+  /** The great thickets of staghorn and stands of tables, one for each stretch of the reef: small fish hang over them, too. */
+  thickets: readonly CoralHead[];
 }
 
 // How far a head, and anything else, can reach from its own middle.
@@ -82,6 +92,24 @@ function feetOf(shapes: Record<CoralKind, CoralShapes>): Record<CoralKind, Foot[
     ),
   ]);
   return Object.fromEntries(feet) as Record<CoralKind, Foot[]>;
+}
+
+/** The largest staghorn or table of each square of the reef, where it is large enough for a cloud of fish. */
+function thicketsOf({ corals }: ReefLayout): CoralHead[] {
+  const { side, smallest, lowestWaterOver } = reefConfig.thickets;
+  const largest = new Map<string, PlacedCoral>();
+  for (const coral of [...corals.stag, ...corals.table].flat()) {
+    if (coral.size < smallest || coral.y + 0.7 * coral.size > -lowestWaterOver) continue;
+    const square = `${Math.floor(coral.x / side)},${Math.floor(coral.z / side)}`;
+    if (coral.size > (largest.get(square)?.size ?? 0)) largest.set(square, coral);
+  }
+  return Array.from(largest.values(), ({ x, y, z, size }) => ({
+    x,
+    z,
+    floor: y,
+    radius: 0.55 * size,
+    height: 0.7 * size,
+  }));
 }
 
 export function createReef(dependencies: ReefDependencies): Reef {
@@ -142,6 +170,7 @@ export function createReef(dependencies: ReefDependencies): Reef {
       shownWithin: reefConfig.headsShownWithin,
       simpler: { shape: fromAfar[model], beyond: simplerBeyond, cellSize: HEAD_CELL_SIZE },
       closeUp: { shape: closeUp[model], within: closeUpWithin },
+      changesShapeIn: reefConfig.drawing.changesShapeIn,
     });
   }
 
@@ -149,7 +178,8 @@ export function createReef(dependencies: ReefDependencies): Reef {
   // square together by the few far shapes. What the sea always covers is kept apart from what it
   // does not: while the eye is over the sea that is drawn once, into the picture of what is under
   // it, and one coral that stands high had its whole square drawn a second time, onto the screen.
-  const others = placed.filter(({ kind }) => kind !== 'head');
+  const laid = placed.filter(({ kind }) => kind !== 'head');
+  const others = withoutCrowded(laid);
   const farShapes = Object.values(fromAfar) as BufferGeometry[];
   const boxes = CORAL_KINDS.map((kind) =>
     shapes[kind].shapes.map((shape, model) =>
@@ -174,7 +204,6 @@ export function createReef(dependencies: ReefDependencies): Reef {
       shareFromAboveSea,
       shownWithin: nearWithin,
     } as const;
-    const nearInParts = { ...near, cellSize: nearSide };
     for (const kind of CORAL_KINDS) {
       if (kind === 'head') continue;
       const config = reefConfig.kinds[kind];
@@ -184,7 +213,8 @@ export function createReef(dependencies: ReefDependencies): Reef {
         if (mesh === null) continue;
         const { closeUp, fromAfar: simpler } = shapes[kind];
         instanceCells.split(mesh, {
-          ...nearInParts,
+          ...near,
+          cellSize: 'nearSide' in config ? config.nearSide : nearSide,
           simpler:
             simpler === undefined || !('simplerBeyond' in config)
               ? null
@@ -193,6 +223,7 @@ export function createReef(dependencies: ReefDependencies): Reef {
             closeUp === undefined || !('closeUpWithin' in config)
               ? null
               : { shape: closeUp[model], within: config.closeUpWithin },
+          changesShapeIn: reefConfig.drawing.changesShapeIn,
         });
       }
     }
@@ -235,7 +266,8 @@ export function createReef(dependencies: ReefDependencies): Reef {
 
   addSeaPlants({
     randomStream,
-    corals: others,
+    // (with those left out for want of room: the plants keep the places they had)
+    corals: laid,
     groundHeight,
     floorAsDrawn,
     zones: dependencies.island,
@@ -248,18 +280,7 @@ export function createReef(dependencies: ReefDependencies): Reef {
     material: createCoralMaterial(uniforms, surfacePicture, { sway: seaPlantsConfig.sway }),
   });
 
-  return { map, heads: layout.heads };
-}
-
-/** A coral with all that is its own: which model it is of, how it is turned, sized and tinted. */
-interface TurnedCoral {
-  kind: CoralKind;
-  model: number;
-  x: number;
-  z: number;
-  size: number;
-  matrix: Matrix4;
-  colour: Color;
+  return { map, heads: layout.heads, thickets: thicketsOf(layout) };
 }
 
 /** Gives every coral its turn and its tint, each from the stream of its own part of the reef. */

@@ -1,6 +1,7 @@
 import { createCanvas } from '../../core/canvas';
 import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { createRandomStreams, type Random } from '../../core/random';
+import { boughFrom } from './boughs';
 import type { PlantModel } from './plant-shape';
 import {
   addBallTriangles,
@@ -59,8 +60,12 @@ const NONI = {
   forksHigh: [0.42, 0.8],
   stemRadius: [0.034, 0.022],
   branchRadius: [0.016, 0.005],
-  /** The picture is toned for the leaf, which is dark; the fruit is waxy white, so it is lit back up by this. */
-  fruitShade: [1.38, 1.18, 2.6],
+  /**
+   * The picture is toned for the leaf, which is dark; the fruit is a waxy yellowish white, so it is
+   * lit back up by this, to four fifths of its photograph. (With more blue, under the blue of a
+   * crown's shade, it was lilac.)
+   */
+  fruitShade: [1.6, 1.36, 1.95],
 } as const;
 
 const between = ([low, high]: readonly [number, number], random: Random) =>
@@ -134,7 +139,7 @@ function addFruit(triangles: Triangles, random: Random, at: Triple, isNear: bool
   const [long, broad] = NONI.fruit;
   const size = 0.75 + 0.45 * random();
   const lean = (random() - 0.5) * 0.9;
-  const [segments, rings] = isNear ? [7, 4] : [3, 2];
+  const [segments, rings] = isNear ? [11, 7] : [4, 3];
   const corners: Corner[] = [];
   for (let ring = 0; ring <= rings; ring++) {
     const down = (ring / rings) * Math.PI;
@@ -143,7 +148,7 @@ function addFruit(triangles: Triangles, random: Random, at: Triple, isNear: bool
       // (blunter at its ends than a ball)
       const [across, y] = [Math.sin(down) ** 0.75, Math.cos(down)];
       const [x, z] = [across * Math.cos(round), across * Math.sin(round)];
-      const lump = 1 + (isNear ? 0.09 * Math.sin((segment % segments) * 2.4 + ring * 1.7) : 0);
+      const lump = 1 + (isNear ? 0.05 * Math.sin((segment % segments) * 2.4 + ring * 1.7) : 0);
       const [level, high] = [x * broad * size * lump, y * long * size];
       corners.push([
         at[0] + level * Math.cos(lean) - high * Math.sin(lean),
@@ -208,6 +213,7 @@ function addStem(
 function shrub(random: Random, isNear: boolean): Triangles {
   const triangles = createTriangles();
   const { middle, reach } = NONI;
+  triangles.turnWith(boughFrom([0, 0, 0], middle));
   const forks = Array.from({ length: NONI.stems }, (_, stem): Triple => {
     const round = (stem / NONI.stems) * FULL_TURN + random() * 0.8;
     const out = NONI.forksOut * (0.6 + 0.7 * random());
@@ -240,6 +246,7 @@ function shrub(random: Random, isNear: boolean): Triangles {
       const top = end[1] + (NONI.pairs - 1) * NONI.pairsApart - NONI.downTheBranch;
       addStem(triangles, nearest, [end[0], top + 0.01, end[2]], NONI.branchRadius, 0.5, 3);
     }
+    triangles.hangOn(end);
     const first = random() * FULL_TURN;
     const hasFruit = random() * NONI.fruitOneIn < 1;
     for (let pair = 0; pair < NONI.pairs; pair++) {
@@ -274,6 +281,7 @@ function shrub(random: Random, isNear: boolean): Triangles {
       ];
       addFruit(triangles, createLeafRandom(first / FULL_TURN), beside, isNear);
     }
+    triangles.hangOn(null);
   }
   return triangles;
 }

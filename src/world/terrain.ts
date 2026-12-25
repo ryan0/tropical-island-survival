@@ -10,6 +10,7 @@ import {
   type Material,
   type Scene,
   type Shader,
+  type Texture,
   type WebGLRenderer,
   type DataTexture2DArray,
 } from 'three';
@@ -23,6 +24,7 @@ import { createGroundTileLayers, GROUND_TILE_LAYERS } from './ground-tile-layers
 import { createGroundNoise } from './ground-noise';
 import type { GroundTiles } from './ground-tiles/ground-tiles';
 import { sandTileConfig } from './ground-tiles/sand-tile-config';
+import { LEAST_RANK } from './ground-tiles/thing-ranks';
 import type { GroundHeight, Landmarks, Point } from './landmarks';
 import { seaConfig } from '../sea/sea-config';
 import type { SeaReach } from '../sea/sea-reach';
@@ -184,6 +186,8 @@ export interface Terrain {
   shape: BufferGeometry;
   /** What old reef rock looks like, for the corals' dead parts; none where the browser cannot read layers. */
   reefRock: ReefRockTile | null;
+  /** The noise its patterns are made of (ground-noise.ts). */
+  noise: Texture;
   /** Its tiles: each is left out by three.js when it is out of view. */
   tiles: Group;
   /**
@@ -200,6 +204,12 @@ export interface Terrain {
    * finer (the sea's floor was a quarter of every frame's triangles).
    */
   drawWhatSeaReaches(eye: Vector3): void;
+  /**
+   * For the drawing that follows, onto the screen for an eye under water: leaves out every tile
+   * no part of which is within so many metres of the eye, where the water hides it. (All the
+   * ground the view took in was drawn, out to the far side of the atoll.)
+   */
+  drawWhatWaterLetsThrough(eye: Vector3, hidesBeyond: number): void;
   /**
    * Its material. With the define TERRAIN_BARE (a debug switch) none of the colouring is worked
    * out: the ground is drawn in the plain colour of its corners, to read what the colouring costs.
@@ -257,12 +267,16 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     LOW_PLANTS_LAYER: glslFloat(GROUND_TILE_LAYERS.lowPlants),
     SEA_BED_LAYER: glslFloat(GROUND_TILE_LAYERS.seaBed),
     SAND_LAYER: glslFloat(GROUND_TILE_LAYERS.sand),
+    WRACK_LAYER: glslFloat(GROUND_TILE_LAYERS.wrack),
+    THINGS_RANKS_OCTAVES: glslFloat(-Math.log2(LEAST_RANK)),
     SAND_STEEPEST: glslFloat(sandTileConfig.steepest),
     GRAVEL_TILE_SPAN: glslFloat(groundTiles.gravel.span),
     LITTER_TILE_SPAN: glslFloat(groundTiles.litter.span),
+    WRACK_TILE_SPAN: glslFloat(groundTiles.wrack.span),
     LOW_PLANTS_TILE_SPAN: glslFloat(groundTiles.lowPlants.span),
     GRAVEL_FULL_COVER: glslFloat(worldConfig.groundTiles.fullCover.gravel),
     LITTER_FULL_COVER: glslFloat(worldConfig.groundTiles.fullCover.litter),
+    WRACK_FULL_COVER: glslFloat(worldConfig.groundTiles.fullCover.wrack),
     LOW_PLANTS_FULL_COVER: glslFloat(worldConfig.groundTiles.fullCover.lowPlants),
     SAND_RIPPLES_SPAN: glslFloat(worldConfig.sandRipples.span),
     SEA_BED_SPAN: glslFloat(seaBed.span),
@@ -277,6 +291,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     lowPlants: groundTiles.lowPlants.texture,
     seaBed: seaBed.texture,
     sand: groundTiles.sand,
+    wrack: groundTiles.wrack.texture,
   };
   const tileLayers = dependencies.renderer.capabilities.isWebGL2
     ? createGroundTileLayers(bigTiles)
@@ -387,6 +402,7 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
       layer: GROUND_TILE_LAYERS.seaBed,
       span: seaBed.span,
     },
+    noise: groundNoise,
     tiles,
     material,
     materialOnDryLand,
@@ -398,6 +414,11 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
         // (a tile with nothing to draw is not handed to the graphics card at all)
         tile.visible = isDrawn || cornersNotCovered > 0;
         if (tileFromAfar !== null) tileFromAfar.visible = false;
+      }
+    },
+    drawWhatWaterLetsThrough(eye, hidesBeyond) {
+      for (const { tile, center, radius } of tilesOfGround) {
+        if (eye.distanceTo(center) - radius > hidesBeyond) tile.visible = false;
       }
     },
     drawWhatSeaReaches(eye) {

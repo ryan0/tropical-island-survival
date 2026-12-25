@@ -1,9 +1,10 @@
 import type { MeshLambertMaterial } from 'three';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { whatLiesRound } from './photographs';
 import type { PlantModel } from './plant-shape';
 import { createTriangles, type Corner, type Triangles } from './plant-triangles';
-import { createWoodRuns, frameWood, type TreeFrame } from './tree-frames';
+import { boughsOf, createWoodRuns, frameWood, type TreeFrame } from './tree-frames';
 
 // Screw pine (pandanus): a thin trunk carried on a cone of prop roots, forking into a few
 // thick, ringed branches that fork again, each ending in a head of long sword leaves set in a
@@ -163,7 +164,7 @@ export function pandanusOldRoots(): PlantModel {
 /** A shape's prop roots. */
 function rootsOf(shape: PandanusShape): PlantModel {
   const roots = PROP_ROOTS;
-  const { wood, run } = createWoodRuns(roots.metresAlong);
+  const { wood, model, run } = createWoodRuns(roots.metresAlong);
   // A root begins at `within`, inside the trunk, thick as a collar, springs out and down to its
   // `shoulder`, and turns down from there to its foot: begun at its own height and angle it was
   // a cut end "leaning on the trunk like a stake", and leaving it nearly along it, "a plank".
@@ -245,7 +246,7 @@ function rootsOf(shape: PandanusShape): PlantModel {
     ];
     root(within, shoulder, bend, foot, thickness, k % 2 === 0);
   }
-  return wood.model();
+  return model();
 }
 
 // The leaf's picture (pictures/pandanus-leaf.webp, 512 by 256): its top rows half a living leaf
@@ -257,7 +258,74 @@ const PICTURE = {
   plain: [0.5, 16 / 256] as const,
   /** The picture goes along a leaf once in so many metres. */
   metresAlong: 0.3,
+  /** Where each half begins in it, and how many rows it has. */
+  halves: [0, 112],
+  rows: 112,
 };
+
+/**
+ * How light a leaf is from its midrib to its edge, beside its mean: a channel along its midrib, a
+ * pale ridge down the middle of each half, and a pale, toothed margin.
+ */
+const ACROSS_A_LEAF: readonly (readonly [across: number, light: number])[] = [
+  [0, 0.62],
+  [0.05, 0.7],
+  [0.16, 0.95],
+  [0.45, 1.13],
+  [0.62, 1.04],
+  [0.9, 0.9],
+  [0.935, 0.92],
+  [0.95, 1.5],
+  [1, 1.55],
+];
+/** Its ribs and its grain stand out from the mean by this many levels at most (of 255): what is more is a spine, a fleck or a scar. */
+const GRAIN_AT_MOST = 13;
+
+/**
+ * The leaf's picture as it is drawn. The photograph's own lights are taken out of it, and its
+ * scars, for it is laid along a leaf every hand's length: with them each leaf had a row of dark
+ * smudges down its middle, which were the spines of the edge beside it. Its ribs and grain are
+ * kept, on the lights a leaf has across it. The rows under the leaves are painted white, for the
+ * fruit, which is coloured by its corners alone.
+ */
+export function asPandanusLeaves(picture: HTMLCanvasElement): HTMLCanvasElement {
+  const context = picture.getContext('2d');
+  if (context === null) throw new Error("the pandanus's picture cannot be drawn on");
+  const { width } = picture;
+  const { halves, rows } = PICTURE;
+  const { data: lies } = whatLiesRound(picture);
+  for (const top of halves) {
+    const half = context.getImageData(0, top, width, rows);
+    const { data } = half;
+    for (let channel = 0; channel < 3; channel++) {
+      let sum = 0;
+      for (let at = channel; at < data.length; at += 4) sum += data[at];
+      const mean = sum / (width * rows);
+      for (let at = channel; at < data.length; at += 4) {
+        const across = Math.floor(at / 4 / width) / (rows - 1);
+        const grain = 1.6 * (data[at] - lies[top * width * 4 + at]);
+        data[at] =
+          mean * lightAcrossALeaf(across) +
+          Math.max(-GRAIN_AT_MOST, Math.min(GRAIN_AT_MOST, grain));
+      }
+    }
+    context.putImageData(half, 0, top);
+  }
+  context.fillStyle = '#fff';
+  context.fillRect(0, 2 * rows, width, picture.height - 2 * rows);
+  return picture;
+}
+
+/** `ACROSS_A_LEAF` at a share of the way from midrib to edge. */
+function lightAcrossALeaf(across: number): number {
+  const next = Math.max(
+    1,
+    ACROSS_A_LEAF.findIndex(([at]) => at >= across),
+  );
+  const [from, lightFrom] = ACROSS_A_LEAF[next - 1];
+  const [to, lightTo] = ACROSS_A_LEAF[next];
+  return lightFrom + ((lightTo - lightFrom) * (across - from)) / (to - from);
+}
 
 const LEAVES = {
   /** A head's living leaves, the youngest first, in a spiral. */
@@ -295,8 +363,8 @@ const SKIRT = {
   halfWidth: 0.03,
   /** How far from straight down they hang (radians). */
   hangsOut: [0.04, 0.3],
-  // (tan: paler, a skirt glowed silver in its crown's shade)
-  tint: [1.5, 1.1, 0.82] as Triple,
+  // (brown: paler, a skirt glowed silver in its crown's shade)
+  tint: [1.2, 0.93, 0.58] as Triple,
   lengths: 3,
   /** Each skirt is this much of the full length, by its head. */
   ofAHead: [1, 0.7, 1.15, 0.6, 0.85],
@@ -356,20 +424,51 @@ interface Leaf {
   atTip: Triple;
 }
 
+/**
+ * How far along a leaf the ends of its lengths are, and how far it is broken over by each (0 to 1).
+ * A leaf that breaks has two of them close about the break: with its lengths all alike it could
+ * break at two places only, and every leaf of a head hung from the same two.
+ */
+function endsOfItsLengths(
+  brokenAt: number | null,
+  lengths: number,
+): readonly (readonly [along: number, brokenOver: number])[] {
+  if (brokenAt === null) {
+    return Array.from({ length: lengths + 1 }, (_, k) => [k / lengths, 0] as const);
+  }
+  if (lengths === 2) {
+    return [
+      [0, 0],
+      [brokenAt, 0],
+      [1, 1],
+    ];
+  }
+  const beyond = lengths - 2;
+  return [
+    [0, 0],
+    [brokenAt - 0.05, 0],
+    ...Array.from({ length: beyond }, (_, k) => {
+      const share = k / beyond;
+      return [brokenAt + 0.06 + (0.94 - brokenAt) * share, k === 0 ? 0.45 : 1] as const;
+    }),
+    [1, 1],
+  ];
+}
+
 /** A leaf as a strip in so many lengths, each a trough of two halves. */
 function addLeaf(into: Triangles, leaf: Leaf, lengths: number, widened: number): void {
   let at = leaf.from;
   let previous: readonly [Corner, Corner, Corner] | null = null;
-  for (let k = 0; k <= lengths; k++) {
-    const t = k / lengths;
-    const isHanging = leaf.brokenAt !== null && t > leaf.brokenAt;
+  let last = 0;
+  for (const [t, brokenOver] of endsOfItsLengths(leaf.brokenAt, lengths)) {
     const heads = unit([
       leaf.sets[0],
-      leaf.sets[1] - 2 * leaf.droops * t - (isHanging ? 3 : 0),
+      leaf.sets[1] - 2 * leaf.droops * t - 3 * brokenOver,
       leaf.sets[2],
     ]);
-    if (k > 0) {
-      const step = leaf.length / lengths;
+    if (t > 0) {
+      const step = leaf.length * (t - last);
+      last = t;
       at = [at[0] + heads[0] * step, at[1] + heads[1] * step, at[2] + heads[2] * step];
     }
     // Across it, and the way its upper side faces: towards the head's middle, square to its run.
@@ -544,7 +643,12 @@ export function pandanusOldLeaves(random: Random): PlantModel {
 function leavesOf(random: Random, shape: PandanusShape): PlantModel {
   const full = createTriangles();
   const simpler = createTriangles();
+  const boughs = boughsOf(frameOf(shape), shape.heads);
   shape.heads.forEach((head, which) => {
+    for (const triangles of [full, simpler]) {
+      triangles.turnWith(boughs[which]);
+      triangles.hangOn(head);
+    }
     // The way the head points: on from its branch, and up.
     const fromFork = unit([
       head[0] - shape.forks[0],

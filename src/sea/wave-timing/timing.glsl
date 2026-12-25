@@ -75,6 +75,17 @@ float alongShoreSwing(float th, float t, float variety) {
   return 0.88 + 0.12 * sin(th * 13.0 + variety * 1.7 + t * 0.05);
 }
 
+// How much of a swell comes to a side of the atoll, by how squarely that side faces it: 1 head on, 0 where the swell runs
+// along the reef, -1 straight behind the atoll. It bends round the reef into the lee and spreads thinner all the way,
+// and a third of its height is left where the two ends of it meet. (Told by the south alone, both swells came
+// into the lee at two thirds, and broke there in lone pieces.)
+const float LEFT_IN_THE_LEE = 0.3;
+const float LEE_IS_WHOLE = -0.9;
+const float SWELL_IS_WHOLE = 0.8;
+float comesRoundTo(float facing) {
+  return mix(LEFT_IN_THE_LEE, 1.0, smoothstep(LEE_IS_WHOLE, SWELL_IS_WHOLE, facing));
+}
+
 // No crest is a ruled line: it runs a little ahead here and hangs back there. This is by how many seconds this wave
 // is late in this direction.
 float crestIsLate(float th, float wavesGoneBy, float variety) {
@@ -265,7 +276,7 @@ float crestSinceBreaking(float sinceBreakingHere, float sinceCrest) {
 // slides back more slowly, for the sand holds it. How high it gets, in metres above the still sea, is its `reach`; the
 // beach rises BEACH_RISES metres to the metre there (the slope of shore.glsl's beach at its waterline).
 const float BEACH_RISES = 0.18;
-const float SLIDES_BACK_SLOWER = 1.7;
+const float SLIDES_BACK_SLOWER = 2.2;
 // (the foot of the white water, which throws it, is so many seconds ahead of the wave's crest)
 const float FOOT_AHEAD_OF_CREST = 0.60;
 float beachRises() { return BEACH_RISES; }
@@ -305,6 +316,21 @@ float sinceAtWaterline(float turnsAtWaterline, float wavesGoneBy, float period, 
   return (turnsAtWaterline - wavesGoneBy) * period - crestIsLate(th, wavesGoneBy, variety) + FOOT_AHEAD_OF_CREST;
 }
 
+// Between two sheets the sea's edge never stands. The water a wave has brought runs off the beach until the next one is
+// near, and the edge goes down the sand after it, below the still sea; then the next wave's foot lifts it. This is how
+// high it then stands (metres above the still sea), for a swell that reaches so high there before sets.
+// (Left at the still sea's level with a finger's breadth of lapping, the shallows stood like a pond's for half of every
+// eleven seconds.)
+const float DRAWS_DOWN = 0.40;   // of a wave's reach
+const float LIFTED_BY_FOOT = 0.10;
+const float LIFTED_IN = 0.16;   // of the time from one wave to the next
+float edgeBetweenSheets(float fullReach, float turnsAtWaterline, float period, float variety) {
+  float turns = turnsAtWaterline + FOOT_AHEAD_OF_CREST / period;
+  float onItsWay = turns - floor(turns);
+  float lifted = smoothstep(0.0, LIFTED_IN, onItsWay) * (1.0 - clamp((onItsWay - LIFTED_IN) / (1.0 - LIFTED_IN), 0.0, 1.0));
+  return fullReach * setShare(turns, variety) * (lifted * (DRAWS_DOWN + LIFTED_BY_FOOT) - DRAWS_DOWN);
+}
+
 // How far up the beach one swell's water is running (metres above sea level). (Two of its waves are asked: the last may
 // be a little late here, with the sheet of the one before still on the sand.)
 float runUpOf(float fullReach, float th, float turnsAtWaterline, float period, float variety) {
@@ -314,4 +340,15 @@ float runUpOf(float fullReach, float th, float turnsAtWaterline, float period, f
   float on = sheetIsOn(sinceAtWaterline(turnsAtWaterline, last, period, th, variety), reach);
   float onBefore = sheetIsOn(sinceAtWaterline(turnsAtWaterline, last - 1.0, period, th, variety), reachBefore);
   return max(max(sheetEdge(reach, on), sheetEdge(reachBefore, onBefore)), 0.0);
+}
+
+// ---- The chop ----
+
+// How much of the wind's chop stands in water so deep and so far off the beach, 0 to 1: it dies in the shallows.
+float chopStandsAt(float depth, float offBeach) {
+  return smoothstep(0.15, 1.7, depth) * smoothstep(1.0, 12.0, offBeach);
+}
+// And how open the sea is to the wind there: 0 behind the reef, 1 outside it. alongReef is shore.glsl's.
+float chopIsOpen(float alongReef) {
+  return smoothstep(88.0, 135.0, alongReef);
 }

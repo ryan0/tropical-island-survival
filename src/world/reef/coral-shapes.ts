@@ -5,17 +5,20 @@ import {
   BUSH_FURTHER,
   BUSH_NEAR,
   bushyCoral,
-  CAULIFLOWER_FURTHER,
-  CAULIFLOWER_NEAR,
-  cauliflowerCoral,
   simpleBushyCoral,
   staghornCoral,
   STAGHORN_FURTHER,
   STAGHORN_NEAR,
 } from './branching-coral-shapes';
 import { addBall, createMouldedMesh, lobesOver, times, type Moulded } from '../moulded-mesh';
+import {
+  BLADES_FURTHER,
+  BLADES_NEAR,
+  BLADES_OF_SMALL,
+  cauliflowerCoral,
+} from './cauliflower-coral-shape';
 import { finishedCoral, type Surface } from './coral-mesh';
-import { giantClam } from './giant-clam-shape';
+import { CLAM_FURTHER, CLAM_NEAR, giantClam } from './giant-clam-shape';
 import { lumpyField } from './lumpy-field';
 import { reefConfig, type CoralKind } from './reef-config';
 import { tableCoral } from './table-coral-shape';
@@ -42,6 +45,8 @@ const FINE_SKINNED: Surface = [0, 1, 0];
 // (the same skin over knobs a hand's breadth across, which the shader stands on what its model leaves smooth)
 const KNOBBED: Surface = [0, 2, 0];
 const WARTY: Surface = [0, 0, 1];
+/** The plate between a table's branchlets, near the eye: in full its warts sparkled. (The branchlets have a surface of their own, table-coral-shape.ts.) */
+const FAINTLY_WARTY: Surface = [0, 0, 0.5];
 /** A table's top is packed with branchlets, several times as far apart as warts (coral-colour.glsl). */
 const BRANCHLETS: Surface = [0, 0, 2];
 /**
@@ -168,6 +173,12 @@ const BOULDERS: readonly Boulder[] = [
   { lobes: 46, creases: 0.19, height: 0.46, swellings: 0.24, surface: FINE_SKINNED },
 ];
 
+/** The small ones, of fewer lobes: a small coral's are as wide as a great one's. */
+const SMALL_BOULDERS: readonly Boulder[] = [
+  { lobes: 14, creases: 0.05, height: 0.4, swellings: 0.18, surface: RIDGED },
+  { lobes: 26, creases: 0.15, height: 0.44, swellings: 0.2, surface: FINE_SKINNED },
+];
+
 /** Boulder and brain corals (Porites, Platygyra): a dome of rounded lobes, dark in the creases. */
 function boulderCoral(random: Random, boulder: Boulder, cuts: number): BufferGeometry {
   const lumps = lumpyField(random, 3);
@@ -189,10 +200,10 @@ function boulderCoral(random: Random, boulder: Boulder, cuts: number): BufferGeo
 }
 
 /** How finely each is cut: near the eye, some way off and, for a head, far off. */
-const HEAD_CUTS = { closeUp: 22, usual: 12, fromAfar: 5 };
+const HEAD_CUTS = { closeUp: 28, usual: 12, fromAfar: 5 };
 const BOULDER_CUTS = { closeUp: 15, usual: 8 };
 /** And the many small mounds, cushions and lumps of rubble. */
-const SMALL_CUTS = 3;
+const SMALL_CUTS = { closeUp: 9, usual: 3 };
 
 /**
  * Every coral model. Each has a stream of chance of its own, by its name, so that a model's finer
@@ -211,6 +222,10 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
     models('brain', (random, index) =>
       boulderCoral(random, BOULDERS[index % BOULDERS.length], cuts),
     );
+  const smallBoulders = (cuts: number) =>
+    models('smallBrain', (random, index) =>
+      boulderCoral(random, SMALL_BOULDERS[index % SMALL_BOULDERS.length], cuts),
+    );
 
   return {
     head: {
@@ -219,7 +234,8 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
       fromAfar: models('head', (random) => coralHead(random, HEAD_CUTS.fromAfar)),
     },
     rubble: {
-      shapes: models('rubble', (random) => rubbleLump(random, SMALL_CUTS)),
+      closeUp: models('rubble', (random) => rubbleLump(random, SMALL_CUTS.closeUp)),
+      shapes: models('rubble', (random) => rubbleLump(random, SMALL_CUTS.usual)),
     },
     brain: {
       closeUp: boulders(BOULDER_CUTS.closeUp),
@@ -235,22 +251,31 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
     },
     // (of one plate, of two and of three)
     table: {
+      closeUp: models('table', (random, index) =>
+        tableCoral(
+          random,
+          index + 1,
+          FAINTLY_WARTY,
+          randomStream(`coral branchlets table ${index}`),
+        ),
+      ),
       shapes: models('table', (random, index) => tableCoral(random, index + 1, BRANCHLETS)),
     },
     knob: {
-      closeUp: models('knob', (random) => cauliflowerCoral(random, WARTY, CAULIFLOWER_NEAR)),
-      shapes: models('knob', (random) => cauliflowerCoral(random, WARTY, CAULIFLOWER_FURTHER)),
+      closeUp: models('knob', (random) => cauliflowerCoral(random, WARTY, BLADES_NEAR)),
+      shapes: models('knob', (random) => cauliflowerCoral(random, WARTY, BLADES_FURTHER)),
     },
     smallKnob: {
-      shapes: models('smallKnob', (random) => simpleBushyCoral(random, WARTY, SMALL_CUTS)),
+      closeUp: models('smallKnob', (random) => cauliflowerCoral(random, WARTY, BLADES_OF_SMALL)),
+      shapes: models('smallKnob', (random) => simpleBushyCoral(random, WARTY, SMALL_CUTS.usual)),
     },
     smallBrain: {
-      shapes: models('smallBrain', (random, index) =>
-        boulderCoral(random, BOULDERS[(index + 1) % BOULDERS.length], SMALL_CUTS),
-      ),
+      closeUp: smallBoulders(SMALL_CUTS.closeUp),
+      shapes: smallBoulders(SMALL_CUTS.usual),
     },
     clam: {
-      shapes: clamMantles.map((mantle) => giantClam(mantle)),
+      closeUp: clamMantles.map((mantle) => giantClam(mantle, CLAM_NEAR)),
+      shapes: clamMantles.map((mantle) => giantClam(mantle, CLAM_FURTHER)),
     },
   };
 }

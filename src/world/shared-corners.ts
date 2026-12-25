@@ -11,11 +11,18 @@ import { BufferAttribute, BufferGeometry, type InterleavedBufferAttribute } from
 // which no two are alike. Only corners alike in everything, to the last bit, are made one, so
 // that no picture changes.
 
-/** The numbers of an attribute as whole numbers of 32 bits, to be told apart to the last bit. */
-function bitsOf(attribute: BufferAttribute): Uint32Array {
-  const { array } = attribute;
-  if (!(array instanceof Float32Array)) throw new Error('a shape whose corners are no floats');
-  return new Uint32Array(array.buffer, array.byteOffset, array.length);
+/** The numbers of an attribute as whole numbers of 32 bits, to be told apart to the last bit: a float is one, and four bytes are. */
+function bitsOf({ array, itemSize }: BufferAttribute): Uint32Array {
+  const isWhole = array instanceof Float32Array || (array instanceof Int8Array && itemSize === 4);
+  if (!isWhole) throw new Error('a shape whose corners are neither floats nor fours of bytes');
+  return new Uint32Array(array.buffer, array.byteOffset, array.byteLength / 4);
+}
+
+/** An attribute of the same kind as another, from its numbers as `bitsOf` gives them. */
+function likeIt({ array, itemSize, normalized }: BufferAttribute, bits: Uint32Array) {
+  const numbers =
+    array instanceof Float32Array ? new Float32Array(bits.buffer) : new Int8Array(bits.buffer);
+  return new BufferAttribute(numbers, itemSize, normalized);
 }
 
 function isPlain(
@@ -35,8 +42,8 @@ export function withCornersShared(shape: BufferGeometry): BufferGeometry {
     return attribute;
   });
   const bits = attributes.map(bitsOf);
-  const sizes = attributes.map(({ itemSize }) => itemSize);
   const corners = shape.getAttribute('position').count;
+  const sizes = bits.map(({ length }) => length / corners);
 
   // The different corners found so far are looked up by a number worked out from all their bits:
   // each has a place in a table twice the size it needs, and one that finds its place taken by
@@ -83,14 +90,14 @@ export function withCornersShared(shape: BufferGeometry): BufferGeometry {
   const shared = new BufferGeometry();
   attributes.forEach((attribute, which) => {
     const size = sizes[which];
-    const from = attribute.array as Float32Array;
-    const to = new Float32Array(different * size);
+    const from = bits[which];
+    const to = new Uint32Array(different * size);
     for (let corner = 0; corner < different; corner++) {
       for (let part = 0; part < size; part++) {
         to[corner * size + part] = from[kept[corner] * size + part];
       }
     }
-    shared.setAttribute(names[which], new BufferAttribute(to, size));
+    shared.setAttribute(names[which], likeIt(attribute, to));
   });
   shared.setIndex(new BufferAttribute(different > 65535 ? index : Uint16Array.from(index), 1));
   shared.groups = shape.groups;

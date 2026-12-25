@@ -115,7 +115,7 @@ export const worldConfig = {
    * when all of them show, which the ground's colouring goes by where a picture has blurred with
    * distance and it can no longer tell one thing from the next.
    */
-  groundTiles: { fullCover: { gravel: 0.66, litter: 0.64, lowPlants: 0.74 } },
+  groundTiles: { fullCover: { gravel: 0.66, litter: 0.64, wrack: 0.95, lowPlants: 0.74 } },
 
   /**
    * The ripples in the sand of a shallow sea floor (sand-ripples.ts): how many metres of floor

@@ -10,7 +10,7 @@ import { DataTexture2DArray, type Texture } from 'three';
 // and say which layer it wants: 16 pictures come down to 13, and every dot is read as it was.
 //
 // It is WebGL 2's kind of picture. Where a browser has only WebGL 1 the first four stay four, and the
-// fifth, the relief of loose sand, is not read: the sand is level there.
+// other two are not read: loose sand is level there, and the sea leaves what the trees drop.
 
 /** Which layer each tile is. The ground's shader is told the same numbers (terrain.ts). */
 export const GROUND_TILE_LAYERS = {
@@ -19,6 +19,7 @@ export const GROUND_TILE_LAYERS = {
   lowPlants: 2,
   seaBed: 3,
   sand: 4,
+  wrack: 5,
 } as const;
 
 export type GroundTileName = keyof typeof GROUND_TILE_LAYERS;

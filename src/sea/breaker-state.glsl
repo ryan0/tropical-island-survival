@@ -15,7 +15,7 @@ vec4 breakingAt(vec2 p, float t, float onShore) {
   vec4 seaFloor = texture2D(uSeaFloor, p / SEA_PICTURE_SPAN + 0.5);
   vec4 sinceCrossings = texture2D(uBreakTimes, p / SEA_PICTURE_SPAN + 0.5);
   float fullSize = MAIN_SWELL_SIZE * uSwellStrengths.x * swellReaching(th, offBeach)
-    * alongShoreSwing(th, t, MAIN_SWELL_VARIETY);
+    * swellComesRound(th, MAIN_SWELL_TOWARDS) * alongShoreSwing(th, t, MAIN_SWELL_VARIETY);
   float turns = (t - dot(p, MAIN_SWELL_TOWARDS) / OPEN_SEA_SPEED - seaFloor.x) / MAIN_SWELL_PERIOD + 0.5;
   return waveOfTrain(turns, fullSize, MAIN_SWELL_PERIOD, MAIN_SWELL_VARIETY, MAIN_SWELL_CAN_PLUNGE, seaFloor.w, th,
     seaFloor.z, seaFloor.z, sinceCrossings, siteAt(seaFloor.z, ground, offBeach), mix(THE_BREAKING, THE_SHORE_BREAKING, onShore));

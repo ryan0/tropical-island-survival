@@ -128,6 +128,8 @@ const FLOWER_SHADE = 1.5;
 /** A leaf's leaflets are this far apart round its stalk's end (radians). */
 const LEAFLETS_APART = 1.3;
 const FLOWER_CELL = 3;
+/** From afar half as many leaves are drawn, each so much larger. */
+const LARGER_FROM_AFAR = 1.5;
 
 // (a picture's cells are counted from its top left, and its texture coordinates from its bottom left)
 const cellCorner = (cell: number): readonly [number, number] => [
@@ -262,12 +264,19 @@ function creeperMat(random: Random, creeper: Creeper): PlantModel {
   const simpler = createTriangles();
   let leavesSoFar = 0;
   const { leafSize, leafHeight, leafletsToALeaf } = creeper;
+  /** What is added next turns in the wind about its stalk's foot, on the sand; or, with null, lies still. */
+  const standOn = (stalksFoot: Triple | null) => {
+    full.hangOn(stalksFoot);
+    simpler.hangOn(stalksFoot);
+  };
 
   /** A leaf over a spot, on a stalk from where its runner lies. */
   function leafAt(x: number, z: number, runnerX: number, runnerZ: number): void {
     const height = leafHeight[0] + random() * (leafHeight[1] - leafHeight[0]);
     const firstWay = random() * FULL_TURN;
-    addStalk(full, creeper, [runnerX, GROUND, runnerZ], [x, GROUND + height, z]);
+    const stalksFoot: Triple = [runnerX, GROUND, runnerZ];
+    standOn(stalksFoot);
+    addStalk(full, creeper, stalksFoot, [x, GROUND + height, z]);
     for (let leaflet = 0; leaflet < leafletsToALeaf; leaflet++) {
       const size = leafSize[0] + random() * (leafSize[1] - leafSize[0]);
       const facing = leaning(random, creeper.leafLeans);
@@ -283,9 +292,24 @@ function creeperMat(random: Random, creeper: Creeper): PlantModel {
       const shade =
         (0.72 + 0.4 * (height / leafHeight[1])) * (0.88 + random() * 0.24) * creeper.leafShade;
       addLeaf(full, at, size, facing, turn, cell, shade, creeper.leafFolds);
-      // Further away: every second leaf, half as large again and level.
-      if (leavesSoFar++ % 2 === 0) addLeaf(simpler, at, size * 1.5, [0, 1, 0], turn, cell, shade);
+      // Further away: every second leaf, half as large again, leaning as it does near by and raised
+      // by what its larger card would have under the sand. (Laid level, a mat was all but gone to an
+      // eye that stands on the beach, and came up out of the sand as it walked to within fourteen metres.)
+      if (leavesSoFar++ % 2 === 0) {
+        const raised = (LARGER_FROM_AFAR - 1) * size * lengthOfSides(facing[0], facing[2]);
+        const [atX, atY, atZ] = at;
+        addLeaf(
+          simpler,
+          [atX, atY + raised, atZ],
+          size * LARGER_FROM_AFAR,
+          facing,
+          turn,
+          cell,
+          shade,
+        );
+      }
     }
+    standOn(null);
   }
 
   for (let runner = 0; runner < creeper.runners; runner++) {
@@ -336,6 +360,7 @@ function creeperMat(random: Random, creeper: Creeper): PlantModel {
     const at: Triple = [Math.cos(way) * away, GROUND + creeper.flowerHeight, Math.sin(way) * away];
     const facing = leaning(random, 0.8);
     const turn = random() * FULL_TURN;
+    standOn([at[0], GROUND, at[2]]);
     addFlower(full, creeper, at, facing, turn);
     addFlower(simpler, creeper, at, facing, turn);
   }

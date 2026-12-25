@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { smoothstep, type Rgb } from '../../core/maths';
 import { createCrownKnot } from './crown-knot';
+import { CROWN_AT_ATTRIBUTE, FROND_LINE, TRUNK_RADIUS } from './palms-in-the-wind';
 import { FROND_ENDS, frondReachesOut } from './palm-pictures';
 import { palmsConfig, type TrunkConfig, type TrunkDetail } from './palms-config';
 
@@ -17,7 +18,6 @@ export interface ColouredShape {
   colour: Rgb;
 }
 
-const TRUNK_RADIUS = 0.2;
 /** The bark is drawn as its picture is. */
 const WOOD: Rgb = [1, 1, 1];
 
@@ -47,18 +47,19 @@ function outlineInPieces(pieces: number): number[] {
  */
 export function createFrondShape(pieces: number): BufferGeometry {
   const { length, halfWidth } = palmsConfig.fronds;
+  const { along, up, halvesHang } = FROND_LINE;
   const reachesOut = outlineInPieces(pieces);
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
   for (let j = 0; j <= pieces; j++) {
     const u = (j / pieces) * FROND_ENDS;
-    const x = length * (u - 0.2 * u * u * u);
-    const y = length * (0.5 * u - 0.92 * u * u);
+    const x = length * (along[0] * u + along[1] * u * u * u);
+    const y = length * (up[0] * u + up[1] * u * u);
     const out = reachesOut[j];
     const width = out * halfWidth * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.8 * u)));
     // The two halves hang a little from the midrib, more towards the tip.
-    const hang = 0.42 + 0.6 * u;
+    const hang = halvesHang[0] + halvesHang[1] * u;
     positions.push(x, y - hang * width, -width, x, y, 0, x, y - hang * width, width);
     uvs.push(u, 0.5 - 0.5 * out, u, 0.5, u, 0.5 + 0.5 * out);
   }
@@ -101,8 +102,12 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
   const tube = new TubeGeometry(line, rings, TRUNK_RADIUS, segmentsRound, false);
   // A swollen foot, and a boss of fibre and old leaf bases under the crown. (The foot swells
   // half as much again as it did: a trunk met the sand "on a hard line, with no flare".)
+  // (And it is drawn in at its very top, among its fronds' stalks: it stood up through its crown
+  // as a round post's end, once those stalks were bare.)
   const thicknessAlong = (u: number) =>
-    girth * (1.25 - 0.62 * u + 1.5 * Math.exp(-u * 16) + 0.75 * Math.exp(-(1 - u) * 9));
+    girth *
+    (1.25 - 0.62 * u + 1.5 * Math.exp(-u * 16) + 0.75 * Math.exp(-(1 - u) * 9)) *
+    (1 - 0.7 * smoothstep(0.96, 1, u));
   const position = tube.attributes.position;
   const uv = tube.attributes.uv;
   const middle = new Vector3();
@@ -193,7 +198,17 @@ export function createTrunkShape(trunk: TrunkConfig, detail: TrunkDetail): Buffe
 
   const parts: ColouredShape[] = [{ shape: tube, colour: WOOD }];
   parts.push(...createCrownKnot(top, detail));
-  return joinShapes(parts);
+  const whole = joinShapes(parts);
+  const crownAt = [top[0], top[1] - palmsConfig.fronds.belowTop];
+  const corners = whole.attributes.position.count;
+  whole.setAttribute(
+    CROWN_AT_ATTRIBUTE,
+    new Float32BufferAttribute(
+      Array.from({ length: corners }, () => crownAt).flat(),
+      crownAt.length,
+    ),
+  );
+  return whole;
 }
 
 /** How far along a trunk's line, 0 to 1, it stands at a height above the ground (m): found by halving. */

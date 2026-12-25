@@ -38,8 +38,8 @@ const SPROUT = {
   foldDepth: 0.55,
   channel: 0.45,
   // (these multiply the lily's picture; the last leaf is green, the first yellow, and both go so at the tip)
-  green: [1.12, 1.04, 0.86] as Triple,
-  yellow: [1.22, 0.86, 0.5] as Triple,
+  green: [1.42, 1.38, 1.1] as Triple,
+  yellow: [1.75, 1.3, 0.66] as Triple,
   scorched: [0.62, 0.3, 0.2] as Triple,
   /** The first leaf is scorched from this share of its length. */
   scorchedFrom: 0.72,
@@ -150,8 +150,9 @@ function addBlade(
         for (let fold = 0; fold < folds; fold++) {
           // (each face of a fold is lit by itself, or the folds do not show. It is lit as if it leant
           // further back than it does: a leaf lets the light through, and one that stood with its
-          // back to the sun was black, a dark blade on bright sand)
-          const tilts = (fold % 2 === 0 ? 1 : -1) * (half === 0 ? -1 : 1) * (isNear ? 0.19 : 0);
+          // back to the sun was black, a dark blade on bright sand. And it is tilted little: at 0.19
+          // every other fold had no light at all from a low sun, and the leaf was striped with black)
+          const tilts = (fold % 2 === 0 ? 1 : -1) * (half === 0 ? -1 : 1) * (isNear ? 0.08 : 0);
           const facing = (corner: Corner): Corner => [
             corner[0],
             corner[1],

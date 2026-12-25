@@ -42,6 +42,14 @@ const PATCHES: Patch[] = [
     from: /textures\.safeSetTexture2D\(\s*v\s*\|\|\s*emptyTexture\s*,\s*unit\s*\)/,
     to: 'textures.safeSetTexture2D( ( Array.isArray( v ) ? v[ 0 ] : v ) || emptyTexture, unit )',
   },
+  // The sun's shadows go by degrees from one drawing of them to the next (src/sky/creeping-shadows.ts), and
+  // the shaders are told how far they have gone along with what three.js tells them of a lamp's shadows. (The
+  // first place it does so is for a lamp like the sun. A lamp that says nothing of it has one drawing.)
+  {
+    lost: 'three.js no longer hands a shader the size of the shadow picture',
+    from: /shadowUniforms\.shadowMapSize\s*=\s*shadow\.mapSize;/,
+    to: '$& shadowUniforms.shadowLean = shadow.lean || [ 0, 0, 0, 0 ]; shadowUniforms.shadowLevel = shadow.level || [ 0, 0, 0, 0 ];',
+  },
   // The picture of what is under the sea (src/sea/under-water-picture.ts) gathers several samples to
   // a dot and keeps smaller copies of itself. three.js 0.128 makes the copies first, from the frame
   // before, and then gathers the samples: so the two change places.

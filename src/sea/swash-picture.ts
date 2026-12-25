@@ -35,6 +35,14 @@ export interface SwashPictureDependencies {
 /** The rows of the picture, from the shore's own up: where a shader reads each (0 to 1). */
 const ROWS = 4;
 
+/**
+ * What a sheet has wetted sinks into the sand from the top down, by so much height a second (m), and
+ * the shine goes with it: the sand is drawn by it, and the picture keeps the trace that still shines
+ * the highest. (By two numbers, the one it kept was at times the lower, and a wedge of wet sand was
+ * dry from one frame to the next.)
+ */
+const TRACE_SINKS = 0.022;
+
 /** (The sand's shader reads its foam by gradients of its own, which WebGL 1 leaves to an extension.) */
 function canKeepSwash(renderer: WebGLRenderer): boolean {
   return renderer.capabilities.isWebGL2 && canDrawHalfFloats(renderer);
@@ -50,6 +58,7 @@ export function swashDefines(renderer: WebGLRenderer): Readonly<Record<string, s
     SWASH_ROW_OF_TRACE: glslFloat(2.5 / ROWS),
     SWASH_ROW_OF_NEXT_SHEET: glslFloat(3.5 / ROWS),
     SWASH_DIRECTIONS: glslFloat(seaConfig.shoreRoundPicture.size),
+    TRACE_SINKS: glslFloat(TRACE_SINKS),
   };
 }
 
@@ -74,7 +83,11 @@ export function createSwashPicture(dependencies: SwashPictureDependencies): (() 
   });
   const painter = createPicturePainter(renderer, {
     fragmentShader: stepShader,
-    defines: { ...waveDefines, SWASH_DIRECTIONS: glslFloat(directions) },
+    defines: {
+      ...waveDefines,
+      SWASH_DIRECTIONS: glslFloat(directions),
+      TRACE_SINKS: glslFloat(TRACE_SINKS),
+    },
     uniforms,
   });
   uniforms.uShoreNow.value = picture.texture;

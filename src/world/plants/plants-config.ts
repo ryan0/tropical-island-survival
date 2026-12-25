@@ -217,8 +217,9 @@ export const plantsConfig = {
    */
   tones: {
     // (against eight photographs of the bush, 1.17 to 1.57 of green to red and 0.21 to 0.63 of blue
-    // to green, middle 1.37 and 0.36: with less blue ours measured 1.44 and 0.28)
-    naupakaLeaf: [0.57, 0.59, 0.36],
+    // to green, middle 1.37 and 0.36: with less blue ours measured 1.44 and 0.28. Lighter in red
+    // and green by a twentieth since the sky was taken out of its photograph, `asANaupakasLeaf`)
+    naupakaLeaf: [0.6, 0.625, 0.35],
     // (its photograph is of a leaf with the sun behind it, a bright yellow-green. Its lit leaves were
     // 224 254 83 in the sun, neon, where five photographs' are about 180 200 115)
     crinum: [0.67, 0.645, 1],
@@ -254,8 +255,8 @@ export const plantsConfig = {
     // (a grey-green, its leaves downy: under cloud in its photograph)
     bayCedar: [0.69, 0.68, 0.76],
     // (its photograph is of a leaf's pale underside in the sun: the upper side is a deep grey-green)
-    // (a grey, bluish green)
-    pandanusLeaf: [0.46, 0.6, 0.63],
+    // (a grey, olive green, a fifth more green than red: at a third more it was emerald)
+    pandanusLeaf: [0.47, 0.52, 0.63],
     // (a tone goes no higher than 1: its blue is `blueOfGreen`'s, below. Its photograph is of
     // leaves that were yellowing: twelve others have a fifth more green than red.)
     beachCreeper: [0.7, 0.735, 1],
@@ -382,21 +383,29 @@ export const plantsConfig = {
       broad: { across: 0.31, down: 0.23, blurred: 5, share: 0.6 },
       evened: 0,
     },
-    // (Pisonia's is pale buff-grey: its photograph is in bright light, nearly white)
     // (a warm buff-grey. The light in a crown's shade is green and blue: toned grey, its trunks
-    // were bone in the sun and a cold blue-grey out of it.)
+    // were bone in the sun and a cold blue-grey out of it. Its broad reading is all but sharp:
+    // the lichen of its picture is then also the mottling, a hand to an arm across, that an old
+    // trunk is known by from ten paces.)
     pisonia: {
-      tone: [0.78, 0.76, 0.72],
-      lightened: 1.08,
+      tone: [0.97, 0.925, 0.84],
+      lightened: 1.01,
       broad: {
-        across: 0.27,
-        down: 0.19,
-        blurred: 5,
-        share: 0.7,
-        deepened: 7,
-        stain: [0.7, 0.7, 0.63],
+        // (once round a trunk, which its fine bark goes round five times: at a part of a turn over,
+        // the stains broke off along a line up the trunk)
+        across: 0.2,
+        down: 0.23,
+        blurred: 3.5,
+        share: 0.55,
+        deepened: 1.7,
+        stain: [0.8, 0.81, 0.72],
       },
       evened: 0,
+      winds: { climbs: 0.4, wanders: { by: 0.3, over: 1.1 } },
+      softened: 0.8,
+      shownFrom: [0.5, 0.77],
+      foot: { upTo: 0.7, stain: [0.64, 0.61, 0.52] },
+      scars: { round: 5, apart: 4.5, borne: 0.6, size: [0.25, 0.3] },
     },
     // (Cordia's photograph is in deep shade, and dark: the trunk is drawn lighter than it)
     // (toned against the green of the light under its own crown, in which it was mint; and a warm
@@ -427,6 +436,12 @@ export const plantsConfig = {
   // `rosettes.within`, to just within where those are full grown: a rosette's cup sinks under
   // its leaves over the same steps as they grow)
   closeUpOpens: { from: 4.1, by: 3.0 },
+  /**
+   * A shrub's twigs open from further off, and by their own distance alone: its cups open no
+   * further than the leaves that take their place reach, which in a dense hedge is a stride, and
+   * its twigs with them left its branches standing there as posts with flat tops.
+   */
+  shrubsWoodOpens: { from: 5.6, by: 4.0 },
   /** The same for a tree, whose crown is looked up into from further off than a shrub is looked down on. */
   closeUpOpensOnATree: { from: 10.5, by: 6.5 },
   /**
@@ -435,19 +450,25 @@ export const plantsConfig = {
    * and light on a leaf's far side shows through it tinted so.
    */
   rosettes: {
-    atMost: 150,
+    atMost: 255,
     /** And of the hedge's young, which are few rosettes each and stand at the eye's feet a few at a time. */
     atMostOfTheYoung: 40,
     /** Of a tree's, whose crown is all round the eye when it is under it, and each rosette a great many triangles. */
-    atMostOfATree: 56,
+    atMostOfATree: 112,
     within: 4.6,
-    grownWithin: 3.4,
+    grownWithin: 2.0,
     /**
      * The same on a tree. Its cups stay where they are under the leaves, so its leaves may take
      * longer to grow; and they must, for in a thicket of heliotropes the few that are drawn are
      * all within a stride or two, and grown over the last quarter of that they sprang open at once.
      */
-    grownWithinOnATree: 1.6,
+    grownWithinOnATree: 1.2,
+    /**
+     * And where so many stand round the eye that the pool reaches no further than an arm (by its
+     * share of `within`: none at the first, all from the second), they are left as their cups: they
+     * would grow from nothing to a hand's length in a few frames, right before the eye.
+     */
+    growOnATreeWhereReaching: [0.05, 0.55],
     through: [0.26, 0.34, 0.1],
     /** A leaf's veins and midrib are drawn so much further again from the leaf round them than its photograph has them (photographs.ts). */
     veinsDeepened: 0.9,
@@ -549,8 +570,9 @@ export const plantsConfig = {
       // green. Shown to 70 m they were a dozen draws of a few thousand triangles in views that
       // have no hedge near.)
       shownWithin: 45,
-      // (its simpler shape is a fifteenth of its triangles, and at ten paces it is as good)
-      simplerBeyond: 13,
+      // (its simpler shape has every one of its rosettes, more roughly cut, on simpler wood: the same
+      // plant to a dot from ten metres, which leaves the finer one to the few at the eye's feet)
+      simplerBeyond: 10,
       castsShadow: true,
       cellSize: 14,
       closeUpWithin: 6,
