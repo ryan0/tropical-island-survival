@@ -116,56 +116,50 @@ if (wavesMayFoam) {
   lace = mix(lace, 0.6 + 0.4 * massOpenness, wholeMass);
   // (Nor is the falling lip, which has lumps of its own: the lace on it was a skin of little cells.)
   lace = mix(lace, 0.46 + 0.36 * lipWhite, ofLip);
-  // (where the lace pattern is above this the foam is white, below it blue-grey)
-  float whiteLaceThreshold = 0.3;
-  // (how far this is the thin sheet of water on the sand: below)
-  float onSand = 0.0;
-  if (wavesMayFoam) {
-    // (how far this is the thin sheet on the sand, where foam stays lace: above)
-    onSand = 1.0 - smoothstep(SHEET_ON_SAND_UNDER.x, SHEET_ON_SAND_UNDER.y, waterDepth);
-    // (With none of the waves' foam here, the threshold is what laceThreshold gives for none, and only the foam
-    // round a rock is left to draw.)
-    whiteLaceThreshold = 1.0;
-    if (waveFoam > 0.0) {
-      // The foam's edge towards the beach is scalloped: it reaches the sand in tongues a few strides across, and
-      // between them thins out short of it. (The wave model ends the foam along one even line, a stride off the
-      // beach. The tongues stand still on the beach, as a beach's cusps do. Not a wave's own white water, which ends by
-      // itself: between the tongues it was cut through, and showed its bare blue front in windows a stride wide.)
-      float foamOfWaves = waveFoam;
-      if (metresOffBeach < SCALLOPS_REACH + 1.5) {
-        float betweenTongues = 1.0 - smoothstep(0.3, 0.75, noise(xz * SCALLOPS_A_METRE));
-        foamOfWaves *= mix(smoothstep(-0.4, 0.8, metresOffBeach - SCALLOPS_REACH * betweenTongues), 1.0, whiteMass);
-      }
-      // only foam the waves made; no standing lace along the beach
-      float foamAmount = clamp(foamOfWaves * (0.75 + 0.5 * blotchesMedium), 0.0, 1.0);
-      #ifdef WATER_STANDS_STEEP
-      // (Lying foam is thick here and thin a stride away: thick everywhere, it was a sheet of paper. Not the white
-      // mass nor what the lip has just made, which is white all through.)
-      float lies = (1.0 - whiteMass) * (1.0 - steep) * (1.0 - onSand)
-        * (1.0 - smoothstep(FOAM_IS_FRESH.x, FOAM_IS_FRESH.y, waveFoam));
-      // (And it is never so thick that it closes over the holes of its lace: behind each wave lay a sheet of white
-      // paper, where the sea shows through in a hundred windows as soon as the crest has gone by.)
-      foamAmount = mix(foamAmount, min(foamAmount, LYING_FOAM_AT_MOST), (1.0 - wholeMass) * (1.0 - steep) * (1.0 - onSand));
-      foamAmount *= mix(1.0, mix(FOAM_THINS_TO, 1.0, smoothstep(0.40, 0.62, foamBroad.b)), lies);
-      #endif
-      // the sheet of water sliding up and down the sand carries a white edge and a little lace, not a grey veil
-      float offTheSheet = max(smoothstep(0.03, 0.15, waterDepth), smoothstep(0.4, 0.8, foamOfWaves));
-      foamAmount *= mix(0.3, 1.0, offTheSheet);
-      float threshold = mix(laceThreshold(foamAmount), laceThresholdOnSand(foamAmount), onSand);
-      whiteLaceThreshold = max(threshold, -0.05);
-      foam = foamAsLace(foamAmount, threshold, lace, LACE_SOFTENS * cameraDistance);
-      // from far off the lace is too fine to see: thin foam then reads as a pale veil, patchier where it is thinner
-      float veil = clamp(foamAmount * (0.30 + 1.1 * lace), 0.0, 1.0);
-      foam = mix(foam, veil, smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.y, cameraDistance) * offTheSheet);
-      foam = max(foam,
-        smoothstep(mix(0.72, FOAM_COVERS_FROM, onSand), 1.0, max(foamAmount, foamOfWaves * max(whiteMass, steep))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, lace)));
-      // a line of foam at the very edge of moving water (not round a still puddle lying in a dip in the sand)
-      float waterEdge = 1.0 - smoothstep(0.0, WATERS_EDGE_UNDER, waterDepth);
-      foam = max(foam, waterEdge * smoothstep(0.45, 0.75, lace + 0.15) * smoothstep(LEAST_FOAM_SEEN.x, 0.22, foamOfWaves));
+  // (how far this is the thin sheet of water on the sand, where foam stays lace)
+  float onSand = 1.0 - smoothstep(SHEET_ON_SAND_UNDER.x, SHEET_ON_SAND_UNDER.y, waterDepth);
+  // Where the lace pattern is above this the foam is white, below it blue-grey. (With none of the waves' foam here it is what
+  // laceThreshold gives for none, and only the foam round a rock is left to draw.)
+  float whiteLaceThreshold = 1.0;
+  if (waveFoam > 0.0) {
+    // The foam's edge towards the beach is scalloped: it reaches the sand in tongues a few strides across, and
+    // between them thins out short of it. (The wave model ends the foam along one even line, a stride off the
+    // beach. The tongues stand still on the beach, as a beach's cusps do. Not a wave's own white water, which ends by
+    // itself: between the tongues it was cut through, and showed its bare blue front in windows a stride wide.)
+    float foamOfWaves = waveFoam;
+    if (metresOffBeach < SCALLOPS_REACH + 1.5) {
+      float betweenTongues = 1.0 - smoothstep(0.3, 0.75, noise(xz * SCALLOPS_A_METRE));
+      foamOfWaves *= mix(smoothstep(-0.4, 0.8, metresOffBeach - SCALLOPS_REACH * betweenTongues), 1.0, whiteMass);
     }
-    float churned = clamp(waveHeight * 3.0 + waveFoam, 0.0, 1.0);
-    foam = max(foam, foamRoundRocks * smoothstep(0.45, 0.75, lace + 0.30 * churned));
+    // only foam the waves made; no standing lace along the beach
+    float foamAmount = clamp(foamOfWaves * (0.75 + 0.5 * blotchesMedium), 0.0, 1.0);
+    #ifdef WATER_STANDS_STEEP
+    // (Lying foam is thick here and thin a stride away: thick everywhere, it was a sheet of paper. Not the white
+    // mass nor what the lip has just made, which is white all through.)
+    float lies = (1.0 - whiteMass) * (1.0 - steep) * (1.0 - onSand)
+      * (1.0 - smoothstep(FOAM_IS_FRESH.x, FOAM_IS_FRESH.y, waveFoam));
+    // (And it is never so thick that it closes over the holes of its lace: behind each wave lay a sheet of white
+    // paper, where the sea shows through in a hundred windows as soon as the crest has gone by.)
+    foamAmount = mix(foamAmount, min(foamAmount, LYING_FOAM_AT_MOST), (1.0 - wholeMass) * (1.0 - steep) * (1.0 - onSand));
+    foamAmount *= mix(1.0, mix(FOAM_THINS_TO, 1.0, smoothstep(0.40, 0.62, foamBroad.b)), lies);
+    #endif
+    // the sheet of water sliding up and down the sand carries a white edge and a little lace, not a grey veil
+    float offTheSheet = max(smoothstep(0.03, 0.15, waterDepth), smoothstep(0.4, 0.8, foamOfWaves));
+    foamAmount *= mix(0.3, 1.0, offTheSheet);
+    float threshold = mix(laceThreshold(foamAmount), laceThresholdOnSand(foamAmount), onSand);
+    whiteLaceThreshold = max(threshold, -0.05);
+    foam = foamAsLace(foamAmount, threshold, lace, LACE_SOFTENS * cameraDistance);
+    // from far off the lace is too fine to see: thin foam then reads as a pale veil, patchier where it is thinner
+    float veil = clamp(foamAmount * (0.30 + 1.1 * lace), 0.0, 1.0);
+    foam = mix(foam, veil, smoothstep(LACE_SEEN_FROM.x, LACE_SEEN_FROM.y, cameraDistance) * offTheSheet);
+    foam = max(foam,
+      smoothstep(mix(0.72, FOAM_COVERS_FROM, onSand), 1.0, max(foamAmount, foamOfWaves * max(whiteMass, steep))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, lace)));
+    // a line of foam at the very edge of moving water (not round a still puddle lying in a dip in the sand)
+    float waterEdge = 1.0 - smoothstep(0.0, WATERS_EDGE_UNDER, waterDepth);
+    foam = max(foam, waterEdge * smoothstep(0.45, 0.75, lace + 0.15) * smoothstep(LEAST_FOAM_SEEN.x, 0.22, foamOfWaves));
   }
+  float churned = clamp(waveHeight * 3.0 + waveFoam, 0.0, 1.0);
+  foam = max(foam, foamRoundRocks * smoothstep(0.45, 0.75, lace + 0.30 * churned));
   // (All of the foam's shading is worked out only where there is foam: over most of the sea there is none.)
   if (foam > 0.0) {
     #include "foam-shaded"
