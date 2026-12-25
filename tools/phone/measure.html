@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <title>The phone's frames</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+        background: #14181c;
+        color: #dde3e8;
+      }
+      main {
+        padding: 14px;
+        max-width: 720px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 6px;
+      }
+      label {
+        display: block;
+        padding: 5px 0;
+      }
+      input[type='url'] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 9px;
+      }
+      button {
+        font: inherit;
+        padding: 12px 18px;
+        margin: 8px 8px 8px 0;
+        border: 0;
+        border-radius: 10px;
+        background: #2f6d8c;
+        color: #fff;
+      }
+      #start {
+        width: 100%;
+        padding: 18px;
+        font-size: 19px;
+      }
+      pre {
+        white-space: pre;
+        overflow-x: auto;
+        font:
+          11px/1.45 ui-monospace,
+          monospace;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      /* The island takes the whole window, as it does by itself, and no touch. */
+      iframe {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        pointer-events: none;
+      }
+      #under-way {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 8px 12px;
+        font-size: 13px;
+        background: #14181c;
+      }
+      /* (a film the size of a fingernail, playing: it keeps the screen from going dark) */
+      #awake {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        width: 24px;
+        height: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="before">
+      <h1>The phone's frames</h1>
+      <p id="last"></p>
+      <button id="go-on" hidden>go on with it</button>
+      <p>
+        It goes by itself to the places that matter and measures the frames at each. Hold the phone
+        as you play, leave it unplugged, and do not touch it until it says so.
+      </p>
+      <button id="start">start</button>
+      <details>
+        <summary>what is measured</summary>
+        <h2>builds (two are measured in turns, against each other)</h2>
+        <div id="builds"></div>
+        <label>
+          another, by its address
+          <input id="address" type="url" placeholder="https://…" />
+        </label>
+        <h2>places</h2>
+        <div id="places"></div>
+        <h2>and at the first of them, one at a time (one build only)</h2>
+        <div id="conditions"></div>
+      </details>
+    </main>
+    <main id="after" hidden>
+      <h1 id="how-it-ended"></h1>
+      <p id="where-it-went"></p>
+      <button id="copy">copy the results</button>
+      <button id="again">measure again</button>
+      <pre id="found"></pre>
+    </main>
+    <iframe id="island" hidden title="the island"></iframe>
+    <div id="under-way" hidden></div>
+    <video id="awake" muted loop playsinline hidden></video>
+    <script type="module" src="./measure.ts"></script>
+  </body>
+</html>

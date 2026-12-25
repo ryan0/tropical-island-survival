@@ -1,0 +1,59 @@
+// Where the phone's frames are measured: the spots Ryan has read them at (docs/DEVICE_NOTES.md),
+// and the one switch at a time that says what a part of a frame costs there.
+
+export interface PlaceToMeasure {
+  name: string;
+  x: number;
+  z: number;
+  /** The way the eye looks: 0 is towards the atoll's far side (-z), a half turn is out to sea from home. */
+  yaw: number;
+  pitch: number;
+  /** The eye's height, in metres, over the ground, or over the waves as they pass. */
+  height: number;
+  over: 'ground' | 'waves';
+}
+
+const standing = (name: string, x: number, z: number, yaw: number, pitch: number) =>
+  ({ name, x, z, yaw, pitch, height: 1.7, over: 'ground' }) as const;
+const swimming = (name: string, x: number, z: number, yaw: number, pitch: number) =>
+  ({ name, x, z, yaw, pitch, height: 0.6, over: 'waves' }) as const;
+
+export const PLACES: readonly PlaceToMeasure[] = [
+  standing('shore, looking out', 2, 171, 3.1, -0.1),
+  standing('shore, looking inland', 3, 168, 0, 0.02),
+  standing('shore, along the beach', -20, 161, 1.571, -0.02),
+  swimming('the break, looking out', 8, 262, 3.14, -0.03),
+  swimming('the break, looking back', 8, 262, 0, -0.03),
+  swimming('deeper water, looking back', -1, 243, 0, -0.02),
+  standing('the grove', 45, 140, 0.6, 0.05),
+  standing("the lagoon's shore", 0, 96, 0, -0.12),
+];
+
+/** A frame drawn otherwise, to be measured beside the frame as it is. */
+export interface Condition {
+  name: string;
+  /** The debug panel's switches to press for it, by their labels, and to press again afterwards. */
+  switches?: readonly string[];
+  /** Style laid over the page's own while it lasts. */
+  style?: string;
+}
+
+export const AS_IT_IS: Condition = { name: 'as it is' };
+
+export const CONDITIONS: readonly Condition[] = [
+  { name: 'no wave mesh', switches: ['hide wave mesh'] },
+  { name: 'wave mesh in one colour', switches: ['bare wave mesh'] },
+  { name: "no breaker's mesh", switches: ['breaker mesh (B)'] },
+  { name: 'no crest spray', switches: ['crest spray'] },
+  { name: 'foam stands still', switches: ['foam stands still'] },
+  { name: 'clouds stand still', switches: ['clouds stand still'] },
+  { name: 'no shadows', switches: ['no shadows'] },
+  { name: 'no plants', switches: ['hide plants'] },
+  { name: 'ground in one colour', switches: ['plain ground'] },
+  // What the browser does with the picture after the island has drawn it, which no count of ours sees.
+  { name: 'no colour filter on the page', style: 'canvas { filter: none !important; }' },
+  {
+    name: 'nothing laid over the page',
+    style: '#glare, #wash, .pill, #joy, #hint { display: none !important; }',
+  },
+];
