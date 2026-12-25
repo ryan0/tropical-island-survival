@@ -20,7 +20,8 @@ export interface WaveMeshDependencies {
 export interface WaveMesh {
   /** Every tile at every level of detail. */
   group: Group;
-  material: ShaderMaterial;
+  /** Its finest tiles' and the others'. */
+  materials: readonly ShaderMaterial[];
   /** Its size, for the debug panel. */
   description: string;
   /** Shows each tile in view and not behind the land at the level of detail its distance calls for; hides the rest. */
@@ -49,6 +50,7 @@ function rowDistances(): number[] {
 
 export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDependencies): WaveMesh {
   const material = createMaterial('wave mesh');
+  const materialNearEye = createMaterial('wave mesh near the eye');
   const materialFarOut = createMaterial('open sea');
   const tiles = createWaterTiles(
     scene,
@@ -75,14 +77,14 @@ export function createWaveMesh({ scene, island, createMaterial }: WaveMeshDepend
           return { x: Math.cos(direction) * r, z: Math.sin(direction) * r };
         },
         detail: isFarOut ? config.detailFarOut : config.detail,
-        material: isFarOut ? materialFarOut : material,
+        ...(isFarOut ? { material: materialFarOut } : { material, materialNearEye }),
       });
     }
   }
 
   return {
     group: tiles.group,
-    material,
+    materials: [materialNearEye, material],
     description: `${(config.columns + 1) * distances.length} vertices in ${tiles.count()} tiles`,
     showTilesInView: tiles.showInView,
     drawCoarsely: tiles.drawCoarsely,

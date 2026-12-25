@@ -33,6 +33,8 @@ export interface TileLayout {
   /** The finest first. */
   detail: readonly Detail[];
   material: ShaderMaterial;
+  /** Its finest level's, where that has one of its own. */
+  materialNearEye?: ShaderMaterial;
 }
 
 export interface WaterTiles {
@@ -118,7 +120,7 @@ export function createWaterTiles(
   const probeBall = new Sphere(new Vector3(), config.probeRadius);
   let isDrawnCoarsely = false;
 
-  function levelOf(layout: TileLayout, every: Detail): Mesh {
+  function levelOf(layout: TileLayout, every: Detail, material: ShaderMaterial): Mesh {
     const { mesh } = createWaterStrip(
       {
         across: layout.directions.length,
@@ -129,7 +131,7 @@ export function createWaterTiles(
         height: 0,
         roomForWaves: ROOM_FOR_WAVES,
       },
-      layout.material,
+      material,
     );
     mesh.renderOrder = renderOrder;
     group.add(mesh);
@@ -202,8 +204,11 @@ export function createWaterTiles(
     group,
 
     add(layout) {
+      const { material, materialNearEye = material } = layout;
       tiles.push({
-        levels: layout.detail.map((every) => levelOf(layout, every)),
+        levels: layout.detail.map((every, level) =>
+          levelOf(layout, every, level === 0 ? materialNearEye : material),
+        ),
         probes: probePoints(layout),
         outline: outlineOf(layout),
         standsUpTo,

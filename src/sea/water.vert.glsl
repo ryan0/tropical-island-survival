@@ -16,9 +16,11 @@ centroid varying vec3 vWaterNormal;      // the surface's normal
 centroid varying vec4 vWaveState;   // the wave model here: (foam being made 0..1, metres off the beach, how high the swells lift
                        // the water, and how high the wind's chop does, in its own typical heights)
 centroid varying float vWaterBehind;   // metres of water behind the surface, level with it (see water.frag.glsl)
+#ifdef WATER_LEAVES_STRIP_BY_DOT
+centroid varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
+#endif
 #ifdef WATER_STANDS_STEEP
 centroid varying vec2 vWaterAtRest;    // where this water lies on the still sea (x, z): the foam it carries is read there
-centroid varying float vStrip;   // how far inside the strip that the breaker's own mesh draws, in metres (water.frag.glsl)
 centroid varying vec4 vWaveAhead;    // the big wave coming in on this water: (metres from here to its crest; its height in
                        // metres; how far it has turned white, 0..1; how much this water has to do with it, 0..1)
 // A broken wave of each swell: (how white it is here, 0..1; metres behind its crest; its height in metres; metres along the
@@ -39,6 +41,18 @@ uniform float uBreakerShown;    // 1 while the breaker's own mesh is drawn
 // the mesh, and the edge of a small wave's white water was long spikes at the islet's horns.)
 const float SLOPE_STEP = 0.5;
 #ifdef WATER_STANDS_STEEP
+// The wave mesh leaves out the strip that the breaker's own mesh draws, in one of two ways. Far off, where its triangles are
+// wide and cut the corners of a strip that bends, dot by dot (WATER_LEAVES_STRIP_BY_DOT; water.frag.glsl). Near the eye, a
+// triangle at a time: there a shader that may leave out any dot costs the phone much, for its card, made to hide first and
+// colour after, can hide nothing behind such a sheet until it has asked the shader. A corner so many metres inside the
+// strip, on the reef and on the shore, takes every triangle it is a corner of with it: so this is more than one of those
+// ever reaches across the strip, or the sea would open beside the breaker's mesh...
+const vec2 LEFT_OUT_FROM = vec2(3.5, 2.0);
+// ...and more by so much for each metre further off the beach than this, where the rows draw apart (water-config.ts).
+const float ROWS_DRAW_APART_FROM = 160.0;
+const float ROWS_DRAW_APART = 0.15;
+// Such a corner is put this far beyond the furthest the eye sees: the card cuts off there what is drawn.
+const float BEYOND_ALL_SIGHT = 1000.0;
 const float FAR_OUTSIDE_STRIP = -1000.0;
 // Where the breaker's mesh and this one lie on each other this one counts as this much lower (metres), and lower still
 // for each metre it is from the eye, for the depth of things far off is known less finely; and no line of sight is
@@ -63,14 +77,7 @@ void main() {
   float onShore = 1.0 - step(islandR(towards) + SHORE_STRIP_WITHIN, length(wp.xz));
   vec4 crestPlace = crestPlaceAt(outwards, towards, onShore);
   float behindCrest = length(wp.xz) - crestPlace.x;
-  // (Left out only where the breaker's mesh is sure to be: that one goes on until there is hardly a crest to follow,
-  // and the two lie on each other there. Where this one was left out as soon, a sliver of neither showed.)
-  // (A corner with no crest to follow counts as far outside the strip, and not as on its edge: a triangle from it to a
-  // corner within the strip was left out nearly whole, and from the air, where triangles are 20 m wide, a dark wedge
-  // of bare floor went round the reef with each wave.)
-  float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
   float insideStrip = min(behindCrest + ofBreak(STRIPS_AHEAD, onShore), ofBreak(STRIPS_BEHIND, onShore) - behindCrest);
-  vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
   vMainBore = vec4(0.0);
   vOtherBore = vec4(0.0);
   vWaveAhead = vec4(0.0);
@@ -146,5 +153,17 @@ void main() {
   vec4 tested = projectionMatrix * viewMatrix * vec4(wp.xyz + fromEye / away * countsFurther, 1.0);
   // (not for a corner beside the eye or behind it, whose depth is nobody's)
   gl_Position.z = mix(gl_Position.z, tested.z / max(tested.w, 0.1) * gl_Position.w, step(1.0, gl_Position.w));
+  // (Left out only where the breaker's mesh is sure to be: that one goes on until there is hardly a crest to follow,
+  // and the two lie on each other there. Where this one was left out as soon, a sliver of neither showed.)
+  float isLeftOut = step(HELD_TO_BE_LEFT_OUT, crestPlace.w) * uBreakerShown;
+  #ifdef WATER_LEAVES_STRIP_BY_DOT
+  // (A corner with no crest to follow counts as far outside the strip, and not as on its edge: a triangle from it to a
+  // corner within the strip was left out nearly whole, and from the air, where triangles are 20 m wide, a dark wedge
+  // of bare floor went round the reef with each wave.)
+  vStrip = mix(FAR_OUTSIDE_STRIP, insideStrip, isLeftOut);
+  #else
+  float leftOutFrom = ofBreak(LEFT_OUT_FROM, onShore) + ROWS_DRAW_APART * max(vWaveState.y - ROWS_DRAW_APART_FROM, 0.0);
+  gl_Position.z += BEYOND_ALL_SIGHT * step(leftOutFrom, insideStrip) * isLeftOut;
+  #endif
   #endif
 }

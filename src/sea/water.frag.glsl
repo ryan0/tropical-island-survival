@@ -134,13 +134,6 @@ centroid varying float vWaterBehind;
 #ifdef WATER_STANDS_STEEP
 // Where this water lies on the still sea (x, z): a wave's front is thrown far ahead of it, and carries its foam along.
 centroid varying vec2 vWaterAtRest;
-// The strip that the breaker's own mesh draws and the wave mesh leaves out (crest-place.glsl). In the wave mesh: how
-// far inside it this point is, in metres. In the breaker's: how well there is a crest held to here (held-crest.glsl).
-centroid varying float vStrip;
-// (The two overlap by the first of these, in metres, so that no crack shows between them; and by the second far from
-// the eye, where the sea's triangles are wide and cut the corners of a strip that bends: growing between so many metres.)
-const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
-const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
 #ifdef WATER_STANDS_STEEP
 // The big wave coming in on this water: how many metres from here to its crest; its height, in metres; how far it has
@@ -158,6 +151,18 @@ centroid varying vec3 vWhiteMass;
 // How far a breaking wave has carried this water along with it, in metres.
 centroid varying float vWaterCarried;
 centroid varying vec4 vLip;
+#endif
+// The strip round a crest that the breaker's own mesh draws and the wave mesh leaves out (crest-place.glsl). In the wave
+// mesh, where it does so dot by dot: how far inside it this point is, in metres. In the breaker's: how well there is a crest
+// held to here (held-crest.glsl).
+#if defined(WATER_IS_BREAKER) || defined(WATER_LEAVES_STRIP_BY_DOT)
+centroid varying float vStrip;
+#endif
+#ifdef WATER_LEAVES_STRIP_BY_DOT
+// (The two overlap by the first of these, in metres, so that no crack shows between them; and by the second far from
+// the eye, where the sea's triangles are wide and cut the corners of a strip that bends: growing between so many metres.)
+const vec2 STRIPS_OVERLAP = vec2(1.4, 6.0);
+const vec2 OVERLAP_GROWS = vec2(25.0, 110.0);
 #endif
 
 // On a plain day (WATER_ON_A_PLAIN_DAY, water-materials.ts) the sun is up, there is some wind, and nobody leaves a wake:
@@ -1539,17 +1544,20 @@ void main() {
   // (Where the breaker's strip ends and the sea's own mesh takes over.)
   #ifdef WATER_IS_BREAKER
   if (!isOnOneCrest(vStrip)) discard;
-  #else
-  #ifdef WATER_STANDS_STEEP
+  #endif
+  #ifdef WATER_LEAVES_STRIP_BY_DOT
   float stripsOverlap = mix(STRIPS_OVERLAP.x, STRIPS_OVERLAP.y,
     smoothstep(OVERLAP_GROWS.x, OVERLAP_GROWS.y, distance(cameraPosition, vWaterPosition)));
   if (vStrip > stripsOverlap) discard;
   #endif
-  #endif
   // (Both meshes reach metres up the beach, under the sand, which is drawn after them and covers them. To an eye on the
-  // beach that is half the screen: all of it was coloured, and not a dot of it seen.)
+  // beach that is half the screen: all of it was coloured, and not a dot of it seen. They are given any colour, and not
+  // left out by "discard": water.vert.glsl says what that costs, at LEFT_OUT_FROM.)
   #ifdef WATER_STANDS_STEEP
-  if (groundHeightAt(vWaterPosition.xz) > vWaterPosition.y + LAND_COVERS_FROM) discard;
+  if (groundHeightAt(vWaterPosition.xz) > vWaterPosition.y + LAND_COVERS_FROM) {
+    gl_FragColor = vec4(PLAIN_WATER, 1.0);
+    return;
+  }
   #endif
   // (WATER_BARE: a debug switch draws the wave mesh in one colour and works out nothing more, to see what all of
   // its colouring costs.)
@@ -2712,8 +2720,8 @@ void main() {
   // which from high up and far off comes to metres: it then lay on the screen over the land behind the beach
   // and drew the deep there, a dark blue band along the back of every beach. Where the floor under a spot
   // stands that far out of the still sea and yet the picture has deep water behind it, the spot is not the
-  // sea's to draw. (The lagoon's flat sheet is drawn where it lies, and leaves out nothing: water-materials.ts.)
-  #ifdef WATER_DRAWN_TOWARDS_EYE
+  // sea's to draw. (Only the lagoon's band is drawn so near the sand and so far towards the eye.)
+  #ifdef WATER_IS_DRAWN_OVER_LAND
   if (hasFloor > 0.5 && depthRound - liftOverSea < -LAND_NOT_IN_PICTURE_ABOVE && depthBehind > DEEP_OVER_LAND) {
     discard;
   }

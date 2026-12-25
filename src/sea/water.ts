@@ -43,7 +43,7 @@ export interface Water {
   lagoonMaterial: ShaderMaterial;
   /** Every sector of the wave mesh. */
   waveMesh: Group;
-  waveMaterial: ShaderMaterial;
+  waveMaterials: readonly ShaderMaterial[];
   /** A debug switch: the wave mesh drawn no finer than its middle level of detail. */
   drawWaveMeshCoarsely: (isCoarse: boolean) => void;
   bandPieces: Mesh[];
@@ -70,7 +70,7 @@ export function createWater(dependencies: WaterDependencies): Water {
     lagoon: lagoon.group,
     lagoonMaterial: lagoon.material,
     waveMesh: waveMesh.group,
-    waveMaterial: waveMesh.material,
+    waveMaterials: waveMesh.materials,
     drawWaveMeshCoarsely: waveMesh.drawCoarsely,
     bandPieces: band.pieces,
     waveMeshDescription: waveMesh.description,

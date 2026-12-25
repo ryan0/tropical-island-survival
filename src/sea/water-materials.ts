@@ -35,7 +35,13 @@ export interface SeaAsSeen {
  * mesh, which draws the strip round a breaking wave's crest.
  */
 export type WaterSheet =
-  'far sea' | 'lagoon' | 'open sea' | 'wave mesh' | 'lagoon shore band' | 'breaker';
+  | 'far sea'
+  | 'lagoon'
+  | 'open sea'
+  | 'wave mesh'
+  | 'wave mesh near the eye'
+  | 'lagoon shore band'
+  | 'breaker';
 
 export interface WaterMaterialsDependencies {
   /** The uniforms every shader shares. */
@@ -277,7 +283,8 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     },
 
     create(sheet) {
-      const isWaveMesh = sheet === 'wave mesh';
+      const isWaveMeshNear = sheet === 'wave mesh near the eye';
+      const isWaveMesh = isWaveMeshNear || sheet === 'wave mesh';
       const isBand = sheet === 'lagoon shore band';
       const isBreaker = sheet === 'breaker';
       const isLagoon = isBand || sheet === 'lagoon';
@@ -305,7 +312,8 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
             ? { CREST_STATE_FROM_PICTURE: '' }
             : {}),
           ...(isLagoon ? { WATER_IS_LAGOON: '' } : {}),
-          ...(isDrawnTowardsEye ? { WATER_DRAWN_TOWARDS_EYE: '' } : {}),
+          ...(isBand ? { WATER_IS_DRAWN_OVER_LAND: '' } : {}),
+          ...(isWaveMesh && !isWaveMeshNear ? { WATER_LEAVES_STRIP_BY_DOT: '' } : {}),
         },
         // (Solid: what shows through it is in its own colour, from the picture of what is under the sea.)
         extensions: { derivatives: true },
