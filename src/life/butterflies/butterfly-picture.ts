@@ -132,69 +132,92 @@ const VEINS = {
   ] as const,
 } as const;
 
-function paintWing(
-  context: CanvasRenderingContext2D,
-  outline: (context: CanvasRenderingContext2D) => void,
-  { ground, veins, margin, dots, tip, spots }: Kind,
-  veinsEnds: readonly (readonly [number, number])[],
-  isFore: boolean,
-): void {
-  context.save();
-  outline(context);
+type Context = CanvasRenderingContext2D;
+
+function paintGround(context: Context, [byTheBody, atTheEdge]: Kind['ground']): void {
   const outwards = context.createRadialGradient(0, 0.5 * CELL, 0, 0, 0.5 * CELL, 0.95 * CELL);
-  outwards.addColorStop(0.1, ground[0]);
-  outwards.addColorStop(1, ground[1]);
+  outwards.addColorStop(0.1, byTheBody);
+  outwards.addColorStop(1, atTheEdge);
   context.fillStyle = outwards;
   context.fill();
-  context.clip();
-  if (tip !== null && isFore) {
-    context.fillStyle = tip;
+}
+
+function paintTip(context: Context, colour: string): void {
+  context.fillStyle = colour;
+  context.beginPath();
+  context.arc(0.98 * CELL, 0.02 * CELL, 0.36 * CELL, 0, FULL_TURN);
+  context.fill();
+}
+
+function paintVeins(
+  context: Context,
+  colour: string,
+  ends: readonly (readonly [number, number])[],
+): void {
+  context.strokeStyle = colour;
+  context.lineWidth = 3.5;
+  for (const [across, down] of ends) {
     context.beginPath();
-    context.arc(0.98 * CELL, 0.02 * CELL, 0.36 * CELL, 0, FULL_TURN);
-    context.fill();
+    context.moveTo(0.04 * CELL, 0.5 * CELL);
+    context.quadraticCurveTo(
+      0.45 * CELL,
+      (0.5 + (down - 0.5) * 0.45) * CELL,
+      across * CELL,
+      down * CELL,
+    );
+    context.stroke();
   }
-  if (veins !== null) {
-    context.strokeStyle = veins;
-    context.lineWidth = 3.5;
-    for (const [across, down] of veinsEnds) {
-      context.beginPath();
-      context.moveTo(0.04 * CELL, 0.5 * CELL);
-      context.quadraticCurveTo(
-        0.45 * CELL,
-        (0.5 + (down - 0.5) * 0.45) * CELL,
-        across * CELL,
-        down * CELL,
-      );
-      context.stroke();
-    }
-  }
-  // (the band is a stroke along the outline, half of it cut off; not where the wing leaves the body)
+}
+
+/** The dark band and its dots: strokes along the outline, half of them cut off; not where the wing leaves the body. */
+function paintMargin(
+  context: Context,
+  outline: (context: Context) => void,
+  { margin, dots }: Kind,
+): void {
   outline(context);
   context.strokeStyle = margin.colour;
   context.lineWidth = 2 * margin.width;
   context.stroke();
-  if (dots !== null) {
-    outline(context);
-    context.strokeStyle = dots;
-    context.lineWidth = margin.width * 0.9;
-    context.setLineDash([4, 13]);
-    context.stroke();
-    context.setLineDash([]);
-  }
+  if (dots === null) return;
+  outline(context);
+  context.strokeStyle = dots;
+  context.lineWidth = margin.width * 0.9;
+  context.setLineDash([4, 13]);
+  context.stroke();
+  context.setLineDash([]);
+}
+
+function paintRoot(context: Context, colour: string): void {
   const root = context.createLinearGradient(0, 0, 0.3 * CELL, 0);
-  root.addColorStop(0, ground[0]);
+  root.addColorStop(0, colour);
   root.addColorStop(1, 'rgba(0,0,0,0)');
   context.fillStyle = root;
   context.fillRect(0, 0, 0.3 * CELL, CELL);
-  for (const { at, radius, rings } of spots) {
-    if (at[1] > 0.5 !== isFore) continue;
-    for (const [ring, colour] of rings.entries()) {
-      context.fillStyle = colour;
-      context.beginPath();
-      const size = radius * CELL * (1 - 0.4 * ring);
-      context.ellipse(at[0] * CELL, (1 - at[1]) * CELL, size, size * 0.85, 0.5, 0, FULL_TURN);
-      context.fill();
-    }
+}
+
+function paintSpot(context: Context, { at: [across, up], radius, rings }: Spot): void {
+  for (const [ring, colour] of rings.entries()) {
+    context.fillStyle = colour;
+    context.beginPath();
+    const size = radius * CELL * (1 - 0.4 * ring);
+    context.ellipse(across * CELL, (1 - up) * CELL, size, size * 0.85, 0.5, 0, FULL_TURN);
+    context.fill();
+  }
+}
+
+function paintWing(context: Context, kind: Kind, isFore: boolean): void {
+  const outline = isFore ? forewing : hindwing;
+  context.save();
+  outline(context);
+  paintGround(context, kind.ground);
+  context.clip();
+  if (kind.tip !== null && isFore) paintTip(context, kind.tip);
+  if (kind.veins !== null) paintVeins(context, kind.veins, isFore ? VEINS.fore : VEINS.hind);
+  paintMargin(context, outline, kind);
+  paintRoot(context, kind.ground[0]);
+  for (const spot of kind.spots) {
+    if (spot.at[1] > 0.5 === isFore) paintSpot(context, spot);
   }
   context.restore();
 }
@@ -207,8 +230,8 @@ export function paintButterflies(): HTMLCanvasElement {
     context.beginPath();
     context.rect(0, 0, CELL, CELL);
     context.clip();
-    paintWing(context, hindwing, kind, VEINS.hind, false);
-    paintWing(context, forewing, kind, VEINS.fore, true);
+    paintWing(context, kind, false);
+    paintWing(context, kind, true);
     context.fillStyle = kind.body;
     context.beginPath();
     context.ellipse(0, 0.42 * CELL, 0.055 * CELL, 0.13 * CELL, 0, 0, FULL_TURN);
