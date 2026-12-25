@@ -66,7 +66,10 @@ export async function openScenePage(context: BrowserContext, file: string): Prom
   // The page reads some pictures before it builds the island (src/world/plants/photographs.ts),
   // so the island may not be there yet. Asked every so many milliseconds: the usual way of asking,
   // at each of the page's frames, would wait for ever, since the stepped clock gives it no frames.
-  await page.waitForFunction(() => '__scene' in window, undefined, { polling: SCENE_ASKED_EVERY });
+  await page.waitForFunction(() => '__scene' in window, undefined, {
+    polling: SCENE_ASKED_EVERY,
+    timeout: 150_000,
+  });
   await page.evaluate(
     ([frames, milliseconds]) => {
       window.__scene.endIntro();
