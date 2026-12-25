@@ -1,7 +1,8 @@
 // One puff of the cloud a breaking wave throws up (surf-cloud.vert.glsl), from the picture of puffs that were worked out as
 // things with depth (surf-puffs.ts). It is thinner the older it is, as spray that spreads is: its edges go first, and its
 // middle last.
-// Needs uDaylight and uNight (the light of the hour), uUnderWater, uSurfPuffs and uBillows.
+// Needs uDaylight and uNight (the light of the hour), uUnderWater, uSurfPuffs and uBillows; and PUFFS_IN_PICTURE
+// (surf-puffs.ts).
 uniform float uDaylight;
 uniform float uNight;
 uniform float uUnderWater;    // 1 while the eye is under water
@@ -18,8 +19,6 @@ varying float vHeightsUp;
 #include "../shaders/shared/noise"
 #include "../shaders/shared/on-the-screen"
 
-// The picture holds so many puffs side by side (surf-cloud.vert.glsl).
-const float PUFFS_IN_PICTURE = 8.0;
 // How dense a puff is when it is thrown and when it is gone, against the picture's own.
 const vec2 PUFF_DENSITY = vec2(1.9, 0.35);
 // How far above the water a puff comes in, in the wave's heights, or the sea would cut it along a line.

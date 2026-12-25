@@ -1,11 +1,8 @@
 // Which puff of the picture it wears, and the light on it.
 //
-// Goes by the parts before it. Sets what surf-cloud.frag.glsl is handed.
+// Goes by the parts before it, and by PUFFS_IN_PICTURE and BILLOWS_IN_PICTURE (surf-puffs.ts). Sets what
+// surf-cloud.frag.glsl is handed.
 
-// The picture (surf-puffs.ts): so many puffs side by side, the first of them billows, the rest thrown up from a point at
-// their foot.
-const float PUFFS_IN_PICTURE = 8.0;
-const float BILLOWS_IN_PICTURE = 5.0;
 // How far the mist is drops alone.
 const float MIST_IS_DROPS = 0.8;
 // A wave this low is too thin to stand in its own shade, and one this high does.

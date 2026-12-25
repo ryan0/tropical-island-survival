@@ -25,6 +25,7 @@ import type { BreakLines } from './crest-picture';
 import type { SeaInView } from './sea-in-view';
 import cloudFragmentShader from './surf-cloud.frag.glsl';
 import cloudVertexShader from './surf-cloud.vert.glsl';
+import { surfPuffsDefines } from './surf-puffs';
 import { waterConfig } from './water-config';
 import type { WaterSheet } from './water-materials';
 
@@ -107,6 +108,7 @@ function createCloudMaterial(
     uniforms: { ...uniforms },
     defines: {
       ...breakerDefines,
+      ...surfPuffsDefines,
       ...switchedOn({ CREST_STATE_FROM_PICTURE: uniforms.uCrestState.value !== null }),
     },
     transparent: true,

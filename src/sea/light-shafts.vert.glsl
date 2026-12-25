@@ -18,7 +18,8 @@ varying float vStrength;   // how strongly the shaft shows at the moment, 0 to 1
 varying vec3 vAxis;   // the unit vector down the shaft, the way its light travels
 varying float vOwn;   // a number of the shaft's own, 0 to 1
 
-const float FULL_TURN = 6.2831853;
+#include "../shaders/shared/turns"
+
 // The grid of squares repeats this often, each way.
 const float TILE = SQUARE_SIZE * SQUARES_ACROSS;
 // A shaft starts to fade this far out from the eye's place in the grid, as a share of the way to the grid's edge,
