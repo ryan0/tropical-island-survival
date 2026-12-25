@@ -105,7 +105,8 @@ const PATCHES: Patch[] = [
   // its uniforms are, so that they are built one after another: here half a second for each of the
   // sea's. Asked for together, the graphics driver builds them side by side. So a shader is asked
   // about only when it is first drawn with, and `renderer.onlyStartsShaders` has a call of
-  // `renderer.compile` ask for all of them and wait for none (src/core/start-shaders.ts).
+  // `renderer.compile` ask for all of them and wait for none (src/core/start-shaders.ts), nor for one that it
+  // is asked for a second time.
   {
     lost: 'three.js no longer asks after errors as it builds a shader',
     from: /if\s*\(\s*renderer\.debug\.checkShaderErrors\s*\)\s*\{/,
@@ -123,7 +124,7 @@ const PATCHES: Patch[] = [
   },
   {
     lost: 'three.js no longer keeps a new shader with its material',
-    from: /(programs\.set\(\s*programCacheKey\s*,\s*program\s*\);\s*materialProperties\.uniforms\s*=\s*parameters\.uniforms;)/,
+    from: /(programs\.set\(\s*programCacheKey\s*,\s*program\s*\);\s*materialProperties\.uniforms\s*=\s*parameters\.uniforms;\s*\})/,
     to: '$1 if ( _this.onlyStartsShaders === true ) return program;',
   },
 ];

@@ -30,7 +30,7 @@ import {
 import { keepWarnings } from './core/kept-warnings';
 import { createRandomStreams } from './core/random';
 import { drawSolidFirst } from './core/solid-first';
-import { startShaders } from './core/start-shaders';
+import { createShaderStarter } from './core/start-shaders';
 import { createSharedUniforms, DEBUG_COLOURS, SEA_DRAINED } from './core/shared-uniforms';
 import { describeShadows } from './core/shadows-report';
 import { readPicture } from './core/read-picture';
@@ -370,6 +370,12 @@ createTouchShades({
   seaReach,
   uniforms,
 });
+// Every shader is asked for before the first picture, so that none is waited for as it is first met in play:
+// and those of what there is so far already here, for the graphics driver builds them while the program goes on.
+const shaders = createShaderStarter(renderer, scene, camera);
+shaders.startThoseOfNewThings();
+waterMaterials.buildForAll(shaders.startThoseOf);
+
 const reef = createReef({
   randomStream,
   island,
@@ -964,11 +970,7 @@ const seaDrawnWhen = createSeaDrawnWhen({
 underWaterPicture.sortScene(
   new Map([...nearInstances.placesOfEach, ...instanceCells.placesOfEach]),
 );
-// (Every shader is asked for now, so that none is waited for as it is first met in play.)
-startShaders(renderer, scene, camera);
-waterMaterials.buildForAll((isWaters) => {
-  startShaders(renderer, scene, camera, isWaters);
-});
+shaders.startThoseOfNewThings();
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the
 // screen, with nothing moved between. The frame does it once (above).
