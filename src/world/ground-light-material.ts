@@ -76,7 +76,7 @@ export function createGroundLightMaterial(shaders: GroundLightShader): MeshLambe
       `vec3 changes = changedLight(reflectedLight.directDiffuse, reflectedLight.indirectDiffuse);
   vec3 changedBy = abs(changes - 1.0);
   if (max(changedBy.r, max(changedBy.g, changedBy.b)) < ${String(NOTHING_TO_SEE)}) discard;
-  vec3 outgoingLight = 0.5 * changes;`,
+  vec3 outgoingLight = 0.5 * multipliedOnTheScreen(changes);`,
     );
   };
   return material;

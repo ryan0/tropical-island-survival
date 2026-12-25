@@ -29,8 +29,9 @@ export const campConfig = {
   beachLogs: 9,
 
   fire: {
-    coalColour: 0xff5a12,
-    emberColour: 0xffa040,
+    // (these two as they are on the screen: no shader of ours has the last word on them, on-the-screen.glsl)
+    coalColour: 0xff5300,
+    emberColour: 0xffa934,
     lightColour: 0xff8a35,
     /** The burnt logs under the flame. */
     logColour: 0x3a2a1c,
