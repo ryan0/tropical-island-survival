@@ -1,6 +1,6 @@
 import { Group, Vector3, type InstancedBufferAttribute, type InstancedMesh } from 'three';
 import { mix, smoothstep } from '../core/maths';
-import { listThoseShown } from '../core/still-group';
+import { createStillGroup, listThoseShown, type GroupOfShown } from '../core/still-group';
 import { DISSOLVES_OVER, setGoes } from './dissolving';
 import { drawnInTurn, staysInTurnFor } from './nearest-first';
 
@@ -78,7 +78,7 @@ interface Watched extends Square {
  * none of whose squares is near enough to be shown is passed over as one, by three.js as by us.
  */
 interface Block {
-  group: Group;
+  group: GroupOfShown;
   middle: Vector3;
   /** Further from its middle than this, none of its squares is shown. */
   reach: number;
@@ -127,6 +127,9 @@ function staysGoneFor(from: number, distance: number): number {
 /** `squares`: the group they are all in. */
 export function createSquaresShown(squares: Group): SquaresShown {
   const blocks = new Map<string, Block>();
+  const groupOfBlocks = createStillGroup();
+  squares.add(groupOfBlocks);
+  let areOtherBlocksShown = true;
   /** Where the eye was at the last update, how far it has gone in all, and whether it has leapt since. */
   const eyeBefore = new Vector3(Infinity, 0, 0);
   let gone = 0;
@@ -155,7 +158,7 @@ export function createSquaresShown(squares: Group): SquaresShown {
       staysUntil: AT_EVERY_FRAME,
     };
     blocks.set(key, block);
-    squares.add(block.group);
+    groupOfBlocks.add(block.group);
     return block;
   }
 
@@ -330,7 +333,10 @@ export function createSquaresShown(squares: Group): SquaresShown {
   function updateBlock(block: Block, eye: Vector3, areShadowsDue: boolean, seconds: number): void {
     const fromReach = eye.distanceTo(block.middle) - block.reach;
     const isNear = fromReach < 0;
-    block.group.visible = isNear;
+    if (block.group.visible !== isNear) {
+      block.group.visible = isNear;
+      areOtherBlocksShown = true;
+    }
     block.staysUntil = gone + Math.abs(fromReach) - TO_SPARE;
     if (!isNear) return;
 
@@ -343,7 +349,8 @@ export function createSquaresShown(squares: Group): SquaresShown {
       }
       block.staysUntil = Math.min(block.staysUntil, square.staysUntil);
     }
-    if (changesOfShown !== changesBefore) listThoseShown(block.group);
+    const isListed = block.group.childrenShown !== undefined;
+    if (changesOfShown !== changesBefore || !isListed) listThoseShown(block.group);
   }
 
   /** Has the squares looked at again, however little the eye has gone: all, or those that cast a shadow with another shape than is on the screen. */
@@ -388,6 +395,8 @@ export function createSquaresShown(squares: Group): SquaresShown {
       for (const block of blocks.values()) {
         if (gone > block.staysUntil) updateBlock(block, eye, areShadowsDue, seconds);
       }
+      if (areOtherBlocksShown) listThoseShown(groupOfBlocks);
+      areOtherBlocksShown = false;
     },
   };
 }
