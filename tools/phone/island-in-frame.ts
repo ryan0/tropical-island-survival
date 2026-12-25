@@ -42,7 +42,7 @@ interface IslandWindow {
   };
 }
 
-export interface Counts {
+interface Counts {
   draws: number;
   triangles: number;
 }

@@ -69,7 +69,7 @@ function table(run: Run): string[] {
     ...(reading.missing.length > 0
       ? [`   (this build has no switch ${reading.missing.join(', ')})`]
       : []),
-    ...(reading.played.pauses > 0 ? [`   (${reading.played.pauses} pauses left out)`] : []),
+    ...(reading.played.pauses > 0 ? [`   (pauses left out: ${reading.played.pauses})`] : []),
   ]);
 }
 

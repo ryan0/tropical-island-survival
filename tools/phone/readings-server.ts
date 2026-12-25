@@ -3,6 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
 import type { ViteDevServer } from 'vite';
 import type { BuildsOffered } from './builds.ts';
+import { READINGS_ADDRESS } from './kept-run.ts';
 import { describeRun } from './run-in-words.ts';
 import type { BuildToMeasure, Run } from './run.ts';
 
@@ -108,7 +109,7 @@ export function servePhonesReadings({ config, middlewares }: ViteDevServer): voi
     }
   });
 
-  middlewares.use('/phone/readings', (request, response, next) => {
+  middlewares.use(READINGS_ADDRESS, (request, response, next) => {
     if (request.method !== 'POST') {
       next();
       return;

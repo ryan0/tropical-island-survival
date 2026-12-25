@@ -34,7 +34,7 @@ export interface Reading extends Step {
   missing: string[];
 }
 
-export interface Opening {
+interface Opening {
   build: number;
   /** What the page's corner says of it. */
   label: string;
