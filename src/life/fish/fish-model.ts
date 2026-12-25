@@ -1,17 +1,16 @@
 import {
   BufferGeometry,
-  DataTexture,
   DoubleSide,
   Float32BufferAttribute,
-  LinearFilter,
-  LinearMipmapLinearFilter,
   MeshLambertMaterial,
-  RGBAFormat,
+  type DataTexture,
   type IUniform,
 } from 'three';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { glslFloat } from '../../shaders/defines';
 import { patched } from '../../shaders/patched';
+import { times } from '../../world/triples';
+import { createSkinPicture } from '../skin-picture';
 import type { FinStation, FishKind } from './fish-kind';
 
 /** What a fish is drawn with: one unit long, nose towards +x. */
@@ -127,29 +126,18 @@ function createShape(
 
 /** The picture of its side, which its body and fins wear. */
 function paintSide({ paint }: FishKind): DataTexture {
-  const dots = new Uint8Array(PICTURE_WIDTH * PICTURE_HEIGHT * 4);
-  for (let row = 0, at = 0; row < PICTURE_HEIGHT; row++) {
-    for (let column = 0; column < PICTURE_WIDTH; column++, at += 4) {
-      const sum = [0, 0, 0];
-      for (let point = 0; point < POINTS_IN_A_DOT * POINTS_IN_A_DOT; point++) {
-        const across = ((point % POINTS_IN_A_DOT) + 0.5) / POINTS_IN_A_DOT;
-        const up = (Math.floor(point / POINTS_IN_A_DOT) + 0.5) / POINTS_IN_A_DOT;
-        const x = (column + across) / PICTURE_WIDTH - 0.5;
-        const y = ((2 * (row + up)) / PICTURE_HEIGHT - 1) * PICTURE_REACH;
-        paint(x, y).forEach((light, channel) => (sum[channel] += light));
-      }
-      for (let channel = 0; channel < 3; channel++) {
-        dots[at + channel] = Math.round((255 * sum[channel]) / (POINTS_IN_A_DOT * POINTS_IN_A_DOT));
-      }
-      dots[at + 3] = 255;
+  const pointsInADot = POINTS_IN_A_DOT * POINTS_IN_A_DOT;
+  return createSkinPicture(PICTURE_WIDTH, PICTURE_HEIGHT, (column, row) => {
+    const sum: [number, number, number] = [0, 0, 0];
+    for (let point = 0; point < pointsInADot; point++) {
+      const across = ((point % POINTS_IN_A_DOT) + 0.5) / POINTS_IN_A_DOT;
+      const up = (Math.floor(point / POINTS_IN_A_DOT) + 0.5) / POINTS_IN_A_DOT;
+      const x = (column + across) / PICTURE_WIDTH - 0.5;
+      const y = ((2 * (row + up)) / PICTURE_HEIGHT - 1) * PICTURE_REACH;
+      paint(x, y).forEach((light, channel) => (sum[channel] += light));
     }
-  }
-  const picture = new DataTexture(dots, PICTURE_WIDTH, PICTURE_HEIGHT, RGBAFormat);
-  picture.magFilter = LinearFilter;
-  picture.minFilter = LinearMipmapLinearFilter;
-  picture.generateMipmaps = true;
-  picture.needsUpdate = true;
-  return picture;
+    return times(sum, 1 / pointsInADot);
+  });
 }
 
 const BENDS_AS_IT_SWIMS = `#include <begin_vertex>

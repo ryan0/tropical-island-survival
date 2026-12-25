@@ -1,12 +1,8 @@
-import {
-  DataTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  RGBAFormat,
-  type Texture,
-} from 'three';
+import type { Texture } from 'three';
 import { clamp, lengthOfSides, mix, mixedColours, type Rgb, smoothstep } from '../../core/maths';
 import type { Random } from '../../core/random';
+import { times } from '../../world/triples';
+import { createSkinPicture } from '../skin-picture';
 
 // The markings of a green turtle, painted from photographs of living ones, which are not shipped: a shell of
 // plates, five down the back, four to each side of them and a ring of small ones round the rim, each streaked
@@ -71,67 +67,73 @@ function chanceAlong(at: number, which: number): number {
   return mix(chanceAt(before, which), chanceAt(before + 1, which), smoothstep(0, 1, at - before));
 }
 
+/** A plate of the shell, as a place on it sees it. */
+interface Plate {
+  /** A number of its own, for what differs from plate to plate. */
+  number: number;
+  /** How far the place is from the plate's nearest seam (m). */
+  fromSeam: number;
+  /** The corner the plate grew from: how far from the shell's front, and how far out from the middle of the back (m). */
+  grownFrom: readonly [x: number, z: number];
+}
+
+const PLATE_LONG = SHELL_LENGTH / BACK.plates;
+
+/** The plate a place lies in that is not of the rim: so far (m) from the shell's front, and out from its middle. */
+function plateAt(x: number, z: number, fromRim: number): Plate {
+  const place = x / PLATE_LONG;
+  const backPlate = Math.floor(place);
+  const alongPlate = place - backPlate;
+  // (the plates down the back are six-sided: widest at the middle, where the seams beside them end)
+  const pointed = 1 - Math.abs(2 * alongPlate - 1);
+  const backHalfWidth = mix(BACK.halfWidths[0], BACK.halfWidths[1], pointed);
+  if (z < backHalfWidth) {
+    const fromEnds = Math.min(alongPlate, 1 - alongPlate) * PLATE_LONG;
+    return {
+      number: backPlate,
+      fromSeam: Math.min((backHalfWidth - z) * 0.85, fromEnds),
+      grownFrom: [(backPlate + 0.86) * PLATE_LONG, 0],
+    };
+  }
+  const sideAt = clamp((x - SEAMS_LEAN * z) / PLATE_LONG - 0.5, 0, BACK.plates - 1.001);
+  const sidePlate = Math.floor(sideAt);
+  const toSeams = Math.min(
+    sidePlate === 0 ? 1 : sideAt - sidePlate,
+    sidePlate === BACK.plates - 2 ? 1 : sidePlate + 1 - sideAt,
+  );
+  return {
+    number: 20 + sidePlate,
+    fromSeam: Math.min((z - backHalfWidth) * 0.85, fromRim, toSeams * PLATE_LONG),
+    grownFrom: [(sidePlate + 1.3) * PLATE_LONG, BACK.halfWidths[1] * 0.75],
+  };
+}
+
+/** One of the small plates round the rim. */
+function rimAt(along: number, out: number, fromRim: number): Rgb {
+  const place = along * RIM.plates;
+  const plate = Math.floor(place);
+  const fromEnds = (Math.min(place - plate, plate + 1 - place) / RIM.plates) * SHELL_LENGTH;
+  const streak = chanceAlong(place * 9, plate + 70);
+  const own = mixedColours(SHELL.dark, SHELL.olive, 0.35 + 0.5 * streak);
+  const rimmed = mixedColours(own, SHELL.seam, 0.7 * smoothstep(0.965, 1, out));
+  const fromSeam = Math.min(fromEnds, fromRim);
+  return mixedColours(SHELL.seam, rimmed, smoothstep(0.3, 1.2, fromSeam / SEAM_WIDTH));
+}
+
 /** The shell at a place: how far along it, from its front to its tail, and how far out to its rim, 0 to 1. */
 function shellAt(along: number, out: number): Rgb {
   const x = along * SHELL_LENGTH;
   const halfWidth = halfWidthOfShell(along);
+  if (out > RIM.from) return rimAt(along, out, (out - RIM.from) * halfWidth);
+
   const z = out * halfWidth;
-  const plateLong = SHELL_LENGTH / BACK.plates;
-
-  if (out > RIM.from) {
-    const place = along * RIM.plates;
-    const plate = Math.floor(place);
-    const fromSeam = Math.min(
-      (Math.min(place - plate, plate + 1 - place) / RIM.plates) * SHELL_LENGTH,
-      (out - RIM.from) * halfWidth,
-    );
-    const streak = chanceAlong(place * 9, plate + 70);
-    const own = mixedColours(SHELL.dark, SHELL.olive, 0.35 + 0.5 * streak);
-    const rimmed = mixedColours(own, SHELL.seam, 0.7 * smoothstep(0.965, 1, out));
-    return mixedColours(SHELL.seam, rimmed, smoothstep(0.3, 1.2, fromSeam / SEAM_WIDTH));
-  }
-
-  // The plates down the back are six-sided: widest at the middle, where the seams beside them end.
-  const backAt = x / plateLong;
-  const backPlate = Math.floor(backAt);
-  const alongPlate = backAt - backPlate;
-  const backHalfWidth = mix(
-    BACK.halfWidths[0],
-    BACK.halfWidths[1],
-    1 - Math.abs(2 * alongPlate - 1),
-  );
-  let plate: number;
-  let fromSeam: number;
-  let grownFrom: readonly [x: number, z: number];
-  if (z < backHalfWidth) {
-    plate = backPlate;
-    fromSeam = Math.min(
-      (backHalfWidth - z) * 0.85,
-      Math.min(alongPlate, 1 - alongPlate) * plateLong,
-    );
-    grownFrom = [(backPlate + 0.86) * plateLong, 0];
-  } else {
-    const sideAt = clamp((x - SEAMS_LEAN * z) / plateLong - 0.5, 0, BACK.plates - 1.001);
-    const sidePlate = Math.floor(sideAt);
-    plate = 20 + sidePlate;
-    const toSeams = Math.min(
-      sidePlate === 0 ? 1 : sideAt - sidePlate,
-      sidePlate === BACK.plates - 2 ? 1 : sidePlate + 1 - sideAt,
-    );
-    fromSeam = Math.min(
-      (z - backHalfWidth) * 0.85,
-      (RIM.from - out) * halfWidth,
-      toSeams * plateLong,
-    );
-    grownFrom = [(sidePlate + 1.3) * plateLong, BACK.halfWidths[1] * 0.75];
-  }
-
+  const { number, fromSeam, grownFrom } = plateAt(x, z, (RIM.from - out) * halfWidth);
   // Its streaks fan out from the corner it grows from, broken here and there, and die away to its edge.
   const [fromX, fromZ] = [x - grownFrom[0], z - grownFrom[1]];
   const away = lengthOfSides(fromX, fromZ);
   const turned = Math.atan2(fromZ, fromX) * STREAKS.across;
-  const broken = chanceAlong(away * 26 + 7 * chanceAlong(turned * 1.7, plate + 90), plate + 40);
-  const fan = 0.55 * chanceAlong(turned, plate) + 0.45 * chanceAlong(turned * 2.7, plate + 200);
+  const broken = chanceAlong(away * 26 + 7 * chanceAlong(turned * 1.7, number + 90), number + 40);
+  const fan = 0.55 * chanceAlong(turned, number) + 0.45 * chanceAlong(turned * 2.7, number + 200);
   const streaked = smoothstep(0.4, 0.72, fan + 0.42 * (broken - 0.5));
   const lit = streaked * mix(1, 0.5, smoothstep(0.3, 1.1, away / STREAKS.length));
   const ground = mixedColours(SHELL.dark, SHELL.olive, 0.45 * chanceAlong(x * 11 + z * 6, 300));
@@ -215,32 +217,19 @@ const PAINTED: Record<TurtleBand, (across: number, up: number) => Rgb> = {
 };
 
 export function createTurtlePicture(random: Random, sharpness: number): Texture {
-  const dots = new Uint8Array(PICTURE_SIZE * PICTURE_SIZE * 4);
   const bands = Object.keys(TURTLE_BANDS) as TurtleBand[];
-  for (const band of bands) {
-    const [from, to] = TURTLE_BANDS[band].map((share) => share * PICTURE_SIZE);
-    for (let row = from; row < to; row++) {
-      for (let column = 0; column < PICTURE_SIZE; column++) {
-        const colour = PAINTED[band](
-          (column + 0.5) / PICTURE_SIZE,
-          (row + 0.5 - from) / (to - from),
-        );
-        const worn = 0.93 + 0.14 * random();
-        const at = 4 * (row * PICTURE_SIZE + column);
-        for (let channel = 0; channel < 3; channel++) {
-          dots[at + channel] = Math.round(255 * clamp(colour[channel] * worn, 0, 1));
-        }
-        dots[at + 3] = 255;
-      }
-    }
-  }
-  const picture = new DataTexture(dots, PICTURE_SIZE, PICTURE_SIZE, RGBAFormat);
-  picture.magFilter = LinearFilter;
-  picture.minFilter = LinearMipmapLinearFilter;
-  picture.generateMipmaps = true;
-  picture.anisotropy = sharpness;
-  picture.needsUpdate = true;
-  return picture;
+  return createSkinPicture(
+    PICTURE_SIZE,
+    PICTURE_SIZE,
+    (column, row) => {
+      const band = bands.find((each) => row < TURTLE_BANDS[each][1] * PICTURE_SIZE) ?? 'head';
+      const [from, to] = TURTLE_BANDS[band].map((share) => share * PICTURE_SIZE);
+      const across = (column + 0.5) / PICTURE_SIZE;
+      const colour = PAINTED[band](across, (row + 0.5 - from) / (to - from));
+      return times(colour, 0.93 + 0.14 * random());
+    },
+    sharpness,
+  );
 }
 
 /** The place in the picture of a point of a band. (Kept off the band's edges, or the next one shows there.) */
