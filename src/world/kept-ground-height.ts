@@ -14,15 +14,16 @@ const REACH = 512;
 const ACROSS = 2 * REACH + 1;
 
 export function createKeptGroundHeight(groundHeight: GroundHeight): GroundHeight {
-  // (not yet worked out: not a number)
-  const kept = new Float32Array(ACROSS * ACROSS).fill(NaN);
+  // (A row is there once a height in it has been asked after: the animals keep to a part of the atoll.)
+  const rows = new Array<Float32Array | undefined>(ACROSS);
 
   function at(column: number, row: number): number {
-    const place = row * ACROSS + column;
-    let height = kept[place];
+    // (not yet worked out: not a number)
+    const kept = (rows[row] ??= new Float32Array(ACROSS).fill(NaN));
+    let height = kept[column];
     if (Number.isNaN(height)) {
       height = groundHeight(column - REACH, row - REACH);
-      kept[place] = height;
+      kept[column] = height;
     }
     return height;
   }

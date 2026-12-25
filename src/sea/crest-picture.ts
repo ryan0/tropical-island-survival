@@ -128,6 +128,13 @@ export function createCrestPicture(
   values.set(onReef);
   values.set(onShore, onReef.length);
 
+  // (of the reef's part the program goes on reading how far outside the line the crest lies)
+  const outsideLineOnReef = new Float32Array(directions * breaks.reef.moments);
+  for (let dot = 0; dot < outsideLineOnReef.length; dot++) {
+    const hasOneCrest = onReef[dot * CHANNELS + 3] > 0.5;
+    outsideLineOnReef[dot] = hasOneCrest ? onReef[dot * CHANNELS] : NaN;
+  }
+
   const rows = values.length / CHANNELS / directions;
   // (round the atoll it joins up with itself)
   const texture = halfFloatPicture(values, directions, rows, RepeatWrapping);
@@ -144,8 +151,8 @@ export function createCrestPicture(
         ((sinceCrossing + secondsBefore) / (secondsBefore + secondsAfter)) * (moments - 1),
       );
       if (row < 0 || row >= moments) return undefined;
-      const dot = (row * directions + column) * CHANNELS;
-      return values[dot + 3] > 0.5 ? values[dot] : undefined;
+      const outsideLine = outsideLineOnReef[row * directions + column];
+      return Number.isNaN(outsideLine) ? undefined : outsideLine;
     },
   };
 }

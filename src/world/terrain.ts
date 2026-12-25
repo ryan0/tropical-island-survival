@@ -47,6 +47,9 @@ export function createTerrain(dependencies: TerrainDependencies): Terrain {
     seaReach,
   );
   scene.add(meshes);
+  // (The tiles have the rest of it: of the whole ground nothing is asked but where its triangles lie.)
+  ground.shape.deleteAttribute('normal');
+  ground.shape.deleteAttribute('uv');
   return {
     ...drawing,
     shape: ground.shape,
