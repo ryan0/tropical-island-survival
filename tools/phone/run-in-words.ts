@@ -83,6 +83,12 @@ function cardsTimer(run: Run, { extensions }: Device): string {
     : "the card's own timer is offered, and has not answered";
 }
 
+function keepingOfSamples({ losesSamples }: Device): string {
+  return losesSamples
+    ? 'the canvas LOSES the samples of its smooth edges when the card changes hands: pale threads round the leaves may flicker'
+    : 'the canvas keeps the samples of its smooth edges when the card changes hands';
+}
+
 function ceiling(refresh: number): string {
   const rate = whole(1000 / refresh);
   return refresh > HELD_AT_60_FROM
@@ -202,6 +208,7 @@ export function describeRun(run: Run): string {
           device.browser,
           `${device.screen} · ${device.processors} processors, pace ${one(device.processorsPace)} ms`,
           cardsTimer(run, device),
+          keepingOfSamples(device),
         ]),
     ...(refresh === null ? [] : [ceiling(refresh)]),
     ...run.notes,
