@@ -40,18 +40,14 @@ import { createTestHooks } from './core/test-hooks';
 import { createView } from './core/view';
 import { whoHoldsTheFrameInTurn } from './core/who-holds-the-frame';
 import { createLife } from './life/life';
-import { createBody } from './player/body';
-import { createFootprints } from './player/footprints';
+import { createMarks } from './player/marks';
 import { createPlayer } from './player/player';
 import { seaConfig } from './sea/sea-config';
 import { createSpray } from './sea/spray';
 import { createSurfHeard } from './sea/surf-heard';
 import { createUnderWater } from './sea/under-water';
-import { createWake } from './sea/wake';
 import { createUnderWaterPicture } from './sea/under-water-picture';
 import { createSea } from './sea/sea';
-import { frontPoint } from './sea/breaker-shapes';
-import { waveShaderSource } from './sea/sea-defines';
 import { createSeaInView } from './sea/sea-in-view';
 import { createSeaForTheEye } from './sea/sea-for-the-eye';
 import { swashDefines } from './sea/swash-picture';
@@ -380,8 +376,9 @@ const player = createPlayer({
   hasCamp,
   waves,
 });
-const footprints = createFootprints({
+const { wake, body, ...marks } = createMarks({
   scene,
+  camera,
   random: randomStream('footprints'),
   groundHeight: island.groundHeight,
   cutFromGround: drawnGround.cut,
@@ -391,8 +388,6 @@ const footprints = createFootprints({
   uniforms,
   player,
 });
-const wake = createWake({ uniforms, player });
-const body = createBody({ uniforms, player, camera });
 const underWater = createUnderWater({
   scene,
   camera,
@@ -610,26 +605,12 @@ testHooks.install({
   scene,
   camera,
   renderer,
-  groundHeight: island.groundHeight,
-  islandRadius: island.radius,
-  waveHeight: waves.heightAt,
-  swellStrengths: uniforms.uSwellStrengths.value,
-  chop: { long: uniforms.uChopLong.value, short: uniforms.uChopShort.value },
-  waveShaderSource: () => waveShaderSource(sea.defines),
-  seaFloor: sea.seaFloor,
-  breakerFrontPoint: frontPoint,
-  standing: () => standingRoom.count(),
-  setWaveTime(time) {
-    uniforms.uTime.value = time;
-  },
-  jumpToTimeOfDay: day.cycle.jumpTo,
-  fixSunHeight: day.cycle.fixSunHeight,
-  placePlayer(x, z, yaw, pitch) {
-    player.place(x, z, yaw, pitch);
-  },
-  endIntro() {
-    player.endIntro();
-  },
+  uniforms,
+  island,
+  sea,
+  standingRoom,
+  dayCycle: day.cycle,
+  player,
 });
 
 // ---- the frame loop ----
@@ -661,9 +642,7 @@ function frame(now: number): void {
   moment.cameraOverride = testHooks.cameraPose();
   moment.groundswellOverride = testHooks.groundswell();
   player.update(moment);
-  footprints.update();
-  wake.update(sinceStart, dt);
-  body.update();
+  marks.update(moment);
   player.updatePlaceNames(dt);
 
   // The light of the moment, which most of what follows reads.
@@ -724,18 +703,7 @@ instanceCells.sortThoseMadeLater((square) => {
 });
 shaders.startThoseOfNewThings();
 letPicturesGoOnceSent(scene, uniforms);
-const { whereHeWas } = reopenWhenContextIsLost(canvas, () => ({
-  x: camera.position.x,
-  z: camera.position.z,
-  yaw: camera.rotation.y,
-  pitch: camera.rotation.x,
-  dayPhase: day.cycle.phase,
-}));
-if (whereHeWas !== null) {
-  player.place(whereHeWas.x, whereHeWas.z, whereHeWas.yaw, whereHeWas.pitch);
-  player.endIntro();
-  day.cycle.jumpTo(whereHeWas.dayPhase);
-}
+reopenWhenContextIsLost(canvas, camera, player, day.cycle);
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the
 // screen, with nothing moved between. The frame does it once (above).

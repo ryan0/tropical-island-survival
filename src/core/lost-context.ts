@@ -1,3 +1,7 @@
+import type { Camera } from 'three';
+import type { Player } from '../player/player';
+import type { DayCycle } from '../sky/day-cycle';
+
 // The browser may take the graphics context away from the page: for a fault in the graphics driver, or
 // where another page wants the memory. It says so, and may give it back later with nothing in it. Then
 // the page opens itself afresh, with the player where he was and at the same time of day.
@@ -7,7 +11,7 @@
 // would hold a hundred megabytes that nothing else reads: let-go-once-sent.ts.)
 
 /** Where the player was as the context was lost. */
-export interface WhereHeWas {
+interface WhereHeWas {
   x: number;
   z: number;
   yaw: number;
@@ -41,16 +45,16 @@ function takeWhatWasKept(): WhereHeWas | null {
   }
 }
 
-export interface LostContext {
-  /** Where the player was, if the page was opened afresh because the context was lost; else null. */
-  readonly whereHeWas: WhereHeWas | null;
-}
-
-/** Has the page open itself afresh once the browser gives back a graphics context it has taken away. */
+/**
+ * Has the page open itself afresh once the browser gives back a graphics context it has taken away; and in a
+ * page that was opened so, puts the player and the day back where they were.
+ */
 export function reopenWhenContextIsLost(
   canvas: HTMLCanvasElement,
-  whereHeIs: () => WhereHeWas,
-): LostContext {
+  camera: Pick<Camera, 'position' | 'rotation'>,
+  player: Pick<Player, 'place' | 'endIntro'>,
+  day: Pick<DayCycle, 'phase' | 'jumpTo'>,
+): void {
   const whereHeWas = takeWhatWasKept();
   const whenGivenBack = (event: Event) => {
     // (three.js is not to know, or it would send the graphics card what the page no longer holds)
@@ -60,10 +64,20 @@ export function reopenWhenContextIsLost(
     const isAgainTooSoon = whereHeWas !== null && performance.now() < TOO_SOON * 1000;
     if (!isOnItsOwn || isAgainTooSoon) return;
 
-    keep(whereHeIs());
+    keep({
+      x: camera.position.x,
+      z: camera.position.z,
+      yaw: camera.rotation.y,
+      pitch: camera.rotation.x,
+      dayPhase: day.phase,
+    });
     location.reload();
   };
   // (`capture`: before three.js, whose own listener was there first)
   canvas.addEventListener('webglcontextrestored', whenGivenBack, { capture: true });
-  return { whereHeWas };
+
+  if (whereHeWas === null) return;
+  player.place(whereHeWas.x, whereHeWas.z, whereHeWas.yaw, whereHeWas.pitch);
+  player.endIntro();
+  day.jumpTo(whereHeWas.dayPhase);
 }
