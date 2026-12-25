@@ -13,14 +13,10 @@
 // timings have misled every time they were trusted (docs/DEVICE_NOTES.md), and this is the
 // desktop's processor besides: read it as a count of work, build against build, from one spot.
 
-import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
-import playwrightConfig from '../../playwright.config.ts';
-import type { ReferenceView } from '../../tests/reference-views.ts';
-import { openScenePage, showMoment } from '../../tests/scene-page.ts';
+import { showMoment } from '../../tests/scene-page.ts';
+import { openIsland, PAGE_OPTION, poseFrom, USUAL_MOMENT, viewFrom } from './island-page.ts';
 
-const repository = path.resolve(import.meta.dirname, '../..');
 const AT_THE_HEDGE = '7.2,1.7,154.6,0,-0.25';
 const FRAME = 1000 / 60;
 // (shaders built and the pools of near things filled before the profiler starts)
@@ -29,31 +25,17 @@ const MICROSECONDS_A_SAMPLE = 200;
 
 const { values } = parseArgs({
   options: {
-    page: { type: 'string', default: path.join(repository, 'dist/index.html') },
+    page: PAGE_OPTION,
     pose: { type: 'string', default: AT_THE_HEDGE },
     frames: { type: 'string', default: '150' },
     top: { type: 'string', default: '14' },
   },
 });
-const pose = values.pose.split(',').map(Number);
-if (pose.length !== 5 || pose.some(Number.isNaN)) {
-  throw new Error('--pose is five numbers: x, height above the ground, z, yaw, pitch');
-}
 const frames = Number(values.frames);
-const moment = { waveTime: 20, wind: 0.66, cloudCover: 0.2, sun: { dayPhase: 0.5 } };
-const view: ReferenceView = {
-  name: 'program-time',
-  shows: 'the spot the program is timed from',
-  pose: [pose[0], pose[1], pose[2], pose[3], pose[4]],
-  heightIsAboveGround: true,
-  fieldOfView: 60,
-  moments: [moment],
-};
+const spot = { name: 'program-time', pose: poseFrom(values.pose), aboveGround: true };
 
-const browser = await chromium.launch(playwrightConfig.use?.launchOptions);
-const context = await browser.newContext({ viewport: { width: 480, height: 270 } });
-const { page } = await openScenePage(context, path.resolve(values.page));
-await showMoment(page, view, moment);
+const { page, context, close } = await openIsland(values.page, { width: 480, height: 270 });
+await showMoment(page, viewFrom(spot), USUAL_MOMENT);
 // (the tests hold the clock still; with it running, every frame does a frame's work)
 await page.evaluate(
   ({ count, milliseconds }) => {
@@ -74,7 +56,7 @@ await page.evaluate(
   { count: frames, milliseconds: FRAME },
 );
 const { profile } = await session.send('Profiler.stop');
-await browser.close();
+await close();
 
 // Each sample is the function the processor was in: its time goes to that function alone.
 const samples = profile.samples ?? [];

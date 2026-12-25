@@ -29,12 +29,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
-import playwrightConfig from '../../playwright.config.ts';
 import type { ReferenceView } from '../../tests/reference-views.ts';
-import { openScenePage, showMoment, takePicture } from '../../tests/scene-page.ts';
-
-const repository = path.resolve(import.meta.dirname, '../..');
+import { showMoment, takePicture } from '../../tests/scene-page.ts';
+import { openIsland, PAGE_OPTION, sizeFrom, USUAL_MOMENT, viewFrom } from './island-page.ts';
 
 interface Walk {
   /** Where it starts: x, z. */
@@ -59,7 +56,7 @@ const CHANGED_BY = 8;
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    page: { type: 'string', default: path.join(repository, 'dist/index.html') },
+    page: PAGE_OPTION,
     walk: { type: 'string' },
     metres: { type: 'string', default: '40' },
     step: { type: 'string', default: '0.5' },
@@ -70,7 +67,6 @@ const { values, positionals } = parseArgs({
 });
 if (positionals.length === 0) throw new Error('give a folder to write into');
 const [folder] = positionals;
-const [width, height] = values.size.split('x').map(Number);
 const step = Number(values.step);
 const steps = Math.round(Number(values.metres) / step);
 const back = values.back === undefined ? step : Number(values.back);
@@ -89,11 +85,9 @@ interface Step {
   changed: string[];
 }
 
-const browser = await chromium.launch(playwrightConfig.use?.launchOptions);
-const context = await browser.newContext({ viewport: { width, height } });
-const { page } = await openScenePage(context, path.resolve(values.page));
+const { page, context, close } = await openIsland(values.page, sizeFrom(values.size));
 const holder = await context.newPage();
-const moment = { waveTime: 20, wind: 0, cloudCover: 0.2, sun: { dayPhase: 0.5 } };
+const moment = { ...USUAL_MOMENT, wind: 0 };
 
 /** Holds one picture against another of the same view. */
 async function heldAgainst(
@@ -202,21 +196,18 @@ for (const name of walks) {
   for (let taken = 0; taken <= steps; taken++) {
     const x = walk.from[0] - Math.sin(walk.yaw) * taken * step;
     const z = walk.from[1] - Math.cos(walk.yaw) * taken * step;
-    const viewFrom = (alongX: number, alongZ: number): ReferenceView => ({
-      name,
-      shows: name,
-      pose: [alongX, EYE_HEIGHT, alongZ, walk.yaw, walk.pitch],
-      heightIsAboveGround: true,
-      fieldOfView: 60,
-      moments: [moment],
-    });
-    const view = viewFrom(x, z);
+    const viewAt = (alongX: number, alongZ: number): ReferenceView =>
+      viewFrom(
+        { name, pose: [alongX, EYE_HEIGHT, alongZ, walk.yaw, walk.pitch], aboveGround: true },
+        moment,
+      );
+    const view = viewAt(x, z);
     // Where the eye was the way back along the walk: it is put there, so that everything is as
     // it was there, and then here with the shapes still chosen from there.
     await chooseShapesFrom(undefined);
     await showMoment(
       page,
-      viewFrom(x + Math.sin(walk.yaw) * back, z + Math.cos(walk.yaw) * back),
+      viewAt(x + Math.sin(walk.yaw) * back, z + Math.cos(walk.yaw) * back),
       moment,
     );
     const eyeBefore = await page.evaluate(() => {
@@ -285,4 +276,4 @@ for (const name of walks) {
     );
   }
 }
-await browser.close();
+await close();

@@ -26,10 +26,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
-import { openScenePage } from '../../tests/scene-page.ts';
-
-const repository = path.resolve(import.meta.dirname, '../..');
+import { ON_THE_CARD, openIsland, PAGE_OPTION, sizeFrom } from './island-page.ts';
 
 interface EyePath {
   name: string;
@@ -68,7 +65,7 @@ const PATHS: EyePath[] = [
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    page: { type: 'string', default: path.join(repository, 'dist/index.html') },
+    page: PAGE_OPTION,
     paths: { type: 'string' },
     path: { type: 'string' },
     frames: { type: 'string', default: '90' },
@@ -77,7 +74,7 @@ const { values, positionals } = parseArgs({
 });
 if (positionals.length === 0) throw new Error('give a folder to write into');
 const [folder] = positionals;
-const [width, height] = values.size.split('x').map(Number);
+const { width, height } = sizeFrom(values.size);
 const frameCount = Number(values.frames);
 const allPaths =
   values.paths === undefined
@@ -87,11 +84,7 @@ const paths = allPaths.filter((each) => values.path === undefined || each.name =
 mkdirSync(folder, { recursive: true });
 
 // (On this machine's own card: the tests' renderer, which is a program, takes seconds over every frame.)
-const browser = await chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'],
-});
-const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
-const { page, problems } = await openScenePage(context, path.resolve(values.page));
+const { page, close } = await openIsland(values.page, { width, height }, ON_THE_CARD);
 
 for (const eyePath of paths) {
   const found = await page.evaluate(
@@ -290,5 +283,4 @@ for (const eyePath of paths) {
     `${eyePath.name.padEnd(26)} ${found.blinks.toFixed(0).padStart(6)} dots blink a frame, ${found.jumps} jumps; worst: ${found.worst.slice(0, 1).concat(found.worst.slice(4, 5)).join('; ')}`,
   );
 }
-if (problems.length > 0) console.log(problems.join('\n'));
-await browser.close();
+await close();

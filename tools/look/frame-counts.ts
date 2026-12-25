@@ -12,62 +12,29 @@
 // count is not a frame rate: it says how much is handed to the graphics card, which the phone
 // must still be asked the cost of. docs/DEVICE_NOTES.md.)
 
-import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium, type Page } from '@playwright/test';
-import playwrightConfig from '../../playwright.config.ts';
-import type { ReferenceView } from '../../tests/reference-views.ts';
-import { openScenePage, showMoment } from '../../tests/scene-page.ts';
-
-const repository = path.resolve(import.meta.dirname, '../..');
-// The corner button opens the debug panel when held for 1.3 s, on the browser's own clock.
-const LONG_PRESS_MILLISECONDS = 1600;
-const FIELD_OF_VIEW = 60;
-
-interface CountedView {
-  name: string;
-  pose: ReferenceView['pose'];
-  aboveGround?: boolean;
-}
+import { showMoment } from '../../tests/scene-page.ts';
+import { setTheDebugPanel } from './debug-panel.ts';
+import {
+  listFrom,
+  openIsland,
+  PAGE_OPTION,
+  spotsFrom,
+  USUAL_MOMENT,
+  viewFrom,
+} from './island-page.ts';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: {
-    page: { type: 'string', default: path.join(repository, 'dist', 'index.html') },
-    switches: { type: 'string' },
-  },
+  options: { page: PAGE_OPTION, switches: { type: 'string' } },
 });
 if (positionals.length !== 1) throw new Error('say which views to count, as JSON');
-const views = JSON.parse(positionals[0]) as CountedView[];
 
-async function holdTheCornerButton(page: Page): Promise<void> {
-  await page.locator('#tod').dispatchEvent('pointerdown');
-  await page.waitForTimeout(LONG_PRESS_MILLISECONDS);
-  await page.locator('#tod').dispatchEvent('pointerup');
-}
+const { page, close } = await openIsland(values.page, { width: 800, height: 450 });
+await setTheDebugPanel(page, listFrom(values.switches));
 
-const browser = await chromium.launch(playwrightConfig.use?.launchOptions);
-const context = await browser.newContext({ viewport: { width: 800, height: 450 } });
-const { page } = await openScenePage(context, path.resolve(values.page));
-const switches = values.switches?.split(',').map((each) => each.trim()) ?? [];
-if (switches.length > 0) {
-  await holdTheCornerButton(page);
-  for (const label of switches)
-    await page.getByRole('button', { name: label, exact: true }).click();
-  // (closed again, as it is when the game is played)
-  await holdTheCornerButton(page);
-}
-
-for (const { name, pose, aboveGround } of views) {
-  const view: ReferenceView = {
-    name,
-    shows: 'a view whose frame is counted',
-    pose,
-    heightIsAboveGround: aboveGround ?? false,
-    fieldOfView: FIELD_OF_VIEW,
-    moments: [{ waveTime: 20, wind: 0.66, cloudCover: 0.2, sun: { dayPhase: 0.5 } }],
-  };
-  await showMoment(page, view, view.moments[0]);
+for (const spot of spotsFrom(positionals[0])) {
+  await showMoment(page, viewFrom(spot), USUAL_MOMENT);
   const drawn = await page.evaluate(() => {
     const { info } = window.__scene.renderer;
     info.autoReset = false;
@@ -78,6 +45,6 @@ for (const { name, pose, aboveGround } of views) {
     return counted;
   });
   const thousands = String(Math.round(drawn.triangles / 1000)).padStart(5);
-  console.log(`${name.padEnd(32)}${thousands} thousand triangles in ${drawn.draws} draws`);
+  console.log(`${spot.name.padEnd(32)}${thousands} thousand triangles in ${drawn.draws} draws`);
 }
-await browser.close();
+await close();

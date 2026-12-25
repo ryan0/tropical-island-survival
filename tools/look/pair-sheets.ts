@@ -9,6 +9,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { REFERENCE_PHOTOS } from './board.ts';
 import { drawPageToPicture } from './page-picture.ts';
 
 interface Pair {
@@ -20,8 +21,6 @@ interface Pair {
   shows: string;
 }
 
-const repository = path.resolve(import.meta.dirname, '../..');
-const PHOTOS = path.join(repository, 'reference-photos');
 // Each picture is fitted into a box of this size, whatever its shape.
 const BOX = { width: 1500, height: 940 };
 const GAP = 8;
@@ -41,7 +40,7 @@ const style = `
   p { margin: 6px 0 0; }`;
 
 for (const pair of pairs) {
-  const photo = pathToFileURL(path.join(PHOTOS, pair.photo)).href;
+  const photo = pathToFileURL(path.join(REFERENCE_PHOTOS, pair.photo)).href;
   const ours = pathToFileURL(path.resolve(viewsFolder, `${pair.view}.png`)).href;
   await drawPageToPicture(
     `<style>${style}</style><div><img src="${photo}"><img src="${ours}"></div>` +

@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { ON_THE_CARD } from '../look/island-page.ts';
 
 // Makes src/sea/pictures/surf-puffs.webp: the puffs of spray that a breaking wave throws up
 // (src/sea/surf-cloud.vert.glsl).
@@ -108,9 +109,7 @@ void main() {
   colour = vec4(vec3(value), 1.0);
 }`;
 
-const browser = await chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'],
-});
+const browser = await chromium.launch(ON_THE_CARD);
 const page = await browser.newPage();
 const picture = await page.evaluate(
   ({ vertexShader, fragmentShader, PUFFS, DOTS, ROWS, QUALITY }) => {

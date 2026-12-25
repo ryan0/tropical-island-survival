@@ -8,11 +8,8 @@
 // wide, and how far the edge hangs. The corals are measured in their usual shapes, not their finer
 // or simpler ones, against the ground and the heads as they are drawn.
 
-import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
-import playwrightConfig from '../../playwright.config.ts';
-import { openScenePage } from '../../tests/scene-page.ts';
+import { openIsland, PAGE_OPTION } from './island-page.ts';
 
 const bounds = {
   /** An edge this far (m) clear of what is under it is seen to be, */
@@ -24,10 +21,9 @@ const bounds = {
 };
 type Bounds = typeof bounds;
 
-const repository = path.resolve(import.meta.dirname, '../..');
 const { values } = parseArgs({
   options: {
-    page: { type: 'string', default: path.join(repository, 'dist', 'index.html') },
+    page: PAGE_OPTION,
     worst: { type: 'string', default: '0' },
   },
 });
@@ -214,11 +210,9 @@ function measureFeet({ seenToHang, justBeside, footWithin }: Bounds): Hanging[] 
   return hanging;
 }
 
-const browser = await chromium.launch(playwrightConfig.use?.launchOptions);
-const context = await browser.newContext({ viewport: { width: 200, height: 200 } });
-const { page, problems } = await openScenePage(context, path.resolve(values.page));
+const { page, close } = await openIsland(values.page, { width: 200, height: 200 });
 const corals = await page.evaluate(measureFeet, bounds);
-await browser.close();
+await close();
 
 const kinds = [...new Set(corals.map(({ kind }) => kind))];
 for (const kind of kinds) {
@@ -232,8 +226,4 @@ for (const kind of kinds) {
     console.log(
       `  at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}, ${size.toFixed(1)} across: ${(share * 100).toFixed(0)}% of its edge, up to ${most.toFixed(2)} m`,
     );
-}
-if (problems.length > 0) {
-  console.error(problems.join('\n'));
-  process.exitCode = 1;
 }

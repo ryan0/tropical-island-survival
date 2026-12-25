@@ -22,12 +22,16 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium, type Page } from '@playwright/test';
-import playwrightConfig from '../../playwright.config.ts';
-import type { ReferenceView } from '../../tests/reference-views.ts';
-import { openScenePage, showMoment, takePicture } from '../../tests/scene-page.ts';
-
-const repository = path.resolve(import.meta.dirname, '../..');
+import { showMoment, takePicture } from '../../tests/scene-page.ts';
+import { setTheDebugPanel } from './debug-panel.ts';
+import {
+  listFrom,
+  openIsland,
+  PAGE_OPTION,
+  sizeFrom,
+  USUAL_MOMENT,
+  viewFrom,
+} from './island-page.ts';
 
 interface Walk {
   /** Where it starts: x, z. */
@@ -58,8 +62,6 @@ const WALKS: Record<string, Walk> = {
 
 // Frames run before the first is kept: the eye settles to its height and the walk to its pace.
 const FRAMES_TO_SETTLE = 20;
-// The corner button opens the debug panel when held for 1.3 s, on the browser's own clock.
-const LONG_PRESS_MILLISECONDS = 1600;
 // With --truth: what refraction would show is worked out for spots this far apart, every so many
 // frames.
 const TRUTH_SPOTS_APART = 16;
@@ -68,7 +70,7 @@ const TRUTH_EVERY = 10;
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    page: { type: 'string', default: path.join(repository, 'dist', 'index.html') },
+    page: PAGE_OPTION,
     walk: { type: 'string', default: 'lagoon-wade' },
     seconds: { type: 'string', default: '3' },
     rate: { type: 'string', default: '30' },
@@ -85,58 +87,22 @@ if (!(values.walk in WALKS)) {
   throw new Error(`there is no walk called '${values.walk}': ${Object.keys(WALKS).join(', ')}`);
 }
 const walk = WALKS[values.walk];
-const [width, height] = values.size.split('x').map(Number);
+const { width, height } = sizeFrom(values.size);
 const framesASecond = Number(values.rate);
 const frameCount = Math.round(Number(values.seconds) * framesASecond);
-if (!(width > 0 && height > 0 && frameCount > 0))
-  throw new Error('a size, a rate or a time is not a number');
-
-async function holdTheCornerButton(page: Page): Promise<void> {
-  await page.locator('#tod').dispatchEvent('pointerdown');
-  await page.waitForTimeout(LONG_PRESS_MILLISECONDS);
-  await page.locator('#tod').dispatchEvent('pointerup');
-}
-
-/** Turns on the debug panel's switches so labelled, and sets its sliders as `label=level`. */
-async function setThePanel(page: Page, switches: string[], levels: string[]): Promise<void> {
-  if (switches.length === 0 && levels.length === 0) return;
-
-  await holdTheCornerButton(page);
-  // (the levels, and the switch kept with them, are folded away behind this one)
-  await page.getByRole('button', { name: 'levels', exact: true }).click();
-  for (const label of switches)
-    await page.getByRole('button', { name: label, exact: true }).click();
-  for (const each of levels) {
-    const [label, level] = each.split('=').map((part) => part.trim());
-    // (by its whole label: 'ripples bend' is also the end of 'fine ripples bend')
-    const slider = page
-      .locator('.debug-slider', { hasText: new RegExp(`^${label} [0-9.]+$`) })
-      .locator('input');
-    await slider.evaluate((input: HTMLInputElement, value) => {
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-    }, level);
-  }
-  // (closed again: the panel would be in every frame)
-  await holdTheCornerButton(page);
-}
+if (!(frameCount > 0)) throw new Error('a rate or a time is not a number');
 
 mkdirSync(folder, { recursive: true });
-const browser = await chromium.launch(playwrightConfig.use?.launchOptions);
-const context = await browser.newContext({ viewport: { width, height } });
-const { page, problems } = await openScenePage(context, path.resolve(values.page));
+const { page, close } = await openIsland(values.page, { width, height });
 // (the page's own field of view for a window of this shape, which showMoment would otherwise set)
 const fieldOfView = await page.evaluate(() => window.__scene.camera.fov);
-const view: ReferenceView = {
+const view = viewFrom({
   name: values.walk,
-  shows: 'the player moving through the water',
   pose: [walk.from[0], 2, walk.from[1], walk.yaw, walk.pitch],
   fieldOfView,
-  moments: [{ waveTime: 20, wind: 0.66, cloudCover: 0.2, sun: { dayPhase: 0.5 } }],
-};
-await showMoment(page, view, view.moments[0]);
-const listed = (list: string | undefined) => list?.split(',').map((each) => each.trim()) ?? [];
-await setThePanel(page, listed(values.switches), listed(values.levels));
+});
+await showMoment(page, view, USUAL_MOMENT);
+await setTheDebugPanel(page, listFrom(values.switches), listFrom(values.levels));
 
 // The eye is the player's own from here on, and the waves run with the page's clock.
 await page.evaluate(
@@ -239,7 +205,7 @@ for (let frame = 0; frame < frameCount; frame++) {
     truths.push({ frame, spots });
   }
 }
-await browser.close();
+await close();
 
 writeFileSync(
   path.join(folder, 'walk.json'),
@@ -268,9 +234,4 @@ if (!values['no-clip']) {
   } catch {
     console.warn('The frames are drawn, but ffmpeg could not join them into a clip.');
   }
-}
-
-if (problems.length > 0) {
-  console.error(problems.join('\n'));
-  process.exitCode = 1;
 }
