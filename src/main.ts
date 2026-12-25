@@ -275,6 +275,10 @@ createTouchShades({
   seaReach,
   uniforms,
 });
+// (a phone starts with its leaves cut hard, and the debug panel's switch smooths them: what the smooth edges
+// cost its graphics card, and whether its driver draws them rightly, it has yet to say. Chosen before any shader
+// is asked for: the other way of cutting is another shader for every leaf)
+if (window.devicePixelRatio >= HARD_LEAF_EDGES_FROM) instanceCells.cutLeavesHard(true);
 // Every shader is asked for before the first picture, so that none is waited for as it is first met in play:
 // and those of what there is so far already here, for the graphics driver builds them while the program goes on.
 const shaders = createShaderStarter(renderer, scene, camera);
@@ -410,9 +414,6 @@ const surfHeard = createSurfHeard({
 
 // ---- the page's controls ----
 const view = createView(renderer, camera);
-// (a phone starts with its leaves cut hard, and the debug panel's switch smooths them: what the smooth edges
-// cost its graphics card, and whether its driver draws them rightly, it has yet to say)
-if (window.devicePixelRatio >= HARD_LEAF_EDGES_FROM) instanceCells.cutLeavesHard(true);
 const quality = createAutomaticQuality(
   renderer,
   view,
