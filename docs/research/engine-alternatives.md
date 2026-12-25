@@ -15,8 +15,8 @@ and none of the ready-made engines measured was much lighter on the program.
   seventh of what three.js takes to make them.
 - **But no other engine is that plain list.** Drawing one frame like ours, the newest three.js, PlayCanvas and
   Babylon.js cost the program about what ours costs or more, and three.js's new WebGPU renderer more. Only a drawing
-  loop written for this game was quick (an eighth), and it can be written _inside_ three.js, for the things drawn by
-  the hundred, without touching a shader.
+  loop written for this game was quick (about a seventh), and it can be written _inside_ three.js, for the things
+  drawn by the hundred, without touching a shader.
 - **Is that loop worth writing? Only the phone can say,** in half a minute, by a button that was written and tried
   today ("The smallest first step", below). Until it has said that the program holds the frame, no.
 - **WebGPU cannot be the only way we draw** at the end of 2026: about a quarter of Android phones in one survey lack
@@ -42,14 +42,14 @@ the same for all of them: nothing.
 
 | Choice | Program | What would be rewritten | On the phones | The page | How alive, and what it opens |
 |---|---|---|---|---|---|
-| **Stay on 0.128 as it is** | 2.1 to 2.4 (2.8 to 3.0 without our changes to it) | nothing | known: three faults of the Pixel 10's driver found and gone round | 4.24 MB, 2.21 packed; three.js is 0.60 and 0.15 of it | Released April 2021, and nobody mends it but us: the 13 or so places we change in it are ours to keep |
+| **Stay on 0.128 as it is** | 1.8 to 2.4 (2.8 to 3.0 without our changes to it) | nothing | known: three faults of the Pixel 10's driver found and gone round | 4.24 MB, 2.21 packed; three.js is 0.60 and 0.15 of it | Released April 2021, and nobody mends it but us: the 13 or so places we change in it are ours to keep |
 | **Stay, and thin it from inside** | towards 0.3 for what goes by the new way | one new file for the loop, and the kinds drawn by the hundred handed to it; no shader | the same calls, so the same risks | the same | Room for more plants and animals, if the phone says that the program needs it |
 | **three.js 0.188, its WebGL renderer** | 1.7 to 2.2 | nine files in November's trial of 0.187, and more now: the changed places, and the shadow, fog and lamp lines we replace. Its Lambert is lit at every dot and no longer at every corner, which is dearer for the card | the same fault with shadows on the Pixel 10 until its naming is changed as ours is; a fault of Adreno's with structs is gone round since 0.157 [9] | some 40 KB more in November | A release every month or two; "no plans to add larger new features" to this renderer [7]. Many meshes in one call (`BatchedMesh`) |
-| **three.js 0.188, its WebGPU renderer** | 2.6 to 2.8; 3.2 where it falls back to WebGL | every shader: it takes neither `ShaderMaterial` nor `onBeforeCompile` [7], and 41 of our files use those or three.js's shader pieces | WebGPU where there is one, WebGL elsewhere; "still in an experimental state" [7] | larger: the library is twice the size, unpacked | Where three.js is going. The card's own computing |
+| **three.js 0.188, its WebGPU renderer** | 2.6 to 3.6; 3.2 to 3.5 where it falls back to WebGL | every shader: it takes neither `ShaderMaterial` nor `onBeforeCompile` [7], and 41 of our files use those or three.js's shader pieces | WebGPU where there is one, WebGL elsewhere; "still in an experimental state" [7] | larger: the library is twice the size, unpacked | Where three.js is going. The card's own computing |
 | **A thin renderer of our own** (or on twgl, OGL, PicoGL) | 0.3 | the 128 files that use three.js for more than its types; the lamp, fog, shadow and instancing lines we have from it | all that three.js knows of phones' drivers, learned again | 0.15 MB less at most, packed | twgl is alive; OGL, regl and PicoGL have had no release for one to five years [11] |
-| **Babylon.js** | 2.4 to 3.4 | everything that builds the scene, and what surrounds every shader | WebGL and WebGPU both; its short cuts for constant scenes are WebGPU's alone | 9.1 MB whole, 2.0 packed; less if cut down | Very alive. Physics, tools, an editor |
-| **PlayCanvas** | 2.2 to 2.3 | the same | the same | 3.0 MB, 0.8 packed | Very alive. The same |
-| **WebGPU by hand** | not measured | everything, the shaders into another language, and a WebGL copy of it all for phones without | see "WebGPU on phones" | less | The card's own computing; draws the card decides on itself |
+| **Babylon.js** | 2.4 to 4.0; 5.5 on WebGPU | everything that builds the scene, and what surrounds every shader | WebGL and WebGPU both; its short cuts for constant scenes are WebGPU's alone | 9.1 MB whole, 2.0 packed; less if cut down | Very alive. Physics, tools, an editor |
+| **PlayCanvas** | 2.2 to 2.3 (but see below) | the same | the same | 3.0 MB, 0.8 packed | Very alive. The same |
+| **WebGPU by hand** | 0.5; 0.1 with the still things kept as one bundle, but more for the browser | everything, the shaders into another language, and a WebGL copy of it all for phones without | see "WebGPU on phones" | less | The card's own computing; draws the card decides on itself |
 | **Unity, Godot, Unreal, Bevy, Defold** | not measured | everything | in a browser WebGL2 again (Godot has nothing else there [10]); as an app the phone's own drivers, and the best speed there is | by what others write, Unity from about 10 MB in several files, Defold about 1 MB | An app in a shop, and no more a page opened by a link |
 
 Our page put into an app as it is (a web view) gets a place in a shop and no speed: it is the same Chrome or Safari
@@ -87,25 +87,32 @@ ms for the page and 0.6 for the list.)
 
 **3. One frame drawn by each engine.** 380 draws in view, 250 of them of 12 copies each, 600 things out of view and
 1,500 hidden; 12 shaders, 40 materials, 24 pictures. Built in each library by its own usual means; all were seen to
-draw the same boxes. The program's time, ms, over two to four goes:
+draw the same boxes. In ms a frame: the program's time in two to four goes without the card (a software driver, and
+no corners asked for); the same in one go on the card; and in that go, the browser's other process, which hands the
+calls on to the driver:
 
-| | program | calls |
-|---|---|---|
-| a loop by hand, WebGL2 (finds what is in view, sorts, sets what changes) | 0.26 to 0.29 | 2,030 |
-| the same with its shared numbers in blocks | 0.23 to 0.26 | 1,459 |
-| three.js 0.128 as it comes | 2.80 to 3.00 | 5,159 |
-| three.js 0.128 with our changes | 2.14 to 2.40 | 2,159 |
-| three.js 0.187; 0.188 | 1.98; 1.75 to 2.21 | 1,634 |
-| PlayCanvas 2.25 | 2.18 to 2.30 | 2,004 |
-| Babylon.js 9.40 | 2.43 to 3.44 | 1,639 |
-| three.js 0.188's WebGPU renderer, on WebGPU | 2.60 to 2.80 | 2,909 |
-| the same, the still things kept as one bundle | 2.68 | 20 |
-| the same renderer, on WebGL | 3.18 | 2,952 |
+| | program, without the card | program, on the card | the browser, on the card | calls |
+|---|---|---|---|---|
+| a loop by hand, WebGL2 (finds what is in view, sorts, sets what changes) | 0.26 to 0.29 | 0.31 to 0.33 | 0.8 | 2,030 |
+| the same with its shared numbers in blocks | 0.23 to 0.26 | 0.27 | 1.0 | 1,459 |
+| three.js 0.128 as it comes | 2.80 to 3.00 | 2.90 | 1.9 | 5,159 |
+| three.js 0.128 with our changes | 2.14 to 2.40 | 1.81 | 1.2 | 2,159 |
+| three.js 0.187 | 1.98 | 2.11 | 1.4 | 1,634 |
+| three.js 0.188 | 1.75 to 2.21 | 1.91 | 1.2 | 1,634 |
+| PlayCanvas 2.25 | 2.18 to 2.30 | 8.89 | 1.8 | 2,004 |
+| Babylon.js 9.40 | 2.43 to 3.44 | 3.96 | 1.7 | 1,639 |
+| the same, on WebGPU | | 5.52 | 3.9 | 3,678 |
+| three.js 0.188's WebGPU renderer, on WebGPU | 2.60 to 2.80 | 3.62 | 3.0 | 2,909 |
+| the same, the still things kept as one bundle | 2.68 | 3.35 | 4.4 | 20 |
+| the same renderer, on WebGL | 3.18 | 3.50 | 2.2 | 2,952 |
+| a loop by hand, WebGPU | | 0.53 | 2.3 | 2,719 |
+| the same, the still things kept as one bundle | | 0.07 | 1.4 | 7 |
 
-These were drawn without the card (a software driver, and no corners asked for), since the card was in use. An
-earlier, shorter go on the card itself, by the clock, agrees but for one row: by hand 0.17, three.js 0.188 1.35, its
-WebGPU renderer 2.08, PlayCanvas 0.79. So PlayCanvas may be lighter than three.js by some; it is nowhere near the
-loop. The WebGPU rows are the least sure, for the software driver complained as it ran.
+PlayCanvas's figure swings too far to be trusted: 8.89 here, 2.2 three times over without the card, and 0.79 by the
+clock in an earlier, shorter go on it, where three.js 0.188 took 1.35 and the loop 0.17. It may be lighter than
+three.js; it was never near the loop. And WebGPU by hand all but frees the program, but the browser then spent more
+on the frame than it did for WebGL by hand. (That is Chromium on Linux, where WebGPU has still to be switched on by
+hand: a phone may differ.)
 
 **4. Our own page on a newer three.js.** The page of 15 November on 0.128 and on 0.187, at three places: the calls
 fell by half to two thirds, and three.js's own time did not fall (0.56 to 1.19 ms on 0.128, 0.73 to 1.18 on 0.187).
