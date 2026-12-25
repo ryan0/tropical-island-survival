@@ -73,35 +73,73 @@ export function dissolvingByStipple(material: Material | Material[], dotsOfView:
   for (const each of Array.isArray(material) ? material : [material]) {
     if (dissolving.has(each)) continue;
     dissolving.add(each);
-    const changeBefore = each.onBeforeCompile.bind(each);
-    // (a shader's name must tell it from every other: three.js names one, unless told, by the
-    // text of what changes it, which from here on is this function's for all of them)
-    const nameBefore = each.customProgramCacheKey.bind(each);
-    const changedBefore = each.onBeforeCompile.toString();
-    each.customProgramCacheKey = () =>
-      `${nameBefore()}, ${changedBefore}, ${isDrawnWholeForNow(each) ? 'whole' : 'dissolving'}`;
-    each.onBeforeCompile = (shader, renderer) => {
-      changeBefore(shader, renderer);
-      if (isDrawnWholeForNow(each)) return;
-      shader.uniforms.uDotsOfView = dotsOfView;
-      shader.vertexShader =
-        `attribute float ${GOES};\nvarying float vGoes;\n` +
-        shader.vertexShader.replace(MAIN_BEGINS, (begins) => `${begins}\n vGoes = ${GOES};`);
-      const end = shader.fragmentShader.lastIndexOf('}');
-      shader.fragmentShader =
-        `varying float vGoes;\n${FALLS_IN_THE_STIPPLE}` +
-        shader.fragmentShader.slice(0, end) +
-        STIPPLE +
-        shader.fragmentShader.slice(end);
-    };
-    // (what three.js gives a shader for an attribute its mesh has none of: whole, and not
-    // whatever the graphics driver happens to hold there)
-    const withDefaults = each as Material & { defaultAttributeValues?: Record<string, number[]> };
-    withDefaults.defaultAttributeValues = {
-      ...withDefaults.defaultAttributeValues,
-      [GOES]: [0],
-    };
+    drawAsAnotherThroughStipple(each, each, dotsOfView);
   }
+}
+
+/** Has `material` draw as `another` does (which may be itself, as it is until now), but through the stipple. */
+function drawAsAnotherThroughStipple(
+  material: Material,
+  another: Material,
+  dotsOfView: IUniform,
+): void {
+  const changeBefore = another.onBeforeCompile.bind(another);
+  // (a shader's name must tell it from every other: three.js names one, unless told, by the
+  // text of what changes it, which from here on is this function's for all of them)
+  const nameBefore = another.customProgramCacheKey.bind(another);
+  const changedBefore = another.onBeforeCompile.toString();
+  material.customProgramCacheKey = () =>
+    `${nameBefore()}, ${changedBefore}, ${isDrawnWholeForNow(material) ? 'whole' : 'dissolving'}`;
+  material.onBeforeCompile = (shader, renderer) => {
+    changeBefore(shader, renderer);
+    if (isDrawnWholeForNow(material)) return;
+    shader.uniforms.uDotsOfView = dotsOfView;
+    shader.vertexShader =
+      `attribute float ${GOES};\nvarying float vGoes;\n` +
+      shader.vertexShader.replace(MAIN_BEGINS, (begins) => `${begins}\n vGoes = ${GOES};`);
+    const end = shader.fragmentShader.lastIndexOf('}');
+    shader.fragmentShader =
+      `varying float vGoes;\n${FALLS_IN_THE_STIPPLE}` +
+      shader.fragmentShader.slice(0, end) +
+      STIPPLE +
+      shader.fragmentShader.slice(end);
+  };
+  // (what three.js gives a shader for an attribute its mesh has none of: whole, and not
+  // whatever the graphics driver happens to hold there)
+  const withDefaults = material as Material & { defaultAttributeValues?: Record<string, number[]> };
+  withDefaults.defaultAttributeValues = {
+    ...withDefaults.defaultAttributeValues,
+    [GOES]: [0],
+  };
+}
+
+// A card that finds out what is hidden before it colours anything, as a phone's does, can do so only
+// behind what is drawn by a shader that leaves no dot out. With the stipple in it, a trunk or a rock hid
+// nothing in time, and was coloured itself where something nearer covered it. So a solid thing has two
+// materials: its own while it is whole, and this twin of it for as long as it is part gone.
+const twins = new WeakMap<Material, Material>();
+
+function twinOf(material: Material, dotsOfView: IUniform): Material {
+  const existing = twins.get(material);
+  if (existing !== undefined) return existing;
+  const twin = material.clone();
+  twin.defines = material.defines;
+  drawAsAnotherThroughStipple(twin, material, dotsOfView);
+  twins.set(material, twin);
+  return twin;
+}
+
+const isCutOut = ({ alphaTest, transparent }: Material) => alphaTest > 0 || transparent;
+
+/**
+ * What to draw a mesh with while it is part gone: for a solid material a twin of it, and its own
+ * then leaves no dot out; a cut-out one is itself changed, and draws the whole and the part gone.
+ * Asked when all else that changes the material's shader has been done.
+ */
+export function materialWhilePartGone(material: Material, dotsOfView: IUniform): Material {
+  if (!isCutOut(material)) return twinOf(material, dotsOfView);
+  dissolvingByStipple(material, dotsOfView);
+  return material;
 }
 
 /**
