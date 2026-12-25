@@ -194,6 +194,14 @@ being seen through. What they show:
   white from their crests. The fine texture does not grow coarser: it is the waves that grow. (Ours has the peaks and the crests now; its
   fronts are still less dark than theirs.)
 
+- **The sea's surface in every wind, some sixty photographs and stills** (25 December 2026; `sea-surface/`, whose `WHAT-THEY-SHOW.md` has the
+  measures and `SOURCES.md` where each is from). What the work went by: near water over the deep is a third to a fifth as bright as far
+  water, and over pale sand it is the other way about. In any breeze the sea at the horizon is 0.2 to 0.4 as bright as the sky above it: a pale far
+  sea in a wind is wrong. A fresh wind's crests are short, end or cross after a few times their spacing, and stand in no rows. Its whitecaps cover
+  0.3 to 1.7% of the sea, in very uneven sizes; a strong wind's, 8 to 12%. A whitecap is a torn heap on the top of a peak, brightest at its front
+  and thinning softly up the back; the largest lasts about four seconds. Over clear shallows the floor's own colour holds almost to the
+  horizon. A wave's crest lets light through, and its hue holds or turns greener down the face (`DECISIONS.md`, 260).
+
 *Rejected:* a coral head showing through the water beside where it stands; the sky showing through clear water;
 a sheet of foam with pools of blue-grey in it, which reads as snow.
 

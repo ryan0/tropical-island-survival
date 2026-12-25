@@ -19,7 +19,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   written once for shader and program (`src/sea/wave-timing/timing.glsl`). Two swells run: a groundswell that is
   no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`); on them the wind raises a chop, eight short trains that move the meshes (`src/sea/chop.ts`; 255). Along a crest
   a mesh of its own is the sea, with the lip and the white water it throws up (`src/sea/breaker.ts`), in any shape from soft to
-  heavy by one number (`heavinessOf` in `timing.glsl`; 130), and the
+  heavy by one number (`heavinessOf` in `timing.glsl`; 130), how it stands along its crest worked out once a frame in a small picture (`src/sea/crest-state-picture.ts`; 265), and the
   sea's mesh leaves that strip out; the ocean's beaches have a second such strip at the shore's size, by the same shader (`onShore`; 139 to 142); the ripples on its face go with the water, up and out with the lip
   (`src/sea/breaker-shapes.ts`; `docs/DECISIONS.md`, 73); a cloud of puffs that end in drops stands on the white
   water and hangs along the lip's edge (`src/sea/surf-cloud.vert.glsl`), and both are lit by one picture of billows
@@ -31,7 +31,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   what the sea costs the phone is in `docs/DEVICE_NOTES.md`). The sea is solid and drawn before the land, or after it where plants stand before the eye (`src/sea/sea-drawn-when.ts`; 162), and then only across the part of the view
   that the card says it shows in (`src/sea/sea-in-view.ts`; 210), and its shader
   holds only what the eye can meet now (`suit` in `src/sea/water-materials.ts`; 120, 121, 164). Its ripples, on the open sea and on a wave's face alike, are one picture made at start-up of
-  the waves a real wind raises, read at four sizes and changing as it goes (89 to 96, 104).
+  the waves a real wind raises, read at four sizes and changing as it goes (89 to 96, 104);
+  a ripple is dark or bright by which way it faces and by nothing else, and how the sky lies on it goes by the depth under it (258, 259). What the shader reads early and uses late, every dot pays for (265).
 - For an eye above the sea, everything the water does to the look of what is under it is the sea's surface's to
   draw, and nothing else's: what is under the sea is drawn first into a picture, each thing with its depth
   beside its colour and on the line it seems to lie on through a flat surface, further off at its own depth

@@ -214,6 +214,7 @@ hair from the same view drawn alone (the sky turns with the day, and the day is 
 | `frame-by-kind.ts` | The same kind by kind and picture by picture, with the shadows' redrawing if asked; and how many times over each kind covers the screen |
 | `program-time.ts` | The program's own time for a frame (its JavaScript, by the browser's profiler, over frames stepped at one spot with the day running) and the functions that take most of it: a count of the program's work, build against build, and not what a frame costs the phone |
 | `card-time.ts` | Times whole frames on this machine's own graphics card, builds against each other: which way a change goes and whether it is large, not what the phone will show. `--larger 3` draws three times the dots each way: a desktop's card colours a phone's few in no time, and what a shader costs shows only so. Needs an NVIDIA card (it asks `nvidia-smi` for the memory's clock) |
+| `shader-registers.ts` | What this machine's graphics driver makes of each shader: its instructions, and how many numbers it holds at once; and of one listing, which numbers are made early and used late, which every dot pays for (`docs/DECISIONS.md`, 265). Needs an NVIDIA card |
 | `plant-bench.ts`, `plant-benches.ts` | One plant of a kind, drawn from the distances it is judged at, beside its photographs |
 | `standing-count.ts` | How many plants stand, and how many stand through another |
 | `coral-feet.ts` | How many corals of each kind have part of their open underside in the water, and with `--worst 5` where the worst of them are |
