@@ -4,7 +4,7 @@ import type { Random } from '../../core/random';
 import type { Point } from '../../world/landmarks';
 import type { CoralHead } from '../../world/reef/coral-heads';
 import { staysUnderTheSea } from '../../sea/under-water-picture';
-import { fishKinds } from './fish-kinds';
+import { BUTTERFLYFISH } from './butterflyfish';
 import { createFishModel } from './fish-model';
 import { fishConfig } from './fish-config';
 import { partRoundTheEye } from '../part-round-the-eye';
@@ -72,7 +72,7 @@ export function createButterflyfish({
     }
   }
 
-  const model = createFishModel(fishKinds.butterflyfish);
+  const model = createFishModel(BUTTERFLYFISH);
   const mesh = new InstancedMesh(model.shape, model.material, Math.max(1, fish.length));
   mesh.name = 'butterflyfish';
   // Only the first `count` places are drawn, and those are wherever the fish are.

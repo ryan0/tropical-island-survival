@@ -1101,7 +1101,7 @@ the git tag `build-78`.
     the richest floor there is. They read the ground's sea-bed picture now, through the same ramp of turf, crust and old
     rock as the ground, which both shaders share. A model says what of it is dead outright, by a share below nothing:
     guessed at from a weak surface, the giant clams were crusted over too.
-209. **The fish are three real kinds** (24 December 2026; `src/life/fish/fish-kinds.ts`, `fish-model.ts`). They were one ball with
+209. **The fish are three real kinds** (24 December 2026; `src/life/fish/`, `fish-model.ts`). They were one ball with
     flat triangles for fins, painted brighter than white and turned stiffly to and fro. Each kind is its outline from the
     side now, taken from photographs, with a picture of its side painted by rule: threadfin butterflyfish in ones and twos
     and blue-green chromis in clouds round the coral heads, yellowstripe goatfish in schools over the lagoon's sand (where

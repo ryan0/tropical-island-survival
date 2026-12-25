@@ -10,7 +10,7 @@ import {
   squareAround,
   type Place,
 } from '../../world/placing';
-import { fishKinds } from './fish-kinds';
+import { GOATFISH } from './goatfish';
 import { createFishModel } from './fish-model';
 import { fishConfig } from './fish-config';
 import { partRoundTheEye } from '../part-round-the-eye';
@@ -78,7 +78,7 @@ export function createGoatfish(dependencies: GoatfishDependencies): Goatfish {
   const { homeSchools, roamingParties, byThePier } = config;
   const fishCount =
     homeSchools.count * homeSchools.fishInEach + roamingParties.count * roamingParties.fishInEach;
-  const { shape, shapeFromAbove, material, swimming } = createFishModel(fishKinds.goatfish);
+  const { shape, shapeFromAbove, material, swimming } = createFishModel(GOATFISH);
   const mesh = addInstances(scene, shape, material, fishCount);
   mesh.name = 'goatfish';
   staysUnderTheSea(mesh);

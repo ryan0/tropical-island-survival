@@ -11,7 +11,7 @@ import {
 } from 'three';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { glslFloat } from '../../shaders/defines';
-import type { FinStation, FishKind } from './fish-kinds';
+import type { FinStation, FishKind } from './fish-kind';
 
 /** What a fish is drawn with: one unit long, nose towards +x. */
 export interface FishModel {

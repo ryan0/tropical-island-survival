@@ -13,7 +13,7 @@ import { staysUnderTheSea } from '../../sea/under-water-picture';
 import type { CoralHead } from '../../world/reef/coral-heads';
 import type { GroundHeight } from '../../world/landmarks';
 import { seaPlantsConfig } from '../../world/sea-plants/sea-plants-config';
-import { fishKinds } from './fish-kinds';
+import { CHROMIS } from './chromis';
 import { createFishModel } from './fish-model';
 import { fishConfig } from './fish-config';
 import { partRoundTheEye } from '../part-round-the-eye';
@@ -117,7 +117,7 @@ export function createChromisClouds(dependencies: ChromisCloudsDependencies): Ch
     ...thickets.map((thicket) => gather(thicket, Math.round(within(random, config.overThicket)))),
   ];
 
-  const model = createFishModel(fishKinds.chromis);
+  const model = createFishModel(CHROMIS);
   const [near, far] = [model.shape, model.shapeFromAbove].map((shape) => {
     const mesh = new InstancedMesh(shape, model.material, config.mostShown);
     mesh.name = 'chromis';
