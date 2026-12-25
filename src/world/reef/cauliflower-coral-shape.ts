@@ -1,7 +1,15 @@
 import type { BufferGeometry } from 'three';
 import { FULL_TURN, lengthOfSides, mix, type Triple } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
-import { addBall, createMouldedMesh, times, waysAllRound, type MouldedMesh } from '../moulded-mesh';
+import { waysAllRound } from '../lobes';
+import {
+  addBall,
+  addCorner,
+  cornersOf,
+  createMouldedMesh,
+  type MouldedMesh,
+} from '../moulded-mesh';
+import { times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 
 // Cauliflower coral (Pocillopora): a dome of stout blades packed close, each winding along the dome as it
@@ -145,6 +153,40 @@ function roomAround(line: readonly Triple[], laid: readonly Triple[]): number {
   return nearest;
 }
 
+/** How a blade lies on the dome: the way along it, the way across it, and places along its middle. */
+interface Lie {
+  along: Triple;
+  aside: Triple;
+  middleLine: readonly Triple[];
+}
+
+/** Of so many ways to turn a blade about its own way out, the one that keeps it clearest of those laid before it. */
+function clearestLie(way: Triple, long: number, firstTurn: number, laid: readonly Triple[]): Lie {
+  // Two ways along the dome, square to the blade's own way out and to one another.
+  const [x, y, z] = way;
+  const level = lengthOfSides(x, z) || 1;
+  const round: Triple = [-z / level, 0, x / level];
+  const upwards: Triple = [(-y * x) / level, level, (-y * z) / level];
+  const turnedBy = (turn: number): Lie => {
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const along = summed([round, c], [upwards, s]);
+    return {
+      along,
+      aside: summed([upwards, c], [round, -s]),
+      middleLine: MIDDLE_LINE.map((at) => outward(summed([way, 1], [along, at * long]))),
+    };
+  };
+  let clearest = turnedBy(firstTurn);
+  let room = roomAround(clearest.middleLine, laid);
+  for (let tried = 1; tried < CAULIFLOWER.turnsTried; tried++) {
+    const lie = turnedBy(firstTurn + (tried / CAULIFLOWER.turnsTried) * (FULL_TURN / 2));
+    const itsRoom = roomAround(lie.middleLine, laid);
+    if (itsRoom > room) [clearest, room] = [lie, itsRoom];
+  }
+  return clearest;
+}
+
+/** Lays one blade, which stands out from the dome this way: its section, set down at each place along it. */
 function addBlade(
   mesh: MouldedMesh,
   random: Random,
@@ -160,30 +202,11 @@ function addBlade(
   const phase = (random() - 0.5) * 1.2;
   const far = within(random, CAULIFLOWER.lengths);
   const shade = 0.9 + 0.2 * random();
-  const firstTurn = random() * FULL_TURN;
-  // Two ways along the dome, square to the blade's own way out and to one another.
-  const [x, y, z] = way;
-  const level = lengthOfSides(x, z) || 1;
-  const round: Triple = [-z / level, 0, x / level];
-  const upwards: Triple = [(-y * x) / level, level, (-y * z) / level];
-  const alongAt = (turn: number) => summed([round, Math.cos(turn)], [upwards, Math.sin(turn)]);
-  const middleLine = (turn: number) =>
-    MIDDLE_LINE.map((at) => outward(summed([way, 1], [alongAt(turn), at * long])));
-  let turned = firstTurn;
-  let clearest = -1;
-  for (let tried = 0; tried < CAULIFLOWER.turnsTried; tried++) {
-    const turn = firstTurn + (tried / CAULIFLOWER.turnsTried) * (FULL_TURN / 2);
-    const clear = roomAround(middleLine(turn), laid);
-    if (clear <= clearest) continue;
-    clearest = clear;
-    turned = turn;
-  }
-  laid.push(...middleLine(turned));
-  const [c, s] = [Math.cos(turned), Math.sin(turned)];
-  const along = alongAt(turned);
-  const aside = summed([upwards, c], [round, -s]);
+  const lies = clearestLie(way, long, random() * FULL_TURN, laid);
+  laid.push(...lies.middleLine);
+  const { along, aside } = lies;
 
-  const first = mesh.places.length / 3;
+  const first = cornersOf(mesh);
   for (const { at, thick: thickHere, tall } of stations) {
     const winding = winds * Math.sin(at * waves * 0.5 + phase);
     // (the section is turned as the blade winds, to stay square to it)
@@ -194,8 +217,8 @@ function addBlade(
       const alongBy = at * long - by * slope * square;
       const asideBy = winding + by * square;
       const towards = summed([way, 1], [along, alongBy], [aside, asideBy]);
-      mesh.places.push(...outAlong(towards, far * place.out * (place.out > 0.7 ? tall : 1)));
-      mesh.paint.push(...times(place.paint, shade));
+      const out = far * place.out * (place.out > 0.7 ? tall : 1);
+      addCorner(mesh, outAlong(towards, out), times(place.paint, shade));
     }
   }
   const across = section.length;

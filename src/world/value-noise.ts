@@ -1,4 +1,4 @@
-import { mix } from '../../core/maths';
+import { mix } from '../core/maths';
 
 // Smooth random values in space. They depend only on a seed, never on the island's layout, so what is
 // drawn from them keeps its shape whatever else changes.

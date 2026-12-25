@@ -1,11 +1,11 @@
 import { lengthOfSides } from '../core/maths';
+import { createKeptBySquare } from './kept-by-square';
+import type { Point } from './landmarks';
 
-// What stands where on the land, and the one rule for what may stand beside what. Every kind of
-// plant once chose its spots alone, knowing no other kind's, and so a lily stood inside a shrub, a
-// shrub's leaves came through a pandanus's, and two palms leaned through each other (Ryan, 6
-// December 2026: "we want to avoid different trees and shrubs clipping into each other unless it
-// is in a way which looks correct"). Now each thing planted asks here for room first, the largest
-// things first, and is written down when it takes it.
+// What stands where on the land, and the one rule for what may stand beside what. Each thing
+// planted asks here for room first, the largest things first, and is written down when it takes it:
+// where each kind chose its spots knowing no other's, a lily stood inside a shrub and two palms
+// leaned through each other.
 //
 // What looks correct, and is allowed: shrubs of a hedge run into one another, as a hedge is one
 // mass; a trunk stands at a shrub's edge, as scrub grows round a palm's foot; a shrub or a lily
@@ -14,7 +14,7 @@ import { lengthOfSides } from '../core/maths';
 // another's at the same height; a small plant swallowed by a larger.
 
 /** Which of the land's three storeys a plant belongs to. */
-export type Storey = 'tree' | 'shrub' | 'ground';
+type Storey = 'tree' | 'shrub' | 'ground';
 
 /**
  * The companies of trees whose crowns run into one another: a palm's fronds among the next palm's
@@ -23,9 +23,7 @@ export type Storey = 'tree' | 'shrub' | 'ground';
  */
 export type CrownsThatMeet = 'high roof' | 'cordia' | 'heliotrope';
 
-export interface Standing {
-  x: number;
-  z: number;
+interface Standing extends Point {
   storey: Storey;
   /** How far its wood reaches from its middle at the ground (a pandanus's cone of roots): 0 for a thing with none. */
   wood: number;
@@ -86,7 +84,6 @@ const RULE = {
 
 /** The side of the squares the standing things are kept by: any two that could touch are in neighbouring squares. */
 const SQUARE = 12;
-const SQUARES_IN_A_ROW = 4096;
 
 /** Whether two things, standing as they do, break the rule of space. */
 function clash(a: Standing, b: Standing): boolean {
@@ -124,36 +121,20 @@ function clash(a: Standing, b: Standing): boolean {
 export function createStandingRoom(): StandingRoom {
   const everything: Standing[] = [];
   const orderOf = new Map<Standing, number>();
-  const bySquare = new Map<number, Standing[]>();
-  const squareOf = (x: number, z: number) =>
-    Math.floor(z / SQUARE) * SQUARES_IN_A_ROW + Math.floor(x / SQUARE);
-
-  /** Whether any standing thing near a spot fails a test. */
-  function anyNear(x: number, z: number, fails: (other: Standing) => boolean): boolean {
-    for (let alongZ = -1; alongZ <= 1; alongZ++) {
-      for (let alongX = -1; alongX <= 1; alongX++) {
-        const square = bySquare.get(squareOf(x + alongX * SQUARE, z + alongZ * SQUARE));
-        if (square?.some(fails) === true) return true;
-      }
-    }
-    return false;
-  }
+  const bySquare = createKeptBySquare<Standing>(SQUARE);
 
   return {
     hasRoomFor: (candidate) =>
-      !anyNear(candidate.x, candidate.z, (other) => clash(candidate, other)),
+      !bySquare.someNear(candidate.x, candidate.z, (other) => clash(candidate, other)),
 
     take(standing) {
       orderOf.set(standing, everything.length);
       everything.push(standing);
-      const key = squareOf(standing.x, standing.z);
-      const square = bySquare.get(key);
-      if (square === undefined) bySquare.set(key, [standing]);
-      else square.push(standing);
+      bySquare.add(standing.x, standing.z, standing);
     },
 
     isTakenAt: (x, z, reach = 0) =>
-      anyNear(x, z, (other) => {
+      bySquare.someNear(x, z, (other) => {
         const apart = lengthOfSides(other.x - x, other.z - z);
         if (other.wood > 0 && apart < other.wood + RULE.smallThingAtWood + reach) return true;
         return other.storey === 'shrub' && apart < RULE.smallThingInAShrub * other.crown;
@@ -161,14 +142,9 @@ export function createStandingRoom(): StandingRoom {
 
     leavesOver(x, z, within, beginBelow = Infinity) {
       let highest = 0;
-      anyNear(x, z, (other) => {
-        if (
-          other.leavesFrom < beginBelow &&
-          lengthOfSides(other.x - x, other.z - z) < other.crown + within
-        ) {
-          highest = Math.max(highest, other.leavesTo);
-        }
-        return false;
+      bySquare.forEachNear(x, z, ({ x: itsX, z: itsZ, crown, leavesFrom, leavesTo }) => {
+        const isOver = lengthOfSides(itsX - x, itsZ - z) < crown + within;
+        if (isOver && leavesFrom < beginBelow) highest = Math.max(highest, leavesTo);
       });
       return highest;
     },
@@ -176,15 +152,9 @@ export function createStandingRoom(): StandingRoom {
     count() {
       let clashes = 0;
       for (const [index, standing] of everything.entries()) {
-        if (
-          anyNear(
-            standing.x,
-            standing.z,
-            (other) => (orderOf.get(other) ?? 0) > index && clash(standing, other),
-          )
-        ) {
-          clashes++;
-        }
+        const isLaterAndTooNear = (other: Standing) =>
+          (orderOf.get(other) ?? 0) > index && clash(standing, other);
+        if (bySquare.someNear(standing.x, standing.z, isLaterAndTooNear)) clashes++;
       }
       return { standing: everything.length, clashes };
     },

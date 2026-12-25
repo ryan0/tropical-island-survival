@@ -17,7 +17,7 @@ export function heightOverTriangles(model: BufferGeometry, squares: number): Hei
   if (model.index === null) throw new Error('a model whose triangles do not share corners');
   const corners = model.index.array;
 
-  // (of the corners that are drawn: a ball cut off below has a lowest corner which is nowhere)
+  // (of the corners that are drawn: a ball cut off below keeps a lowest corner that no triangle has)
   const farOut = (corner: number) =>
     Math.max(Math.abs(places[corner * 3]), Math.abs(places[corner * 3 + 2]));
   let reach = 0;

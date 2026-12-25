@@ -1,4 +1,5 @@
 import { InstancedMesh, type IUniform, type MeshLambertMaterial } from 'three';
+import { lengthOfSides } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { SeaReach } from '../../sea/sea-reach';
 import type { InstanceCells } from '../instance-cells';
@@ -6,15 +7,13 @@ import type { IslandShape } from '../island-shape';
 import type { Landmarks } from '../landmarks';
 import type { LyingThing } from '../tree-cover-map';
 import { createRockMaterial } from './rock-material';
-import { placeRocks, type RockPlacement } from './rock-placement';
+import { placeRocks } from './rock-placement';
+import type { RockPlacement } from './rock-placer';
 import { createRockShape } from './rock-shapes';
 import { rocksConfig, type RockKind } from './rocks-config';
-import { lengthOfSides } from '../../core/maths';
 
-// Rocks, of five kinds, each in two or three different shapes. They are placed in groups, the
-// way rock lies on a shore - a few big ones, smaller ones round them, cobbles spilling out -
-// and not at random: boulder and crag groups on the waterline, ledges along it, karst behind
-// the beach, lone crags out on the reef flat.
+// Rocks, of five kinds, each in two or three different shapes. Where they lie is
+// rock-placement.ts's to say.
 
 export interface RocksDependencies {
   /** The rocks' own stream. */
@@ -52,12 +51,13 @@ const SHADES_WITHIN = 0.6;
 export function createRocks(dependencies: RocksDependencies): Rocks {
   const { random, island, landmarks, hasCamp, uniforms, instanceCells } = dependencies;
   const { kinds } = rocksConfig;
+  const materialOf = (kind: RockKind) => createRockMaterial(kinds[kind].surface, uniforms);
   const materials: Record<RockKind, MeshLambertMaterial> = {
-    boulder: createRockMaterial(kinds.boulder.surface, uniforms),
-    crag: createRockMaterial(kinds.crag.surface, uniforms),
-    slab: createRockMaterial(kinds.slab.surface, uniforms),
-    karst: createRockMaterial(kinds.karst.surface, uniforms),
-    cobble: createRockMaterial(kinds.cobble.surface, uniforms),
+    boulder: materialOf('boulder'),
+    crag: materialOf('crag'),
+    slab: materialOf('slab'),
+    karst: materialOf('karst'),
+    cobble: materialOf('cobble'),
   };
   const placement = placeRocks({ random, island, landmarks, hasCamp });
 

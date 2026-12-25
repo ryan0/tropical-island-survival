@@ -2,8 +2,9 @@ import { DoubleSide, IcosahedronGeometry, Mesh, MeshLambertMaterial, type Scene 
 import type { Rgb, Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import type { GroundHeight, Landmarks, Point } from '../landmarks';
+import { times } from '../triples';
 import { campConfig } from './camp-config';
-import { createCampModel, shade, type CampModel } from './camp-model';
+import { createCampModel, type CampModel } from './camp-model';
 
 // What a castaway has made, and nothing else: a lean-to of driftwood poles roofed with palm
 // fronds, a bed of dry fronds under it, a fishing spear, a few coconuts, firewood by the fire,
@@ -107,8 +108,8 @@ function addLeanToRoof(model: CampModel, hut: Point, { west, east }: Ridge): voi
       const leafletReach = 0.34 + random() * 0.12;
       const colour =
         random() < shareOfGreenFronds
-          ? shade(colours.greenFrond, 0.8 + 0.3 * random())
-          : shade(colours.dryFrond, 0.75 + 0.4 * random());
+          ? times(colours.greenFrond, 0.8 + 0.3 * random())
+          : times(colours.dryFrond, 0.75 + 0.4 * random());
       model.frond(
         [x, baseY, baseZ],
         [tipX, groundAt(x, tipZ) + lift * 0.6, tipZ],
@@ -130,7 +131,7 @@ function addBed(model: CampModel, hut: Point): void {
       [x, groundAt(x, headZ) + 0.1, headZ],
       [x + (random() - 0.5) * 0.3, groundAt(x, footZ) + 0.08, footZ],
       0.3,
-      shade(colours.dryFrond, 0.9),
+      times(colours.dryFrond, 0.9),
     );
   }
 }
@@ -141,7 +142,7 @@ function addSpear(model: CampModel, hut: Point, { east }: Ridge): void {
   model.pole(
     [x + 2.15, model.groundAt(x + 2.15, z + 1.5) - 0.05, z + 1.5],
     [east[0] + 0.2, east[1] + 0.5, east[2] + 0.05],
-    { startRadius: 0.016, endRadius: 0.006, colour: shade(colours.bark, 1.25), crook: 0.004 },
+    { startRadius: 0.016, endRadius: 0.006, colour: times(colours.bark, 1.25), crook: 0.004 },
   );
 }
 
@@ -155,13 +156,13 @@ function addCoconuts(model: CampModel, hut: Point): void {
     const z = hut.z + 1.1 + row * 0.22;
     const y = groundAt(x, z) + 0.1 + (row > 0 ? 0.02 : 0);
     const corners = new IcosahedronGeometry(0.115, 1).toNonIndexed().getAttribute('position').array;
-    const colour = shade(colours.coconut, 0.8 + 0.4 * random());
+    const colour = times(colours.coconut, 0.8 + 0.4 * random());
     for (let v = 0; v < corners.length; v += 9) {
       model.triangle(
         [x + corners[v], y + corners[v + 1] * 1.15, z + corners[v + 2]],
         [x + corners[v + 3], y + corners[v + 4] * 1.15, z + corners[v + 5]],
         [x + corners[v + 6], y + corners[v + 7] * 1.15, z + corners[v + 8]],
-        shade(colour, 0.85 + 0.3 * random()),
+        times(colour, 0.85 + 0.3 * random()),
       );
     }
   }
@@ -197,7 +198,7 @@ function addFireside(model: CampModel, fire: Point): void {
     length: 1.6,
     radius: 0.12,
     heading: 0.2,
-    colour: shade(wood, 0.9),
+    colour: times(wood, 0.9),
     sunk: 0.25,
   });
 
@@ -226,7 +227,7 @@ function addBeachLogs(model: CampModel, landmarks: Landmarks): void {
     const length = 1.2 + random() * 2.6;
     const radius = 0.07 + random() * 0.1;
     const heading = random() * 3.14;
-    const colour = shade(colours.wood, 0.9 + random() * 0.2);
+    const colour = times(colours.wood, 0.9 + random() * 0.2);
     const sunk = 0.3 + random() * 0.25;
     addLog(model, { x, z, length, radius, heading, colour, sunk });
   }

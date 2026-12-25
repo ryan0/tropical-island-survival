@@ -8,14 +8,7 @@ import {
   type RockPlacement,
   type RockPlacer,
 } from './rock-placer';
-
-export type {
-  PlacedRock,
-  RockInSurf,
-  RockPlacement,
-  RockSpot,
-  RocksOfOneShape,
-} from './rock-placer';
+import { beachDistance, bearings, placeOut, rockiness } from './rocky-shores';
 
 // Where the rocks lie. Rock lies on a shore in groups - a few big ones, smaller ones round them,
 // cobbles spilling out - and not at random: boulder and crag groups on the waterline, ledges
@@ -72,7 +65,7 @@ function layWaterlineGroups(placer: RockPlacer): void {
   for (const group of BESIDE_HOME) placer.layGroup(group);
 
   const besideHome = BESIDE_HOME.map((group) => group.direction);
-  const directions = placer.bearings({
+  const directions = bearings(placer, {
     count: 14,
     apart: 0.26,
     avoiding: [...besideHome, HOME_BEARING],
@@ -81,12 +74,12 @@ function layWaterlineGroups(placer: RockPlacer): void {
     // Every third group is of crags, which stand in the water.
     const isCrag = n % 3 === 1;
     // Bigger, fuller groups where the shore is rocky.
-    const fullness = 0.4 + placer.rockiness(direction);
+    const fullness = 0.4 + rockiness(direction);
     const height = isCrag ? -0.2 : 0.1 + random() * 0.3;
     const big = 1 + Math.floor(random() * 2.4 * fullness);
     const middling = Math.round((2 + random() * 4) * fullness);
     const cobbles = Math.round((5 + random() * 10) * fullness);
-    const size = 0.8 + random() * 0.6 + 0.4 * placer.rockiness(direction);
+    const size = 0.8 + random() * 0.6 + 0.4 * rockiness(direction);
     const kind = isCrag ? 'crag' : 'boulder';
     placer.layGroup({ kind, shore: 'ocean', direction, height, big, middling, cobbles, size });
   });
@@ -95,7 +88,7 @@ function layWaterlineGroups(placer: RockPlacer): void {
 /** Smaller groups of rounded boulders on the lagoon beach. */
 function layLagoonGroups(placer: RockPlacer): void {
   const { random } = placer;
-  for (const direction of placer.bearings({ count: 8, apart: 0.4, avoiding: [] })) {
+  for (const direction of bearings(placer, { count: 8, apart: 0.4, avoiding: [] })) {
     const height = random() * 0.3;
     const middling = 1 + Math.floor(random() * 3);
     const cobbles = 3 + Math.floor(random() * 6);
@@ -135,8 +128,7 @@ function laySlab(
   const { random } = placer;
   const alongTheShore = -direction + QUARTER_TURN;
   const heading = alongTheShore + (isTurnedAbout ? Math.PI : 0);
-  const x = Math.cos(direction) * distance;
-  const z = Math.sin(direction) * distance;
+  const { x, z } = placeOut(direction, distance);
   placer.placeIfClear({ kind: 'slab', x, z, size, heading, colour });
 
   if (random() >= 0.6) return;
@@ -158,17 +150,17 @@ function layBeachrockLedges(placer: RockPlacer): void {
   const { random } = placer;
   const starts = [
     FIRST_LEDGE,
-    ...placer.bearings({ count: 7, apart: 0.4, avoiding: [FIRST_LEDGE, HOME_BEARING] }),
+    ...bearings(placer, { count: 7, apart: 0.4, avoiding: [FIRST_LEDGE, HOME_BEARING] }),
   ];
   starts.forEach((start, n) => {
     const colour = n % 2 === 0 ? SANDY_GREY_BEACHROCK : DARK_BEACHROCK;
-    const count = Math.round((2 + random() * 5) * (0.5 + placer.rockiness(start)));
+    const count = Math.round((2 + random() * 5) * (0.5 + rockiness(start)));
     let along = 0;
     for (let i = 0; i < count; i++) {
       const size = 0.8 + random() * 1.1;
       const height = 0.1 + random() * 0.35;
       const direction = start + along;
-      const distance = placer.oceanBeachDistance(direction, height);
+      const distance = beachDistance(placer.island, 'ocean', direction, height);
       if (distance !== null) laySlab(placer, direction, distance, size, colour, i % 2 === 1);
       along += (size * 1.5 + random() * 1.5) / METRES_PER_RADIAN;
     }
@@ -181,16 +173,15 @@ function layBeachrockLedges(placer: RockPlacer): void {
  */
 function layKarst(placer: RockPlacer): void {
   const { random } = placer;
-  for (const start of placer.bearings({ count: 12, apart: 0.28, avoiding: [HOME_BEARING] })) {
-    const count = Math.round((2 + random() * 5) * (0.4 + placer.rockiness(start)));
+  for (const start of bearings(placer, { count: 12, apart: 0.28, avoiding: [HOME_BEARING] })) {
+    const count = Math.round((2 + random() * 5) * (0.4 + rockiness(start)));
     let along = 0;
     for (let i = 0; i < count; i++) {
       const size = 1.0 + random();
       const direction = start + along;
-      const distance = placer.oceanBeachDistance(direction, 1.35 + random() * 0.5);
+      const distance = beachDistance(placer.island, 'ocean', direction, 1.35 + random() * 0.5);
       if (distance !== null) {
-        const x = Math.cos(direction) * distance;
-        const z = Math.sin(direction) * distance;
+        const { x, z } = placeOut(direction, distance);
         placer.placeIfClear({ kind: 'karst', x, z, size });
         if (random() < 0.7) {
           const bitX = x + (random() - 0.5) * 3;
@@ -213,12 +204,11 @@ const REEF_CRAG_DEEPEST_GROUND = -2.2;
  */
 function layReefCrags(placer: RockPlacer): void {
   const { random, island } = placer;
-  for (const direction of placer.bearings({ count: 13, apart: 0.25, avoiding: [HOME_BEARING] })) {
+  for (const direction of bearings(placer, { count: 13, apart: 0.25, avoiding: [HOME_BEARING] })) {
     const outFromShore = 5 + random() * 26;
     const size = 1.5 + random() * 0.9;
     const distance = island.radius(direction) + outFromShore;
-    const x = Math.cos(direction) * distance;
-    const z = Math.sin(direction) * distance;
+    const { x, z } = placeOut(direction, distance);
     if (island.groundHeight(x, z) > REEF_CRAG_DEEPEST_GROUND) {
       placer.placeIfClear({ kind: 'crag', x, z, size });
     }
@@ -243,9 +233,11 @@ const HORNS = [
 function layLandmarkBoulders(placer: RockPlacer): void {
   const { random } = placer;
   const horns = HORNS.map((horn) => horn.direction);
-  const elsewhere = placer
-    .bearings({ count: 2, apart: 0.6, avoiding: [HOME_BEARING, ...horns] })
-    .map((direction) => ({ direction, size: 2.4 + random() * 0.9 }));
+  const elsewhere = bearings(placer, {
+    count: 2,
+    apart: 0.6,
+    avoiding: [HOME_BEARING, ...horns],
+  }).map((direction) => ({ direction, size: 2.4 + random() * 0.9 }));
   for (const { direction, size } of [...HORNS, ...elsewhere]) {
     placer.layGroup({
       kind: 'boulder',

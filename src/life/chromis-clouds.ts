@@ -10,7 +10,7 @@ import {
 import { FULL_TURN, lengthOfSides, smoothstep } from '../core/maths';
 import { within, type Random } from '../core/random';
 import { staysUnderTheSea } from '../sea/under-water-picture';
-import type { CoralHead } from '../world/reef/reef-layout';
+import type { CoralHead } from '../world/reef/coral-heads';
 import type { GroundHeight } from '../world/landmarks';
 import { seaPlantsConfig } from '../world/sea-plants/sea-plants-config';
 import { fishKinds } from './fish-kinds';

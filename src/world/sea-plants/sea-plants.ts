@@ -1,14 +1,17 @@
-import { Color, InstancedMesh, Matrix4, Quaternion, Vector3, type Material } from 'three';
+import { InstancedMesh, Matrix4, Quaternion, Vector3, type Material } from 'three';
 import { FULL_TURN, lengthOfSides, mix, smoothstep } from '../../core/maths';
-import { within, type Random, type RandomStreams } from '../../core/random';
+import { within, type Random, type RandomStreams, type Range } from '../../core/random';
 import type { SeaReach } from '../../sea/sea-reach';
 import type { InstanceCells } from '../instance-cells';
+import { createKeptBySquare } from '../kept-by-square';
 import type { GroundHeight, Point } from '../landmarks';
+import { squaresOfFloor, tryPlacesIn, type FloorSquare } from '../placing';
 import type { CoverPattern } from '../reef/coral-cover';
 import type { StandingHeight } from '../reef/reef-footing';
-import type { CoralHead, ReefZones } from '../reef/reef-layout';
-import { reefConfig } from '../reef/reef-config';
-import { valueNoise } from '../rocks/rock-noise';
+import type { CoralHead } from '../reef/coral-heads';
+import type { ReefZones } from '../reef/reef-layout';
+import { colourOutOfWater } from '../reef/turned-coral';
+import { valueNoise } from '../value-noise';
 import type { IsInRock } from '../rocks/rocks';
 import type { GrassBeds } from './grass-beds';
 import { createSeaPlantShapes } from './sea-plant-shapes';
@@ -65,28 +68,13 @@ export function addSeaPlants(dependencies: SeaPlantsDependencies): void {
     const { ground, thickest } = seaPlantsConfig.kinds[kind];
     const spots =
       ground === 'beds'
-        ? scatter(
-            dependencies,
-            beds.squares,
-            beds.side,
-            thickest,
-            isUnderCoral,
-            random,
-            ({ x, z }, _, least) => {
-              const [aside, along] = [random() + random() - 1, random() + random() - 1];
-              const by = seaPlantsConfig.beds.frayedBy;
-              const leaves = beds.leaves(x + by * aside, z + by * along, least);
-              return leaves <= least || beds.roomFor(x, z) <= least ? 0 : leaves;
-            },
-          )
+        ? scatter(dependencies, inTheBeds(beds, random), thickest, isUnderCoral, random)
         : scatter(
             dependencies,
-            squares,
-            seaPlantsConfig.square,
+            byTheCorals(dependencies, squares, ground.byCorals, which),
             thickest,
             isUnderCoral,
             random,
-            byCorals(dependencies, ground.byCorals, which),
           );
     if (spots.length === 0) return;
     const { shape, simpler } = shapes[kind];
@@ -109,77 +97,81 @@ export function addSeaPlants(dependencies: SeaPlantsDependencies): void {
   });
 }
 
-interface Square extends Point {
+interface SquareByCorals extends FloorSquare {
   isLagoon: boolean;
+  /** The heads that stand near it. */
   heads: readonly CoralHead[];
 }
 
-/** The squares of the map with a floor that any of those by the corals grows at, and the heads that stand near each. */
-function findSquares({ groundHeight, zones, heads }: SeaPlantsDependencies): Square[] {
-  const { square, reach, byAHead } = seaPlantsConfig;
+/** The squares of the map with a floor that any of those by the corals grows at. */
+function findSquares({ groundHeight, zones, heads }: SeaPlantsDependencies): SquareByCorals[] {
+  const { square: side, reach, byAHead } = seaPlantsConfig;
   const depths = SEA_PLANT_KINDS.flatMap((kind) => {
     const { ground } = seaPlantsConfig.kinds[kind];
     return ground === 'beds' ? [] : [...ground.byCorals.depths];
   });
-  const [deepest, shallowest] = [Math.min(...depths), Math.max(...depths)];
-  const squares: Square[] = [];
-  for (let x = -reach; x < reach; x += square) {
-    for (let z = -reach; z < reach; z += square) {
-      const middle = { x: x + square / 2, z: z + square / 2 };
-      const floor = groundHeight(middle.x, middle.z);
-      if (floor > shallowest + 0.6 || floor < deepest - 1.5) continue;
-      squares.push({
-        x,
-        z,
-        isLagoon: zones.alongTheReef(middle.x, middle.z) < 0,
-        heads: heads.filter(
-          (head) =>
-            lengthOfSides(head.x - middle.x, head.z - middle.z) < head.radius * byAHead + square,
-        ),
-      });
-    }
-  }
-  return squares;
+  const floors: Range = [Math.min(...depths) - 1.5, Math.max(...depths) + 0.6];
+  return squaresOfFloor(groundHeight, reach, side, floors).map((square) => {
+    const { x, z } = square.middle;
+    return {
+      ...square,
+      isLagoon: zones.alongTheReef(x, z) < 0,
+      heads: heads.filter(
+        (head) => lengthOfSides(head.x - x, head.z - z) < head.radius * byAHead + side,
+      ),
+    };
+  });
 }
 
 type IsUnderCoral = (place: Point) => boolean;
 
-/** Whether a coral stands over a place, the corals sorted into squares of the map to be asked quickly. */
+/** Whether a coral stands over a place. */
 function createUnderCoral(corals: SeaPlantsDependencies['corals']): IsUnderCoral {
-  const SQUARE = 2;
   /** (to where a coral is widest, less a little: a plant may grow against one) */
   const REACHES = 0.45;
-  const over = new Map<string, (Point & { size: number })[]>();
-  const squareOf = (value: number) => Math.floor(value / SQUARE);
-  for (const coral of corals) {
-    const reach = coral.size * REACHES;
-    for (let column = squareOf(coral.x - reach); column <= squareOf(coral.x + reach); column++) {
-      for (let row = squareOf(coral.z - reach); row <= squareOf(coral.z + reach); row++) {
-        const key = `${column},${row}`;
-        const here = over.get(key);
-        if (here === undefined) over.set(key, [coral]);
-        else here.push(coral);
-      }
-    }
-  }
+  const WIDEST_REACH = 2;
+  const standing = createKeptBySquare<Point & { size: number }>(WIDEST_REACH);
+  for (const coral of corals) standing.add(coral.x, coral.z, coral);
   return ({ x, z }) =>
-    (over.get(`${squareOf(x)},${squareOf(z)}`) ?? []).some(
+    standing.someNear(
+      x,
+      z,
       (coral) => lengthOfSides(coral.x - x, coral.z - z) < coral.size * REACHES,
     );
 }
 
-/** How thickly a kind stands at a place, 0 to 1. Where it cannot be over `least` it is 0, and not worked out. */
-type Thickness<Square> = (place: Point, square: Square, least: number) => number;
+/** Where a kind grows: the squares of the map it is tried for in, so wide, and how thickly it stands in each. */
+interface GrowsIn<Square extends Point> {
+  squares: readonly Square[];
+  side: number;
+  /** How thickly it stands at a place, 0 to 1. Where it cannot be over `least` it is 0, and not worked out. */
+  thickness: (place: Point, square: Square, least: number) => number;
+}
+
+/** Turtle grass: in its beds, frayed at their edges by the kind's own chance. */
+function inTheBeds(beds: GrassBeds, random: Random): GrowsIn<Point> {
+  const { frayedBy } = seaPlantsConfig.beds;
+  return {
+    squares: beds.squares,
+    side: beds.side,
+    thickness({ x, z }, _, least) {
+      const [aside, along] = [random() + random() - 1, random() + random() - 1];
+      const leaves = beds.leaves(x + frayedBy * aside, z + frayedBy * along, least);
+      return leaves <= least || beds.roomFor(x, z) <= least ? 0 : leaves;
+    },
+  };
+}
 
 /** A kind that grows by the corals: in patches by a pattern of its own. */
-function byCorals(
+function byTheCorals(
   { groundHeight, zones, cover }: SeaPlantsDependencies,
+  squares: readonly SquareByCorals[],
   { depths, across, grows }: Patches,
   which: number,
-): Thickness<Square> {
+): GrowsIn<SquareByCorals> {
   const { clearOfHeads, byAHead } = seaPlantsConfig;
-  return (place, { isLagoon, heads }, least) => {
-    const { x, z } = place;
+  const thickness: GrowsIn<SquareByCorals>['thickness'] = ({ x, z }, square, least) => {
+    const { isLagoon, heads } = square;
     const pattern = smoothstep(
       grows[0],
       grows[1],
@@ -198,34 +190,30 @@ function byCorals(
     if (isLagoon) return pattern * between;
     return pattern * zones.reefHighGround(x, z) * Math.max(0.35, between);
   };
+  return { squares, side: seaPlantsConfig.square, thickness };
 }
 
 /** Spots for a kind, square by square: so many tried for in a square metre, and kept as thickly as it grows. */
 function scatter<Square extends Point>(
   { groundHeight, floorAsDrawn, isInRock, seaReach }: SeaPlantsDependencies,
-  squares: readonly Square[],
-  side: number,
+  { squares, side, thickness }: GrowsIn<Square>,
   tries: number,
   isUnderCoral: IsUnderCoral,
   random: Random,
-  thickness: Thickness<Square>,
 ): Spot[] {
   const spots: Spot[] = [];
-  for (const square of squares) {
-    const count = Math.floor(tries * side * side + random());
-    for (let tried = 0; tried < count; tried++) {
-      const place = { x: square.x + random() * side, z: square.z + random() * side };
-      const wanted = random();
-      const thick = thickness(place, square, wanted);
-      if (wanted >= thick) continue;
-      const drawn = floorAsDrawn(place.x, place.z);
-      const floor = Number.isFinite(drawn) ? drawn : groundHeight(place.x, place.z);
-      // (all of it always under water: what is not is drawn twice while the eye is above)
-      if (floor + TALLEST > -seaReach.alwaysUnder(place.x, place.z)) continue;
-      if (isInRock(place.x, place.z, seaPlantsConfig.clearOfRocks) || isUnderCoral(place)) continue;
-      spots.push({ ...place, floor, thick });
-    }
-  }
+  tryPlacesIn(squares, side, tries, random, (place, square) => {
+    const { x, z } = place;
+    const wanted = random();
+    const thick = thickness(place, square, wanted);
+    if (wanted >= thick) return;
+    const drawn = floorAsDrawn(x, z);
+    const floor = Number.isFinite(drawn) ? drawn : groundHeight(x, z);
+    // (all of it always under water: what is not is drawn twice while the eye is above)
+    if (floor + TALLEST > -seaReach.alwaysUnder(x, z)) return;
+    if (isInRock(x, z, seaPlantsConfig.clearOfRocks) || isUnderCoral(place)) return;
+    spots.push({ x, z, floor, thick });
+  });
   return spots;
 }
 
@@ -236,10 +224,8 @@ function turnAndTint(
   random: Random,
 ): void {
   const { sizes, tints } = seaPlantsConfig.kinds[kind];
-  const { outOfWater } = reefConfig;
   const matrix = new Matrix4();
   const turn = new Quaternion();
-  const colour = new Color();
   const smallest = kind === 'seagrass' ? seaPlantsConfig.beds.smallestAtEdge : 1;
   spots.forEach(({ x, z, floor, thick }, index) => {
     const size = within(random, sizes) * mix(smallest, 1, thick);
@@ -247,12 +233,6 @@ function turnAndTint(
     matrix.compose(new Vector3(x, floor, z), turn, new Vector3(size, size, size));
     mesh.setMatrixAt(index, matrix);
     const tint = tints[Math.floor(random() * tints.length)];
-    const brightness = 0.85 + random() * 0.3;
-    colour.setRGB(
-      tint[0] * brightness * outOfWater[0],
-      tint[1] * brightness * outOfWater[1],
-      tint[2] * brightness * outOfWater[2],
-    );
-    mesh.setColorAt(index, colour);
+    mesh.setColorAt(index, colourOutOfWater(tint, 0.85 + random() * 0.3));
   });
 }

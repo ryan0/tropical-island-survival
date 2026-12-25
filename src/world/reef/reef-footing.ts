@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { clamp, FULL_TURN, lengthOfSides } from '../../core/maths';
+import { clamp, FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import { reefConfig } from './reef-config';
 
 // What a coral stands on, and how it stands there. Its foot is open underneath, so wherever part
@@ -102,11 +102,65 @@ const SINKS_BY = [0, 0.07, 0.14, 0.22, 0.3, 0.4] as const;
 /** If it hangs still it stands further in, by this share of its foot's reach, and is so much smaller; so many times. */
 const MOVES_IN = { times: 7, by: 0.4, smaller: 0.94 };
 
+/** The slope of what lies round a place: how far it rises for each metre, and which way is uphill. */
+interface Slope {
+  steepness: number;
+  uphillX: number;
+  uphillZ: number;
+}
+
+/** The slope that a foot reaching so far feels round its edge. */
+function slopeUnder(top: StandingHeight, x: number, z: number, reach: number): Slope {
+  const under = top(x, z);
+  let risingX = 0;
+  let risingZ = 0;
+  for (const { across, along } of ROUND_THE_EDGE) {
+    const rise = top(x + across * reach, z + along * reach) - under;
+    const felt = clamp(rise, -STEEPEST_FELT * reach, STEEPEST_FELT * reach) / reach;
+    risingX += (felt * across * 2) / ROUND_THE_EDGE.length;
+    risingZ += (felt * along * 2) / ROUND_THE_EDGE.length;
+  }
+  const steepness = lengthOfSides(risingX, risingZ);
+  if (steepness === 0) return { steepness, uphillX: 0, uphillZ: 0 };
+  return { steepness, uphillX: risingX / steepness, uphillZ: risingZ / steepness };
+}
+
+/** Which way is up for a coral on a slope: away from the slope, and a little its own way. */
+function upOn({ steepness, uphillX, uphillZ }: Slope, { leansTo, bearing }: CoralToStand): Triple {
+  const lean = Math.min(leansTo, Math.atan(steepness));
+  const upX = Math.cos(bearing) * OWN_LEAN - uphillX * Math.sin(lean);
+  const upY = Math.cos(lean);
+  const upZ = Math.sin(bearing) * OWN_LEAN - uphillZ * Math.sin(lean);
+  const length = lengthOfSides(upX, upY, upZ);
+  return [upX / length, upY / length, upZ / length];
+}
+
+/** Whether what a coral stands on lies lower than its foot's edge somewhere: the edge is so high up it, and so far out. */
+function hangs(
+  top: StandingHeight,
+  [x, y, z]: Triple,
+  [upX, upY, upZ]: Triple,
+  edge: number,
+  reach: number,
+): boolean {
+  // Two ways across its foot, square to its way up and to each other.
+  const acrossLength = lengthOfSides(upX, upY);
+  const acrossX = upY / acrossLength;
+  const acrossY = -upX / acrossLength;
+  const alongX = -upZ * acrossY;
+  const alongY = upZ * acrossX;
+  const alongZ = upX * acrossY - upY * acrossX;
+  return ROUND_THE_EDGE.some(({ across, along }) => {
+    const edgeX = x + upX * edge + (acrossX * across + alongX * along) * reach;
+    const edgeY = y + upY * edge + (acrossY * across + alongY * along) * reach;
+    const edgeZ = z + upZ * edge + alongZ * along * reach;
+    return edgeY > top(edgeX, edgeZ);
+  });
+}
+
 /** Stands a coral on what is under it with no part of its foot hanging, or says that it cannot stand there. */
 export function standCoral(coral: CoralToStand, top: StandingHeight): Stance | null {
-  const { squash, raised, foot, tall, leansTo, highestTop } = coral;
-  const ownX = Math.cos(coral.bearing) * OWN_LEAN;
-  const ownZ = Math.sin(coral.bearing) * OWN_LEAN;
+  const { squash, raised, foot, tall, highestTop } = coral;
   let { x, z, size } = coral;
   for (let moves = 0; moves <= MOVES_IN.times; moves++) {
     const under = top(x, z);
@@ -114,62 +168,29 @@ export function standCoral(coral: CoralToStand, top: StandingHeight): Stance | n
     if (size < reefConfig.smallestSize) return null;
 
     const reach = foot.reach * size;
-    let risingX = 0;
-    let risingZ = 0;
-    for (const { across, along } of ROUND_THE_EDGE) {
-      const rise = top(x + across * reach, z + along * reach) - under;
-      const felt = clamp(rise, -STEEPEST_FELT * reach, STEEPEST_FELT * reach) / reach;
-      risingX += (felt * across * 2) / ROUND_THE_EDGE.length;
-      risingZ += (felt * along * 2) / ROUND_THE_EDGE.length;
-    }
-    const steepness = lengthOfSides(risingX, risingZ);
-    const uphillX = steepness > 0 ? risingX / steepness : 0;
-    const uphillZ = steepness > 0 ? risingZ / steepness : 0;
-
-    // Which way is up for it: away from the slope, and a little its own way.
-    const lean = Math.min(leansTo, Math.atan(steepness));
-    let upX = ownX - uphillX * Math.sin(lean);
-    let upY = Math.cos(lean);
-    let upZ = ownZ - uphillZ * Math.sin(lean);
-    const length = lengthOfSides(upX, upY, upZ);
-    upX /= length;
-    upY /= length;
-    upZ /= length;
-
-    // Two ways across its foot, square to that and to each other.
-    const acrossLength = lengthOfSides(upX, upY);
-    const acrossX = upY / acrossLength;
-    const acrossY = -upX / acrossLength;
-    const alongX = -upZ * acrossY;
-    const alongY = upZ * acrossX;
-    const alongZ = upX * acrossY - upY * acrossX;
-
+    const slope = slopeUnder(top, x, z, reach);
+    const up = upOn(slope, coral);
     for (const share of SINKS_BY) {
       const down = share * tall * size * squash;
-      const middleX = x - upX * down;
-      const middleY = under + raised - SET_IN - upY * down;
-      const middleZ = z - upZ * down;
-      const edge = foot.height * size * squash;
-      const hangs = ROUND_THE_EDGE.some(({ across, along }) => {
-        const edgeX = middleX + upX * edge + (acrossX * across + alongX * along) * reach;
-        const edgeY = middleY + upY * edge + (acrossY * across + alongY * along) * reach;
-        const edgeZ = middleZ + upZ * edge + alongZ * along * reach;
-        return edgeY > top(edgeX, edgeZ);
-      });
-      if (hangs) continue;
+      const middle: Triple = [
+        x - up[0] * down,
+        under + raised - SET_IN - up[1] * down,
+        z - up[2] * down,
+      ];
+      if (hangs(top, middle, up, foot.height * size * squash, reach)) continue;
 
       return {
-        x: middleX,
-        y: middleY,
-        z: middleZ,
+        x: middle[0],
+        y: middle[1],
+        z: middle[2],
         size,
-        tilt: Math.acos(upY),
-        bearing: Math.atan2(upZ, upX),
+        tilt: Math.acos(up[1]),
+        bearing: Math.atan2(up[2], up[0]),
       };
     }
 
-    x += uphillX * MOVES_IN.by * reach;
-    z += uphillZ * MOVES_IN.by * reach;
+    x += slope.uphillX * MOVES_IN.by * reach;
+    z += slope.uphillZ * MOVES_IN.by * reach;
     size *= MOVES_IN.smaller;
   }
   return null;

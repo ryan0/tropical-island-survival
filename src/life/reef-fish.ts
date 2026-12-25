@@ -2,7 +2,7 @@ import { Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Scene } from '
 import { FULL_TURN, lengthOfSides } from '../core/maths';
 import type { Random } from '../core/random';
 import type { Point } from '../world/landmarks';
-import type { CoralHead } from '../world/reef/reef-layout';
+import type { CoralHead } from '../world/reef/coral-heads';
 import { staysUnderTheSea } from '../sea/under-water-picture';
 import { fishKinds } from './fish-kinds';
 import { createFishModel } from './fish-model';

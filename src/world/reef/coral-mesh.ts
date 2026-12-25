@@ -1,6 +1,6 @@
 import { BufferAttribute, type BufferGeometry } from 'three';
 import type { Triple } from '../../core/maths';
-import { finishedMesh, type MouldedMesh } from '../moulded-mesh';
+import { cornersOf, finishedMesh, type MouldedMesh } from '../moulded-mesh';
 
 /**
  * What a coral's surface is like close to: shares of the three patterns in the corals' surface picture. Below
@@ -9,13 +9,33 @@ import { finishedMesh, type MouldedMesh } from '../moulded-mesh';
  */
 export type Surface = Triple;
 
+// The patterns are a brain coral's winding ridges, a boulder coral's fine skin, and the warts of the
+// branching, table and cauliflower corals (coral-surface-picture.ts).
+export const RIDGED: Surface = [1, 0, 0];
+export const FINE_SKINNED: Surface = [0, 1, 0];
+// (the same skin over knobs a hand's breadth across, which the shader stands on what its model leaves smooth)
+export const KNOBBED: Surface = [0, 2, 0];
+export const WARTY: Surface = [0, 0, 1];
+/** The plate between a table's branchlets, near the eye: in full its warts sparkled. (The branchlets have a surface of their own, table-coral-shape.ts.) */
+export const FAINTLY_WARTY: Surface = [0, 0, 0.5];
+/** A table's top is packed with branchlets, several times as far apart as warts (coral-colour.glsl). */
+export const BRANCHLETS: Surface = [0, 0, 2];
+/**
+ * Old dead coral rock: a little of the skin and of the warts and, said by a share below nothing, the
+ * pavement's own cover (coral-colour.glsl).
+ */
+export const WEATHERED: Surface = [-1, 0.35, 0.35];
+
+/** An Acropora grows at its tips, which have no colour of their own yet: near white, a little violet. */
+export const GROWING_TIP: Triple = [1.5, 1.42, 1.56];
+
 /** The finished coral, of one surface all over or of a surface for each place on it. */
 export function finishedCoral(
   mesh: MouldedMesh,
   surface: Surface | ((x: number, y: number, z: number, corner: number) => Surface),
 ): BufferGeometry {
   const model = finishedMesh(mesh);
-  const corners = mesh.places.length / 3;
+  const corners = cornersOf(mesh);
   const surfaces = new Float32Array(corners * 3);
   for (let corner = 0; corner < corners; corner++) {
     const at = corner * 3;

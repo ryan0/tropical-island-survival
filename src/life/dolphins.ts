@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { FULL_TURN } from '../core/maths';
 import type { IslandRadius } from '../world/landmarks';
-import { merged, placed, spindle, triangle } from '../world/simple-shapes';
+import { merged, placed, spindle, triangle } from './simple-shapes';
 import { lifeConfig } from './life-config';
 
 export interface DolphinsDependencies {

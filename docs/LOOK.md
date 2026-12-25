@@ -367,7 +367,7 @@ American Samoa, the Maldives, Réunion and the Torres Strait. What they show:
 
 - *Colour.* Corals in daylight are earth colours: mustard, khaki, olive, tan, brown, a dusty pink, a grey-blue
   staghorn. None is a pastel, and none is as light as sand (the table above). Tips of branches and rims of
-  tables are paler. The colours first given from these are in `world/reef/reef-config.ts`.
+  tables are paler. The colours first given from these are in `world/reef/coral-kinds.ts`.
 - *Surface.* A lobed coral (`porites-lobata-surface-close-hawaii`) is lumps a hand across under a fine even
   grain of polyps; a brain coral (`leptoria-brain-coral-grooves-reunion`) is close winding grooves, pale ridge
   and dark valley; a table (`table-acropora-hyacinthus-surface-maldives`) is a carpet of short upright twigs.

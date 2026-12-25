@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { mix, smoothstep, type Triple } from '../../core/maths';
-import { createMouldedMesh, times } from '../moulded-mesh';
+import { addCorner, addSquare, createMouldedMesh } from '../moulded-mesh';
+import { between, times } from '../triples';
 import { finishedCoral, type Surface } from './coral-mesh';
 
 // A giant clam as it is met on a reef: sunk in the rock to its lips, two shells folded into deep
@@ -110,10 +111,7 @@ function sectionOf({ ledges, mantleRows }: ClamDetail): SectionPlace[] {
       paint: (mantle) => {
         if (isEdge) return CLAM.edgeLine;
         const deep = smoothstep(0.55, 1, inwards);
-        const { slit } = CLAM;
-        return [0, 1, 2].map((part) =>
-          mix(mantle[part], 0.45 * slit[part], deep),
-        ) as unknown as Triple;
+        return between(mantle, times(CLAM.slit, 0.45), deep);
       },
       surface: isEdge ? CLEAN : SPOTTED,
     });
@@ -145,19 +143,19 @@ export function giantClam(mantle: Triple, detail: ClamDetail): BufferGeometry {
       // (the slit closes at its two ends)
       const up = part.gaps < 1 ? mix(RIM_UP, part.up, full ** 0.5) : part.up;
       const out = part.gaps * gap + (part.out + juts) * (0.08 + 0.92 * full);
-      mesh.places.push(
+      const place: Triple = [
         along * CLAM.half * (part.gaps === 1 ? 1 + 0.4 * part.out : 1),
         up > 0 ? up * stands : up,
         side * out + winding * part.winds,
-      );
-      mesh.paint.push(...part.paint(mantle));
+      ];
+      addCorner(mesh, place, part.paint(mantle));
     }
   }
   for (let piece = 0; piece < pieces; piece++) {
     for (let row = 0; row < across - 1; row++) {
       const here = piece * across + row;
       const next = here + across;
-      mesh.triangles.push(here, next, here + 1, here + 1, next, next + 1);
+      addSquare(mesh, here, next, here + 1, next + 1);
     }
   }
   return finishedCoral(mesh, (_x, _y, _z, corner) => {

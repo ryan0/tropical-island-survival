@@ -1,38 +1,18 @@
-import { seaConfig } from '../../sea/sea-config';
 import { DoubleSide, FrontSide, MeshLambertMaterial, type IUniform } from 'three';
-import { CAUSTICS_BRIGHTEST } from '../../shaders/caustics-texture';
 import { glslFloat, glslVec3 } from '../../shaders/defines';
+import { SEA_TINT_DEFINES, SEA_TINT_UNIFORMS } from '../../shaders/sea-tint';
 import { withColouring } from '../../shaders/sunlight-under-water';
-import colourShader from './coral-colour.glsl';
-import { coralSurfaceConfig } from './coral-surface-config';
 import type { ReefRockTile } from '../terrain';
-import type { CoralSurfacePicture } from './coral-surface-picture';
+import colourShader from './coral-colour.glsl';
 import declarations from './coral-declarations.glsl';
+import { coralSurfaceConfig } from './coral-surface-config';
+import type { CoralSurfacePicture } from './coral-surface-picture';
 
 /** The shared uniforms the coral colouring reads. */
-const SHARED_UNIFORMS = [
-  'uDetail',
-  'uCaustics',
-  'uTime',
-  'uDaylight',
-  'uSeaLevel',
-  'uUnderWater',
-  'uDebugMode',
-  'uCameraPosition',
-  'uWind',
-  'uLightNetShare',
-  'uWakeSteps',
-  'uWakeWays',
-  'uWader',
-  'uBodyFoot',
-  'uBodyHead',
-  'uWakeShare',
-  'uOwnShadowShare',
-  'uSunDirection',
-] as const;
+const SHARED_UNIFORMS = [...SEA_TINT_UNIFORMS, 'uCameraPosition'] as const;
 
 // Where the coral's surface is in the world, and which way it faces: the mottling, the surface's
-// own pattern and the sea's tint go by those. And what the surface is like (coral-shapes.ts).
+// own pattern and the sea's tint go by those. And what the surface is like (coral-mesh.ts).
 const WORLD_POSITION = [
   '#include <project_vertex>',
   ' vec4 rwp=vec4(transformed,1.);',
@@ -42,8 +22,8 @@ const WORLD_POSITION = [
   ' vSurfacePosition=(modelMatrix*rwp).xyz;',
   ' vSurfaceFacing=inverseTransformDirection(transformedNormal,viewMatrix);',
   ' vSurfaceKind=surface;',
-  // (what stands close on a plate is lit as the plate is: its model says how much by a share of the second pattern
-  // below nothing)
+  // (what stands close on a plate is lit as the plate is: its model says how much by a share of the
+  // second pattern below nothing)
   ' transformedNormal=mix(normalize(transformedNormal),viewMatrix[1].xyz,clamp(-surface.y,0.,1.));',
 ].join('\n');
 
@@ -77,8 +57,9 @@ const litOnBothSides = (fragmentShader: string) =>
 /**
  * One material for every coral: the models bring their colours painted on their corners, and
  * what their surface is like. `uniforms` are the ones every shader shares, read when the coral is
- * first drawn; `surface` is the picture of the corals' surfaces, and `reefRock` the reef's hard floor's, for what of them is dead. With `sway` it is the material of
- * what grows between them (world/sea-plants): thin leaves, which the swell pushes to and fro.
+ * first drawn; `surface` is the picture of the corals' surfaces, and `reefRock` the reef's hard
+ * floor's, for what of them is dead. With `sway` it is the material of what grows between them
+ * (world/sea-plants): thin leaves, which the swell pushes to and fro.
  */
 export function createCoralMaterial(
   uniforms: Record<string, IUniform>,
@@ -89,8 +70,7 @@ export function createCoralMaterial(
   const material = new MeshLambertMaterial({ vertexColors: true, side });
   const [ridges, skin, warts] = surface.averages;
   material.defines = {
-    CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
-    WAKE_STEPS: String(seaConfig.wake.steps),
+    ...SEA_TINT_DEFINES,
     CORAL_SURFACE_SPAN: glslFloat(surface.span),
     CORAL_SURFACE_DOTS: glslFloat(coralSurfaceConfig.size),
     CORAL_SURFACE_SPACINGS: glslVec3(

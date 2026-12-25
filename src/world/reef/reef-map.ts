@@ -1,15 +1,12 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
 import { clamp, lengthOfSides, smoothstep } from '../../core/maths';
-import type { CoverPattern } from './coral-cover';
 import type { GrassBeds } from '../sea-plants/grass-beds';
-import { CORAL_KINDS, reefConfig } from './reef-config';
-import {
-  bottomOfHead,
-  HEAD_ROCK_HEIGHT,
-  type CoralHead,
-  type PlacedCoral,
-  type ReefLayout,
-} from './reef-layout';
+import type { CoverPattern } from './coral-cover';
+import { bottomOfHead, HEAD_ROCK_HEIGHT, headProfile, type CoralHead } from './coral-heads';
+import { CORAL_KINDS, coralKinds, type CoralKind } from './coral-kinds';
+import type { PlacedCoral } from './coral-placer';
+import { reefConfig } from './reef-config';
+import type { ReefLayout } from './reef-layout';
 
 // A map of the reef, over a square about the atoll's centre, for the shaders. How high the coral heads stand: over
 // a head the water is shallow, so it must be drawn as clear as shallow water, not as the deep water round
@@ -18,6 +15,7 @@ import {
 // drawn, far off, as where they all are, and what lives between the corals is as thick as they are.
 
 const { mapSize, mapSpan } = reefConfig;
+const DOTS_A_METRE = mapSize / mapSpan;
 
 /**
  * The map is read with its edges clamped, so whatever is in its outermost dots would be repeated
@@ -36,8 +34,8 @@ const DRAWN_WITHIN = 3.4;
 /** Red: how high the top of the rock, and the corals on it, stand over the dot. */
 function topOverDot(head: CoralHead, radiiOut: number): number {
   if (radiiOut >= ROCK_REACH) return 0;
-  const profile = Math.pow(Math.max(0, 1 - Math.pow(radiiOut / ROCK_REACH, 3.5)), 0.5);
-  const top = bottomOfHead(head) + HEAD_ROCK_HEIGHT * head.height * profile + 0.15;
+  const rock = HEAD_ROCK_HEIGHT * head.height * headProfile(radiiOut / ROCK_REACH);
+  const top = bottomOfHead(head) + rock + 0.15;
   return Math.round(255 * clamp((top + RED_FROM_DEPTH) / RED_FROM_DEPTH, 0, 1));
 }
 
@@ -49,6 +47,11 @@ function nearness(radiiOut: number): number {
 /** Where a distance from the atoll's centre falls on the map, in dots from its edge. */
 function dotsAcross(fromCentre: number): number {
   return (fromCentre / mapSpan) * mapSize + mapSize / 2;
+}
+
+/** And back again: how far from the atoll's centre the middle of a column or a row of dots lies. */
+function metresAcross(dots: number): number {
+  return (dots + 0.5 - mapSize / 2) / DOTS_A_METRE;
 }
 
 /** Writes a head over what is there, keeping the higher top and the nearer head of the two. */
@@ -64,9 +67,9 @@ function drawHead(pixels: Uint8Array, head: CoralHead): void {
 
   for (let row = firstRow; row <= lastRow; row++) {
     for (let column = firstColumn; column <= lastColumn; column++) {
-      const metresAcross = ((column + 0.5 - middleColumn) / mapSize) * mapSpan;
-      const metresDown = ((row + 0.5 - middleRow) / mapSize) * mapSpan;
-      const radiiOut = lengthOfSides(metresAcross, metresDown) / head.radius;
+      const across = ((column + 0.5 - middleColumn) / mapSize) * mapSpan;
+      const down = ((row + 0.5 - middleRow) / mapSize) * mapSpan;
+      const radiiOut = lengthOfSides(across, down) / head.radius;
       const red = (row * mapSize + column) * 4;
       pixels[red] = Math.max(pixels[red], topOverDot(head, radiiOut));
       pixels[red + 1] = Math.max(pixels[red + 1], nearness(radiiOut));
@@ -74,7 +77,6 @@ function drawHead(pixels: Uint8Array, head: CoralHead): void {
   }
 }
 
-const DOTS_A_METRE = mapSize / mapSpan;
 /** As much of the living cover's paint as there is between corals, where they grow thickest. */
 const BETWEEN_CORALS = 0.62;
 /** A tint this light is the darkest cover there is, and this light the palest. */
@@ -106,8 +108,8 @@ function paintBetweenCorals(
     const lastRow = Math.round(dotsAcross(z + side));
     for (let row = firstRow; row < lastRow; row++) {
       for (let column = firstColumn; column < lastColumn; column++) {
-        const atX = (column + 0.5 - mapSize / 2) / DOTS_A_METRE;
-        const atZ = (row + 0.5 - mapSize / 2) / DOTS_A_METRE;
+        const atX = metresAcross(column);
+        const atZ = metresAcross(row);
         const thick = thickness(atX, atZ, isLagoon);
         if (thick > 0)
           addCover(covered, row * mapSize + column, thick * BETWEEN_CORALS, tone(atX, atZ));
@@ -126,8 +128,8 @@ function paintBeds(pixels: Uint8Array, { squares, side, thickness }: GrassBeds):
       for (let column = Math.round(dotsAcross(x)); column < dotsAcross(x + side); column++) {
         const blue = (row * mapSize + column) * 4 + 2;
         if (pixels[blue] > 0) continue;
-        const atX = (column + 0.5 - mapSize / 2) / DOTS_A_METRE;
-        const atZ = (row + 0.5 - mapSize / 2) / DOTS_A_METRE;
+        const atX = metresAcross(column);
+        const atZ = metresAcross(row);
         pixels[blue + 1] = Math.round(NEITHER * (1 - thickness(atX, atZ)));
       }
     }
@@ -150,8 +152,8 @@ function paintCoral(covered: Covered, { x, z, size }: PlacedCoral, tone: number)
 }
 
 /** How pale a coral is, from 0 to 1, by the tint it has. */
-function toneOf(kind: (typeof CORAL_KINDS)[number], coral: PlacedCoral): number {
-  const { tints } = reefConfig.kinds[kind];
+function toneOf(kind: CoralKind, coral: PlacedCoral): number {
+  const { tints } = coralKinds[kind];
   const [red, green, blue] = tints[(coral.tint ?? 0) % tints.length];
   return clamp(((red + green + blue) / 3 - TONES.darkest) / (TONES.palest - TONES.darkest), 0, 1);
 }

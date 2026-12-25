@@ -1070,7 +1070,7 @@ the git tag `build-78`.
     rim, and a dark mantle brightest at its edge. As many triangles as before.
 201. **The lagoon's floor has grain, and its algae grow in tufts** (24 December 2026; `SEA_SANDS_GRAIN`, `FILMS_TUFTS` in `terrain-colour.glsl`). A swimmer saw a soft blur with stains on it that had a coast like a map's. The rock's fine grain was read there already and used for the rock alone: it breaks the stains into
     tufts and gives the sand its grains. Without the rock's cracks, which are its darkest: with them, rippled sand was dried mud. From above the water nothing changes.
-202. **A cauliflower coral's branches are blades, and a bush coral's fingers stand up** (24 December 2026; `branching-coral-shapes.ts`). The first was a heap of round clubs, "potatoes"; the photograph
+202. **A cauliflower coral's branches are blades, and a bush coral's fingers stand up** (24 December 2026; `cauliflower-coral-shape.ts`, `bushy-coral-shape.ts`). The first was a heap of round clubs, "potatoes"; the photograph
     shows thick warty blades turned every way, each with a pale edge where it grows. A branch of the shared builder can be `flattened` now, for no more triangles. The second's fingers sprang from the
     middle of a dark ball, and it was a sea urchin: each springs from under its own tip.
 203. **A limb is what shows from where it begins** (24 December 2026; `THINS_INSIDE_ITS_LIMBS` in `tree-frames.ts`). The lower wood stayed whole up to its fork and closed bluntly after it: a shoulder
