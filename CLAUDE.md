@@ -14,7 +14,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   the aim is to simplify and improve on it.** A refactor leaves every picture as it was; an improvement changes
   pictures on purpose and is shown before and after. Take care not to lose what has been gained, and do not let
   that care hold back what comes next.
-- The waves are being rebuilt in passes (`docs/ROADMAP.md`). They read the sea floor from two pictures made at
+- The waves are being rebuilt in passes (`docs/ROADMAP_HISTORY.md`, "The breaking wave, rebuilt"). They read the sea floor from two pictures made at
   start-up (`src/sea/sea-floor-pictures.ts`), not from a formula of their own, and their sizes and timing are
   written once for shader and program (`src/sea/wave-timing/timing.glsl`). Two swells run: a groundswell that is
   no wind's and breaks on the reef, and a windswell that follows the wind (`src/sea/sea-state.ts`); on them the wind raises a chop, eight short trains that move the meshes, the lagoon's among them by its shortest trains (`src/sea/chop.ts`, `src/sea/lagoon-mesh.ts`; 255, 267); only the far sea is a flat sheet. Along a crest
@@ -23,7 +23,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   sea's mesh leaves that strip out; the ocean's beaches have a second such strip at the shore's size, by the same shader (`onShore`; 139 to 142); the ripples on its face go with the water, up and out with the lip
   (`src/sea/breaker-shapes.ts`; `docs/DECISIONS.md`, 73); a cloud of puffs that end in drops stands on the white
   water and hangs along the lip's edge (`src/sea/surf-cloud.vert.glsl`), and both are lit by one picture of billows
-  (`src/sea/billows.glsl`; 74 to 88, and `docs/ROADMAP.md` has what ties the wave to one swell); and the foam lying on the sea is a picture made each frame from the last one
+  (`src/sea/billows.glsl`; 74 to 88, and `docs/ROADMAP_HISTORY.md` has what ties the wave to one swell); and the foam lying on the sea is a picture made each frame from the last one
   (`src/sea/foam-picture.ts`; `docs/DECISIONS.md`, 69 to 72). On the ocean's beach the thin sheet each wave throws up the sand, its froth and
   the wet sand are the sand's to draw, not the sea's, from a picture of the shore made each frame (`src/sea/swash-picture.ts`,
   `src/world/swash-on-sand.glsl`; 111 to 113). All water is coloured by one rule, how much of it the eye looks through
@@ -70,7 +70,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   rule, and none is the bar: a crown's reach is measured from its model, so a change to a crown is counted
   after), and `docs/ISLET.md` has what grows where, what it gave the people who
   lived on it, and what to build next. Realism is where the plants start, and not a law. Each kind is being
-  brought to photographs of the real plant, the ones a player comes nearest first (`docs/ROADMAP.md`, "The
+  brought to photographs of the real plant, the ones a player comes nearest first (`docs/ROADMAP_HISTORY.md`, "The
   plants against photographs"): its leaves, flowers and bark are cut from photographs that may be shipped
   (`tools/plant-pictures/`; public domain or attribution only, named in `CREDITS.md`), which the page reads
   before it builds anything (`src/world/plants/photographs.ts`); what a rule builds badly may be a scan of
@@ -88,7 +88,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   judged at. "Better than it was" is not the bar: a kind is gone through by a fault list (repetition, seams,
   floating, clipping, popping, jagged edges, flat light, no thickness, straightness, scale), at a desktop's
   size as well as the phone's, and by a fresh helper shown only the photographs and our pictures
-  (`docs/ROADMAP.md`, "Ryan's notes on the first sitting"). What is drawn finer near the eye must be the
+  (`docs/ROADMAP_HISTORY.md`, "Ryan's notes on the first sitting"). What is drawn finer near the eye must be the
   same plant as what is drawn further off, and must come and go by degrees, never at once: a square
   of plants changes shape, and comes and goes, through a stipple over three metres
   (`src/world/dissolving.ts`), and a tree or a shrub by itself in half a second; what is drawn for the nearest of a kind grows by how far its pool
@@ -106,7 +106,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   builds are timed against each other on this machine's own card (`tools/look/card-time.ts`), and a saving is
   kept where a fresh helper, shown a build with it and one without from the same views (the build's stamp
   cut off, the sides shuffled), cannot pick the cheaper; where it can, the cheaper shape is mended first
-  (`docs/ROADMAP.md`, "The fourth sitting"). A finer shape added near the eye is put to the same helper the
+  (`docs/ROADMAP_HISTORY.md`, "The fourth sitting"). A finer shape added near the eye is put to the same helper the
   other way about, and kept only where it is picked over what it replaces: critics' words alone rebuilt a
   fallen frond three times before a blind choice of five pairs took it out (`docs/DECISIONS.md`, 43).
 - Every stone is carved ahead of time from a recipe (`tools/rocks/`; `src/world/rocks/shapes/`), near shape and far from one set of corners, with the sky
@@ -134,9 +134,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   (`seenFromUnderWater` in `src/sea/water.frag.glsl`); `src/sea/under-water.ts` owns what hangs in the water,
   but for the bubbles a breaking wave drives down, which are the spray's (`src/sea/bubble-plumes.ts`).
 - The refactor is finished (`docs/REFACTOR_PLAN.md` is its record). What comes next, in the order agreed, is in
-  `docs/ROADMAP.md`. Read it before starting work: its first section says where things stand and what to do
-  first. The work in hand is the look, against reference photos: the water and its floor, against matched
-  pairs of photograph and view.
+  `docs/ROADMAP.md`. Read all of it before starting work (it is short): where things stand, what to do first, what
+  is open. How each thing came about is in `docs/ROADMAP_HISTORY.md`, by section.
 - Build 78, the last build made before this repository existed, is at the git tag `build-78`, in the folder
   `legacy/` there. Nothing in the repository uses it.
 
@@ -156,7 +155,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   the test renderer's timings have misled every time they were trusted. What can be trusted here: counts of
   what each frame
   draws, frame by frame with the day running (they found the shadows' picture drawn afresh on every frame,
-  27 November 2026), and the browser's profiler for the program's own time (`docs/ROADMAP.md`, "The next
+  27 November 2026), and the browser's profiler for the program's own time (`docs/ROADMAP_HISTORY.md`, "The next
   performance pass").
 - **Review goes in three steps.** Claude compares every change with the last merged build (`npm run compare`),
   looks at the pictures itself, and says which views changed, wanted or not; for a small change, and between
@@ -175,7 +174,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   half changed, or coloured for a test, is on his screen at once. Say so before an experiment that will break
   the picture, and keep such states short.
 - **Find the cause before mending.** Draw the thing by itself and look, before naming a cause from the code:
-  on 20 November 2026 three causes named from reading were wrong, and each cost a round (`docs/ROADMAP.md`,
+  on 20 November 2026 three causes named from reading were wrong, and each cost a round (`docs/ROADMAP_HISTORY.md`,
   "Why the passes went round in circles"). What moves is measured with the eye moving as the player's does
   (`tools/look/wade.ts`, `wade-flow.ts`): measured with the eye still, on 26 November, the wrong thing was
   softened; and measured over level sand alone, the same day, a floor that moved against the coral standing
@@ -207,8 +206,8 @@ Ryan directs it and judges it on his phone; Claude writes it.
   has taken before, and never cut quality to meet a figure ("take as much time as you need to get a high
   quality").
 - **The docs are the memory.** He works from the desktop, a laptop and the phone, with whichever agent is to
-  hand: what a session learns that the next will need goes into `docs/ROADMAP.md` ("Next" says where things
-  stand and what to do first), `docs/LOOK.md`, `docs/DECISIONS.md` and here, before the session ends. The
+  hand: what a session learns that the next will need goes into `docs/ROADMAP.md` ("Where things stand",
+  "What to do first"; finished work moves to the end of the history), `docs/LOOK.md`, `docs/DECISIONS.md` and here, before the session ends. The
   reference photographs are on his desktop only (`docs/reference-photos/README.md`).
 - **Tests must earn their time.** The project is young and how fast we can iterate matters more than coverage.
   Add a test only where it catches what the existing ones cannot; do not add one for each piece of work.
@@ -216,7 +215,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   usage is appreciable and there is no concern that quality would suffer. Otherwise do it yourself. For work on
   the look (agreed 19 November 2026): agents gather references and build what stands by itself to a written
   brief; Claude does every pass at a look, every change to the water's and the ground's shaders, the merging,
-  and judges every picture Ryan is shown (`docs/ROADMAP.md`, "Who does what").
+  and judges every picture Ryan is shown (`docs/ROADMAP_HISTORY.md`, "Who does what").
 - **Reports are short and lead with the result.** One preview picture per visible change. He wants to understand
   what happened at a high level, not read a log.
 - **Every build shows its number on screen**, so a screenshot proves which build is on the phone.
@@ -234,8 +233,17 @@ These come from bugs that only appeared on Ryan's phone. Details: `docs/DEVICE_N
   fault other three.js pages have there). `src/core/shadow-reading.ts` has every lit shader read them so, and
   `tools/three-patches-plugin.ts` changes the one line of three.js that needs.
 - A fragment shader reads 13 pictures at most, the shadows' among them: Chrome holds the phone's driver to that,
-  and from version 159 will not build a shader that reads more. The ground's reads exactly 13; a test fails at
+  and from version 159 will not build a shader that reads more. The ground's comes nearest; a test fails at
   14 (`tests/shaders-compile.spec.ts`).
+- A shader hands on 15 lots of four numbers from corner to dot at most (60 in all): from version 160 (January 2027)
+  Chrome will not build one with more for the phone's card. The same test fails at 16.
+- Whatever draws onto the screen ends its shader in `onTheScreen`, `addedOnTheScreen` or `multipliedOnTheScreen`
+  (`src/shaders/shared/on-the-screen.glsl`): the whole picture's contrast and strength of colour are given there, and not by a
+  filter the browser lays over the page. A picture that another shader reads does not.
+- What corners read is drawn a frame ahead (`src/sea/crest-state-picture.ts`): a phone's card places a frame's corners while it
+  colours the last frame's dots, and corners that wait for a picture of their own frame stop both.
+- What stands whole has no `discard` in its shader, and a frame changes as seldom as it can what it draws into: each is dear on a
+  card that draws in tiles (`docs/research/rendering-on-phones.md`).
 - Ask "and" and "or" with `&&` and `||`, never by gathering comparisons into a vector (`bvec`) and asking `all`
   or `any` of it: on the phone `all` says no to every point. (three.js 0.128's shadows asked so, and none showed
   there.)
@@ -269,6 +277,7 @@ npm run check      # types, lint, build, tests: what GitHub runs on every branch
 npm run check:quick   # the same with a handful of the tests, for use while working (under a minute)
 npm run compare    # builds, draws every view and writes review/index.html; `-- -g lagoon` for the views so named
 npm run format     # let Prettier rewrite the files
+npm run unused     # what is exported and used nowhere (knip); npm run repeated: what is written twice (jscpd)
 npm run site       # the whole Pages site into site/, as GitHub publishes it
 ```
 
@@ -310,7 +319,10 @@ they catch only what is broken; a test that fails there is named on the run's ow
 | `docs/DECISIONS.md` | Why the project is built the way it is |
 | `docs/LOOK.md` | What it should look like, what was rejected and why; what the reference photos measure |
 | `tools/look/README.md` | How to measure our pictures against the reference photos |
-| `docs/ROADMAP.md` | What comes next, in order; the breaking wave's rebuild; known weak points |
+| `docs/ROADMAP.md` | Where things stand, what to do first, what is open, what waits for Ryan's word. Kept short |
+| `docs/ROADMAP_HISTORY.md` | How each thing came about, sitting by sitting: what was tried, what the judges said. A finished piece's account goes at its end |
+| `docs/research/` | Studies of 25 December 2026: how phones' graphics cards are best drawn to, whether another engine than three.js would serve us, how to test for phones we do not have |
+| `tools/phone/README.md` | Having the phone measured by one tap, or over a cable |
 | `docs/REEF.md` | What belongs in each region of the reef and lagoon, from research; the order of the reef's redesign; what a tide would take |
 | `docs/ISLET.md` | What grows in each belt of the land, from research; where each kind of plant stands and what it gave; what to build next |
 | `docs/study/` | The study of 7 December 2026: free models and textures for our kinds, each licence read at its source, and how each species grows and varies |
