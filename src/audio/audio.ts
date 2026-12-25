@@ -150,6 +150,13 @@ function createSound(): Sound {
   return { context, master, surf, crickets };
 }
 
+function fadeTo({ master: { gain }, context: { currentTime } }: Sound, loudness: number): void {
+  // (from where it is now: a ramp begins where the one before it ended, and that was as the button was last tapped)
+  gain.cancelScheduledValues(currentTime);
+  gain.setValueAtTime(gain.value, currentTime);
+  gain.linearRampToValueAtTime(loudness, currentTime + audioConfig.fadeSeconds);
+}
+
 export function createAudio(): Audio {
   let sound: Sound | null = null;
   let isOn = false;
@@ -160,10 +167,7 @@ export function createAudio(): Audio {
         sound ??= createSound();
         isOn = !isOn;
         void sound.context.resume();
-        sound.master.gain.linearRampToValueAtTime(
-          isOn ? audioConfig.loudness : 0,
-          sound.context.currentTime + audioConfig.fadeSeconds,
-        );
+        fadeTo(sound, isOn ? audioConfig.loudness : 0);
         return isOn ? 'on' : 'off';
       } catch {
         return 'unavailable';
