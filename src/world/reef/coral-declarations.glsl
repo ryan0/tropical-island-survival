@@ -44,7 +44,7 @@ uniform sampler2DArray uGroundTiles;
 // where the point is in the world, and which way the surface faces there
 varying vec3 vSurfacePosition;
 varying vec3 vSurfaceFacing;
-// what the surface is like: the shares of the picture's three patterns (coral-shapes.ts)
+// what the surface is like: the shares of the picture's three patterns (coral-mesh.ts)
 varying vec3 vSurfaceKind;
 
 #include "../../shaders/shared/wake-shape"

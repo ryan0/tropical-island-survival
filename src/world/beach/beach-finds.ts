@@ -48,6 +48,14 @@ interface Find {
   chooseColour(colour: Color, random: Random): void;
 }
 
+/** Colours a find by chance: its hue, how strong it is and how light. */
+const ofHues =
+  ({ hue, saturation, lightness }: Record<'hue' | 'saturation' | 'lightness', Range>) =>
+  (colour: Color, random: Random): void => {
+    const [h, s] = [within(random, hue), within(random, saturation)];
+    colour.setHSL(h, s, within(random, lightness));
+  };
+
 const TILT: Range = [-0.3, 0.3];
 const STRETCH: Range = [0.8, 1.2];
 /** The sand's slope under a find is taken between places this far to either side of it (m). */
@@ -165,10 +173,7 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): BeachFin
     size: starfish.size,
     lift: 0.002,
     liesFlat: true,
-    chooseColour(colour, random) {
-      const hue = within(random, starfish.hue);
-      colour.setHSL(hue, within(random, starfish.saturation), within(random, starfish.lightness));
-    },
+    chooseColour: ofHues(starfish),
   });
   // (each kind of shell from a stream of its own)
   for (const [name, shape, kind] of [
@@ -184,11 +189,7 @@ export function createBeachFinds(dependencies: BeachFindsDependencies): BeachFin
       size: kind.size,
       lift: kind.lift,
       liesFlat: false,
-      chooseColour(colour, random) {
-        const hue = within(random, kind.hue);
-        const saturation = within(random, kind.saturation);
-        colour.setHSL(hue, saturation, within(random, kind.lightness));
-      },
+      chooseColour: ofHues(kind),
     });
   }
   scatter({

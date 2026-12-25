@@ -32,7 +32,7 @@ const SHARED_UNIFORMS = [
 ] as const;
 
 // Where the coral's surface is in the world, and which way it faces: the mottling, the surface's
-// own pattern and the sea's tint go by those. And what the surface is like (coral-shapes.ts).
+// own pattern and the sea's tint go by those. And what the surface is like (coral-mesh.ts).
 const WORLD_POSITION = [
   '#include <project_vertex>',
   ' vec4 rwp=vec4(transformed,1.);',

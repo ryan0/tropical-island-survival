@@ -9,6 +9,8 @@ export interface KeptBySquare<Thing> {
    * stands within a square's side of the place is asked.
    */
   someNear(x: number, z: number, passes: (thing: Thing) => boolean): boolean;
+  /** Every one of the things that `someNear` would ask. */
+  forEachNear(x: number, z: number, visit: (thing: Thing) => void): void;
 }
 
 /** More squares than the atoll is across. */
@@ -19,7 +21,19 @@ export function createKeptBySquare<Thing>(side: number): KeptBySquare<Thing> {
   const squares = new Map<number, Thing[]>();
   const keyOf = (column: number, row: number) => row * SQUARES_IN_A_ROW + column;
 
+  function someNear(x: number, z: number, passes: (thing: Thing) => boolean): boolean {
+    const column = Math.floor(x / side);
+    const row = Math.floor(z / side);
+    for (let down = -1; down <= 1; down++) {
+      for (let across = -1; across <= 1; across++) {
+        if (squares.get(keyOf(column + across, row + down))?.some(passes) === true) return true;
+      }
+    }
+    return false;
+  }
+
   return {
+    someNear,
     add(x, z, thing) {
       const key = keyOf(Math.floor(x / side), Math.floor(z / side));
       const here = squares.get(key);
@@ -27,15 +41,11 @@ export function createKeptBySquare<Thing>(side: number): KeptBySquare<Thing> {
       else here.push(thing);
     },
 
-    someNear(x, z, passes) {
-      const column = Math.floor(x / side);
-      const row = Math.floor(z / side);
-      for (let down = -1; down <= 1; down++) {
-        for (let across = -1; across <= 1; across++) {
-          if (squares.get(keyOf(column + across, row + down))?.some(passes) === true) return true;
-        }
-      }
-      return false;
+    forEachNear(x, z, visit) {
+      someNear(x, z, (thing) => {
+        visit(thing);
+        return false;
+      });
     },
   };
 }

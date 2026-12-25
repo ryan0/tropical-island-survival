@@ -150,7 +150,7 @@ const THICKET = {
 };
 
 /**
- * Staghorn: the stems and side branches of the near model (branching-coral-shapes.ts), each one
+ * Staghorn: the stems and side branches of the near model (staghorn-coral-shape.ts), each one
  * pale-tipped spike of three sides. (As 26 fat spikes from one foot it was an agave, and turned
  * into a coral at ten paces.)
  */
