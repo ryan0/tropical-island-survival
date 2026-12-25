@@ -134,6 +134,9 @@ async function open(file: string): Promise<Opening> {
   return { moments, processor, profile };
 }
 
+/** What main.ts calls for all of the sea at once: its parts are told one by one, as main.ts's own are. */
+const PUTS_THE_SEA_TOGETHER = 'createSea';
+
 /** Milliseconds by function: its own, and those of the systems main.ts calls, with all they call. */
 function whereItWent(profile: Profile) {
   const samples = profile.samples ?? [];
@@ -160,12 +163,13 @@ function whereItWent(profile: Profile) {
       : `[the browser: ${functionName}]`;
     if (functionName === '(idle)') continue;
     byFunction.set(name, (byFunction.get(name) ?? 0) + time);
-    // Up to the function that the page's own top level called.
+    // Up to the function that the page's own top level called, or that put the sea together.
     let at: number | undefined = id;
     let system = name;
     while (at !== undefined) {
       const { functionName } = callFrameOf(at);
-      if (isThePages(at) && functionName !== '') system = functionName;
+      if (isThePages(at) && functionName !== '' && functionName !== PUTS_THE_SEA_TOGETHER)
+        system = functionName;
       at = parents.get(at);
     }
     bySystem.set(system, (bySystem.get(system) ?? 0) + time);
