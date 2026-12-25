@@ -23,7 +23,7 @@ export function randomAt(i: number, j: number, k: number, seed: number): number 
 }
 
 const eased = (t: number) => t * t * (3 - 2 * t);
-export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (value: number, least: number, most: number) =>
   Math.min(most, Math.max(least, value));
 export const smoothstep = (from: number, to: number, value: number) =>

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "tools/*/*.ts",
+    "!tools/look/{board,debug-panel,island-page,look-views,oklch,page-picture,picture-parts,plant-benches,read-picture}.ts",
+    "!tools/plant-pictures/{arrowroot-outlines,cut-recipes}.ts",
+    "!tools/rocks/{solid,stone-recipes}.ts",
+    "!tools/scans/scan-recipes.ts"
+  ],
+  "project": ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", "*.ts"],
+  "ignoreExportsUsedInFile": { "interface": true, "type": true },
+  "ignoreDependencies": ["@gltf-transform/cli"],
+  "ignoreBinaries": ["ffmpeg", "ffprobe", "nvidia-smi"]
+}
