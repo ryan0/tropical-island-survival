@@ -6,10 +6,12 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
-import { lengthOfSides, mix, smoothstep } from '../core/maths';
+import { clamp, smoothstep } from '../core/maths';
 import type { ShadowsBox } from '../world/gathered-instances';
 import { createCreepingShadows } from './creeping-shadows';
 import { lightsConfig } from './lights-config';
+import { halfWidthOfBox, placeBoxAhead } from './shadows-box-ahead';
+import { setBlendOfThree } from './sky-light';
 
 export interface LightsDependencies {
   scene: Scene;
@@ -56,13 +58,6 @@ export interface Lights {
 
 const { shadows, hemisphere, sun, moon: moonConfig } = lightsConfig;
 
-// Shadows are drawn into a picture (the shadow map) of a square box of the world. On foot the box is 96 m across
-// and sits ahead of the camera, where you are looking, so a dot of the map is under 5 cm and palm fronds throw
-// sharp dappled shade. The higher the camera, the bigger the box, up to the whole island seen from the air.
-// Nothing that casts a shadow moves, so the picture is only redrawn when it has to be: when the box must move
-// (in steps of whole dots, so shadows never shimmer) or change size, or when the sun has turned far enough; and
-// between two drawings the shadows go by degrees from the one to the other (creeping-shadows.ts).
-//
 // One lamp serves for the sun and the moon, so that the moon throws shadows too and no shader lights by two
 // lamps. The sun's light has gone before the night is a fifth come (it is under the horizon), and the moon's
 // comes in from `moon.shinesFromNight`: the lamp is dark when it changes sides. It is never switched off: three.js
@@ -81,7 +76,6 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
 
   const creeping = createCreepingShadows(skyLamp, renderer);
 
-  const cameraLook = new Vector3();
   const boxMiddle = new Vector3();
 
   function updateSkyLamp(frame: LightsFrame, isMoons: boolean): void {
@@ -100,7 +94,7 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
         1 +
         sun.lowSunBoost *
           (1 - smoothstep(sun.boostFullElevation, sun.boostGoneElevation, sunElevation));
-      const fadeIn = Math.max(0, Math.min(1, sunElevation * sun.fadeInSlope + sun.fadeInOffset));
+      const fadeIn = clamp(sunElevation * sun.fadeInSlope + sun.fadeInOffset, 0, 1);
       skyLamp.color.setRGB(frame.sunColour[0], frame.sunColour[1], frame.sunColour[2]);
       // The sun is warm and strong and the sky fills the shade with blue, so shade is clearly cooler than
       // sunlit ground.
@@ -109,77 +103,35 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
     }
   }
 
-  function halfWidthWanted(): number {
-    return shadows.halfWidthAtGround + camera.position.y * shadows.halfWidthPerMetreOfHeight;
-  }
-
-  function boxHalfWidth(): number {
-    const wanted = halfWidthWanted();
-    const sizes = shadows.boxHalfWidths;
-    let size = 0;
-    while (size < sizes.length - 1 && sizes[size] < wanted) size++;
-    const half = sizes[size];
-    const drawnHalfWidth = creeping.halfWidth;
-    if (drawnHalfWidth === 0 || half === drawnHalfWidth) return half;
-    const sizeDrawn = (sizes as readonly number[]).indexOf(drawnHalfWidth);
-    const nearer = sizes[Math.min(size, sizeDrawn)];
-    return Math.abs(wanted - nearer) < shadows.sizeSlack ? drawnHalfWidth : half;
-  }
-
-  // On the ground ahead of the camera: where the view meets the ground, but no further than a share of the
-  // half-width.
-  function placeBoxAhead(half: number): void {
-    const position = camera.position;
-    camera.getWorldDirection(cameraLook);
-    const alongGround = lengthOfSides(cameraLook.x, cameraLook.z);
-    const ahead = Math.min(
-      half * shadows.furthestAheadShare,
-      cameraLook.y < shadows.lookDownLimit
-        ? (position.y * alongGround) / -cameraLook.y
-        : shadows.skyReach,
-    );
-    const hasDirection = alongGround > shadows.flatLookLimit;
-    boxMiddle.set(
-      position.x + (hasDirection ? (cameraLook.x / alongGround) * ahead : 0),
-      0,
-      position.z + (hasDirection ? (cameraLook.z / alongGround) * ahead : 0),
-    );
-  }
-
   function updateShadows(lampDirection: Vector3): void {
     const isLive = skyLamp.castShadow && skyLamp.intensity > sun.shadowsAbove;
-    const half = boxHalfWidth();
-    placeBoxAhead(half);
+    const half = halfWidthOfBox(camera.position.y, creeping.halfWidth);
+    placeBoxAhead(camera, half, boxMiddle);
     creeping.follow(lampDirection, isLive, half, boxMiddle);
     skyLamp.target.position.copy(boxMiddle);
     skyLamp.position.copy(lampDirection).multiplyScalar(shadows.reachExtra).add(boxMiddle);
   }
 
   function updateAmbientLight(frame: LightsFrame): void {
-    const { daylight: d, night, sunThrough } = frame;
+    const { daylight, night, sunThrough } = frame;
     const sunShows = 1 - night;
-    const sky = hemisphere.skyInLowSun;
-    const skyDay = hemisphere.skyByDay;
-    const ground = hemisphere.groundInLowSun;
-    const groundDay = hemisphere.groundByDay;
-    const skyNight = hemisphere.skyAtNight;
-    const groundNight = hemisphere.groundAtNight;
-    hemisphereLight.color.setRGB(
-      mix(mix(sky[0], skyDay[0], d), skyNight[0], night),
-      mix(mix(sky[1], skyDay[1], d), skyNight[1], night),
-      mix(mix(sky[2], skyDay[2], d), skyNight[2], night),
-    );
-    hemisphereLight.groundColor.setRGB(
-      mix(mix(ground[0], groundDay[0], d), groundNight[0], night),
-      mix(mix(ground[1], groundDay[1], d), groundNight[1], night),
-      mix(mix(ground[2], groundDay[2], d), groundNight[2], night),
+    const { skyInLowSun, skyByDay, skyAtNight } = hemisphere;
+    const { groundInLowSun, groundByDay, groundAtNight } = hemisphere;
+    setBlendOfThree(hemisphereLight.color, skyInLowSun, skyByDay, daylight, skyAtNight, night);
+    setBlendOfThree(
+      hemisphereLight.groundColor,
+      groundInLowSun,
+      groundByDay,
+      daylight,
+      groundAtNight,
+      night,
     );
     hemisphereLight.intensity =
       (hemisphere.base +
         hemisphere.dayShare *
           (1 - hemisphere.nightDimming * night) *
-          (hemisphere.dayFloor + hemisphere.dayRange * d) +
-        hemisphere.eveningGlow * (1 - d) * sunShows) *
+          (hemisphere.dayFloor + hemisphere.dayRange * daylight) +
+        hemisphere.eveningGlow * (1 - daylight) * sunShows) *
       (hemisphere.cloudFloor + hemisphere.cloudRange * sunThrough);
   }
 

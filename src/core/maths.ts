@@ -6,6 +6,7 @@ export type Rgb = readonly [red: number, green: number, blue: number];
 /** A full turn, in radians. */
 export const FULL_TURN = Math.PI * 2;
 export const HALF_TURN = Math.PI;
+export const RADIANS_IN_A_DEGREE = Math.PI / 180;
 
 /** The golden angle (radians): each of many turned by it from the last, no two line up. */
 export const GOLDEN_ANGLE = 2.39996;

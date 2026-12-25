@@ -8,16 +8,17 @@ import type { StandingRoom } from '../world/standing-room';
 import type { DrawnGround } from '../world/touch-shades/cut-from-ground';
 import { seaConfig } from '../sea/sea-config';
 import type { WaveModel } from '../sea/wave-model';
-import { createButterflies } from './butterflies';
-import { createChromisClouds } from './chromis-clouds';
-import { createCrabs } from './crabs';
+import { createButterflies } from './butterflies/butterflies';
+import { createCrabs } from './crabs/crabs';
 import { createDolphins } from './dolphins';
 import { createFireflies } from './fireflies';
-import { createFish } from './fish';
+import { createButterflyfish } from './fish/butterflyfish-round-corals';
+import { createSwimmingChromis } from './fish/chromis-swimming';
+import { fishConfig } from './fish/fish-config';
+import { createSwimmingGoatfish } from './fish/goatfish-swimming';
 import { lifeConfig } from './life-config';
-import { createReefFish } from './reef-fish';
-import { createSeaBirds } from './sea-birds';
-import { createTurtle } from './turtle';
+import { createSeaBirds } from './sea-birds/sea-birds';
+import { createTurtle } from './turtle/turtle';
 
 export interface LifeDependencies {
   scene: Scene;
@@ -67,9 +68,19 @@ export function createLife(dependencies: LifeDependencies): Life {
     palmHearts: dependencies.palmHearts,
     uniforms,
   });
-  const fish = createFish({ scene, random: randomStream('fish'), groundHeight, home, pier });
-  const reefFish = createReefFish({ scene, random: randomStream('reef fish'), heads: coralHeads });
-  const chromis = createChromisClouds({
+  const goatfish = createSwimmingGoatfish({
+    scene,
+    random: randomStream('fish'),
+    groundHeight,
+    home,
+    pier,
+  });
+  const butterflyfish = createButterflyfish({
+    scene,
+    random: randomStream('reef fish'),
+    heads: coralHeads,
+  });
+  const chromis = createSwimmingChromis({
     scene,
     random: randomStream('chromis'),
     groundHeight,
@@ -114,13 +125,13 @@ export function createLife(dependencies: LifeDependencies): Life {
     update({ sinceStart, time, dt, daylight, night, cameraPosition }) {
       const waterLevel = waves.heightAt(waterLevelX, waterLevelZ, time);
       seaBirds.update(sinceStart, daylight);
-      const { within, furtherForEachMetreUp } = lifeConfig.fishSeenFromAbove;
+      const { within, furtherForEachMetreUp } = fishConfig.seenFromAbove;
       const eyeOverSea = cameraPosition.y - seaConfig.level;
       const isAboveSea = eyeOverSea > 0;
       const fishSeenWithin = isAboveSea ? within + furtherForEachMetreUp * eyeOverSea : Infinity;
-      fish.update(sinceStart, cameraPosition, fishSeenWithin, isAboveSea);
+      goatfish.update(sinceStart, cameraPosition, fishSeenWithin, isAboveSea);
       // By the waves' clock, so that they hold still with the waves while a picture is taken.
-      reefFish.update(time, cameraPosition, fishSeenWithin, isAboveSea);
+      butterflyfish.update(time, cameraPosition, fishSeenWithin, isAboveSea);
       chromis.update(time, cameraPosition, isAboveSea);
       crabs.update(dt, cameraPosition);
       turtle.update(sinceStart, waterLevel, cameraPosition);

@@ -119,6 +119,9 @@ export const skyConfig = {
     leftByCloud: 0.15,
     /** How tightly it keeps to looking straight at the sun: more is tighter. */
     tightness: 8,
+    /** By the height the sun is drawn at: it is gone with the sun just under the horizon, and whole just above. */
+    fadeInSlope: 8,
+    fadeInOffset: 0.6,
   },
 
   /**

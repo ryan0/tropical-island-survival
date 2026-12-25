@@ -1,4 +1,4 @@
-// A footprint in the sand (footprints.ts): how much more or less light the sand in it takes than the level sand it was
+// A footprint in the sand (prints-in-sand.ts): how much more or less light the sand in it takes than the level sand it was
 // pressed into (world/ground-light-material.ts). In a palm's shadow it has no light side and no dark one. (A print painted
 // over the sand in a colour of its own was a pale disc by night.)
 

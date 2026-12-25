@@ -1,15 +1,15 @@
-import { ClampToEdgeWrapping, DataTexture, LinearFilter, RGBAFormat, RepeatWrapping } from 'three';
-import { mix, smoothstep } from '../core/maths';
+import { RepeatWrapping, type DataTexture } from 'three';
+import { mix, RADIANS_IN_A_DEGREE, smoothstep, wrap } from '../core/maths';
 import type { Random } from '../core/random';
-import { createLumps } from './lumps';
+import { createGreyPicture } from './grey-picture';
+import { createLumps, type Lumps } from './lumps';
 import { skyConfig } from './sky-config';
 
 // The Milky Way as a picture made once at start-up, which the dome reads at night (sky.frag.glsl)
 // in place of working out a band of noise for every dot of sky. It is laid out in the galaxy's own
 // frame (sky-turn.ts): across, the galactic longitude, from half a turn west of the centre round
 // to half a turn east, wrapping; up, the sine of the galactic latitude, to `reaches` each side.
-// In it, the glow, from nothing to 1 at its brightest. It has no mipmaps, so that it may be read
-// inside the dome's branch for the night.
+// In it, the glow, from nothing to 1 at its brightest.
 //
 // It shows the real one as the eye sees it on a dark night: a broad soft band, far brighter and
 // wider towards the galaxy's centre in Sagittarius, split there and along Aquila by the Great
@@ -17,7 +17,6 @@ import { skyConfig } from './sky-config';
 // Auriga and Monoceros, almost nothing.
 
 const config = skyConfig.milkyWay;
-const RADIANS_IN_A_DEGREE = Math.PI / 180;
 
 /** A row of a table along the band: a galactic longitude (degrees), and three values there. */
 type TableRow = readonly [number, number, number, number];
@@ -123,8 +122,6 @@ interface Across {
   withinPicture: number;
 }
 
-type Lumps = ReturnType<typeof createLumps>;
-
 /** A table's three values at a longitude, blended smoothly between its rows; `outside` beyond its ends. */
 function lookUp(table: readonly TableRow[], longitude: number, outside: Values): Values {
   for (let i = 0; i + 1 < table.length; i++) {
@@ -140,7 +137,7 @@ function lookUp(table: readonly TableRow[], longitude: number, outside: Values):
 
 /** Galactic longitude in degrees brought into -180 up to 180. */
 function wrapLongitude(degrees: number): number {
-  return ((((degrees + 180) % 360) + 360) % 360) - 180;
+  return wrap(degrees + 180, 360) - 180;
 }
 
 /** How much of a patch covers a place: a bell, 1 at its middle, a third at its radius. */
@@ -228,19 +225,11 @@ export function createMilkyWayPicture(random: Random): DataTexture {
   }
 
   const brightest = glows.reduce((most, glow) => Math.max(most, glow), 0);
-  const dots = new Uint8Array(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    // (eased, as the eye takes a glow: the fainter parts are still made out)
-    const value = Math.round(255 * Math.pow(glows[i] / brightest, config.easing));
-    dots[i * 4] = value;
-    dots[i * 4 + 1] = value;
-    dots[i * 4 + 2] = value;
-    dots[i * 4 + 3] = 255;
-  }
-  const picture = new DataTexture(dots, width, height, RGBAFormat);
-  picture.wrapS = RepeatWrapping;
-  picture.wrapT = ClampToEdgeWrapping;
-  picture.minFilter = picture.magFilter = LinearFilter;
-  picture.needsUpdate = true;
-  return picture;
+  // (eased, as the eye takes a glow: the fainter parts are still made out)
+  return createGreyPicture(
+    width,
+    height,
+    (column, row) => Math.pow(glows[row * width + column] / brightest, config.easing),
+    RepeatWrapping,
+  );
 }

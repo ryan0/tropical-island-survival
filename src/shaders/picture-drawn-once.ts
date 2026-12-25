@@ -9,7 +9,7 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
-import wholePictureShader from '../sky/whole-picture.vert.glsl';
+import wholePictureShader from './whole-picture.vert.glsl';
 
 export interface PicturePainter {
   /**
@@ -27,6 +27,8 @@ export function createPicturePainter(
     fragmentShader: string;
     defines: Record<string, string>;
     uniforms: Record<string, IUniform>;
+    /** Whether it is laid over what is in the picture, by its alpha. */
+    transparent?: boolean;
   },
 ): PicturePainter {
   const material = new ShaderMaterial({

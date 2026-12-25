@@ -1,5 +1,4 @@
 import type { PerspectiveCamera } from 'three';
-import { lengthOfSides, mix } from '../core/maths';
 import type { WaveModel } from '../sea/wave-model';
 import { createCaptions } from '../ui/captions';
 import { createFlyButtons } from '../ui/fly-buttons';
@@ -8,8 +7,10 @@ import type { IslandShape } from '../world/island-shape';
 import type { Landmarks, Point } from '../world/landmarks';
 import { createIntro } from './intro';
 import { createLookAndKeys } from './look-and-keys';
+import { moveLevel, type Eye } from './move-level';
 import { createPlaceNames } from './place-names';
 import { playerConfig } from './player-config';
+import { createWalker } from './walking-and-swimming';
 
 export interface PlayerDependencies {
   /** The scene's camera, turned in the order yaw, pitch, roll ('YXZ'). */
@@ -45,7 +46,7 @@ export interface PlayerFrame {
 
 export interface Player {
   /** Where the eye is. The same object throughout: others keep hold of it. */
-  readonly position: { x: number; y: number; z: number };
+  readonly position: Eye;
   /** The height of the ground under the player, as of the last update. */
   readonly groundHeight: number;
   /**
@@ -81,44 +82,11 @@ export interface Player {
   endIntro(): void;
 }
 
-const { start, walking, wading, liftedByWaves, swimming, flying } = playerConfig;
-
-const SWIMMING_DEPTH = -swimming.below;
-
-/**
- * The pace the player settles to over ground so high (under nought is a depth of water), with a
- * swimmer's eye so high over the still sea.
- */
-function paceOver(ground: number, swimmersEye: number): number {
-  const depth = -ground;
-  if (depth <= 0) return walking.speed;
-  if (depth < wading.kneeDeep) {
-    return mix(walking.speed, wading.kneeDeepSpeed, depth / wading.kneeDeep);
-  }
-  if (depth < SWIMMING_DEPTH) {
-    const howDeep = (depth - wading.kneeDeep) / (SWIMMING_DEPTH - wading.kneeDeep);
-    return mix(wading.kneeDeepSpeed, swimming.speed, howDeep);
-  }
-  const dived = Math.max(0, Math.min(1, -swimmersEye / swimming.divedBy));
-  return mix(swimming.speed, swimming.divedSpeed, dived);
-}
-
-/** The lowest a swimmer's eye comes in a dive over ground so high. */
-function lowestDiveOver(ground: number): number {
-  const { none, whole } = swimming.divesOverGround;
-  const howFar = Math.max(0, Math.min(1, (ground - none) / (whole - none)));
-  return mix(swimming.surfaceEyeHeight, ground + swimming.aboveSeaFloor, howFar);
-}
-
-/** The share of a walker's bob that a wader's step has, over ground so high. */
-function bobOver(ground: number): number {
-  const howDeep = Math.max(0, Math.min(1, -ground / SWIMMING_DEPTH));
-  return mix(1, wading.bobChestDeep, howDeep);
-}
+const { start, swimming, flying } = playerConfig;
 
 export function createPlayer(dependencies: PlayerDependencies): Player {
   const { camera, canvas, elements, island, sandbank, landmarks, hasCamp, waves } = dependencies;
-  const position: Player['position'] = {
+  const position: Eye = {
     x: start.x,
     y: start.eyeHeight,
     z: landmarks.shoreZ(start.x, start.beachHeight) - start.inlandOfBeach,
@@ -143,35 +111,15 @@ export function createPlayer(dependencies: PlayerDependencies): Player {
 
   let groundHeight = 0;
   let isFlying = false;
-  let isEyeSteady = false;
-  let pace: number = walking.speed;
-  // The height of the water under a swimmer, as his eye rides it.
-  let ridden = 0;
-  let stepPhase = 0;
-  let swimmingEyeHeight: number = swimming.surfaceEyeHeight;
   let isSwimmingHintShown = false;
 
-  function move(
-    forward: number,
-    sideways: number,
-    speed: number,
-    dt: number,
-    farthest: number,
-  ): void {
-    const { yaw } = controls;
-    const forwardX = -Math.sin(yaw);
-    const forwardZ = -Math.cos(yaw);
-    const rightX = Math.cos(yaw);
-    const rightZ = -Math.sin(yaw);
-    position.x += (forwardX * forward + rightX * sideways) * speed * dt;
-    position.z += (forwardZ * forward + rightZ * sideways) * speed * dt;
-
-    const fromCentre = lengthOfSides(position.x, position.z);
-    if (fromCentre > farthest) {
-      position.x *= farthest / fromCentre;
-      position.z *= farthest / fromCentre;
-    }
-  }
+  const walker = createWalker({
+    position,
+    controls,
+    groundHeight: island.groundHeight,
+    waves,
+    onSwimming: showSwimmingHintOnce,
+  });
 
   /** The stick moves the eye the way it looks, faster the higher it is; `climb` moves it straight up or down. */
   function fly(forward: number, sideways: number, climb: number, dt: number): void {
@@ -181,9 +129,11 @@ export function createPlayer(dependencies: PlayerDependencies): Player {
       (flying.speed + flying.speedPerMetreOfHeight * aboveSurface) *
       controls.flyingPace *
       (isHurrying ? flying.hurry : 1);
-    move(forward * Math.cos(controls.pitch), sideways, speed, dt, flying.farthestFromCentre);
+    const { yaw, pitch } = controls;
+    const forwardLevel = forward * Math.cos(pitch);
+    moveLevel(position, yaw, forwardLevel, sideways, speed, dt, flying.farthestFromCentre);
     groundHeight = island.groundHeight(position.x, position.z);
-    const climbed = position.y + (Math.sin(controls.pitch) * forward + climb) * speed * dt;
+    const climbed = position.y + (Math.sin(pitch) * forward + climb) * speed * dt;
     position.y = Math.max(
       groundHeight + flying.lowestAboveGround,
       Math.min(flying.highest, climbed),
@@ -194,61 +144,6 @@ export function createPlayer(dependencies: PlayerDependencies): Player {
     isFlying = shouldFly;
     flyButtons.show(shouldFly);
     if (shouldFly) intro.end();
-  }
-
-  /** Pushing forward while looking down dives; looking up comes back up. */
-  function swimmingEye(time: number, dt: number, forward: number, speed: number): number {
-    const dived = swimmingEyeHeight + Math.sin(controls.pitch) * forward * speed * dt;
-    swimmingEyeHeight = Math.max(
-      lowestDiveOver(groundHeight),
-      Math.min(swimming.surfaceEyeHeight, dived),
-    );
-    const isRiding = swimmingEyeHeight > swimming.ridesWavesAbove && !isEyeSteady;
-    const surface = isRiding ? waves.heightAt(position.x, position.z, time) : 0;
-    ridden += (surface - ridden) * Math.min(1, dt * swimming.rideFollows);
-    const float = swimmingEyeHeight > swimming.floatsAbove ? swimming.float : swimming.floatDived;
-    const floated = isEyeSteady ? 0 : Math.sin(time * swimming.floatRate) * float;
-    const eye = swimmingEyeHeight + ridden + floated;
-    return isRiding ? Math.max(eye, overWavesComing(time)) : eye;
-  }
-
-  /** Where the eye makes for so that no wave goes over it. */
-  function overWavesComing(time: number): number {
-    const now = waves.heightAt(position.x, position.z, time);
-    const soon = waves.heightAt(position.x, position.z, time + liftedByWaves.seenComing);
-    return Math.max(now, soon) + liftedByWaves.over;
-  }
-
-  function walkOrSwim(time: number, dt: number, forward: number, sideways: number): void {
-    const groundBefore = island.groundHeight(position.x, position.z);
-    const isSwimming = groundBefore < swimming.below;
-    pace +=
-      (paceOver(groundBefore, swimmingEyeHeight) - pace) *
-      Math.min(1, dt * playerConfig.paceFollows);
-    move(forward, sideways, pace, dt, playerConfig.farthestFromCentre);
-    const effort = Math.min(1, lengthOfSides(forward, sideways));
-    const stepRate = isSwimming ? swimming.strokeRate : (walking.stepRate * pace) / walking.speed;
-    stepPhase += dt * effort * stepRate;
-
-    groundHeight = island.groundHeight(position.x, position.z);
-    const isInWater = groundHeight < 0;
-    let eyeHeight: number;
-    if (groundHeight > swimming.below) {
-      // The next swim starts at the surface.
-      swimmingEyeHeight = swimming.surfaceEyeHeight;
-      ridden -= ridden * Math.min(1, dt * swimming.rideFollows);
-      const bob = isEyeSteady ? 0 : walking.bob * bobOver(groundHeight) * effort;
-      eyeHeight = groundHeight + walking.eyeHeight + Math.sin(stepPhase) * bob;
-      if (isInWater && !isEyeSteady) eyeHeight = Math.max(eyeHeight, overWavesComing(time));
-    } else {
-      eyeHeight = swimmingEye(time, dt, forward, pace);
-      showSwimmingHintOnce();
-    }
-    position.y += (eyeHeight - position.y) * Math.min(1, dt * playerConfig.eyeFollowRate);
-    if (isInWater && !isEyeSteady && swimmingEyeHeight > swimming.ridesWavesAbove) {
-      const surface = waves.heightAt(position.x, position.z, time);
-      position.y = Math.max(position.y, surface + liftedByWaves.nearest);
-    }
   }
 
   function showSwimmingHintOnce(): void {
@@ -264,7 +159,7 @@ export function createPlayer(dependencies: PlayerDependencies): Player {
       return groundHeight;
     },
     get liftedByWaves() {
-      return isFlying ? 0 : ridden;
+      return isFlying ? 0 : walker.ridden;
     },
     get isIntroRunning() {
       return intro.isRunning;
@@ -276,10 +171,10 @@ export function createPlayer(dependencies: PlayerDependencies): Player {
     setFlying,
 
     get isEyeSteady() {
-      return isEyeSteady;
+      return walker.isEyeSteady;
     },
     setEyeSteady(isSteady) {
-      isEyeSteady = isSteady;
+      walker.isEyeSteady = isSteady;
     },
     flyTo(x, y, z, yaw, pitch) {
       setFlying(true);
@@ -299,7 +194,7 @@ export function createPlayer(dependencies: PlayerDependencies): Player {
       }
 
       if (isFlying) fly(forward, sideways, controls.climb(flyButtons.climb), dt);
-      else walkOrSwim(time, dt, forward, sideways);
+      else groundHeight = walker.goOn(time, dt, forward, sideways);
 
       camera.position.set(position.x, position.y, position.z);
       camera.rotation.set(controls.pitch, controls.yaw, 0);

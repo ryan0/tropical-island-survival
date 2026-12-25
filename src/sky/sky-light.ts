@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three';
 import { mix, smoothstep, type Rgb } from '../core/maths';
 import { skyConfig } from './sky-config';
 
-export type TimeOfDay = 'night' | 'dawn' | 'sunset' | 'morning' | 'golden' | 'day';
+type TimeOfDay = 'night' | 'dawn' | 'sunset' | 'morning' | 'golden' | 'day';
 
 /** What the rest of the scene is told about the light, renewed by each `update`. */
 export interface LightOfDay {
@@ -47,7 +47,7 @@ export interface SkyLight {
 const { day, light: lightConfig, colours } = skyConfig;
 
 /** `from` blended towards `to`, and the result towards `last`, written into `colour`. */
-function setBlendOfThree(
+export function setBlendOfThree(
   colour: Color,
   from: Rgb,
   to: Rgb,

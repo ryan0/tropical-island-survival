@@ -1,3 +1,4 @@
+import { FULL_TURN } from '../core/maths';
 import type { SurfHeard } from '../sea/surf-heard';
 import { audioConfig } from './audio-config';
 
@@ -79,6 +80,17 @@ function createGain(context: AudioContext, loudness: number): GainNode {
   return gain;
 }
 
+function createOscillator(
+  context: AudioContext,
+  hertz: number,
+  type: OscillatorType = 'sine',
+): OscillatorNode {
+  const oscillator = context.createOscillator();
+  oscillator.type = type;
+  oscillator.frequency.value = hertz;
+  return oscillator;
+}
+
 /** The surf, with no wave breaking near by yet. */
 function createSurf(context: AudioContext, output: AudioNode): SurfSound {
   const { noiseChange, noiseLoudness, roar, farSwell, thump, hiss } = audioConfig.surf;
@@ -89,8 +101,7 @@ function createSurf(context: AudioContext, output: AudioNode): SurfSound {
   const roarLoudness = createGain(context, roar.loudnessAlways);
   deepNoise.connect(roarFilter).connect(roarLoudness).connect(output);
 
-  const swell = context.createOscillator();
-  swell.frequency.value = farSwell.radiansPerSecond / (2 * Math.PI);
+  const swell = createOscillator(context, farSwell.radiansPerSecond / FULL_TURN);
   swell.connect(createGain(context, farSwell.inLoudness)).connect(roarLoudness.gain);
   swell.start();
 
@@ -113,31 +124,17 @@ function createSurf(context: AudioContext, output: AudioNode): SurfSound {
 /** Returns the gain that sets how loud the crickets are; they start silent. */
 function createCrickets(context: AudioContext, output: AudioNode): GainNode {
   const config = audioConfig.crickets;
-  const tone = context.createOscillator();
-  tone.frequency.value = config.toneHertz;
-  const chirping = context.createGain();
-  chirping.gain.value = config.chirpLevel;
+  const tone = createOscillator(context, config.toneHertz);
+  const chirping = createGain(context, config.chirpLevel);
 
-  const chirp = context.createOscillator();
-  chirp.type = 'square';
-  chirp.frequency.value = config.chirpsPerSecond;
-  const chirpDepth = context.createGain();
-  chirpDepth.gain.value = config.chirpDepth;
-  chirp.connect(chirpDepth);
-  chirpDepth.connect(chirping.gain);
+  const chirp = createOscillator(context, config.chirpsPerSecond, 'square');
+  chirp.connect(createGain(context, config.chirpDepth)).connect(chirping.gain);
 
-  const swell = context.createOscillator();
-  swell.frequency.value = config.swellsPerSecond;
-  const swellDepth = context.createGain();
-  swellDepth.gain.value = config.swellDepth;
-  swell.connect(swellDepth);
-  swellDepth.connect(chirping.gain);
+  const swell = createOscillator(context, config.swellsPerSecond);
+  swell.connect(createGain(context, config.swellDepth)).connect(chirping.gain);
 
-  const loudness = context.createGain();
-  loudness.gain.value = 0;
-  tone.connect(chirping);
-  chirping.connect(loudness);
-  loudness.connect(output);
+  const loudness = createGain(context, 0);
+  tone.connect(chirping).connect(loudness).connect(output);
   tone.start();
   chirp.start();
   swell.start();
@@ -146,8 +143,7 @@ function createCrickets(context: AudioContext, output: AudioNode): GainNode {
 
 function createSound(): Sound {
   const context = createContext();
-  const master = context.createGain();
-  master.gain.value = 0;
+  const master = createGain(context, 0);
   const surf = createSurf(context, master);
   const crickets = createCrickets(context, master);
   master.connect(context.destination);

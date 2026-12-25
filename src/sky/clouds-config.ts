@@ -5,6 +5,15 @@ export const cloudsConfig = {
   pictureWidth: 4096,
   /** A sky picture is redrawn in this many upright strips, one or a few a frame. */
   pictureStrips: 128,
+  /** More of them in a wind that has the drift clock run faster than so much (`driftSpeed`). */
+  pictureStripsEachFrame: {
+    usual: 1,
+    inWind: { strips: 2, driftAbove: 3.6 },
+    inHighWind: { strips: 3, driftAbove: 4.6 },
+    ofFirstPicture: 8,
+  },
+  /** The sky slides from one picture to the next in as long as that one took to draw, between these. */
+  slideSeconds: { atFirst: 1.2, least: 0.4, most: 3 },
 
   /**
    * The trade wind, in km a second at the usual breeze: from the east, about 20 km/h. It brings
@@ -82,6 +91,11 @@ export const cloudsConfig = {
   shadeMapSpan: 24,
   /** An eighth of the shade map is redrawn each frame. */
   shadeMapStrips: 8,
+  /**
+   * The clouds' shadows fade out as the sun sinks from the higher to the lower of these (its direction's
+   * height): they would be many kilometres long, and from clouds that the map does not reach.
+   */
+  shadowsFadeBetween: [0.04, 0.16],
   /** The light follows the clouds' shade by this share of the difference a second. */
   shadeFollows: 3,
 } as const;

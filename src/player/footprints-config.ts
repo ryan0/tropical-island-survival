@@ -14,6 +14,8 @@ export const footprintsConfig = {
   strays: 0.018,
   toesOut: 0.13,
   toesStray: 0.09,
+  /** A print's size, as a share of the usual. */
+  size: [0.95, 1.05] satisfies Range,
 
   /** The stretch of sand one print's picture covers, its rim and the sand it threw up with it. */
   covers: { across: 0.32, along: 0.48 },

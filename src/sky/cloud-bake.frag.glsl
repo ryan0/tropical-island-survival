@@ -1,4 +1,4 @@
-// One picture of all the clouds in the sky (see clouds.ts). Each dot is a direction: across = bearing, up =
+// One picture of all the clouds in the sky (see sky-pictures.ts). Each dot is a direction: across = bearing, up =
 // elevation (finer near the horizon). The shader walks out along that direction through the cloud field, adding
 // up the cloud it passes, how much light reaches each bit of it, and how much haze lies in front. Distances in km.
 //

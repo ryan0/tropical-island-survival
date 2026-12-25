@@ -34,11 +34,10 @@ export const lightsConfig = {
     moveThresholdSquared: 1e-4,
     /**
      * And when the sun has turned this far (radians): a third of a degree, over which the shadows go by
-     * degrees from the drawing before to the new one (creeping-shadows.ts). (It was a twelfth of a degree,
-     * `turnsBetweenOnceWas`, which a ten-minute day's sun turns through four to seven times a second:
-     * and each redrawing draws every palm and bush near by again, half as much again as a whole
-     * frame draws. On Ryan's phone the frame rate "almost cycled" between 50 and 60 in the water,
-     * where a frame has least to spare. The old figure is kept for the debug panel's switch, to
+     * degrees from the drawing before to the new one (creeping-shadows.ts). (A ten-minute day's sun
+     * turns through a twelfth of a degree, `turnsBetweenOnceWas`, four to seven times a second, and each
+     * redrawing draws every palm and bush near by again, half as much again as a whole frame draws: the
+     * phone's frame rate went up and down with it. That figure is kept for the debug panel's switch, to
      * compare the two.)
      */
     turnsBetween: 0.00583,

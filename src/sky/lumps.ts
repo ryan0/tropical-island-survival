@@ -1,11 +1,14 @@
 import type { Random } from '../core/random';
 
+/** How high the lumps stand at a place. */
+export type Lumps = (x: number, y: number, z: number) => number;
+
 /**
  * Smooth random lumps in space, 0 to 1, one cell of their grid to each unit of x, y and z: value
  * noise, its numbers at the grid's corners hashed from a seed the random stream gives. For the
  * pictures the sky makes at start-up (milky-way-picture.ts, moon-face-picture.ts).
  */
-export function createLumps(random: Random): (x: number, y: number, z: number) => number {
+export function createLumps(random: Random): Lumps {
   const seed = Math.floor(random() * 2 ** 31);
   const atCorner = (x: number, y: number, z: number) => {
     let h = seed ^ Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(z, 0x1b873593);
