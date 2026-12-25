@@ -74,7 +74,7 @@ import { withSurfObstacles } from './sea/surf-obstacles';
 import { createSurfPuffsPicture, surfPuffsFile } from './sea/surf-puffs';
 import { createWaveModel } from './sea/wave-model';
 import { createCausticsTexture } from './shaders/caustics-texture';
-import { canDrawHalfFloats } from './shaders/picture-drawn-once';
+import { canDrawHalfFloats } from './shaders/half-float-pictures';
 import { createDetailTexture } from './shaders/detail-texture';
 import { createCloudNoise } from './sky/cloud-noise';
 import { createClouds, type CloudsFrame } from './sky/clouds';

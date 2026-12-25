@@ -1,13 +1,6 @@
-import {
-  ClampToEdgeWrapping,
-  HalfFloatType,
-  LinearFilter,
-  RedFormat,
-  WebGLRenderTarget,
-  type Texture,
-  type WebGLRenderer,
-} from 'three';
+import { RedFormat, type Texture, type WebGLRenderer } from 'three';
 import { glslFloat } from '../shaders/defines';
+import { halfFloatTarget } from '../shaders/half-float-pictures';
 import { drawPictureOnce } from '../shaders/picture-drawn-once';
 import roundShader from './gentle-floor-picture.frag.glsl';
 import { seaConfig } from './sea-config';
@@ -41,8 +34,7 @@ const span = seaConfig.floorHeightPicture.span;
 export const GENTLE_FLOOR_SPAN = span;
 
 /**
- * The picture: metres above still sea level in its one channel, as half floats, smoothly
- * filtered and without mipmaps (so that it may be read inside a branch: docs/DEVICE_NOTES.md).
+ * The picture: metres above still sea level in its one channel.
  * Null where there is no floor's height picture to make it from.
  */
 export function createGentleFloorPicture(
@@ -51,18 +43,7 @@ export function createGentleFloorPicture(
 ): Texture | null {
   if (floorHeight === null) return null;
 
-  const newPicture = () =>
-    new WebGLRenderTarget(size, size, {
-      format: RedFormat,
-      type: HalfFloatType,
-      minFilter: LinearFilter,
-      magFilter: LinearFilter,
-      wrapS: ClampToEdgeWrapping,
-      wrapT: ClampToEdgeWrapping,
-      generateMipmaps: false,
-      depthBuffer: false,
-      stencilBuffer: false,
-    });
+  const newPicture = () => halfFloatTarget(size, size, { format: RedFormat });
   const defines = {
     GENTLE_FLOOR_SIZE: glslFloat(size),
     GENTLE_FLOOR_METRES_A_DOT: glslFloat(span / size),

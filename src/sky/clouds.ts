@@ -20,7 +20,7 @@ import {
 } from 'three';
 import { smoothstep } from '../core/maths';
 import { glslFloat, glslVec2 } from '../shaders/defines';
-import { canDrawHalfFloats } from '../shaders/picture-drawn-once';
+import { canDrawHalfFloats } from '../shaders/half-float-pictures';
 import bakeShader from './cloud-bake.frag.glsl';
 import { createCloudField, type CloudMoment } from './cloud-field';
 import { NOISE_PICTURE_WIDTH, NOISE_TILE, type CloudPicture } from './cloud-noise';

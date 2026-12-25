@@ -1,11 +1,4 @@
-import {
-  ClampToEdgeWrapping,
-  DataTexture,
-  DataUtils,
-  HalfFloatType,
-  LinearFilter,
-  RGBAFormat,
-} from 'three';
+import type { DataTexture } from 'three';
 import {
   breakDepth0,
   breakDepth1,
@@ -14,6 +7,7 @@ import {
   swellSpeed,
 } from 'virtual:wave-timing';
 import { FULL_TURN, lengthOfSides, smoothstep, wrap } from '../core/maths';
+import { halfFloatPicture, roundToHalfFloats } from '../shaders/half-float-pictures';
 import type { GroundHeight } from '../world/landmarks';
 import { howWellFollowed, type ArrivalAt } from './crest-rays';
 import { seaConfig, type Swell } from './sea-config';
@@ -414,29 +408,6 @@ function spreadAlongCrests(
   }
 }
 
-// A half float as a number: sign, five bits of exponent, ten of fraction.
-function fromHalfFloat(half: number): number {
-  const sign = half & 0x8000 ? -1 : 1;
-  const exponent = (half >> 10) & 0x1f;
-  const fraction = half & 0x3ff;
-  if (exponent === 0) return sign * 2 ** -14 * (fraction / 1024);
-  return sign * 2 ** (exponent - 15) * (1 + fraction / 1024);
-}
-
-/** The values as half floats for a texture, and rounded in place to what the texture will hold. */
-function asTexture(values: Float32Array): DataTexture {
-  const halves = new Uint16Array(values.length);
-  for (let i = 0; i < values.length; i++) {
-    halves[i] = DataUtils.toHalfFloat(values[i]);
-    values[i] = fromHalfFloat(halves[i]);
-  }
-  const texture = new DataTexture(halves, size, size, RGBAFormat, HalfFloatType);
-  texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
-  texture.minFilter = texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 /** What a picture of one number a dot says anywhere, read between its dots. */
 function readBetweenDots(values: Float32Array): (x: number, z: number) => number {
   const last = size - 1;
@@ -499,13 +470,14 @@ export function createSeaFloorPictures(
     }
   }
 
-  const floor = asTexture(floorValues);
-  const breaks = asTexture(breakValues);
+  // (the program reads the numbers that the shaders do)
+  roundToHalfFloats(floorValues);
+  roundToHalfFloats(breakValues);
   return {
     span,
     size,
-    floor,
-    breaks,
+    floor: halfFloatPicture(floorValues, size, size),
+    breaks: halfFloatPicture(breakValues, size, size),
     floorValues,
     breakValues,
     mainArrivalAt,

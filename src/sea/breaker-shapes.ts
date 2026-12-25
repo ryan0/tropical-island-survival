@@ -1,12 +1,6 @@
-import {
-  ClampToEdgeWrapping,
-  DataTexture,
-  DataUtils,
-  HalfFloatType,
-  LinearFilter,
-  RGBAFormat,
-} from 'three';
+import type { DataTexture } from 'three';
 import { clamp, lengthOfSides, mix, smoothstep } from '../core/maths';
+import { halfFloatPicture } from '../shaders/half-float-pictures';
 import { seaConfig } from './sea-config';
 
 // The breaking wave's front in cross-section, made ahead of time for the breaker's own mesh to
@@ -451,7 +445,7 @@ function stageOfRow(row: number): number {
 
 export function createBreakerShapes(): BreakerShapes {
   const wide = SHAPES.length * places;
-  const halves = new Uint16Array(wide * stages * 4);
+  const values = new Float32Array(wide * stages * 4);
   for (let row = 0; row < stages; row++) {
     const crestStage = stageOfRow(row);
     SHAPES.forEach((shape, column) => {
@@ -462,16 +456,12 @@ export function createBreakerShapes(): BreakerShapes {
       const carried = carriedAlongFront(front, lengthTo, crestStage, shape.carries);
       front.forEach((point, place) => {
         const dot = (row * wide + column * places + place) * 4;
-        halves[dot] = DataUtils.toHalfFloat(point[0]);
-        halves[dot + 1] = DataUtils.toHalfFloat(point[1]);
-        halves[dot + 2] = DataUtils.toHalfFloat(carried[place]);
-        halves[dot + 3] = DataUtils.toHalfFloat(lengthTo[places - 1] - lengthTo[place]);
+        values[dot] = point[0];
+        values[dot + 1] = point[1];
+        values[dot + 2] = carried[place];
+        values[dot + 3] = lengthTo[places - 1] - lengthTo[place];
       });
     });
   }
-  const texture = new DataTexture(halves, wide, stages, RGBAFormat, HalfFloatType);
-  texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
-  texture.minFilter = texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return { texture };
+  return { texture: halfFloatPicture(values, wide, stages) };
 }

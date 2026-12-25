@@ -1,16 +1,13 @@
 import {
-  ClampToEdgeWrapping,
-  HalfFloatType,
-  LinearFilter,
-  RGBAFormat,
   Vector3,
-  WebGLRenderTarget,
   type IUniform,
   type Texture,
   type WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three';
 import { glslFloat } from '../shaders/defines';
-import { canDrawHalfFloats, createPicturePainter } from '../shaders/picture-drawn-once';
+import { canDrawHalfFloats, halfFloatTarget } from '../shaders/half-float-pictures';
+import { createPicturePainter } from '../shaders/picture-drawn-once';
 import stateShader from './crest-state-picture.frag.glsl';
 import { seaConfig } from './sea-config';
 
@@ -75,17 +72,7 @@ export function createCrestStatePicture(
   if (!canDrawHalfFloats(renderer)) return null;
 
   const newState = (): StateAtAMoment => ({
-    picture: new WebGLRenderTarget(config.directions, ROWS, {
-      format: RGBAFormat,
-      type: HalfFloatType,
-      minFilter: LinearFilter,
-      magFilter: LinearFilter,
-      wrapS: ClampToEdgeWrapping,
-      wrapT: ClampToEdgeWrapping,
-      generateMipmaps: false,
-      depthBuffer: false,
-      stencilBuffer: false,
-    }),
+    picture: halfFloatTarget(config.directions, ROWS),
     time: Number.NaN,
     eye: new Vector3(),
     centre: 0,

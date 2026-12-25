@@ -1,16 +1,7 @@
-import {
-  ClampToEdgeWrapping,
-  HalfFloatType,
-  LinearFilter,
-  RepeatWrapping,
-  RGBAFormat,
-  WebGLRenderTarget,
-  type IUniform,
-  type Texture,
-  type WebGLRenderer,
-} from 'three';
+import { RepeatWrapping, type IUniform, type Texture, type WebGLRenderer } from 'three';
 import { glslFloat } from '../shaders/defines';
-import { canDrawHalfFloats, createPicturePainter } from '../shaders/picture-drawn-once';
+import { canDrawHalfFloats, halfFloatTarget } from '../shaders/half-float-pictures';
+import { createPicturePainter } from '../shaders/picture-drawn-once';
 import { seaConfig } from './sea-config';
 import stepShader from './swash-picture.frag.glsl';
 
@@ -70,17 +61,7 @@ export function createSwashPicture(dependencies: SwashPictureDependencies): (() 
   if (!canKeepSwash(renderer)) return null;
 
   const directions = seaConfig.shoreRoundPicture.size;
-  const picture = new WebGLRenderTarget(directions, ROWS, {
-    format: RGBAFormat,
-    type: HalfFloatType,
-    minFilter: LinearFilter,
-    magFilter: LinearFilter,
-    wrapS: RepeatWrapping,
-    wrapT: ClampToEdgeWrapping,
-    generateMipmaps: false,
-    depthBuffer: false,
-    stencilBuffer: false,
-  });
+  const picture = halfFloatTarget(directions, ROWS, { wrapS: RepeatWrapping });
   const painter = createPicturePainter(renderer, {
     fragmentShader: stepShader,
     defines: {

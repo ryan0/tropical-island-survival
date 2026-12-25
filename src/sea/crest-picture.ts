@@ -1,13 +1,6 @@
-import {
-  ClampToEdgeWrapping,
-  DataTexture,
-  DataUtils,
-  HalfFloatType,
-  LinearFilter,
-  RepeatWrapping,
-  RGBAFormat,
-} from 'three';
+import { RepeatWrapping, type DataTexture } from 'three';
 import { FULL_TURN, lengthOfSides, wrap } from '../core/maths';
+import { halfFloatPicture } from '../shaders/half-float-pictures';
 import {
   directionOfRay,
   followAlongRay,
@@ -129,20 +122,9 @@ export function createCrestPicture(
   values.set(onReef);
   values.set(onShore, onReef.length);
 
-  const halves = new Uint16Array(values.length);
-  for (let i = 0; i < values.length; i++) halves[i] = DataUtils.toHalfFloat(values[i]);
-  const texture = new DataTexture(
-    halves,
-    directions,
-    values.length / CHANNELS / directions,
-    RGBAFormat,
-    HalfFloatType,
-  );
+  const rows = values.length / CHANNELS / directions;
   // (round the atoll it joins up with itself)
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = ClampToEdgeWrapping;
-  texture.minFilter = texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
+  const texture = halfFloatPicture(values, directions, rows, RepeatWrapping);
   const columnOf = (direction: number) =>
     wrap(Math.floor((direction / FULL_TURN + 0.5) * directions), directions);
   return {
