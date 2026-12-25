@@ -70,6 +70,25 @@ function atTurn(flight: Flight, angle: number): Omit<Turn, 'angle'> {
   };
 }
 
+function perchBy([x, y, z]: Triple, side: number): Triple {
+  const { besideHeart, aboveHeart } = config;
+  return [x + Math.cos(side) * besideHeart, y + aboveHeart, z + Math.sin(side) * besideHeart];
+}
+
+/** How deep in leaves a bird would be on this way, in metres, summed over the points of it that are asked. */
+function leavesInTheWay(way: Way, isIn: boolean, room: FlightRoom): number {
+  let deep = 0;
+  for (let i = 1; i < POINTS_ASKED; i++) {
+    const fromFigure = (CLEAR_FOR * i) / POINTS_ASKED;
+    const share = isIn ? fromFigure : 1 - fromFigure;
+    const [x, z] = [along(way, 0, share), along(way, 2, share)];
+    const leaves = room.standingRoom.leavesOver(x, z, 0.5);
+    const into = room.groundHeight(x, z) + leaves - along(way, 1, share);
+    if (leaves > 0 && into > 0) deep += into;
+  }
+  return deep;
+}
+
 /** `order` is the bird's among all the birds: each has another side of the heart than those before it. */
 export function createRoost(
   order: number,
@@ -87,11 +106,7 @@ export function createRoost(
 
   /** The way between a point of the figure and a palm's heart, and how good it is: the less the better. */
   function wayBetween(heart: Triple, { angle, place, speed }: Turn, isIn: boolean): Tried | null {
-    const perch: Triple = [
-      heart[0] + Math.cos(side) * config.besideHeart,
-      heart[1] + config.aboveHeart,
-      heart[2] + Math.sin(side) * config.besideHeart,
-    ];
+    const perch = perchBy(heart, side);
     const apart = lengthOfSides(perch[0] - place[0], perch[2] - place[2]);
     if (apart < config.fromFigure[0] || apart > config.fromFigure[1]) return null;
     // (the way it goes, level)
@@ -115,15 +130,8 @@ export function createRoost(
         };
     // (its figure should lead that way too: a bird does not turn back over its shoulder)
     const turnsBy = 1 - (speed[0] * aheadX + speed[2] * aheadZ) / lengthOfSides(speed[0], speed[2]);
-    let cost = apart + config.turningCounts * turnsBy;
-    for (let i = 1; i < POINTS_ASKED; i++) {
-      const fromFigure = (CLEAR_FOR * i) / POINTS_ASKED;
-      const share = isIn ? fromFigure : 1 - fromFigure;
-      const [x, z] = [along(way, 0, share), along(way, 2, share)];
-      const leaves = room.standingRoom.leavesOver(x, z, 0.5);
-      const into = room.groundHeight(x, z) + leaves - along(way, 1, share);
-      if (leaves > 0 && into > 0) cost += LEAVES_COUNT * into;
-    }
+    const cost =
+      apart + config.turningCounts * turnsBy + LEAVES_COUNT * leavesInTheWay(way, isIn, room);
     return { way, cost, angle, heart };
   }
 
