@@ -40,6 +40,8 @@ const float PATH_TRODDEN_UNEVENLY = 0.2;
 // and litter and plants thin towards it over so much. (Twice as wide, and swept, it looked made.)
 const vec2 PATH_WIDE = vec2(0.15, 0.55);
 const vec2 PATH_CLEARS = vec2(0.35, 1.1);
+// (Further off than this its edge never wanders, and none of it is worked out: PATH_CLEARS and half of all that moves it.)
+const float PATHS_REACH = 2.9;
 // How far its edge crumbles, by the ground's fine noise (m); and how much of a path is left where it is most grown over.
 const float PATHS_EDGE_CRUMBLES = 1.5;
 const float LEAST_WORN = 0.35;
@@ -55,9 +57,6 @@ diffuseColor.rgb = sand;
 vec4 turfPatterns = texture2D(uTurfPatterns, xz / TURF_PICTURE_SPAN + 0.5);
 float edgeWander = (turfPatterns.a * 2.0 - 1.0) * TURF_WANDER_KEPT;
 float layerHeight = height + edgeWander + (groundFbm(xz * 1.7) - 0.5) * 0.5;
-float plantsEdge = layerHeight + (groundFbm(xz * 0.9 + 3.0) - 0.5) * 1.3 + (groundNoise(xz * 3.3) - 0.5) * 0.30;
-// (0 on the open beach, 1 inland: it comes in over a broad, ragged band, in islands and tongues)
-float inland = smoothstep(INLAND_BETWEEN.x, INLAND_BETWEEN.y, plantsEdge);
 float backOfBeach = smoothstep(1.15, 1.65, layerHeight);
 // (What lies or stands on the open beach, a boulder or a log, shades the sand at its foot whatever the sun does; and so
 // the sand has little of the relief the sun gives it in the open.)
@@ -66,6 +65,9 @@ diffuseColor.rgb = sand;
 sunOnSlopes *= mix(1.0, RELIEF_IN_SHADE, treeCover.a);
 
 if (backOfBeach > 0.0) {
+  float plantsEdge = layerHeight + (groundFbm(xz * 0.9 + 3.0) - 0.5) * 1.3 + (groundNoise(xz * 3.3) - 0.5) * 0.30;
+  // (0 on the open beach, 1 inland: it comes in over a broad, ragged band, in islands and tongues)
+  float inland = smoothstep(INLAND_BETWEEN.x, INLAND_BETWEEN.y, plantsEdge);
   float lushness = turfPatterns.r;
   float dryness = turfPatterns.g;
   float broadWaves = turfPatterns.b * 2.0 - 1.0;
@@ -82,12 +84,17 @@ if (backOfBeach > 0.0) {
 
   // (A path's edge wanders by a step and more, and crumbles: litter and creepers come in over it by tongues. With an edge a
   // hand wide and a foot's wander it was a paved ribbon.)
-  float fromPath = footpathDistance(xz) + (groundNoise(xz * 0.23 + 3.0) - 0.5) * 1.3
-    + (groundNoise(xz * 0.9) - 0.5) * 0.8 + (crumb - 0.5) * PATHS_EDGE_CRUMBLES;
-  // (and it is worn bare in one stretch and grown over in the next)
-  float worn = mix(LEAST_WORN, 1.0, smoothstep(0.3, 0.6, groundNoise(xz * 0.31 + 77.0))) * inland;
-  float onPath = smoothstep(PATH_WIDE.y, PATH_WIDE.x, fromPath) * worn;
-  float offPath = 1.0 - smoothstep(PATH_CLEARS.y, PATH_CLEARS.x, fromPath) * worn;
+  float onPath = 0.0;
+  float offPath = 1.0;
+  float pathAway = inland > 0.0 ? footpathDistance(xz) : PATHS_REACH;
+  if (pathAway < PATHS_REACH) {
+    float fromPath = pathAway + (groundNoise(xz * 0.23 + 3.0) - 0.5) * 1.3
+      + (groundNoise(xz * 0.9) - 0.5) * 0.8 + (crumb - 0.5) * PATHS_EDGE_CRUMBLES;
+    // (and it is worn bare in one stretch and grown over in the next)
+    float worn = mix(LEAST_WORN, 1.0, smoothstep(0.3, 0.6, groundNoise(xz * 0.31 + 77.0))) * inland;
+    onPath = smoothstep(PATH_WIDE.y, PATH_WIDE.x, fromPath) * worn;
+    offPath = 1.0 - smoothstep(PATH_CLEARS.y, PATH_CLEARS.x, fromPath) * worn;
+  }
 
   vec3 ground = sand * mix(vec3(1.0), GROVE_SAND, max(inland, 0.6 * backOfBeach));
   ground *= mix(vec3(1.0), DEEP_SHADE_STAIN, deepShade * inland);
@@ -97,15 +104,20 @@ if (backOfBeach > 0.0) {
   // Soil's edge is a crumb's: dark over pale in specks and tongues, by the ground's fine noise, never a line; and it goes
   // by the ground's own wander over a step or two, without which a tree's patch of soil was a disc.
   float soilIsMade = dot(SOIL_GATHERS, vec3(underCrown, deepShade, lushness));
-  float soilGathers = soilIsMade
-    + 2.0 * (groundFbm(xz * 0.23 + 57.0) - 0.5) + 0.5 * patchy + 0.6 * (groundNoise(xz * 0.8 + 11.0) - 0.5);
-  float soil = smoothstep(SOIL_BETWEEN.x, SOIL_BETWEEN.y, soilGathers) * inland * offPath
-    * smoothstep(SOIL_NEEDS.x, SOIL_NEEDS.y, soilIsMade);
-  float soilCover = smoothstep(1.0 - soil, 1.12 - soil, crumb) * step(0.004, soil);
-  ground = mix(ground, SOIL * (0.82 + 0.36 * groundNoise(xz * 5.1 + 8.0)), soilCover);
+  float soilCover = 0.0;
+  if (inland > 0.0 && soilIsMade > SOIL_NEEDS.x) {
+    float soilGathers = soilIsMade
+      + 2.0 * (groundFbm(xz * 0.23 + 57.0) - 0.5) + 0.5 * patchy + 0.6 * (groundNoise(xz * 0.8 + 11.0) - 0.5);
+    float soil = smoothstep(SOIL_BETWEEN.x, SOIL_BETWEEN.y, soilGathers) * inland * offPath
+      * smoothstep(SOIL_NEEDS.x, SOIL_NEEDS.y, soilIsMade);
+    soilCover = smoothstep(1.0 - soil, 1.12 - soil, crumb) * step(0.004, soil);
+    ground = mix(ground, SOIL * (0.82 + 0.36 * groundNoise(xz * 5.1 + 8.0)), soilCover);
+  }
 
-  float trodden = 0.6 * groundNoise(xz * 0.62 + 17.0) + 0.25 * handsBreadthNoise + 0.15 * fingersBreadthNoise - 0.5;
-  ground *= mix(vec3(1.0), PATH_SAND * (1.0 + PATH_TRODDEN_UNEVENLY * trodden), onPath);
+  if (onPath > 0.0) {
+    float trodden = 0.6 * groundNoise(xz * 0.62 + 17.0) + 0.25 * handsBreadthNoise + 0.15 * fingersBreadthNoise - 0.5;
+    ground *= mix(vec3(1.0), PATH_SAND * (1.0 + PATH_TRODDEN_UNEVENLY * trodden), onPath);
+  }
 
   // How strongly the sun shades the things that lie here.
   float sunOnThings = (1.0 - thingsBlur) * sunOnRelief;
