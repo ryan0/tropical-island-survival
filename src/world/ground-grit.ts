@@ -1,9 +1,10 @@
 import { CanvasTexture, RepeatWrapping } from 'three';
 import { createCanvas } from '../core/canvas';
+import { lengthOfSides } from '../core/maths';
 import type { Random } from '../core/random';
 import type { SandRippleSlopes } from './sand-ripples';
 import { worldConfig } from './world-config';
-import { lengthOfSides } from '../core/maths';
+import { createWrappingNoise } from './wrapping-noise';
 
 export interface GroundGrit {
   texture: CanvasTexture;
@@ -14,33 +15,9 @@ export interface GroundGrit {
 const { gritSize: SIZE, gritRepeats, gritSpecks, shareOfDarkSpecks } = worldConfig.terrain;
 // A speck touches the dots within this many of its middle.
 const SPECK_REACH = 3;
-
-/** Soft noise that wraps at the edges: random values on a grid of `cells` a side, blended smoothly between. */
-function createClumps(random: Random, cells: number): (u: number, v: number) => number {
-  const values = new Float32Array(cells * cells);
-  for (let i = 0; i < values.length; i++) values[i] = random();
-
-  return (u, v) => {
-    const x = u * cells;
-    const y = v * cells;
-    const column = Math.floor(x);
-    const row = Math.floor(y);
-    let acrossShare = x - column;
-    let downShare = y - row;
-    acrossShare = acrossShare * acrossShare * (3 - 2 * acrossShare);
-    downShare = downShare * downShare * (3 - 2 * downShare);
-    const x0 = column % cells;
-    const x1 = (column + 1) % cells;
-    const y0 = row % cells;
-    const y1 = (row + 1) % cells;
-    return (
-      (values[y0 * cells + x0] * (1 - acrossShare) + values[y0 * cells + x1] * acrossShare) *
-        (1 - downShare) +
-      (values[y1 * cells + x0] * (1 - acrossShare) + values[y1 * cells + x1] * acrossShare) *
-        downShare
-    );
-  };
-}
+// So many cells of clumps to a side of the picture.
+const SMALL_CLUMPS = 64;
+const LARGE_CLUMPS = 16;
 
 /**
  * The ground's grit: every dot a slightly different grey (grains of sand) over soft clumps a few
@@ -57,12 +34,15 @@ export function createGroundGrit(random: Random, ripples: SandRippleSlopes): Gro
   const picture = context.createImageData(SIZE, SIZE);
   const dots = SIZE * SIZE;
   const grey = new Float32Array(dots);
-  const smallClumps = createClumps(random, 64);
-  const largeClumps = createClumps(random, 16);
+  const smallClumps = createWrappingNoise(random, SMALL_CLUMPS);
+  const largeClumps = createWrappingNoise(random, LARGE_CLUMPS);
   for (let i = 0; i < dots; i++) {
     const u = (i % SIZE) / SIZE;
     const v = Math.floor(i / SIZE) / SIZE;
-    grey[i] = 0.45 * random() + 0.33 * smallClumps(u, v) + 0.22 * largeClumps(u, v);
+    grey[i] =
+      0.45 * random() +
+      0.33 * smallClumps(u * SMALL_CLUMPS, v * SMALL_CLUMPS) +
+      0.22 * largeClumps(u * LARGE_CLUMPS, v * LARGE_CLUMPS);
   }
 
   for (let speck = 0; speck < gritSpecks; speck++) {

@@ -1,4 +1,6 @@
+import type { Rgb } from '../../core/maths';
 import { within, type Random } from '../../core/random';
+import { createWrappingNoise } from '../wrapping-noise';
 import {
   createFinger,
   createLump,
@@ -15,8 +17,6 @@ const SQUARES = SIZE / SQUARE;
 // The share of a piece's size, across the middle, under which there must be room for it.
 const ROOM_LOOKED_FOR = 0.4;
 
-type Colour = readonly [number, number, number];
-
 /** One piece of gravel where it lies on the picture, in dots. */
 export interface Piece {
   x: number;
@@ -24,7 +24,7 @@ export interface Piece {
   outline: Outline;
   look: PieceLook;
   /** Its top's colour. */
-  colour: Colour;
+  colour: Rgb;
   /** Its alpha: higher for bigger pieces. */
   rank: number;
 }
@@ -36,27 +36,7 @@ interface Kind {
   look: PieceLook;
 }
 
-/** Smooth noise 0 to 1 that wraps at the picture's edges, read at single places. */
-function createWrappingNoiseAt(random: Random, cellDots: number): (x: number, y: number) => number {
-  const cells = SIZE / cellDots;
-  const corners = new Float32Array(cells * cells);
-  for (let i = 0; i < corners.length; i++) corners[i] = random();
-  const smoothStep = (share: number): number => share * share * (3 - 2 * share);
-  return (x, y) => {
-    const left = Math.floor(x / cellDots);
-    const above = Math.floor(y / cellDots);
-    const across = smoothStep(x / cellDots - left);
-    const down = smoothStep(y / cellDots - above);
-    const right = (left + 1) % cells;
-    const below = ((above + 1) % cells) * cells;
-    const top =
-      corners[above * cells + left] * (1 - across) + corners[above * cells + right] * across;
-    const bottom = corners[below + left] * (1 - across) + corners[below + right] * across;
-    return top + (bottom - top) * down;
-  };
-}
-
-function createColourPicker(look: PieceLook): (random: Random) => Colour {
+function createColourPicker(look: PieceLook): (random: Random) => Rgb {
   const shares = Object.entries(look.toneShares) as [ToneName, number][];
   const total = shares.reduce((sum, [, share]) => sum + share, 0);
   return (random) => {
@@ -168,7 +148,10 @@ function sidesBetween(random: Random, fewest: number, most: number): number {
 
 /** Every piece, the biggest kinds laid first so that the small fill the gaps between them. */
 function layPieces(random: Random): UnrankedPiece[] {
-  const crowding = createWrappingNoiseAt(random, gravelTileConfig.crowdingPatchDots);
+  const { crowdingPatchDots } = gravelTileConfig;
+  const noise = createWrappingNoise(random, SIZE / crowdingPatchDots);
+  const crowding = (x: number, y: number): number =>
+    noise(x / crowdingPatchDots, y / crowdingPatchDots);
   const ground = createTakenGround();
   const dots = (metres: number): number => metres * DOTS_PER_METRE;
   const lay = (
