@@ -8,7 +8,7 @@ import {
   finishedMesh,
   type MouldedMesh,
 } from '../../world/moulded-mesh';
-import { times } from '../../world/triples';
+import { between, times } from '../../world/triples';
 
 // The horned ghost crab of the Pacific's beaches (Ocypode ceratophthalmus), at its own size: a
 // box of a body with square shoulders, carried high on legs that arch over it; one claw much the
@@ -28,8 +28,14 @@ const HORN: Triple = [0.3, 0.15, 0.08];
 const SIDES = [-1, 1];
 /** The body's half length, half height and half width at its shoulders, and how high its middle is (m). */
 const BODY = { long: 0.03, high: 0.019, wide: 0.036, at: 0.037 };
-/** The legs, from the front pair to the back: where each leaves the body, its knee and its foot, on the +z side. */
-const LEGS: readonly { hip: Triple; knee: Triple; foot: Triple }[] = [
+interface Leg {
+  /** Where it leaves the body. */
+  hip: Triple;
+  knee: Triple;
+  foot: Triple;
+}
+/** The legs on the +z side, from the front pair to the back. */
+const LEGS: readonly Leg[] = [
   { hip: [0.016, 0.03, 0.026], knee: [0.036, 0.057, 0.06], foot: [0.052, 0, 0.082] },
   { hip: [0.005, 0.029, 0.029], knee: [0.013, 0.066, 0.07], foot: [0.021, 0, 0.102] },
   { hip: [-0.006, 0.029, 0.028], knee: [-0.013, 0.064, 0.068], foot: [-0.019, 0, 0.1] },
@@ -40,12 +46,10 @@ const LEGS: readonly { hip: Triple; knee: Triple; foot: Triple }[] = [
 const boxed = (way: number, squareness: number): number =>
   Math.sign(way) * Math.pow(Math.abs(way), squareness);
 
-function between(from: Triple, to: Triple, share: number, raised = 0): Triple {
-  return [
-    from[0] + (to[0] - from[0]) * share,
-    from[1] + (to[1] - from[1]) * share + raised,
-    from[2] + (to[2] - from[2]) * share,
-  ];
+/** A place between two joints of a leg, raised a little, for its parts are bowed. */
+function bowed(from: Triple, to: Triple, share: number, raised: number): Triple {
+  const [x, y, z] = between(from, to, share);
+  return [x, y + raised, z];
 }
 
 function addBody(mesh: MouldedMesh, cuts: number): void {
@@ -66,20 +70,22 @@ function addBody(mesh: MouldedMesh, cuts: number): void {
   });
 }
 
-function addLeg(mesh: MouldedMesh, side: number, leg: (typeof LEGS)[number]): void {
-  const [hip, knee, foot] = [leg.hip, leg.knee, leg.foot].map(([x, y, z]): Triple => [
-    x,
-    y,
-    z * side,
-  ]);
+/** A leg's joints on one side of the body. */
+function jointsOn(side: number, { hip, knee, foot }: Leg): Leg {
+  const onSide = ([x, y, z]: Triple): Triple => [x, y, z * side];
+  return { hip: onSide(hip), knee: onSide(knee), foot: onSide(foot) };
+}
+
+function addLeg(mesh: MouldedMesh, side: number, leg: Leg): void {
+  const { hip, knee, foot } = jointsOn(side, leg);
   addBranch(
     mesh,
     [
       { at: hip, radius: 0.005, paint: THIGH },
-      { at: between(hip, knee, 0.5, 0.002), radius: 0.0074, paint: THIGH },
+      { at: bowed(hip, knee, 0.5, 0.002), radius: 0.0074, paint: THIGH },
       { at: between(hip, knee, 0.93), radius: 0.0052, paint: THIGH },
       { at: between(knee, foot, 0.06), radius: 0.0044, paint: SHIN },
-      { at: between(knee, foot, 0.5, 0.003), radius: 0.004, paint: SHIN },
+      { at: bowed(knee, foot, 0.5, 0.003), radius: 0.004, paint: SHIN },
       { at: between(knee, foot, 0.96), radius: 0.0014, paint: times(CLAW, 0.9) },
     ],
     5,
@@ -185,20 +191,20 @@ export function createCrabShapeFromAfar(): BufferGeometry {
   const sides = 3;
   const legs: LegOfModel[] = [];
   for (const side of SIDES) {
-    const onSide = ([x, y, z]: Triple): Triple => [x, y, z * side];
-    LEGS.forEach(({ hip, knee, foot }, leg) => {
+    LEGS.forEach((leg, i) => {
+      const { hip, knee, foot } = jointsOn(side, leg);
       const from = cornersOf(mesh);
       addBranch(
         mesh,
         [
-          { at: onSide(hip), radius: 0.006, paint: THIGH },
-          { at: onSide(knee), radius: 0.0055, paint: times(THIGH, 1.1) },
-          { at: onSide(foot), radius: 0.0018, paint: SHIN },
+          { at: hip, radius: 0.006, paint: THIGH },
+          { at: knee, radius: 0.0055, paint: times(THIGH, 1.1) },
+          { at: foot, radius: 0.0018, paint: SHIN },
         ],
         sides,
         1,
       );
-      legs.push({ from, to: cornersOf(mesh), liftedAt: liftedAt(leg, side) });
+      legs.push({ from, to: cornersOf(mesh), liftedAt: liftedAt(i, side) });
     });
     addBranch(
       mesh,
