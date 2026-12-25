@@ -269,15 +269,16 @@ export function gatherInstances(
     if (held > 0 && goes !== null) sendFirst(goes, held);
   }
 
+  // (Three numbers and never an array of three taken apart: one was made anew for every plant in every frame, a good part
+  // of all that the program left for the browser to clear away.)
   function sortByDistance(eye: Vector3): void {
     for (let plant = 0; plant < count; plant++) {
       const at = firstOf[plant] * NUMBERS_IN_A_MATRIX;
-      const [x, y, z] = [
+      distances[plant] = lengthOfSides(
         matrices[at + X] - eye.x,
         matrices[at + Y] - eye.y,
         matrices[at + Z] - eye.z,
-      ];
-      distances[plant] = Math.sqrt(x * x + y * y + z * z);
+      );
     }
     for (let i = 1; i < count; i++) {
       const plant = order[i];
