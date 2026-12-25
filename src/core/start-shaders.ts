@@ -97,6 +97,8 @@ export function createShaderStarter(
     makeOneReady() {
       const shaders = renderer.info.programs;
       if (sideBySide === null || shaders === null) return;
+      // (of a lost context the driver says every shader is built, and has none)
+      if (gl.isContextLost()) return;
       for (const shader of shaders) {
         if (areReady.has(shader)) continue;
         // (this alone the driver answers without a halt)

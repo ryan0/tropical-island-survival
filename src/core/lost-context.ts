@@ -1,0 +1,69 @@
+// The browser may take the graphics context away from the page: for a fault in the graphics driver, or
+// where another page wants the memory. It says so, and may give it back later with nothing in it. Then
+// the page opens itself afresh, with the player where he was and at the same time of day.
+//
+// (three.js would go on, sending its own copies of everything again. But the pictures the page has
+// drawn for itself would stay empty, and the sea dark; and to have those copies to send, the page
+// would hold a hundred megabytes that nothing else reads: let-go-once-sent.ts.)
+
+/** Where the player was as the context was lost. */
+export interface WhereHeWas {
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  dayPhase: number;
+}
+
+const KEPT_AS = 'where-he-was-when-the-context-was-lost';
+/**
+ * A page opened afresh that loses its context again so soon has a fault of its own, and stays as it is
+ * (seconds): it would open itself for ever.
+ */
+const TOO_SOON = 120;
+
+function keep(whereHeWas: WhereHeWas): void {
+  try {
+    sessionStorage.setItem(KEPT_AS, JSON.stringify(whereHeWas));
+  } catch {
+    // (a browser told to keep nothing: he begins again where everyone does)
+  }
+}
+
+/** What was kept, once: the page opened by hand later begins as usual. */
+function takeWhatWasKept(): WhereHeWas | null {
+  try {
+    const kept = sessionStorage.getItem(KEPT_AS);
+    sessionStorage.removeItem(KEPT_AS);
+    return kept === null ? null : (JSON.parse(kept) as WhereHeWas);
+  } catch {
+    return null;
+  }
+}
+
+export interface LostContext {
+  /** Where the player was, if the page was opened afresh because the context was lost; else null. */
+  readonly whereHeWas: WhereHeWas | null;
+}
+
+/** Has the page open itself afresh once the browser gives back a graphics context it has taken away. */
+export function reopenWhenContextIsLost(
+  canvas: HTMLCanvasElement,
+  whereHeIs: () => WhereHeWas,
+): LostContext {
+  const whereHeWas = takeWhatWasKept();
+  const whenGivenBack = (event: Event) => {
+    // (three.js is not to know, or it would send the graphics card what the page no longer holds)
+    event.stopImmediatePropagation();
+    // (Inside another page, as tools/phone measures the island, what to do is for that page to say.)
+    const isOnItsOwn = window.self === window.top;
+    const isAgainTooSoon = whereHeWas !== null && performance.now() < TOO_SOON * 1000;
+    if (!isOnItsOwn || isAgainTooSoon) return;
+
+    keep(whereHeIs());
+    location.reload();
+  };
+  // (`capture`: before three.js, whose own listener was there first)
+  canvas.addEventListener('webglcontextrestored', whenGivenBack, { capture: true });
+  return { whereHeWas };
+}

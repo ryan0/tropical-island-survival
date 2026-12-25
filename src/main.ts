@@ -28,6 +28,7 @@ import {
   type FrameRecorded,
 } from './core/frame-recording';
 import { keepWarnings } from './core/kept-warnings';
+import { reopenWhenContextIsLost } from './core/lost-context';
 import { createRandomStreams } from './core/random';
 import { drawSolidFirst } from './core/solid-first';
 import { createShaderStarter } from './core/start-shaders';
@@ -991,6 +992,18 @@ const seaDrawnWhen = createSeaDrawnWhen({
 });
 sortScene();
 shaders.startThoseOfNewThings();
+const { whereHeWas } = reopenWhenContextIsLost(canvas, () => ({
+  x: camera.position.x,
+  z: camera.position.z,
+  yaw: camera.rotation.y,
+  pitch: camera.rotation.x,
+  dayPhase: dayCycle.phase,
+}));
+if (whereHeWas !== null) {
+  player.place(whereHeWas.x, whereHeWas.z, whereHeWas.yaw, whereHeWas.pitch);
+  player.endIntro();
+  dayCycle.jumpTo(whereHeWas.dayPhase);
+}
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the
 // screen, with nothing moved between. The frame does it once (above).
