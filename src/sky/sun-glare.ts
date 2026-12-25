@@ -51,15 +51,17 @@ export function createSunGlare(element: HTMLElement, camera: Camera): SunGlare {
           ? 0
           : Math.pow(towardsSun, config.tightness) * sunShows * aboveHorizon * config.strongest;
       }
-      // (what is set on an element, the browser goes over the page's styles for, seen or not)
       const wasShown = isShown;
       isShown = strength >= FAINTEST;
+      // Clear is not enough: for a thing that is laid on as light the browser draws the whole screen into a
+      // picture of its own first, though nothing of the thing is seen. So it is taken out of the page.
+      if (isShown !== wasShown) element.style.display = isShown ? '' : 'none';
       if (isShown) {
         const x = ((sunOnScreen.x * 0.5 + 0.5) * frame.viewWidth).toFixed(1);
         const y = ((-sunOnScreen.y * 0.5 + 0.5) * frame.viewHeight).toFixed(1);
         element.style.transform = `translate3d(${x}px,${y}px,0)`;
+        element.style.opacity = strength.toFixed(3);
       }
-      if (isShown || wasShown) element.style.opacity = strength.toFixed(3);
     },
   };
 }
