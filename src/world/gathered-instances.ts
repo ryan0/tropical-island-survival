@@ -9,7 +9,7 @@ import {
   type IUniform,
   type Material,
 } from 'three';
-import { DISSOLVES_OVER, dissolvingByStipple, GOES_ATTRIBUTE } from './dissolving';
+import { asGoes, DISSOLVES_OVER, dissolvingByStipple, GOES_ATTRIBUTE } from './dissolving';
 import { drawnInTurn } from './nearest-first';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
@@ -152,7 +152,7 @@ export function gatherInstances(
     own.groups = corners.groups;
     let goes: InstancedBufferAttribute | null = null;
     if (comesAndGoes) {
-      goes = new InstancedBufferAttribute(new Float32Array(instances.length * 2), 2);
+      goes = new InstancedBufferAttribute(new Float32Array(instances.length), 1);
       goes.setUsage(DynamicDrawUsage);
       own.setAttribute(GOES_ATTRIBUTE, goes);
       dissolvingByStipple(material, dotsOfView);
@@ -231,11 +231,7 @@ export function gatherInstances(
       copy(colours, first, own, mesh.instanceColor.array as Float32Array, held, 3);
     }
     if (goes !== null) {
-      const eachGoes = goes.array as Float32Array;
-      for (let at = held * 2; at < (held + own) * 2; at += 2) {
-        eachGoes[at] = gone;
-        eachGoes[at + 1] = takesWhatIsLeft ? 1 : 0;
-      }
+      (goes.array as Float32Array).fill(asGoes(gone, takesWhatIsLeft), held, held + own);
     }
     shown.held += own;
   }

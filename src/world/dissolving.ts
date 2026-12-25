@@ -10,7 +10,10 @@ import { InstancedBufferAttribute, type IUniform, type Material } from 'three';
 // How far gone a mesh is, it carries as an attribute that all its instances share: a uniform
 // would be the material's, and one material draws many squares.
 
-/** The attribute: the share of the mesh's dots left out, and whether it takes the dots the other shape leaves (1) or leaves them (0). */
+/**
+ * The attribute: the share of the mesh's dots left out, below nought where it takes the dots that
+ * the other shape leaves. (One number and not two: a shader hands it on for every corner.)
+ */
 const GOES = 'goes';
 // A shape comes or goes over this much of the eye's way (m): the last of the way out to where a
 // square's simpler shape takes over, or to where the square is shown no more. (Half of it to
@@ -44,10 +47,10 @@ float fallsInTheStipple() {
 #endif
 `;
 const STIPPLE = `
-  if ( vGoes.x > 0.0 ) {
+  if ( vGoes != 0.0 ) {
     float goesStipple = fallsInTheStipple();
-    if ( vGoes.y > 0.5 ) goesStipple = 1.0 - goesStipple;
-    if ( goesStipple < vGoes.x ) discard;
+    if ( vGoes < 0.0 ) goesStipple = 1.0 - goesStipple;
+    if ( goesStipple < abs( vGoes ) ) discard;
   }
 `;
 const MAIN_BEGINS = /void\s+main\s*\(\s*\)\s*\{/;
@@ -82,11 +85,11 @@ export function dissolvingByStipple(material: Material | Material[], dotsOfView:
       if (isDrawnWholeForNow(each)) return;
       shader.uniforms.uDotsOfView = dotsOfView;
       shader.vertexShader =
-        `attribute vec2 ${GOES};\nvarying vec2 vGoes;\n` +
+        `attribute float ${GOES};\nvarying float vGoes;\n` +
         shader.vertexShader.replace(MAIN_BEGINS, (begins) => `${begins}\n vGoes = ${GOES};`);
       const end = shader.fragmentShader.lastIndexOf('}');
       shader.fragmentShader =
-        `varying vec2 vGoes;\n${FALLS_IN_THE_STIPPLE}` +
+        `varying float vGoes;\n${FALLS_IN_THE_STIPPLE}` +
         shader.fragmentShader.slice(0, end) +
         STIPPLE +
         shader.fragmentShader.slice(end);
@@ -96,7 +99,7 @@ export function dissolvingByStipple(material: Material | Material[], dotsOfView:
     const withDefaults = each as Material & { defaultAttributeValues?: Record<string, number[]> };
     withDefaults.defaultAttributeValues = {
       ...withDefaults.defaultAttributeValues,
-      [GOES]: [0, 0],
+      [GOES]: [0],
     };
   }
 }
@@ -135,19 +138,19 @@ export function comingInFromAfar(
     shader.uniforms.uCameraPosition = cameraPosition;
     shader.uniforms.uDotsOfView = dotsOfView;
     shader.vertexShader =
-      `attribute float ${SHOWN_BEYOND_ATTRIBUTE};\nuniform vec3 uCameraPosition;\nvarying vec2 vGoes;\n` +
+      `attribute float ${SHOWN_BEYOND_ATTRIBUTE};\nuniform vec3 uCameraPosition;\nvarying float vGoes;\n` +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         [
           '#include <begin_vertex>',
           `float cameIn = clamp( 1.0 + ( distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) - ${SHOWN_BEYOND_ATTRIBUTE} ) / ${DISSOLVES_OVER.toFixed(1)}, 0.0, 1.0 );`,
-          'vGoes = vec2( 1.0 - cameIn, 1.0 );',
+          'vGoes = cameIn - 1.0;',
           'transformed *= step( 0.001, cameIn );',
         ].join('\n'),
       );
     const end = shader.fragmentShader.lastIndexOf('}');
     shader.fragmentShader =
-      `varying vec2 vGoes;\n${FALLS_IN_THE_STIPPLE}` +
+      `varying float vGoes;\n${FALLS_IN_THE_STIPPLE}` +
       shader.fragmentShader.slice(0, end) +
       STIPPLE +
       shader.fragmentShader.slice(end);
@@ -213,8 +216,11 @@ export function changingPlacesNear(
 
 /** How far gone a mesh is, for all of its instances: whole to begin with. */
 export function createGoes(): InstancedBufferAttribute {
-  return new InstancedBufferAttribute(new Float32Array(2), 2, false, EVERY_INSTANCE);
+  return new InstancedBufferAttribute(new Float32Array(1), 1, false, EVERY_INSTANCE);
 }
+
+/** How far gone a thing is, as the attribute says it. */
+export const asGoes = (gone: number, takesWhatIsLeft: boolean) => (takesWhatIsLeft ? -gone : gone);
 
 /** The name a shape holds its `createGoes` under. */
 export const GOES_ATTRIBUTE = GOES;
@@ -229,9 +235,9 @@ export function setGoes(
   takesWhatIsLeft: boolean,
 ): void {
   const held = goes.array as Float32Array;
-  const takes = takesWhatIsLeft ? 1 : 0;
-  if (held[0] === gone && held[1] === takes) return;
-  held[0] = gone;
-  held[1] = takes;
+  // (as it will be held: a share that rounds would never be found the same, and be sent every frame)
+  const says = Math.fround(asGoes(gone, takesWhatIsLeft));
+  if (held[0] === says) return;
+  held[0] = says;
   goes.needsUpdate = true;
 }
