@@ -915,7 +915,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
     mesh.receiveShadow = true;
     instanceCells.split(mesh, {
       kind: 'plants',
-      plantByPlant: { maySeaReach },
+      plantByPlant: { maySeaReach, blown: 'stirred' },
       reach: trunksReach,
       simpler: { shape: simplerShape, beyond: simplerBeyond },
       closeUp: { shape: closeUpShape, within: palmsConfig.closeUpWithin },
@@ -926,7 +926,7 @@ export function createPalms(dependencies: PalmsDependencies): Palms {
   frondMesh.customDepthMaterial = frondShadowMaterial;
   instanceCells.split(frondMesh, {
     kind: 'plants',
-    plantByPlant: { maySeaReach, instancesOfEach: frondsOfEach },
+    plantByPlant: { maySeaReach, instancesOfEach: frondsOfEach, blown: 'about its origin' },
     reach,
     simpler: { shape: frondShapeAcrossTheLagoon, beyond: acrossTheLagoonBeyond },
     farther: { shape: farthestFrondShape, beyond: palmsConfig.onTheFarShoreBeyond },

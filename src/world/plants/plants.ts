@@ -2232,7 +2232,7 @@ export function createPlants(dependencies: PlantsDependencies): Plants {
       }
       instanceCells.split(mesh, {
         kind: 'plants',
-        plantByPlant: { maySeaReach },
+        plantByPlant: { maySeaReach, blown: 'stirred' },
         reach: config.reach,
         shownWithin: config.shownWithin,
         cellSize: config.cellSize,
