@@ -76,7 +76,7 @@ export interface PalmsDependencies {
   standingRoom: StandingRoom;
   groundHeight: GroundHeight;
   landmarks: Landmarks;
-  /** Where a spot lies on the ring of land (the plants' belts: plants.ts). */
+  /** Where a spot lies on the ring of land (the plants' belts: growing-places.ts). */
   isletZones: IsletZones;
   /** The middle of the sandbank in the lagoon, where three palms stand. */
   sandbank: Point;

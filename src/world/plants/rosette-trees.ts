@@ -18,7 +18,7 @@ import {
 import { lengthOfSides } from '../../core/maths';
 
 // The trees whose leaves stand in rosettes at their twigs' ends. Each is two models: its frame
-// of trunk and limbs, drawn with bark of its own cut from a photograph (plants.ts draws it as a
+// of trunk and limbs, drawn with bark of its own cut from a photograph (kinds/ draws it as a
 // part by itself), and its crown, drawn from the leaf atlas: a cup bearing its leaves' picture
 // from afar, the leaves themselves near the eye, and wood to every rosette. What a kind of tree
 // is, is a `RosetteTree`; the kinds are at the foot of this file.

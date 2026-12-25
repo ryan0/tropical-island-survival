@@ -65,7 +65,7 @@ Ryan directs it and judges it on his phone; Claude writes it.
   lagoon. A spot knows its belt by
   how far it lies behind the back of each beach (`src/world/islet-zones.ts`), each kind has its rule, and stands in groups by one more
   (`gathers` in `plants-config.ts`; `docs/DECISIONS.md`, 226 to 230)
-  (`src/world/plants/plants.ts`), every plant asks one register for room, the largest first, so that none
+  (`src/world/plants/kinds/`, a file for each kind, its rule and its look; `src/world/plants/plants.ts` has their order), every plant asks one register for room, the largest first, so that none
   stands through another (`src/world/standing-room.ts`; `tools/look/standing-count.ts` counts what breaks its
   rule, and none is the bar: a crown's reach is measured from its model, so a change to a crown is counted
   after), and `docs/ISLET.md` has what grows where, what it gave the people who

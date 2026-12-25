@@ -59,7 +59,7 @@ export interface LeafMass {
    */
   shell?: readonly [inner: number, outer: number];
   /**
-   * For a mass whose nearest sprigs are drawn as their own leaves (plants.ts, `sprigAsLeaves`):
+   * For a mass whose nearest sprigs are drawn as their own leaves (plant-kind.ts, `sprigAsLeaves`):
    * close up, as the eye comes near, each cup sinks under those leaves: it lies so much flatter
    * (a share of how far its corners stand up) and is so much smaller. The leaves are drawn
    * over the cup, which bears their picture and is lit as part of the bush's round, and they
