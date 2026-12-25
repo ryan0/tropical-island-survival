@@ -26,6 +26,20 @@ const PATCHES: Patch[] = [
     to: `if ( object.isInstancedMesh === true && ( currentState.places !== object.instanceMatrix || currentState.colours !== object.instanceColor ) ) {
       currentState.places = object.instanceMatrix; currentState.colours = object.instanceColor; updateBuffers = true; }`,
   },
+  // three.js goes through every object of the scene at each drawing, the shown and the hidden, and
+  // again for the shadows. The squares of plants and corals are some forty thousand meshes, of which
+  // a few hundred are shown (src/world/squares-shown.ts): so a group may name those of its children
+  // that are, and three.js then goes through those alone.
+  {
+    lost: 'three.js no longer goes through a scene to draw it',
+    from: /object\.children(;\s*for\s*\(\s*let i = 0, l = children\.length; i < l; i\s?\+\+\s*\)\s*\{\s*projectObject\()/,
+    to: '( object.childrenShown || object.children )$1',
+  },
+  {
+    lost: 'three.js no longer goes through a scene to draw its shadows',
+    from: /object\.children(;\s*for\s*\(\s*let i = 0, l = children\.length; i < l; i\s?\+\+\s*\)\s*\{\s*renderObject\()/,
+    to: '( object.childrenShown || object.children )$1',
+  },
   // three.js names a lamp's shadow picture to a shader as a list of pictures, of one for one lamp,
   // and hands the list over. The graphics driver of Ryan's phone (a Pixel 10) loses the graphics
   // context within seconds when more than one shader reads shadows so named, as other three.js

@@ -11,6 +11,7 @@ import {
   type Scene,
 } from 'three';
 import { FULL_TURN, HALF_TURN, wrap } from '../core/maths';
+import { createStillGroup, listThoseShown } from '../core/still-group';
 import { gridWithWholeEdges } from './grid-with-whole-edges';
 import type { BreakLines } from './crest-picture';
 import { seaConfig, type BreakerStrip } from './sea-config';
@@ -259,7 +260,7 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
     vertexShader: cloudVertexShader,
     fragmentShader: cloudFragmentShader,
   });
-  const group = new Group();
+  const group = createStillGroup();
   const clouds = new Group();
   group.add(clouds);
   scene.add(group);
@@ -371,6 +372,8 @@ export function createBreaker(dependencies: BreakerDependencies): Breaker {
           if (areAllFarOff) cloud.visible = false;
         }
       }
+      listThoseShown(clouds);
+      listThoseShown(group);
     },
   };
 }
