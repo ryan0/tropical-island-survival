@@ -123,7 +123,7 @@ export const plantsConfig = {
     // (and rather more under the middle of a crown, where a bunch hangs: `nutsUnderTheBunch`.
     // At nine in ten there, three times the rest of the crown's, each palm had a knot of nuts at
     // its foot: with the heaps somebody had gathered, "the piles of coconuts are not natural",
-    // Ryan, 7 December 2026. There are no heaps now: a player may come to make their own.)
+    // 7 December 2026. There are no heaps now: a player may come to make their own.)
     nuts: [0.01, 0.3],
     nutsUnderTheBunch: 0.5,
     nutsOnTheTidesLine: 0.12,
@@ -494,7 +494,7 @@ export const plantsConfig = {
      * pieces, a forked limb and a log (of one shape alone, "every piece is plainly the same"),
      * and three sticks. (Ninety large pieces and no sticks: "the driftwood looks great but I
      * think less would be better or else swap out some of the larger pieces with more smaller
-     * sticks", Ryan, 8 December 2026.)
+     * sticks", 8 December 2026.)
      */
     driftwood: {
       liesOnTheGround: true,

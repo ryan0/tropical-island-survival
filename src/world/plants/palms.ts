@@ -196,7 +196,7 @@ function handOverTrunks(
   mesh.castShadow = true;
   mesh.customDepthMaterial = shadowMaterial;
   // (a trunk under the canopy is in its shade: taking none, the palms' trunks stood out
-  // "overly bright" there, Ryan, 7 December 2026)
+  // "overly bright" there, 7 December 2026)
   mesh.receiveShadow = true;
   const { trunksReach, simplerBeyond, closeUpWithin } = palmsConfig;
   drawnBy.instanceCells.split(mesh, {

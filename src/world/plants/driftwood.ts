@@ -12,7 +12,7 @@ import { lengthOfSides } from '../../core/maths';
 // Each piece is a scan of a real dead branch, cut down to a twelfth of its triangles (scans.ts;
 // tools/scans/ bleaches its picture): a forked limb with its ends broken off, and a stouter log
 // with a knob at one end. Built by a rule, round wood on a curve with three stubs standing off
-// it, driftwood "could be refined" (Ryan, 7 December 2026), and a fresh judge shown both blind
+// it, driftwood "could be refined" (7 December 2026), and a fresh judge shown both blind
 // took the scan in five pairs of five: "thick, crooked... a ragged broken end and a snapped
 // stub, which is what a real limb is", where the built one's "shapes are not wood's... horns,
 // tusks or wire".
@@ -36,7 +36,7 @@ const DRIFTWOOD = {
     // Sticks, which lie about every large piece in the photographs: scans of dry sticks as
     // long as an arm, at a little over their own size and no slimmer, hardly sunk. ("I think
     // less would be better or else swap out some of the larger pieces with more smaller sticks":
-    // Ryan, 8 December 2026. A limb's scan drawn a fifth of its size had been "a small smooth
+    // 8 December 2026. A limb's scan drawn a fifth of its size had been "a small smooth
     // cream stick": a stick wants a shape of its own.)
     brokenStick: { length: 0.85, slimmer: 1, sunk: 0.02, isAStick: true },
     crookedStick: { length: 1.15, slimmer: 1, sunk: 0.025, isAStick: true },

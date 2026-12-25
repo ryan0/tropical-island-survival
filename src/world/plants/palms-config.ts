@@ -240,7 +240,7 @@ export const palmsConfig = {
    * thickness where it enters the sand, the spread wearing off over so many metres up it (a
    * hand's height); and it stands out in so many knobs round it, by this share, where its roots
    * break out. (A trunk met the ground as a smooth cone: "the ground at base of tree... should
-   * more visually match the fact there is a tree sprouting from it", Ryan, 7 December 2026. A
+   * more visually match the fact there is a tree sprouting from it", 7 December 2026. A
    * skirt of roots drawn round it as a shape of its own, fifteen roots and then twenty-three
    * uneven ones, was a pleated curtain both times, and is out.)
    */
@@ -359,7 +359,7 @@ export const palmsConfig = {
     /**
      * From palm to palm: each trunk's own lightness, between these, and its own cast, between
      * a cool grey and a warm one. (Every trunk was the one cream: "not enough variation from
-     * tree to tree", Ryan, 7 December 2026.)
+     * tree to tree", 7 December 2026.)
      */
     fromPalmToPalm: {
       lightness: [0.74, 1.04],
@@ -571,7 +571,7 @@ export const palmsConfig = {
      */
     heart: { light: [0.42, 0.5, 0.44], within: 0.62 },
     /**
-     * From palm to palm ("need more variation", Ryan, 7 December 2026), besides its form: its
+     * From palm to palm ("need more variation", 7 December 2026), besides its form: its
      * cast, between a deep green and a yellower one.
      */
     fromPalmToPalm: {

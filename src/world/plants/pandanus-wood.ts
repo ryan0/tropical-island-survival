@@ -30,7 +30,7 @@ export function pandanusOldWood(): PlantModel {
 // which it stays from top to foot) and begins inside the trunk, so that none can pass through
 // another or through the trunk; and neighbours leave at heights well apart, so that they do not
 // crowd where they meet it. (Twenty straight sticks aimed at the trunk's middle ran into one
-// another and into it: Ryan, 6 December 2026.)
+// another and into it, 6 December 2026.)
 const PROP_ROOTS = {
   // (few enough, and spread enough, that the ground shows between them: thirty-four close
   // together were one pale fluted bell from afar)

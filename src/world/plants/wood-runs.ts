@@ -39,7 +39,7 @@ export interface Flutes {
   /**
    * The share the trunk takes of a foot's darkening: its stain towards the ground, the dark of
    * its nooks and its roots' stain (all of it if left out). Pale bark shows a shade that dark
-   * bark hides: with all of it, a pale tree's bottom was "a bit unnaturally dark" (Ryan, 8
+   * bark hides: with all of it, a pale tree's bottom was "a bit unnaturally dark" (8
    * December 2026), "dipped in grey paint".
    */
   darkened?: number;

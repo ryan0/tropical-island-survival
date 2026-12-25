@@ -47,7 +47,7 @@ export interface LeafMass {
   /**
    * For a plant whose inside is its own bare wood: from a few steps that wood is too thin to
    * see, and the plant was seen through, its leaves a shell hung in the air against the sky
-   * ("the floating leaves is still noticeable": Ryan, 7 December 2026). A layer of flat, darker
+   * ("the floating leaves is still noticeable", 7 December 2026). A layer of flat, darker
    * sprigs well inside the first, in the nearer shapes: so many for each outer one, at so much
    * of the mass's reach, coloured by so much and so much larger. (From afar a bush has a dark heart
    * in their place: plant-shape.ts.) As the eye comes near they draw in to a sprig's own size: larger,
@@ -71,7 +71,7 @@ export interface LeafMass {
    * How far in and out of the ball's surface its sprigs are set, as shares of the ball's reach:
    * a loose crown's lie anywhere through the outer third of it. A plant whose leaves make one
    * closed roof has them all near the surface: set looser, the ones furthest out stood off the
-   * bush with nothing under them ("floating leaves": Ryan, 7 December 2026).
+   * bush with nothing under them ("floating leaves", 7 December 2026).
    */
   shell?: readonly [inner: number, outer: number];
   /**

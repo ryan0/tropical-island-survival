@@ -12,7 +12,7 @@ export interface BarkLaying {
    * `blurred` by so many halvings of it, for a trunk's lighter and darker stretches, mixed in by
    * its share. Left sharp (0), it is broad bark over the fine, which is still seen from where the
    * fine has run together: a trunk of fine bark alone turned to plain skin ten paces off, "a bit
-   * too noticeable when moving closer or further" (Ryan, 24 December 2026). A bark that is
+   * too noticeable when moving closer or further" (24 December 2026). A bark that is
    * even in its picture has none to speak of (Pisonia's first strayed by a sixtieth over a hand's
    * breadth, and its trunks were putty): `deepened` is how many times further from the mean it is
    * drawn, and `stain` what the darkest stretches are multiplied by besides, the green of what

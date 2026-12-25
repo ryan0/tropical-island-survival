@@ -31,7 +31,7 @@ export interface TreeFrame {
   /**
    * Where wood forks, the wood below runs on a little past the fork and closes to a point, and
    * what springs from it begins back inside it: so that no open end shows between the limbs
-   * ("gaps where the branches meet": Ryan, 7 December 2026). As shares of the thickness of the
+   * ("gaps where the branches meet", 7 December 2026). As shares of the thickness of the
    * wood that forks. A limb begins more than that thickness back, nearly as thick as the wood
    * it leaves, and sets out along it: begun at the fork, thin and at its own angle, it stood
    * out of the trunk's side over a ledge, "like a sleeve".

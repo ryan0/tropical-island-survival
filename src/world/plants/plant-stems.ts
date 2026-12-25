@@ -223,7 +223,7 @@ export function addStem(
   // A foot of roots has its corners gathered towards each root's crest, where its skin turns
   // fastest, and spread out between: evenly spaced, a root had three corners across its back,
   // which is a box, and its flank fell into its own shadow along a hard line ("a bit of a
-  // seam", Ryan, 8 December 2026: with the tree casting no shadow there was none).
+  // seam", 8 December 2026: with the tree casting no shadow there was none).
   const ridges = flutes?.count ?? 1;
   const gathered =
     flutes?.narrows !== undefined && sides % ridges === 0 ? CORNERS_GATHER_AT_A_CREST : 0;
@@ -278,7 +278,7 @@ export function addStem(
       );
       // (and along a ridged stem, as its skin slopes: a root's back faces the sky. Facing
       // square to the stem everywhere, a root lying on the ground was lit along its top as a
-      // wall is, and its flank went black at a line: "a bit of a seam", Ryan, 8 December 2026.)
+      // wall is, and its flank went black at a line: "a bit of a seam", 8 December 2026.)
       const itsOwn: Triple =
         tiltedBy === 0 || litAs === undefined ? square : facing(square, turned, litAs, tiltedBy);
       const place: Triple = [x + out[0], y + out[1], z + out[2]];

@@ -21,7 +21,7 @@ import type { ViewToSpare } from '../view-to-spare';
 
 // A bush or a small tree is drawn only within some distance (plants-config.ts, `shownWithin`),
 // and beyond it there was nothing: a far shore "can look odd/barren that there are no bushes",
-// and it was "odd too to see them appear/disappear if watching far shore" (Ryan, 7 December
+// and it was "odd too to see them appear/disappear if watching far shore" (7 December
 // 2026). Beyond that distance each stands as a mound of some twenty triangles in its kind's colour
 // from afar. A mound comes in through the same stipple its plant's square goes out by
 // (dissolving.ts), so one takes the other's place dot by dot. The mounds of every kind are one

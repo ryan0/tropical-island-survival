@@ -14,7 +14,7 @@ import { lengthOfSides } from '../../core/maths';
 // And one lately fallen, which a gust tore off green or the palm let go yellow: its leaflets
 // are nearly all there and nearly in line, green by the rib and yellowing to their ends. (Every
 // frond on the ground was long dead: "would expect to see some fallen fresher/green leaves and
-// foliage", Ryan, 7 December 2026.)
+// foliage", 7 December 2026.)
 const WIDTH = 1024;
 const HEIGHT = 256;
 // It is painted on so many times the rows, everything here being given in dots as if it were not: of 6 mm

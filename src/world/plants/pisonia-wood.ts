@@ -36,7 +36,7 @@ const GROVE_WOOD = {
   // (And it spreads in its last hand's height: its ankle, so far above the ground, is hardly
   // thicker than its shin. Spread evenly from the ground to its shin, half a metre up, a foot
   // was a post that widened: "the ground at base of tree... should more visually match the
-  // fact there is a tree sprouting from it", Ryan, 7 December 2026.)
+  // fact there is a tree sprouting from it", 7 December 2026.)
   stem: {
     // (Its foot is roots, as the Cordia's: ridges of its own skin that run out a pace and go
     // under, 8 December 2026. `atItsFoot` is its rings where they lie: how far over the

@@ -6,7 +6,7 @@ import type { Rgb } from '../../core/maths';
  * A palm's foot is a band of root stubs: its roots break out of the bole by the hundred in its
  * last hand's breadth above the sand, and the bark ends over them in a ragged edge. Ours had
  * bark to the ground and met it on "one clean, continuous, hard outline" (every judge of the
- * trees' feet, 8 December 2026), "such a clear line with the ground" (Ryan, the same day).
+ * trees' feet, 8 December 2026), "such a clear line with the ground" (the same day).
  *
  * The stubs are a picture's, from a photograph of a real foot, and the trunk's own shape is as
  * it was: where the bark gives way to them is decided dot by dot, by how far over the ground
