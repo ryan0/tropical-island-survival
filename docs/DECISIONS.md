@@ -748,7 +748,7 @@ the git tag `build-78`.
     here too; painting the two meshes in two colours showed it at once. At a fifth of the depth the two fought along the edge
     from the air, at four fifths the wedge was back; at half there is neither.
 110. **What is finer than a dot goes by degrees, in the picture of what is under the sea** (23 December 2026; `patternShown` in
-    `terrain-declarations.glsl`, `samples` in `sea-config.ts`, `colourInsideEdges` in `under-water-picture.ts`). Ryan, walking the beach
+    `terrain-declarations.glsl`, `samples` in `sea-config.ts`, `colourInsideEdges` in `sea-layers.ts`). Ryan, walking the beach
     with the phone: things under water "look very pixelated and flicker a bit". That picture is half the canvas each way, 309 by
     585 dots on his phone, and seen from a beach one of its dots is up to a stride of the floor long. Drawn by itself, and beside one four
     times finer averaged down, it had three faults. *The ground's noise has no smaller copies of itself* (so that it may be read inside a

@@ -12,7 +12,7 @@ import {
   type IUniform,
 } from 'three';
 import { FULL_TURN, lengthOfSides } from '../../core/maths';
-import { staysOnLand } from '../../sea/under-water-picture';
+import { staysOnLand } from '../../sea/sea-layers';
 import { comingInFromAfar, DISSOLVES_OVER, SHOWN_BEYOND_ATTRIBUTE } from '../dissolving';
 import { drawnInTurn } from '../nearest-first';
 import { withCornersShared } from '../shared-corners';

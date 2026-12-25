@@ -116,7 +116,7 @@ function addTufts(
     }
     // And none where the sea reaches, which grass does not root in. (A handful of dune tufts
     // low on a steep beach had every tussock of the kind drawn a second time each frame, into
-    // the picture of what is under the sea: sea/under-water-picture.ts sorts a kind by every
+    // the picture of what is under the sea: sea/sea-layers.ts sorts a kind by every
     // place it stands at.)
     if (tuft.ground - sunk <= dependencies.seaReach.clearAbove(x, z)) continue;
     const scale = new Vector3(size, height, size);

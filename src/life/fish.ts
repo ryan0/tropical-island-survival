@@ -1,6 +1,6 @@
 import { Euler, Quaternion, type Scene } from 'three';
 import { within, type Random, type Range } from '../core/random';
-import { staysUnderTheSea } from '../sea/under-water-picture';
+import { staysUnderTheSea } from '../sea/sea-layers';
 import { addInstances, createInstancePlacer } from '../world/instances';
 import type { GroundHeight, Landmarks, Point } from '../world/landmarks';
 import {
