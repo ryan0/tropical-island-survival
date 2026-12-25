@@ -83,12 +83,56 @@ function softenEdges(canvas: HTMLCanvasElement, context: CanvasRenderingContext2
 }
 
 /**
+ * A picture half as wide and half as high, each dot the mean of four; of their colours, each counts for as much as it is
+ * opaque. (Not left to the browser, whose own halving rounds down: a little darker at every step, and by how much
+ * differs from one machine to the next.)
+ */
+function halve({ data, width, height }: ImageData): ImageData {
+  const halved = new ImageData(Math.max(1, width >> 1), Math.max(1, height >> 1));
+  const toNext = width > 1 ? 4 : 0;
+  const toBelow = height > 1 ? width * 4 : 0;
+  for (let y = 0; y < halved.height; y++) {
+    for (let x = 0; x < halved.width; x++) {
+      const a = (2 * y * width + 2 * x) * 4;
+      const b = a + toNext;
+      const c = a + toBelow;
+      const d = c + toNext;
+      const opacity = data[a + 3] + data[b + 3] + data[c + 3] + data[d + 3];
+      if (opacity === 0) continue;
+      const to = (y * halved.width + x) * 4;
+      for (let channel = 0; channel < 3; channel++) {
+        const sum =
+          data[a + channel] * data[a + 3] +
+          data[b + channel] * data[b + 3] +
+          data[c + channel] * data[c + 3] +
+          data[d + channel] * data[d + 3];
+        halved.data[to + channel] = sum / opacity;
+      }
+      halved.data[to + 3] = opacity / 4;
+    }
+  }
+  return halved;
+}
+
+/** A copy of a picture with its opacity raised until `share` of its dots are at the cutoff (0 to 255) or above. */
+function raisedToKeep(
+  share: number,
+  { data, width, height }: ImageData,
+  cutoff: number,
+): ImageData {
+  const raised = new ImageData(new Uint8ClampedArray(data), width, height);
+  const raise = cutoff / opacityReachedBy(share, data, width * height);
+  // (never lowered: a copy with more of it drawn than the full picture is left as it is)
+  if (raise > 1) for (let i = 3; i < raised.data.length; i += 4) raised.data[i] *= raise;
+  return raised;
+}
+
+/**
  * Gives a cut-out picture smaller copies that keep as much of it drawn as the full picture has.
  * `cutoff` is the material's alphaTest. Call it before the picture is first drawn.
  *
- * With `colouredToItsEdges`, the picture and its copies are sent to the graphics card as dots
- * and not as canvases, their clear dots beside a drawn one coloured as it is
- * (`colourTheClearBesideTheDrawn`): for a picture of things a dot or two across.
+ * With `colouredToItsEdges`, the clear dots beside a drawn one are coloured as it is, in the picture
+ * and its copies (`colourTheClearBesideTheDrawn`): for a picture of things a dot or two across.
  */
 export function keepCoverageFarOff(
   picture: CanvasTexture,
@@ -96,46 +140,26 @@ export function keepCoverageFarOff(
   colouredToItsEdges = false,
 ): void {
   const full = picture.image as HTMLCanvasElement;
+  const context = full.getContext('2d');
+  if (context === null) throw new Error('a cut-out picture that cannot be read');
+  softenEdges(full, context);
+  const fullDots = context.getImageData(0, 0, full.width, full.height);
   const cutoffOpacity = cutoff * 255;
-  const fullContext = full.getContext('2d');
-  if (fullContext === null) throw new Error('a cut-out picture that cannot be read');
-  softenEdges(full, fullContext);
-  const fullDots = fullContext.getImageData(0, 0, full.width, full.height).data;
   let drawn = 0;
-  for (let i = 3; i < fullDots.length; i += 4) if (fullDots[i] >= cutoffOpacity) drawn++;
+  for (let i = 3; i < fullDots.data.length; i += 4) if (fullDots.data[i] >= cutoffOpacity) drawn++;
   const shareDrawn = drawn / (full.width * full.height);
 
-  const copies: HTMLCanvasElement[] = [full];
-  // (each copy is halved from the last one as the graphics card would halve it, before its opacity is raised)
-  let halvedFrom = full;
-  while (halvedFrom.width > 1 || halvedFrom.height > 1) {
-    const width = Math.max(1, halvedFrom.width >> 1);
-    const height = Math.max(1, halvedFrom.height >> 1);
-    const halved = createCanvas(width, height, 'a smaller copy of a cut-out picture');
-    halved.context.drawImage(halvedFrom, 0, 0, width, height);
-    const dots = halved.context.getImageData(0, 0, width, height);
-
-    const raise = cutoffOpacity / opacityReachedBy(shareDrawn, dots.data, width * height);
-    // (never lowered: a copy with more of it drawn than the full picture is left as it is)
-    if (raise > 1) {
-      for (let i = 3; i < dots.data.length; i += 4) {
-        dots.data[i] = Math.min(255, dots.data[i] * raise);
-      }
-    }
-    const copy = createCanvas(width, height, 'a smaller copy of a cut-out picture');
-    copy.context.putImageData(dots, 0, 0);
-    copies.push(copy.canvas);
-    halvedFrom = halved.canvas;
+  const copies: ImageData[] = [];
+  // (each copy is halved from the last one as it was before its opacity was raised)
+  let halved = fullDots;
+  while (halved.width > 1 || halved.height > 1) {
+    halved = halve(halved);
+    copies.push(raisedToKeep(shareDrawn, halved, cutoffOpacity));
   }
-  // (three.js sends these to the graphics card in place of making its own)
-  picture.mipmaps = colouredToItsEdges
-    ? copies.map((copy) => {
-        const context = copy.getContext('2d');
-        if (context === null) throw new Error('a cut-out picture that cannot be read');
-        const dots = context.getImageData(0, 0, copy.width, copy.height);
-        colourTheClearBesideTheDrawn(dots, COLOURED_OUT_BY);
-        return dots;
-      })
-    : copies;
+  if (colouredToItsEdges) {
+    for (const dots of [fullDots, ...copies]) colourTheClearBesideTheDrawn(dots, COLOURED_OUT_BY);
+  }
+  // (three.js sends these to the graphics card in place of making its own; a canvas would lose the colour of what is clear)
+  picture.mipmaps = [colouredToItsEdges ? fullDots : full, ...copies];
   picture.generateMipmaps = false;
 }
