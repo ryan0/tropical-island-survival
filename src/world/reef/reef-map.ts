@@ -2,14 +2,11 @@ import { DataTexture, LinearFilter, RGBAFormat } from 'three';
 import { clamp, lengthOfSides, smoothstep } from '../../core/maths';
 import type { CoverPattern } from './coral-cover';
 import type { GrassBeds } from '../sea-plants/grass-beds';
-import { CORAL_KINDS, reefConfig } from './reef-config';
-import {
-  bottomOfHead,
-  HEAD_ROCK_HEIGHT,
-  type CoralHead,
-  type PlacedCoral,
-  type ReefLayout,
-} from './reef-layout';
+import { CORAL_KINDS, coralKinds, type CoralKind } from './coral-kinds';
+import { bottomOfHead, HEAD_ROCK_HEIGHT, headProfile, type CoralHead } from './coral-heads';
+import type { PlacedCoral } from './coral-placer';
+import { reefConfig } from './reef-config';
+import type { ReefLayout } from './reef-layout';
 
 // A map of the reef, over a square about the atoll's centre, for the shaders. How high the coral heads stand: over
 // a head the water is shallow, so it must be drawn as clear as shallow water, not as the deep water round
@@ -36,8 +33,8 @@ const DRAWN_WITHIN = 3.4;
 /** Red: how high the top of the rock, and the corals on it, stand over the dot. */
 function topOverDot(head: CoralHead, radiiOut: number): number {
   if (radiiOut >= ROCK_REACH) return 0;
-  const profile = Math.pow(Math.max(0, 1 - Math.pow(radiiOut / ROCK_REACH, 3.5)), 0.5);
-  const top = bottomOfHead(head) + HEAD_ROCK_HEIGHT * head.height * profile + 0.15;
+  const rock = HEAD_ROCK_HEIGHT * head.height * headProfile(radiiOut / ROCK_REACH);
+  const top = bottomOfHead(head) + rock + 0.15;
   return Math.round(255 * clamp((top + RED_FROM_DEPTH) / RED_FROM_DEPTH, 0, 1));
 }
 
@@ -150,8 +147,8 @@ function paintCoral(covered: Covered, { x, z, size }: PlacedCoral, tone: number)
 }
 
 /** How pale a coral is, from 0 to 1, by the tint it has. */
-function toneOf(kind: (typeof CORAL_KINDS)[number], coral: PlacedCoral): number {
-  const { tints } = reefConfig.kinds[kind];
+function toneOf(kind: CoralKind, coral: PlacedCoral): number {
+  const { tints } = coralKinds[kind];
   const [red, green, blue] = tints[(coral.tint ?? 0) % tints.length];
   return clamp(((red + green + blue) / 3 - TONES.darkest) / (TONES.palest - TONES.darkest), 0, 1);
 }

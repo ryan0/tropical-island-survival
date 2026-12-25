@@ -20,21 +20,23 @@ import {
 import { finishedCoral, type Surface } from './coral-mesh';
 import { CLAM_FURTHER, CLAM_NEAR, giantClam } from './giant-clam-shape';
 import { lumpyField } from './lumpy-field';
-import { reefConfig, type CoralKind } from './reef-config';
+import { headProfile } from './coral-heads';
+import { CLAM_MANTLES, coralKinds, type CoralKind } from './coral-kinds';
 import { tableCoral } from './table-coral-shape';
 
 // Each model is about a metre across at size 1.
 
+/** The shapes of a kind's models, as finely laid as an eye from some way off needs. */
 export interface CoralShapes {
-  shapes: BufferGeometry[];
+  usual: BufferGeometry[];
   /** For a kind seen at arm's length: the finer shape of each model, for the few near the eye. */
   closeUp?: BufferGeometry[];
   /**
    * The simpler shape of each model, for those some way off: a head's, and a staghorn's, which is
-   * by far the most triangles. All but the heads are drawn from further off by a few shapes that
-   * their kinds share (coral-from-afar.ts).
+   * by far the most triangles. All but the heads are drawn from further off still by a few shapes
+   * that their kinds share (coral-from-afar.ts).
    */
-  fromAfar?: BufferGeometry[];
+  simpler?: BufferGeometry[];
 }
 
 // What the corals' surfaces are like close to, as shares of the three patterns in their picture
@@ -99,8 +101,7 @@ function coralHead(random: Random, cuts: number): BufferGeometry {
       0.09 * Math.sin(angle * 2 + outlinePhase) +
       0.06 * Math.sin(angle * 5 + 1.7) +
       0.07 * lumps(rimX * 3, y * 3, rimZ * 3);
-    const top = Math.pow(Math.max(0, 1 - Math.pow(across, 3.5)), 0.5);
-    const height = top * (0.92 + 0.08 * otherLumps(x * 4, 0, z * 4));
+    const height = headProfile(across) * (0.92 + 0.08 * otherLumps(x * 4, 0, z * 4));
     const onSide = smoothstep(0.5, 0.86, across);
     const { risen, own } = lobeAt(x, y, z);
     const isLiving = livingAt(rimX, y, rimZ);
@@ -210,12 +211,11 @@ const SMALL_CUTS = { closeUp: 9, usual: 3 };
  * and simpler shapes are the same coral, and changing one changes no other.
  */
 export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind, CoralShapes> {
-  const { kinds, clamMantles } = reefConfig;
   const models = (
     kind: CoralKind,
     make: (random: Random, index: number) => BufferGeometry,
   ): BufferGeometry[] =>
-    Array.from({ length: kinds[kind].shapes }, (_, index) =>
+    Array.from({ length: coralKinds[kind].shapes }, (_, index) =>
       make(randomStream(`coral shape ${kind} ${index}`), index),
     );
   const boulders = (cuts: number) =>
@@ -230,24 +230,24 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
   return {
     head: {
       closeUp: models('head', (random) => coralHead(random, HEAD_CUTS.closeUp)),
-      shapes: models('head', (random) => coralHead(random, HEAD_CUTS.usual)),
-      fromAfar: models('head', (random) => coralHead(random, HEAD_CUTS.fromAfar)),
+      usual: models('head', (random) => coralHead(random, HEAD_CUTS.usual)),
+      simpler: models('head', (random) => coralHead(random, HEAD_CUTS.fromAfar)),
     },
     rubble: {
       closeUp: models('rubble', (random) => rubbleLump(random, SMALL_CUTS.closeUp)),
-      shapes: models('rubble', (random) => rubbleLump(random, SMALL_CUTS.usual)),
+      usual: models('rubble', (random) => rubbleLump(random, SMALL_CUTS.usual)),
     },
     brain: {
       closeUp: boulders(BOULDER_CUTS.closeUp),
-      shapes: boulders(BOULDER_CUTS.usual),
+      usual: boulders(BOULDER_CUTS.usual),
     },
     bush: {
       closeUp: models('bush', (random) => bushyCoral(random, WARTY, BUSH_NEAR)),
-      shapes: models('bush', (random) => bushyCoral(random, WARTY, BUSH_FURTHER)),
+      usual: models('bush', (random) => bushyCoral(random, WARTY, BUSH_FURTHER)),
     },
     stag: {
-      shapes: models('stag', (random) => staghornCoral(random, WARTY, STAGHORN_NEAR)),
-      fromAfar: models('stag', (random) => staghornCoral(random, WARTY, STAGHORN_FURTHER)),
+      usual: models('stag', (random) => staghornCoral(random, WARTY, STAGHORN_NEAR)),
+      simpler: models('stag', (random) => staghornCoral(random, WARTY, STAGHORN_FURTHER)),
     },
     // (of one plate, of two and of three)
     table: {
@@ -259,23 +259,23 @@ export function createCoralShapes(randomStream: RandomStreams): Record<CoralKind
           randomStream(`coral branchlets table ${index}`),
         ),
       ),
-      shapes: models('table', (random, index) => tableCoral(random, index + 1, BRANCHLETS)),
+      usual: models('table', (random, index) => tableCoral(random, index + 1, BRANCHLETS)),
     },
     knob: {
       closeUp: models('knob', (random) => cauliflowerCoral(random, WARTY, BLADES_NEAR)),
-      shapes: models('knob', (random) => cauliflowerCoral(random, WARTY, BLADES_FURTHER)),
+      usual: models('knob', (random) => cauliflowerCoral(random, WARTY, BLADES_FURTHER)),
     },
     smallKnob: {
       closeUp: models('smallKnob', (random) => cauliflowerCoral(random, WARTY, BLADES_OF_SMALL)),
-      shapes: models('smallKnob', (random) => simpleBushyCoral(random, WARTY, SMALL_CUTS.usual)),
+      usual: models('smallKnob', (random) => simpleBushyCoral(random, WARTY, SMALL_CUTS.usual)),
     },
     smallBrain: {
       closeUp: smallBoulders(SMALL_CUTS.closeUp),
-      shapes: smallBoulders(SMALL_CUTS.usual),
+      usual: smallBoulders(SMALL_CUTS.usual),
     },
     clam: {
-      closeUp: clamMantles.map((mantle) => giantClam(mantle, CLAM_NEAR)),
-      shapes: clamMantles.map((mantle) => giantClam(mantle, CLAM_FURTHER)),
+      closeUp: CLAM_MANTLES.map((mantle) => giantClam(mantle, CLAM_NEAR)),
+      usual: CLAM_MANTLES.map((mantle) => giantClam(mantle, CLAM_FURTHER)),
     },
   };
 }

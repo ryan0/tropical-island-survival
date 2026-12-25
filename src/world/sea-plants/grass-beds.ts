@@ -1,8 +1,10 @@
 import { lengthOfSides, mix, smoothstep } from '../../core/maths';
 import { createGroundNoise } from '../ground-noise';
 import type { GroundHeight, Point } from '../landmarks';
+import { squaresOfFloor } from '../placing';
 import type { CoverPattern } from '../reef/coral-cover';
-import type { CoralHead, ReefZones } from '../reef/reef-layout';
+import type { CoralHead } from '../reef/coral-heads';
+import type { ReefZones } from '../reef/reef-layout';
 import { valueNoise } from '../rocks/rock-noise';
 import { worldConfig } from '../world-config';
 import { seaPlantsConfig } from './sea-plants-config';
@@ -112,20 +114,10 @@ export function createGrassBeds(dependencies: GrassBedsDependencies): GrassBeds 
     return bedHere === 0 ? 0 : smoothstep(0.05, 0.4, 0.9 * bedHere + parted);
   }
 
-  const squares: Point[] = [];
-  const STEPS = 4;
-  for (let x = -reach; x < reach; x += side) {
-    for (let z = -reach; z < reach; z += side) {
-      const floor = groundHeight(x + side / 2, z + side / 2);
-      if (floor > shallowest + 0.6 || floor < deepest - 1) continue;
-      let hasAny = false;
-      for (let step = 0; step < STEPS * STEPS && !hasAny; step++) {
-        const [column, row] = [step % STEPS, Math.floor(step / STEPS)];
-        const at = (index: number) => ((index + 0.5) / STEPS) * side;
-        hasAny = thickness(x + at(column), z + at(row)) > 0;
-      }
-      if (hasAny) squares.push({ x, z });
-    }
-  }
+  const LOOKED_AT = [0.5, 1.5, 2.5, 3.5].map((step) => (step / 4) * side);
+  const hasAny = ({ x, z }: Point) =>
+    LOOKED_AT.some((down) => LOOKED_AT.some((across) => thickness(x + across, z + down) > 0));
+  const floors = [deepest - 1, shallowest + 0.6] as const;
+  const squares = squaresOfFloor(groundHeight, reach, side, floors).filter(hasAny);
   return { squares, side, thickness, roomFor, leaves };
 }

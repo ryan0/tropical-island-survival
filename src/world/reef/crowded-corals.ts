@@ -1,5 +1,6 @@
 import { lengthOfSides } from '../../core/maths';
 import { createKeptBySquare } from '../kept-by-square';
+import { coralKinds } from './coral-kinds';
 import { reefConfig } from './reef-config';
 import type { TurnedCoral } from './turned-coral';
 
@@ -30,7 +31,7 @@ function stood(coral: TurnedCoral): Stood {
     x: coral.x,
     y: at[13],
     z: coral.z,
-    top: at[13] + upwards * reefConfig.kinds[coral.kind].tall,
+    top: at[13] + upwards * coralKinds[coral.kind].tall,
     solid: coral.size * sharesOfRadii[coral.kind],
   };
 }

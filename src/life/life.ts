@@ -2,7 +2,7 @@ import type { IUniform, Scene } from 'three';
 import type { Triple } from '../core/maths';
 import type { RandomStreams } from '../core/random';
 import type { GroundHeight, IslandRadius, Landmarks, Point } from '../world/landmarks';
-import type { CoralHead } from '../world/reef/reef-layout';
+import type { CoralHead } from '../world/reef/coral-heads';
 import type { StandingRoom } from '../world/standing-room';
 import type { DrawnGround } from '../world/touch-shades/cut-from-ground';
 import { seaConfig } from '../sea/sea-config';
