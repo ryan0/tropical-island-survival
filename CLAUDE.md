@@ -242,6 +242,9 @@ These come from bugs that only appeared on Ryan's phone. Details: `docs/DEVICE_N
   filter the browser lays over the page. A picture that another shader reads does not.
 - What corners read is drawn a frame ahead (`src/sea/crest-state-picture.ts`): a phone's card places a frame's corners while it
   colours the last frame's dots, and corners that wait for a picture of their own frame stop both.
+- A picture or a shape may be read and changed until it is first drawn, and never after: the program's copy is let go once
+  sent (`src/core/let-go-once-sent.ts`). What must go on reading one keeps its own copy, and a tool that reads shapes opens
+  the page with `holdsEverything` (`tests/scene-page.ts`). A page that paints a canvas gets it from `src/core/canvas.ts`.
 - What stands whole has no `discard` in its shader, and a frame changes as seldom as it can what it draws into: each is dear on a
   card that draws in tiles (`docs/research/rendering-on-phones.md`).
 - Ask "and" and "or" with `&&` and `||`, never by gathering comparisons into a vector (`bvec`) and asking `all`
