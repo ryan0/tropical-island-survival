@@ -7,16 +7,13 @@ import { plantsConfig } from '../plants-config';
 
 // The nuts that fell from the palms: those that lie, and those that have sprouted.
 
-export function coconutKinds(
-  dependencies: KindDependencies,
-  sproutsLeaves: Pick<PlantPart, 'material' | 'shadowMaterial'>,
-): PlantKind[] {
-  const { models, photographs, maxAnisotropy } = dependencies;
-  const { isUnderAPalmsBunch, fallenHere, fewerFarFromHome } = dependencies.places;
-  // A nut's husk: bare fibres from a photograph, laid round the nut and running on into themselves
-  // there (things-on-the-ground.ts). (It wore the palms' bark, and was "a cracked stone egg".) Its
-  // fibres' lights and darks are softened: a whole nut wears a skin, through which they show, and as
-  // stark as the photograph's bare fibre they were "combed hair".
+/**
+ * A nut's husk: bare fibres from a photograph, laid round the nut and running on into themselves
+ * there (things-on-the-ground.ts). (It wore the palms' bark, and was "a cracked stone egg".) Its
+ * fibres' lights and darks are softened: a whole nut wears a skin, through which they show, and as
+ * stark as the photograph's bare fibre they were "combed hair".
+ */
+export function nutsHusk({ photographs, maxAnisotropy }: KindDependencies): MeshLambertMaterial {
   const huskPicture = plantPicture(
     softenedPicture(
       tonedWhole(photographs.coconutHusk, plantsConfig.tones.coconutHusk),
@@ -25,7 +22,16 @@ export function coconutKinds(
     maxAnisotropy,
     'along',
   );
-  const husk = new MeshLambertMaterial({ map: huskPicture, vertexColors: true });
+  return new MeshLambertMaterial({ map: huskPicture, vertexColors: true });
+}
+
+export function coconutKinds(
+  dependencies: KindDependencies,
+  husk: MeshLambertMaterial,
+  sproutsLeaves: Pick<PlantPart, 'material' | 'shadowMaterial'>,
+): PlantKind[] {
+  const { models } = dependencies;
+  const { isUnderAPalmsBunch, fallenHere, fewerFarFromHome } = dependencies.places;
   return [
     {
       name: 'coconut',

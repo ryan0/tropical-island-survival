@@ -2,7 +2,6 @@ import { between } from '../../../core/maths';
 import { DoubleSide, MeshLambertMaterial } from 'three';
 import { hedgeEnds, inBelt } from '../growing-places';
 import { lightLeavesFromBothSides, neverBlackInShade, skyOnItsLeaves } from '../leaf-light';
-import { treeBark } from '../looks/bark-look';
 import { plantPicture } from '../looks/plant-picture';
 import { asPandanusLeaves } from '../pandanus-leaf-picture';
 import { bearingFruitOnSome } from '../pandanus-fruit';
@@ -21,7 +20,10 @@ const inPandanusGrove = (x: number, z: number) =>
  * Pandanus, in groves of a few trees: among the small trees behind the hedge, and at the lagoon's
  * edge.
  */
-export function screwPineKind(dependencies: KindDependencies): PlantKind {
+export function screwPineKind(
+  dependencies: KindDependencies,
+  bark: MeshLambertMaterial,
+): PlantKind {
   const { models, photographs, uniforms, maxAnisotropy } = dependencies;
   const { fewerFarFromHome } = dependencies.places;
   // The pandanus's leaves, the dead ones under its heads and its fruit read one picture, laid
@@ -54,7 +56,6 @@ export function screwPineKind(dependencies: KindDependencies): PlantKind {
     uniforms,
     'leaves on their twigs',
   );
-  const bark = treeBark(photographs.pandanusBark, plantsConfig.barks.pandanus, dependencies);
   return {
     name: 'screwPine',
     crownKind: 'tree',
