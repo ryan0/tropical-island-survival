@@ -28,29 +28,29 @@ Safe enough to do at once: the free half of 1, all of 4, and 13. To be read on t
 `src/sea/crest-state-picture.ts`, `src/main.ts`. It is the one picture that is drawn in a frame and read by *corners*
 in the same frame. A card of this kind works out the corners of one frame while it still colours the last; corners
 that wait for a picture drawn just now must wait for all the colouring queued before it, so the two go one after the
-other. (Arm, Apple and Imagination all name this as the thing to avoid.) *Saving:* nothing to several ms, up to the whole time the corners take
-(reckoned 2 to 4 ms on land): the widest range here, and cheap to find out. It came in on 25 December, the day the
-phone was called "a bit worse". *How:* two pictures in turn: at the start of frame n draw the state for the time frame
-n+1 will be drawn at (so the waves' clock must be settled a frame early), and read the one drawn in n-1. Drawn *last*
-in the frame it would wait just the same. First and freely: skip it when neither the breaker nor its cloud is drawn
-(it is drawn in the forest too). *Risk:* low; a crest off its mesh if the clock is not the same. *Others:* the same
-gain on Mali and iPhones; Adreno loses its early sorting of corners by it too. *Test here:*
-`tools/look/same-pictures.ts`; the gain only on the phone: freeze the picture and read the rate in the grove, where it
-shows nowhere.
+other. (Arm, Apple and Imagination all name this as the thing to avoid.) *Saving:* nothing to several ms, up to the
+whole time the corners take (reckoned 2 to 4 ms on land): the widest range here, and cheap to find out. It came in on
+25 December, the day the phone was called "a bit worse". *How:* two pictures in turn: at the start of frame n draw the
+state for the time frame n+1 will be drawn at (so the waves' clock must be settled a frame early), and read the one
+drawn in n-1. Drawn *last* in the frame it would wait just the same. First and freely: skip it when neither the
+breaker nor its cloud is drawn (it is drawn in the forest too). *Risk:* low; a crest off its mesh if the clock is not
+the same. *Others:* the same gain on Mali and iPhones; Adreno loses its early sorting of corners by it too. *Test
+here:* `tools/look/same-pictures.ts`; the gain only on the phone: freeze the picture and read the rate in the grove,
+where it shows nowhere.
 
 **2. Hand fewer numbers from corner to dot.** `src/sea/water-as-fog.ts`, `src/core/shadow-reading.ts`,
 `src/world/plants/leaf-light.ts`, and three.js's Lambert chunks. This card writes every corner to memory with all it
-hands on. Counted: 23 to 35 numbers a corner on land; 474 thousand corners looking inland from the shore, 610 thousand
+hands on. Counted: 20 to 33 numbers a corner on land; 474 thousand corners looking inland from the shore, 610 thousand
 in the grove. Reckoned: 50 and 65 MB a frame, written and read back; with the packing below 33 and 41 (**-35%**).
 Packing, with the same light: the sun's light in front and behind and the sky's share are one number each, not three
 (one sun and one sky light all of them: 12 numbers become 3; the two colours are uniforms); `fogDepth` is
 `-vPlaceFromEye.z`; `vPlaceFromEye.w` is a dot product with a uniform; the shadow's fourth number is always 1.
-*Saving:* reckoned 0.5 to 1 ms on land (all the plants
-cost 12 ms on 21 December, when they were some two million corners: 5 or 6 ms a million; taking half of that for what a corner hands on), looking inland or back at the island; nothing looking out to
-sea. *Risk:* middling, for it touches every Lambert shader; pictures must differ by rounding alone. The camp fire's
-lamp, if it is ever lit in these shaders, needs its own numbers. *Others:* Mali and iPhones the same way; Adreno holds
-each in a register. *Test:* `tools/look/same-pictures.ts`, then the count again (each thing drawn, its corners, and
-the numbers its program hands on).
+*Saving:* reckoned 0.5 to 1 ms on land (all the plants cost 12 ms on 21 December, when they were some two million
+corners: 5 or 6 ms a million; taking half of that for what a corner hands on), looking inland or back at the island;
+nothing looking out to sea. *Risk:* middling, for it touches every Lambert shader; pictures must differ by rounding
+alone. The camp fire's lamp, if it is ever lit in these shaders, needs its own numbers. *Others:* Mali and iPhones the
+same way; Adreno holds each in a register. *Test:* `tools/look/same-pictures.ts`, then the count again (each thing
+drawn, its corners, and the numbers its program hands on).
 
 **3. No `discard` in the shader of a solid thing that is not dissolving just now.** `src/world/dissolving.ts`. Rocks,
 trunks, corals, driftwood, shells and the far mounds all end in the stipple's `discard`. Counted: 24 to 40% of the
@@ -151,9 +151,13 @@ mend `DEVICE_NOTES.md`. No saving: it keeps Chrome 160 from taking a shader away
 ## Reading the phone better
 
 - **Above 60:** the flag for the 60 cap has expired from `chrome://flags` in 159, but with a cable: switch on
-  `chrome://flags/#enable-command-line-on-non-rooted-devices`, then `adb shell 'echo "chrome
-  --disable-features=ThrottleMainFrameTo60Hz" > /data/local/tmp/chrome-command-line'`, and force-stop Chrome. With
-  Smooth Display on, a frame of 9 ms then reads 110 and not 60. (From Chrome's source; not tried.)
+  `chrome://flags/#enable-command-line-on-non-rooted-devices`, send the line below, and force-stop Chrome. With Smooth
+  Display on, a frame of 9 ms then reads 110 and not 60. (From Chrome's source; not tried.)
+
+  ```
+  adb shell 'echo "chrome --disable-features=ThrottleMainFrameTo60Hz" > /data/local/tmp/chrome-command-line'
+  ```
+
 - **The card's own time:** `chrome://flags/#enable-webgl-developer-extensions` is what lets Android's Chrome offer
   `EXT_disjoint_timer_query_webgl2`. Whether Imagination's driver answers it is not known: ask the page.
 
@@ -195,11 +199,9 @@ clock rose from 275 to 480 mW in a game. [measured: Android Authority, a system 
 that keeps time with nothing of ours may be the clock's.** [our inference]
 
 **Heat.** Reviewers disagree: 95% of its speed kept through 20 minutes [measured: Notebookcheck, Pro XL, [P4]], 86%
-[measured: HotHardware, [P5]], "heats far more quickly than last year's" and "throttles more aggressively than the
-Pixel 9" [measured: Android Authority, 2025 and July 2026, [P2]].
+[measured: HotHardware, [P5]], quicker to heat than the year before's card, and to slow than the Pixel 9 [measured: Android Authority, 2025 and July 2026, [P2]].
 
-**Driver.** Sold with 24.3; a newer one came with Android 16's QPR3 beta at the end of 2025; by Android 17 "graphical
-glitches are largely gone". [Android Authority, [P2]] Its own OpenGL ES driver is still used on the Pixel 10; the
+**Driver.** Sold with 24.3; a newer one came with Android 16's QPR3 beta at the end of 2025; by Android 17 most of its faults in well-known games were gone. [Android Authority, [P2]] Its own OpenGL ES driver is still used on the Pixel 10; the
 Pixel 11 (an older design of card, CXTP-48-1536) has gone over to ANGLE on Vulkan. [measured: the same, [P3]]
 
 **What Chrome does because of this driver.** [code: ANGLE's list of workarounds compared branch by branch, [C1];
