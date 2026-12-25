@@ -105,7 +105,8 @@ export function costsOfTheLand(dependencies: CostsOfTheLandDependencies): DebugS
       },
     },
     {
-      // What the sun's shadows cost: none are cast (the same as automatic quality's second step down).
+      // What the sun's shadows cost: none are cast, and no shader has a line about them (so every lit one is
+      // built again; automatic quality, as it drops the shadows in play, leaves the shaders as they are).
       label: 'no shadows',
       set(on) {
         lights.skyLamp.castShadow = !on;

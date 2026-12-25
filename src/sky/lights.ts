@@ -38,12 +38,14 @@ export interface LightsFrame {
 }
 
 export interface Lights {
-  /**
-   * The one lamp in the sky, which casts the shadows: the sun's by day and the moon's by night. The
-   * automatic quality steps turn its shadows off on a slow phone.
-   */
+  /** The one lamp in the sky, which casts the shadows: the sun's by day and the moon's by night. */
   skyLamp: DirectionalLight;
   update(frame: LightsFrame): void;
+  /**
+   * No shadows from now on, for a phone too slow for them. (Not by the lamp's own `castShadow`: with that off
+   * three.js builds every lit shader anew, as with a lamp fewer.)
+   */
+  dropShadows: () => void;
   /**
    * A switch for comparing: the shadows redrawn for every twelfth of a degree the sun turns, as
    * they once were, and not for every third.
@@ -143,6 +145,7 @@ export function createLights({ scene, renderer, camera }: LightsDependencies): L
       updateShadows(isMoons ? frame.moonDirection : frame.sunDirection);
       updateAmbientLight(frame);
     },
+    dropShadows: creeping.stop,
     get redrawsShadowsFinely() {
       return creeping.turnsBetween === shadows.turnsBetweenOnceWas;
     },

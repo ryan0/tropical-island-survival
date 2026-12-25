@@ -1,4 +1,4 @@
-import type { DirectionalLight, WebGLRenderer } from 'three';
+import type { WebGLRenderer } from 'three';
 import { A_PAUSE } from './frame-meter';
 import type { View } from './view';
 
@@ -34,7 +34,7 @@ const MORE_DOTS = 1.5;
 export function createAutomaticQuality(
   renderer: WebGLRenderer,
   view: View,
-  skyLamp: DirectionalLight,
+  dropShadows: () => void,
   isOff: boolean,
 ): AutomaticQuality {
   let stage = isOff ? SETTLED : 0;
@@ -46,7 +46,7 @@ export function createAutomaticQuality(
   function stepDown(): void {
     stage++;
     if (stage === 2) {
-      skyLamp.castShadow = false;
+      dropShadows();
       return;
     }
     renderer.setPixelRatio(stage === 1 ? 1 : 0.75);

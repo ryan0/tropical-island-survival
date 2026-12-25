@@ -417,7 +417,7 @@ const view = createView(renderer, camera);
 const quality = createAutomaticQuality(
   renderer,
   view,
-  lights.skyLamp,
+  lights.dropShadows,
   testHooks.isAutomaticQualityOff,
 );
 const frameRateLabel = createFrameRateLabel(document.body);

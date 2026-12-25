@@ -40,6 +40,8 @@ export interface CreepingShadows {
    * width wanted; `middle`: where it is wanted.
    */
   follow(lampDirection: Vector3, isLive: boolean, half: number, middle: Vector3): void;
+  /** No more shadows: none are drawn from now on, and no dot looks for them. */
+  stop: () => void;
   /** Half the width of the box as it was last drawn; 0 before the first. */
   readonly halfWidth: number;
   /** How far the sun turns between two drawings, in radians. */
@@ -69,6 +71,7 @@ export function createCreepingShadows(
   /** How far the shadows have gone from the drawing before to the latest, 0 to 1. */
   let gone = 1;
   let wasLive = false;
+  let isStopped = false;
   let turnsBetween: number = shadows.turnsBetween;
   let timesDrawn = 0;
   /** Whether the drawing due goes into both halves of the picture. */
@@ -151,6 +154,7 @@ export function createCreepingShadows(
 
   return {
     follow(lampDirection, isLive, half, middleWanted) {
+      if (isStopped) return;
       const turned = lampDirection.distanceTo(drawnFor[latest]);
       const isAtOnce = !isLive || !wasLive || turned > turnsBetween * shadows.leapsAfterTurns;
       wasLive = isLive;
@@ -185,6 +189,12 @@ export function createCreepingShadows(
       // (Not of a box that is yet to be drawn: what is under the sea is drawn before the shadows are, and
       // would look for them there where they are not. It is told as the drawing begins.)
       if (!renderer.shadowMap.needsUpdate || !isIntoBoth) tellShader();
+    },
+    stop() {
+      isStopped = true;
+      // (everything lies beyond the far side of the picture, where a shader takes it for lit and reads nothing)
+      shadow.matrix.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1);
+      shadow.lean.set(0, 0, 0, 0);
     },
     get halfWidth() {
       return box.halfWidth;
