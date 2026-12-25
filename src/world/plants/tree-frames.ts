@@ -443,8 +443,7 @@ export function createWoodRuns(metresAlong: number, hasFinerFoot = false): WoodR
         to: points[at + 1],
         fromRadius: radii[at] * thinner,
         toRadius: radii[at + 1],
-        barkStart: barkAt[at].taken,
-        barkSpan: barkAt[at + 1].taken - barkAt[at].taken,
+        bark: { atFoot: barkAt[at].taken, atTop: barkAt[at + 1].taken },
         barkRound: round,
         sides: itsSides,
         join:

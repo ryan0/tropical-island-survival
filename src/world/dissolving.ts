@@ -1,4 +1,4 @@
-import { InstancedBufferAttribute, type IUniform, type Material } from 'three';
+import { InstancedBufferAttribute, type IUniform, type Material, type Mesh } from 'three';
 
 // A square of plants changes its shape, or comes and goes, over a few metres of the eye's way
 // and not in one frame (instance-cells.ts): while it does, a shape is drawn through a stipple
@@ -10,7 +10,10 @@ import { InstancedBufferAttribute, type IUniform, type Material } from 'three';
 // How far gone a mesh is, it carries as an attribute that all its instances share: a uniform
 // would be the material's, and one material draws many squares.
 
-/** The attribute: the share of the mesh's dots left out, and whether it takes the dots the other shape leaves (1) or leaves them (0). */
+/**
+ * The attribute: the share of the mesh's dots left out, below nought where it takes the dots that
+ * the other shape leaves. (One number and not two: a shader hands it on for every corner.)
+ */
 const GOES = 'goes';
 // A shape comes or goes over this much of the eye's way (m): the last of the way out to where a
 // square's simpler shape takes over, or to where the square is shown no more. (Half of it to
@@ -44,10 +47,10 @@ float fallsInTheStipple() {
 #endif
 `;
 const STIPPLE = `
-  if ( vGoes.x > 0.0 ) {
+  if ( vGoes != 0.0 ) {
     float goesStipple = fallsInTheStipple();
-    if ( vGoes.y > 0.5 ) goesStipple = 1.0 - goesStipple;
-    if ( goesStipple < vGoes.x ) discard;
+    if ( vGoes < 0.0 ) goesStipple = 1.0 - goesStipple;
+    if ( goesStipple < abs( vGoes ) ) discard;
   }
 `;
 const MAIN_BEGINS = /void\s+main\s*\(\s*\)\s*\{/;
@@ -66,39 +69,103 @@ const isDrawnWholeForNow = (material: Material) => drawnWhole.has(material);
  * its shortcuts with, and since 7 December 2026 that is every shader a square is drawn with.
  * `dotsOfView` is the shared uniform of the screen's middle and its dots to a radian.
  */
-export function dissolvingByStipple(material: Material | Material[], dotsOfView: IUniform): void {
+function dissolvingByStipple(material: Material | Material[], dotsOfView: IUniform): void {
   for (const each of Array.isArray(material) ? material : [material]) {
     if (dissolving.has(each)) continue;
     dissolving.add(each);
-    const changeBefore = each.onBeforeCompile.bind(each);
-    // (a shader's name must tell it from every other: three.js names one, unless told, by the
-    // text of what changes it, which from here on is this function's for all of them)
-    const nameBefore = each.customProgramCacheKey.bind(each);
-    const changedBefore = each.onBeforeCompile.toString();
-    each.customProgramCacheKey = () =>
-      `${nameBefore()}, ${changedBefore}, ${isDrawnWholeForNow(each) ? 'whole' : 'dissolving'}`;
-    each.onBeforeCompile = (shader, renderer) => {
-      changeBefore(shader, renderer);
-      if (isDrawnWholeForNow(each)) return;
-      shader.uniforms.uDotsOfView = dotsOfView;
-      shader.vertexShader =
-        `attribute vec2 ${GOES};\nvarying vec2 vGoes;\n` +
-        shader.vertexShader.replace(MAIN_BEGINS, (begins) => `${begins}\n vGoes = ${GOES};`);
-      const end = shader.fragmentShader.lastIndexOf('}');
-      shader.fragmentShader =
-        `varying vec2 vGoes;\n${FALLS_IN_THE_STIPPLE}` +
-        shader.fragmentShader.slice(0, end) +
-        STIPPLE +
-        shader.fragmentShader.slice(end);
-    };
-    // (what three.js gives a shader for an attribute its mesh has none of: whole, and not
-    // whatever the graphics driver happens to hold there)
-    const withDefaults = each as Material & { defaultAttributeValues?: Record<string, number[]> };
-    withDefaults.defaultAttributeValues = {
-      ...withDefaults.defaultAttributeValues,
-      [GOES]: [0, 0],
-    };
+    drawAsAnotherThroughStipple(each, each, dotsOfView);
   }
+}
+
+/** Has `material` draw as `another` does (which may be itself, as it is until now), but through the stipple. */
+function drawAsAnotherThroughStipple(
+  material: Material,
+  another: Material,
+  dotsOfView: IUniform,
+): void {
+  const changeBefore = another.onBeforeCompile.bind(another);
+  // (a shader's name must tell it from every other: three.js names one, unless told, by the
+  // text of what changes it, which from here on is this function's for all of them)
+  const nameBefore = another.customProgramCacheKey.bind(another);
+  const changedBefore = another.onBeforeCompile.toString();
+  material.customProgramCacheKey = () =>
+    `${nameBefore()}, ${changedBefore}, ${isDrawnWholeForNow(material) ? 'whole' : 'dissolving'}`;
+  material.onBeforeCompile = (shader, renderer) => {
+    changeBefore(shader, renderer);
+    if (isDrawnWholeForNow(material)) return;
+    shader.uniforms.uDotsOfView = dotsOfView;
+    shader.vertexShader =
+      `attribute float ${GOES};\nvarying float vGoes;\n` +
+      shader.vertexShader.replace(MAIN_BEGINS, (begins) => `${begins}\n vGoes = ${GOES};`);
+    const end = shader.fragmentShader.lastIndexOf('}');
+    shader.fragmentShader =
+      `varying float vGoes;\n${FALLS_IN_THE_STIPPLE}` +
+      shader.fragmentShader.slice(0, end) +
+      STIPPLE +
+      shader.fragmentShader.slice(end);
+  };
+  // (what three.js gives a shader for an attribute its mesh has none of: whole, and not
+  // whatever the graphics driver happens to hold there)
+  const withDefaults = material as Material & { defaultAttributeValues?: Record<string, number[]> };
+  withDefaults.defaultAttributeValues = {
+    ...withDefaults.defaultAttributeValues,
+    [GOES]: [0],
+  };
+}
+
+// A card that finds out what is hidden before it colours anything, as a phone's does, can do so only
+// behind what is drawn by a shader that leaves no dot out. With the stipple in it, a trunk or a rock hid
+// nothing in time, and was coloured itself where something nearer covered it. So a solid thing has two
+// materials: its own while it is whole, and this twin of it for as long as it is part gone.
+const twins = new WeakMap<Material, Material>();
+
+function twinOf(material: Material, dotsOfView: IUniform): Material {
+  const existing = twins.get(material);
+  if (existing !== undefined) return existing;
+  const twin = material.clone();
+  twin.defines = material.defines;
+  drawAsAnotherThroughStipple(twin, material, dotsOfView);
+  twins.set(material, twin);
+  return twin;
+}
+
+const isCutOut = ({ alphaTest, transparent }: Material) => alphaTest > 0 || transparent;
+
+/**
+ * What to draw a mesh with while it is part gone: for a solid material a twin of it, and its own
+ * then leaves no dot out; a cut-out one is itself changed, and draws the whole and the part gone.
+ * Asked when all else that changes the material's shader has been done.
+ */
+export function materialWhilePartGone(material: Material, dotsOfView: IUniform): Material {
+  if (!isCutOut(material)) return twinOf(material, dotsOfView);
+  dissolvingByStipple(material, dotsOfView);
+  return material;
+}
+
+/** The twins that some materials have: for whoever changes them all, or has their shaders built. */
+export const twinsOf = (materials: Material | Material[]): Material[] =>
+  [materials].flat().flatMap((each) => twins.get(each) ?? []);
+
+/** What a mesh wears while it is whole and while it is part gone, by what says how far gone it is. */
+const worn = new WeakMap<
+  InstancedBufferAttribute,
+  { mesh: Mesh; whole: Mesh['material']; partGone: Mesh['material'] }
+>();
+
+/** Has a mesh drawn as far gone as `goes` says (`setGoes`), a thing it alone has. Gives what it wears while part gone. */
+export function dissolves(
+  mesh: Mesh,
+  goes: InstancedBufferAttribute,
+  dotsOfView: IUniform,
+): Material[] {
+  // (in a list of attributes of its own: the shape's own may be shared)
+  mesh.geometry.attributes = { ...mesh.geometry.attributes, [GOES]: goes };
+  const whole = mesh.material;
+  const partGone = Array.isArray(whole)
+    ? whole.map((each) => materialWhilePartGone(each, dotsOfView))
+    : materialWhilePartGone(whole, dotsOfView);
+  worn.set(goes, { mesh, whole, partGone });
+  return [partGone].flat();
 }
 
 /**
@@ -135,19 +202,19 @@ export function comingInFromAfar(
     shader.uniforms.uCameraPosition = cameraPosition;
     shader.uniforms.uDotsOfView = dotsOfView;
     shader.vertexShader =
-      `attribute float ${SHOWN_BEYOND_ATTRIBUTE};\nuniform vec3 uCameraPosition;\nvarying vec2 vGoes;\n` +
+      `attribute float ${SHOWN_BEYOND_ATTRIBUTE};\nuniform vec3 uCameraPosition;\nvarying float vGoes;\n` +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         [
           '#include <begin_vertex>',
           `float cameIn = clamp( 1.0 + ( distance( ( modelMatrix * instanceMatrix[3] ).xz, uCameraPosition.xz ) - ${SHOWN_BEYOND_ATTRIBUTE} ) / ${DISSOLVES_OVER.toFixed(1)}, 0.0, 1.0 );`,
-          'vGoes = vec2( 1.0 - cameIn, 1.0 );',
+          'vGoes = cameIn - 1.0;',
           'transformed *= step( 0.001, cameIn );',
         ].join('\n'),
       );
     const end = shader.fragmentShader.lastIndexOf('}');
     shader.fragmentShader =
-      `varying vec2 vGoes;\n${FALLS_IN_THE_STIPPLE}` +
+      `varying float vGoes;\n${FALLS_IN_THE_STIPPLE}` +
       shader.fragmentShader.slice(0, end) +
       STIPPLE +
       shader.fragmentShader.slice(end);
@@ -213,8 +280,11 @@ export function changingPlacesNear(
 
 /** How far gone a mesh is, for all of its instances: whole to begin with. */
 export function createGoes(): InstancedBufferAttribute {
-  return new InstancedBufferAttribute(new Float32Array(2), 2, false, EVERY_INSTANCE);
+  return new InstancedBufferAttribute(new Float32Array(1), 1, false, EVERY_INSTANCE);
 }
+
+/** How far gone a thing is, as the attribute says it. */
+export const asGoes = (gone: number, takesWhatIsLeft: boolean) => (takesWhatIsLeft ? -gone : gone);
 
 /** The name a shape holds its `createGoes` under. */
 export const GOES_ATTRIBUTE = GOES;
@@ -229,9 +299,11 @@ export function setGoes(
   takesWhatIsLeft: boolean,
 ): void {
   const held = goes.array as Float32Array;
-  const takes = takesWhatIsLeft ? 1 : 0;
-  if (held[0] === gone && held[1] === takes) return;
-  held[0] = gone;
-  held[1] = takes;
+  // (as it will be held: a share that rounds would never be found the same, and be sent every frame)
+  const says = Math.fround(asGoes(gone, takesWhatIsLeft));
+  if (held[0] === says) return;
+  held[0] = says;
   goes.needsUpdate = true;
+  const wears = worn.get(goes);
+  if (wears !== undefined) wears.mesh.material = says === 0 ? wears.whole : wears.partGone;
 }

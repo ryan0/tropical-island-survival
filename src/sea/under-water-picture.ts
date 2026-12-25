@@ -21,12 +21,13 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { SharedUniforms } from '../core/shared-uniforms';
+import { twinsOf } from '../world/dissolving';
 import type { Terrain } from '../world/terrain';
 import type { BehindLand } from './behind-land';
 import { seaConfig } from './sea-config';
 import { projectionAcross } from './sea-in-view';
 import type { SeaReach } from './sea-reach';
-import { WATER_HIDES_BEYOND, type IntoSeaPicture } from './water-as-fog';
+import { isNeverInTheSea, WATER_HIDES_BEYOND, type IntoSeaPicture } from './water-as-fog';
 import type { WaterMaterials } from './water-materials';
 
 // What is under the sea, as a picture drawn before each frame, for the sea's surface to read.
@@ -163,7 +164,7 @@ export function staysOnLand(thing: Object3D): void {
  * ground or the water, which tell which way they face from one dot to the next.)
  */
 function colourInsideEdges(material: Material | Material[]): void {
-  for (const each of Array.isArray(material) ? material : [material]) {
+  for (const each of [material, twinsOf(material)].flat(2)) {
     if (each.defines?.COLOURED_INSIDE_EDGES !== undefined) continue;
     each.defines = { ...each.defines, COLOURED_INSIDE_EDGES: '' };
     each.needsUpdate = true;
@@ -403,6 +404,8 @@ export function createUnderWaterPicture(
     sortScene(comeAndGo) {
       const seaLevel = uniforms.uSeaLevel.value;
       scene.updateMatrixWorld();
+      const standClearOfSea = new Set<Material>();
+      const mayBeInTheSea = new Set<Material>();
       scene.traverse((thing: Object3D & { material?: Material | Material[] }) => {
         if (thing.material === undefined) return;
 
@@ -415,6 +418,9 @@ export function createUnderWaterPicture(
             : isSquareOfInstances
               ? areAllClearOfSea(thing, seaLevel, seaReach)
               : isClearOfSea(thing, seaLevel));
+        // (the ground's tiles change their material as they are drawn, and stay as they are)
+        const wearers = isClear && thing instanceof InstancedMesh ? standClearOfSea : mayBeInTheSea;
+        for (const each of [thing.material, twinsOf(thing.material)].flat(2)) wearers.add(each);
         if (takesNoFog(thing.material)) {
           thing.layers.set(NOT_IN_PICTURE);
         } else if (isClear) {
@@ -429,6 +435,10 @@ export function createUnderWaterPicture(
           colourInsideEdges(thing.material);
         }
       });
+      for (const material of mayBeInTheSea) isNeverInTheSea(material, false);
+      for (const material of standClearOfSea) {
+        if (!mayBeInTheSea.has(material)) isNeverInTheSea(material, true);
+      }
     },
 
     update({ isCameraUnderWater, isSeaDrained, seaShows, eyeLiftedByWaves, behindLand }) {

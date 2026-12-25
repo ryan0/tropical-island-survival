@@ -9,7 +9,7 @@ import {
   type IUniform,
   type Material,
 } from 'three';
-import { DISSOLVES_OVER, dissolvingByStipple, GOES_ATTRIBUTE } from './dissolving';
+import { asGoes, DISSOLVES_OVER, GOES_ATTRIBUTE, materialWhilePartGone } from './dissolving';
 import { drawnInTurn } from './nearest-first';
 import { withCornersShared } from './shared-corners';
 import type { ViewToSpare } from './view-to-spare';
@@ -71,6 +71,12 @@ interface Shown {
   mesh: InstancedMesh;
   goes: InstancedBufferAttribute | null;
   held: number;
+}
+
+/** One of a kind's shapes: the mesh of the plants that stand in it whole, and that of those part gone, which for cut-out leaves is the same. */
+interface Shape {
+  whole: Shown;
+  partGone: Shown;
 }
 
 const NUMBERS_IN_A_MATRIX = 16;
@@ -140,11 +146,7 @@ export function gatherInstances(
   const matrices = ofThePlants(whole.instanceMatrix.array, NUMBERS_IN_A_MATRIX);
   const colours = whole.instanceColor === null ? null : ofThePlants(whole.instanceColor.array, 3);
 
-  function show(
-    shape: BufferGeometry,
-    material: Material | Material[],
-    comesAndGoes: boolean,
-  ): Shown {
+  function show(shape: BufferGeometry, itsMaterial: Material, comesAndGoes: boolean): Shown {
     const corners = withCornersShared(shape);
     const own = new BufferGeometry();
     own.attributes = { ...corners.attributes };
@@ -152,12 +154,11 @@ export function gatherInstances(
     own.groups = corners.groups;
     let goes: InstancedBufferAttribute | null = null;
     if (comesAndGoes) {
-      goes = new InstancedBufferAttribute(new Float32Array(instances.length * 2), 2);
+      goes = new InstancedBufferAttribute(new Float32Array(instances.length), 1);
       goes.setUsage(DynamicDrawUsage);
       own.setAttribute(GOES_ATTRIBUTE, goes);
-      dissolvingByStipple(material, dotsOfView);
     }
-    const mesh = new InstancedMesh(own, material, instances.length);
+    const mesh = new InstancedMesh(own, itsMaterial, instances.length);
     mesh.name = whole.name;
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     if (colours !== null) {
@@ -176,14 +177,28 @@ export function gatherInstances(
     return { mesh, goes, held: 0 };
   }
 
-  const full = show(shapes.full, whole.material, true);
-  const simpler = show(shapes.simpler.shape, whole.material, true);
-  const farther = shapes.farther === null ? null : show(shapes.farther.shape, whole.material, true);
+  if (Array.isArray(whole.material)) throw new Error(`${whole.name} is of several materials`);
+  const material: Material = whole.material;
+  const materialPartGone = materialWhilePartGone(material, dotsOfView);
+  function showWholeOrPartGone(shape: BufferGeometry): Shape {
+    const partGone = show(shape, materialPartGone, true);
+    return {
+      whole: materialPartGone === material ? partGone : show(shape, material, false),
+      partGone,
+    };
+  }
+
+  const full = showWholeOrPartGone(shapes.full);
+  const simpler = showWholeOrPartGone(shapes.simpler.shape);
+  const farther = shapes.farther === null ? null : showWholeOrPartGone(shapes.farther.shape);
   const closeUp =
     shapes.closeUp === null
       ? null
-      : show(shapes.closeUp.shape, shapes.closeUp.material ?? whole.material, false);
-  const onScreen = [full, simpler, farther, closeUp].filter((shown): shown is Shown => !!shown);
+      : show(shapes.closeUp.shape, shapes.closeUp.material ?? material, false);
+  const onScreen = [
+    ...new Set([full, simpler, farther].flatMap((shape) => shape && [shape.whole, shape.partGone])),
+    closeUp,
+  ].filter((shown): shown is Shown => !!shown);
 
   // The plants, nearest first, and how far off each is. The order is kept from one gathering to the
   // next, when it is nearly right already.
@@ -196,7 +211,7 @@ export function gatherInstances(
   // asks a mesh before and after it is drawn on the screen, and not for a shadow.)
   let caster: Shown | null = null;
   if (whole.castShadow) {
-    const casting = show(shapes.simpler.shape, whole.material, false);
+    const casting = show(shapes.simpler.shape, material, false);
     const { mesh } = casting;
     // (three.js's types say every mesh has one; most have none)
     const { customDepthMaterial } = whole as { customDepthMaterial?: Material };
@@ -229,11 +244,7 @@ export function gatherInstances(
       copy(colours, first, own, mesh.instanceColor.array as Float32Array, held, 3);
     }
     if (goes !== null) {
-      const eachGoes = goes.array as Float32Array;
-      for (let at = held * 2; at < (held + own) * 2; at += 2) {
-        eachGoes[at] = gone;
-        eachGoes[at + 1] = takesWhatIsLeft ? 1 : 0;
-      }
+      (goes.array as Float32Array).fill(asGoes(gone, takesWhatIsLeft), held, held + own);
     }
     shown.held += own;
   }
@@ -305,8 +316,10 @@ export function gatherInstances(
     else if (turned[plant] <= 0) turnsInto[plant] = standsAs[plant];
   }
 
-  const meshFor = (shape: number): Shown =>
-    shape === FULL ? full : shape === FARTHER && farther !== null ? farther : simpler;
+  function meshFor(shape: number, gone: number): Shown {
+    const its = shape === FULL ? full : shape === FARTHER && farther !== null ? farther : simpler;
+    return gone > 0 ? its.partGone : its.whole;
+  }
 
   /** Puts one plant in the mesh of its shape, or in two while it turns from one into the other. Gives whether it is turning. */
   function putAsItStands(plant: number, distance: number, distanceOnMap: number): boolean {
@@ -314,16 +327,17 @@ export function gatherInstances(
     // (by its distance on the map, as the mound that stands for it from there on goes: far-shapes.ts)
     const goneFromSight = shownWithin === 0 ? 0 : goneAt(shownWithin, distanceOnMap);
     if (goneFromSight > 0) {
-      if (goneFromSight < 1) put(meshFor(shape), plant, goneFromSight, false);
+      if (goneFromSight < 1) put(meshFor(shape, goneFromSight), plant, goneFromSight, false);
       return false;
     }
     if (turnsInto[plant] !== shape) {
-      put(meshFor(shape), plant, turned[plant], false);
-      put(meshFor(turnsInto[plant]), plant, 1 - turned[plant], true);
+      const done = turned[plant];
+      put(meshFor(shape, done), plant, done, false);
+      put(meshFor(turnsInto[plant], 1 - done), plant, 1 - done, true);
       return true;
     }
     const isCloseUp = shape === FULL && shapes.closeUp !== null && distance < shapes.closeUp.within;
-    put(isCloseUp && closeUp !== null ? closeUp : meshFor(shape), plant, 0, false);
+    put(isCloseUp && closeUp !== null ? closeUp : meshFor(shape, 0), plant, 0, false);
     return false;
   }
 

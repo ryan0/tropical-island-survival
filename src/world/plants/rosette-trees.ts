@@ -3,7 +3,7 @@ import type { Random } from '../../core/random';
 import { boughFrom, type Bough } from './boughs';
 import type { LeafMass, SprigPlace } from './leaf-masses';
 import { createPlantShape, type PlantModel } from './plant-shape';
-import { growWoodUnder, type Limb, type Wood } from './rosette-wood';
+import { growCrownsWood, type CrownsWood, type Limb } from './rosette-wood';
 import type { SprigOutline } from './sprig-outlines';
 import {
   boughsOf,
@@ -61,7 +61,7 @@ interface TreeCrown {
    * share as many, at this share of the reach, tinted so, and reaching so far down.
    */
   inner: { share: number; radii: number; tint: Triple; reachBelowMiddle: number };
-  wood: Wood;
+  wood: CrownsWood;
   /**
    * Whether it has a shape for close up, with a twig to every rosette. A crown that hangs to a
    * man's height has; a roof far overhead has its branches only, which are there from afar.
@@ -133,7 +133,7 @@ function treeCrown(
       ...crown.rosettes,
     });
     // (the inner shell's are behind the outer's and have no twigs of their own)
-    growWoodUnder(shape, rosettes, tree.ends[at], 1, crown.wood);
+    growCrownsWood(shape, rosettes, tree.ends[at], crown.wood);
     everyRosette.push(...rosettes, ...inner);
   }
   return { ...shape.model(), sprigs: everyRosette };
@@ -222,17 +222,11 @@ const HELIOTROPE: RosetteTree = {
       twigGroups: { round: 6, up: 3 },
       branchGroups: 3,
       forksAt: { branch: 0.4, twig: 0.72 },
-      thick: { stem: 0.035, branch: 0.02, twig: 0.009, tip: 0.006 },
+      thick: { stem: 0.035, branch: 0.02, twig: 0.009 },
       // (its limbs' bark: a weathered grey buff. The blue its leaves' tint gives the whole crown, and
       // the blue of the light in its shade, make grey wood "navy wires", "smooth grey pipes".)
       shade: [0.92, 0.95, 0.84],
-      rootedBelow: 0,
-      footInwards: 0,
-      // (they do not turn up into their rosettes, as a shrub's do at arm's length; but
-      // straight and from one point, seen from underneath, they were an umbrella's spokes)
-      twigsTurnUp: false,
-      twigsCrook: { by: 0.13, leaveOver: 0.55 },
-      branchesFromAfar: true,
+      crooks: { by: 0.13, leaveOver: 0.55 },
     },
     hasTwigs: true,
   },
@@ -344,19 +338,15 @@ const CORDIA: RosetteTree = {
       forksAt: { branch: 0.45, twig: 0.86 },
       // (a finger thick, down to a pencil: thinner, they were hairlines, and the limbs ended
       // bluntly in brooms of them)
-      thick: { stem: 0.048, branch: 0.03, twig: 0.015, tip: 0.009 },
+      thick: { stem: 0.048, branch: 0.03, twig: 0.015 },
       // (a pale grey, as its twigs are: darker, in the crown's shade they were black wires;
       // with less blue than a grey, for the blue its leaves' tint gives the whole crown)
       // (and with some brown in it: "grey angular pipes", a judge, 24 December 2026)
       shade: [0.82, 0.86, 0.69],
       shadeAtLimb: [0.66, 0.63, 0.5],
-      rootedBelow: 0,
-      footInwards: 0,
-      twigsTurnUp: false,
-      // (its twigs are grey and crooked, bare but at their ends)
-      // (no more: the rule of space measures a crown by its furthest twig)
-      twigsCrook: { by: 0.24, leaveOver: 0.6 },
-      branchesFromAfar: true,
+      // (its twigs are grey and crooked, bare but at their ends; and no more crooked than this, for
+      // the rule of space measures a crown by its furthest twig)
+      crooks: { by: 0.24, leaveOver: 0.6 },
     },
     hasTwigs: true,
   },
@@ -637,16 +627,12 @@ const GROVE_CROWN: TreeCrown = {
     // (its branches run on nearly to its sprays: it has no twigs, and ended short of
     // them its leaves hovered over bare whorls of wood)
     forksAt: { branch: 0.45, twig: 0.92 },
-    thick: { stem: 0.07, branch: 0.04, twig: 0.015, tip: 0.01 },
+    thick: { stem: 0.07, branch: 0.04, twig: 0.015 },
     // (pale, as its bark is: darker, its twigs were another tree's)
     // (grey: of the atlas's tan times a paler tan they were pink)
     shade: [0.82, 0.92, 1.1],
-    rootedBelow: 0,
-    footInwards: 0,
-    twigsTurnUp: false,
     // (it has no twigs to crook: its branches are)
-    twigsCrook: { by: 0.14, leaveOver: 0 },
-    branchesFromAfar: true,
+    crooks: { by: 0.14, leaveOver: 0 },
   },
   hasTwigs: false,
 };

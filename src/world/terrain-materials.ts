@@ -9,6 +9,7 @@ import {
 } from 'three';
 import { beachRises, sheetSlidesFor } from 'virtual:wave-timing';
 import type { Random } from '../core/random';
+import { PLACE_IN_SHADOW_PICTURE } from '../core/shadow-reading';
 import { seaConfig } from '../sea/sea-config';
 import { swashDefines } from '../sea/swash-picture';
 import { CAUSTICS_BRIGHTEST } from '../shaders/caustics-texture';
@@ -284,11 +285,13 @@ function withGroundPosition(vertexShader: string): string {
 // shadow is looked up there, by the shift the colouring works out.
 // (It is read from three.js when the shader is made, not when this file is loaded: start-up
 // changes how three.js's shaders read shadows, core/shadow-reading.ts, after that.)
-const SHADOW_PLACE = 'vDirectionalShadowCoord[ i ]';
 function shadowWhereShown(): string {
   const asThreeLooksItUp = ShaderChunk.shadowmask_pars_fragment;
-  if (!asThreeLooksItUp.includes(SHADOW_PLACE)) {
+  if (!asThreeLooksItUp.includes(PLACE_IN_SHADOW_PICTURE)) {
     throw new Error("three.js no longer looks the sun's shadow up as expected");
   }
-  return asThreeLooksItUp.replace(SHADOW_PLACE, `( ${SHADOW_PLACE} + groundShadowShift )`);
+  return asThreeLooksItUp.replace(
+    PLACE_IN_SHADOW_PICTURE,
+    `( ${PLACE_IN_SHADOW_PICTURE} + groundShadowShift )`,
+  );
 }

@@ -1,4 +1,4 @@
-import { ShaderChunk, ShaderLib } from 'three';
+import { ShaderChunk, ShaderLib, type Material } from 'three';
 import onTheScreen from '../shaders/shared/on-the-screen.glsl';
 import depthInSeaPicture from '../shaders/shared/depth-in-sea-picture.glsl';
 import raisedThroughSurface from '../shaders/shared/raised-through-surface.glsl';
@@ -53,9 +53,25 @@ function takenEachMetre(): number[] {
   return written.split(',').map(Number);
 }
 
-// Where the point is from the eye, in the eye's own axes, and how far above the eye it is: the
-// second column of the view matrix is the world's up as the eye sees it. That is where it truly
-// is, and the fog and the depth written into the picture go by it. Then, in the picture of what is
+/**
+ * The define of a material that draws only what stands clear of the sea. An eye under water is
+ * shown none of that, nor is it drawn into the picture: air's fog is all it needs, and that goes by
+ * how far off a dot is, which no corner has to hand on.
+ */
+const NEVER_IN_THE_SEA = 'NEVER_IN_THE_SEA';
+
+/** Says of a material whether it draws nothing but what stands clear of the sea. */
+export function isNeverInTheSea(material: Material, isSo: boolean): void {
+  if ((material.defines?.[NEVER_IN_THE_SEA] === '') === isSo) return;
+  // (three.js leaves out of a shader what is defined as false)
+  material.defines = { ...material.defines, [NEVER_IN_THE_SEA]: isSo ? '' : false };
+  material.needsUpdate = true;
+}
+
+// Where the point is from the eye, in the eye's own axes. That is where it truly is, and the fog
+// and the depth written into the picture go by it. (Those three numbers are all that goes on to
+// the fragment shader: how far off the point is and how high above the eye are both in them. Handed
+// on too, they were two numbers more for every corner of a frame.) Then, in the picture of what is
 // under the sea, the point is drawn on the line it seems to lie on (three.js has placed it
 // already: it is placed again). (Only then is that line worked out: it was worked out for every
 // corner of everything drawn onto the screen too, and multiplied by nought.) It is the last thing a vertex shader of three.js's does, and
@@ -63,39 +79,60 @@ function takenEachMetre(): number[] {
 // the ground, which there works out which point of itself each dot shows
 // (shaders/shared/seen-through-surface.glsl).
 const PLACE_FROM_EYE = `
-#ifdef USE_FOG
+#if defined( USE_FOG ) && ! defined( ${NEVER_IN_THE_SEA} )
 	vec3 worldUpFromEye = viewMatrix[ 1 ].xyz;
-	vPlaceFromEye = vec4( mvPosition.xyz, dot( mvPosition.xyz, worldUpFromEye ) );
-	vec3 alongLevel = mvPosition.xyz - worldUpFromEye * vPlaceFromEye.w;
+	float aboveEye = dot( mvPosition.xyz, worldUpFromEye );
+	vPlaceFromEye = mvPosition.xyz;
+	vec3 alongLevel = mvPosition.xyz - worldUpFromEye * aboveEye;
 	vec2 drawnThrough = vec2( 0.0 );
 	if ( intoSeaPicture.y > 0.5 ) drawnThrough = drawnThroughSurface(
-		dot( alongLevel, alongLevel ), - ( vPlaceFromEye.w + intoSeaPicture.w ), intoSeaPicture.w,
+		dot( alongLevel, alongLevel ), - ( aboveEye + intoSeaPicture.w ), intoSeaPicture.w,
 		bentLeavingSea( intoSeaPicture.z ) );
 	vMovedInPicture = alongLevel * drawnThrough.x + worldUpFromEye * drawnThrough.y;
 	mvPosition.xyz += vMovedInPicture;
 	gl_Position = projectionMatrix * mvPosition;
 #endif`;
 
+// (The second column of the view matrix is the world's up as the eye sees it.)
 const SEEN_THROUGH_WATER = `
-#ifdef USE_FOG
+#if defined( USE_FOG ) && defined( ${NEVER_IN_THE_SEA} )
+	gl_FragColor.rgb = onTheScreen( mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, METRES_BEFORE_THE_EYE ) ) );
+#elif defined( USE_FOG )
+	float aboveEye = dot( vPlaceFromEye, viewMatrix[ 1 ].xyz );
 	#ifndef FOG_EXP2
 		if ( fogNear < 0.0 ) {
-			float metresOfWater = length( vPlaceFromEye.xyz );
+			float metresOfWater = length( vPlaceFromEye );
 			gl_FragColor.rgb = seenThroughWater( gl_FragColor.rgb, fogColor, metresOfWater,
-				vPlaceFromEye.w / max( metresOfWater, 1e-3 ) );
+				aboveEye / max( metresOfWater, 1e-3 ) );
 			gl_FragColor.rgb = onTheScreen( gl_FragColor.rgb );
 		} else {
-			gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, fogDepth ) );
+			gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, METRES_BEFORE_THE_EYE ) );
 			if ( intoSeaPicture.y > 0.5 ) {
-				gl_FragColor.a = depthAsHeld( - ( vPlaceFromEye.w + intoSeaPicture.x ) );
+				gl_FragColor.a = depthAsHeld( - ( aboveEye + intoSeaPicture.x ) );
 			} else {
 				gl_FragColor.rgb = onTheScreen( gl_FragColor.rgb );
 			}
 		}
 	#else
 		gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor,
-			1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth ) );
+			1.0 - exp( - fogDensity * fogDensity * vPlaceFromEye.z * vPlaceFromEye.z ) );
 	#endif
+#endif`;
+
+/** What three.js's fog hands on from a corner to a dot, and what goes in its place. */
+const HOW_FAR_OFF = 'varying float fogDepth;';
+const WHERE_FROM_EYE = `
+#ifndef ${NEVER_IN_THE_SEA}
+	varying vec3 vPlaceFromEye;
+	varying vec3 vMovedInPicture;
+#endif
+	uniform vec4 intoSeaPicture;`;
+/** What a dot shows is this far before the eye, for any fragment shader with the fog in it. (Of what is never in the sea the graphics card itself knows it.) */
+const HOW_FAR_BEFORE_THE_EYE = `
+#ifdef ${NEVER_IN_THE_SEA}
+	#define METRES_BEFORE_THE_EYE ( 1.0 / gl_FragCoord.w )
+#else
+	#define METRES_BEFORE_THE_EYE ( - vPlaceFromEye.z )
 #endif`;
 
 /** What every material is told, for drawing the picture of what is under the sea. */
@@ -112,8 +149,7 @@ export interface IntoSeaPicture {
 
 /**
  * Gives three.js's fog its cases for water, for every material made afterwards. In air, drawn to
- * the screen, nothing changes. If a different three.js is ever loaded and its fog is not written
- * as expected, it is left alone, and what is returned does nothing.
+ * the screen, nothing changes. A three.js whose fog is not written as expected stops here.
  */
 export function useWaterAsFog(): IntoSeaPicture {
   const numbers = new Float32Array(4);
@@ -129,18 +165,16 @@ export function useWaterAsFog(): IntoSeaPicture {
     },
   };
   const isAsExpected =
-    ShaderChunk.fog_pars_vertex.includes('varying float fogDepth;') &&
+    ShaderChunk.fog_pars_vertex.includes(HOW_FAR_OFF) &&
     ShaderChunk.fog_vertex.includes('fogDepth = - mvPosition.z;') &&
+    ShaderChunk.fog_pars_fragment.includes(HOW_FAR_OFF) &&
     ShaderChunk.fog_pars_fragment.includes('uniform float fogNear;') &&
     ShaderChunk.fog_fragment.includes('smoothstep( fogNear, fogFar, fogDepth )');
-  if (!isAsExpected) return intoSeaPicture;
+  if (!isAsExpected) throw new Error("three.js's fog is not written as expected");
 
-  // (Each addition begins on a line of its own: three.js's chunks do not all end with one.)
-  const declarations =
-    '\n#ifdef USE_FOG\n\tvarying vec4 vPlaceFromEye;\n\tvarying vec3 vMovedInPicture;\n\tuniform vec4 intoSeaPicture;\n#endif\n';
-  ShaderChunk.fog_pars_vertex += `${declarations}${raisedThroughSurface}\n`;
-  ShaderChunk.fog_vertex += PLACE_FROM_EYE;
-  ShaderChunk.fog_pars_fragment += `${declarations}${throughWater}\n${depthInSeaPicture}\n${onTheScreen}\n`;
+  ShaderChunk.fog_pars_vertex = `${ShaderChunk.fog_pars_vertex.replace(HOW_FAR_OFF, WHERE_FROM_EYE)}\n${raisedThroughSurface}\n`;
+  ShaderChunk.fog_vertex = PLACE_FROM_EYE;
+  ShaderChunk.fog_pars_fragment = `${ShaderChunk.fog_pars_fragment.replace(HOW_FAR_OFF, WHERE_FROM_EYE + HOW_FAR_BEFORE_THE_EYE)}\n${throughWater}\n${depthInSeaPicture}\n${onTheScreen}\n`;
   ShaderChunk.fog_fragment = SEEN_THROUGH_WATER;
   // (every kind of material three.js has: each takes its uniforms from its own list of them)
   for (const kind of Object.values(ShaderLib)) {

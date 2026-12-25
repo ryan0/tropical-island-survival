@@ -96,7 +96,7 @@ function addTufts(
 ): void {
   if (tufts.length === 0) return;
   const { random, isInRock, instanceCells } = dependencies;
-  const { heightShare, sunk, colourScale, clearOfRocks, reach, shownWithin } = grassConfig.tufts;
+  const { heightShare, sunk, colourScale, clearOfRocks, reach } = grassConfig.tufts;
   const mesh = new InstancedMesh(look.shape, look.material, tufts.length);
   mesh.name = `grass-${kind}`;
   let standing = 0;
@@ -142,7 +142,8 @@ function addTufts(
     },
     mesh,
   );
-  instanceCells.split(mesh, { kind: 'plants', reach, shownWithin });
+  const { shownWithin, drawnInSquares: cellSize } = grassConfig.tufts;
+  instanceCells.split(mesh, { kind: 'plants', reach, shownWithin, cellSize });
 }
 
 /** Returns where its tussocks stand, for the shade they lay on the ground (tree-cover-map.ts). */

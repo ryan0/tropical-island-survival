@@ -8,6 +8,7 @@ import type {
   WebGLProgram as Shader,
   WebGLRenderer,
 } from 'three';
+import { twinsOf } from '../world/dissolving';
 
 /** Set, `compile` asks the graphics driver for shaders and waits for none (tools/three-patches-plugin.ts). */
 type PatchedRenderer = WebGLRenderer & { onlyStartsShaders?: boolean };
@@ -28,6 +29,14 @@ function oneOfEachSort(scene: Scene): Map<string, Object3D> {
     ].join();
     if (!found.has(sort)) found.set(sort, thing);
   });
+  // (and as each is drawn while it is part gone, if that is with another material: nothing is, yet,
+  // so those are asked for last)
+  for (const [sort, thing] of [...found]) {
+    for (const material of twinsOf((thing as Mesh).material)) {
+      const partGone = Object.create(thing, { material: { value: material } }) as Object3D;
+      found.set(`${sort}, part gone`, partGone);
+    }
+  }
   return found;
 }
 

@@ -376,6 +376,23 @@ createTouchShades({
 // Every shader is asked for before the first picture, so that none is waited for as it is first met in play:
 // and those of what there is so far already here, for the graphics driver builds them while the program goes on.
 const shaders = createShaderStarter(renderer, scene, camera);
+const underWaterPicture = createUnderWaterPicture({
+  renderer,
+  scene,
+  camera,
+  uniforms,
+  intoSeaPicture,
+  waterMaterials,
+  seaReach,
+  ground: terrain,
+});
+// (sorted first, for what stands clear of the sea has shaders of its own; and again when all is there)
+const sortScene = () => {
+  underWaterPicture.sortScene(
+    new Map([...nearInstances.placesOfEach, ...instanceCells.placesOfEach]),
+  );
+};
+sortScene();
 shaders.startThoseOfNewThings();
 waterMaterials.buildForAll(shaders.startThoseOf);
 
@@ -460,16 +477,6 @@ const underWater = createUnderWater({
   fog,
   uniforms,
   wash: pageElement('wash'),
-});
-const underWaterPicture = createUnderWaterPicture({
-  renderer,
-  scene,
-  camera,
-  uniforms,
-  intoSeaPicture,
-  waterMaterials,
-  seaReach,
-  ground: terrain,
 });
 const seaInView = createSeaInView({ renderer, scene, camera, uniforms });
 const audio = createAudio();
@@ -935,6 +942,7 @@ function frame(now: number): void {
   const shadowsDue = renderer.shadowMap.needsUpdate ? lights.shadowsBox : null;
   instanceCells.update(shapesChosenFrom, viewToSpare, shadowsDue, dt);
   nearInstances.update(shapesChosenFrom, viewToSpare);
+  plants.update(shapesChosenFrom, viewToSpare);
 
   underWaterPictureFrame.isCameraUnderWater = underWater.isCameraUnder;
   underWaterPictureFrame.isSeaDrained = isSeaDrained;
@@ -981,9 +989,7 @@ const seaDrawnWhen = createSeaDrawnWhen({
   isPlanted: (x, z) =>
     isletZones.behindOceanBeach(x, z) > 0 && isletZones.behindLagoonBeach(x, z) > 0,
 });
-underWaterPicture.sortScene(
-  new Map([...nearInstances.placesOfEach, ...instanceCells.placesOfEach]),
-);
+sortScene();
 shaders.startThoseOfNewThings();
 // three.js goes through every object of a scene at each drawing of it, to work out where each
 // is; and the scene is drawn twice a frame, into the picture of what is under the sea and onto the

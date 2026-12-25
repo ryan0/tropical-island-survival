@@ -104,24 +104,37 @@ export type DrawnIn =
   | 'the full shape'
   | 'the close-up';
 
+/**
+ * How far across the strip of bark (0 to 1) a stem's corner reads: to one edge of it and back
+ * again, so that two sides read it alike where they meet and share their corners. (Each side
+ * read the strip from its left edge to its right, and so every corner was drawn twice: most of
+ * what a bush near the eye gave the graphics card was its wood's corners.) An odd corner out
+ * reads half way.
+ */
+const acrossTheStrip = (corner: number, sides: number): number =>
+  sides % 2 === 1 && corner === sides - 1 ? 0.5 : corner % 2;
+
 /** A stem from one point to another: five-sided, or of as many sides as it says. */
 export interface Stem {
   from: Triple;
   to: Triple;
   fromRadius: number;
   toRadius: number;
-  /** Where along the bark picture it starts. */
-  barkStart: number;
+  /**
+   * Where along the bark picture's length it reads it at each end. (Three tenths of the picture
+   * show its bands, which a smooth-barked trunk wants next to none of.)
+   */
+  bark: { atFoot: number; atTop: number };
   /** How bright its bark is beside the plant's leaves, or its colour: 1 if left out. */
   shade?: Shade;
   /** The same at its top, if it differs there: its colour goes from one to the other along it. */
   shadeAtTop?: Shade;
   /**
-   * Its side that faces this way (a direction, one long) is darker by this share, and the rest by
-   * degrees round it. For wood under a roof of leaves: the light in there comes from no side, and
+   * Its side that faces this way at each of its ends (a direction, one long) is darker by this
+   * share, and the rest by degrees round it. For wood under a roof of leaves: the light in there comes from no side, and
    * a stem lit by it alone was one flat tone from edge to edge, a ribbon.
    */
-  darkTowards?: { way: Triple; by: number };
+  darkTowards?: { atFoot: Triple; atTop: Triple; by: number };
   /** A trunk thick enough to be walked up to wants more sides than a twig's five. */
   sides?: number;
   /**
@@ -136,13 +149,8 @@ export interface Stem {
    */
   opensFrom?: Triple;
   /**
-   * How much of the bark picture's length it takes: the usual three tenths show its bands, which
-   * a smooth-barked trunk wants next to none of.
-   */
-  barkSpan?: number;
-  /**
    * For a stem with bark of its own picture, laid again and again: how many times the picture
-   * goes round it. Left out, every side reads the same strip, as the leaf atlas's bark wants.
+   * goes round it. Left out, every side reads the leaf atlas's one strip of it.
    */
   barkRound?: number;
   /**
@@ -362,8 +370,7 @@ function addStem(
   stem: Stem,
   region: AtlasRegion | undefined,
 ): void {
-  const { from, to, fromRadius: r0, toRadius: r1, barkStart: v, shade = 1, sides = 5 } = stem;
-  const span = stem.barkSpan ?? 0.3;
+  const { from, to, fromRadius: r0, toRadius: r1, bark, shade = 1, sides = 5 } = stem;
   const shadeAtTop = stem.shadeAtTop ?? shade;
   const turn = FULL_TURN / sides;
   const { flutes } = stem;
@@ -387,11 +394,18 @@ function addStem(
     // side's plus a turn, the two differed by a hair and the sky sparkled through the join)
     const footBy = flutes?.atFoot ?? 0;
     const topBy = flutes?.atTop ?? 0;
-    const foot = { a0: roundAt(side, footBy), a1: roundAt(side + 1, footBy) };
-    const top = { a0: roundAt(side, topBy), a1: roundAt(side + 1, topBy) };
+    const next = (side + 1) % sides;
+    const foot = { a0: roundAt(side, footBy), a1: roundAt(next, footBy) };
+    const top = { a0: roundAt(side, topBy), a1: roundAt(next, topBy) };
     const { barkRound, runs } = stem;
-    const u0 = barkRound === undefined ? 0.1 : (side / sides) * barkRound;
-    const u1 = barkRound === undefined ? 0.2 : ((side + 1) / sides) * barkRound;
+    const u0 =
+      barkRound === undefined
+        ? 0.1 + 0.1 * acrossTheStrip(side, sides)
+        : (side / sides) * barkRound;
+    const u1 =
+      barkRound === undefined
+        ? 0.1 + 0.1 * acrossTheStrip(next, sides)
+        : ((side + 1) / sides) * barkRound;
     const corner = (
       [x, y, z]: Triple,
       angle: number,
@@ -403,6 +417,7 @@ function addStem(
       lit: number,
       turnedBy: number,
       tiltedBy: number,
+      darkWay: Triple | undefined,
       litAs = ringRuns,
       barkShade = shade,
     ): Corner => {
@@ -429,16 +444,13 @@ function addStem(
       const faces = joined?.faces ?? itsOwn;
       const itsLight = lit * (joined?.lit ?? 1);
       const all =
-        darkTowards === undefined
+        darkTowards === undefined || darkWay === undefined
           ? itsLight
           : itsLight *
             (1 -
               darkTowards.by *
                 (0.5 +
-                  0.5 *
-                    (faces[0] * darkTowards.way[0] +
-                      faces[1] * darkTowards.way[1] +
-                      faces[2] * darkTowards.way[2])));
+                  0.5 * (faces[0] * darkWay[0] + faces[1] * darkWay[1] + faces[2] * darkWay[2])));
       // (a trunk's foot is darkened by earth, which is brown: darkened as grey is, a pale root
       // took the blue of the sky over it and was a root of cement under a trunk of wood)
       const its: Triple =
@@ -549,10 +561,11 @@ function addStem(
       runs?.atFoot,
       runs?.across?.atFoot,
       u0,
-      v,
+      bark.atFoot,
       (stem.lit?.atFoot ?? 1) * inAHollow(foot.a0, footBy),
       flankAt(foot.a0, footBy),
       thinsAtFoot(foot.a0),
+      stem.darkTowards?.atFoot,
       runs?.litAs?.atFoot,
     );
     const foot1 = corner(
@@ -562,10 +575,11 @@ function addStem(
       runs?.atFoot,
       runs?.across?.atFoot,
       u1,
-      v,
+      bark.atFoot,
       (stem.lit?.atFoot ?? 1) * inAHollow(foot.a1, footBy),
       flankAt(foot.a1, footBy),
       thinsAtFoot(foot.a1),
+      stem.darkTowards?.atFoot,
       runs?.litAs?.atFoot,
     );
     const top1 = corner(
@@ -575,10 +589,11 @@ function addStem(
       runs?.atTop,
       runs?.across?.atTop,
       u1,
-      v + span,
+      bark.atTop,
       (stem.lit?.atTop ?? 1) * inAHollow(top.a1, topBy),
       flankAt(top.a1, topBy),
       thinsAtTop(top.a1),
+      stem.darkTowards?.atTop,
       runs?.litAs?.atTop,
       shadeAtTop,
     );
@@ -589,10 +604,11 @@ function addStem(
       runs?.atTop,
       runs?.across?.atTop,
       u0,
-      v + span,
+      bark.atTop,
       (stem.lit?.atTop ?? 1) * inAHollow(top.a0, topBy),
       flankAt(top.a0, topBy),
       thinsAtTop(top.a0),
+      stem.darkTowards?.atTop,
       runs?.litAs?.atTop,
       shadeAtTop,
     );

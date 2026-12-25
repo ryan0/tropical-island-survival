@@ -269,6 +269,11 @@ export const grassConfig = {
     /** Grass further off than this is not drawn. */
     shownWithin: 110,
     /**
+     * It is drawn in squares of ground this wide (m), those in view. (At 64 m, a phone's narrow
+     * view had three tufts in five drawn beside it or behind the eye.)
+     */
+    drawnInSquares: 24,
+    /**
      * A tuft is its tussock of blades alone within the first of these distances of the eye and
      * its cards alone from the second on, and over the metres between the one gives way to the
      * other dot by dot (dissolving.ts, `changingPlacesNear`). So many of a kind are blades at
