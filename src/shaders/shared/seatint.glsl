@@ -1,9 +1,38 @@
 // What the sea does to the light on anything under it, as terrain-colour.glsl does to the sand's: dimmer, its red
 // lost with depth (light-under-sea.glsl), and the net of light the ripples throw, mostly on faces that look up.
-// Used by the rocks and the coral.
-// Needs the uniforms uSeaLevel, uDaylight, uTime, uWind, uDebugMode, uUnderWater, uDetail (the detail texture) and
-// uCaustics (the caustics texture), declared by the file that includes it.
+// Used by the rocks and the coral, whose materials give it these uniforms and the defines its parts need
+// (shaders/sea-tint.ts).
 
+// the height of the still sea surface
+uniform float uSeaLevel;
+uniform float uUnderWater;   // 1 while the eye is under water
+// a debug switch: 5 drains the sea, to see its floor
+uniform float uDebugMode;
+// daylight: 0 at night, 1 by day
+uniform float uDaylight;
+// seconds on the clock the waves run by
+uniform float uTime;
+// wind strength, 0..1
+uniform float uWind;
+// how much of the net of light is drawn: 1 but for a debug switch
+uniform float uLightNetShare;
+// the player's own body, for his shadow (own-shadow.glsl)
+uniform vec3 uBodyFoot;
+uniform vec3 uBodyHead;
+uniform float uOwnShadowShare;
+uniform vec3 uSunDirection;
+// the wake of someone wading or swimming (wake-shape.glsl)
+uniform vec4 uWakeSteps[WAKE_STEPS];
+uniform vec4 uWakeWays[WAKE_STEPS];
+uniform vec4 uWader;
+uniform float uWakeShare;
+// the detail texture: red and green the slope of small waves, blue soft blotches, alpha a net of thin lines
+uniform sampler2D uDetail;
+// the caustics texture: the net of light on what lies under the water
+uniform sampler2D uCaustics;
+
+#include "wake-shape"
+#include "own-shadow"
 #include "light-net"
 #include "light-under-sea"
 

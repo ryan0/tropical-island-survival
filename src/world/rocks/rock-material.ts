@@ -1,7 +1,7 @@
-import { seaConfig } from '../../sea/sea-config';
 import { MeshLambertMaterial, type IUniform } from 'three';
-import { CAUSTICS_BRIGHTEST } from '../../shaders/caustics-texture';
+import { seaConfig } from '../../sea/sea-config';
 import { glslFloat } from '../../shaders/defines';
+import { SEA_TINT_DEFINES, SEA_TINT_UNIFORMS } from '../../shaders/sea-tint';
 import { withColouring } from '../../shaders/sunlight-under-water';
 import { CORAL_ROCK_STEEPEST } from './coral-rock-picture';
 import colourShader from './rock-colour.glsl';
@@ -9,26 +9,7 @@ import declarations from './rock-declarations.glsl';
 import type { RockSurface } from './rocks-config';
 
 /** The shared uniforms the rock colouring reads. */
-const SHARED_UNIFORMS = [
-  'uSeaLevel',
-  'uUnderWater',
-  'uDebugMode',
-  'uTime',
-  'uWind',
-  'uLightNetShare',
-  'uWakeSteps',
-  'uWakeWays',
-  'uWader',
-  'uBodyFoot',
-  'uBodyHead',
-  'uWakeShare',
-  'uOwnShadowShare',
-  'uSunDirection',
-  'uDaylight',
-  'uDetail',
-  'uCoralRock',
-  'uCaustics',
-] as const;
+const SHARED_UNIFORMS = [...SEA_TINT_UNIFORMS, 'uCoralRock'] as const;
 
 /** How far up a rock's foot sand is banked (m). */
 const SAND_BANKS_UP = 0.16;
@@ -73,8 +54,7 @@ export function createRockMaterial(
     ROCK_BARNACLE: glslFloat(surface.barnacle),
     ...(surface.beds === undefined ? {} : { ROCK_BEDS_APART: glslFloat(surface.beds) }),
     CORAL_ROCK_STEEPEST: glslFloat(CORAL_ROCK_STEEPEST),
-    CAUSTICS_BRIGHTEST: glslFloat(CAUSTICS_BRIGHTEST),
-    WAKE_STEPS: String(seaConfig.wake.steps),
+    ...SEA_TINT_DEFINES,
     SAND_BANKS_UP: glslFloat(SAND_BANKS_UP),
     FLOOR_HEIGHT_SPAN: glslFloat(seaConfig.floorHeightPicture.span),
   };
