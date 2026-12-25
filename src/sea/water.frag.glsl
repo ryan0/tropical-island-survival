@@ -1399,7 +1399,7 @@ void main() {
   // = 1; lagoon-shore-band.vert.glsl lifts it): a strip from BAND_UP_BEACH up the beaches (and the sandbank's) to
   // BAND_OUT_INTO_LAGOON out, drawn within BAND_SHOWN_WITHIN of the eye. Where it is drawn the flat sheet leaves a gap for it;
   // and the band draws nothing outside that.
-  #ifdef WATER_HAS_WHITECAPS
+  #ifdef WATER_LEAVES_SHORE_BAND
   // (landward: metres on the land side of the water's edge, of the lagoon's own shore or of the sandbank's,
   // whichever is nearer)
   float landwardOfLagoonShore = distanceFromCentre - oceanShoreRadius + landsWidth;
@@ -2537,7 +2537,9 @@ void main() {
   vec3 colour = mix(seenBehind, tinted, opacity);
   colour = lightAsOnScreen(mix(lightOf(colour), lightOf(inMirror), fresnel * mirrorHides)) + glints;
   colour *= (1.0 - 0.13 * swellLineSide) * (1.0 - UNDER_LIP_DARK * underLip);
-  // (All of it is drawn now but for a film of water on the sand, which the end of the colouring clears.)
+  // (All of it is drawn now but for a film of water on the sand, which the end of the colouring clears. What is laid on it from
+  // here on is laid by how much the water itself hides, or in clear shallows the thinnest of it stands out.)
+  float waterHides = 1.0 - (1.0 - opacity) * (1.0 - fresnel * mirrorHides);
   opacity = 1.0;
 
   #ifdef WATER_STOPS_AFTER_COLOUR
@@ -2620,11 +2622,9 @@ void main() {
       float shoaling = (1.0 - smoothstep(0.4, 1.5, depthOverSand)) * smoothstep(0.14, 0.28, depthOverSand)
         * min(nextWaveSize, 1.0);
       float waveFace = smoothstep(0.80, 0.95, wavePhase) * (1.0 - smoothstep(0.95, 1.0, wavePhase)) * shoaling;
-      colour = mix(colour, waterColour * 0.45, waveFace * 0.7);
-      opacity = max(opacity, waveFace * 0.3);
+      colour = mix(colour, waterColour * 0.45, waveFace * 0.7 * max(waterHides, waveFace * 0.3));
       float waveBack = smoothstep(0.94, 1.0, wavePhase) * shoaling;
-      colour = mix(colour, skyMirrored * 1.05, waveBack * 0.5);
-      opacity = max(opacity, waveBack * 0.32);
+      colour = mix(colour, skyMirrored * 1.05, waveBack * 0.5 * max(waterHides, waveBack * 0.32));
       // (nothing is drawn here in the last hand's depth: the sand shader draws the foam there, since only it knows
       // exactly where the ground's own triangles meet the water)
       float breaksAtDepth = 0.1 + 0.26 * min(waveSize, 1.8);
@@ -2830,7 +2830,7 @@ void main() {
       foam *= 1.0 - LIP_CLEAR * ofLip * (1.0 - lipWhite);
       // (thin foam is a film, with no lumps to stand in each other's shade)
       foamShade = mix(vec3(1.0), foamShade, max(thickFoam, whiteMass));
-      colour = mix(colour, foamColour * foamThickness * foamShade, foam);
+      colour = mix(colour, foamColour * foamThickness * foamShade, foam * max(waterHides, foam));
     }
   }
   #endif

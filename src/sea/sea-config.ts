@@ -295,7 +295,11 @@ export const seaConfig = {
     mostAnisotropy: 4,
   },
 
-  /** On a wave all ripples are read so much further out for each metre the water stands higher. */
+  /**
+   * On a wave all ripples are read so much further out for each metre the water stands higher. At one
+   * they would be as long up an upright face as on the level; the less, the more they are drawn out
+   * up it, as the water is.
+   */
   ripplesClimb: 0.6,
 
   /**

@@ -27,7 +27,7 @@ const vec3 LIGHT_OFF_THE_FLOOR = vec3(0.30, 0.44, 0.325);
 const vec3 TAKEN_THERE_AND_BACK = vec3(0.74, 0.17, 0.11);
 // What the water's colour is multiplied by when the sun is at the horizon (full daylight leaves it as it is),
 // and the share of it that goes with the night.
-const vec3 LOW_SUN_WATER_TINT = vec3(0.54, 0.53, 0.56);
+const vec3 LOW_SUN_WATER_TINT = vec3(0.40, 0.42, 0.47);
 const float NIGHT_TAKES_FROM_WATER = 0.82;
 // How many metres of clear water hide two thirds of what is behind them (half as many hide a fifth, twice as
 // many nearly all). It goes by degrees, with no depth at which the water turns solid.
@@ -56,9 +56,9 @@ vec3 waterBodyColour(float metres, float offTheFloor, vec3 scattered) {
 }
 
 // What that colour is multiplied by in this light. daylight: 0 with the sun at the horizon to 1 by day. night: 0
-// by day to 1 at night.
+// by day to 1 at night. (The square: a low sun's light glances off the sea, and little of it goes in to colour the water.)
 vec3 waterInThisLight(float daylight, float night) {
-  return mix(LOW_SUN_WATER_TINT, vec3(1.0), daylight) * (1.0 - NIGHT_TAKES_FROM_WATER * night);
+  return mix(LOW_SUN_WATER_TINT, vec3(1.0), daylight * daylight) * (1.0 - NIGHT_TAKES_FROM_WATER * night);
 }
 
 // The share of what is behind so many metres of water that the water hides. cloudiness: 1 for clear water, more

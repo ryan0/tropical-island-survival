@@ -212,6 +212,8 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   const met = {
     WATER_SEEN_FROM_BELOW: false,
     WATER_HAS_WHITECAPS: false,
+    // (its shore's strip, for the mesh that has it in a high wind: water-config.ts, highWindFrom)
+    WATER_LEAVES_SHORE_BAND: false,
     WATER_SHOWS_DEBUG_COLOURS: false,
     WATER_ON_A_PLAIN_DAY: false,
   };
@@ -219,6 +221,9 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
     if (met[define] === isMet) return;
     met[define] = isMet;
     for (const material of made) {
+      // (only the lagoon's sheets read this one, and each define set builds a shader more)
+      if (define === 'WATER_LEAVES_SHORE_BAND' && !('WATER_IS_LAGOON' in material.defines))
+        continue;
       // (three.js leaves out a define whose value is false, and keeps each shader it has built)
       material.defines[define] = isMet ? '' : false;
       material.needsUpdate = true;
@@ -227,9 +232,11 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
   function suit(seen: SeaAsSeen): void {
     const { isEyeUnderWater, wind, showsDebugColours } = seen;
     const hasWhitecaps = wind > waterConfig.whiteHorsesFromWind;
+    const isShoreBandShown = wind > waterConfig.highWindFrom;
     const isPlainDay = !seen.hasNight && !seen.hasWake && hasWhitecaps;
     setMet('WATER_SEEN_FROM_BELOW', isEyeUnderWater);
     setMet('WATER_HAS_WHITECAPS', !isEyeUnderWater && hasWhitecaps);
+    setMet('WATER_LEAVES_SHORE_BAND', !isEyeUnderWater && isShoreBandShown);
     setMet('WATER_SHOWS_DEBUG_COLOURS', !isEyeUnderWater && showsDebugColours);
     setMet('WATER_ON_A_PLAIN_DAY', !isEyeUnderWater && isPlainDay);
   }
@@ -257,6 +264,8 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
         { ...fromAbove, isEyeUnderWater: true },
         { ...fromAbove, wind: 1 },
         { ...fromAbove, wind: 1, hasNight: false, hasWake: false },
+        { ...fromAbove, wind: waterConfig.highWindFrom },
+        { ...fromAbove, wind: waterConfig.highWindFrom, hasNight: false, hasWake: false },
         fromAbove,
       ]) {
         suit(seen);
