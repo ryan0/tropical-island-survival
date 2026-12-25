@@ -240,8 +240,9 @@ void main() {
   vec4 shoreAtCrest = shoreRoundAbout(crestPoint, th);
   vec2 swash = swashIn(th, uTime, shoreAtCrest.z);
   float fromEye = length(vec3(crestPoint.x, uSeaLevel, crestPoint.y) - cameraPosition);
-  float crestLevel = waveByShore(crestPoint, uTime, th, shoreAtCrest, swash).x
-    + chopAt(crestPoint, uTime, th, shoreAtCrest, fromEye).x * chopOnBreaker(0.0, stoodUp);
+  float swellAtCrest = waveByShore(crestPoint, uTime, th, shoreAtCrest, swash).x;
+  float crestLevel = swellAtCrest
+    + chopAt(crestPoint, uTime, swellAtCrest, th, shoreAtCrest, fromEye).x * chopOnBreaker(0.0, stoodUp);
 
   // A roller's puff: on the front, a little further down it at each moment of its life.
   float lifeNow = uTime / ROLLER_SECONDS + own;
@@ -262,7 +263,7 @@ void main() {
   partWay = mix(partWay, LIP_TIP + FROTH_BACK * ownBack * ownBack, isFroth);
   vec4 onFront = frontPoint(partWay, crestStage, heaviness);
   float ofSplash = mix(1.0, inTheSplash(onFront.x, crestStage, heaviness), stoodUp);
-  float frontHeight = onFront.y;
+  float upTheFront = onFront.y;
   onFront.y *= towerOfMass(alongCrest, partWay, landed);
   onFront.xw += lobeOfMass(alongCrest, partWay, crestStage, heaviness) * vec2(1.0, LOBES_LENGTHEN);
   float depthThere = depthForWhiteAt(crestPoint, texture2D(uSeaFloor, crestPoint / SEA_PICTURE_SPAN + 0.5).z);
@@ -281,18 +282,22 @@ void main() {
   float whiteReaches = clamp(WHITE_FOOT * waveHeight, WHITE_FOOT_WITHIN.x, WHITE_FOOT_WITHIN.y)
     * mix(WHITE_DRAWN_IN_TO, 1.0, smoothstep(WHITE_DRAWS_IN.x, WHITE_DRAWS_IN.y, howWhite)) * mix(TORN_FOOT_NEARER, 1.0, isWhole);
   vec2 onModel = crestPoint + heading * whiteReaches * modelAhead;
-  vec4 shoreOnModel = shoreRoundAbout(onModel, th);
-  float modelHeight = waveByShore(onModel, uTime, th, shoreOnModel, swash).x
-    + chopAt(onModel, uTime, th, shoreOnModel, fromEye).x * chopOnBreaker(whiteReaches * modelAhead, stoodUp);
+  // (the sea's level under the puff; or, once the wave stands as a breaker, at the foot of its front)
+  float seaAhead = mix(whiteReaches * modelAhead, footOfFront(alongCrest, crestStage, heaviness, waveHeight, landed * stoodUp), stoodUp);
+  vec2 seaPoint = crestPoint + heading * seaAhead;
+  vec4 shoreThere = shoreRoundAbout(seaPoint, th);
+  float swellThere = waveByShore(seaPoint, uTime, th, shoreThere, swash).x;
+  float seaLevelThere = swellThere + chopAt(seaPoint, uTime, swellThere, th, shoreThere, fromEye).x * chopOnBreaker(seaAhead, stoodUp);
+  float frontHeight = heightOfFront(crestLevel, seaLevelThere, waveHeight);
   vec2 rollerPlace = mix(onModel, crestPoint + heading * onFront.x * waveHeight, stoodUp)
     + heading * ROLLER_STANDS_OUT * rollerRadius * waveHeight;
   float standsOut = mix(billowsStandOut(th, -onFront.w * waveHeight, heaviness, onShore) + ROLLER_STANDS_OUT * rollerRadius,
     SHORE_FROTH_UP * onShore - FROTH_HANGS * ownNumber(own, 3.0), isFroth);
-  float rollerHeight = mix(modelHeight, crestLevel + (onFront.y - 1.0) * waveHeight, stoodUp) + standsOut * waveHeight;
+  float rollerHeight = mix(seaLevelThere, crestLevel + (onFront.y - 1.0) * frontHeight, stoodUp) + standsOut * waveHeight;
   // (thick only where the water is well white: over a face half turned they were smoke)
   float nearlyClear = PUFFS_UNDER_LIP * 4.0 * clear * (1.0 - clear);
   float climbed = smoothstep(PUFFS_ON_WHITE.x + nearlyClear, PUFFS_ON_WHITE.y + nearlyClear,
-    whiteOnFront(crestStage, partWay, frontHeight, ofSplash, heaviness));
+    whiteOnFront(crestStage, partWay, upTheFront, ofSplash, heaviness));
   float whereWhole = mix(mix(1.0, TORN_FOOT_THIN, smoothstep(0.15, 0.75, modelAhead)), 1.0, isWhole);
   float rollerThick = ROLLER_THICK * mix(SOFT_ROLLERS.y, 1.0, max(clear, 0.6 * landed)) * max(stoodUp * climbed, ofWhiteWater * mix(whereWhole, climbed, stoodUp)) * smoothstep(0.0, 0.25, ofLife)
     * (1.0 - smoothstep(0.6, 1.0, ofLife)) * smoothstep(whiteFrom, whiteFrom + mix(PUFFS_COME_IN.x, mix(PUFFS_COME_IN.y, SHORE_PUFFS_COME_IN, onShore), clear), crestStage + 2.0 * wavesAgo);
@@ -318,7 +323,7 @@ void main() {
   vec2 lipLands = frontPoint(LIP_TIP, 1.0, heaviness).xy;
   float burstAhead = mix(lipLands.x + BURST_BEYOND_LIP, BURST_DRIFTS_TO, ageOfBurst) + BURST_SCATTERS * (ownNumber(own, 6.0) - 0.5);
   vec2 burstPlace = crestPoint + heading * burstAhead * waveHeight + WIND_BLOWS * uWind * BURST_BLOWN * smaller * since * since;
-  float footLevel = crestLevel - waveHeight;
+  float footLevel = crestLevel - mix(waveHeight, frontHeight, stoodUp);
   float burstHeight = footLevel + (lipLands.y + 0.5 * burstRadius + max(upBy, 0.0)) * waveHeight;
   float burstThick = stoodUp * clear * smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.45, 1.0, ageOfBurst))
     * (1.0 - onShore * smoothstep(0.0, SHORE_BURST_FALLEN, -upBy));

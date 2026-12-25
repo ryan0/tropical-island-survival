@@ -452,6 +452,7 @@ export function createWaveModel(
         time,
         chopStandsAt(site.depth, offBeach),
         chopIsOpen(island.alongReef(offBeach, th)),
+        site.depth + surface,
       );
       spot.runUp = runUp;
       spot.groundHeight = ground;

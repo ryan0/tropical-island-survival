@@ -84,7 +84,7 @@ void main() {
     vec4 wave = waveByShore(p, uTime, th, shore, swash);
     vec4 alongX = waveByShore(p + vec2(SLOPE_STEP, 0.0), uTime, th, shoreFurtherOut(shore, stepOut.x), swash);
     vec4 alongZ = waveByShore(p + vec2(0.0, SLOPE_STEP), uTime, th, shoreFurtherOut(shore, stepOut.y), swash);
-    vec3 chop = chopAt(p, uTime, th, shore, length(wp.xyz - cameraPosition));
+    vec3 chop = chopAt(p, uTime, wave.x, th, shore, length(wp.xyz - cameraPosition));
     float height = wave.x + chop.x;
 
     // The hard limit: the water stays within a few metres of its still level. If the GPU returns anything outside

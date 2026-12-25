@@ -220,6 +220,8 @@ const vec2 WHITECAPS_ARE_FAR = vec2(60.0, 160.0);
 // share the long and the middling ripples have in how it stands; how far behind it the foam it leaves is looked for, and
 // how thick that is.
 const vec2 WHITECAPS_BREAK_AT = vec2(5.2, 3.5);
+// (Towards water that has none a crest must stand so much higher, or the last patch of foam ended at a line, cut with a rule.)
+const float WHITECAPS_GIVE_OUT = 9.0;
 const float WHITECAPS_BY_LONG = 1.1;
 const float WHITECAPS_BY_MEDIUM = 0.35;
 // The chop has this share, for each of its own typical heights that it stands over the sea, and the crest has so much higher
@@ -443,6 +445,15 @@ const vec2 LONG_RIPPLES_SHOW_FROM = vec2(50.0, 220.0);
 const float RIPPLES_OCTAVES = 7.0;
 const float RIPPLES_READ_ALONG = 4.0;
 const float NEVER_DRAWN = 0.2;
+// Water whose normal points up by less than this may be the underside of a lip.
+const float UNDERSIDE_HANGS_OVER = 0.3;
+
+// Whether the eye sees the water here from below, inside a lip. (The back of a steep wave close by may face away from the
+// eye too, by its normal, where its triangles do not. It is seen edge on: taken for an underside, it was a flat plate of
+// bright water.)
+bool isUndersideOfLip(vec3 surfaceNormal, vec3 towardsCamera) {
+  return surfaceNormal.y < UNDERSIDE_HANGS_OVER && dot(surfaceNormal, towardsCamera) < 0.0;
+}
 // How a ripple shows in the water's own colour, by which way it leans: its near side, turned to the eye, is looked into along
 // more water and is deeper and darker, its far side paler; and the side turned to the sun takes in more of its light. (By how
 // high the water stood, crests light and troughs dark, a sea in wind was moss: blotches with no side to them.)
@@ -1613,11 +1624,12 @@ void main() {
     float reefFlatWhitecaps = (1.0 - smoothstep(CREST_BEGINS - 20.0, CREST_BEGINS - 8.0, reefDistance))
       * smoothstep(0.5, 1.1, waterDepth);
     float lagoonWhitecaps = smoothstep(1.6, 3.6, waterDepth);
-    whitecaps *= mix(openSeaWhitecaps, mix(reefFlatWhitecaps, lagoonWhitecaps, inLagoon), sheltered);
     // (None where a swell stands up to break: they ran straight up its face, and it whitens in a way of its own.)
-    whitecaps *= 1.0 - smoothstep(0.45, 1.0, waveHeight);
+    float haveThemHere = mix(openSeaWhitecaps, mix(reefFlatWhitecaps, lagoonWhitecaps, inLagoon), sheltered)
+      * (1.0 - smoothstep(0.45, 1.0, waveHeight));
+    whitecaps *= haveThemHere;
     breaksAt = mix(WHITECAPS_BREAK_AT.x, WHITECAPS_BREAK_AT.y, whitecaps) + CHOP_BREAKS_LATER * ofChop
-      + SHELTERED_BREAKS_LATER * sheltered;
+      + SHELTERED_BREAKS_LATER * sheltered + WHITECAPS_GIVE_OUT * (1.0 - smoothstep(0.0, 0.4, haveThemHere));
     mayBreak = mayBreak && whitecaps > 0.003;
     mayFoam = mayFoam || mayBreak;
   }
@@ -2120,7 +2132,8 @@ void main() {
   vec3 normal = normalize(shownNormal + rippleTiltsBy);
   // (A ripple whose far side is out of the eye's sight is not seen: what is seen there is the next one's brow, all but edge on.
   // Turned round to face the eye, as the underside of a lip is, such dots mirrored anything: dark specks in rows.)
-  if (dot(shownNormal, towardsCamera) < 0.0) {
+  bool isUnderside = isUndersideOfLip(shownNormal, towardsCamera);
+  if (isUnderside) {
     if (dot(normal, towardsCamera) < 0.0) normal = -normal;
   } else {
     normal = normalize(normal + towardsCamera * max(EDGE_ON - dot(normal, towardsCamera), 0.0));
@@ -2129,7 +2142,8 @@ void main() {
   // side, turned away, a streak of sky. So clear water does not end at a line where the mirror begins: the streaks
   // of sky start a few metres out, few and far between, and crowd together with distance, as in the photos. (Far
   // off, where a ripple is smaller than a dot of the picture, the texture's own blurring runs them together.)
-  float lookedAlong = 1.0 - clamp(abs(dot(shownNormal, towardsCamera)), 0.0, 1.0);
+  float flatTurnedToEye = dot(shownNormal, towardsCamera);
+  float lookedAlong = 1.0 - clamp(isUnderside ? -flatTurnedToEye : flatTurnedToEye, 0.0, 1.0);
   // How much sky the surface mirrors. A real sea is too rough to be a perfect mirror even at the horizon.
   // (A ripple's far side takes up less of the eye's view than its near side does, the less the nearer it is to
   // edge on: so it counts as no more edge on than FAR_SIDES_EDGE_ON has it. Without this, water looked along from the
@@ -2301,7 +2315,8 @@ void main() {
   //
   // seenDepth is that path as a depth: the depth of flat water that the eye, looking the same way, would see as
   // much of. On flat water it is the depth itself, whichever way the eye looks.
-  vec3 facingNormal = dot(waveNormal, towardsCamera) < 0.0 ? -waveNormal : waveNormal;
+  vec3 facingNormal = isUndersideOfLip(waveNormal, towardsCamera) ? -waveNormal
+    : normalize(waveNormal + towardsCamera * max(EDGE_ON - dot(waveNormal, towardsCamera), 0.0));
   vec3 intoWater = refract(-towardsCamera, facingNormal, INTO_WATER);
   float wayDown = max(-intoWater.y, 0.02);
   float wayAlong = sqrt(max(1.0 - intoWater.y * intoWater.y, 0.0025));

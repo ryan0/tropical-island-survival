@@ -454,9 +454,9 @@ vec3 chopOf(vec2 p, float t, vec4 longOnes, vec4 shortOnes) {
     dot(longFalls, CHOP_LONG_X) + dot(shortFalls, CHOP_SHORT_X), dot(longFalls, CHOP_LONG_Z) + dot(shortFalls, CHOP_SHORT_Z)));
 }
 
-// The chop at p at time t. shore: shoreRoundAbout's. away: how far from the eye, in metres: a mesh is the coarser the
+// The chop at p at time t. swell: how high the swell stands there. shore: shoreRoundAbout's. away: how far from the eye, in metres: a mesh is the coarser the
 // further off it is, and each train is let go before the corners are too far apart to show it.
-vec3 chopAt(vec2 p, float t, float th, vec4 shore, float away) {
+vec3 chopAt(vec2 p, float t, float swell, float th, vec4 shore, float away) {
   float depth = texture2D(uSeaFloor, p / SEA_PICTURE_SPAN + 0.5).z;
   float switchedOn = abs(uDebugMode - 1.0) < 0.5 ? 0.0 : 1.0;
   float open = chopIsOpen(alongReef(shore.y, th));
@@ -464,7 +464,12 @@ vec3 chopAt(vec2 p, float t, float th, vec4 shore, float away) {
     * (1.0 - smoothstep(0.6 * CHOP_LONG_SHOWN_WITHIN, CHOP_LONG_SHOWN_WITHIN, vec4(away)));
   vec4 shortOnes = uChopShort * mix(CHOP_SHORT_SHELTERED, vec4(1.0), open)
     * (1.0 - smoothstep(0.6 * CHOP_SHORT_SHOWN_WITHIN, CHOP_SHORT_SHOWN_WITHIN, vec4(away)));
-  return chopStandsAt(depth, shore.y) * switchedOn * chopOf(p, t, longOnes, shortOnes);
+  vec3 chop = chopStandsAt(depth, shore.y) * switchedOn * chopOf(p, t, longOnes, shortOnes);
+  // (Its trough never takes more than so much of the water that the swell has left there. In a high wind the two went down
+  // through the reef's crest together, and bare ground stood out of the sea in a shard.)
+  float takes = CHOP_TROUGHS_TAKE * max(depth + swell, 0.05);
+  float holdsBack = exp(min(chop.x, 0.0) / takes);
+  return vec3(max(chop.x, 0.0) - takes * (1.0 - holdsBack), chop.yz * holdsBack);
 }
 
 // How much of it lies on a breaking wave, `ahead` metres before its crest, that stands so far up as a breaker: its face is
@@ -478,5 +483,6 @@ float chopOnBreaker(float ahead, float stoodUp) {
 // The whole of the sea's surface at one place, as the program has it (wave-model.ts).
 vec4 waveF(vec2 p, float t) {
   float th = atan(p.y, p.x);
-  return swellsF(p, t) + vec4(chopAt(p, t, th, shoreRoundAbout(p, th), 0.0).x, 0.0, 0.0, 0.0);
+  vec4 swells = swellsF(p, t);
+  return swells + vec4(chopAt(p, t, swells.x, th, shoreRoundAbout(p, th), 0.0).x, 0.0, 0.0, 0.0);
 }

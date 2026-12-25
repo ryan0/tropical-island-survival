@@ -19,9 +19,17 @@ export interface Chop {
   raise: (wind: number) => void;
   /**
    * How high the chop's surface stands over the still sea at a spot where so much of it stands (chopStandsAt),
-   * so open to the wind (chopIsOpen): waves.glsl's chopAt, for an eye close by.
+   * so open to the wind (chopIsOpen), and the swell has left so many metres of water: waves.glsl's
+   * chopAt, for an eye close by.
    */
-  heightAt: (x: number, z: number, time: number, stands: number, open: number) => number;
+  heightAt: (
+    x: number,
+    z: number,
+    time: number,
+    stands: number,
+    open: number,
+    waterLeft: number,
+  ) => number;
 }
 
 /** How high a train of this length (m) stands above the still sea in this wind (0 to 1), in metres. */
@@ -68,7 +76,7 @@ export function createChop(
     [`${name}_SHOWN_WITHIN`]: four(from, (train) => train.shownWithin),
   });
   const now = trains.map(() => 0);
-  const { bentBy, bends, bendsFrom, peaked, leans, heapsUp } = config;
+  const { bentBy, bends, bendsFrom, peaked, leans, heapsUp, troughsTake } = config;
 
   return {
     defines: {
@@ -81,6 +89,7 @@ export function createChop(
       CHOP_LEANS: glslFloat(leans),
       CHOP_HEAPS_UP: glslFloat(heapsUp.by),
       CHOP_HEAPS_WITHIN: glslFloat(heapsUp.within),
+      CHOP_TROUGHS_TAKE: glslFloat(troughsTake),
     },
 
     raise(wind) {
@@ -91,7 +100,7 @@ export function createChop(
       heights.short.set(now[4], now[5], now[6], now[7]);
     },
 
-    heightAt(x, z, time, stands, open) {
+    heightAt(x, z, time, stands, open, waterLeft) {
       if (stands <= 0) return 0;
       const bentX = x + bentBy * Math.sin(z * bends[0] + bendsFrom[0]);
       const bentZ = z + bentBy * Math.sin(x * bends[1] + bendsFrom[1]);
@@ -109,7 +118,9 @@ export function createChop(
       }
       const inTypicalHeights = height / Math.sqrt(0.5 * squares + 1e-4);
       const heaps = heapsUp.by * clamp(inTypicalHeights, -heapsUp.within, heapsUp.within);
-      return stands * height * (1 + heaps);
+      const free = stands * height * (1 + heaps);
+      const takes = troughsTake * Math.max(waterLeft, 0.05);
+      return Math.max(free, 0) - takes * (1 - Math.exp(Math.min(free, 0) / takes));
     },
   };
 }

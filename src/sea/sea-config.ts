@@ -146,6 +146,8 @@ export const seaConfig = {
      * flatter: by this share for each typical height it stands over the still sea, up to so many.
      */
     heapsUp: { by: 0.13, within: 3 },
+    /** Its troughs take away at most this share of the water that the swell has left over the floor. */
+    troughsTake: 0.35,
   },
 
   /**
