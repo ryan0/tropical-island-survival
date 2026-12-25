@@ -39,7 +39,7 @@ const BLADE_SHAPES = {
   creeper: { widest: [0.35, 0.5], baseFullness: [1.6, 2.2], tipFullness: [1.2, 2.0] },
   seedling: { widest: [0.25, 0.4], baseFullness: [1.5, 2.0], tipFullness: [1.0, 1.4] },
 } satisfies Record<string, BladeShape>;
-export type BladeKind = keyof typeof BLADE_SHAPES;
+type BladeKind = keyof typeof BLADE_SHAPES;
 // Outlines made for each kind of blade, to share among its leaves; each leaf has its own
 // length, widths either side and notch besides, so that no two are alike.
 const OUTLINES_OF_A_KIND = 48;

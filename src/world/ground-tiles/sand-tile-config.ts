@@ -86,6 +86,9 @@ export const sandTileConfig = {
     ragged: 0.6,
   },
 
-  /** A spot lower than the sand within this far of it sees less of the sky (m); and how many metres lower is half as low as the picture can say. */
+  /**
+   * A spot lower than the sand within this far of it sees less of the sky (m); and how many metres
+   * lower is half as low as the picture can say.
+   */
   sky: { within: 0.055, halfAt: 0.011 },
 } as const;

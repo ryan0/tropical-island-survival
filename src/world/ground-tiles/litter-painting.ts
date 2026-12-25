@@ -1,9 +1,10 @@
+import type { Rgb } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { addSmoothNoise } from '../sea-bed/floor-painting';
 import type { GroundTile } from './ground-tile';
-import type { LitterPiece } from './litter-pieces';
-import { createLitterPicture, paintBlade, type LitterPicture, type Rgb } from './litter-raster';
+import { createLitterPicture, paintBlade, type LitterPicture } from './litter-raster';
 import { litterTileConfig } from './litter-tile-config';
+import type { LitterPiece } from './lying-pieces';
 import { repeatingPicture } from './repeating-picture';
 import { alphaOf, alphasByGround, laidAs } from './thing-ranks';
 

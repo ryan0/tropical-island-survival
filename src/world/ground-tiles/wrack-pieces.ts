@@ -1,8 +1,8 @@
-import { FULL_TURN } from '../../core/maths';
+import { FULL_TURN, type Rgb } from '../../core/maths';
 import { within, type Random, type Range } from '../../core/random';
-import { pickColour, type LitterPiece, type Placement } from './litter-pieces';
-import { PLAIN_LOOK, type Blade, type Look, type Rgb } from './litter-raster';
+import { PLAIN_LOOK, type Blade, type Look } from './litter-raster';
 import { litterTileConfig } from './litter-tile-config';
+import { either, pickColour, type LitterPiece, type Placement } from './lying-pieces';
 import { wrackTileConfig } from './wrack-tile-config';
 
 const { span, colours, shadow, bottomOfHeap, grass, weed, sticks, splinters, crumbs } =
@@ -73,7 +73,7 @@ export function createGrassBlade(random: Random, place: Placement, key: number):
     blades: [windingBlade(random, place, length, stretches, grass.winds, halfWidth)],
     look: look(random, colours.grass, key, {
       fold: 0.12,
-      litSide: random() < 0.5 ? -1 : 1,
+      litSide: either(random),
       twistAt: onEdgeAt,
       streaks: 4,
       streakRun: 40,

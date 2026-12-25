@@ -1,6 +1,5 @@
+import type { Rgb } from '../../core/maths';
 import type { Range } from '../../core/random';
-
-type Rgb = readonly [red: number, green: number, blue: number];
 
 /**
  * What the last tides left along the beach: dead turtle grass, weed, sticks and splinters of wood in

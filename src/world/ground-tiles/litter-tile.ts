@@ -1,4 +1,4 @@
-import { within, type Random, type Range } from '../../core/random';
+import { within, type Random } from '../../core/random';
 import type { GroundTile } from './ground-tile';
 import { paintLitter } from './litter-painting';
 import {
@@ -12,28 +12,13 @@ import {
   dots,
   leafletLength,
   leafletWidth,
-  pickColour,
-  type LitterPiece,
-  type Placement,
 } from './litter-pieces';
 import { litterTileConfig } from './litter-tile-config';
+import { pickColour, type LitterPiece } from './lying-pieces';
+import { anywhere, inADrift, scattered } from './scattering';
 
-const {
-  size: SIZE,
-  span,
-  colours,
-  leaflets,
-  ribs,
-  broadLeaves,
-  huskFlakes,
-  twigs,
-  stalks,
-  bits,
-} = litterTileConfig;
-
-function anywhere(random: Random): Placement {
-  return { x: random() * SIZE, y: random() * SIZE, angle: random() * Math.PI * 2 };
-}
+const { span, colours, leaflets, ribs, broadLeaves, huskFlakes, twigs, stalks, bits } =
+  litterTileConfig;
 
 function gaussian(random: Random): number {
   return Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
@@ -80,30 +65,19 @@ function scatterLitter(random: Random): LitterPiece[] {
       }),
     );
   }
-  const scatter = (
-    count: number,
-    rank: Range,
-    create: (random: Random, place: Placement, key: number) => LitterPiece,
-  ) => {
-    for (let i = 0; i < count; i++)
-      pieces.push(create(random, anywhere(random), within(random, rank)));
-  };
-  scatter(broadLeaves.count, broadLeaves.rank, createBroadLeaf);
-  scatter(huskFlakes.count, huskFlakes.rank, createHuskFlake);
-  scatter(ribs.count, ribs.rank, createRib);
-  scatter(twigs.count, twigs.rank, createTwig);
-  scatter(stalks.count, stalks.rank, createStalk);
+  pieces.push(
+    ...scattered(random, broadLeaves, createBroadLeaf),
+    ...scattered(random, huskFlakes, createHuskFlake),
+    ...scattered(random, ribs, createRib),
+    ...scattered(random, twigs, createTwig),
+    ...scattered(random, stalks, createStalk),
+  );
 
   // Most of the broken bits gather in drifts; the rest lie anywhere.
   const drifts = Array.from({ length: bits.drifts }, () => anywhere(random));
   const driftReach = dots(random, [bits.driftReach, bits.driftReach]);
   for (let i = 0; i < bits.count; i++) {
-    const place = anywhere(random);
-    if (random() > bits.shareLoose) {
-      const drift = drifts[Math.floor(random() * drifts.length)];
-      place.x = drift.x + gaussian(random) * driftReach;
-      place.y = drift.y + gaussian(random) * driftReach;
-    }
+    const place = inADrift(random, drifts, bits.shareLoose, () => gaussian(random) * driftReach);
     pieces.push(createBit(random, place, within(random, bits.rank)));
   }
   return pieces.sort((one, other) => one.key - other.key);

@@ -1,6 +1,5 @@
+import type { Rgb } from '../../core/maths';
 import type { Range } from '../../core/random';
-
-type Rgb = readonly [red: number, green: number, blue: number];
 
 /**
  * The litter under coconut palms and beach trees, painted once at start-up. Sizes are in metres

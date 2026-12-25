@@ -1,5 +1,5 @@
 import { within, type Random, type Range } from '../../core/random';
-import { lengthOfSides } from '../../core/maths';
+import { FULL_TURN, lengthOfSides } from '../../core/maths';
 
 /** The shape of one piece of gravel seen from above, measured in dots from its middle. */
 export interface Outline {
@@ -21,7 +21,6 @@ export interface Outline {
   area: number;
 }
 
-const FULL_TURN = 2 * Math.PI;
 // How far each side of a polygon may turn from its even place round the piece, as a share of
 // the turn between two sides: less than a half keeps every polygon closed.
 const SIDE_WANDER = 0.35;

@@ -1,7 +1,8 @@
-import type { Stem } from './low-plants-growth';
+import type { Stem } from './low-plants-grower';
 import { OUTLINE_STEPS, type Leaf } from './low-plants-leaves';
 import { lowPlantsTileConfig } from './low-plants-tile-config';
 import { evenRanks, RANK_FALLS_OUTSIDE, rankDot, shareOfRank } from './thing-ranks';
+import { findColumns, rowsOf, type TurnedBox } from './turned-box';
 
 // The plants are painted dot by dot into an array rather than on a canvas: a canvas keeps colour
 // multiplied by alpha, which loses it where alpha (the rank) is low, and drawing thousands of
@@ -124,8 +125,7 @@ export function paintStem({ dots, ranks }: Painting, stem: Stem, order: number):
 /**
  * A leaf blade: lighter along its midrib, darker towards its edge, one half of its fold a
  * little lighter than the other; and a dark rim just outside its edge, over whatever plant lies
- * under it (never over bare dots: a shadow on the sand is three.js's to draw). The dots are
- * walked over the blade's own rectangle, row by row.
+ * under it (never over bare dots: a shadow on the sand is three.js's to draw).
  */
 export function paintLeaf(
   { dots, ranks, slopeFactors }: Painting,
@@ -161,36 +161,21 @@ export function paintLeaf(
   const stepsPerDot = OUTLINE_STEPS / length;
   const positionStep = cos * stepsPerDot;
   const margin = Math.max(rimWidth + 0.5, RANK_FALLS_OUTSIDE);
-  const alongLow = -margin;
-  const alongHigh = length + margin;
-  const acrossLow = -leftWidth - margin;
-  const acrossHigh = rightWidth + margin;
-  const reachDown =
-    Math.max(alongLow * sin, alongHigh * sin) + Math.max(acrossLow * cos, acrossHigh * cos);
-  const reachUp =
-    Math.min(alongLow * sin, alongHigh * sin) + Math.min(acrossLow * cos, acrossHigh * cos);
-  const top = Math.floor(stalkY + reachUp);
-  const bottom = Math.ceil(stalkY + reachDown);
-
-  for (let y = top; y <= bottom; y++) {
+  const box: TurnedBox = {
+    cos,
+    sin,
+    alongFrom: -margin,
+    alongTo: length + margin,
+    acrossFrom: -leftWidth - margin,
+    acrossTo: rightWidth + margin,
+  };
+  const [top, bottom] = rowsOf(box);
+  const columns = { from: 0, to: 0 };
+  for (let y = Math.floor(stalkY + top); y <= Math.ceil(stalkY + bottom); y++) {
     const fromStalkY = y + 0.5 - stalkY;
-    // Where along this row the dots fall inside the blade's rectangle.
-    let fromStalkXLow = -Infinity;
-    let fromStalkXHigh = Infinity;
-    if (Math.abs(cos) > 1e-6) {
-      const one = (alongLow - fromStalkY * sin) / cos;
-      const other = (alongHigh - fromStalkY * sin) / cos;
-      fromStalkXLow = Math.max(fromStalkXLow, Math.min(one, other));
-      fromStalkXHigh = Math.min(fromStalkXHigh, Math.max(one, other));
-    }
-    if (Math.abs(sin) > 1e-6) {
-      const one = (fromStalkY * cos - acrossLow) / sin;
-      const other = (fromStalkY * cos - acrossHigh) / sin;
-      fromStalkXLow = Math.max(fromStalkXLow, Math.min(one, other));
-      fromStalkXHigh = Math.min(fromStalkXHigh, Math.max(one, other));
-    }
-    const left = Math.ceil(stalkX + fromStalkXLow - 0.5);
-    const right = Math.floor(stalkX + fromStalkXHigh - 0.5);
+    findColumns(box, fromStalkY, columns);
+    const left = Math.ceil(stalkX + columns.from - 0.5);
+    const right = Math.floor(stalkX + columns.to - 0.5);
     const row = (y & WRAP) * SIZE;
     const fromStalkX = left + 0.5 - stalkX;
     let along = fromStalkX * cos + fromStalkY * sin;
