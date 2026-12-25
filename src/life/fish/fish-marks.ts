@@ -53,5 +53,9 @@ export function withEye(
 
 /** 1 on a fin and 0 on the body: beyond the back's line and the belly's, and on the tail from its root. */
 export function onAFin(up: number, x: number, tailsRoot: readonly [number, number]): number {
-  return Math.max(smoothstep(1, 1.12, up), smoothstep(0, -0.12, up), smoothstep(...tailsRoot, x));
+  return Math.max(
+    smoothstep(1, 1.12, up),
+    smoothstep(0, -0.12, up),
+    smoothstep(tailsRoot[0], tailsRoot[1], x),
+  );
 }
