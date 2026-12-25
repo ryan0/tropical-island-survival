@@ -81,7 +81,7 @@ const PEA_BLUE: Kind = {
   ],
   body: '#4c4a55',
 };
-export const BUTTERFLY_KINDS = [BLUE_MOON, WANDERER, ARGUS, PEA_BLUE] as const;
+const BUTTERFLY_KINDS = [BLUE_MOON, WANDERER, ARGUS, PEA_BLUE] as const;
 
 /** Where a kind's square lies in the picture, as three.js reads one: across from the left and up from the foot. */
 export function whereAButterflyIs(kind: number) {

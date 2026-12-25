@@ -31,6 +31,13 @@ export function mix(from: number, to: number, share: number): number {
   return from + (to - from) * share;
 }
 
+/** The colour that share of the way from one to another. */
+export const mixedColours = (from: Rgb, to: Rgb, share: number): Rgb => [
+  mix(from[0], to[0], share),
+  mix(from[1], to[1], share),
+  mix(from[2], to[2], share),
+];
+
 /**
  * How many pixels a metre spans at a metre from the eye: what turns a size in the world into a
  * size on the screen, for things drawn as points. `fieldOfView` is the camera's, in degrees from
