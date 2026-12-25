@@ -1,9 +1,17 @@
-import type { MeshLambertMaterial } from 'three';
+import { Vector3, type MeshLambertMaterial, type Shader } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { ALL_ROUND_ON_THE_SIDE_SEEN, LAMP_ON_THE_SIDE_SEEN } from '../../core/light-on-corners';
 import type { Rgb } from '../../core/maths';
 import { SHADOW_ON_A_LEAF } from '../../core/shadow-reading';
 
-const tintOf = (through: Rgb) => `vec3( ${through.join(', ')} )`;
+/** The uniform of how much of the light on a leaf's far side shows through it, by colour. */
+const THROUGH_A_LEAF = 'uThroughALeaf';
+
+/** Has a shader know that. */
+function letsLightThrough(shader: Shader, through: Rgb): void {
+  shader.uniforms[THROUGH_A_LEAF] = { value: new Vector3(...through) };
+  shader.fragmentShader = `uniform vec3 ${THROUGH_A_LEAF};\n${shader.fragmentShader}`;
+}
 
 /** How much of the lamp's light a side has that is seen, with what `through` lets by of the light on the other. */
 const withLightThrough = (through: string) =>
@@ -19,22 +27,14 @@ const withLightThrough = (through: string) =>
  * plant's own shade (a bush's leaves, cupped to the sky and looked at from beside it). With a
  * `through`, that share of the light on the far side is added, tinted: the yellow-green glow of
  * a frond seen from underneath with the sun above it.
- *
- * `name` must differ for every material this is called on. three.js shares one compiled shader
- * between materials whose patches read the same, and fronds lying on the ground would then
- * sway with the palms' wind.
  */
 export function lightLeavesFromBothSides(
   material: MeshLambertMaterial,
-  name: string,
   through: Rgb | null = null,
   undersideGives = 1,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => name;
   material.defines = { ...material.defines, [SHADOW_ON_A_LEAF]: '' };
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     if (through === null) {
       const side =
         undersideGives === 1
@@ -47,9 +47,10 @@ export function lightLeavesFromBothSides(
     }
     shader.fragmentShader = shader.fragmentShader.replace(
       LAMP_ON_THE_SIDE_SEEN,
-      withLightThrough(tintOf(through)),
+      withLightThrough(THROUGH_A_LEAF),
     );
-  };
+    letsLightThrough(shader, through);
+  });
   return material;
 }
 
@@ -73,28 +74,25 @@ const ONCE_THE_LIGHTS_ARE_ADDED_UP = '#include <envmap_fragment>';
  */
 export function lightLeavesInTheOpen(
   material: MeshLambertMaterial,
-  name: string,
   { through, undersideGives, fromTheSand }: LightInTheOpen,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => name;
   material.defines = { ...material.defines, [SHADOW_ON_A_LEAF]: '' };
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     const side = `( ( gl_FrontFacing ) ? 1.0 : ${undersideGives.toFixed(2)} )`;
     if (!shader.fragmentShader.includes(THE_LIGHTS_ADDED_UP))
-      throw new Error(`${name}: the line that adds the lights up is not where it was`);
+      throw new Error('the line that adds the lights up is not where it was');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         LAMP_ON_THE_SIDE_SEEN,
-        `( vLampOnFront + vLampOnBack * ${tintOf(through)} ) * ${side}`,
+        `( vLampOnFront + vLampOnBack * ${THROUGH_A_LEAF} ) * ${side}`,
       )
       .replace(ALL_ROUND_ON_THE_SIDE_SEEN, `lightFromAllRound( vSkyOnFront ) * ${side}`)
       .replace(
         THE_LIGHTS_ADDED_UP,
         `vec3 outgoingLight = max( reflectedLight.directDiffuse, BRDF_Diffuse_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color * ( PI * ${fromTheSand.toFixed(2)} ) ) + reflectedLight.indirectDiffuse + totalEmissiveRadiance;`,
       );
-  };
+    letsLightThrough(shader, through);
+  });
   return material;
 }
 
@@ -135,15 +133,13 @@ export function neverBlackInShade(
   material: MeshLambertMaterial,
   share: number,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  const keyBefore = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${keyBefore()}, never darker than ${share}`;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     if (!shader.fragmentShader.includes(THE_SUNS_LIGHT)) {
       throw new Error("three.js's Lambert shader no longer works out the sun's light as expected");
     }
-    shader.fragmentShader = shader.fragmentShader.replace(
+    const least = new Vector3(...THROUGH_LEAVES).multiplyScalar(Math.PI * share);
+    shader.uniforms.uLeastOfTheLamp = { value: least };
+    shader.fragmentShader = `uniform vec3 uLeastOfTheLamp;\n${shader.fragmentShader.replace(
       THE_SUNS_LIGHT,
       [
         THE_SUNS_LIGHT,
@@ -154,11 +150,11 @@ export function neverBlackInShade(
         ` float forADarkCorner = clamp( inversesqrt( max( max( vColor.r, vColor.g ), 0.01 ) ), 1.0, ${MORE_FOR_A_DARK_CORNER_AT_MOST.toFixed(1)} );`,
         ` isLeaf *= mix( forADarkCorner, 1.0, smoothstep( ${MORE_NEAR_THE_EYE.map((metres) => metres.toFixed(1)).join(', ')}, METRES_BEFORE_THE_EYE ) );`,
         '#endif',
-        ` reflectedLight.directDiffuse = max( reflectedLight.directDiffuse, BRDF_Diffuse_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color * isLeaf * vec3( ${THROUGH_LEAVES.map((part) => (Math.PI * share * part).toFixed(3)).join(', ')} ) );`,
+        ` reflectedLight.directDiffuse = max( reflectedLight.directDiffuse, BRDF_Diffuse_Lambert( diffuseColor.rgb ) * directionalLights[ 0 ].color * isLeaf * uLeastOfTheLamp );`,
         '#endif',
       ].join('\n'),
-    );
-  };
+    )}`;
+  });
   return material;
 }
 
@@ -186,11 +182,7 @@ export function skyOnItsLeaves(
   material: MeshLambertMaterial,
   { squarely, atAGlance }: SkyOnALeaf,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  const keyBefore = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${keyBefore()}, sky ${squarely} ${atAGlance}`;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     if (!shader.fragmentShader.includes(ONCE_THE_LIGHTS_ARE_ADDED_UP)) {
       throw new Error("three.js's Lambert shader no longer adds up its lights as expected");
     }
@@ -227,7 +219,7 @@ export function skyOnItsLeaves(
           ONCE_THE_LIGHTS_ARE_ADDED_UP,
         ].join('\n'),
       );
-  };
+  });
   return material;
 }
 
@@ -239,19 +231,14 @@ const THROUGH_A_PETAL = 0.7;
  * it comes through a white petal white, and a petal has none of its plant's own cast of green.
  * (Lit as the leaves are, a flower that faced away from the sun was a brown hand on the leaf
  * behind it.) `isAPetal` asks it of a place in the leaf's picture, by what a shader calls it.
- * `through` is what the material's leaves let by (`lightLeavesFromBothSides`).
+ * It is for a material whose leaves let light through (`lightLeavesFromBothSides`).
  */
 export function petalsKeepTheirOwnColour(
   material: MeshLambertMaterial,
-  through: Rgb,
   isAPetal: (at: string) => string,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  const keyBefore = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${keyBefore()}, with petals`;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
-    const throughALeaf = withLightThrough(tintOf(through));
+  changeShader(material, (shader) => {
+    const throughALeaf = withLightThrough(THROUGH_A_LEAF);
     if (!shader.fragmentShader.includes(throughALeaf)) {
       throw new Error('petals are asked of a material whose leaves let no light through');
     }
@@ -264,12 +251,12 @@ export function petalsKeepTheirOwnColour(
         '#endif',
       ].join('\n'),
     );
-    const throughEither = `( ( ${isAPetal('vUv')} ) ? vec3( ${THROUGH_A_PETAL.toFixed(2)} ) : ${tintOf(through)} )`;
+    const throughEither = `( ( ${isAPetal('vUv')} ) ? vec3( ${THROUGH_A_PETAL.toFixed(2)} ) : ${THROUGH_A_LEAF} )`;
     shader.fragmentShader = shader.fragmentShader.replace(
       throughALeaf,
       withLightThrough(throughEither),
     );
-  };
+  });
   return material;
 }
 
@@ -303,9 +290,7 @@ export interface Gloss {
  * worked out dot by dot.
  */
 export function shiningAsWaxDoes(material: MeshLambertMaterial, gloss: Gloss): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     const { fragmentShader } = shader;
     if (!fragmentShader.includes(THE_SUNS_LIGHT) || !fragmentShader.includes(THE_LIGHTS_ADDED_UP)) {
       throw new Error("three.js's Lambert shader no longer adds up its lights as expected");
@@ -361,7 +346,7 @@ export function shiningAsWaxDoes(material: MeshLambertMaterial, gloss: Gloss): M
             '#endif',
           ].join('\n'),
         );
-  };
+  });
   return material;
 }
 
@@ -380,16 +365,15 @@ export function inShadeOfLeaves(
   share: number,
   wraps = 0,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     if (!shader.fragmentShader.includes(THE_SUNS_LIGHT)) {
       throw new Error("three.js's Lambert shader no longer works out the sun's light as expected");
     }
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.uniforms.uSunInTheShade = { value: share };
+    shader.fragmentShader = `uniform float uSunInTheShade;\n${shader.fragmentShader.replace(
       THE_SUNS_LIGHT,
-      `reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * mix( getShadowMask(), 1.0, ${share.toFixed(2)} );`,
-    );
+      'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * mix( getShadowMask(), 1.0, uSunInTheShade );',
+    )}`;
     if (wraps === 0) return;
     const wrapped = (dot: string) =>
       `( saturate( ${dot} * ${(1 - wraps).toFixed(2)} + ${wraps.toFixed(2)} ) - saturate( ${dot} ) )`;
@@ -405,6 +389,6 @@ export function inShadeOfLeaves(
         '#endif',
       ].join('\n'),
     );
-  };
+  });
   return material;
 }

@@ -1,4 +1,5 @@
-import type { IUniform, MeshLambertMaterial, Shader } from 'three';
+import type { IUniform, MeshLambertMaterial } from 'three';
+import { changeShader } from '../core/changed-shaders';
 import { glslFloat } from '../shaders/defines';
 
 // An animal's colours by night. The moon's light is blue, and brown paint gives little of it back: a
@@ -12,9 +13,7 @@ const SEEMS_PALER = 1.3;
 
 /** `uNight` is the uniform every shader shares: 0 by day to 1 at night. */
 export function seenByNight(material: MeshLambertMaterial, uNight: IUniform): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  material.onBeforeCompile = (shader: Shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     if (!shader.fragmentShader.includes(PAINT_IS_KNOWN)) {
       throw new Error(`three.js's Lambert shader has no "${PAINT_IS_KNOWN}"`);
     }
@@ -26,6 +25,6 @@ ${shader.fragmentShader.replace(
   float paleness = ${glslFloat(SEEMS_PALER)} * dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(paleness), ${glslFloat(COLOURS_LOST)} * uNight);`,
 )}`;
-  };
+  });
   return material;
 }

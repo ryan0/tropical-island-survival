@@ -103,7 +103,6 @@ export function createButterflies(dependencies: ButterfliesDependencies): Butter
         alphaTest: 0.5,
         side: DoubleSide,
       }),
-      'butterflies',
     ),
   );
   mesh.name = 'butterflies';

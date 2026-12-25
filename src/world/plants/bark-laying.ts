@@ -1,9 +1,8 @@
-import type { MeshLambertMaterial } from 'three';
+import { Vector4, type MeshLambertMaterial } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 
 /** How a picture of bark is laid along and round a trunk (`barkLaidWithoutRepeating`). */
 export interface BarkLaying {
-  /** Names its shader. */
-  name: string;
   /** The picture's mean brightness, 0 to 1 (`meanBrightness`). */
   mean: number;
   /** See `asLightAsCanBeShown`: a pale bark with a strong grain is held further from white, or the grain's light parts burn out. */
@@ -136,7 +135,6 @@ function scarred({ round, apart, borne, size }: NonNullable<BarkLaying['scars']>
 export function barkLaidWithoutRepeating(
   material: MeshLambertMaterial,
   {
-    name,
     mean,
     broad,
     ringsVary,
@@ -149,11 +147,10 @@ export function barkLaidWithoutRepeating(
     offTheGround,
   }: BarkLaying,
 ): MeshLambertMaterial {
-  material.customProgramCacheKey = () => name;
   const softly = softened === 0 ? '' : `, ${softened.toFixed(2)}`;
-  material.onBeforeCompile = (shader) => {
+  return changeShader(material, (shader) => {
     if (!shader.fragmentShader.includes(THE_LIGHT_FROM_ALL_ROUND))
-      throw new Error(`${name}: the line that adds the sky's light is not where it was`);
+      throw new Error("the line that adds the sky's light is not where it was");
     const passedOn = [
       ...(hasNuts ? ['varying float vIsNut;'] : []),
       ...(foot === undefined ? [] : ['varying float vUpFromTheFoot;']),
@@ -184,8 +181,13 @@ export function barkLaidWithoutRepeating(
               ]),
         ].join('\n'),
       );
+    shader.uniforms.uBarksMean = { value: mean };
+    shader.uniforms.uBroadBark = {
+      value: new Vector4(broad.across, broad.down, broad.blurred, broad.share),
+    };
     shader.fragmentShader =
       passedOn +
+      'uniform float uBarksMean;\nuniform vec4 uBroadBark; // how often across and down, how blurred, its share\n' +
       asLightAsCanBeShown(shownFrom) +
       shader.fragmentShader
         .replace(
@@ -195,8 +197,8 @@ export function barkLaidWithoutRepeating(
               ? `vec4 texelColor = texture2D( map, vUv${softly} );`
               : `vec4 texelColor = texture2D( map, vUv + vec2( ${winds.wanders.by.toFixed(2)} * sin( vUv.y * ${winds.wanders.over.toFixed(2)} ), ${winds.climbs.toFixed(3)} * vUv.x )${softly} );`,
             // (read before anything is decided by them: docs/DEVICE_NOTES.md)
-            `float itsGrain = dot( texelColor.rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
-            `float broadBark = dot( texture2D( map, vUv * vec2( ${broad.across.toFixed(3)}, ${broad.down.toFixed(3)} ) + 0.37, ${broad.blurred.toFixed(1)} ).rgb, vec3( 0.3333 ) ) / ${mean.toFixed(4)};`,
+            'float itsGrain = dot( texelColor.rgb, vec3( 0.3333 ) ) / uBarksMean;',
+            'float broadBark = dot( texture2D( map, vUv * uBroadBark.xy + 0.37, uBroadBark.z ).rgb, vec3( 0.3333 ) ) / uBarksMean;',
             ...(broad.deepened === undefined
               ? []
               : [
@@ -207,11 +209,11 @@ export function barkLaidWithoutRepeating(
               : [
                   `texelColor.rgb *= mix( vec3( 1.0 ), vec3( ${broad.stain.join(', ')} ), smoothstep( 1.0, 0.55, broadBark + 0.6 * ( itsGrain - 1.0 ) ) );`,
                 ]),
-            `texelColor.rgb *= mix( 1.0, broadBark, ${broad.share.toFixed(2)} );`,
+            'texelColor.rgb *= mix( 1.0, broadBark, uBroadBark.w );',
             ...(foot === undefined ? [] : [stainedAtItsFoot(foot)]),
             ...(scars === undefined ? [] : [scarred(scars)]),
             ...(hasNuts
-              ? [`texelColor.rgb = mix( texelColor.rgb, vec3( ${mean.toFixed(4)} ), vIsNut );`]
+              ? ['texelColor.rgb = mix( texelColor.rgb, vec3( uBarksMean ), vIsNut );']
               : []),
             'diffuseColor *= texelColor;',
           ].join('\n'),
@@ -228,13 +230,12 @@ export function barkLaidWithoutRepeating(
         .replace(
           ONCE_THE_LIGHTS_ARE_ADDED_UP,
           `{
- vec3 itsLightness = outgoingLight / max( diffuseColor.rgb, vec3( 0.004 ) ) * ( diffuse.r * ${mean.toFixed(4)} );
+ vec3 itsLightness = outgoingLight / max( diffuseColor.rgb, vec3( 0.004 ) ) * ( diffuse.r * uBarksMean );
  // (bent half by its strongest colour, which keeps the light's own colour, and half each colour by itself, which pales it as it brightens)
  vec4 bent = asLightAsCanBeShown( vec4( itsLightness, max( max( itsLightness.r, itsLightness.g ), itsLightness.b ) ) );
  outgoingLight *= 0.5 * ( bent.rgb + bent.a );
 }
 ${ONCE_THE_LIGHTS_ARE_ADDED_UP}`,
         );
-  };
-  return material;
+  });
 }

@@ -74,13 +74,6 @@ interface Look {
 
 const NUMBERS_THE_PAINTED_PICTURES_TOOK = 1638;
 
-/** For leaf-light.ts, which needs a different name for each material. */
-const MATERIAL_NAMES: Record<TuftKind, string> = {
-  turf: 'turf',
-  seedHeads: 'seed-head grass',
-  dune: 'dune grass',
-};
-
 /** A tuft standing at x, y, z, turned about the upright and scaled. */
 function tuftMatrix(x: number, y: number, z: number, turn: number, scale: Vector3): Matrix4 {
   const turned = new Quaternion().setFromEuler(new Euler(0, turn, 0));
@@ -178,19 +171,12 @@ export function createGrass(dependencies: GrassDependencies): TussockStands[] {
       material: createSwayingMaterial(
         drawTussockOnCards(tussock, blades, room, cardDirections(count)),
         grassConfig[kind].sway,
-        MATERIAL_NAMES[kind],
         uniforms,
         changesPlaces,
       ),
       tussock: {
         shape: tussock,
-        material: createSwayingBlades(
-          blades,
-          grassConfig[kind].sway,
-          `${MATERIAL_NAMES[kind]}, its blades`,
-          uniforms,
-          changesPlaces,
-        ),
+        material: createSwayingBlades(blades, grassConfig[kind].sway, uniforms, changesPlaces),
         reachShare,
       },
     };

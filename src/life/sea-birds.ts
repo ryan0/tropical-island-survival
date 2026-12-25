@@ -86,7 +86,7 @@ export function createSeaBirds(dependencies: SeaBirdsDependencies): SeaBirds {
     const mesh = addInstances(
       scene,
       shape,
-      createSeaBirdMaterial(name, bird.hinges, dependencies.uniforms.uNight),
+      createSeaBirdMaterial(bird.hinges, dependencies.uniforms.uNight),
       flights.length,
     );
     mesh.name = name;

@@ -1,5 +1,5 @@
 import { ShaderChunk, type Material, type MeshLambertMaterial } from 'three';
-import { glslFloat, glslVec2 } from '../../shaders/defines';
+import { glslFloat } from '../../shaders/defines';
 
 // A leaf is cut out of its picture. Cut all or nothing, dot by dot, its edge is a staircase, and
 // a far palm's frond a saw: the screen's own smoothing (four samples to a dot) is of triangles'
@@ -12,8 +12,6 @@ import { glslFloat, glslVec2 } from '../../shaders/defines';
 const EDGES_BY_COVERAGE = 'EDGES_BY_COVERAGE';
 /** And how much more opaque the picture gets in one dot across an edge, where it is drawn smaller than it is. */
 const ALPHA_IN_A_DOT = 'ALPHA_IN_A_DOT';
-/** And how large its picture is, in the picture's own dots. */
-const TEXELS_ACROSS = 'TEXELS_ACROSS';
 
 /**
  * That, for what a picture shows: a broad leaf goes from clear to all but opaque within a dot; a
@@ -40,7 +38,7 @@ const CUT_OUT = `
 #endif
 #if ${EDGES_BY_COVERAGE} == 1
 	#ifdef ALPHATEST
-		vec2 texelsInADot = fwidth( vUv ) * ${TEXELS_ACROSS};
+		vec2 texelsInADot = fwidth( vUv ) * vec2( textureSize( map, 0 ) );
 		float alphaInADot = ${ALPHA_IN_A_DOT} * clamp( max( texelsInADot.x, texelsInADot.y ), 0.02, 1.0 );
 		float edgeCovers = ( diffuseColor.a - ALPHATEST ) / alphaInADot + 0.5;
 		float leastDrawn = 0.125;
@@ -77,13 +75,8 @@ export function smoothEdged<Cut extends MeshLambertMaterial>(
   alphaInADot: number = EDGE_OF.aLeaf,
 ): Cut {
   if (material.map === null) throw new Error('nothing to cut a leaf out of: it has no picture');
-  const { width, height } = material.map.image as { width: number; height: number };
   cutSmooth.add(material);
-  material.defines = {
-    ...material.defines,
-    [ALPHA_IN_A_DOT]: glslFloat(alphaInADot),
-    [TEXELS_ACROSS]: glslVec2(width, height),
-  };
+  material.defines = { ...material.defines, [ALPHA_IN_A_DOT]: glslFloat(alphaInADot) };
   setSmooth(material, true);
   return material;
 }

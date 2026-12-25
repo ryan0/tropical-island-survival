@@ -1,4 +1,5 @@
 import type { MeshLambertMaterial } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { FULL_TURN, lengthOfSides, type Triple } from '../../core/maths';
 import type { Random } from '../../core/random';
 import { whatLiesRound } from './photographs';
@@ -771,9 +772,7 @@ export function bearingFruitOnSome(
   material: MeshLambertMaterial,
   share: number,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <begin_vertex>',
       [
@@ -784,6 +783,6 @@ export function bearingFruitOnSome(
         '#endif',
       ].join('\n'),
     );
-  };
+  });
   return material;
 }

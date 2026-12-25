@@ -1,4 +1,5 @@
 import { DoubleSide, FrontSide, MeshLambertMaterial, type IUniform } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { glslFloat, glslVec3 } from '../../shaders/defines';
 import { SEA_TINT_DEFINES, SEA_TINT_UNIFORMS } from '../../shaders/sea-tint';
 import { withColouring } from '../../shaders/sunlight-under-water';
@@ -86,7 +87,7 @@ export function createCoralMaterial(
     }),
   };
   // The colouring runs inside three.js's own Lambert shader, so its lighting still applies.
-  material.onBeforeCompile = (shader) => {
+  changeShader(material, (shader) => {
     for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
     shader.uniforms.uCoralSurface = { value: surface.texture };
     if (reefRock !== null) shader.uniforms.uGroundTiles = { value: reefRock.layers };
@@ -100,8 +101,6 @@ export function createCoralMaterial(
       'uniform float uTime;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', swayInTheSwell(sway));
     shader.fragmentShader = litOnBothSides(shader.fragmentShader);
-  };
-  // (three.js tells shaders apart by the text of the function above, which is one for both)
-  material.customProgramCacheKey = () => (sway === null ? 'coral' : 'sea plants');
+  });
   return material;
 }

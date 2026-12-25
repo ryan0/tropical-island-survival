@@ -1,4 +1,5 @@
 import type { IUniform, Material, MeshLambertMaterial } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { ITS_FOOT, ITS_SWING } from '../near-instances';
 import {
   FURTHEST_FROM_ITS_JOINT,
@@ -161,11 +162,7 @@ export function stirredByTheWind<Stirred extends MeshLambertMaterial>(
   stirs: Stirs,
 ): Stirred {
   const { asks, itsFoot, stirs: stirring } = HOW_IT_MOVES[stirs];
-  const patchBefore = material.onBeforeCompile.bind(material);
-  const nameBefore = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${nameBefore()}, stirred: ${stirs}`;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     shader.vertexShader =
       `${asks}\n${STIRRED_WORDS}` +
       shader.vertexShader.replace(
@@ -187,7 +184,7 @@ export function stirredByTheWind<Stirred extends MeshLambertMaterial>(
 #endif`,
       );
     blownBy(shader, uniforms);
-  };
+  });
   standingStillWithout(material, [SWINGS_ATTRIBUTE, HANGS_ATTRIBUTE]);
   return material;
 }

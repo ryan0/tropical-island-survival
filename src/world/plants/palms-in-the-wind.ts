@@ -6,6 +6,7 @@ import {
   type Matrix4,
   type MeshLambertMaterial,
 } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { smoothstep } from '../../core/maths';
 import { palmsConfig } from './palms-config';
 import { blownBy, PALMS_SWAY_WITHIN, THE_WINDS_WAY, windDrawnAt } from './wind-in-plants';
@@ -216,11 +217,7 @@ export function trunksOfTheirOwn(
   material: MeshLambertMaterial,
   uniforms: Record<string, IUniform>,
 ): MeshLambertMaterial {
-  const patchBefore = material.onBeforeCompile.bind(material);
-  const nameBefore = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${nameBefore()}, each of its own build`;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     const withItsBuild = shader.vertexShader.replace(
       '#include <begin_vertex>',
       `${itsOwnBuild()} vec3 transformed = stands;`,
@@ -241,7 +238,7 @@ export function trunksOfTheirOwn(
  gl_Position = projectionMatrix * mvPosition;`,
       );
     blownBy(shader, uniforms);
-  };
+  });
   return material;
 }
 
@@ -251,12 +248,11 @@ export function trunksOfTheirOwn(
  */
 export function trunksShadowMaterial(): MeshDepthMaterial {
   const material = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
-  material.customProgramCacheKey = () => 'the shadows of trunks each of its own build';
-  material.onBeforeCompile = (shader) => {
+  changeShader(material, (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <begin_vertex>',
       `${itsOwnBuild()} vec3 transformed = stands;`,
     );
-  };
+  });
   return material;
 }

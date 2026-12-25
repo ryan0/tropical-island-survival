@@ -11,6 +11,7 @@ import {
   Vector3,
   type IUniform,
 } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import { FULL_TURN, lengthOfSides } from '../../core/maths';
 import { staysOnLand } from '../../sea/sea-layers';
 import { comingInFromAfar, DISSOLVES_OVER, SHOWN_BEYOND_ATTRIBUTE } from '../dissolving';
@@ -116,7 +117,7 @@ const CLUMPS = {
 
 /** Has the mounds' material draw them as heaps of leaves. */
 function inClumpsOfLeaves(material: MeshLambertMaterial, cameraPosition: IUniform): void {
-  material.onBeforeCompile = (shader) => {
+  changeShader(material, (shader) => {
     shader.uniforms.uCameraPosition = cameraPosition;
     shader.vertexShader =
       'varying vec3 vOnMound;\nvarying float vSquareOn;\n' +
@@ -154,7 +155,7 @@ function inClumpsOfLeaves(material: MeshLambertMaterial, cameraPosition: IUnifor
           `diffuseColor.rgb *= mix( ${CLUMPS.darkest.toFixed(2)}, ${CLUMPS.lightest.toFixed(2)}, clump );`,
         ].join('\n'),
       );
-  };
+  });
 }
 
 export interface FarShapes {

@@ -1,4 +1,5 @@
-import { MeshLambertMaterial, type IUniform, type Shader } from 'three';
+import { MeshLambertMaterial, type IUniform } from 'three';
+import { changeShader } from '../core/changed-shaders';
 import { glslFloat } from '../shaders/defines';
 import { lifeConfig } from './life-config';
 import { seenByNight } from './seen-by-night';
@@ -13,7 +14,7 @@ const POSITION_OF_VERTEX = '#include <begin_vertex>';
 /** `aStride` of each crab: where it is in its step, in radians, and how far it steps, 0 at rest to 1. */
 export function createCrabMaterial(uNight: IUniform): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
-  material.onBeforeCompile = (shader: Shader) => {
+  changeShader(material, (shader) => {
     if (!shader.vertexShader.includes(POSITION_OF_VERTEX)) {
       throw new Error(`three.js's Lambert shader has no "${POSITION_OF_VERTEX}"`);
     }
@@ -27,6 +28,6 @@ ${shader.vertexShader.replace(
   transformed.y += aStride.y * aStep.x * ${glslFloat(lift)} * max(cos(inStep), 0.0);
   transformed.y += aStride.y * (1.0 - aStep.x) * ${glslFloat(sway)} * sin(2.0 * aStride.x);`,
 )}`;
-  };
+  });
   return seenByNight(material, uNight);
 }

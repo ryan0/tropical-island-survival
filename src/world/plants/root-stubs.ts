@@ -1,4 +1,5 @@
 import type { MeshLambertMaterial, Texture } from 'three';
+import { changeShader } from '../../core/changed-shaders';
 import type { Rgb } from '../../core/maths';
 
 /**
@@ -40,7 +41,7 @@ const OVER_THE_GROUND = 'vOverTheGround';
 
 /**
  * Has a trunk's material draw its foot so. `barksMean` is its bark picture's mean lightness,
- * 0 to 1. It is added to whatever the material's shader already is, and to its shader's name.
+ * 0 to 1. It is added to whatever the material's shader already is.
  */
 export function wearingRootStubs<Bark extends MeshLambertMaterial>(
   material: Bark,
@@ -48,12 +49,7 @@ export function wearingRootStubs<Bark extends MeshLambertMaterial>(
   barksMean: number,
 ): Bark {
   const { picture, round, tall, groundAt, goneBy, higherInCracks, wanders, tone, share } = stubs;
-  const patchBefore = material.onBeforeCompile.bind(material);
-  const nameBefore = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () =>
-    `${nameBefore()}, root stubs ${round} round and ${tall} tall from ${groundAt} to ${goneBy}, ${higherInCracks} in cracks, wandering ${wanders}, ${tone.join(' ')} by ${share} of ${barksMean}`;
-  material.onBeforeCompile = (shader, renderer) => {
-    patchBefore(shader, renderer);
+  changeShader(material, (shader) => {
     shader.uniforms.uRootStubs = { value: picture };
     shader.vertexShader =
       `varying float ${OVER_THE_GROUND};\n` +
@@ -86,6 +82,6 @@ export function wearingRootStubs<Bark extends MeshLambertMaterial>(
           '#include <color_fragment>',
         ].join('\n'),
       );
-  };
+  });
   return material;
 }
