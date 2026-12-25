@@ -18,6 +18,11 @@ export const waterConfig = {
    */
   drawnBeforeLand: { breaker: -4, waveMesh: -3, farSea: -2, lagoon: -2, lagoonShoreBand: -1 },
   /**
+   * The colour the screen is cleared to before a frame, as a share of the sky's at the horizon: between the sky's and
+   * the sea's (main.ts says where it can show). The water has it too wherever the land is sure to cover it.
+   */
+  clearedToOfHorizon: 0.65,
+  /**
    * But where plants stand before the eye they hide the sea, and it comes after them all (sea-drawn-when.ts):
    * so much later in that order, which is after the ground and before the sky. Plants are looked for so many metres
    * ahead, along the middle of the view and out towards its edges (as shares of half its width); and so great a share

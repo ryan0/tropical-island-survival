@@ -197,6 +197,7 @@ export function createWaterMaterials(dependencies: WaterMaterialsDependencies): 
         seaConfig.underWaterPicture.clearOfTheSea.offshore,
       ) - 0.15,
     ),
+    CLEARED_TO_OF_HORIZON: glslFloat(waterConfig.clearedToOfHorizon),
     CLOUD_SHADE_SPAN_M: glslFloat(dependencies.cloudShadeSpan),
     WHITECAPS_FROM_WIND: glslFloat(waterConfig.whiteHorsesFromWind),
     USUAL_WIND: glslFloat(skyConfig.wind.usualBreeze),

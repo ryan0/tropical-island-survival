@@ -53,6 +53,7 @@ import {
 } from './sea/under-water-picture';
 import { createBehindLand } from './sea/behind-land';
 import { createWater, type WaterFrame } from './sea/water';
+import { waterConfig } from './sea/water-config';
 import { createWaterMaterials, type SeaAsSeen } from './sea/water-materials';
 import { createCrestLine } from './sea/crest-line';
 import { createBreaker } from './sea/breaker';
@@ -763,7 +764,6 @@ const frameRecorded: FrameRecorded = {
   look: eyeLooks,
 };
 const clearedTo = new Color();
-const BETWEEN_SKY_AND_SEA = 0.65;
 const seaAsSeen: SeaAsSeen = {
   isEyeUnderWater: false,
   wind: 0,
@@ -930,7 +930,7 @@ function frame(now: number): void {
   // Nothing shows of the colour the screen is cleared to, for the sky is all round. But now and then a
   // graphics card leaves one of a dot's four samples unwritten along an edge, and black there was a
   // dark thread on the sea for one frame. Between the sky's colour and the sea's it is not seen.
-  clearedTo.copy(uniforms.uSkyHorizon.value).multiplyScalar(BETWEEN_SKY_AND_SEA);
+  clearedTo.copy(uniforms.uSkyHorizon.value).multiplyScalar(waterConfig.clearedToOfHorizon);
   renderer.setClearColor(clearedTo, 1);
   // (whatever picture was drawn into last)
   renderer.setRenderTarget(null);
