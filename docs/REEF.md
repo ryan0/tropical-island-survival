@@ -35,7 +35,7 @@ this. A number here is a good guide, not a fact.
    atoll there are now a few heads in each of the gardens' deep basins, low coral on the heads behind the
    crest, and a scatter on the reef's high ground, each of the kinds of its side: bushes and knobs where the
    swell arrives, lobed mounds, staghorn and tables in the lee, with giant clams bored in here and there
-   (`pickCoralByExposure`, `reef-layout.ts`). Thin, by what a frame can bear: 14 heads and 1,800 corals for
+   (`pickByExposure`, `corals-on-heads.ts`). Thin, by what a frame can bear: 14 heads and 1,800 corals for
    the whole of the rest of the atoll, against 70 heads off home. Still to do of this item: the reef off home
    itself by the same rule, the lagoon's knolls dressed, and anything by the reef's curve.
 3. The pink ridge dressed: its colour, its blowholes.

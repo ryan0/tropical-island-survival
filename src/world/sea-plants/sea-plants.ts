@@ -68,28 +68,13 @@ export function addSeaPlants(dependencies: SeaPlantsDependencies): void {
     const { ground, thickest } = seaPlantsConfig.kinds[kind];
     const spots =
       ground === 'beds'
-        ? scatter(
-            dependencies,
-            beds.squares,
-            beds.side,
-            thickest,
-            isUnderCoral,
-            random,
-            ({ x, z }, _, least) => {
-              const [aside, along] = [random() + random() - 1, random() + random() - 1];
-              const by = seaPlantsConfig.beds.frayedBy;
-              const leaves = beds.leaves(x + by * aside, z + by * along, least);
-              return leaves <= least || beds.roomFor(x, z) <= least ? 0 : leaves;
-            },
-          )
+        ? scatter(dependencies, inTheBeds(beds, random), thickest, isUnderCoral, random)
         : scatter(
             dependencies,
-            squares,
-            seaPlantsConfig.square,
+            byTheCorals(dependencies, squares, ground.byCorals, which),
             thickest,
             isUnderCoral,
             random,
-            byCorals(dependencies, ground.byCorals, which),
           );
     if (spots.length === 0) return;
     const { shape, simpler } = shapes[kind];
@@ -155,18 +140,38 @@ function createUnderCoral(corals: SeaPlantsDependencies['corals']): IsUnderCoral
     );
 }
 
-/** How thickly a kind stands at a place, 0 to 1. Where it cannot be over `least` it is 0, and not worked out. */
-type Thickness<Square> = (place: Point, square: Square, least: number) => number;
+/** Where a kind grows: the squares of the map it is tried for in, so wide, and how thickly it stands in each. */
+interface GrowsIn<Square extends Point> {
+  squares: readonly Square[];
+  side: number;
+  /** How thickly it stands at a place, 0 to 1. Where it cannot be over `least` it is 0, and not worked out. */
+  thickness: (place: Point, square: Square, least: number) => number;
+}
+
+/** Turtle grass: in its beds, frayed at their edges by the kind's own chance. */
+function inTheBeds(beds: GrassBeds, random: Random): GrowsIn<Point> {
+  const { frayedBy } = seaPlantsConfig.beds;
+  return {
+    squares: beds.squares,
+    side: beds.side,
+    thickness({ x, z }, _, least) {
+      const [aside, along] = [random() + random() - 1, random() + random() - 1];
+      const leaves = beds.leaves(x + frayedBy * aside, z + frayedBy * along, least);
+      return leaves <= least || beds.roomFor(x, z) <= least ? 0 : leaves;
+    },
+  };
+}
 
 /** A kind that grows by the corals: in patches by a pattern of its own. */
-function byCorals(
+function byTheCorals(
   { groundHeight, zones, cover }: SeaPlantsDependencies,
+  squares: readonly SquareByCorals[],
   { depths, across, grows }: Patches,
   which: number,
-): Thickness<SquareByCorals> {
+): GrowsIn<SquareByCorals> {
   const { clearOfHeads, byAHead } = seaPlantsConfig;
-  return (place, { isLagoon, heads }, least) => {
-    const { x, z } = place;
+  const thickness: GrowsIn<SquareByCorals>['thickness'] = ({ x, z }, square, least) => {
+    const { isLagoon, heads } = square;
     const pattern = smoothstep(
       grows[0],
       grows[1],
@@ -185,17 +190,16 @@ function byCorals(
     if (isLagoon) return pattern * between;
     return pattern * zones.reefHighGround(x, z) * Math.max(0.35, between);
   };
+  return { squares, side: seaPlantsConfig.square, thickness };
 }
 
 /** Spots for a kind, square by square: so many tried for in a square metre, and kept as thickly as it grows. */
 function scatter<Square extends Point>(
   { groundHeight, floorAsDrawn, isInRock, seaReach }: SeaPlantsDependencies,
-  squares: readonly Square[],
-  side: number,
+  { squares, side, thickness }: GrowsIn<Square>,
   tries: number,
   isUnderCoral: IsUnderCoral,
   random: Random,
-  thickness: Thickness<Square>,
 ): Spot[] {
   const spots: Spot[] = [];
   tryPlacesIn(squares, side, tries, random, (place, square) => {

@@ -36,32 +36,33 @@ export const reefConfig = {
   /** A coral made smaller than this to fit under the surface is left out. */
   smallestSize: 0.2,
   /**
-   * Coral heads are drawn within so far (m), and every other coral in squares so wide, each kind by its own models as far as
-   * `nearWithin` metres, and from there on by a few low shapes for all the kinds together
-   * (coral-from-afar.ts). Seen from over the sea, through its moving surface and in a picture of
-   * half the screen's dots, they change places at that share of the distance. The small ones are
-   * let go first, and beyond the last distance there is only what the ground is painted with
-   * (reef-map.ts).
+   * How far off corals are drawn (m). The heads are drawn one by one. All else is drawn in squares:
+   * each kind by its own models as far as `nearWithin`, and from there on by a few low shapes for
+   * all the kinds together (coral-from-afar.ts). Seen from over the sea, through its moving surface
+   * and in a picture of half the screen's dots, they change places at `shareFromAboveSea` of the
+   * distance: its ripples hide the difference. The small ones are let go first, and beyond the last
+   * distance there is only what the ground is painted with (reef-map.ts).
    */
   drawing: {
     headsShownWithin: 140,
+    /** How wide the squares are. */
     side: 12,
     /** Near the eye each square is drawn in parts this wide, so that only what is really close has the finest shapes. */
     nearSide: 6,
     nearWithin: 12,
     /** A coral changes from one of its shapes to the next in so many seconds (instance-cells.ts). */
     changesShapeIn: 0.7,
-    /** Over the sea the near shapes reach less far: its ripples hide the difference. */
     shareFromAboveSea: 0.9,
     shownWithin: 65,
+    /** Those of a size under the first are drawn only within the second. */
     smallUnder: 0.75,
     smallShownWithin: 34,
   },
 
   /**
-   * How far apart corals stand: no nearer than `crowding` of what the two are solid for, which is so much of a coral's
-   * size (a staghorn is mostly water, and others grow in under a table); 0 asks for no room. A table's plate, from so
-   * much of its height upwards, has nothing standing through it.
+   * How far apart corals stand: no nearer than `crowding` of what the two are solid for, which is so
+   * much of a coral's size (a staghorn is mostly water, and others grow in under a table); 0 asks for
+   * no room. A table's plate, from so much of its height upwards, has nothing standing through it.
    */
   standsApart: {
     crowding: 0.64,
@@ -80,7 +81,10 @@ export const reefConfig = {
     platesFrom: 0.72,
   },
 
-  /** The staghorns and tables that small fish hang over: the largest in each square so wide (m), if it is no smaller than this and has so much water over it. */
+  /**
+   * The staghorns and tables that small fish hang over: the largest in each square so wide (m), if
+   * it is no smaller than this and has so much water over it.
+   */
   thickets: { side: 18, smallest: 1.25, lowestWaterOver: 0.7 },
 
   /** The reef is laid in the square of the map that reaches this far from the atoll's centre each way. */
@@ -142,9 +146,7 @@ export const reefConfig = {
     ] satisfies SharesBySwell,
   },
 
-  /**
-   * The cover of coral on the reef's high ground, all round the atoll (coral-cover.ts).
-   */
+  /** The cover of coral on the reef's high ground, all round the atoll (coral-cover.ts). */
   cover: {
     shallowest: -1.3,
     deepest: -15,
@@ -199,10 +201,9 @@ export const reefConfig = {
     small: { tries: 0.55, sizes: [0.3, 0.8], beyond: 0.08, clams: 0.03 },
   },
   /**
-   * The map of how high the heads stand, for the water and the ground: dots a side, and the metres
-   * it covers about the atoll's centre, which is the whole reef to where coral stops. (It covered
-   * a square about home while heads stood only there.) Wherever a head stands near the map's
-   * edge, the rock painted round it must not be cut off in a straight line: `reach` keeps heads clear
+   * The map of the reef for the water and the ground (reef-map.ts): dots a side, and the metres it
+   * covers about the atoll's centre, which is the whole reef to where coral stops. The rock painted
+   * round a head must not be cut off in a straight line at the map's edge: `reach` keeps heads clear
    * of it.
    */
   mapSize: 1024,
