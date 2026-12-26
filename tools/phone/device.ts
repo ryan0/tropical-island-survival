@@ -1,3 +1,5 @@
+import { canvasLosesSamples } from '../../src/core/lost-samples.ts';
+
 // What the phone is, as far as its browser says.
 
 export interface Device {
@@ -10,6 +12,8 @@ export interface Device {
   processorsPace: number;
   card: string;
   webgl: string;
+  /** Whether a canvas's smooth edges are spoiled when the card is handed to another in the middle of a frame. */
+  losesSamples: boolean;
   limits: Record<string, number>;
   /** The bits of a number's fraction, vertex and fragment: 23 is full precision, 10 half. */
   precision: Record<string, number>;
@@ -73,6 +77,7 @@ export function describeDevice(gl: WebGL2RenderingContext): Device {
         ? named(gl.RENDERER)
         : `${named(names.UNMASKED_VENDOR_WEBGL)} · ${named(names.UNMASKED_RENDERER_WEBGL)}`,
     webgl: named(gl.VERSION),
+    losesSamples: canvasLosesSamples(),
     limits: Object.fromEntries(LIMITS.map((name) => [name, gl.getParameter(gl[name]) as number])),
     precision,
     extensions: gl.getSupportedExtensions() ?? [],
