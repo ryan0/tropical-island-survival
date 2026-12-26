@@ -60,7 +60,6 @@ looked at again on the screen: look before mending.
 - What a frame draws on land, dearest first: the hedge and the broadleaf trees, the palms' fronds, the turf far off (the same).
 - The ground on the screen is still 28 to 32% of a frame on the beach, spread evenly: dry land 8 to 12, the swash 4 to 6, the sand's relief, litter and
   stones 3 to 4 each. No part is large; the next real saving there is a simpler look (D 280).
-- The degrees kept to spare on each side of the view (`view-to-spare.ts`): fewer would save 4 to 10% of the corners, and pick out what is in view more often as the eye turns.
 - three.js's own bookkeeping is half the program's time, and a loop of our own inside it a seventh of that: only if the phone says that the program holds the frame (D 275).
 - The foam's picture made every other frame. It wants a film before it is believed (the same).
 - What lies under the sea, seen from the land: coral and rock by the thousand, a few dots each. A shape from afar for a patch of them (H "The seventh sitting").

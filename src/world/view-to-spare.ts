@@ -3,10 +3,11 @@ import { Vector3, type PerspectiveCamera } from 'three';
 // What the camera may see, with something to spare on every side. What is drawn for the plants
 // in view is picked out by it, and picked out again only when the eye has turned or moved by half
 // of what is to spare: until then nothing can have come into view that was left out.
-// (Little to spare: an upright phone sees forty degrees across, and eight more on either side were
-// two plants in five more to draw, looking back at the island from the water.)
+// (Little to spare: an upright phone sees forty degrees across, and four more on either side were up to
+// a tenth more corners to draw, looking back at the island from the water. Picking twice as often while the
+// eye turns costs a thirtieth of the program's time.)
 
-const TO_SPARE = { turning: (4 * Math.PI) / 180, moving: 0.3 } as const;
+const TO_SPARE = { turning: (2 * Math.PI) / 180, moving: 0.3 } as const;
 const PICKED_AGAIN_AFTER = { turning: Math.cos(TO_SPARE.turning / 2), moving: 0.15 } as const;
 
 export interface ViewToSpare {
