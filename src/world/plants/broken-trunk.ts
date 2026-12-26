@@ -7,7 +7,7 @@ import type { Corner, Triangles } from './plant-triangles';
 // A length of a dead palm's trunk, broken at an end and torn out of the ground at its foot, for the
 // stumps and the fallen trunks (broken-palms.ts).
 
-export const BARK = {
+const BARK = {
   alongAMetre: 1 / palmsConfig.bark.metresAlong / palmsConfig.bark.timesAlong,
   /** Its picture is a hand's breadth of a trunk's girth (m), and the material lays it so many times already. */
   girth: 0.165,

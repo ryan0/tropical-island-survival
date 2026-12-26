@@ -13,7 +13,7 @@ export interface Gathered {
   colours: number[];
 }
 
-export const GREEN: Triple = [1, 1, 1];
+const GREEN: Triple = [1, 1, 1];
 
 /** A kind of leaf, and the rosette it grows in. */
 export interface RosetteLeaf {

@@ -8,10 +8,10 @@ import type { Stem } from './plant-stems';
 // (shrubs-wood.ts, crowns-wood.ts).
 
 /** How much darker a shrub's wood is on the side turned in and down, and how far down that side faces (as against in). */
-export const DARK_UNDERNEATH = { by: 0.62, down: 0.7 };
+const DARK_UNDERNEATH = { by: 0.62, down: 0.7 };
 
 /** The way from a point of a bush's wood in to the bush's middle, and down. */
-export function inAndDown([x, , z]: Triple, foot: Triple): Triple {
+function inAndDown([x, , z]: Triple, foot: Triple): Triple {
   const inwards = lengthOfSides(foot[0] - x, foot[2] - z) || 1;
   const length = lengthOfSides(1, DARK_UNDERNEATH.down);
   return [

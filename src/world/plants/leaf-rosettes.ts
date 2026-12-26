@@ -13,20 +13,20 @@ import { addLeaf, type Gathered, type RosetteLeaf } from './rosette-leaf';
 // (naupaka-leaves.ts, heliotrope-leaves.ts).
 
 /** A leaf's green, so much warmer than its kind's (cooler, below 0). */
-export const ofItsOwnGreen = (warmer: number): Triple => [1 + warmer, 1 + warmer * 0.3, 1 - warmer];
+const ofItsOwnGreen = (warmer: number): Triple => [1 + warmer, 1 + warmer * 0.3, 1 - warmer];
 
 /**
  * An old leaf hangs so much lower than its fellows (radians), under the whorl, as it does the week
  * before it falls. (Held up among them it was a yellow tongue out of every fourth rosette alike.)
  */
-export const AN_OLD_LEAF_HANGS = 1.15;
+const AN_OLD_LEAF_HANGS = 1.15;
 
 /**
  * One leaf's green against the next: warmer or cooler by up to this (red and blue the other way
  * about), and lighter or darker. A photograph's leaves are of every age, from a young yellow-green
  * to an old dark one, and ours were all one paint.
  */
-export const LEAVES_DIFFER = { warmth: 0.08, lightness: 0.12 };
+const LEAVES_DIFFER = { warmth: 0.08, lightness: 0.12 };
 
 /** How many shapes of rosette a kind has: one for each of a leaf atlas's four sprigs. */
 export const ROSETTE_SHAPES = 4;
