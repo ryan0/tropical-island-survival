@@ -5785,6 +5785,13 @@ compared after every join.
   browser to leave that extension off.
 - *Two people working in one folder is well if the first commits the large split quickly* and hands the other the place each line has gone to.
 - *A helper that finds a gap in its own proof and says so is worth more than one that reports none.*
+- *The whole day is judged at the end, and not only its parts.* Each saving had passed by itself. Two judges then had twelve pairs of the morning's build against the evening's: twenty-one
+  answers of twenty-four were ties, and in three pairs one of the two saw something small and real (grass gone from a far beach, a streak beside a tuft). Drawing the joins between showed in two minutes which one had
+  brought each, and both were mended.
+
+**What it came to,** on this desktop's card at two and a half times the phone's picture, the morning's build against the evening's: the beach looking out 15% shorter, inland 28, along it 20;
+the break looking back 17, looking out 19; deep water looking back 18; the grove 16; the lagoon's shore 13. The program's own time is a quarter less standing and a sixth walking, the page holds
+337 MB and not 531, and at the start the longest standstill is under two seconds and not seven or more. Files of over 400 lines: 38 before, 11 after.
 
 **What was thrown out,** beyond what `DECISIONS.md` 270 to 279 names: simpler tree shapes from a little nearer (the old build won five pairs of seven); close-ups of
 trees from 9 m and not 11.5 (half the twigs gone at the end of a limb, against the sky); uniform buffers (0.1 to 0.2 ms at the most here, and never tried on the

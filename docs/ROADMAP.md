@@ -13,7 +13,8 @@ here, and the account of it to the end of the history.
 - `main` has all of the look so far: the sea's surface, the lagoon as one water with the ocean, the wind in km/h. Merged and
   pushed at Ryan's word on 25 December ("This is great").
 - **Built, and waiting for Ryan's look and the phone:** `fast-11-lean-and-clean`, the same day: the island made faster and the code
-  cleaner, with the look as it was (D 270 to 283; H "Lean and clean"). three.js 0.128 stays (D 275).
+  cleaner, with the look as it was (D 270 to 284; H "Lean and clean"). On this desktop's card a frame is 13 to 28% shorter, most
+  inland from the beach; the phone has not been asked. three.js 0.128 stays (D 275).
 - **The phone** (a Pixel 10): "now a bit worse (not much)" with the sea's surface in (25 December). Last read place by place on
   24 December, before that work: 60 on the lagoon's shore, 40 to 60 inland from the beach, 45 to 60 in deeper water, and
   30 to 40 at two places, the ocean's beach looking out and the break looking back at the island. So it is the breaking strip
@@ -66,6 +67,9 @@ looked at again on the screen: look before mending.
 - The wood inside the shapes for arm's length: most of a near shrub's triangles (the same).
 - The start: 6.8 s of the program's time on this desktop, in stretches of two seconds at the most. Pictures painted by workers, and places shipped in the page, are
   weighed in `docs/research/the-start.md`. The measuring page says how long the phone takes.
+- The program makes 174 kB of garbage a frame, hardly any of it things we make on purpose: numbers, in the picking out of the plants in view (a fifth) and in the program's copy of the waves (a fifth).
+- The panel's `no shadows` halts the island for a second or more, for every lit shader is built anew (D 283 has the way round it).
+- The screen's sharpness is read once, at the start: a window moved to another screen keeps the first one's (`src/core/stage.ts`).
 - After a day with the page left open the waves move less evenly: the shaders' seconds have grown too large to be told finely (`src/core/clock.ts` could leave long gaps out).
 
 ### The sea
@@ -133,7 +137,8 @@ looked at again on the screen: look before mending.
    (`docs/research/rendering-on-phones.md`).
 8. **Smooth leaf edges on the phone:** off there until he presses the panel's `hard leaf edges` off among the palms and says what it does to the look and the frame rate (`DEVICE_NOTES.md`, "New on 22 December").
 9. **The wake's two liberties:** its crests as far apart as at a walk, and twice as steep as the research has them (H "The feeling of depth: a plan").
-10. **Scans behind an account:** the palm's root boll and others of the study's models on Sketchfab are his to download (`docs/study/free-assets-plants.md`).
+10. **Two folders:** `src/world/plants/` has over a hundred files in one place, and the ground's are spread through `src/world/`. A folder for each subject would do; to be agreed first.
+11. **Scans behind an account:** the palm's root boll and others of the study's models on Sketchfab are his to download (`docs/study/free-assets-plants.md`).
 
 ## Agreed, and still holding
 

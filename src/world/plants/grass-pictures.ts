@@ -147,8 +147,9 @@ export function drawTussockOnCards(
   }
 
   // (a hair's width of the same colour round each triangle: two that share an edge were
-  // parted by a clear line)
-  context.lineWidth = 0.4;
+  // parted by a clear line. Any wider, and a blade that lies along the ground passes the cutoff
+  // in the smaller copies as one straight streak beside its tuft.)
+  context.lineWidth = 0.3;
   context.lineJoin = 'round';
   cards.forEach(({ across, up, before }, card) => {
     const inFront = (triangle: number) =>

@@ -261,8 +261,8 @@ export const grassConfig = {
     keepsFromWood: 0.4,
     /** How far a tuft can reach from its foot. */
     reach: 2.5,
-    /** Grass further off than this is not drawn. */
-    shownWithin: 110,
+    /** Grass further off than this is not drawn. (At 110 m, from the air, a green patch on the far beach was not there.) */
+    shownWithin: 135,
     /**
      * It is drawn in squares of ground this wide (m), those in view. (At 64 m, a phone's narrow
      * view had three tufts in five drawn beside it or behind the eye.)
